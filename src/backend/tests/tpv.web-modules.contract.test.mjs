@@ -291,9 +291,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
         "tpv/tpvCaja.web.js",
         "tpv/tpvVentas.web.js",
         "tpv/tpvCatalogo.web.js",
-        "tpv/tpvPagos.web.js",
         "tpv/tpvMovimientos.web.js",
-        "tpv/tpvDevoluciones.web.js",
         "tpv/tpvCierres.web.js",
         "tpv/tpvAuditoria.web.js",
         "tpv/tpvPermisos.web.js",
@@ -307,14 +305,6 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
     const cashierModule = await source("tpv/tpvCaja.web.js");
     assert.doesNotMatch(cashierModule, /backend\/cajas\.web|CajaActual|getCashierState/);
-    const payments = await source("tpv/tpvPagos.web.js");
-    assert.doesNotMatch(payments, /simularPasarelaPago|simularReembolsoPasarela|simulateGatewayPayment|simulateGatewayRefund/);
-    assert.doesNotMatch(payments, /SIMULATED|SANDBOX/);
-    assert.doesNotMatch(payments, /wixPay|checkout|createOrder|processRefund/i);
-    assert.match(payments, /paymentVerified: false/);
-    assert.match(payments, /validationScope: "ARITHMETIC_ONLY"/);
-    assert.match(payments, /currency: SDK_CONFIG\.CURRENCY_CODE/);
-
     const sales = await source("tpv/tpvVentas.web.js");
     assert.doesNotMatch(sales, /procesarDevolucion/);
     assert.doesNotMatch(sales, /realPayment: false|isSynthetic: true/);
@@ -341,14 +331,9 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.match(sales, /appendTpvAudit/);
     assert.match(sales, /withTpvSessionLock/);
     assert.match(sales, /insertItem\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
-    const refunds = await source("tpv/tpvDevoluciones.web.js");
     const movements = await source("tpv/tpvMovimientos.web.js");
     const cash = await source("tpv/tpvCaja.web.js");
     const closures = await source("tpv/tpvCierres.web.js");
-    assert.match(refunds, /TPV_REFUND_PROVIDER_NOT_CONFIGURED/);
-    assert.match(refunds, /appendTpvAudit/);
-    assert.match(refunds, /TPV_REFUND_BLOCKED/);
-    assert.doesNotMatch(refunds, /insertTpvEvent|withTpvSaleLock/);
     assert.match(movements, /withTpvSessionLock\(session\.sessionId/);
     assert.match(cash, /withTpvSessionLock\(session\.sessionId/);
     assert.match(closures, /withTpvSessionLock\(session\.sessionId/);
@@ -622,30 +607,19 @@ test("registrarVenta persists intent before native Wix order and cash-payment si
         "The durable TPV intent must exist before the native Wix order is created");
 });
 
-test("TPV sale persists a pending commercial transaction while refunds remain provider-gated", async () => {
+test("TPV sale persists pending commercial intent and refund stays explicitly unavailable", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
-    const refunds = await source("tpv/tpvDevoluciones.web.js");
+    const controller = await source("../public/tpvPageController.js");
     assert.match(sales, /PENDING_PAYMENT/);
     assert.match(sales, /TPV_PAYMENT_PROVIDER_NOT_CONFIGURED/);
     assert.match(sales, /requiresReconciliation/);
     assert.match(sales, /createTpvNativeOrder/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(refunds, /TPV_REFUND_PROVIDER_NOT_CONFIGURED/);
-    assert.match(refunds, /async \(input = \{\}\) =>/);
-    assert.match(refunds, /validateRefundRequest\(input\)/);
-    assert.match(refunds, /payments\.length !== 1/);
-    assert.match(refunds, /!idempotencyKey \|\| idempotencyKey\.length > 120/);
-    assert.match(refunds, /SUPPORTED_REFUND_METHODS/);
-    assert.match(refunds, /originalSaleId: request\.saleId/);
-    const controller = await source("../public/tpvPageController.js");
     assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
-    assert.doesNotMatch(controller, /return registrarDevolucion\(\{/);
+    assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /idempotencyKey: key/);
-    assert.doesNotMatch(refunds, /CONFIRMADA|CONFIRMADO|SIMULATED|SYNTHETIC/);
-    assert.match(sales, /appendTpvAudit/);
-    assert.match(refunds, /appendTpvAudit/);
-    assert.match(refunds, /TPV_REFUND_BLOCKED/);
-    assert.doesNotMatch(refunds, /insertTpvEvent/);
+    await assert.rejects(source("tpv/tpvDevoluciones.web.js"), { code: "ENOENT" });
+    await assert.rejects(source("tpv/tpvPagos.web.js"), { code: "ENOENT" });
 });
 
 
