@@ -93,20 +93,22 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 ## 3. Backend transversal y procesos
 
-- [ ] **B-BK-01 — B-BK-01 (Crítico) — Colisión de cadenas y esquemas entre `backend/tpv/*` y el núcleo fiscal**. Unificar físicamente contratos/colecciones o aislar ledger TPV del ledger fiscal; demostrar integridad de ambas cadenas.
-- [ ] **B-BK-02 — B-BK-02 (Crítico) — `registerZClosing` y `verifyNightlyZClosing` siempre fallan**. Corregir contrato de cierre público y decidir si cron verifica o cierra con identidad de sistema autorizada.
-- [ ] **B-BK-03 — B-BK-03 (Alto) — `citasManager.web.js` rompe la idempotencia y recuperación parcial de pagos**. Resolver orderId raíz y meta de forma consistente en recuperación de pagos.
-- [ ] **B-BK-04 — B-BK-04 (Alto) — `events.js` desincroniza `eventType` al marcar reembolsos como procesados**. Usar el mismo eventType en claim, consulta y marca de evento procesado.
-- [ ] **B-BK-05 — B-BK-05 (Alto) — 3 crons de `crons.js` quedan ciegos tras 50 registros históricos**. Paginar y filtrar pendientes en servidor; no depender de primeros 50 registros históricos.
-- [ ] **B-BK-06 — B-BK-06 (Medio) — Bug de regex doblemente escapada en `fiscalHashPayload.js`**. Corregir regex de zona horaria y añadir test de offsets Madrid invierno/verano.
-- [ ] **B-BK-07 — B-BK-07 (Bajo — Optimización de cuota CMS) — Doble liberación de *locks* en `bookingSaga.js`**. Liberar locks una sola vez y probar compensación/finally.
-- [ ] **B-BK-08 — B-BK-08 (Documentación / Mantenimiento) — Comentario obsoleto contradictorio en `bookingCore.js`**. Actualizar comentario para reflejar el contrato real de BookedSlot.
+- [x] **B-BK-01 — B-BK-01 (Crítico) — Colisión de cadenas y esquemas entre `backend/tpv/*` y el núcleo fiscal**. Unificar físicamente contratos/colecciones o aislar ledger TPV del ledger fiscal; demostrar integridad de ambas cadenas. Lectores fiscales excluyen `recordSource=TPV_LEDGER`; la proyección TPV conserva `sequenceCounters` y usa el lock fiscal compartido. La separación es lógica por origen, no por colección física. Código + CI PASS; Runtime pendiente.
+- [ ] **B-BK-02 — B-BK-02 (Crítico) — `registerZClosing` y `verifyNightlyZClosing` siempre fallan**. Corregir contrato de cierre público y decidir si cron verifica o cierra con identidad de sistema autorizada. Cron en modo observacional: verifica y alerta, no fabrica identidad. El cierre fiscal público sigue pendiente de `recordDomain` canónico aprobado y validación CMS; no se inventa.
+- [x] **B-BK-03 — B-BK-03 (Alto) — `citasManager.web.js` rompe la idempotencia y recuperación parcial de pagos**. Resolver orderId raíz y meta de forma consistente en recuperación de pagos. Los validadores consultan `cita.orderId` raíz y usan `meta.orderId` solo como fallback. Código + CI PASS; Runtime pendiente.
+- [x] **B-BK-04 — B-BK-04 (Alto) — `events.js` desincroniza `eventType` al marcar reembolsos como procesados**. Usar el mismo eventType en claim, consulta y marca de evento procesado. Claim y marca usan `ORDER_PAYMENT_STATUS_UPDATED` / `ORDER_UPDATED` también en la rama de reembolso. Código + CI PASS; Runtime pendiente.
+- [x] **B-BK-05 — B-BK-05 (Alto) — 3 crons de `crons.js` quedan ciegos tras 50 registros históricos**. Paginar y filtrar pendientes en servidor; no depender de primeros 50 registros históricos. Los tres crons recorren páginas de ControlOperativo ordenadas por `_createdDate`; límite de seguridad explícito y error si se supera. Código + CI PASS; Runtime pendiente.
+- [x] **B-BK-06 — B-BK-06 (Medio) — Bug de regex doblemente escapada en `fiscalHashPayload.js`**. Corregir regex de zona horaria y añadir test de offsets Madrid invierno/verano. Regex GMT de Madrid corregida para capturar dígitos reales; contrato offline añadido. Falta prueba Runtime de fechas de invierno/verano.
+- [x] **B-BK-07 — B-BK-07 (Bajo — Optimización de cuota CMS) — Doble liberación de *locks* en `bookingSaga.js`**. Liberar locks una sola vez y probar compensación/finally. La compensación detiene heartbeat; la liberación de locks queda centralizada una sola vez en `finally`. Código + CI PASS.
+- [x] **B-BK-08 — B-BK-08 (Documentación / Mantenimiento) — Comentario obsoleto contradictorio en `bookingCore.js`**. Actualizar comentario para reflejar el contrato real de BookedSlot. Comentario de `BookedSlot.Location` alineado con el payload V2 (`_id`). Código + CI PASS.
 
 ## 4. Páginas Velo y puente con el TPV
 
 - [x] **B-PG-01 — B-PG-01 (Crítico) — `pages/zonamarian.js` llama a endpoints de backend rotos o retirados**. Reemplazar acciones retiradas por Capa 3 y resolver Z; comprobar que no queda llamada a endpoints eliminados. La página Admin usa EXTERNAL_PREPARE/EXTERNAL_EVENTS y el servicio Capa 3; CI offline PASS en PR #722, Runtime pendiente.
 - [x] **B-PG-02 — B-PG-02 (Medio) — `pages/calendario-2.js`: `activeBookingMessageId` bloquea reintentos legítimos tras cancelar login**. Liberar el identificador de solicitud tras cancelación de login para permitir reintento legítimo. Al cancelar login se libera el estado de solicitud para permitir reintento; CI offline PASS en PR #722, Runtime pendiente.
-- [ ] **B-PG-03 — B-PG-03 (Bajo/Medio) — `pages/zonamarian.js`: fallback inseguro de selector `$w(...)`**. Comprobar postMessage antes de usar selector alternativo del widget.
+- [x] **B-PG-03 — B-PG-03 (Bajo/Medio) — `pages/zonamarian.js`: fallback inseguro de selector `$w(...)`**. Comprobar postMessage antes de usar selector alternativo del widget. El fallback valida `postMessage` y `onMessage` y captura selector inexistente; CI offline PASS en PR #724, Runtime pendiente.
+- [x] **B-PG-04 — Compra de plan sin sesión**. La página de servicio exige login de miembro antes de `checkout.startOnlinePurchase`; CI offline PASS en PR #724, Runtime pendiente.
+- [x] **B-PG-05 — Timeout excesivo de disponibilidad**. Cada intento se limita a 20 s; los reintentos mantienen el contrato de no reintento ciego para escrituras. CI offline PASS en PR #724, Runtime pendiente.
 
 ## 5. Simplificación y retirada de deuda técnica
 
@@ -154,6 +156,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 | 2026-11-28 | `266a6f54fc298658fb1748add064422c0e62d9fb` | CI offline TPV | 97 suites / 865 tests; Layer 1: 32 suites / 412; Layer 2: 16 suites / 263; ESLint PASS | PASS en PR #718; Runtime pendiente |
 | 2026-11-28 | `6e94e5415f241622b5fcc7584698e2b0358289a6` | CI offline TPV — cierre único Ticket Z | 97 suites / 865 tests; Layer 1: 32 suites / 412; Layer 2: 16 suites / 263; ESLint PASS | PASS en PR #720; Runtime pendiente |
 | 2026-11-28 | `9aee1d4868bd8896198f3b6267d47f2e48a021d5` | CI offline Capa 3 + TPV | 96 suites / 866 tests; Layer 1: 32 suites / 415; Layer 2: 15 suites / 260; ESLint PASS | PASS en PR #722; Runtime/SharePoint real pendiente |
+| 2026-11-28 | `7ac6139ad4fdaee645dec6c22a78ea690166a50f` | CI offline bookings/events/fiscal/website | 96 suites / 876 tests; Layer 1: 32 suites / 424; Layer 2: 15 suites / 260; ESLint PASS; secret scan PASS | PASS en PR #724; Runtime Preview pendiente |
 | 2026-11-28 | — | Wix Preview | No ejecutado según estado conocido | PENDIENTE |
 | 2026-11-28 | — | SharePoint read-back | No ejecutado; configuración M365 pendiente | PENDIENTE |
 
