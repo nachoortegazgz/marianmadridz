@@ -1001,6 +1001,48 @@ error: err?.message,
 return result;
 }
 
+// Reconciliation jobs must scan every page. ControlOperativo contains both
+// active and historical terminal records; a fixed first-page limit can starve
+// newer RESULT_UNKNOWN / SYSTEM_FLAG records indefinitely.
+const CONTROL_RECONCILIATION_PAGE_SIZE = 100;
+const CONTROL_RECONCILIATION_MAX_PAGES = 1000;
+
+async function _queryAllControlItems(controlType, traceId) {
+    const items = [];
+    const seenIds = new Set();
+    let offset = 0;
+
+    for (let pageNumber = 0; pageNumber < CONTROL_RECONCILIATION_MAX_PAGES; pageNumber++) {
+        const page = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+            .eq("controlType", controlType)
+            .ascending("_createdDate")
+            .limit(CONTROL_RECONCILIATION_PAGE_SIZE)
+            .skip(offset)
+            .find({ consistencyMode: "strong" });
+        const rows = Array.isArray(page?.items) ? page.items : [];
+
+        if (!rows.length) return items;
+        for (const row of rows) {
+            const id = _safeTrim(row?._id);
+            if (id && seenIds.has(id)) {
+                throw new Error("CRON_CONTROL_PAGINATION_STALLED");
+            }
+            if (id) seenIds.add(id);
+            items.push(row);
+        }
+
+        offset += rows.length;
+        if (rows.length < CONTROL_RECONCILIATION_PAGE_SIZE) return items;
+    }
+
+    log.error("ControlOperativo reconciliation scan reached page ceiling", {
+        controlType,
+        scanned: items.length,
+        traceId,
+    });
+    throw new Error("CRON_CONTROL_SCAN_LIMIT_REACHED");
+}
+
 // =============================================================================
 // CRON 11: reconcileUnknownTransactions - 45 * * * * (NUEVO)
 // =============================================================================
@@ -1015,12 +1057,10 @@ const traceId = makeTraceId("cron-reconcile-unknown");
 const result = { processed: 0, reconciled: 0, failed: 0, errors: [] };
 
 try {
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.IDEMPOTENCY)
-.limit(50)
-.find({ consistencyMode: "strong" });
+const controlItems = await _queryAllControlItems(CONTROL_TYPE.IDEMPOTENCY, traceId);
+result.scanned = controlItems.length;
 
-for (const tx of res?.items || []) {
+for (const tx of controlItems) {
 try {
 const payload = readControlPayload(tx);
 if (payload.status !== "RESULT_UNKNOWN") continue;
@@ -1279,12 +1319,10 @@ const traceId = makeTraceId("cron-reconcile-dual");
 const result = { processed: 0, reconciled: 0, failed: 0, errors: [] };
 
 try {
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.SYSTEM_FLAG)
-.limit(50)
-.find({ consistencyMode: "strong" });
+const controlItems = await _queryAllControlItems(CONTROL_TYPE.SYSTEM_FLAG, traceId);
+result.scanned = controlItems.length;
 
-for (const flag of res?.items || []) {
+for (const flag of controlItems) {
 try {
 const payload = readControlPayload(flag);
 // Dual-reschedule journals have their own operation identity and recovery
@@ -1669,12 +1707,10 @@ const result = { processed: 0, succeeded: 0, failed: 0, errors: [] };
 try {
 // bookingSaga persists COMPLETION_RETRY as SYSTEM_FLAG. Query the producer's
 // canonical type; querying IDEMPOTENCY made every completion retry invisible.
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.SYSTEM_FLAG)
-.limit(50)
-.find({ consistencyMode: "strong" });
+const controlItems = await _queryAllControlItems(CONTROL_TYPE.SYSTEM_FLAG, traceId);
+result.scanned = controlItems.length;
 
-for (const tx of res?.items || []) {
+for (const tx of controlItems) {
 try {
 const payload = readControlPayload(tx);
 if (payload.status !== "COMPLETION_RETRY_REQUIRED") continue;
