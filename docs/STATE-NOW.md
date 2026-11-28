@@ -6,7 +6,7 @@
 - PR #719: integrada; runner Wix Preview read-only-first.
 - PR #725: integrada; limpieza de WebMethods TPV huérfanos, generador seguro de storageState, autenticación Wix CLI for Sites y documentación corregida.
 - PR #716: cerrada como obsoleta/supersedida. Sus eliminaciones ya estaban presentes en main y sus versiones de exportación/bridge quedaron superadas por código más reciente.
-- No quedan PR abiertas en el repositorio al último read-back.
+- No quedan PR de implementación abiertas; la actualización documental de estado se tramita en una PR independiente.
 
 **CI offline**
 - PR #725 HEAD validado: `d4a018ad23afba81e306934ef62e67e9a83cc097`.
