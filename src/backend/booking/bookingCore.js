@@ -631,7 +631,7 @@ function _readSlotLocalEnd(slot) {
 const CONFIGURED_LOCATION_ID = _safeTrim(SDK_CONFIG && SDK_CONFIG.LOCATION_ID);
 
 /**
- * WIX-V2-ID-01: BookedSlot.Location usa `id`, no `_id`.
+ * WIX-V2-ID-01: BookedSlot.Location usa `_id` en el payload del SDK V2.
  * Ref: https://dev.wix.com/docs/api-reference/business-solutions/bookings/
  *      bookings/bookings-writer-v2/create-booking
  * NOTA: NO usar Object.freeze. El SDK de Wix Bookings V2 muta este objeto
