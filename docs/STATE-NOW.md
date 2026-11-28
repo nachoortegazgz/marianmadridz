@@ -1,23 +1,28 @@
-## Actualización de implementación TPV — 28-11-2026, 19:35 Europe/Madrid
+## Actualización operativa TPV — 28-11-2026, 23:57 Europe/Madrid
 
-**Estado de `main`:** `6f958323d784247f863abdac3a8173f3fed33f75` (sin cambios en esta rama).
+**main:** `564f546244c0ac67eda2a1ff77e17ad8958a8e45`. El código de Orders POS y Add Payments offline está integrado; el runner seguro se integró mediante PR [#719](https://github.com/nachoortegazgz/marianmadridz/pull/719).
 
-**Trabajo en curso:** PR [#714](https://github.com/nachoortegazgz/marianmadridz/pull/714), rama `feat/tpv-native-wix-commerce-2026-11-28`; SHA de código validado `24a5d851a0725db8713cf426cdc41300e450f2ac`. Los commits posteriores actualizan únicamente documentación. PR #713 cerrado como supersedido por #714.
+**[Verificado en código]**
+- PR #719 integrada: modo `read-only` por defecto; `e2e` exige `confirm_writes=YES` y `data_isolation_confirmed=YES`.
+- Una sesión preexistente ABIERTA no se cierra, adopta ni modifica; el runner termina sin escrituras.
+- El workflow requiere URL de Wix Editor Preview y `WIX_STORAGE_STATE_B64`; no crea Preview, no publica y no utiliza `CLI_API_KEY`.
+- La ruta de la página TPV está verificada por Wix REST Site Context: página `yl5th`, ruta `/tpv`, `published=false`.
+- PR [#725](https://github.com/nachoortegazgz/marianmadridz/pull/725) propone retirar dos WebMethods sin consumidores activos; sigue abierta.
 
-**[Verificado en código en la rama #714]**
-- Orders nativo Wix: creación POS, correlación externa, búsqueda de recuperación y read-back de pedido/total.
-- Cobro efectivo offline con Add Payments, lectura de transacción, ledger de cobro y auditoría independiente.
-- Read-back `SALE_READBACK` de `TransaccionesTPV` y pedido Wix.
-- Proyección de caja actualizada con pagos confirmados; contador de ventas se incrementa una vez por evento idempotente.
-- CRM/Bookings reader integrado; caja read-only en `CASHIER_STATE` y bootstrap explícito en `SESSION_OPEN`.
-- Runner Editor Preview no destructivo con venta pendiente, venta con efectivo, arqueo parcial, Ticket X y Ticket Z.
-- Workflow manual para Wix Editor clásico; no usa `wix preview` de Headless/Apps como sustituto.
+**[CI offline]**
+- PR #719 HEAD `66dbd0c69852567418a570e5a7dd4dd48a484159`: Backend offline quality gates y Secret scanning SUCCESS.
+- El merge SHA `564f546244c0ac67eda2a1ff77e17ad8958a8e45` no tiene runs post-merge asociados en la consulta realizada.
+- PR #725 HEAD `b068cfbdc98f1496890ec5df97d3e6ac9effc6ac`: Secret scanning SUCCESS (run `46199599128`); Backend offline quality gates en ejecución (run `46199599144`). No atribuir PASS hasta finalizar.
 
-**[CI offline — PASS]** SHA `24a5d851a0725db8713cf426cdc41300e450f2ac`: Layer 1 = 32 suites / 411 tests PASS; Layer 2 = 16 suites / 263 tests PASS; suite completa = 97 suites / 864 tests PASS; Wix eCommerce Cart, Transactions y TPV SDK verifiers PASS; ESLint PASS; auditoría de dependencias PASS.
+**[Verificado en Wix]** Site Context: Marian Madrid, Editor clásico, Velo habilitado, Draft/no publicado, zona `Europe/Madrid`, moneda EUR. La consulta de páginas estáticas devuelve TPV `/tpv` y `published=false`.
 
-**[No comprobado — Runtime/Preview]** No se ha ejecutado aún la batería contra Wix Runtime. PR #714 no está fusionada. El workflow requiere URL de Preview y secreto `WIX_STORAGE_STATE_B64`. Orders/Bookings de Wix Apps pueden escribir en Live desde Preview; la batería crea pedidos de servicio y un pago offline sintético, sin stock físico ni notificaciones.
+**[CLI y Runtime]**
+- El workflow actual es Playwright sobre un Preview abierto desde Wix Editor; no es un workflow de Wix CLI.
+- La documentación oficial consultada para CLI cubre proyectos Apps/Headless y Origami para Studio Two; no se ha confirmado un comando de CLI aplicable a este sitio Editor clásico. No ejecutar `wix preview` de Headless/Apps ni Origami como sustituto.
+- Esta sesión no dispone de una acción de dispatch de GitHub Actions ni de un shell conectado al checkout. No se ha ejecutado Wix CLI ni Runtime/Preview E2E.
+- No se ha comprobado la presencia del secreto `WIX_STORAGE_STATE_B64`; nunca leer ni imprimir su valor.
 
-**GO:** sigue siendo **NO-GO** hasta CI completo PASS + Runtime Preview PASS + lectura de todos los registros esperados + validación de roles reales. Tarjeta, reembolsos, cobro posterior desde lista de pendientes y facturación/SIF productivo permanecen pendientes técnicos; no bloquean la prueba de caja en Draft.
+**GO:** NO-GO Runtime/productivo. No hay evidencia de ejecución funcional en Preview. En modo E2E, Wix Orders/Bookings pueden escribir en Live aunque el CMS propio use Sandbox; revisar ambos planos antes de autorizar escrituras.
 
 ---
 
@@ -234,23 +239,26 @@ Estas evidencias corresponden a los HEAD de las PR indicadas. No demuestran Wix 
 - Último recuento CMS de solo lectura disponible en esta sesión de trabajo (consulta realizada tras el reset del usuario): `CajaActual=0`, `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=1`, `ControlOperativo=90`. No se hizo una nueva lectura CMS en el cierre actual; no afirmar que los recuentos sigan iguales.
 - No se realizaron escrituras CMS, apertura, movimientos, ventas, arqueos, tickets X/Z, cobros, reembolsos, notificaciones, impresiones ni publicación.
 
-### Runner Runtime disponible y revisión de seguridad
-- En `main` existen `.github/workflows/wix-tpv-preview.yml` y `scripts/wix-preview-tpv-e2e.mjs`; el workflow es manual (`workflow_dispatch`) y no publica.
-- Contraste del código actual: si `CASHIER_STATE` detecta una sesión `ABIERTA`, el runner original marca `PREEXISTING_OPEN_SESSION_NOT_TOUCHED` y termina; no ejecuta `SESSION_CLOSE` ni adopta la sesión.
-- Contraste del código actual: la batería original abre con `300,00 €` y registra una entrada de `1,00 €`; no abre con cero.
-- Riesgo real corregido en la rama `fix/tpv-preview-readonly-first-2026-11-28`: el mismo runner mezclaba diagnóstico de lectura con escrituras de sesión, movimientos, ventas, pedidos Wix, pago offline y Ticket X/Z. La nueva versión separa `read-only` (predeterminado, sin escritores) de `e2e` (requiere confirmación explícita de escrituras y de aislamiento CMS).
-- La confirmación manual de aislamiento no prueba el aislamiento: antes de ejecutar E2E debe verificarse CMS Sandbox para colecciones propias y revisar los efectos Live de Wix Orders/Bookings. Sin evidencia, mantener solo `read-only`.
-- El modo E2E sigue bloqueando si detecta una sesión preexistente; no la cierra ni la altera.
-- Requisitos de Actions a comprobar sin mostrar valores: `WIX_STORAGE_STATE_B64`. `CLI_API_KEY` no es requerido por este workflow de Editor Preview. No se ha comprobado la presencia del secreto.
-- El conector disponible no ofrece una acción de dispatch de workflow; no se lanzó la batería desde esta sesión.
+### Runner Runtime — estado integrado
+
+- Workflow canónico: `.github/workflows/wix-tpv-preview.yml`; runner: `scripts/wix-preview-tpv-e2e.mjs`.
+- Lanzamiento manual desde GitHub Actions. Debe proporcionarse `preview_url` de Wix Editor Preview; el workflow no crea ni publica Preview.
+- `mode=read-only` es el valor predeterminado. Ejecuta handshake, estado, permisos/capacidades y lecturas de ledger/auditoría cuando existe sesión. Termina antes de `SESSION_OPEN` con `PASS_READ_ONLY`.
+- `mode=e2e` exige dos confirmaciones separadas: `confirm_writes=YES` y `data_isolation_confirmed=YES`. La confirmación es una autorización humana, no una prueba automática del aislamiento.
+- Si detecta una sesión abierta, el runner no la cierra ni la adopta; termina sin modificarla.
+- La batería E2E puede crear pedidos Wix y registrar Add Payments offline. Preview no garantiza que Orders/Bookings estén en Sandbox: revisar el estado real de CMS Sandbox y los efectos Live de Wix Apps antes de autorizar.
+- Se requiere el secreto `WIX_STORAGE_STATE_B64` para la sesión Playwright. No se requiere `CLI_API_KEY` en este workflow.
+- La ruta TPV verificada en Wix REST Site Context es `/tpv` (página `yl5th`, sitio no publicado).
+- PR #719 integra el modo read-only-first. CI de su HEAD fue SUCCESS; no hay run post-merge asociado al SHA actual.
+- Runtime E2E no ejecutado en esta sesión.
 
 ### Punto exacto de reanudación
-1. Confirmar main y ausencia de PR abiertas.
-2. Corregir el runner en rama nueva: preflight read-only; si hay sesión abierta, Z previo o proyección incoherente, terminar BLOCKED sin cerrar/abrir ni escribir. Añadir apertura configurable de 300 € y movimientos de prueba explícitos.
-3. Revisar la semántica de datos compartidos entre Preview y CMS; no ejecutar si el runner puede cerrar una sesión ajena.
-4. Verificar presencia de secretos Actions sin leer ni imprimir sus valores; si falta `WIX_STORAGE_STATE_B64`, regenerarlo localmente en el equipo del usuario, nunca solicitar cookies ni storageState en chat.
-5. Lanzar workflow_dispatch manualmente desde GitHub Actions y descargar/revisar el artefacto JSON.
-6. Validar WebMethods reales y lecturas post-write: apertura, ledger, arqueo, Ticket X, ventas pendientes, Ticket Z, proyección CajaActual y auditoría. No simular pagos confirmados.
-7. Actualizar este documento con IDs/traceIds anonimizados y resultado por operación.
+1. Confirmar el HEAD de `main`, el estado de PR #725 y sus dos checks antes de integrar la limpieza de módulos.
+2. Regenerar `WIX_STORAGE_STATE_B64` en el equipo del usuario mediante `scripts/generate-wix-preview-storage-state.mjs` si falta o caduca; nunca compartir cookies ni storageState por chat.
+3. Abrir el Preview del sitio desde Wix Editor/Local Editor y copiar su URL HTTPS; introducirla como `preview_url` en Actions.
+4. Ejecutar primero `mode=read-only`, con `confirm_writes=NO` y `data_isolation_confirmed=NO`; revisar el artefacto JSON.
+5. Solo si se ha comprobado CMS Sandbox y el alcance Live de Orders/Bookings, autorizar `mode=e2e` con ambas confirmaciones YES.
+6. Verificar los read-backs de apertura, movimientos, arqueo, pedido Wix, Add Payments offline, Ticket X, Ticket Z, proyección CajaActual y auditoría.
+7. Actualizar este documento con SHA, run IDs, resultado por operación y evidencia Runtime. No convertir CI offline en PASS Runtime.
 
-**Estado al cierre:** repositorio ordenado en main, PRs antiguas cerradas conservando ramas, CI offline de #712 PASS (95 suites / 854 tests), sitio Draft, cero escrituras en CMS durante esta sesión. Runtime E2E NO EJECUTADO. TPV NO-GO hasta corregir runner y obtener evidencia Preview.
+**Estado al cierre:** sitio Draft; TPV Runtime E2E NO EJECUTADO; no se realizaron escrituras Wix en esta intervención. PR #725 pendiente de CI completo.
