@@ -60,6 +60,7 @@ test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operati
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(workflow, /default: read-only/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
+    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps effects/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /executionMode === "e2e"/);
