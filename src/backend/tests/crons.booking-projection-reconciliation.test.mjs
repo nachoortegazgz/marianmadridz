@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { wixDataMock, mocks } from "./loader.mjs";
 
 const bookingsReaderKey = "@wix/bookings::@wix/bookings::extendedBookings::queryExtendedBookings";
@@ -212,4 +214,28 @@ test("CRON-BOOKING-PROJECTION-03 rejects malformed native booking identifiers", 
     CR.reconcileMissingConfirmedBookingProjections(),
     /NATIVE_BOOKING_ID_INVALID_IN_READER/
   );
+});
+
+const cronsSource = await readFile(
+  fileURLToPath(new URL("../crons.js", import.meta.url)),
+  "utf8"
+);
+
+test("CRON-RECONCILIATION scans every ControlOperativo page", () => {
+  assert.match(cronsSource, /CONTROL_RECONCILIATION_PAGE_SIZE = 100/);
+  assert.match(cronsSource, /\.skip\(offset\)/);
+  assert.match(cronsSource, /\.ascending\("_createdDate"\)/);
+  assert.match(cronsSource, /CRON_CONTROL_SCAN_LIMIT_REACHED/);
+  for (const name of [
+    "reconcileUnknownTransactions",
+    "reconcileInconsistentDualPairs",
+    "retryCompletionRequired",
+  ]) {
+    const start = cronsSource.indexOf(`export async function ${name}()`);
+    const next = cronsSource.indexOf("\n// =============================================================================", start + 1);
+    const handler = cronsSource.slice(start, next < 0 ? cronsSource.length : next);
+    assert.ok(start >= 0, name + " exists");
+    assert.match(handler, /_queryAllControlItems\(/, name + " uses paginated query");
+    assert.doesNotMatch(handler, /\.limit\(50\)/, name + " must not starve records after first page");
+  }
 });
