@@ -12,6 +12,7 @@ Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 */
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 
 const { wixDataMock, mocks } = await import('./loader.mjs');
 const BU = await import('backend/booking/bookingUtils.js');
