@@ -816,3 +816,9 @@ test('BOOKING-AMOUNT-01 booking writer does not coerce invalid totalAmount to ze
   assert.match(amountBlock, /totalAmount is required and must be a finite non-negative amount/);
   assert.doesNotMatch(amountBlock, /\|\|\s*0/);
 });
+
+test("BOOKING-LOCATION-01 documents the SDK V2 _id contract used by the writer", async () => {
+  const source = await readFile(new URL("../booking/bookingCore.js", import.meta.url), "utf8");
+  assert.match(source, /BookedSlot\.Location usa `_id`/);
+  assert.doesNotMatch(source, /BookedSlot\.Location usa `id`, no `_id`/);
+});
