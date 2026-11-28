@@ -1054,7 +1054,7 @@ async function _queryAllControlItems(controlType, traceId) {
 */
 export async function reconcileUnknownTransactions() {
 const traceId = makeTraceId("cron-reconcile-unknown");
-const result = { processed: 0, reconciled: 0, failed: 0, errors: [] };
+const result = { scanned: 0, processed: 0, reconciled: 0, failed: 0, errors: [] };
 
 try {
 const controlItems = await _queryAllControlItems(CONTROL_TYPE.IDEMPOTENCY, traceId);
@@ -1316,7 +1316,7 @@ export async function inspectDualRescheduleJournalsReadOnly(options = {}) {
 */
 export async function reconcileInconsistentDualPairs() {
 const traceId = makeTraceId("cron-reconcile-dual");
-const result = { processed: 0, reconciled: 0, failed: 0, errors: [] };
+const result = { scanned: 0, processed: 0, reconciled: 0, failed: 0, errors: [] };
 
 try {
 const controlItems = await _queryAllControlItems(CONTROL_TYPE.SYSTEM_FLAG, traceId);
@@ -1702,7 +1702,7 @@ export async function cleanAuditLogs() {
 */
 export async function retryCompletionRequired() {
 const traceId = makeTraceId("cron-retry-completion");
-const result = { processed: 0, succeeded: 0, failed: 0, errors: [] };
+const result = { scanned: 0, processed: 0, succeeded: 0, failed: 0, errors: [] };
 
 try {
 // bookingSaga persists COMPLETION_RETRY as SYSTEM_FLAG. Query the producer's
