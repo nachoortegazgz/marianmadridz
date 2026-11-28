@@ -5,14 +5,14 @@
 **[Verificado en código]**
 - PR #719 integrada: modo `read-only` por defecto; `e2e` exige `confirm_writes=YES` y `data_isolation_confirmed=YES`.
 - Una sesión preexistente ABIERTA no se cierra, adopta ni modifica; el runner termina sin escrituras.
-- El workflow requiere URL de Wix Editor Preview y `WIX_STORAGE_STATE_B64`; no crea Preview, no publica y no utiliza `CLI_API_KEY`.
+- El workflow requiere URL de Wix Editor Preview, `WIX_STORAGE_STATE_B64` y `CLI_API_KEY`; instala y autentica Wix CLI for Sites (`wix login` + `wix whoami`), pero no crea Preview ni publica.
 - La ruta de la página TPV está verificada por Wix REST Site Context: página `yl5th`, ruta `/tpv`, `published=false`.
 - PR [#725](https://github.com/nachoortegazgz/marianmadridz/pull/725) propone retirar dos WebMethods sin consumidores activos; sigue abierta.
 
 **[CI offline]**
 - PR #719 HEAD `66dbd0c69852567418a570e5a7dd4dd48a484159`: Backend offline quality gates y Secret scanning SUCCESS.
 - El merge SHA `564f546244c0ac67eda2a1ff77e17ad8958a8e45` no tiene runs post-merge asociados en la consulta realizada.
-- PR #725 HEAD anterior `b068cfbdc98f1496890ec5df97d3e6ac9effc6ac`: Backend offline quality gates y Secret scanning SUCCESS (runs `46199599144` y `46199599128`). El HEAD actual `3148602490d6803eec1449ab470e43e14a18b542` incorpora después el generador local y ajustes documentales/contractuales; no tiene runs asociados. No atribuir PASS al HEAD actual. `node --check` del generador local: PASS.
+- PR #725 HEAD anterior `b068cfbdc98f1496890ec5df97d3e6ac9effc6ac`: Backend offline quality gates y Secret scanning SUCCESS (runs `46199599144` y `46199599128`). El HEAD actual `bc209486ffe6a4a37ed5adc716c5c3750452b6a9` incorpora después el generador local y ajustes documentales/contractuales; no tiene runs asociados. No atribuir PASS al HEAD actual. `node --check` del generador local: PASS.
 
 **[Verificado en Wix]** Site Context: Marian Madrid, Editor clásico, Velo habilitado, Draft/no publicado, zona `Europe/Madrid`, moneda EUR. La consulta de páginas estáticas devuelve TPV `/tpv` y `published=false`. Lectura CMS Site Data Usage consistente: LIVE `247` items / `312235` bytes; SANDBOX `0` items / `208027` bytes. Wix documenta ambos entornos como separados; este recuento no prueba dónde escriben Orders/Bookings.
 
