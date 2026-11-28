@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_url:
-        description: HTTPS Preview URL opened from Wix Editor / Local Editor for this commit
+        description: HTTPS Wix Editor Preview URL for this commit
         required: true
         type: string
       mode:
