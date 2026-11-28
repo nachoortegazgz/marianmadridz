@@ -16,7 +16,7 @@ assert.ok(previewUrl && statePath && reportPath && moduleRoot, "Missing Preview 
 assert.ok(["read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be read-only or e2e");
 if (executionMode === "e2e") {
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(dataIsolationConfirmed, "E2E writes require WIX_TPV_DATA_ISOLATION_CONFIRMED=YES after verifying CMS isolation");
+    assert.ok(dataIsolationConfirmed, "E2E writes require WIX_TPV_DATA_ISOLATION_CONFIRMED=YES after verifying CMS Preview isolation and reviewing Wix Apps Live effects");
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
 

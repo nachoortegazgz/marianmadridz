@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_url:
-        description: HTTPS Preview URL opened from Wix Editor / Local Editor for this commit
+        description: HTTPS Wix Editor Preview URL for this commit
         required: true
         type: string
       mode:
@@ -24,7 +24,7 @@ on:
           - YES
         default: NO
       data_isolation_confirmed:
-        description: Type YES only after confirming the Wix CMS Sandbox is enabled and isolated
+        description: Type YES after verifying CMS Preview isolation and reviewing any Live Wix Apps effects (Orders/Bookings)
         required: true
         type: choice
         options:
@@ -80,8 +80,18 @@ jobs:
           DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
         run: |
           test "$CONFIRM_WRITES" = "YES" || { echo "::error::E2E writes were not explicitly authorized"; exit 1; }
-          test "$DATA_ISOLATION_CONFIRMED" = "YES" || { echo "::error::Wix CMS Sandbox isolation has not been confirmed"; exit 1; }
+          test "$DATA_ISOLATION_CONFIRMED" = "YES" || { echo "::error::CMS Preview isolation and Wix Apps Live effects have not been reviewed"; exit 1; }
       - run: npm ci
+      - name: Install Wix CLI for Sites
+        run: npm install --global @wix/cli
+      - name: Authenticate Wix CLI for Sites
+        env:
+          WIX_CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$WIX_CLI_API_KEY" || { echo "::error::Missing CLI_API_KEY (Wix CLI for Sites - Git Integration permission)"; exit 1; }
+          npm run wix login -- --api-key "$WIX_CLI_API_KEY"
+          npm run wix whoami
       - name: Decode authenticated browser state
         env:
           WIX_STORAGE_STATE_B64: ${{ secrets.WIX_STORAGE_STATE_B64 }}

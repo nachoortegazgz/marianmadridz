@@ -9,9 +9,8 @@
 - `tpvWriteV1Contract.js`: elegibilidad de preescritura V1 (una tasa, EFECTIVO/TARJETA, total conciliado); no confirma pago ni persistencia.
 - `tpvVentas.web.js`: WebMethods de preparación y registro de intención comercial; no aplica bloqueos globales fiscales/contables. Mantiene requisitos de catálogo, pago, inventario, presentación al consumidor y contrato de datos.
 - `tpvRepository.js`: persistencia de eventos físicos, proyección de sesión, idempotencia, lock y auditoría.
-- `tpvCaja.web.js`, `tpvMovimientos.web.js`, `tpvCierres.web.js`, `tpvDevoluciones.web.js`, `tpvExport.web.js`: operaciones de caja/movimientos/cierres/devoluciones/exportación según contratos individuales.
+- `tpvCaja.web.js`, `tpvMovimientos.web.js`, `tpvCierres.web.js`, `tpvExport.web.js`: operaciones de caja/movimientos/cierres/exportación según contratos individuales.
 - `tpvPermisos.web.js` / `tpvOperatorContext.js`: contexto de operador y permisos; autorización siempre backend.
-- `tpvHistoricalCompat.js`: compatibilidad histórica acotada; no es runtime alternativo de escritura.
 - `tpvNativeDirectory.js` y `tpvMovementContracts.js`: contratos/adaptación de catálogo y movimientos.
 
 ## Colecciones
@@ -30,13 +29,13 @@
 - Los fixtures sintéticos se identifican mediante metadatos; los adaptadores simulados sustituyen solo infraestructura, no la lógica de negocio.
 - Los tests deben cubrir explícitamente configuración ausente/inválida y recorrido válido con fixture. No fabricar configuración fiscal real para conseguir un PASS.
 - `registrarVenta` no crea intención nueva cuando `saleReady=false` para la operación evaluada; los replays idempotentes se resuelven antes del gate.
-- El TPV actual permanece MODO CONSULTA/`saleReady=false` según la última evidencia Runtime; este bloqueo productivo no impide desarrollar ni probar el dominio aislado.
-- No activar pagos, Draft Orders, reembolsos, writers fiscales ni efectos externos durante QA.
+- El código incorpora la creación/lectura de pedidos Wix y la anotación de cobro offline de efectivo; su ejecución en Wix Runtime aún no está acreditada. Tarjeta y reembolsos siguen pendientes de proveedor y conciliación.
+- La batería Preview puede crear pedidos Wix App Live y anotar pagos offline. Ejecutarla solo tras revisar el alcance de datos y autorizar expresamente las escrituras; nunca equivale a capturar una tarjeta ni a recaudar dinero.
 - No mutar ni reutilizar `CajaActual` ABIERTA ni ledgers históricos compartidos para pruebas persistentes. Para pruebas Wix con escritura, usar ámbito aislado y writer canónico; en unitarias/contrato usar repositorios simulados.
 
 ## Validación
 
-- CI histórico: 81 suites / 764 tests PASS offline (PR #640).
+- Las cifras de CI deben consultarse en la evidencia fechada de [STATE-NOW](../../../docs/STATE-NOW.md), no reutilizar métricas históricas de PR anteriores.
 - Clasificación: pruebas de corte ausente, anterior, igualdad, posterior y timestamps inválidos.
 - No acreditado en la última auditoría: Wix Preview/Runtime, UI E2E, permisos reales de rol, persistencia online, concurrencia Wix, hardware y recuperación.
 - Los tests offline acreditan su nivel concreto; no sustituyen aceptación Runtime ni requieren habilitar producción.

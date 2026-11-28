@@ -47,14 +47,14 @@ Antes de ver el detalle, hay **4 puntos donde tu tabla no coincide con el códig
 | **3** | Ventas sin pagos (`SALE_REGISTER`) | **Desalineado / Bug** | **Sí:** hoy el backend **rechaza** ventas sin pago (`TPV_WRITE_V1_PAYMENT_REQUIRED`). | `getTpvWriteV1Blockers` bloquea si `pagos.length === 0`. |
 | **4** | `TPV_PENDING_SALE_PAYMENTS_NOT_ALLOWED` | **Desalineado (Obsoleto)** | **No existe en código:** la tabla describe una regla antigua ya invertida. | `tpvPageController.js` sí mapea y envía `pagos` a `registrarVenta()`. |
 | **5** | `medioPago` omitido en `registrarVenta()` | **Desalineado (Obsoleto)** | **No existe en código:** `tpvPageController.js` sí envía `medioPago`. | `registrarVenta` recibe `medioPago` y `pagos`, aunque los marca `confirmed: false`. |
-| **6** | Devoluciones bloqueadas (`case "REFUND"`) | **Fricción temporal (V1)** | **No:** lanza `TPV_REFUND_DISABLED` explícito (no `TPV_REFUND_PROVIDER_NOT_CONFIGURED`, que viene de `tpvDevoluciones.web.js`). | Impide pruebas `DEV-01` a `DEV-04`. |
+| **6** | Devoluciones no implementadas | **Pendiente técnico** | El controlador responde `TPV_REFUND_DISABLED`; se ha retirado el WebMethod huérfano sin proveedor ni consumidor. | DEV-01 a DEV-04 requieren integrar reembolso nativo y ledger inverso. |
 | **7** | Botón `#refund` bloqueado | **Fricción temporal (V1)** | **Sí (UX):** `PERMANENTLY_DISABLED` ignora incluso si el backend habilitara `requestRefund`. | Bloqueo doble UI + Controller + Backend. |
 | **8** | Tarifa personalizada (`#tabPersonalizada`) | **Fricción temporal (V1)** | **No:** muestra *toast* explicativo al pulsar. | Bloquea `VEN-06` y precios libres. |
 | **9** | Bizum bloqueado | **Fricción temporal (V1)** | **No:** botón deshabilitado con *tooltip*. | `PAYMENT_METHODS` en widget solo incluye `EFECTIVO` y `TARJETA`. |
 | **10** | Bono bloqueado | **Fricción temporal (V1)** | **No:** backend devuelve `TPV_PAYMENT_METHOD_NOT_VERIFIED`. | Falta consultar saldo real. |
 | **11** | Tarjeta regalo bloqueada | **Fricción temporal (V1)** | **No:** `consultarTarjetaRegalo` devuelve `TPV_GIFT_CARDS_NOT_CONFIGURED`. | Falta integración nativa. |
 | **12** | Otros medios bloqueados | **Fricción temporal (V1)** | **No:** rechazado por contrato V1 (`TPV_PAYMENT_METHOD_UNSUPPORTED`). | Correcto mientras no exista conciliación. |
-| **13** | Pago dividido bloqueado (`payments.length >= 1`) | **Fricción temporal (V1)** | **No:** muestra *toast* en UI y `TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED` en backend. | Impide `PAG-05` (pago mixto), aunque `tpvPagos.web.js` ya calcula mixtos. |
+| **13** | Pago dividido no soportado por V1 | **Pendiente técnico** | `tpvWriteV1Contract.js` rechaza explícitamente más de un medio; se ha retirado el validador aritmético huérfano. | PAG-05 requiere ampliar el contrato canónico, UI y conciliación; no basta con validar sumas. |
 | **14** | Cambio limitado al efectivo | **Seguridad / Integridad** | **No:** valida en UI (`#htmlTPV.txt`) y en backend (`TPV_CHANGE_REQUIRES_CASH`). | Correcto: tarjeta no da cambio. |
 | **15** | Ticket vacío bloqueado | **Integridad** | **No:** *toast* en UI y `TPV_LINES_REQUIRED` en backend. | Correcto. |
 | **16** | Registro sin sesión bloqueado | **Seguridad / Integridad** | **No:** `TPV_SESSION_REQUIRED` / `TPV_SESSION_NOT_OPEN`. | Imprescindible para cuadre de caja. |
@@ -179,11 +179,11 @@ Sin embargo, **en su estado actual el TPV tiene bugs bloqueantes que impiden com
 |---|---|---|
 | **Reservas de cliente (`CLI-03`, `CLI-04`)** | `obtenerReservasClienteTPV` (`tpvCatalogo.web.js`) devuelve `items: []` fijo. | Consultar `@wix/bookings` filtrando por `contactId` y permitir vincular `bookingId` a la línea/venta. |
 | **Cobro efectivo y tarjeta (`PAG-01..04`)** | No hay escritura en `TPV_COLLECTIONS.PAGOS`, ni creación de `orderId` en `@wix/ecom`, ni captura con `@wix/payments`. | Implementar el flujo de confirmación de pago: efectivo (registro inmediato en `PAGOS` + `MOVIMIENTOS_CAJA` y pedido manual en Wix eCommerce) y tarjeta (checkout/terminal + webhook/confirmación de estado). |
-| **Pago mixto (`PAG-05`)** | `tpvWriteV1Contract.js` bloquea explícitamente >1 medio de pago (`TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED`) y `#htmlTPV.txt` limita `state.payments.length >= 1`. | Levantar la restricción V1 cuando se soporte el desglose multipago (`validarDesglosePagos` ya lo soporta aritméticamente en `tpvPagos.web.js`). |
+| **Pago mixto (`PAG-05`)** | `tpvWriteV1Contract.js` bloquea explícitamente >1 medio de pago (`TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED`) y `#htmlTPV.txt` limita `state.payments.length >= 1`. | Ampliar el contrato V1, UI y conciliación de caja para admitir varios medios de pago de forma atómica. |
 | **Stock (`CAT-04`, `CAT-05`, `TEST-04`)** | `obtenerVariantesProducto` lee `inStock`, pero ni `registrarVenta` ni `prepareTpvSaleCatalog` validan cantidad disponible ni descuentan inventario en `@wix/stores` Inventory. | Validar stock suficiente en `prepareTpvSaleCatalog` y descontar/revertir inventario al confirmar venta o devolución. |
 | **Descuentos y Tarifa personalizada (`VEN-06`)** | `normalizeTpvSaleLineRequests` y `tpvValidation.js` rechazan cualquier descuento (`TPV_DISCOUNT_NOT_CONFIGURED`) y `#tabPersonalizada` está `disabled`. | Definir tabla/regla de descuentos autorizados por rol en backend y recalcular base + IVA tras descuento. |
 | **Facturación / Recibos (`FAC-01..03`)** | No hay integración con `@wix/invoices` ni numeración correlativa de tickets/facturas simplificadas; `#printLast` está deshabilitado. | Conectar emisión de recibo/factura simplificada (con serie, NIF, base e IVA) y habilitar plantilla térmica 80 mm para `#printLast` (reutilizando el CSS `@media print` ya existente). |
-| **Devoluciones (`DEV-01..04`)** | `registrarDevolucion` (`tpvDevoluciones.web.js`) solo audita el intento y devuelve `TPV_REFUND_PROVIDER_NOT_CONFIGURED`; `tpvPageController.js` lanza `TPV_REFUND_DISABLED`; `#htmlTPV.txt` tiene `refund` en `PERMANENTLY_DISABLED`. | Implementar devolución total/parcial contra venta `CONFIRMED`, reembolso en `Payments`/efectivo, reposición de stock y apunte inverso sin borrar el original. |
+| **Devoluciones (`DEV-01..04`)** | `tpvPageController.js` responde `TPV_REFUND_DISABLED` y el widget mantiene la acción deshabilitada; no existe WebMethod huérfano de devolución. | Implementar reembolso nativo ligado al pago/pedido original, idempotencia, conciliación y apunte inverso append-only. |
 | **Paginación de servicios (`CAT-01`)** | `obtenerServicios` y `resolveServices` cargan una única página de 100 servicios y fallan con `TPV_SERVICE_CATALOG_PAGE_INCOMPLETE` si hay >100. | Iterar con `offset` mientras `hasNext === true` hasta un límite razonable. |
 
 ---
@@ -204,7 +204,7 @@ Sin embargo, **en su estado actual el TPV tiene bugs bloqueantes que impiden com
 3. **Fase 3 — Endurecimiento de rendimiento y UX:**
    * Sustituir en `exportarMovimientosCaja` y `exportarAuditoriaTPV` las descargas completas de 6 colecciones (`maxRecords: 10000`) por consultas filtradas por `sessionId` o paginadas por cursor (como ya hace `tpvExport.web.js`) para evitar *timeouts* de Wix Velo (~14 s).
    * Habilitar la impresión térmica 80 mm de tickets de venta (`#printLast`) reutilizando el motor `@media print` ya presente en `#htmlTPV.txt`.
-   * Desbloquear devoluciones (`tpvDevoluciones.web.js` + retirar `refund` de `PERMANENTLY_DISABLED`) una vez integrado el proveedor de reembolsos.
+   * Conectar el flujo de devoluciones en controlador y widget una vez integrado el proveedor de reembolsos y su conciliación.
   
 BLOQUE 2
 
