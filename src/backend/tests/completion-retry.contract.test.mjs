@@ -21,7 +21,7 @@ test("COMPLETION-RETRY-01 producer and consumer use the same control type", () =
   const consumerStart = crons.indexOf("export async function retryCompletionRequired()");
   const consumer = crons.slice(consumerStart);
 
-  assert.match(consumer, /eq\("controlType",\s*CONTROL_TYPE\.SYSTEM_FLAG\)/,
+  assert.match(consumer, /_queryAllControlItems\(CONTROL_TYPE\.SYSTEM_FLAG, traceId\)/,
     "cron must query the producer's control type");
   assert.doesNotMatch(consumer, /eq\("controlType",\s*CONTROL_TYPE\.IDEMPOTENCY\)/,
     "cron must not query a different control type");

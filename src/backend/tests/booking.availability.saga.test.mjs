@@ -12,6 +12,7 @@ Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 */
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 
 const { wixDataMock, mocks } = await import('./loader.mjs');
 const BU = await import('backend/booking/bookingUtils.js');
@@ -603,4 +604,19 @@ test('GAP-LOCK-01 saga mutex locks only F1 and F2, not the exposure interval', (
   assert.deepStrictEqual(keys, expected);
   assert.strictEqual(keys.length, 2, 'must create locks for the two occupied phases only');
   assert.ok(!keys.some((key) => key.includes('2026-10-20T09:30:00') || key.includes('2026-10-20T10:00:00_')), 'no third lock for gap');
+});
+
+test("BOOKING-LOCK-UNLOCK-01 compensation clears released lock keys before outer finally", () => {
+  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
+  const lockStepStart = sagaSource.indexOf('saga.addStep(\n            "LockSlots"');
+  const stepTwo = sagaSource.indexOf("// STEP 2", lockStepStart);
+  const lockStep = sagaSource.slice(lockStepStart, stepTwo);
+  assert.match(lockStep, /monitor\.stop\(\)/);
+  assert.doesNotMatch(lockStep, /_bestEffortUnlockAll\(lockKeys/);
+  assert.match(sagaSource.slice(sagaSource.lastIndexOf("finally {")), /_bestEffortUnlockAll\(lockKeys/);
+});
+
+test("BOOKING-AVAILABILITY-01 bounds each availability attempt to twenty seconds", () => {
+  const calendarSource = readFileSync(new URL("../../pages/Calendario de reservas 2.q39h6.js", import.meta.url), "utf8");
+  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000/);
 });

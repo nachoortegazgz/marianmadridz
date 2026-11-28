@@ -38,3 +38,7 @@ test('CM-DUAL-RESCHEDULE-LOCK-03 never locks the exposure gap', () => {
   assert.doesNotMatch(lockPhase, /gapStart|gapEnd|exposureStart|exposureEnd/);
   assert.ok(source.includes('// The exposure gap is intentionally excluded: it remains bookable.'));
 });
+
+test('CM-PAYMENT-ORDER-ID-01 reads canonical root orderId before meta fallback', () => {
+  assert.match(source, /cita\?\.\[FIELD_ORDER_ID\] \|\| meta\.orderId \|\| ""/);
+});

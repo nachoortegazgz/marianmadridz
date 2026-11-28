@@ -316,7 +316,7 @@ test("BOOK-FLOW-TIMEOUT-05 uncertain Writer outcomes are returned with the non-r
 
 test("BOOK-FLOW-AVAIL-01 availability reads use three attempts while booking side effects are not blindly retried in the page", () => {
   assert.match(calendarSource, /runAvailabilityWithRetry/);
-  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS\s*=\s*45000/);
+  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS\s*=\s*20000/);
   assert.match(calendarSource, /_executeWithRetry\(async \(\) =>/);
   assert.match(calendarSource, /}, 2, 500, isRetryableReadError\)/);
   assert.match(calendarSource, /contextTimeoutMs:\s*110000/);

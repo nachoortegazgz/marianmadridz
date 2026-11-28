@@ -48,3 +48,16 @@ test("SESSION_OPEN explicitly bootstraps CajaActual before acquiring the session
     const writer = source.slice(start, end);
     assert.ok(writer.indexOf("await initializeTpvCaja(traceId);") < writer.indexOf("withTpvSessionLock("));
 });
+
+test("TPV physical projection preserves fiscal sequence counters and fiscal readers exclude TPV rows", async () => {
+    const [repository, fiscalAggregator, cajas, eventLog] = await Promise.all([
+        readFile(repositoryUrl, "utf8"),
+        readFile(new URL("../fiscalAggregator.web.js", import.meta.url), "utf8"),
+        readFile(new URL("../cajas.web.js", import.meta.url), "utf8"),
+        readFile(new URL("../eventLog.js", import.meta.url), "utf8"),
+    ]);
+    assert.match(repository, /sequenceCounters: \{ \.\.\.existingSequenceCounters \}/);
+    assert.match(fiscalAggregator, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+    assert.match(cajas, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+    assert.match(eventLog, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+});

@@ -5,6 +5,7 @@
 
 import { location } from "@wix/site-location";
 import { checkout } from "@wix/site-pricing-plans";
+import wixMembersFrontend from "wix-members-frontend";
 import { getServiceBySlugOrId } from "backend/reservas.web.js";
 
 import {
@@ -91,6 +92,25 @@ function showError(message) {
             error?.message
         );
     }
+}
+
+async function ensureMemberSession() {
+    let member = await wixMembersFrontend.currentMember
+        .getMember()
+        .catch(() => null);
+
+    if (member?._id) return true;
+
+    try {
+        await wixMembersFrontend.authentication.promptLogin({ mode: "login", modal: true });
+    } catch (_) {
+        return false;
+    }
+
+    member = await wixMembersFrontend.currentMember
+        .getMember()
+        .catch(() => null);
+    return Boolean(member?._id);
 }
 
 function bridgeError(
@@ -566,6 +586,19 @@ async function handlePricingPlanPurchase(
     purchaseInProgress = true;
 
     try {
+        const memberReady = await ensureMemberSession();
+        if (!memberReady) {
+            reply(MESSAGE_TYPES.BOOK, {
+                status: "ERROR",
+                error: {
+                    code: "AUTH_REQUIRED",
+                    message: "Inicia sesión para comprar el bono."
+                }
+            });
+            showError("Inicia sesión para comprar el bono y vuelve a intentarlo.");
+            return;
+        }
+
         const purchase =
             await checkout.startOnlinePurchase(
                 service.pricingPlanId

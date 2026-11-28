@@ -163,7 +163,7 @@ function getPublicErrorMessage(code) {
         : PUBLIC_ERROR_MESSAGE;
 }
 
-const AVAILABILITY_ATTEMPT_TIMEOUT_MS = 45000;
+const AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000;
 const RETRYABLE_READ_CODES = new Set([
     "TIMEOUT",
     "RATE_LIMITED",

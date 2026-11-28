@@ -57,9 +57,39 @@ const ACTIONS = {
    ──────────────────────────────────────────────────────────────────── */
 $w.onReady(async () => {
     const traceId = makeTraceId("admin-page");
-    const widget = $w("#htmlAdministracion") || $w("#htmlAdmin");
+    let widget = null;
+    try {
+        const primaryWidget = $w("#htmlAdministracion");
+        if (
+            primaryWidget &&
+            typeof primaryWidget.postMessage === "function" &&
+            typeof primaryWidget.onMessage === "function"
+        ) {
+            widget = primaryWidget;
+        }
+    } catch (_) {
+        // Try the legacy element ID below; missing selectors may throw in Wix.
+    }
 
-    if (!widget || typeof widget.postMessage !== "function") return;
+    if (!widget) {
+        try {
+            const fallbackWidget = $w("#htmlAdmin");
+            if (
+                fallbackWidget &&
+                typeof fallbackWidget.postMessage === "function" &&
+                typeof fallbackWidget.onMessage === "function"
+            ) {
+                widget = fallbackWidget;
+            }
+        } catch (_) {
+            // The component is genuinely unavailable.
+        }
+    }
+
+    if (!widget) {
+        console.error("[admin-page] HTML administration component unavailable", { traceId });
+        return;
+    }
 
     const member = await wixMembersFrontend.currentMember
         .getMember()

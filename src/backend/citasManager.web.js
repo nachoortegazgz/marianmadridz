@@ -844,7 +844,7 @@ async function _validatePaymentCitaSet(citas, orderId, traceId) {
         const currentPaymentStatus = String(
             cita?.[FIELD_PAYMENT_STATUS] || meta.paymentStatus || ""
         ).toUpperCase();
-        const existingOrderId = _safeTrim(meta.orderId || "");
+        const existingOrderId = _safeTrim(cita?.[FIELD_ORDER_ID] || meta.orderId || "");
         const bookingId = _safeTrim(
             cita?.[FIELD_BOOKING_ID] || cita?.bookingId || ""
         );
@@ -887,7 +887,7 @@ async function _validatePaymentCitaSet(citas, orderId, traceId) {
 async function _validatePaymentIdempotency(citas, orderId, traceId) {
     for (const cita of citas) {
         const meta = _getCitaMeta(cita);
-        const existingOrderId = _safeTrim(meta.orderId || "");
+        const existingOrderId = _safeTrim(cita?.[FIELD_ORDER_ID] || meta.orderId || "");
         const paymentStatus = String(
             cita?.[FIELD_PAYMENT_STATUS] || meta.paymentStatus || ""
         ).toUpperCase();

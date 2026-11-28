@@ -37,3 +37,11 @@ test('SERVICE-ROUTE-02 canonical route remains a safe absolute site path', () =>
   assert.ok(match[1].startsWith('/'), 'route starts at the site root');
   assert.ok(!match[1].startsWith('//'), 'route is not protocol-relative');
 });
+
+test("SERVICE-ROUTE-03 pricing plan purchase requires an authenticated member session", () => {
+  assert.match(pageSource, /import wixMembersFrontend from "wix-members-frontend"/);
+  assert.match(pageSource, /async function ensureMemberSession\(\)/);
+  assert.match(pageSource, /const memberReady = await ensureMemberSession\(\)/);
+  assert.match(pageSource, /checkout\.startOnlinePurchase/);
+  assert.ok(pageSource.indexOf("const memberReady = await ensureMemberSession()") < pageSource.indexOf("checkout.startOnlinePurchase"));
+});

@@ -1760,7 +1760,8 @@ export async function executeBookingSaga(unsafePayload) {
                     heartbeatMonitor = null;
                     await monitor.wait;
                 }
-                await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens);
+                // Lock release is centralized in executeBookingSaga's outer finally.
+                // This compensation only stops the heartbeat; it must not unlock twice.
             }
         );
 
