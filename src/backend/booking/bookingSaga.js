@@ -1761,6 +1761,9 @@ export async function executeBookingSaga(unsafePayload) {
                     await monitor.wait;
                 }
                 await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens);
+                // The outer finally is a fallback for successful lock acquisition.
+                // Clear the shared list after compensation to prevent a second unlock.
+                lockKeys.length = 0;
             }
         );
 
