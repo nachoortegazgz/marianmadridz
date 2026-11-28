@@ -14,7 +14,7 @@
 - El merge SHA `564f546244c0ac67eda2a1ff77e17ad8958a8e45` no tiene runs post-merge asociados en la consulta realizada.
 - PR #725 HEAD `b068cfbdc98f1496890ec5df97d3e6ac9effc6ac`: Secret scanning SUCCESS (run `46199599128`); Backend offline quality gates en ejecución (run `46199599144`). No atribuir PASS hasta finalizar.
 
-**[Verificado en Wix]** Site Context: Marian Madrid, Editor clásico, Velo habilitado, Draft/no publicado, zona `Europe/Madrid`, moneda EUR. La consulta de páginas estáticas devuelve TPV `/tpv` y `published=false`.
+**[Verificado en Wix]** Site Context: Marian Madrid, Editor clásico, Velo habilitado, Draft/no publicado, zona `Europe/Madrid`, moneda EUR. La consulta de páginas estáticas devuelve TPV `/tpv` y `published=false`. Lectura CMS Site Data Usage consistente: LIVE `247` items / `312235` bytes; SANDBOX `0` items / `208027` bytes. Wix documenta ambos entornos como separados; este recuento no prueba dónde escriben Orders/Bookings.
 
 **[CLI y Runtime]**
 - El workflow actual es Playwright sobre un Preview abierto desde Wix Editor; no es un workflow de Wix CLI.
