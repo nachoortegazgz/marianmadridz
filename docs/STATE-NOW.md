@@ -1,8 +1,8 @@
 ## Estado operativo verificado — 29-11-2026
 
-**main:** `4cc43ff38023c86ec899de61509a4d688fcf51e2`.
+**main:** `18b6c21d88ee450980f2cdc913dbd3e13ab76a92` (merge documental de PR #727; código sin cambios).
 
-**CI post-merge:** Backend offline quality gates SUCCESS (96 suites / 879 tests / 0 fallos, run `46200989413`); secret scanning SUCCESS (run `46200989415`). Evidencia solo de Capa 0 offline.
+**CI del código base `4cc43ff`:** Backend offline quality gates SUCCESS (96 suites / 879 tests / 0 fallos, run `46200989413`); secret scanning SUCCESS (run `46200989415`). PR #727 fue solo documental; no hay workflow runs asociados a su merge SHA `18b6c21`. Evidencia solo de Capa 0 offline.
 
 **Wix:** Editor clásico + Velo, sitio Draft. La URL Preview `/tpv` suministrada devuelve `404 PAGE NOT FOUND` sin sesión Wix; no se cargó el widget. En GitHub Actions existe `CLI_API_KEY`, pero falta `WIX_STORAGE_STATE_B64`; no se lanzó el workflow porque fallaría antes de Playwright. No se ha ejecutado Runtime E2E.
 
