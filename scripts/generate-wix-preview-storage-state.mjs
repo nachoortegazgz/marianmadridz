@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createInterface } from "node:readline";
+import { createInterface } from "node:readline/promises";
 import { createRequire } from "node:module";
 import { chmod, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
