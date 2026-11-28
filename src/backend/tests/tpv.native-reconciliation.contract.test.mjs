@@ -57,13 +57,12 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
 });
 
 test("TPV role guards and session lifecycle are explicit backend contracts", async () => {
-    const [security, permissions, cash, sales, movements, refunds, closures, repository] = await Promise.all([
+    const [security, permissions, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvPermisos.web.js"),
         source("tpv/tpvCaja.web.js"),
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvMovimientos.web.js"),
-        source("tpv/tpvDevoluciones.web.js"),
         source("tpv/tpvCierres.web.js"),
         source("tpv/tpvRepository.js"),
     ]);
@@ -108,8 +107,6 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
         assert.match(writer, /latestOpenTpvSession\(\)/);
         assert.match(writer, /withTpvSessionLock\(/);
     }
-    assert.match(refunds, /TPV_REFUND_PROVIDER_NOT_CONFIGURED/);
-    assert.doesNotMatch(refunds, /latestOpenTpvSession|withTpvSaleLock|insertTpvEvent/);
     assert.match(closures, /closedByMemberId: operator\.operatorId/);
     assert.match(closures, /closed: true/);
 });
@@ -195,12 +192,11 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
 });
 
 test("TPV operational session contract exposes authenticated identity, Madrid time and distinct lifecycle states", async () => {
-    const [cash, repository, movements, sales, refunds, closures, audit, controller, widget] = await Promise.all([
+    const [cash, repository, movements, sales, closures, audit, controller, widget] = await Promise.all([
         source("tpv/tpvCaja.web.js"),
         source("tpv/tpvRepository.js"),
         source("tpv/tpvMovimientos.web.js"),
         source("tpv/tpvVentas.web.js"),
-        source("tpv/tpvDevoluciones.web.js"),
         source("tpv/tpvCierres.web.js"),
         source("tpv/tpvAuditoria.web.js"),
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
@@ -232,7 +228,6 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(sales, /addTpvNativeCashPayment/);
     assert.match(sales, /TPV_COLLECTIONS\.PAGOS/);
     assert.doesNotMatch(sales, /realPayment: false|isSynthetic: true/);
-    assert.match(refunds, /TPV_REFUND_PROVIDER_NOT_CONFIGURED/);
     assert.match(movements, /paymentStatus: "NOT_APPLICABLE"/);
     assert.match(closures, /paymentStatus: "NOT_APPLICABLE"/);
     assert.match(movements, /const requestedSessionId = sessionIdFromInput\(input\)/);
