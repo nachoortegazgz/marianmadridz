@@ -1,6 +1,6 @@
 # Release readiness — 2026-11-28
 
-**Estado global: NO-GO para MVP operativo/comercial.** El sitio permanece Draft/no publicado según el último read-back documentado. La validación offline de Capa 0 está verde para el HEAD correctivo de `main` tras PR #679 (91 suites / 816 tests PASS); no hay aceptación Wix Local Editor/Preview E2E, Wix Runtime ni producción acreditada.
+**Estado global: NO-GO para MVP operativo/comercial.** El sitio permanece Draft/no publicado. CI offline PASS en el HEAD validado de PR #725 (`d4a018ad23afba81e306934ef62e67e9a83cc097`): 96 suites / 879 tests, 0 fallos; Secret scanning SUCCESS. El merge commit de `main` (`f6f469822ff6824319afcb9a709fc1d7f16ffe53`) no tiene run post-merge asociado. No hay aceptación Wix Local Editor/Preview E2E, Wix Runtime ni producción acreditada.
 
 El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STATE-NOW](STATE-NOW.md). Este documento define gates y criterios de aceptación; no duplica el historial de CI.
 
@@ -21,14 +21,15 @@ El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STAT
 
 Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado. A 2026-11-28:
 
-- PR #670 está integrada en `main`; su CI offline reportó 88 suites / 794 tests PASS.
-- PR #675 está integrada en `main` mediante squash commit `910ad3faa6e543c23e81b2902726d4d8cd43087f`; su HEAD validado reportó 89 suites / 804 tests PASS.
-- PR #679 está integrada (merge `d44501c3c224ac417b283f687718ec9eb7538606`) y su commit correctivo final de `main` es `944eb225b63260353cf283c87b0c0b6f07af6caf`; los workflows post-correction reportaron 91 suites / 816 tests PASS (run `46085827875`) y secret scanning PASS (run `46085827842`).
-- La evidencia CI pertenece a los HEAD validados de cada PR; no se debe trasladar automáticamente a commits posteriores.
-- Capa 0 continúa EN EJECUCIÓN: quedan propagación de fallos del almacén de secretos, verificación de cobertura de Staff Members v1 para todos los resourceId, conversiones monetarias, configuración de moneda, matriz de writers/idempotencia, deuda/código muerto y validación Runtime.
-- El último read-back Wix documentado es 27-11-2026 y es histórico: Draft, una `CajaActual` ABIERTA, movimientos e históricos existentes y divergencias Bookings/CitasF2. No usar esos registros como fixtures ni asumir que los recuentos siguen vigentes.
-- No se ha acreditado sincronización entre el SHA de Git y el código instalado en Wix.
-- No se han acreditado venta, cobro, movimiento físico, devolución, arqueo, cierre Z ni jornada en Wix Runtime.
+- PR #719 integrada: runner Wix Preview read-only-first; modo E2E exige autorización explícita y no altera sesiones abiertas.
+- PR #725 integrada: retirada de `tpvPagos.web.js` y `tpvDevoluciones.web.js` por falta de consumidores runtime; contratos actualizados; Wix CLI for Sites autenticado en el workflow manual.
+- CI PR #725 HEAD `d4a018ad23afba81e306934ef62e67e9a83cc097`: Backend offline quality gates SUCCESS (96 suites / 879 tests, 0 fallos); Secret scanning SUCCESS.
+- El merge SHA `f6f469822ff6824319afcb9a709fc1d7f16ffe53` no tiene run post-merge asociado; no trasladar automáticamente el PASS al merge commit.
+- PR #716 cerrada como obsoleta/supersedida; sus eliminaciones ya estaban integradas y su código de exportación quedó superado por main.
+- Wix Site Context read-only (28-11): Editor clásico + Velo, Draft/no publicado. Página TPV ID `yl5th`, ruta `/tpv`, `published=false`.
+- CMS Site Data Usage: LIVE 247 items / 312235 bytes; SANDBOX 0 items / 208027 bytes. Esto no demuestra dónde escriben Orders/Bookings.
+- Wix Runtime/Preview E2E no ejecutado. No se han acreditado venta, cobro, movimiento físico, devolución, arqueo ni cierre Z en Runtime.
+- El workflow manual requiere `CLI_API_KEY`, `WIX_STORAGE_STATE_B64` y URL de Editor Preview. No se ha comprobado la presencia de secretos ni se han leído sus valores.
 
 ## Invariantes de QA
 

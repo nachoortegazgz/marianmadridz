@@ -3,8 +3,8 @@
 **Purpose:** punto único de entrada para asistentes IA, agentes de desarrollo y revisores técnicos.  
 **Repository:** `nachoortegazgz/marianmadridz` · **Default branch:** `main`  
 **Platform:** Wix Editor clásico + Velo · **Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
-**Last documentary baseline inspected:** 2026-11-28 · **Last confirmed main HEAD at inspection:** `944eb225b63260353cf283c87b0c0b6f07af6caf`  
-**Site state:** Draft / no publicado (último read-back documentado 2026-11-27). **MVP:** NO-GO.  
+**Last documentary baseline inspected:** 2026-11-28 · **Last confirmed main HEAD at inspection:** `f6f469822ff6824319afcb9a709fc1d7f16ffe53`  
+**Site state:** Draft / no publicado (Wix Site Context read-back 2026-11-28). **MVP:** NO-GO.  
 **Status of this document:** ACTIVE. It is an index and operating guide, not a substitute for contracts or evidence.
 
 ## 1. Start here — mandatory reading order
