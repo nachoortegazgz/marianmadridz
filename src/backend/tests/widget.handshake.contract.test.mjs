@@ -28,3 +28,10 @@ test("bridge allowlist includes the canonical custom domain and member profile r
 test("duplicate READY messages do not republish context", () => {
   assert.ok(bridge.includes("if (handshakeCompleted) return;"));
 });
+
+test("admin page verifies postMessage capability before using the fallback widget selector", () => {
+  const adminPage = readFileSync(resolve(process.cwd(), "src/pages/ZONA MARIAN.gn7mx.js"), "utf8");
+  assert.match(adminPage, /typeof primaryWidget\.postMessage === "function"/);
+  assert.match(adminPage, /typeof fallbackWidget\.postMessage === "function"/);
+  assert.doesNotMatch(adminPage, /\$w\("#htmlAdministracion"\) \|\| \$w\("#htmlAdmin"\)/);
+});
