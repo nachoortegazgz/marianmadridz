@@ -1760,10 +1760,8 @@ export async function executeBookingSaga(unsafePayload) {
                     heartbeatMonitor = null;
                     await monitor.wait;
                 }
-                await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens);
-                // The outer finally is a fallback for successful lock acquisition.
-                // Clear the shared list after compensation to prevent a second unlock.
-                lockKeys.length = 0;
+                // Lock release is centralized in executeBookingSaga's outer finally.
+                // This compensation only stops the heartbeat; it must not unlock twice.
             }
         );
 
