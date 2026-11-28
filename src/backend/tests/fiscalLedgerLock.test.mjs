@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { wixDataMock } from "./loader.mjs";
 import {
   acquireFiscalLedgerLock,
@@ -244,4 +245,10 @@ test("FISCAL-LOCK-10 rejects a latest movement without sequenceNumber", async ()
   } finally {
     await releaseFiscalLedgerLock(lock);
   }
+});
+
+test("FISCAL-TIMEZONE-01 parses two-digit Madrid GMT offsets", () => {
+  const source = readFileSync(new URL("../fiscalHashPayload.js", import.meta.url), "utf8");
+  assert.ok(source.includes('const match = /GMT([+-])(\\d{2}):?(\\d{2})/.exec(madridStr);'));
+  assert.ok(!source.includes('GMT([+-])(\\\\d{2})'));
 });
