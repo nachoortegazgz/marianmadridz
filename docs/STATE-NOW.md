@@ -1,45 +1,18 @@
-## Estado operativo consolidado — 28-11-2026, 23:57 Europe/Madrid
+## Estado operativo verificado — 29-11-2026
 
-**main:** `f6f469822ff6824319afcb9a709fc1d7f16ffe53`.
+**main:** `4cc43ff38023c86ec899de61509a4d688fcf51e2`.
 
-**Pull requests**
-- PR #719: integrada; runner Wix Preview read-only-first.
-- PR #725: integrada; limpieza de WebMethods TPV huérfanos, generador seguro de storageState, autenticación Wix CLI for Sites y documentación corregida.
-- PR #716: cerrada como obsoleta/supersedida. Sus eliminaciones ya estaban presentes en main y sus versiones de exportación/bridge quedaron superadas por código más reciente.
-- No quedan PR de implementación abiertas; la actualización documental de estado se tramita en una PR independiente.
+**CI post-merge:** Backend offline quality gates SUCCESS (96 suites / 879 tests / 0 fallos, run `46200989413`); secret scanning SUCCESS (run `46200989415`). Evidencia solo de Capa 0 offline.
 
-**CI offline**
-- PR #725 HEAD validado: `d4a018ad23afba81e306934ef62e67e9a83cc097`.
-- Backend offline quality gates: SUCCESS, run `46200455378`; **96 suites / 879 tests PASS, 0 fallos**.
-- Secret scanning: SUCCESS, run `46200455418`.
-- El merge SHA `f6f469822ff6824319afcb9a709fc1d7f16ffe53` no tiene runs post-merge asociados en la consulta realizada. El PASS corresponde al HEAD validado de PR #725, no debe atribuirse como run del merge commit.
-- `node --check scripts/generate-wix-preview-storage-state.mjs`: PASS.
+**Wix:** Editor clásico + Velo, sitio Draft. La URL Preview `/tpv` suministrada devuelve `404 PAGE NOT FOUND` sin sesión Wix; no se cargó el widget. En GitHub Actions existe `CLI_API_KEY`, pero falta `WIX_STORAGE_STATE_B64`; no se lanzó el workflow porque fallaría antes de Playwright. No se ha ejecutado Runtime E2E.
 
-**Limpieza TPV integrada**
-- Eliminados `src/backend/tpv/tpvPagos.web.js` y `src/backend/tpv/tpvDevoluciones.web.js`: no tenían consumidores runtime en el repositorio.
-- Los contratos comprueban su ausencia; el controlador conserva `TPV_REFUND_DISABLED`.
-- Pago mixto y reembolsos siguen pendientes de implementación canónica; no se han habilitado accidentalmente.
-- Referencias actuales a `tpvHistoricalCompat.js` retiradas del mapa TPV.
+**CMS actual — Wix Data Items API, consistentRead:** `CajaActual=0`, `TransaccionesTPV=0`, `MovimientosCaja=0`, `CitasF2=14`, `ControlOperativo=90`, `HistoricoCierresZ=1`, `RegistroIntegracion=3`, `LibroAsientosContablesDetalle=3`, `MapaStaff=5`, `ComplementosCatalogo=36`, `ServiciosCatalogo=95`, `RegistrosHorariosStaff=0`. La lectura difiere del snapshot del 28-11; la causa no está determinada y no se atribuye a borrado ni a cambio de entorno.
 
-**Wix — lectura sin escrituras**
-- Site Context: Editor clásico + Velo, Draft/no publicado, moneda EUR, zona `Europe/Madrid`.
-- Página TPV: ID `yl5th`, ruta `/tpv`, `published=false`.
-- Site Data Usage: LIVE `247` items / `312235` bytes; SANDBOX `0` items / `208027` bytes. Wix mantiene ambos entornos separados; el recuento no acredita dónde escriben Orders/Bookings.
-- No se ejecutaron escrituras CMS, Orders, Payments, cierres ni operaciones fiscales en esta intervención.
+**Recuperación:** 3 compensaciones `FISCAL_LEDGER/PENDING_RECOVERY` (18,15 € reembolso sin payload rectificativo; 18,15 € reserva con payload `EVENT_LOG_ORDER`; 92,45 € pedido mixto `MANUAL`). Todas `attempts=0`. `MapaStaff` no contiene `CONFIG_SISTEMA_FISCAL`. No se ejecutó el cron ni se modificaron las colas. `RegistroIntegracion` mantiene 3 eventos `NOT_SENT`; cierre Z `SIMULATED / NOT_SIGNED / NOT_SENT`.
 
-**Wix CLI for Sites**
-- Repositorio configurado con `wix.config.json` (siteId y uiVersion) y `npm run dev` (`wix dev`).
-- Workflow manual actualizado: instala `@wix/cli`, autentica con `secrets.CLI_API_KEY` mediante `wix login` y verifica `wix whoami`.
-- `wix dev` abre Local Editor desde un checkout local. `wix preview` requiere publicación previa; el sitio está Draft, por lo que no se usa `wix preview` ni `wix publish`.
-- No se ha ejecutado todavía el workflow manual: requiere URL de Editor Preview y los secretos `CLI_API_KEY` y `WIX_STORAGE_STATE_B64`. No se ha comprobado su presencia ni se han leído sus valores.
+**Auditoría detallada:** [Preview y CMS read-only 29-11-2026](audits/2026-11-29-live-cms-preview-audit.md).
 
-**Runtime / aceptación**
-- Workflow Playwright: `read-only` por defecto. El modo `e2e` requiere `confirm_writes=YES` y `data_isolation_confirmed=YES`.
-- Si hay una sesión de caja ABIERTA, el runner no la cierra, adopta ni modifica.
-- Antes de E2E, revisar CMS Preview y los posibles efectos Live de Wix Apps (Orders/Bookings).
-- Wix Runtime/Preview E2E NO EJECUTADO. MVP operativo/comercial: **NO-GO**.
-
-> Este bloque es la referencia operativa vigente. Las secciones inferiores conservan snapshots y evidencias fechadas anteriores; ante contradicción, prevalece este bloque.
+> Las secciones inferiores conservan snapshots históricos fechados. Ante contradicción, prevalece este bloque y la auditoría enlazada. Runtime E2E y producción siguen NO VERIFICADOS.
 
 ---
 
