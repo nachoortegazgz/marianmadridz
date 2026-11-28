@@ -1,6 +1,20 @@
-# Wix Editor Preview: sesión autenticada y runner E2E TPV
+# Wix Editor Preview: CLI for Sites, sesión autenticada y runner E2E TPV
 
-## Preparar la sesión autenticada en el equipo del usuario
+## Entorno del sitio y CLI aplicable
+
+Marian Madrid es un sitio Wix Editor clásico con Velo y Git Integration. El repositorio está configurado con `wix.config.json`:
+
+- `siteId`: `188bed94-177c-4bc9-a9f0-35080d874f3e`
+- `uiVersion`: `15941`
+
+El CLI aplicable es **Wix CLI for Sites** (distinto del CLI for Apps/Headless). La documentación oficial confirma:
+- `wix dev` abre el Local Editor y sincroniza los cambios del checkout local en tiempo real.
+- `wix preview` crea un Preview compartible, pero solo funciona si el sitio ya se ha publicado previamente.
+- En GitHub Actions, la autenticación documentada es `npm run wix login -- --api-key ...`, seguida de los comandos CLI necesarios.
+
+El Site Context actual indica Draft/no publicado. Por eso este flujo no ejecuta `wix preview` ni `wix publish`. El workflow manual autentica el CLI y ejecuta `wix whoami`, pero usa una URL de Editor Preview ya abierta para Playwright. Para abrir el Local Editor desde un equipo con el repo clonado, usar `npm run dev` (`wix dev`).
+
+## Preparar la sesión autenticada de Playwright en el equipo del usuario
 
 El archivo de estado contiene cookies y almacenamiento de sesión. Es una credencial: no lo subas al repositorio, no lo adjuntes a incidencias ni lo pegues en el chat.
 
@@ -18,15 +32,18 @@ El script abre Chromium visible. Completa manualmente el login Wix, vuelve a la 
 
 Si el sitio redirige a login después de pulsar Enter, el script falla y no guarda un estado autenticado. Vuelve a iniciar sesión y repite el proceso.
 
-## Crear o renovar el secreto GitHub
+## Secrets de GitHub Actions
 
-Copia el Base64 directamente al portapapeles, sin imprimirlo:
+El workflow manual requiere dos secretos:
+
+1. `CLI_API_KEY`: API key Wix con permiso **Wix CLI for Sites - Git Integration**. El workflow instala `@wix/cli`, ejecuta `npm run wix login -- --api-key "$WIX_CLI_API_KEY"` y comprueba autenticación con `npm run wix whoami`.
+2. `WIX_STORAGE_STATE_B64`: estado autenticado de Playwright. Copia el Base64 directamente al portapapeles, sin imprimirlo:
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes(".local/wix-preview-storage-state.json")) | Set-Clipboard
 ```
 
-GitHub → `nachoortegazgz/marianmadridz` → Settings → Secrets and variables → Actions → New repository secret. Nombre exacto: `WIX_STORAGE_STATE_B64`. Pega el portapapeles y guarda. Después elimina el portapapeles y el archivo local cuando no necesites regenerarlo. Si se sospecha exposición, revoca las sesiones Wix y rota el secreto.
+GitHub → `nachoortegazgz/marianmadridz` → Settings → Secrets and variables → Actions. Crea/renueva `WIX_STORAGE_STATE_B64` pegando el portapapeles. No pegues ninguno de los dos secretos en el chat. Después elimina el portapapeles y el archivo local cuando no necesites regenerarlo. Si se sospecha exposición, revoca las sesiones Wix y rota las credenciales.
 
 El workflow decodifica el estado en `RUNNER_TEMP`, con permisos restrictivos, y nunca lo sube como artefacto. Solo sube el informe JSON de ejecución, con retención de 7 días.
 
@@ -38,9 +55,9 @@ Inputs:
 - `preview_url`: URL HTTPS del Preview abierto desde Wix Editor/Local Editor. Obligatoria.
 - `mode`: `read-only` por defecto; `e2e` solo para la batería con escrituras.
 - `confirm_writes`: `NO` por defecto. Para E2E, `YES` autoriza expresamente las escrituras.
-- `data_isolation_confirmed`: `NO` por defecto. Para E2E, `YES` confirma que se ha comprobado el aislamiento del CMS Sandbox.
+- `data_isolation_confirmed`: `NO` por defecto. Para E2E, `YES` confirma que se ha revisado el destino de CMS Preview y los posibles efectos Live de Wix Apps (Orders/Bookings).
 
-El workflow no crea el Preview, no publica el sitio y no usa `CLI_API_KEY`. Requiere el secreto `WIX_STORAGE_STATE_B64`.
+El workflow no crea el Preview ni publica el sitio. Autentica Wix CLI for Sites con `CLI_API_KEY` y requiere `WIX_STORAGE_STATE_B64` para Playwright.
 
 ## Alcance de cada modo
 
@@ -48,13 +65,9 @@ El workflow no crea el Preview, no publica el sitio y no usa `CLI_API_KEY`. Requ
 
 **e2e (escrituras autorizadas):** exige ambas confirmaciones YES. Si ya hay una sesión ABIERTA, el runner no la cierra, adopta ni modifica: termina sin escrituras. Con caja disponible, ejecuta la batería de apertura, movimiento, venta pendiente, venta con cobro offline, pedido Wix, arqueo, Ticket X y Ticket Z, con lecturas posteriores.
 
-La confirmación manual no demuestra aislamiento. Antes de usar `e2e`, comprobar el toggle CMS Sandbox y revisar los efectos de Wix Apps: Orders/Bookings pueden escribir en Live desde Preview. Add Payments offline registra el pago en el pedido; no captura tarjeta ni recauda efectivo físicamente.
+Wix documenta dos entornos de datos separados (Live y Sandbox) y el uso de Sandbox para el Editor/Preview. La lectura actual de Site Data Usage devuelve LIVE `247` items / `312235` bytes y SANDBOX `0` items / `208027` bytes. Este recuento no prueba dónde escriben Wix Apps: Orders/Bookings pueden tener efectos Live. Add Payments offline registra el pago en el pedido; no captura tarjeta ni recauda efectivo físicamente.
 
 La página TPV está registrada en Wix como ID `yl5th`, ruta `/tpv`; la consulta de Site Context devuelve `published=false`. El workflow usa `WIX_TPV_PAGE_PATH=/tpv`.
-
-## CLI y límites del sitio
-
-Marian Madrid es un sitio Wix Editor clásico con Velo. El workflow actual ejecuta Playwright sobre una URL de Editor Preview ya abierta; no es un despliegue de Wix CLI. No usar `wix preview` de proyectos Headless/Apps ni Origami de Studio Two como sustituto del Preview del Editor. `CLI_API_KEY` no es requerido por este workflow.
 
 ## Estado de aceptación
 
