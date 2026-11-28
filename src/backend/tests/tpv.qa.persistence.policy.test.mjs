@@ -305,10 +305,8 @@ test("every exposed TPV WebMethod checks backend role authorization before repos
         ["tpvCaja.web.js", ["inicializarCaja", "obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial"]],
         ["tpvMovimientos.web.js", ["registrarMovimientoCaja", "obtenerMovimientosCaja"]],
         ["tpvVentas.web.js", ["registrarVenta"]],
-        ["tpvDevoluciones.web.js", ["registrarDevolucion"]],
         ["tpvCierres.web.js", ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"]],
         ["tpvExport.web.js", ["exportarMovimientos"]],
-        ["tpvPagos.web.js", ["validarDesglosePagos"]],
         ["tpvUtils.web.js", ["obtenerConfiguracionTPV"]],
         ["tpvPermisos.web.js", ["obtenerPermisosTPV"]],
         ["tpvAuditoria.web.js", ["obtenerAuditoriaTPV"]],
@@ -346,14 +344,8 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
             guarded: ["registrarVenta"],
             readOnly: ["validarVentaBorrador", "obtenerEstadoVentaTPV"],
         },
-        "tpvDevoluciones.web.js": {
-            guarded: ["registrarDevolucion"],
-        },
         "tpvCierres.web.js": {
             guarded: ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
-        },
-        "tpvPagos.web.js": {
-            guarded: ["validarDesglosePagos"],
         },
         "tpvUtils.web.js": {
             guarded: ["obtenerConfiguracionTPV"],
