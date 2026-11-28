@@ -17,10 +17,11 @@
 **[Verificado en Wix]** Site Context: Marian Madrid, Editor clásico, Velo habilitado, Draft/no publicado, zona `Europe/Madrid`, moneda EUR. La consulta de páginas estáticas devuelve TPV `/tpv` y `published=false`. Lectura CMS Site Data Usage consistente: LIVE `247` items / `312235` bytes; SANDBOX `0` items / `208027` bytes. Wix documenta ambos entornos como separados; este recuento no prueba dónde escriben Orders/Bookings.
 
 **[CLI y Runtime]**
-- El workflow actual es Playwright sobre un Preview abierto desde Wix Editor; no es un workflow de Wix CLI.
-- La documentación oficial consultada para CLI cubre proyectos Apps/Headless y Origami para Studio Two; no se ha confirmado un comando de CLI aplicable a este sitio Editor clásico. No ejecutar `wix preview` de Headless/Apps ni Origami como sustituto.
-- Esta sesión no dispone de una acción de dispatch de GitHub Actions ni de un shell conectado al checkout. No se ha ejecutado Wix CLI ni Runtime/Preview E2E.
-- No se ha comprobado la presencia del secreto `WIX_STORAGE_STATE_B64`; nunca leer ni imprimir su valor.
+- Wix documenta **CLI for Sites** para Wix Editor/Studio; este repo tiene `wix.config.json` con el siteId y uiVersion y `package.json` con `wix`/`dev`.
+- El workflow manual integra `npm install --global @wix/cli`, `npm run wix login -- --api-key` usando `secrets.CLI_API_KEY` y `npm run wix whoami`. No se ha ejecutado aún: el workflow es `workflow_dispatch` y esta sesión no dispone de acción de dispatch.
+- `wix dev` abre el Local Editor desde un checkout local. `wix preview` requiere que el sitio se haya publicado previamente; Site Context indica Draft/no publicado, así que no se usa. No se ejecuta `wix publish`.
+- El workflow Playwright sigue usando la URL de Editor Preview ya abierta y el secreto `WIX_STORAGE_STATE_B64`; no crea ni publica Preview.
+- No se ha comprobado la presencia ni el valor de `CLI_API_KEY` o `WIX_STORAGE_STATE_B64`; nunca leer ni imprimir sus valores. Runtime/Preview E2E no ejecutado.
 
 **GO:** NO-GO Runtime/productivo. No hay evidencia de ejecución funcional en Preview. En modo E2E, Wix Orders/Bookings pueden escribir en Live aunque el CMS propio use Sandbox; revisar ambos planos antes de autorizar escrituras.
 
