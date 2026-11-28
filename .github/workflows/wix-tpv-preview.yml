@@ -24,7 +24,7 @@ on:
           - YES
         default: NO
       data_isolation_confirmed:
-        description: Type YES only after confirming the Wix CMS Sandbox is enabled and isolated
+        description: Type YES after verifying CMS Preview isolation and reviewing any Live Wix Apps effects (Orders/Bookings)
         required: true
         type: choice
         options:
