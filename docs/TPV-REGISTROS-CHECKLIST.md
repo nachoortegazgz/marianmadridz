@@ -36,9 +36,9 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 ## 1. Matriz original de 40 bloqueos
 
-- [ ] **TPV-1 — Modo consulta global (`operationalWritesAvailable`)** (Seguridad / Integridad).
-- [ ] **TPV-2 — Cobros deshabilitados (`data-method disabled`)** (Fricción temporal (V1)).
-- [ ] **TPV-3 — Ventas sin pagos (`SALE_REGISTER`)** (Desalineado / Bug).
+- [x] **TPV-1 — Modo consulta global (`operationalWritesAvailable`)** (Seguridad / Integridad). Writes se habilitan con sesión abierta; en caja cerrada el modo consulta es intencional. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-2 — Cobros deshabilitados (`data-method disabled`)** (Fricción temporal (V1)). Efectivo está habilitado. Tarjeta, Bizum, bono, gift card y otros siguen deshabilitados explícitamente hasta integrar proveedor/saldo. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-3 — Ventas sin pagos (`SALE_REGISTER`)** (Desalineado / Bug). La venta sin cobro se persiste como PENDING y la UI maneja la respuesta sin error de transporte. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-4 — `TPV_PENDING_SALE_PAYMENTS_NOT_ALLOWED`** (Desalineado (Obsoleto)). No aplica según contraste del documento fuente: el supuesto bloqueo no existe en el código auditado; mantener prueba de no regresión.
 - [x] **TPV-5 — `medioPago` omitido en `registrarVenta()`** (Desalineado (Obsoleto)). No aplica según contraste del documento fuente: el supuesto bloqueo no existe en el código auditado; mantener prueba de no regresión.
 - [ ] **TPV-6 — Devoluciones bloqueadas (`case "REFUND"`)** (Fricción temporal (V1)).
@@ -49,33 +49,33 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] **TPV-11 — Tarjeta regalo bloqueada** (Fricción temporal (V1)).
 - [ ] **TPV-12 — Otros medios bloqueados** (Fricción temporal (V1)).
 - [ ] **TPV-13 — Pago dividido bloqueado (`payments.length >= 1`)** (Fricción temporal (V1)).
-- [ ] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad).
-- [ ] **TPV-15 — Ticket vacío bloqueado** (Integridad).
-- [ ] **TPV-16 — Registro sin sesión bloqueado** (Seguridad / Integridad).
-- [ ] **TPV-17 — Apertura sin previsualización** (Integridad).
-- [ ] **TPV-18 — Apertura duplicada (`abrirSesionCaja`)** (Seguridad / Integridad).
-- [ ] **TPV-19 — Apertura con previsualización obsoleta** (Integridad).
-- [ ] **TPV-20 — Cierre con ventas pendientes** (Normativa / Integridad).
-- [ ] **TPV-21 — Cierre con devoluciones pendientes** (Normativa / Integridad).
-- [ ] **TPV-22 — Cierre con diferencias no justificadas** (Normativa / Integridad).
-- [ ] **TPV-23 — Producto sin variante válida** (Integridad).
-- [ ] **TPV-24 — Servicio sin precio fijo** (Integridad).
-- [ ] **TPV-25 — Línea sin clasificación fiscal** (Normativa (Fiscal)).
-- [ ] **TPV-26 — Cálculo fiscal incompleto** (Normativa (Fiscal)).
-- [ ] **TPV-27 — Moneda distinta de EUR** (Normativa / Integridad).
+- [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio se calcula solo para EFECTIVO; los demás medios no están habilitados. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-15 — Ticket vacío bloqueado** (Integridad). Se rechazan tickets vacíos antes de persistir. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-16 — Registro sin sesión bloqueado** (Seguridad / Integridad). Los WebMethods de escritura exigen sesión de caja abierta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-17 — Apertura sin previsualización** (Integridad). La apertura requiere previsualización y confirmación del arqueo inicial. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-18 — Apertura duplicada (`abrirSesionCaja`)** (Seguridad / Integridad). Apertura protegida por lock/idempotencia de sesión. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-19 — Apertura con previsualización obsoleta** (Integridad). Se revalida el estado/versión de caja antes de abrir; un preview obsoleto no escribe. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-20 — Cierre con ventas pendientes** (Normativa / Integridad). Ventas no cobradas quedan como pendientes informadas en Z; no bloquean el cierre físico de efectivo. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-21 — Cierre con devoluciones pendientes** (Normativa / Integridad). Una devolución pendiente de conciliación impide cerrar; no se oculta el estado. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-22 — Cierre con diferencias no justificadas** (Normativa / Integridad). Diferencia de arqueo exige motivo antes de cerrar. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-23 — Producto sin variante válida** (Integridad). Se valida producto y variante nativa Wix antes de crear pedido. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-24 — Servicio sin precio fijo** (Integridad). Los servicios se validan con precio fijo del catálogo. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-25 — Línea sin clasificación fiscal** (Normativa (Fiscal)). La línea debe tener clasificación fiscal válida antes de preparar venta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-26 — Cálculo fiscal incompleto** (Normativa (Fiscal)). Totales e impuestos se validan y persisten en céntimos enteros. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-27 — Moneda distinta de EUR** (Normativa / Integridad). La moneda operativa se limita a EUR. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [ ] **TPV-28 — Descuentos bloqueados** (Fricción temporal (V1)).
-- [ ] **TPV-29 — Reintento tras timeout (`TPV_TIMEOUT`)** (Integridad (Idempotencia)).
-- [ ] **TPV-30 — Operación con clave inválida** (Seguridad / Integridad).
-- [ ] **TPV-31 — Exportación truncada** (Integridad / Normativa).
-- [ ] **TPV-32 — Comunicación sin origen (`PARENT_ORIGIN_UNAVAILABLE`)** (Seguridad).
-- [ ] **TPV-33 — Mensajes de otra ventana (`event.source`)** (Seguridad).
-- [ ] **TPV-34 — Respuestas de otro origen (`event.origin`)** (Seguridad).
-- [ ] **TPV-35 — Protocolo incompatible (`MM_READY`/`MM_CONTEXT`)** (Integridad).
-- [ ] **TPV-36 — Catálogo sin precio** (Integridad).
+- [x] **TPV-29 — Reintento tras timeout (`TPV_TIMEOUT`)** (Integridad (Idempotencia)). Timeout con carrito cambiado exige SALE_READBACK; solo crea nueva clave si la venta anterior no existe. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-30 — Operación con clave inválida** (Seguridad / Integridad). Las claves de idempotencia se normalizan/validan; no se acepta una clave inválida. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-31 — Exportación truncada** (Integridad / Normativa). La exportación usa cursor y paginación; no depende de una página truncada. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-32 — Comunicación sin origen (`PARENT_ORIGIN_UNAVAILABLE`)** (Seguridad). No existe fallback wildcard: sin origen permitido se rechaza con error explícito. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-33 — Mensajes de otra ventana (`event.source`)** (Seguridad). El bridge comprueba event.source antes de aceptar mensajes. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-34 — Respuestas de otro origen (`event.origin`)** (Seguridad). El bridge valida event.origin contra allowlist. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-35 — Protocolo incompatible (`MM_READY`/`MM_CONTEXT`)** (Integridad). Handshake MM_READY/MM_CONTEXT con versión, nonce y allowlist. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-36 — Catálogo sin precio** (Integridad). El catálogo bloquea líneas sin precio válido; el precio procede de catálogo Wix. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-37 — Error de catálogo por `traceId`** (Desalineado (Corregido)). Corregido en la auditoría estática de origen; falta prueba runtime/Preview.
-- [ ] **TPV-38 — Auditoría sin trazabilidad** (Normativa / Bug).
-- [ ] **TPV-39 — Operación sin permiso** (Seguridad).
-- [ ] **TPV-40 — Contexto Wix no autorizado (`onContextReady`)** (Seguridad).
+- [x] **TPV-38 — Auditoría sin trazabilidad** (Normativa / Bug). Las operaciones llevan traceId y la exportación de auditoría está restringida a ADMIN. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-39 — Operación sin permiso** (Seguridad). Los WebMethods validan rol/permisos en backend antes de acceder al repositorio. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-40 — Contexto Wix no autorizado (`onContextReady`)** (Seguridad). El contexto del widget se acepta solo desde el transporte/origen autorizado y con handshake válido. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 
 ## 2. Bugs críticos de ciclo de venta y caja
 
@@ -86,7 +86,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **B5 — B5. `registrarVenta` bloquea cualquier venta que incluya productos**. Permitir productos si variante, stock/política y pedido Wix están confirmados; no bloquear por bandera fija. Catálogo Stores valida variante/precio y Wix Orders gestiona la línea/stock; no existe bloqueo global de PRODUCTO. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B6 — B6. El cliente seleccionado en el TPV se descarta al guardar la venta**. Propagar customerIdentityId por widget, controller y registrarVenta; revalidar contacto en servidor. `contactId` llega al WebMethod, se valida con `resolveTpvContact`, entra en el fingerprint y se asocia al pedido Wix; no se duplica PII en el ledger TPV. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B7 — B7. `obtenerPermisosTPV` deshabilita funciones que el backend ya implementa**. Derivar capabilities de rol/permisos reales y habilitar solo endpoints operativos existentes. `issueTicketZ` y `exportAudit` están habilitados para ADMIN. Devolución e impresión siguen deshabilitadas porque proveedor/hardware no están integrados. Código + CI offline PASS (PR #718); Runtime pendiente.
-- [x] **B8 — B8. Dos flujos incompatibles para cerrar la caja (`SESSION_CLOSE` vs `TICKET_Z`)**. Consolidar SESSION_CLOSE y TICKET_Z en una única transacción de cierre idempotente. Retirado el endpoint duplicado `cerrarSesionCaja`, el mensaje `SESSION_CLOSE` y la capability `closeSession`; Ticket Z es el único cierre físico y crea movimiento CIERRE + proyección CajaActual. Código en esta rama; CI pendiente.
+- [x] **B8 — B8. Dos flujos incompatibles para cerrar la caja (`SESSION_CLOSE` vs `TICKET_Z`)**. Consolidar SESSION_CLOSE y TICKET_Z en una única transacción de cierre idempotente. Retirado el endpoint duplicado `cerrarSesionCaja`, el mensaje `SESSION_CLOSE` y la capability `closeSession`; Ticket Z es el único cierre físico y crea movimiento CIERRE + proyección CajaActual. Código + CI offline PASS en SHA `6e94e5415f241622b5fcc7584698e2b0358289a6`; Runtime pendiente.
 - [x] **B9 — B9. `buildTpvSessionSummary` consulta `VENTA_LINEAS` de forma insegura**. Filtrar líneas por sesión/venta y verificar totales de cierre. El resumen toma `lineas` del snapshot `TransaccionesTPV`, valida `totalMinor` y filtra pagos por `sessionId` raíz/payload; no escanea una colección histórica de líneas. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B10 — B10. `obtenerEstadoCaja` carece de `try/catch`**. Normalizar errores de lectura de caja y devolver error accionable. `obtenerEstadoCaja` ya encapsula lectura de proyección y resumen en try/catch y devuelve error estructurado con traceId. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B11 — B11. Doble clic posible en el modal de Cierre Z**. Bloquear doble envío en UI y backend con idempotencia. El modal usa `modalSubmitting`; el backend sigue protegido por clave idempotente y read-back. Código + CI offline PASS (PR #718); Runtime pendiente.
@@ -104,8 +104,8 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 ## 4. Páginas Velo y puente con el TPV
 
-- [ ] **B-PG-01 — B-PG-01 (Crítico) — `pages/zonamarian.js` llama a endpoints de backend rotos o retirados**. Reemplazar acciones retiradas por Capa 3 y resolver Z; comprobar que no queda llamada a endpoints eliminados.
-- [ ] **B-PG-02 — B-PG-02 (Medio) — `pages/calendario-2.js`: `activeBookingMessageId` bloquea reintentos legítimos tras cancelar login**. Liberar el identificador de solicitud tras cancelación de login para permitir reintento legítimo.
+- [x] **B-PG-01 — B-PG-01 (Crítico) — `pages/zonamarian.js` llama a endpoints de backend rotos o retirados**. Reemplazar acciones retiradas por Capa 3 y resolver Z; comprobar que no queda llamada a endpoints eliminados. La página Admin usa EXTERNAL_PREPARE/EXTERNAL_EVENTS y el servicio Capa 3; CI offline PASS en PR #722, Runtime pendiente.
+- [x] **B-PG-02 — B-PG-02 (Medio) — `pages/calendario-2.js`: `activeBookingMessageId` bloquea reintentos legítimos tras cancelar login**. Liberar el identificador de solicitud tras cancelación de login para permitir reintento legítimo. Al cancelar login se libera el estado de solicitud para permitir reintento; CI offline PASS en PR #722, Runtime pendiente.
 - [ ] **B-PG-03 — B-PG-03 (Bajo/Medio) — `pages/zonamarian.js`: fallback inseguro de selector `$w(...)`**. Comprobar postMessage antes de usar selector alternativo del widget.
 
 ## 5. Simplificación y retirada de deuda técnica
@@ -123,16 +123,16 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 ## 6. Capa externa y conciliación de registros
 
-- [ ] Outbox `RegistroIntegracion` append-only: hash SHA-256, idempotencia, payload sin PII y transiciones mediante nuevos eventos.
-- [ ] Configurar credenciales M365 exclusivamente en Wix Secrets Manager; nunca en código, CMS abierto ni chat.
-- [ ] Conceder `Sites.Selected` al sitio SharePoint concreto; mínimo privilegio.
-- [ ] Implementar carga con nombre determinista, conflicto explícito y read-back de metadatos/contenido.
-- [ ] Verificar checksum del artefacto tras descarga/lectura de SharePoint.
-- [ ] Registrar `PREPARED`, `PENDING`, `DELIVERED`, `VERIFIED` o error mediante eventos append-only.
-- [ ] Conciliar cada paquete con cierre Z, movimientos fuente, periodo, checksum y estado de entrega.
-- [ ] No declarar entrega ni verificación hasta read-back real de SharePoint.
-- [ ] Mantener manifiestos de prueba pre-2027 clasificados como sintéticos; no asignar NIF emisor ficticio.
-- [ ] Configurar singleton fiscal del emisor antes de operaciones productivas de 2027+.
+- [x] Outbox `RegistroIntegracion` append-only: hash SHA-256, idempotencia, payload sin PII y transiciones mediante nuevos eventos. Código + CI offline PASS en PR #722; Runtime/CMS write aún pendiente.
+- [ ] Configurar credenciales M365 exclusivamente en Wix Secrets Manager; nunca en código, CMS abierto ni chat. Los nombres de secretos están implementados; los valores aún no están configurados.
+- [ ] Conceder `Sites.Selected` al sitio SharePoint concreto; mínimo privilegio. El flujo app-only está implementado; falta el grant del tenant.
+- [x] Implementar carga con nombre determinista, conflicto explícito y read-back de metadatos/contenido. Código + CI offline PASS en PR #722; falta ejecutar contra SharePoint real.
+- [x] Verificar checksum del artefacto tras descarga/lectura de SharePoint. Código + CI offline PASS en PR #722; falta read-back real.
+- [x] Registrar `PREPARED`, `PENDING`, `DELIVERED`, `VERIFIED` o error mediante eventos append-only. Código + CI offline PASS en PR #722; falta observar transiciones reales.
+- [ ] Conciliar cada paquete con cierre Z, movimientos fuente, periodo, checksum y estado de entrega. Manifiesto y agregación implementados; falta conciliación operativa completa con datos reales.
+- [x] No declarar entrega ni verificación hasta read-back real de SharePoint. Guard de estado implementado y cubierto por CI; Runtime pendiente.
+- [x] Mantener manifiestos de prueba pre-2027 clasificados como sintéticos; no asignar NIF emisor ficticio. Código + CI offline PASS en PR #722.
+- [ ] Configurar singleton fiscal del emisor antes de operaciones productivas de 2027+. No existe aún `CONFIG_SISTEMA_FISCAL` en `MapaStaff`; no se inventa el NIF del emisor.
 
 ## 7. Puertas de calidad y cierre 100 %
 
@@ -152,6 +152,8 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 | Fecha | SHA | Capa | Evidencia | Resultado |
 |---|---|---|---|---|
 | 2026-11-28 | `266a6f54fc298658fb1748add064422c0e62d9fb` | CI offline TPV | 97 suites / 865 tests; Layer 1: 32 suites / 412; Layer 2: 16 suites / 263; ESLint PASS | PASS en PR #718; Runtime pendiente |
+| 2026-11-28 | `6e94e5415f241622b5fcc7584698e2b0358289a6` | CI offline TPV — cierre único Ticket Z | 97 suites / 865 tests; Layer 1: 32 suites / 412; Layer 2: 16 suites / 263; ESLint PASS | PASS en PR #720; Runtime pendiente |
+| 2026-11-28 | `9aee1d4868bd8896198f3b6267d47f2e48a021d5` | CI offline Capa 3 + TPV | 96 suites / 866 tests; Layer 1: 32 suites / 415; Layer 2: 15 suites / 260; ESLint PASS | PASS en PR #722; Runtime/SharePoint real pendiente |
 | 2026-11-28 | — | Wix Preview | No ejecutado según estado conocido | PENDIENTE |
 | 2026-11-28 | — | SharePoint read-back | No ejecutado; configuración M365 pendiente | PENDIENTE |
 
