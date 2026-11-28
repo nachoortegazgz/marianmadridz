@@ -79,3 +79,18 @@ test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operati
     const controller = await readFile(controllerUrl, "utf8");
     assert.match(controller, /role: permissionsReady \? \(permissions\.data\?\.role \|\| "UNKNOWN"\) : "UNKNOWN"/);
 });
+
+
+test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only and does not expose credentials", async () => {
+    const generator = await readFile(new URL("../../../scripts/generate-wix-preview-storage-state.mjs", import.meta.url), "utf8");
+    const gitignore = await readFile(new URL("../../../.gitignore", import.meta.url), "utf8");
+    assert.match(generator, /WIX_PREVIEW_URL/);
+    assert.match(generator, /PLAYWRIGHT_MODULE_ROOT/);
+    assert.match(generator, /chromium\.launch\(\{ headless: false \}\)/);
+    assert.match(generator, /storageState\(\{ path: outputPath \}\)/);
+    assert.match(generator, /wix-preview-storage-state\.json/);
+    assert.match(generator, /chmod\(outputPath, 0o600\)/);
+    assert.match(gitignore, /^\.local\/$/m);
+    assert.doesNotMatch(generator, /console\.log\([^\n]*(?:cookies|storageState\.json content)/i);
+    assert.doesNotMatch(generator, /fetch\(|wix\.request\(|upload/i);
+});
