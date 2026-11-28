@@ -610,8 +610,8 @@ test("BOOKING-LOCK-UNLOCK-01 compensation clears released lock keys before outer
   const lockStepStart = sagaSource.indexOf('saga.addStep(\n            "LockSlots"');
   const stepTwo = sagaSource.indexOf("// STEP 2", lockStepStart);
   const lockStep = sagaSource.slice(lockStepStart, stepTwo);
-  assert.match(lockStep, /_bestEffortUnlockAll\(lockKeys, lockOwnerId, lockVersions, lockTokens\)/);
-  assert.match(lockStep, /lockKeys\.length = 0/);
+  assert.match(lockStep, /monitor\.stop\(\)/);
+  assert.doesNotMatch(lockStep, /_bestEffortUnlockAll\(lockKeys/);
   assert.match(sagaSource.slice(sagaSource.lastIndexOf("finally {")), /_bestEffortUnlockAll\(lockKeys/);
 });
 
