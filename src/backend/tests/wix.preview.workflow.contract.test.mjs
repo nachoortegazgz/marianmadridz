@@ -95,3 +95,13 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.doesNotMatch(generator, /console\.log\([^\n]*(?:cookies|storageState\.json content)/i);
     assert.doesNotMatch(generator, /fetch\(|wix\.request\(|upload/i);
 });
+
+
+test("WIX-PREVIEW-08 manual workflow authenticates Wix CLI for Sites with the restricted repository secret", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.match(workflow, /npm install --global @wix\/cli/);
+    assert.match(workflow, /secrets\.CLI_API_KEY/);
+    assert.match(workflow, /npm run wix login -- --api-key/);
+    assert.match(workflow, /npm run wix whoami/);
+    assert.doesNotMatch(workflow, /npm run wix preview|npm run wix publish/i);
+});
