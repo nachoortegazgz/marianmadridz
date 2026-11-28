@@ -37,3 +37,10 @@ test("EVENTS-VELO-03 refunds use stable order payment-status and order-updated e
   assert.doesNotMatch(source, /export async function wixEcom_onOrderRefunded/);
   assert.doesNotMatch(source, /export async function wixEcom_onOrderTransactionsUpdated/);
 });
+
+test("EVENTS-REFUND-01 marks each refund with its originating event type", () => {
+  assert.match(source, /isEventProcessed\(eventId, "ORDER_PAYMENT_STATUS_UPDATED"\)[\s\S]*?markEventAsProcessed\(eventId, "ORDER_PAYMENT_STATUS_UPDATED"/);
+  assert.match(source, /isEventProcessed\(eventId, "ORDER_UPDATED"\)[\s\S]*?markEventAsProcessed\(eventId, "ORDER_UPDATED"/);
+  assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_STATUS_UPDATED"/);
+  assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_ORDER_UPDATED"/);
+});
