@@ -430,9 +430,9 @@ body {
     "https://nachoortegazgz-marianmadrid.editor.wix.com",
   ]);
   // Wix Editor Preview may expose neither referrer nor ancestorOrigins.
-  // Use only the canonical site origin as an exact targetOrigin fallback.
-  // This is not a wildcard: the browser delivers only to this specific origin.
-  const PREVIEW_FALLBACK_ORIGIN = "https://www.marianmadrid.es";
+  // Use the exact Editor renderer origin observed in the Preview iframe.
+  // Published-site requests still resolve their own origin from referrer/ancestors.
+  const PREVIEW_FALLBACK_ORIGIN = "https://nachoortegazgz-marianmadrid.editor.wix.com";
 
   function resolveParentOrigin() {
     if (!PARENT_ORIGIN_ALLOWLIST.length) return null;
