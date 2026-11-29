@@ -2,7 +2,7 @@ import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
 import { TPV_CATALOG_APP_IDS, SDK_CONFIG } from "backend/internalConfig";
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const RATE_SCALE = 1_000_000n;
+const RATE_SCALE = 1_000_000;
 
 function fail(code) {
     const error = new Error(code);
@@ -20,20 +20,22 @@ function price(value, field) {
 
 function decimalToRateUnits(value) {
     const raw = String(value ?? "").trim();
-    const match = /^([+-]?)(\d+)(?:\.(\d{1,6}))?$/.exec(raw);
+    const match = /^([+-]?)(\\d+)(?:\\.(\\d{1,6}))?$/.exec(raw);
     if (!match) fail("TPV_ORDER_TAX_RATE_INVALID");
-    const whole = BigInt(match[2]);
-    const fraction = BigInt((match[3] || "").padEnd(6, "0"));
+    const whole = Number(match[2]);
+    const fraction = Number((match[3] || "").padEnd(6, "0"));
     const units = whole * RATE_SCALE + fraction;
+    if (!Number.isSafeInteger(units)) fail("TPV_ORDER_TAX_RATE_OUT_OF_RANGE");
     return match[1] === "-" ? -units : units;
 }
 
 function rateUnitsToString(units) {
-    const negative = units < 0n;
-    const absolute = negative ? -units : units;
-    const whole = absolute / RATE_SCALE;
-    const fraction = (absolute % RATE_SCALE).toString().padStart(6, "0").replace(/0+$/, "");
-    return (negative ? "-" : "") + whole.toString() + (fraction ? "." + fraction : "");
+    if (!Number.isSafeInteger(units)) fail("TPV_ORDER_TAX_RATE_OUT_OF_RANGE");
+    const negative = units < 0;
+    const absolute = Math.abs(units);
+    const whole = Math.floor(absolute / RATE_SCALE);
+    const fraction = String(absolute % RATE_SCALE).padStart(6, "0").replace(/0+$/, "");
+    return (negative ? "-" : "") + String(whole) + (fraction ? "." + fraction : "");
 }
 
 function mapTaxBreakdown(items) {
@@ -41,7 +43,7 @@ function mapTaxBreakdown(items) {
         fail("TPV_ORDER_TAX_BREAKDOWN_INVALID");
     }
 
-    let totalRate = 0n;
+    let totalRate = 0;
     const taxBreakdown = items.map((item) => {
         if (!item || typeof item !== "object") fail("TPV_ORDER_TAX_BREAKDOWN_INVALID");
         totalRate += decimalToRateUnits(item.rate);
