@@ -113,6 +113,11 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => toast\("Devolución no ejecutada/);
     assert.doesNotMatch(html, /PERMANENTLY_DISABLED/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
+    assert.match(html, /function setControlAvailability\(element, disabled, reason\)/);
+    assert.match(html, /element\.title = reason \|\| element\.dataset\.baseTitle/);
+    assert.match(html, /element\.setAttribute\("aria-label"/);
+    assert.match(html, /Abre una sesión de caja antes de realizar esta operación/);
+    assert.match(html, /Selecciona un cliente para consultar sus reservas/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
     assert.doesNotMatch(html, /keyedAction\("REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
