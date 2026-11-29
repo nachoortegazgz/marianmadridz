@@ -99,6 +99,20 @@ test("maps mixed Wix Stores and Bookings lines to one POS order", () => {
     assert.equal(result.order.lineItems[0].taxInfo.taxBreakdown[0].taxAmount.amount, "4.20");
 });
 
+test("formats tax rates with safe integer arithmetic and rejects unsafe magnitudes", () => {
+    const value = prepared();
+    value.lineas[0].desgloseImpuestos[0].rate = "0.210001";
+    const result = buildTpvNativeOrderPayload(value, {}, "b2e8c1aa-2b44-4c7f-9f7d-2f4d0d5f7b19");
+    assert.equal(result.order.lineItems[0].taxInfo.taxRate, "0.210001");
+
+    const invalid = prepared();
+    invalid.lineas[0].desgloseImpuestos[0].rate = "9007199254.740992";
+    assert.throws(
+        () => buildTpvNativeOrderPayload(invalid, {}, "b2e8c1aa-2b44-4c7f-9f7d-2f4d0d5f7b19"),
+        { code: "TPV_ORDER_TAX_RATE_OUT_OF_RANGE" }
+    );
+});
+
 test("rejects order totals or line tax breakdowns that do not reconcile", () => {
     const value = prepared();
     value.lineas[0].desgloseImpuestos[0].taxAmount = "4.19";
