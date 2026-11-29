@@ -1241,5 +1241,389 @@ Prompts Listos para que Marian use en su Agente de SharePoint (Asistente Fiscal 
     pasarela (626), y calcula qué porcentaje representan sobre el total
     ingresado por datáfono y Stripe este mes."
 
+Para crear el árbol de carpetas y las listas ocultas en SharePoint sin errores humanos (y sin que tengas que crear 20 carpetas y 40 columnas a mano), la mejor estrategia para un nivel principiante combina **dos piezas complementarias**:
+
+1. **Un Script "Semilla" de 1 solo uso (Código listo para copiar y pegar)**: Crea en 10 segundos toda la estructura base exacta (bibliotecas, listas ocultas con sus columnas, carpetas de empresa e impuestos) **sin riesgo de equivocarte escribiendo un nombre**.
+2. **Un Flujo Constructor Dinámico en Power Automate (Visual + ayudado por Copilot)**: Cada día 25 del mes (y también bajo demanda en 1 clic), crea automáticamente la carpeta del año/mes siguiente (`2026/2026-12/`, `2027/2027-01/`...) con sus 4 subcarpetas y blinda los permisos de `04_Laboral/` para siempre, sin volver a tocar código jamás.
+
+---
+
+## 0. Antes de empezar: ¿Con qué perfil se hace cada cosa?
+
+En una cuenta pequeña de **Microsoft 365 Business Standard**, normalmente el usuario de Marian tiene también permisos de Administrador. Aun así, **no debes mezclarlo todo**:
+
+| Qué vas a hacer | Qué perfil usar | Por qué y precaución |
+|---|---|---|
+| **1. Crear el Sitio, configurar 500 versiones, crear App en Entra ID y ejecutar el Script Semilla** | **Perfil ADMIN** (Administrador Global o de SharePoint) | Solo un Admin puede crear la App de conexión en Entra ID, dar permisos `Sites.Selected` y crear bibliotecas ocultas. **Solo se usa el Día 1.** |
+| **2. Crear y ser dueña de los flujos en Power Automate** | **Perfil ADMIN / Propietaria del Sitio** *(o cuenta de servicio si en el futuro hay más admins)* | Si Marian es la dueña del negocio, se crean con **su cuenta profesional M365** (`marian@marianmadrid.es`). **Precaución:** nunca uses una cuenta temporal de un técnico externo para crear los flujos, porque si un día le quitas la licencia los flujos se detienen. |
+| **3. Trabajo diario (subir N43, ver facturas, preguntar a Copilot)** | **Perfil USUARIO** (Marian trabajando normal en `Archivo Documental`) | En el día a día Marian trabaja como usuaria dentro de `2026/`. |
+| **4. Acceso del Contable** | **Invitado Externo (Entra B2B)** | Se invita desde SharePoint al email de la gestoría (`contable@asesoria.es`). **Nunca** le des rol de Administrador del sitio ni de la organización. |
+
+---
+
+## PARTE 1: Preparación previa desde el Perfil ADMIN (15 minutos)
+
+### Paso 1.1 — Crear el Sitio Privado de SharePoint
+1. Entra en **`https://admin.microsoft.com`** con la cuenta **Admin** → en el menú izquierdo ve a **Mostrar todo → Centros de administración → SharePoint**.
+2. En el menú izquierdo de SharePoint ve a **Sitios → Sitios activos** → pulsa **+ Crear**.
+3. Elige **Sitio de equipo** (y si te pregunta plantilla, **Sitio estándar**).
+4. Rellena **exactamente** así:
+   * **Nombre del sitio**: `Marian Madrid Archivo`
+   * **Dirección del sitio**: comprueba que termine en `/sites/MarianMadridArchivo` *(sin espacios ni tildes)*.
+   * **Propietario principal**: la cuenta principal de Marian.
+   * **Configuración de privacidad**: **Privado — solo los miembros pueden acceder a este sitio** *(¡MUY IMPORTANTE! Nunca Público)*.
+   * **Idioma**: Español · **Zona horaria**: `(UTC+01:00) Bruselas, Copenhague, Madrid, París`.
+5. Pulsa **Crear sitio** (o **Finalizar**).
+
+> **Tip de principiante:** Abre en una pestaña nueva la URL de tu nuevo sitio (`https://TUDOMINIO.sharepoint.com/sites/MarianMadridArchivo`) y guárdala en favoritos del navegador como **"Archivo Legal Marian"**.
+
+### Paso 1.2 — Crear la App de Conexión en Entra ID (necesaria para el Script y para Wix)
+1. Abre **`https://entra.microsoft.com`** con el perfil **Admin**.
+2. Menú izquierdo: **Identidad → Aplicaciones → Registros de aplicaciones → + Nuevo registro**.
+   * **Nombre**: `Wix-MarianMadrid-Capa3`
+   * **Tipos de cuenta**: *Solo cuentas de este directorio organizativo*.
+   * Pulsa **Registrar**.
+3. En la pantalla que aparece, **copia en un Bloc de notas temporal** estos dos códigos:
+   * `Id. de aplicación (cliente)` → será tu **`CLIENT_ID`**.
+   * `Id. de directorio (inquilino)` → será tu **`TENANT_ID`**.
+4. En el menú izquierdo de esa misma aplicación ve a **Certificados y secretos → + Nuevo secreto de cliente**:
+   * Descripción: `Capa3_Secret` · Caducidad: `24 meses` → **Agregar**.
+   * **⚠️ PRECAUCIÓN CRÍTICA:** Copia inmediatamente la columna **Valor** (empieza por letras/números raros; **NO** copies el "Id. de secreto"). Si refrescas la página sin copiarlo, desaparece para siempre y tendrás que crear otro. Guárdalo en tu Bloc de notas como **`CLIENT_SECRET`**.
+5. En el menú izquierdo ve a **Permisos de API → + Agregar un permiso → Microsoft Graph → Permisos de aplicación**:
+   * En el buscador escribe `Sites.Selected`, márcalo y pulsa **Agregar permisos**.
+   * *(Solo durante el minuto que ejecutemos el Script Semilla)*: Si quieres que el propio script cree también las bibliotecas y listas automáticamente sin usar Graph Explorer aparte, añade temporalmente `Sites.FullControl.All` (y luego, al acabar la Parte 2, **lo borras** dejando únicamente `Sites.Selected`).
+   * Pulsa el botón azul **Conceder consentimiento de administrador para [Tu Empresa]** → **Sí**. *(Deben salir checks verdes en la columna Estado)*.
+
+---
+
+## PARTE 2: Creación Automática de Toda la Base con Código (5 minutos)
+
+En lugar de crear bibliotecas, 3 listas ocultas, 30 columnas y carpetas base haciendo decenas de clics donde es fácil equivocarse en una tilde o tipo de dato, vas a ejecutar **una única vez** este script desde tu ordenador (que ya tiene Node.js por el repositorio `marianmadridz`).
+
+### Paso 2.1 — Copiar el script en el repositorio
+Crea el archivo **`scripts/setup-sharepoint-tree.mjs`** en la carpeta de tu proyecto y pega este código completo:
+
+```javascript
+// scripts/setup-sharepoint-tree.mjs
+// Ejecutar UNA SOLA VEZ desde terminal:
+//   M365_TENANT_ID="..." M365_CLIENT_ID="..." M365_CLIENT_SECRET="..." SP_HOSTNAME="tudominio.sharepoint.com" node scripts/setup-sharepoint-tree.mjs
+
+const TENANT_ID = process.env.M365_TENANT_ID;
+const CLIENT_ID = process.env.M365_CLIENT_ID;
+const CLIENT_SECRET = process.env.M365_CLIENT_SECRET;
+const SP_HOSTNAME = process.env.SP_HOSTNAME; // Ej: marianmadrid.sharepoint.com
+const SITE_PATH = '/sites/MarianMadridArchivo';
+
+if (!TENANT_ID || !CLIENT_ID || !CLIENT_SECRET || !SP_HOSTNAME) {
+  console.error('❌ Faltan variables de entorno. Revisa TENANT_ID, CLIENT_ID, CLIENT_SECRET y SP_HOSTNAME.');
+  process.exit(1);
+}
+
+async function getToken() {
+  const body = new URLSearchParams({
+    client_id: CLIENT_ID,
+    client_secret: CLIENT_SECRET,
+    scope: 'https://graph.microsoft.com/.default',
+    grant_type: 'client_credentials'
+  });
+  const res = await fetch(`https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body
+  });
+  if (!res.ok) throw new Error(`Error Token: ${await res.text()}`);
+  return (await res.json()).access_token;
+}
+
+async function graph(token, method, path, body = null) {
+  const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 409) return { alreadyExists: true };
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Graph ${method} ${path} -> ${res.status}: ${txt}`);
+  }
+  return res.status === 204 ? {} : res.json();
+}
+
+async function ensureList(token, siteId, { displayName, template, hidden, columns = [] }) {
+  const existing = await graph(token, 'GET', `/sites/${siteId}/lists?$select=id,displayName,list`);
+  let list = existing.value.find((l) => l.displayName === displayName);
+  if (!list) {
+    list = await graph(token, 'POST', `/sites/${siteId}/lists`, {
+      displayName,
+      list: { template, hidden }
+    });
+    console.log(`✅ Creada ${template} (${hidden ? 'OCULTA' : 'VISIBLE'}): ${displayName}`);
+  } else {
+    console.log(`ℹ️ Ya existe: ${displayName}`);
+  }
+
+  // Crear columnas si faltan
+  if (columns.length > 0) {
+    const currCols = await graph(token, 'GET', `/sites/${siteId}/lists/${list.id}/columns?$select=name,displayName`);
+    const names = new Set(currCols.value.map((c) => c.name));
+    for (const col of columns) {
+      if (!names.has(col.name)) {
+        await graph(token, 'POST', `/sites/${siteId}/lists/${list.id}/columns`, col);
+        console.log(`   ↳ Columna añadida en ${displayName}: ${col.name}`);
+      }
+    }
+  }
+  return list;
+}
+
+async function ensureFolder(token, driveId, parentPath, folderName) {
+  const endpoint = parentPath
+    ? `/drives/${driveId}/root:/${parentPath}:/children`
+    : `/drives/${driveId}/root/children`;
+  const res = await graph(token, 'POST', endpoint, {
+    name: folderName,
+    folder: {},
+    '@microsoft.graph.conflictBehavior': 'fail'
+  });
+  if (res.alreadyExists) {
+    console.log(`   ℹ️ Carpeta ya existe: ${parentPath ? parentPath + '/' : ''}${folderName}`);
+  } else {
+    console.log(`   📁 Carpeta creada: ${parentPath ? parentPath + '/' : ''}${folderName}`);
+  }
+}
+
+async function run() {
+  const token = await getToken();
+  const site = await graph(token, 'GET', `/sites/${SP_HOSTNAME}:${SITE_PATH}?$select=id,displayName`);
+  const siteId = site.id;
+  console.log(`\n🌐 Conectado a sitio: ${site.displayName}\n   SP_SITE_ID = ${siteId}\n`);
+
+  // 1. Biblioteca visible principal: Archivo Documental
+  await ensureList(token, siteId, {
+    displayName: 'Archivo Documental',
+    template: 'documentLibrary',
+    hidden: false
+  });
+
+  // 2. Biblioteca oculta para Wix: Sys_Cola_Web
+  await ensureList(token, siteId, {
+    displayName: 'Sys_Cola_Web',
+    template: 'documentLibrary',
+    hidden: true
+  });
+
+  // 3. Listas ocultas de control normativo
+  const logList = await ensureList(token, siteId, {
+    displayName: 'Sys_Log_Web',
+    template: 'genericList',
+    hidden: true,
+    columns: [
+      { name: 'Periodo', text: {} },
+      { name: 'Dominio', choice: { choices: ['MENSUAL', 'CIERRE_Z', 'RGPD'] } },
+      { name: 'HashSHA256', text: {} },
+      { name: 'TotalRegistros', number: { decimalPlaces: 'none' } },
+      { name: 'Estado', choice: { choices: ['OK', 'ERROR_FAIL_CLOSED', 'DRY_RUN'] } },
+      { name: 'DetalleError', text: { allowMultipleLines: true } }
+    ]
+  });
+
+  await ensureList(token, siteId, {
+    displayName: 'Sys_Proveedores',
+    template: 'genericList',
+    hidden: true,
+    columns: [
+      { name: 'Periodo', text: {} },
+      { name: 'FechaFactura', dateTime: { format: 'dateOnly' } },
+      { name: 'NIFEmisor', text: {} },
+      { name: 'Proveedor', text: {} },
+      { name: 'BaseImponible', number: { decimalPlaces: 'two' } },
+      { name: 'TipoIVA', number: { decimalPlaces: 'none' } },
+      { name: 'CuotaIVA', number: { decimalPlaces: 'two' } },
+      { name: 'RetencionIRPF', number: { decimalPlaces: 'two' } },
+      { name: 'TotalFactura', number: { decimalPlaces: 'two' } },
+      { name: 'CuentaPGC', text: {} },
+      { name: 'IntraUE', boolean: {} },
+      { name: 'MedioPago', choice: { choices: ['BANCO', 'CAJA', 'PENDIENTE'] } },
+      { name: 'NombrePDF', text: {} }
+    ]
+  });
+
+  await ensureList(token, siteId, {
+    displayName: 'Sys_Incidencias',
+    template: 'genericList',
+    hidden: true,
+    columns: [
+      { name: 'Periodo', text: {} },
+      { name: 'Origen', choice: { choices: ['WEB', 'PROVEEDOR', 'BANCO_N43'] } },
+      { name: 'Referencia', text: {} },
+      { name: 'Mensaje', text: { allowMultipleLines: true } },
+      { name: 'Resuelta', boolean: {} }
+    ]
+  });
+
+  // 4. Obtener Drive IDs reales para las carpetas y Wix Secrets
+  const drivesRes = await graph(token, 'GET', `/sites/${siteId}/drives?$select=id,name`);
+  const driveArchivo = drivesRes.value.find((d) => d.name === 'Archivo Documental');
+  const driveCola = drivesRes.value.find((d) => d.name === 'Sys_Cola_Web');
+
+  console.log(`\n📂 Construyendo arbol base en Archivo Documental...`);
+  const yearNow = String(new Date().getFullYear()); // Ej: 2026
+  await ensureFolder(token, driveArchivo.id, '', yearNow);
+  await ensureFolder(token, driveArchivo.id, '', 'Documentacion_Empresa');
+
+  // Subcarpetas de Impuestos del ano actual
+  await ensureFolder(token, driveArchivo.id, yearNow, `Impuestos_${yearNow}`);
+  for (const sub of ['T1', 'T2', 'T3', 'T4', 'Anual']) {
+    await ensureFolder(token, driveArchivo.id, `${yearNow}/Impuestos_${yearNow}`, sub);
+  }
+
+  // Subcarpetas permanentes de empresa y RGPD
+  for (const sub of ['01_Fiscal_Mercantil', '02_Laboral_Contratos_PRL', '03_RGPD_LOPDGDD']) {
+    await ensureFolder(token, driveArchivo.id, 'Documentacion_Empresa', sub);
+  }
+
+  // 5. Autorizar permiso minimo Sites.Selected a la app para despues retirar FullControl
+  await graph(token, 'POST', `/sites/${siteId}/permissions`, {
+    roles: ['write'],
+    grantedToIdentitiesV2: [{ application: { id: CLIENT_ID, displayName: 'Wix-MarianMadrid-Capa3' } }]
+  });
+
+  console.log('\n🎉 ¡LISTO! Copia estos IDs para Wix Secrets Manager:');
+  console.log(`SP_SITE_ID        = ${siteId}`);
+  console.log(`SP_QUEUE_DRIVE_ID = ${driveCola.id}`);
+  console.log(`SP_LOG_LIST_ID    = ${logList.id}`);
+}
+
+run().catch((e) => {
+  console.error('💥 Error:', e.message);
+  process.exit(1);
+});
+```
+
+### Paso 2.2 — Cómo ejecutarlo (Paso a paso en Windows / Mac)
+1. Abre PowerShell (Windows) o Terminal (Mac) dentro de la carpeta del proyecto `marianmadridz`.
+2. Sustituye tus datos reales entre comillas y ejecuta:
+   * **En Windows (PowerShell)**:
+     ```powershell
+     $env:M365_TENANT_ID="TU_TENANT_ID"
+     $env:M365_CLIENT_ID="TU_CLIENT_ID"
+     $env:M365_CLIENT_SECRET="TU_CLIENT_SECRET"
+     $env:SP_HOSTNAME="tudominio.sharepoint.com"
+     node scripts/setup-sharepoint-tree.mjs
+     ```
+3. **🔒 LIMPIEZA DE SEGURIDAD OBLIGATORIA JUSTO DESPUÉS**:
+   * Vuelve a **Entra ID** → `Wix-MarianMadrid-Capa3` → **Permisos de API** → **Quita `Sites.FullControl.All`** (en los 3 puntos `... → Quitar permiso`). Deja **únicamente `Sites.Selected`**. Con eso, tu web Wix solo podrá escribir en ese sitio concreto y en ningún otro lugar de la empresa.
+4. **Activar las 500 versiones en SharePoint**:
+   * Entra a tu sitio SharePoint → arriba a la derecha **Rueda dentada ⚙️ → Contenidos del sitio → Archivo Documental → `...` → Configuración → Configuración de versiones**: marca **Crear versiones principales** y pon **`500`** → **Aceptar**.
+5. **Cerrar herencia en `Documentacion_Empresa/`**:
+   * Entra en `Archivo Documental` → marca la casilla de `Documentacion_Empresa` → botón **`i` (Detalles) → Administrar acceso → `...` → Configuración avanzada → Dejar de heredar permisos** → deja solo a Marian (y quita cualquier grupo general de empleados).
+
+---
+
+## PARTE 3: Creación Dinámica Automática Mes a Mes en Power Automate (con Copilot)
+
+Ahora vamos a crear el **Flujo Constructor Dinámico (`Capa3_Constructor_Arbol_Mensual`)**, que se encarga de crear automáticamente `Año/Año-Mes/` y sus 4 subcarpetas cada mes de por vida (2026, 2027, 2028...) y de proteger la carpeta laboral.
+
+### Paso 3.1 — Usar Copilot en Power Automate para arrancar en 20 segundos (Opcional)
+1. Inicia sesión en **`https://make.powerautomate.com`** con el **perfil de Marian** (asegúrate arriba a la derecha de estar en tu entorno principal).
+2. En el cuadro de **Copilot ("Describe what you want to automate")**, puedes escribir:
+   > *"On day 25 of every month, create nested folders in a SharePoint document library for next year and next month, and break role inheritance on a subfolder."*
+   *(Copilot te dibujará el esqueleto inicial. Luego **revisa y ajusta exactamente** cada caja con los pasos de abajo, porque la IA a veces inventa el parámetro de ruta).*
+
+### Paso 3.2 — Construcción paso a paso a prueba de errores
+
+#### 1. Trigger (Disparador doble: Automático + Manual cuando quieras probar)
+* Para empezar y poder probarlo hoy mismo con un clic, créalo primero como **Flujo de nube programado**:
+  * Pulsa **+ Crear → Flujo de nube programado**.
+  * Nombre: `Capa3_Constructor_Arbol_Mensual`.
+  * Repetir cada: **`1` `Mes`** (luego en la configuración avanzada del trigger pones `En estos días: 25` y `A estas horas: 08`, zona horaria `(UTC+01:00) Madrid`).
+
+#### 2. Calcular automáticamente el Año y el Mes siguiente (sin fallos en diciembre → enero)
+Añade **3 acciones `Redactar` (`Compose`)** (búscalas como *Operaciones de datos → Redactar*):
+
+* **`Compose_FechaObjetivo`**:
+  * Expresión (pestaña *Expresión*, NO texto plano):
+    ```text
+    addToTime(convertFromUtc(utcNow(), 'Romance Standard Time'), 1, 'Month')
+    ```
+  * *Qué hace:* Si hoy es 25 de noviembre de 2026, calcula 25 de diciembre de 2026. Si es 25 de diciembre de 2026, salta solo a **25 de enero de 2027**.
+* **`Compose_Anio`**:
+  * Expresión: `formatDateTime(outputs('Compose_FechaObjetivo'), 'yyyy')` *(Ejemplo: `2026`)*
+* **`Compose_MesCarpeta`**:
+  * Expresión: `formatDateTime(outputs('Compose_FechaObjetivo'), 'yyyy-MM')` *(Ejemplo: `2026-12`)*
+
+> **💡 Tip para crear un mes pasado (ej. `2026-11` ahora mismo):** Cambia temporalmente `Compose_FechaObjetivo` por el texto `'2026-11-01T10:00:00Z'` (o crea una copia de prueba con trigger *Manual* pidiendo `Año` y `Mes`), ejecuta una vez y vuelve a dejar la fórmula automática.
+
+#### 3. Crear el árbol de carpetas con `Crear nueva carpeta` (Idempotente: si existe no falla)
+La acción oficial **`SharePoint → Crear nueva carpeta`** crea carpetas anidadas automáticamente en un solo paso y **no da error si la carpeta ya existía** (simplemente devuelve la existente).
+
+Añade **5 acciones `SharePoint → Crear nueva carpeta`** (las 4 últimas puedes ponerlas en ramas paralelas con `+ → Agregar una rama paralela` para que tarde 2 segundos):
+
+1. **Carpeta `Impuestos_YYYY` (y trimestres)** — solo por si cambia de año en enero:
+   * Dirección del sitio: `Marian Madrid Archivo`
+   * Lista o biblioteca: `Archivo Documental`
+   * Ruta de acceso de la carpeta:
+     `@{outputs('Compose_Anio')}/Impuestos_@{outputs('Compose_Anio')}/T1` *(y repite cambiando `T1` por `T2`, `T3`, `T4`, `Anual` — si ya existen, no pasa nada)*.
+2. **Subcarpeta 1 (Cierres Z y Tickets)**:
+   * Ruta de acceso de la carpeta: `@{outputs('Compose_Anio')}/@{outputs('Compose_MesCarpeta')}/01_Cierres_Z_y_Tickets`
+3. **Subcarpeta 2 (Banco y Pasarelas)**:
+   * Ruta de acceso de la carpeta: `@{outputs('Compose_Anio')}/@{outputs('Compose_MesCarpeta')}/02_Banco_y_Pasarelas`
+4. **Subcarpeta 3 (Facturas Proveedores PDF)**:
+   * Ruta de acceso de la carpeta: `@{outputs('Compose_Anio')}/@{outputs('Compose_MesCarpeta')}/03_Facturas_Proveedores_PDF`
+5. **Subcarpeta 4 (Laboral — Privada)**:
+   * Ruta de acceso de la carpeta: `@{outputs('Compose_Anio')}/@{outputs('Compose_MesCarpeta')}/04_Laboral`
+
+> **⚠️ PRECAUCIÓN #1 DE PRINCIPIANTE (El error más común del mundo):**
+> En el campo **"Ruta de acceso de la carpeta"**, **NO** escribas `Archivo Documental/2026/...` ni empieces con `/`. Como ya has elegido `Archivo Documental` en "Lista o biblioteca", la ruta empieza directamente en el año: `2026/2026-12/01_Cierres_Z_y_Tickets`. Si pones el nombre de la biblioteca delante, SharePoint creará una carpeta repetida dentro de la biblioteca.
+
+#### 4. Blindar automáticamente `04_Laboral` para que el Contable Fiscal no vea nóminas (RGPD)
+Justo debajo de la creación de `04_Laboral`, añade **`SharePoint → Enviar una solicitud HTTP a SharePoint`**:
+
+* **Paso 4A — Romper herencia**:
+  * Dirección del sitio: `Marian Madrid Archivo`
+  * Método: `POST`
+  * URI:
+    `/_api/web/GetFolderByServerRelativeUrl('/sites/MarianMadridArchivo/Archivo%20Documental/@{outputs('Compose_Anio')}/@{outputs('Compose_MesCarpeta')}/04_Laboral')/ListItemAllFields/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)`
+  * Encabezados: `Accept` → `application/json;odata=nometadata`
+* **Paso 4B — Dar Control Total solo a Marian** *(y al Asesor Laboral si existe)*:
+  * Antes de nada, averigua el `PrincipalId` del usuario Marian haciendo una única prueba con `GET /_api/web/siteusers?$filter=Email eq 'marian@marianmadrid.es'&$select=Id,Title`.
+  * En la segunda acción `Enviar una solicitud HTTP a SharePoint`:
+    * Método: `POST`
+    * URI: `/_api/web/GetFolderByServerRelativeUrl('/sites/MarianMadridArchivo/Archivo%20Documental/@{outputs('Compose_Anio')}/@{outputs('Compose_MesCarpeta')}/04_Laboral')/ListItemAllFields/roleassignments/addroleassignment(principalid=ID_DE_MARIAN,roledefid=1073741829)`
+    *(Nota: `1073741829` = Control Total; `1073741827` = Editar; `1073741826` = Solo Lectura)*.
+
+#### 5. Aviso final amable a Marian
+Añade **`Office 365 Outlook → Enviar correo electrónico (V2)`**:
+* Para: `marian@marianmadrid.es`
+* Asunto: `📁 Carpeta de @{outputs('Compose_MesCarpeta')} lista en SharePoint`
+* Cuerpo: *"Hola Marian, ya tienes creada y protegida la carpeta del próximo mes (@{outputs('Compose_MesCarpeta')}) con sus 4 apartados en Archivo Documental."*
+
+---
+
+## PARTE 4: Precauciones y Trucos de Oro para Amateur
+
+| Precaución / Problema típico | Cómo evitarlo desde el principio |
+|---|---|
+| **1. Caracteres prohibidos en nombres** | Nunca uses `:`, `*`, `?`, `"`, `<`, `>`, `\|`, `/` ni termines un nombre de carpeta o archivo con un **punto `.`** (Microsoft Graph / SharePoint rechaza carpetas acabadas en punto). Usa siempre guion bajo `_` o guion normal `-`. |
+| **2. Límite de 400 caracteres en SharePoint** | SharePoint bloquea archivos cuya ruta completa decodificada supera 400 caracteres. Nuestros nombres cortos (`2026/2026-11/03_Facturas_Proveedores_PDF/`) apenas gastan ~90 caracteres, dejando >300 libres para nombres de PDFs. |
+| **3. ¿Y si el flujo se ejecuta dos veces el mismo mes?** | `Crear nueva carpeta` es **100 % idempotente**: si la carpeta y los archivos que ya haya dentro existen, **nunca los borra ni los sobrescribe**. |
+| **4. Nunca borres las listas ocultas `Sys_*`** | Aunque Marian no las vea en su menú lateral, están en *Contenidos del sitio* y son el cerebro que conecta Wix con los flujos. |
+| **5. Flujo 1 también debe "asegurar" la carpeta** | Como buena práctica, en el **Flujo 1 (Ingesta desde Wix)** añade una acción `Crear nueva carpeta` apuntando al mes que venga en el JSON de Wix (`@{variables('PeriodoAnio')}/@{variables('PeriodoMes')}/01_Cierres_Z_y_Tickets`) justo antes de crear el CSV. Así, aunque subas datos históricos de un mes viejo (`2026-09`), el árbol se creará solo al instante sin esperar al día 25. |
+| **6. Prueba de fuego en 3 minutos** | Pulsa **Probar → Manualmente** arriba a la derecha en Power Automate. Ve a SharePoint → `Archivo Documental` y comprueba con tus propios ojos que han aparecido `2026/2026-12/` y sus 4 subcarpetas, y que si haces clic en `04_Laboral → Administrar acceso`, **no aparece el Contable Fiscal**. |
+
+---
+
+## Checklist rápido de verificación (Para dar por terminada la creación del árbol)
+
+- [ ] Sitio `Marian Madrid Archivo` creado en **Privado**, zona horaria **Madrid**, idioma **Español**.
+- [ ] Ejecutado `node scripts/setup-sharepoint-tree.mjs` con el perfil **Admin** y guardado `SP_SITE_ID`, `SP_QUEUE_DRIVE_ID` y `SP_LOG_LIST_ID`.
+- [ ] **Permiso temporal `Sites.FullControl.All` eliminado** en Entra ID (dejado solo `Sites.Selected`).
+- [ ] Historial de versiones en `Archivo Documental` fijado en **`500` versiones principales**.
+- [ ] Herencia rota manualmente en `Documentacion_Empresa/` (solo Marian).
+- [ ] Flujo `Capa3_Constructor_Arbol_Mensual` creado con el perfil de **Marian**, probado manualmente y validado que `04_Laboral/` excluye al Contable Fiscal.
+
 
 	
