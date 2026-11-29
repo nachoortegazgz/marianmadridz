@@ -66,10 +66,14 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     ];
     for (const type of types) {
         assert.ok(controller.includes('"' + type + '"'), "controller must dispatch " + type);
-        assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
-        assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
-            "HTML widget must receive " + type + "_RES");
+        if (type !== "CATALOG_STAFF") {
+            assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
+            assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
+                "HTML widget must receive " + type + "_RES");
+        }
     }
+    assert.match(controller, /staff: staffResult/);
+    assert.match(html, /bootstrap\.staff/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{ lineas, pagos \}\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
@@ -139,7 +143,7 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
     const html = await source("%23htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
-    assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?refreshCashState\(\)\.catch/);
+    assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?refreshCashState\(\)\.catch/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
     assert.match(html, /id="refreshCatalog"/);
@@ -217,8 +221,8 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /data\.type !== "MM_CONTEXT"/);
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
     assert.match(html, /context\.data\?\.protocolVersion === BRIDGE_PROTOCOL_VERSION/);
-    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(\)/);
-    assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
+    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(context\.data\?\.bootstrap \|\| \{\}\)/);
+    assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?applyBootstrapCatalog\("services", "SERVICES"/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
 
