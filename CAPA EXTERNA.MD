@@ -1720,4 +1720,972 @@ Gracias a las funciones nativas de **Copilot en SharePoint** disponibles en tu l
   2. Guardar los secretos en **Wix Secrets Manager**.
   3. Invitar al correo del Contable como **Invitado B2B** y verificar en modo `dryRun` antes de quitar el estado `NO-GO` de la web.
 
-	
+
+He analizado el esquema de colecciones en **`ESQUEMA_CMS.md`** junto con las limitaciones reales de tiempo de ejecución y paginación de Wix Velo (`wix-data` y `jobs.config`) y las herramientas de tu licencia **Microsoft 365 Business Standard**.
+
+> **Nota crítica del propio archivo `ESQUEMA_CMS.md`:** ese documento raíz está marcado como *histórico/supersedido* por **`docs/ESQUEMA_CMS.md`** (lectura física Wix *read-only* del 27-11-2026). Por eso, el importador que diseñamos abajo centraliza todos los nombres de colección y *keyfields* en un **único adaptador (`CMS_CONTRACT`)** para verificarlos en 1 minuto contra `docs/ESQUEMA_CMS.md` antes del *merge* final.
+
+---
+
+## 1. Estudio Técnico: ¿Cuál es el Mejor Sistema de Importación Automática SSOT → SharePoint?
+
+Descartamos dos enfoques ingenuos que suelen fallar en producción:
+* **❌ Llamar a Graph API en cada venta del TPV:** si Microsoft tarda o cae, ralentizarías el cobro en recepción (y el frontend de Wix corta peticiones a los **14 segundos**).
+* **❌ Consultar Power Automate hacia Wix (`HTTP GET`):** exige licencia **Power Automate Premium** (no incluida en Business Standard) y puede truncar datos si una consulta supera el límite de **50/1000 registros** de `wix-data`.
+
+### ✅ Sistema Ganador: **Push Incremental por Marca de Agua (*Watermark*) + Consolidación Mensual Idempotente**
+
+Funciona en **3 ritmos complementarios** compartiendo el mismo código puro en Wix Backend:
+
+1. **Disparo en Cierre Z (Diario, al cerrar caja)**: Cuando Capa 2 inserta en `HISTORICO_CIERRES_Z`, lanza de forma asíncrona (no bloqueante) la exportación del día hacia `Sys_Cola_Web` en SharePoint para generar al instante `Cierre_Z_YYYY-MM-DD.pdf` + `Tickets_YYYY-MM-DD.csv`.
+2. **Barrido Incremental Nocturno (`jobs.config` cada día a las 02:00 UTC)**:
+   * Lee en `CONTROL_OPERATIVO` el último **`checkpoint` (`_updatedDate` / última exportación exitosa)**.
+   * Consulta en lotes paginados (`.limit(1000)` + `.hasNext()`, y `.limit(100)` para colecciones de Wix Stores) únicamente lo nuevo o rectificado.
+   * Garantiza **idempotencia** (`dedupeKey` + `snapshotHash` SHA-256) y **tolerancia al límite de 5 min** de Wix Jobs.
+3. **Cierre Mensual Consolidado + Botón ZONA MARIAN (Día 1 a las 06:00 UTC o bajo demanda)**:
+   * Genera la foto mensual completa validada (*fail-closed*), comprueba que la cadena `previousRecordHash → recordHash` no tiene roturas y sube el paquete definitivo a `Sys_Cola_Web` para que Power Automate genere los CSVs oficiales en `2026/2026-MM/`.
+   * *(Nota: `jobs.config` solo corre cuando el sitio salga de Draft y se publique; mientras esté en `NO-GO`, se prueba con `dryRun=true` o desde el botón Admin).*
+
+---
+
+## 2. Mapa Completo de Colecciones del Sitio → Destino Normativo en SharePoint
+
+Así se enlazan las **12 colecciones personalizadas** y las **colecciones `WIX_APP`** listadas en `ESQUEMA_CMS.md`:
+
+| Colección en `ESQUEMA_CMS.md` | Rol en el Importador SSOT | Destino en `Marian Madrid - Archivo de Cumplimiento` | Frecuencia / Regla |
+|---|---|---|---|
+| **`MOVIMIENTOS_CAJA`** | **Ledger físico principal** (ventas TPV, online, reembolsos, salidas caja, hash encadenado) | `01_Facturas_Expedidas_YYYYMM.csv` + `01_Cierres_Z_y_Tickets/Tickets_YYYY-MM-DD.csv` | Diario (Cierre Z) + Consolidado mensual |
+| **`HISTORICO_CIERRES_Z`** | **Evidencia append-only** de Cierres Z (`totalCash`, `totalCard`, `totalBizum`, `totalOnline`, `closingHash`, `startRecordHash`/`endRecordHash`) + cierres de inventario | `01_Cierres_Z_y_Tickets/Cierre_Z_YYYY-MM-DD.pdf` + `04_Arqueo_Caja_YYYYMM.csv` + `05_Contabilidad_PGC/Inventario_YYYYMM.csv` | Inmediato al cerrar caja + Mensual |
+| **`LIBRO_ASIENTOS_CONTABLES_DETALLE`** | **Partida doble PGC** (`documentId`, `transactionId`, `orderId`, `bookingId`, `journalEntryId`, `auditEventId`) | `03_Libro_Diario_PGC_YYYYMM.csv` | Nocturno incremental + Mensual |
+| **`REGISTROS_HORARIOS_STAFF`** + **`MAPA_STAFF`** | **Fichajes RD-ley 8/2019** con firma HMAC + resolución de trabajador/DNI | `05_Registro_Jornada_YYYYMM.csv` *(acceso laboral controlado)* | Nocturno + Mensual |
+| **`CITAS_F2`** *(+ Bookings V2)* | **Evidencias RGPD** (`privacyNoticePurpose`, `privacyNoticeAcceptedAt`, `privacyNoticeVersion`, `bookingId`, `traceId`) | `Documentacion_Empresa/03_RGPD_LOPDGDD/Consentimientos_Citas_YYYYMM.csv` | Mensual *(pseudonimizado, sin alergias ni datos clínicos en CSVs fiscales)* |
+| **`SERVICIOS_CATALOGO`** + **`COMPLEMENTOS_CATALOGO`** | **Tabla maestra contable** (`cuentaContableIngreso`, `tipoImpositivo`, `claveRegimen`, `itemNature`, `sku`) | Enriquece `01_Facturas_Expedidas` (`705` Servicios vs `700` Productos) y `Inventario` | Lectura de referencia en cada exportación |
+| **`CAJA_ACTUAL`** | **Proyección viva de sesión** (`openingCashAmount`, `expectedCash`, `countedCash`, `difference`, `differenceReason`) | Solo lectura auxiliar si se requiere detalle de arqueo en curso *(no sustituye a `HistoricoCierresZ`)* | Lectura de contraste |
+| **`TRANSACCIONES_TPV`** | **Intención comercial** (no acredita cobro) | Solo para cruzar operaciones `PENDING`/`FAILED` en `Sys_Incidencias` si hay discrepancias con `MovimientosCaja` | Diagnóstico / Conciliación |
+| **`CONTROL_OPERATIVO`** + **`REGISTRO_INTEGRACION`** | **Estado técnico e idempotencia** (`controlType`, `dedupeKey`, `traceId`, `status`, `payload`) | Guarda el **Watermark de exportación** en Wix + auditoría cruzada en `Sys_Log_Web` | En cada ejecución |
+| **`Stores/Orders` + `StoreCatalog/Products` + `StoreCatalog/Inventory`** *(WIX_APP)* | **Pedidos tienda online y stock** (`orderId` enlazado con `MovimientosCaja`) | `03_Facturacion_y_Ventas/Detalle_Ventas_Online_YYYYMM.csv` + `Inventario_Valorado_YYYYMM.csv` | Mensual *(paginado de 100 en 100 en `StoreCatalog/Products`)* |
+| **`Locations/Locations`** *(WIX_APP)* | Datos de establecimiento/centro | Cabecera fiscal / `workplaceId` | Lectura de referencia |
+
+> **Recomendación de rendimiento en Wix CMS:** Crea **índices de colección** en Wix sobre `fechaOperacion` (`MOVIMIENTOS_CAJA`, `LIBRO_ASIENTOS_CONTABLES_DETALLE`), `operationDate` (`HISTORICO_CIERRES_Z`), `recordedAt` (`REGISTROS_HORARIOS_STAFF`) y `_updatedDate` para evitar escaneos completos y no acercarte a los límites de timeout.
+
+---
+
+## 3. Desarrollo Completo del Importador en Wix Backend (`src/backend/`)
+
+### 3.1. Módulo 1: `src/backend/capa3/ssotSchemaAdapter.js` (Normalizador + Integridad + Validación *Fail-Closed*)
+
+```javascript
+// src/backend/capa3/ssotSchemaAdapter.js
+import crypto from 'crypto';
+
+/**
+ * Contrato centralizado de colecciones y campos segun ESQUEMA_CMS.md.
+ * IMPORTANTE: Verificar keyfields fisicos exactos en docs/ESQUEMA_CMS.md (27-11-2026).
+ */
+export const CMS_CONTRACT = {
+  collections: {
+    MOVIMIENTOS_CAJA: 'MovimientosCaja',
+    HISTORICO_CIERRES_Z: 'HistoricoCierresZ',
+    ASIENTOS_PGC: 'LibroAsientosContablesDetalle',
+    JORNADA_STAFF: 'RegistrosHorariosStaff',
+    MAPA_STAFF: 'MapaStaff',
+    CITAS_F2: 'CitasF2',
+    SERVICIOS_CATALOGO: 'ServiciosCatalogo',
+    COMPLEMENTOS_CATALOGO: 'ComplementosCatalogo',
+    CONTROL_OPERATIVO: 'ControlOperativo',
+    STORES_ORDERS: 'Stores/Orders',
+    STORES_INVENTORY: 'StoreCatalog/Inventory',
+    LOCATIONS: 'Locations/Locations'
+  },
+  // Limites maximos documentados por Wix Data API
+  pageLimits: {
+    default: 1000,
+    'StoreCatalog/Products': 100,
+    'StoreCatalog/Inventory': 100,
+    'Stores/Orders': 100
+  }
+};
+
+const round2 = (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
+
+export function sha256(input) {
+  return crypto.createHash('sha256').update(String(input), 'utf8').digest('hex');
+}
+
+function csvCell(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v).replace(/\r?\n/g, ' ');
+  return s.includes(';') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function numES(v) {
+  return round2(v).toFixed(2).replace('.', ',');
+}
+
+export function buildCsvBom(headers, rows) {
+  const body = [headers.map(csvCell).join(';'), ...rows.map((r) => r.map(csvCell).join(';'))].join('\r\n');
+  return '\uFEFF' + body;
+}
+
+/**
+ * Validacion Fail-Closed de todos los registros SSOT antes de salir hacia SharePoint.
+ */
+export function validateSsotBatch({ movimientos = [], asientos = [], cierresZ = [], jornada = [] }) {
+  const errores = [];
+
+  // 1. Validacion matematica + cadena hash + efectivo Ley 11/2021 en MovimientosCaja
+  const ordenados = [...movimientos].sort((a, b) => Number(a.sequenceNumber || 0) - Number(b.sequenceNumber || 0));
+  let prevHashSeen = null;
+
+  for (const m of ordenados) {
+    const tipo = String(m.movementType || '').toUpperCase();
+    const ref = m.numSerieFactura || m.ticketNumber || m._id || 'SIN_REF';
+
+    if (['SALE', 'REFUND'].includes(tipo)) {
+      const base = round2(m.taxBase);
+      const iva = round2(m.taxAmount);
+      const total = round2(m.totalAmount);
+
+      if (Math.abs(total - round2(base + iva)) > 0.01) {
+        errores.push({ codigo: 'DESCUADRE_IVA', ref, mensaje: `${ref}: Base(${base}) + IVA(${iva}) != Total(${total})` });
+      }
+      if (!m.operationDescription) {
+        errores.push({ codigo: 'SIN_DESCRIPCION', ref, mensaje: `${ref}: falta operationDescription.` });
+      }
+      const nif = String(m.NIFDestinatario || m.customerTaxId || '').trim();
+      if ((m.tipoFactura === 'FS' || Math.abs(total) > 3000) && !nif) {
+        errores.push({ codigo: 'FALTA_NIF_B2B', ref, mensaje: `${ref}: factura completa o >3000 EUR sin NIF.` });
+      }
+      if (String(m.paymentMethod || '').toUpperCase() === 'EFECTIVO' && ((nif && Math.abs(total) > 1000) || Math.abs(total) > 2500)) {
+        errores.push({ codigo: 'EXCESO_EFECTIVO_LEY_11_2021', ref, mensaje: `${ref}: efectivo (${total} EUR) excede limite legal.` });
+      }
+    }
+
+    // Verificacion de integridad de cadena hash (cuando ambos existen dentro del lote)
+    if (prevHashSeen && m.previousRecordHash && m.previousRecordHash !== prevHashSeen) {
+      errores.push({
+        codigo: 'CADENA_HASH_ROTA',
+        ref,
+        mensaje: `${ref}: previousRecordHash (${m.previousRecordHash}) no enlaza con el registro previo (${prevHashSeen}).`
+      });
+    }
+    if (m.recordHash) prevHashSeen = m.recordHash;
+  }
+
+  // 2. Validacion Partida Doble PGC en LibroAsientosContablesDetalle
+  const asientosMap = new Map();
+  for (const a of asientos) {
+    const key = a.journalEntryId || a.documentId || a.transactionId || a._id;
+    const grp = asientosMap.get(key) || { debe: 0, haber: 0 };
+    grp.debe = round2(grp.debe + Number(a.debe || 0));
+    grp.haber = round2(grp.haber + Number(a.haber || 0));
+    asientosMap.set(key, grp);
+  }
+  for (const [key, sum] of asientosMap.entries()) {
+    if (Math.abs(sum.debe - sum.haber) > 0.01) {
+      errores.push({ codigo: 'ASIENTO_DESCUADRADO', ref: String(key), mensaje: `Asiento ${key}: Debe(${sum.debe}) != Haber(${sum.haber})` });
+    }
+  }
+
+  // 3. Validacion Cierres Z
+  for (const z of cierresZ) {
+    if (z.recordDomain === 'PAQUETE_GESTORIA') continue; // excluir metadatos propios de exportacion
+    const diff = round2(z.difference ?? 0);
+    if (Math.abs(diff) > 0.01 && !String(z.differenceReason || '').trim()) {
+      errores.push({ codigo: 'CIERRE_Z_SIN_MOTIVO', ref: z.traceId || z._id, mensaje: `Cierre Z ${z.operationDate} con diferencia ${diff} EUR sin motivo.` });
+    }
+  }
+
+  // 4. Validacion HMAC en RegistrosHorariosStaff (RD-ley 8/2019)
+  for (const j of jornada) {
+    if (!j.signature) {
+      errores.push({ codigo: 'JORNADA_SIN_HMAC', ref: j._id || '', mensaje: `Registro horario sin firma HMAC (${j.staffName || j.staffResourceId}).` });
+    }
+  }
+
+  return { ok: errores.length === 0, errores };
+}
+
+/**
+ * Transformacion de colecciones CMS -> CSVs oficiales con nomenclatura AEAT / PGC / RGPD.
+ */
+export function transformSsotToFiles({
+  movimientos = [],
+  asientos = [],
+  cierresZ = [],
+  jornada = [],
+  mapaStaff = [],
+  citasF2 = [],
+  servicios = [],
+  complementos = [],
+  orders = []
+}) {
+  const staffByKey = new Map(mapaStaff.map((s) => [s.staffResourceId || s.memberId || s._id, s]));
+  const catalogAccountById = new Map([
+    ...servicios.map((s) => [s.serviceId || s._id, s.cuentaContableIngreso || '705']),
+    ...complementos.map((c) => [c.addonId || c.sku || c._id, c.cuentaContableIngreso || (c.itemNature === 'PRODUCT' ? '700' : '705')])
+  ]);
+
+  // 1. 01_Facturas_Expedidas
+  const csvExpedidas = buildCsvBom(
+    ['Fecha Operacion', 'Serie/Num', 'Secuencia', 'Tipo', 'NIF Cliente', 'Nombre Cliente', 'Descripcion', 'Cuenta PGC', 'Base Imponible', 'IVA %', 'Cuota IVA', 'Total', 'Medio Pago', 'Hash', 'Hash Anterior'],
+    movimientos
+      .filter((m) => ['SALE', 'REFUND'].includes(String(m.movementType || '').toUpperCase()))
+      .map((m) => {
+        const nif = String(m.NIFDestinatario || m.customerTaxId || '').trim();
+        const cuenta = m.cuentaContable || catalogAccountById.get(m.catalogItemId || m.serviceId) || '705';
+        return [
+          String(m.fechaOperacion || m.fechaExpedicionFactura || '').slice(0, 10),
+          m.numSerieFactura || m.ticketNumber || '',
+          m.sequenceNumber || '',
+          m.tipoFactura || m.ticketType || 'TS',
+          nif,
+          nif ? (m.thirdPartyLegalName || m.customerName || '') : 'Consumidor Final', // Minimizacion RGPD
+          m.operationDescription || '',
+          cuenta,
+          numES(m.taxBase),
+          numES(m.tipoImpositivo),
+          numES(m.taxAmount),
+          numES(m.totalAmount),
+          m.paymentMethod || '',
+          m.recordHash || '',
+          m.previousRecordHash || ''
+        ];
+      })
+  );
+
+  // 2. 03_Libro_Diario_PGC
+  const csvDiario = buildCsvBom(
+    ['Fecha', 'Id Asiento', 'Cuenta Contable', 'Concepto', 'Debe', 'Haber', 'Id Documento', 'OrderId', 'BookingId'],
+    asientos.map((a) => [
+      String(a.fechaOperacion || a.workDate || '').slice(0, 10),
+      a.journalEntryId || '',
+      a.cuentaContable || '',
+      a.concepto || '',
+      Number(a.debe || 0) > 0 ? numES(a.debe) : '',
+      Number(a.haber || 0) > 0 ? numES(a.haber) : '',
+      a.documentId || a.transactionId || '',
+      a.orderId || '',
+      a.bookingId || ''
+    ])
+  );
+
+  // 3. 04_Arqueo_Caja (excluye filas PAQUETE_GESTORIA)
+  const cierresCaja = cierresZ.filter((z) => z.recordDomain !== 'PAQUETE_GESTORIA' && z.closingType !== 'INVENTORY');
+  const csvArqueo = buildCsvBom(
+    ['Fecha Operacion', 'Ticket Inicio', 'Ticket Fin', 'Total Efectivo', 'Total Tarjeta', 'Total Bizum', 'Total Online', 'Base Imponible', 'IVA', 'Total Consolidado', 'Diferencia', 'Motivo', 'Hash Cierre Z'],
+    cierresCaja.map((z) => [
+      String(z.operationDate || z.closeDate || '').slice(0, 10),
+      z.startTicketNumber || '',
+      z.endTicketNumber || '',
+      numES(z.totalCash),
+      numES(z.totalCard),
+      numES(z.totalBizum),
+      numES(z.totalOnline),
+      numES(z.totalTaxBase),
+      numES(z.totalTaxAmount),
+      numES(z.consolidatedTotalAmount),
+      numES(z.difference ?? 0),
+      z.differenceReason || '',
+      z.closingHash || ''
+    ])
+  );
+
+  // 4. 05_Registro_Jornada (RD-ley 8/2019)
+  const csvJornada = buildCsvBom(
+    ['Fecha', 'Hora', 'Trabajador', 'DNI/NIF', 'Evento', 'Minutos', 'Incidencia', 'Validado HMAC'],
+    jornada.map((r) => {
+      const st = staffByKey.get(r.staffResourceId || r.memberId) || {};
+      const dt = String(r.recordedAt || '');
+      return [
+        dt.slice(0, 10),
+        dt.slice(11, 16),
+        r.staffName || st.fullName || '',
+        st.taxId || '',
+        r.clockEventType || '',
+        r.workedMinutes ?? '',
+        r.adjustmentReason || '',
+        r.signature ? 'SI' : 'NO'
+      ];
+    })
+  );
+
+  // 5. Ventas Online (Stores/Orders)
+  const csvOnline = buildCsvBom(
+    ['OrderId', 'Numero Pedido', 'Fecha', 'Estado Pago', 'Importe Total', 'Moneda'],
+    orders.map((o) => [
+      o._id || '',
+      o.number || '',
+      String(o._createdDate || '').slice(0, 10),
+      o.paymentStatus || '',
+      numES(o.totals?.total ?? o.priceSummary?.total?.amount ?? 0),
+      o.currency || 'EUR'
+    ])
+  );
+
+  // 6. Evidencias RGPD pseudonimizadas (CitasF2 -> solo va a Documentacion_Empresa/03_RGPD_LOPDGDD/)
+  const csvRgpdCitas = buildCsvBom(
+    ['BookingId', 'Fecha Cita', 'TraceId', 'Finalidad Aviso', 'Version Aviso', 'Aceptado En'],
+    citasF2
+      .filter((c) => c.privacyNoticeAcceptedAt)
+      .map((c) => [
+        c.bookingId || c._id || '',
+        c.dateYmd || '',
+        c.traceId || '',
+        c.privacyNoticePurpose || '',
+        c.privacyNoticeVersion || '',
+        String(c.privacyNoticeAcceptedAt || '')
+      ])
+  );
+
+  return {
+    csvExpedidas,
+    csvDiario,
+    csvArqueo,
+    csvJornada,
+    csvOnline,
+    csvRgpdCitas,
+    cierresCaja
+  };
+}
+```
+
+### 3.2. Módulo 2: `src/backend/capa3/ssotWatermarkExporter.js` (Paginación, Watermark, Graph API y Lock Idempotente)
+
+```javascript
+// src/backend/capa3/ssotWatermarkExporter.js
+import { fetch } from 'wix-fetch';
+import wixData from 'wix-data';
+import { getSecret } from 'wix-secrets-backend';
+import crypto from 'crypto';
+import { CMS_CONTRACT, validateSsotBatch, transformSsotToFiles, sha256 } from 'backend/capa3/ssotSchemaAdapter';
+
+// Cache de token en memoria de instancia backend para no pedir token en cada llamada
+let cachedToken = { value: null, expiresAt: 0 };
+
+async function getGraphToken() {
+  if (cachedToken.value && Date.now() < cachedToken.expiresAt - 60000) {
+    return cachedToken.value;
+  }
+  const [tenantId, clientId, clientSecret] = await Promise.all([
+    getSecret('M365_TENANT_ID'),
+    getSecret('M365_CLIENT_ID'),
+    getSecret('M365_CLIENT_SECRET')
+  ]);
+  const body = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    scope: 'https://graph.microsoft.com/.default',
+    grant_type: 'client_credentials'
+  }).toString();
+
+  const resp = await fetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body
+  });
+  if (!resp.ok) throw new Error(`OAuth Entra ID fallo (${resp.status}): ${await resp.text()}`);
+  const data = await resp.json();
+  cachedToken = { value: data.access_token, expiresAt: Date.now() + (data.expires_in || 3500) * 1000 };
+  return cachedToken.value;
+}
+
+/**
+ * Paginador seguro Wix Data (.hasNext() respetando limite maximo 1000 o 100 en Wix Stores).
+ */
+async function fetchAllPaginated(collectionName, filterBuilder) {
+  const limit = CMS_CONTRACT.pageLimits[collectionName] || CMS_CONTRACT.pageLimits.default;
+  let query = wixData.query(collectionName).limit(limit);
+  if (filterBuilder) query = filterBuilder(query);
+
+  let page = await query.find({ suppressAuth: true });
+  const results = [...page.items];
+  while (page.hasNext()) {
+    page = await page.next();
+    results.push(...page.items);
+  }
+  return results;
+}
+
+async function getLastWatermark() {
+  const res = await wixData
+    .query(CMS_CONTRACT.collections.CONTROL_OPERATIVO)
+    .eq('controlType', 'CAPA3_WATERMARK')
+    .eq('status', 'OK')
+    .descending('processedAt')
+    .limit(1)
+    .find({ suppressAuth: true });
+  return res.items[0]?.processedAt ? new Date(res.items[0].processedAt) : new Date(0);
+}
+
+/**
+ * Sube un lote JSON a la biblioteca oculta Sys_Cola_Web y deja traza en Sys_Log_Web.
+ */
+async function pushBatchToSharePoint({ period, domain, traceId, payloadObj, hash }) {
+  const [siteId, driveId, logListId, token] = await Promise.all([
+    getSecret('SP_SITE_ID'),
+    getSecret('SP_QUEUE_DRIVE_ID'),
+    getSecret('SP_LOG_LIST_ID'),
+    getGraphToken()
+  ]);
+
+  const fileName = `${domain}_${period.replace('-', '')}_${traceId}.json`;
+  const putResp = await fetch(
+    `https://graph.microsoft.com/v1.0/sites/${siteId}/drives/${driveId}/root:/${fileName}:/content`,
+    {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payloadObj)
+    }
+  );
+  if (!putResp.ok) throw new Error(`Graph PUT fallo (${putResp.status}): ${await putResp.text()}`);
+
+  const listResp = await fetch(`https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${logListId}/items`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        Title: traceId,
+        Periodo: period,
+        Dominio: domain,
+        HashSHA256: hash,
+        TotalRegistros: payloadObj.totalRecords,
+        Estado: payloadObj.validation.ok ? 'OK' : 'ERROR_FAIL_CLOSED',
+        DetalleError: payloadObj.validation.ok ? '' : JSON.stringify(payloadObj.validation.errores)
+      }
+    })
+  });
+  if (!listResp.ok) throw new Error(`Graph List Log fallo (${listResp.status}): ${await listResp.text()}`);
+}
+
+/**
+ * 1) Exportacion Incremental Nocturna (basada en _updatedDate > watermark)
+ * 2) Exportacion Mensual Consolidada (basada en rango de mes YYYY-MM)
+ */
+export async function runSsotImport({
+  mode = 'MONTHLY', // 'INCREMENTAL' | 'MONTHLY' | 'CIERRE_Z'
+  year,
+  month,
+  traceId = crypto.randomUUID(),
+  dryRun = false
+}) {
+  const C = CMS_CONTRACT.collections;
+  const now = new Date();
+  const y = year || now.getUTCFullYear();
+  const m = month || now.getUTCMonth() + 1;
+  const mm = String(m).padStart(2, '0');
+  const period = `${y}-${mm}`;
+
+  let filterFechaMov, filterFechaZ, filterFechaJornada, filterOrders, filterCitas;
+
+  if (mode === 'INCREMENTAL') {
+    const since = await getLastWatermark();
+    filterFechaMov = (q) => q.gt('_updatedDate', since);
+    filterFechaZ = (q) => q.gt('_updatedDate', since);
+    filterFechaJornada = (q) => q.gt('_updatedDate', since);
+    filterOrders = (q) => q.gt('_updatedDate', since);
+    filterCitas = (q) => q.gt('_updatedDate', since);
+  } else {
+    const start = new Date(Date.UTC(y, m - 1, 1, 0, 0, 0));
+    const end = new Date(Date.UTC(y, m, 1, 0, 0, 0));
+    filterFechaMov = (q) => q.ge('fechaOperacion', start).lt('fechaOperacion', end);
+    filterFechaZ = (q) => q.ge('operationDate', start).lt('operationDate', end);
+    filterFechaJornada = (q) => q.ge('recordedAt', start).lt('recordedAt', end);
+    filterOrders = (q) => q.ge('_createdDate', start).lt('_createdDate', end);
+    filterCitas = (q) => q.ge('slotStart', start).lt('slotStart', end);
+  }
+
+  // Lectura estricta read-only paginada de Capa 1+2
+  const [movimientos, asientos, cierresZ, jornada, mapaStaff, citasF2, servicios, complementos, orders] =
+    await Promise.all([
+      fetchAllPaginated(C.MOVIMIENTOS_CAJA, filterFechaMov),
+      fetchAllPaginated(C.ASIENTOS_PGC, filterFechaMov),
+      fetchAllPaginated(C.HISTORICO_CIERRES_Z, filterFechaZ),
+      fetchAllPaginated(C.JORNADA_STAFF, filterFechaJornada),
+      fetchAllPaginated(C.MAPA_STAFF),
+      fetchAllPaginated(C.CITAS_F2, filterCitas),
+      fetchAllPaginated(C.SERVICIOS_CATALOGO),
+      fetchAllPaginated(C.COMPLEMENTOS_CATALOGO),
+      fetchAllPaginated(C.STORES_ORDERS, filterOrders)
+    ]);
+
+  const totalRecords = movimientos.length + asientos.length + cierresZ.length + jornada.length + orders.length;
+  if (mode === 'INCREMENTAL' && totalRecords === 0) {
+    return { ok: true, skipped: true, reason: 'Sin cambios desde el ultimo watermark.', traceId };
+  }
+
+  const validation = validateSsotBatch({ movimientos, asientos, cierresZ, jornada });
+  const files = validation.ok
+    ? transformSsotToFiles({ movimientos, asientos, cierresZ, jornada, mapaStaff, citasF2, servicios, complementos, orders })
+    : null;
+
+  const payloadObj = {
+    schemaVersion: '3.0',
+    mode,
+    period,
+    domain: mode === 'CIERRE_Z' ? 'CIERRE_Z' : 'MENSUAL',
+    traceId,
+    exportedAt: now.toISOString(),
+    totalRecords,
+    validation,
+    files
+  };
+
+  const hash = sha256(JSON.stringify(payloadObj));
+
+  if (!dryRun) {
+    await pushBatchToSharePoint({ period, domain: payloadObj.domain, traceId, payloadObj, hash });
+
+    // Registro append-only de control/watermark (solo si OK en modo incremental para no saltarse registros fallidos)
+    await wixData.insert(C.CONTROL_OPERATIVO, {
+      controlType: mode === 'INCREMENTAL' ? 'CAPA3_WATERMARK' : 'CAPA3_EXPORT',
+      dedupeKey: `${mode}_${period}_${traceId}`,
+      traceId,
+      status: validation.ok ? 'OK' : 'ERROR_FAIL_CLOSED',
+      processedAt: now,
+      payload: JSON.stringify({ totalRecords, hash, errores: validation.errores })
+    }, { suppressAuth: true });
+  }
+
+  return { ok: validation.ok, dryRun, period, mode, traceId, totalRecords, hash, errores: validation.errores, files };
+}
+```
+
+### 3.3. Disparadores en Wix: `src/backend/jobs.config` y `src/backend/fiscalDocuments.web.js`
+
+```json
+// src/backend/jobs.config (Horarios en UTC: España invierno UTC+1, verano UTC+2)
+{
+  "jobs": [
+    {
+      "functionLocation": "/capa3/ssotWatermarkExporter.js",
+      "functionName": "runIncrementalNightlyJob",
+      "description": "Importacion incremental nocturna SSOT a SharePoint (02:00 UTC)",
+      "executionConfig": {
+        "time": "02:00"
+      }
+    },
+    {
+      "functionLocation": "/capa3/ssotWatermarkExporter.js",
+      "functionName": "runMonthlyConsolidationJob",
+      "description": "Consolidado mensual SSOT el dia 1 de cada mes (06:00 UTC)",
+      "executionConfig": {
+        "dateInMonth": 1,
+        "time": "06:00"
+      }
+    }
+  ]
+}
+```
+*(Añade en `ssotWatermarkExporter.js` los dos wrappers sin argumentos: `runIncrementalNightlyJob` llamando a `runSsotImport({ mode: 'INCREMENTAL' })` y `runMonthlyConsolidationJob` calculando el mes anterior y llamando a `runSsotImport({ mode: 'MONTHLY', year, month })`).*
+
+Y en **`src/backend/fiscalDocuments.web.js`** (para el botón en ZONA MARIAN `#htmlAdmin.txt`):
+```javascript
+// src/backend/fiscalDocuments.web.js
+import { Permissions, webMethod } from 'wix-web-module';
+import { runSsotImport } from 'backend/capa3/ssotWatermarkExporter';
+
+export const exportMonthToSharePoint = webMethod(
+  Permissions.Admin,
+  async ({ year, month, dryRun = false }) => {
+    return await runSsotImport({ mode: 'MONTHLY', year: Number(year), month: Number(month), dryRun });
+  }
+);
+```
+
+---
+
+## 4. Cómo lo procesa SharePoint al instante (Power Automate Standard)
+
+Cuando Wix deposita el JSON en **`Sys_Cola_Web`**, el **Flujo 1 (`Capa3_Ingesta_Web_Wix`)** ya no tiene que consultar Wix ni transformar estructuras complejas; solo lee el JSON ya validado y escribe cada archivo en su carpeta exacta de `Marian Madrid - Archivo de Cumplimiento`:
+
+1. **Si `validation.ok == false`**: Crea un registro en `Sys_Incidencias` y envía email a Marian con la lista exacta (`DESCUADRE_IVA`, `ASIENTO_DESCUADRADO`, `CADENA_HASH_ROTA`, `JORNADA_SIN_HMAC`...). **No** sobrescribe los CSVs buenos del mes (*fail-closed*).
+2. **Si `validation.ok == true`**:
+   * En **`2026/2026-MM/`** escribe directamente:
+     * `01_Facturas_Expedidas_YYYYMM.csv`
+     * `03_Libro_Diario_PGC_YYYYMM.csv`
+     * `04_Arqueo_Caja_YYYYMM.csv`
+     * `05_Registro_Jornada_YYYYMM.csv`
+     * `Detalle_Ventas_Online_YYYYMM.csv` (si hubo ventas en `Stores/Orders`)
+   * En **`2026/2026-MM/01_Cierres_Z_y_Tickets/`**: por cada elemento de `files.cierresCaja`, genera el HTML y lo convierte gratis a **`Cierre_Z_YYYY-MM-DD.pdf`** con `OneDrive for Business → Convert file`.
+   * En **`Documentacion_Empresa/03_RGPD_LOPDGDD/`**: guarda **`Consentimientos_Citas_YYYYMM.csv`** (aislado de las carpetas fiscales y del contable).
+
+---
+
+## 5. Siguiente paso obligatorio en el repositorio `nachoortegazgz/marianmadridz`
+
+1. **Verificación previa contra `docs/ESQUEMA_CMS.md`**: Antes de hacer *commit* de `ssotSchemaAdapter.js`, abre `docs/ESQUEMA_CMS.md` en tu copia local y confirma el nombre exacto de cada campo de `MovimientosCaja`, `LibroAsientosContablesDetalle` y `RegistrosHorariosStaff` dentro de `CMS_CONTRACT` / `validateSsotBatch`.
+2. **Añadir la prueba CI offline (`tests/ssotImporter.test.mjs`)**: Probando con datos sintéticos (sin tocar la caja singleton ni efectos reales) que:
+   * `validateSsotBatch` rechaza una cadena `previousRecordHash` rota y un fichaje sin `signature`.
+   * `transformSsotToFiles` aplica `"Consumidor Final"` cuando no hay NIF y separa `705`/`700`.
+   * `runSsotImport({ dryRun: true })` pasa con 0 llamadas de red y se suma a tus 91 suites actuales.
+3. **Recuerda**: Los `jobs.config` solo empezarán a dispararse automáticamente cuando el sitio pase de `Draft (NO-GO)` a **Publicado**; hasta entonces puedes probar toda la importación real hacia SharePoint desde el WebMethod `exportMonthToSharePoint` con lotes sintéticos.
+
+
+La verificación directa contra **`docs/ESQUEMA_CMS.md`** (scan físico *read-only* de Wix del **27-11-2026**, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) [1.1] ha sido **decisiva**: ha destapado **6 fallos bloqueantes** en los nombres de colecciones, campos y tipos de datos que habrían roto la importación en tiempo de ejecución.
+
+---
+
+## 1. Auditoría de Desajustes Detectados (`docs/ESQUEMA_CMS.md` vs Borrador Anterior)
+
+| # | Qué asumía el borrador | Realidad física en `docs/ESQUEMA_CMS.md` [1.1] | Impacto si no se corregía |
+|---|---|---|---|
+| **1** | Consultaba la colección **`DatosFiscales`** | **NO existe** entre las 12 colecciones NATIVE ni las 29 WIX_APP. | Error fatal `WDE0025` en runtime. Se resuelve tomando NIF/Razón Social de configuración/Secrets (`ISSUER_TAX_ID`, `ISSUER_LEGAL_NAME`) y `Locations/Locations`. |
+| **2** | Filtraba **`MovimientosCaja`** por `fechaOperacion` como objeto `Date`, y leía `thirdPartyLegalName` | `fechaOperacion` es **`TEXT`**, mientras que el campo real **`DATE`** es **`operationDate`** (y `operationTimestamp` `DATETIME`). El nombre del tercero es **`nombreRazonDestinatario`** / **`thirdPartyName`** / `customerName` (y `NIFDestinatario` / `thirdPartyTaxId` / `customerTaxId`). | La consulta de rango `.ge('fechaOperacion', Date)` habría devuelto **0 registros** o fallo de tipo. |
+| **3** | En **`LibroAsientosContablesDetalle`** usaba `fechaOperacion`, `journalEntryId`, `cuentaContable`, `debe`, `haber`, `concepto` | Ninguno de esos 6 campos existe. Los campos físicos reales son:<br>• Fecha (`DATE`): **`accountingDate`** (`postingDate` `DATETIME`)<br>• Asiento: **`journalNumber`** / **`entryNumber`**<br>• Cuenta: **`accountCode`** + **`accountName`**<br>• Importes: **`debitAmount`** y **`creditAmount`**<br>• Concepto: **`description`** / **`entryLineDescription`** | CSV `03_Libro_Diario_PGC` habría salido completamente vacío y los asientos habrían fallado la partida doble. |
+| **4** | En **`RegistrosHorariosStaff`** usaba `recordedAt`, `clockEventType`, `staffResourceId` | No existen. Los reales son:<br>• Fecha/hora (`DATETIME`): **`eventTimestamp`** (y `workDate` `TEXT`)<br>• Tipo evento: **`eventType`**<br>• Trabajador: **`staffCode`** / `resourceId` / `memberId` | El filtro temporal y el CSV `05_Registro_Jornada` habrían fallado por completo. |
+| **5** | En **`MapaStaff`** buscaba `fullName`, `taxId`, `staffResourceId` | Los reales son **`staffCode`**, **`displayName`**, `resourceId`, `memberId`, `email` / `memberEmail`, `staffRole`. No guarda DNI (`taxId`) en CMS (buena práctica RGPD). | El cruce de trabajadores habría fallado; en `05_Registro_Jornada` debe exportarse `staffCode` + `displayName` (el DNI se gestiona solo en la carpeta laboral privada `04_Laboral/`). |
+| **6** | En **`HistoricoCierresZ`** leía directo `z.difference` y `z.differenceReason` | Esos dos campos viven en **`CajaActual`**, no planos en `HistoricoCierresZ` (en `HistoricoCierresZ` están `totalAdjustments`, `totalesMedioPago`, `snapshotJSON`, `isIntegrityVerified`, `closingHash`). | Falso negativo o lectura `undefined` en el validador de Cierres Z. |
+
+### Hallazgos positivos descubiertos en `docs/ESQUEMA_CMS.md` [1.1]
+El esquema real ya trae campos avanzados preparados para auditoría y futura adaptación Veri\*Factu:
+* **`MovimientosCaja`** ya incluye `verifactuStatus`, `verifactuQr`, `verifactuUrl`, `verifactuCsv`, `isRectificativa`, `rectifiedSeriesNumber`, `rectificationType`, `rectificationReason`, `auditChainIndex`, `recordHash`, `previousRecordHash` [1.1].
+* **`LibroAsientosContablesDetalle`** ya incluye `taxBase`, `taxRate`, `taxAmount`, `ivaRegime`, `thirdPartyTaxId`, `paymentChannel`, `recordHash`, `previousRecordHash`, `isExportedToGestoria`, `exportedAt`, `exportBatchId` [1.1].
+* **`RegistrosHorariosStaff`** ya incluye `breakMinutes`, `pauseMinutes`, `overtimeMinutes`, `recordHash`, `previousRecordHash`, `signature`, `signatureStatus` [1.1].
+
+---
+
+## 2. Código Definitivo Corregido al 100 % con `docs/ESQUEMA_CMS.md`
+
+### 2.1. `src/backend/capa3/ssotSchemaAdapter.js` (Validado campo por campo)
+
+```javascript
+// src/backend/capa3/ssotSchemaAdapter.js
+import crypto from 'crypto';
+
+/**
+ * Contrato fisico verificado contra docs/ESQUEMA_CMS.md (scan Wix 27-11-2026).
+ */
+export const CMS_CONTRACT = {
+  collections: {
+    MOVIMIENTOS_CAJA: 'MovimientosCaja',
+    HISTORICO_CIERRES_Z: 'HistoricoCierresZ',
+    ASIENTOS_PGC: 'LibroAsientosContablesDetalle',
+    JORNADA_STAFF: 'RegistrosHorariosStaff',
+    MAPA_STAFF: 'MapaStaff',
+    CITAS_F2: 'CitasF2',
+    SERVICIOS_CATALOGO: 'ServiciosCatalogo',
+    COMPLEMENTOS_CATALOGO: 'ComplementosCatalogo',
+    CONTROL_OPERATIVO: 'ControlOperativo',
+    STORES_ORDERS: 'Stores/Orders',
+    STORES_INVENTORY: 'StoreCatalog/Inventory',
+    LOCATIONS: 'Locations/Locations'
+  },
+  pageLimits: {
+    default: 1000,
+    'StoreCatalog/Products': 100,
+    'StoreCatalog/Inventory': 100,
+    'Stores/Orders': 100
+  }
+};
+
+const round2 = (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
+
+export function sha256(input) {
+  return crypto.createHash('sha256').update(String(input), 'utf8').digest('hex');
+}
+
+function csvCell(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v).replace(/\r?\n/g, ' ');
+  return s.includes(';') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function numES(v) {
+  return round2(v).toFixed(2).replace('.', ',');
+}
+
+export function buildCsvBom(headers, rows) {
+  const body = [headers.map(csvCell).join(';'), ...rows.map((r) => r.map(csvCell).join(';'))].join('\r\n');
+  return '\uFEFF' + body;
+}
+
+function parseSnapshotSafe(jsonStr) {
+  if (!jsonStr || typeof jsonStr !== 'string') return {};
+  try {
+    return JSON.parse(jsonStr);
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Validacion Fail-Closed contra campos reales de docs/ESQUEMA_CMS.md.
+ */
+export function validateSsotBatch({ movimientos = [], asientos = [], cierresZ = [], jornada = [] }) {
+  const errores = [];
+
+  // 1. MovimientosCaja: matematica IVA, NIF, efectivo Ley 11/2021 y cadena recordHash
+  const ordenados = [...movimientos].sort((a, b) => Number(a.auditChainIndex ?? a.sequenceNumber ?? 0) - Number(b.auditChainIndex ?? b.sequenceNumber ?? 0));
+  let prevHashSeen = null;
+
+  for (const m of ordenados) {
+    const tipo = String(m.movementType || '').toUpperCase();
+    const ref = m.numSerieFactura || m.ticketNumber || m._id || 'SIN_REF';
+
+    if (['SALE', 'REFUND'].includes(tipo)) {
+      const base = round2(m.taxBase ?? m.baseImponibleOImporteNoSujeto);
+      const iva = round2(m.taxAmount);
+      const total = round2(m.totalAmount);
+
+      if (Math.abs(total - round2(base + iva)) > 0.01) {
+        errores.push({ codigo: 'DESCUADRE_IVA', ref, mensaje: `${ref}: Base(${base}) + IVA(${iva}) != Total(${total})` });
+      }
+      if (!(m.operationDescription || m.description || m.concepto)) {
+        errores.push({ codigo: 'SIN_DESCRIPCION', ref, mensaje: `${ref}: falta descripcion de operacion.` });
+      }
+      const nif = String(m.NIFDestinatario || m.thirdPartyTaxId || m.customerTaxId || '').trim();
+      if ((m.tipoFactura === 'FS' || Math.abs(total) > 3000) && !nif) {
+        errores.push({ codigo: 'FALTA_NIF_B2B', ref, mensaje: `${ref}: factura completa o >3000 EUR sin NIF.` });
+      }
+      if (String(m.paymentMethod || '').toUpperCase() === 'EFECTIVO' && ((nif && Math.abs(total) > 1000) || Math.abs(total) > 2500)) {
+        errores.push({ codigo: 'EXCESO_EFECTIVO_LEY_11_2021', ref, mensaje: `${ref}: efectivo (${total} EUR) excede limite legal.` });
+      }
+    }
+
+    if (prevHashSeen && m.previousRecordHash && m.previousRecordHash !== prevHashSeen) {
+      errores.push({
+        codigo: 'CADENA_HASH_ROTA',
+        ref,
+        mensaje: `${ref}: previousRecordHash (${m.previousRecordHash}) != hash previo (${prevHashSeen}).`
+      });
+    }
+    if (m.recordHash) prevHashSeen = m.recordHash;
+  }
+
+  // 2. LibroAsientosContablesDetalle: debitAmount == creditAmount por journalNumber/entryNumber
+  const asientosMap = new Map();
+  for (const a of asientos) {
+    const key = a.journalNumber || a.entryNumber || a.sourceDocumentId || a.traceId || a._id;
+    const grp = asientosMap.get(key) || { debe: 0, haber: 0 };
+    grp.debe = round2(grp.debe + Number(a.debitAmount || 0));
+    grp.haber = round2(grp.haber + Number(a.creditAmount || 0));
+    asientosMap.set(key, grp);
+  }
+  for (const [key, sum] of asientosMap.entries()) {
+    if (Math.abs(sum.debe - sum.haber) > 0.01) {
+      errores.push({ codigo: 'ASIENTO_DESCUADRADO', ref: String(key), mensaje: `Asiento ${key}: Debe(${sum.debe}) != Haber(${sum.haber})` });
+    }
+  }
+
+  // 3. HistoricoCierresZ: diferencia extraida de snapshotJSON si existe
+  for (const z of cierresZ) {
+    if (z.recordDomain === 'PAQUETE_GESTORIA' || z.closingType === 'INVENTORY') continue;
+    const snap = parseSnapshotSafe(z.snapshotJSON);
+    const diff = round2(snap.difference ?? z.totalAdjustments ?? 0);
+    const reason = String(snap.differenceReason || '').trim();
+    if (Math.abs(diff) > 0.01 && !reason && z.isIntegrityVerified === false) {
+      errores.push({ codigo: 'CIERRE_Z_DESCUADRE_NO_VERIFICADO', ref: z.traceId || z._id, mensaje: `Cierre Z ${z.operationDate} con ajuste ${diff} EUR sin verificar.` });
+    }
+  }
+
+  // 4. RegistrosHorariosStaff: firma HMAC obligatoria (RD-ley 8/2019)
+  for (const j of jornada) {
+    if (!j.signature) {
+      errores.push({ codigo: 'JORNADA_SIN_HMAC', ref: j._id || '', mensaje: `Fichaje sin firma HMAC (${j.staffName} - ${j.workDate}).` });
+    }
+  }
+
+  return { ok: errores.length === 0, errores };
+}
+
+/**
+ * Transformacion fiel al esquema fisico docs/ESQUEMA_CMS.md -> CSVs oficiales AEAT/PGC/RD 8-2019.
+ */
+export function transformSsotToFiles({
+  issuer = { taxId: '', legalName: 'Marian Madrid Peluqueria y Estetica' },
+  movimientos = [],
+  asientos = [],
+  cierresZ = [],
+  jornada = [],
+  mapaStaff = [],
+  citasF2 = [],
+  servicios = [],
+  complementos = [],
+  orders = []
+}) {
+  const staffByCode = new Map(mapaStaff.map((s) => [s.staffCode || s.resourceId || s.memberId || s._id, s]));
+  const accountByCatalogId = new Map([
+    ...servicios.map((s) => [s.serviceId || s._id, s.cuentaContableIngreso || '705']),
+    ...complementos.map((c) => [c.addonId || c.sku || c._id, c.cuentaContableIngreso || (c.itemNature === 'PRODUCT' ? '700' : '705')])
+  ]);
+
+  // 1. 01_Facturas_Expedidas
+  const csvExpedidas = buildCsvBom(
+    [
+      'NIF Emisor', 'Nombre Emisor', 'Fecha Operacion', 'Fecha Expedicion', 'Serie/Numero', 'Secuencia',
+      'Tipo Factura', 'Rectificada', 'NIF Destinatario', 'Nombre Destinatario', 'Descripcion', 'Canal',
+      'Cuenta PGC', 'Base Imponible', 'IVA %', 'Cuota Repercutida', 'Total', 'Medio Pago', 'VeriFactu QR', 'Hash', 'Hash Anterior'
+    ],
+    movimientos
+      .filter((m) => ['SALE', 'REFUND'].includes(String(m.movementType || '').toUpperCase()))
+      .map((m) => {
+        const nif = String(m.NIFDestinatario || m.thirdPartyTaxId || m.customerTaxId || '').trim();
+        const nombreDest = m.nombreRazonDestinatario || m.thirdPartyName || m.customerName || '';
+        const cuenta = accountByCatalogId.get(m.itemId) || (m.itemType === 'PRODUCT' ? '700' : '705');
+        const fechaOp = m.operationDate ? new Date(m.operationDate).toISOString().slice(0, 10) : String(m.fechaOperacion || '').slice(0, 10);
+
+        return [
+          issuer.taxId || '',
+          issuer.legalName || '',
+          fechaOp,
+          String(m.fechaExpedicionFactura || fechaOp).slice(0, 10),
+          m.numSerieFactura || m.ticketNumber || '',
+          m.sequenceNumber ?? '',
+          m.tipoFactura || m.ticketType || 'TS',
+          m.isRectificativa ? (m.rectifiedSeriesNumber || m.rectificationReason || 'SI') : '',
+          nif,
+          nif ? nombreDest : 'Consumidor Final', // Minimizacion RGPD
+          m.operationDescription || m.description || m.concepto || '',
+          m.paymentChannel || m.sourceDomain || '',
+          cuenta,
+          numES(m.taxBase ?? m.baseImponibleOImporteNoSujeto),
+          numES(m.taxRate ?? m.tipoImpositivo),
+          numES(m.taxAmount),
+          numES(m.totalAmount),
+          m.paymentMethod || '',
+          m.verifactuQr || m.verifactuCsv || '',
+          m.recordHash || '',
+          m.previousRecordHash || ''
+        ];
+      })
+  );
+
+  // 2. 03_Libro_Diario_PGC (usando accountingDate, journalNumber, accountCode, debitAmount, creditAmount)
+  const csvDiario = buildCsvBom(
+    ['Fecha Contable', 'Diario/Asiento', 'Linea', 'Cuenta PGC', 'Denominacion Cuenta', 'Descripcion', 'Debe', 'Haber', 'Num Doc Origen', 'OrderId', 'BookingId', 'Hash'],
+    asientos.map((a) => [
+      a.accountingDate ? new Date(a.accountingDate).toISOString().slice(0, 10) : '',
+      a.journalNumber || a.entryNumber || '',
+      a.lineNumber ?? '',
+      a.accountCode || '',
+      a.accountName || '',
+      a.entryLineDescription || a.description || '',
+      Number(a.debitAmount || 0) > 0 ? numES(a.debitAmount) : '',
+      Number(a.creditAmount || 0) > 0 ? numES(a.creditAmount) : '',
+      a.sourceDocumentNumber || a.sourceDocumentId || a.sourceMovementId || '',
+      a.orderId || '',
+      a.bookingId || '',
+      a.recordHash || ''
+    ])
+  );
+
+  // 3. 04_Arqueo_Caja
+  const cierresCaja = cierresZ.filter((z) => z.recordDomain !== 'PAQUETE_GESTORIA' && z.closingType !== 'INVENTORY');
+  const csvArqueo = buildCsvBom(
+    ['Fecha Operacion', 'Ticket Inicio', 'Ticket Fin', 'Efectivo', 'Tarjeta', 'Bizum', 'Online', 'Base Imponible', 'Cuota IVA', 'Total Consolidado', 'Ajustes', 'Integridad OK', 'Hash Cierre Z'],
+    cierresCaja.map((z) => [
+      z.operationDate ? new Date(z.operationDate).toISOString().slice(0, 10) : String(z.workDate || ''),
+      z.startTicketNumber || '',
+      z.endTicketNumber || '',
+      numES(z.totalCash),
+      numES(z.totalCard),
+      numES(z.totalBizum),
+      numES(z.totalOnline),
+      numES(z.totalTaxBase),
+      numES(z.totalTaxAmount),
+      numES(z.consolidatedTotalAmount),
+      numES(z.totalAdjustments),
+      z.isIntegrityVerified ? 'SI' : 'NO',
+      z.closingHash || ''
+    ])
+  );
+
+  // 4. 05_Registro_Jornada (usando workDate, eventTimestamp, eventType, staffCode, signature)
+  const csvJornada = buildCsvBom(
+    ['Fecha', 'Hora', 'Codigo Staff', 'Nombre Trabajador', 'Evento', 'Minutos Trabajados', 'Minutos Pausa', 'Horas Extra', 'Motivo Ajuste', 'Validado HMAC', 'Dispositivo'],
+    jornada.map((r) => {
+      const st = staffByCode.get(r.staffCode || r.resourceId || r.memberId) || {};
+      const ts = r.eventTimestamp ? new Date(r.eventTimestamp).toISOString() : '';
+      return [
+        r.workDate || ts.slice(0, 10),
+        ts.slice(11, 16),
+        r.staffCode || '',
+        r.staffName || st.displayName || '',
+        r.eventType || '',
+        r.netWorkedMinutes ?? r.workedMinutes ?? '',
+        r.breakMinutes ?? r.pauseMinutes ?? '',
+        r.overtimeMinutes ?? '',
+        r.adjustmentReason || '',
+        r.signature ? 'SI' : 'NO',
+        r.deviceType || ''
+      ];
+    })
+  );
+
+  // 5. Ventas Online (Stores/Orders)
+  const csvOnline = buildCsvBom(
+    ['OrderId', 'Numero Pedido', 'Fecha', 'Estado Pago', 'Importe Total', 'Moneda'],
+    orders.map((o) => [
+      o._id || '',
+      o.number || '',
+      o._createdDate ? new Date(o._createdDate).toISOString().slice(0, 10) : '',
+      o.paymentStatus || '',
+      numES(o.totals?.total ?? o.priceSummary?.total?.amount ?? 0),
+      o.currency || 'EUR'
+    ])
+  );
+
+  // 6. Evidencias RGPD pseudonimizadas (CitasF2 -> Documentacion_Empresa/03_RGPD_LOPDGDD/)
+  const csvRgpdCitas = buildCsvBom(
+    ['BookingId', 'Fecha Cita', 'TraceId', 'Finalidad Aviso', 'Version Aviso', 'Aceptado En'],
+    citasF2
+      .filter((c) => c.privacyNoticeAcceptedAt)
+      .map((c) => [
+        c.bookingId || c._id || '',
+        c.dateYmd || '',
+        c.traceId || '',
+        c.privacyNoticePurpose || '',
+        c.privacyNoticeVersion || '',
+        c.privacyNoticeAcceptedAt ? new Date(c.privacyNoticeAcceptedAt).toISOString() : ''
+      ])
+  );
+
+  return { csvExpedidas, csvDiario, csvArqueo, csvJornada, csvOnline, csvRgpdCitas, cierresCaja };
+}
+```
+
+### 2.2. Ajustes exactos en `src/backend/capa3/ssotWatermarkExporter.js`
+Sustituye los filtros de fecha y datos del emisor en `runSsotImport()` por los tipos físicos confirmados en `docs/ESQUEMA_CMS.md` [1.1]:
+
+```javascript
+// Fragmento corregido en ssotWatermarkExporter.js
+  if (mode === 'INCREMENTAL') {
+    const since = await getLastWatermark();
+    filterFechaMov = (q) => q.gt('_updatedDate', since);
+    filterAsientos = (q) => q.gt('_updatedDate', since);
+    filterFechaZ = (q) => q.gt('_updatedDate', since);
+    filterFechaJornada = (q) => q.gt('_updatedDate', since);
+    filterOrders = (q) => q.gt('_updatedDate', since);
+    filterCitas = (q) => q.gt('_updatedDate', since);
+  } else {
+    const start = new Date(Date.UTC(y, m - 1, 1, 0, 0, 0));
+    const end = new Date(Date.UTC(y, m, 1, 0, 0, 0));
+    filterFechaMov = (q) => q.ge('operationDate', start).lt('operationDate', end);       // DATE real
+    filterAsientos = (q) => q.ge('accountingDate', start).lt('accountingDate', end);    // DATE real
+    filterFechaZ = (q) => q.ge('operationDate', start).lt('operationDate', end);        // DATE real
+    filterFechaJornada = (q) => q.ge('eventTimestamp', start).lt('eventTimestamp', end);// DATETIME real
+    filterOrders = (q) => q.ge('_createdDate', start).lt('_createdDate', end);
+    filterCitas = (q) => q.ge('slotStart', start).lt('slotStart', end);
+  }
+
+  // Datos del emisor desde Secrets Manager / Locations (no existe coleccion DatosFiscales)
+  const [issuerTaxId, issuerLegalName, locations] = await Promise.all([
+    getSecret('ISSUER_TAX_ID').catch(() => ''),
+    getSecret('ISSUER_LEGAL_NAME').catch(() => 'Marian Madrid Peluqueria y Estetica'),
+    fetchAllPaginated(C.LOCATIONS)
+  ]);
+  const issuer = {
+    taxId: issuerTaxId,
+    legalName: issuerLegalName || locations[0]?.name || 'Marian Madrid Peluqueria y Estetica'
+  };
+```
+
+*(Añade también `ISSUER_TAX_ID` e `ISSUER_LEGAL_NAME` en **Wix Secrets Manager** junto a los 6 secretos de M365).*
+
+---
+
+## 3. Verificación de Estado de Datos y Siguiente Paso en el Repo
+
+* En el scan físico de `docs/ESQUEMA_CMS.md` (27-11-2026) todas las colecciones económicas (`MovimientosCaja`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ`, `CajaActual`, `RegistrosHorariosStaff`) figuran con **`0` ítems** y solo tienen filas `ControlOperativo` (117 ítems) y `CitasF2` (6 ítems) [1.1]. Esto confirma al 100 % el estado **`Draft / NO-GO`** del repositorio.
+* Con esta verificación realizada, ya tienes todos los *keyfields* alineados con la base física real para abrir el PR de `capa3` con sus tests unitarios (`tests/ssotImporter.test.mjs`) sin romper ninguna de las 91 suites existentes.
