@@ -913,21 +913,67 @@ body {
   $("viewCustomerBookings").onclick = () => runOperation(viewCustomerBookings);
   $("refund").onclick = () => toast("Devolución no ejecutada: falta integrar un proveedor de reembolsos y el asiento inverso del ledger. La venta original permanece intacta.");
 
+  function setControlAvailability(element, disabled, reason) {
+    if (!element) return;
+    if (element.dataset.baseTitle === undefined) element.dataset.baseTitle = element.title || "";
+    if (element.dataset.baseAriaLabel === undefined) element.dataset.baseAriaLabel = element.getAttribute("aria-label") || "";
+    element.disabled = disabled;
+    element.title = reason || element.dataset.baseTitle;
+    if (reason) {
+      element.setAttribute("aria-label", [element.textContent.trim(), reason].filter(Boolean).join(". "));
+    } else if (element.dataset.baseAriaLabel) {
+      element.setAttribute("aria-label", element.dataset.baseAriaLabel);
+    } else {
+      element.removeAttribute("aria-label");
+    }
+  }
+
   function updateControlAvailability() {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
-    $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || state.capabilities.openSession !== true;
+    const writesAvailable = state.operationalWritesAvailable === true;
+    const openReason = state.busy
+      ? "Hay otra operación en curso. Espera a que termine."
+      : isOpen
+        ? "La sesión de caja ya está abierta."
+        : !writesAvailable
+          ? "La caja está en modo consulta: no se permiten escrituras en este momento."
+          : !canOpenSession
+            ? "CajaActual no autoriza una nueva apertura. Actualiza el estado de caja para conocer el motivo."
+            : state.capabilities.openSession !== true
+              ? "El rol autenticado no tiene permiso para abrir la caja."
+              : "";
+    setControlAvailability($("openCash"), Boolean(openReason), openReason);
+
     Object.entries(BUTTON_CAPABILITIES).forEach(([id, capability]) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
-      element.disabled = state.busy || !state.operationalWritesAvailable ||
-        state.capabilities[capability] !== true || (requiresSession && !isOpen);
+      const reason = state.busy
+        ? "Hay otra operación en curso. Espera a que termine."
+        : !writesAvailable
+          ? "La caja está en modo consulta: no se permiten escrituras en este momento."
+          : state.capabilities[capability] !== true
+            ? "Esta operación no está habilitada para el rol autenticado."
+            : requiresSession && !isOpen
+              ? "Abre una sesión de caja antes de realizar esta operación."
+              : "";
+      setControlAvailability(element, Boolean(reason), reason);
     });
-    $("viewCustomerBookings").disabled = state.busy || !state.operationalWritesAvailable ||
-      state.capabilities.searchCustomers !== true || !isOpen || !state.customerIdentityId;
+
+    const bookingsReason = state.busy
+      ? "Hay otra operación en curso. Espera a que termine."
+      : !writesAvailable
+        ? "La caja está en modo consulta en este momento."
+        : state.capabilities.searchCustomers !== true
+          ? "El rol autenticado no tiene permiso para consultar reservas."
+          : !isOpen
+            ? "Abre una sesión de caja para consultar las reservas del cliente."
+            : !state.customerIdentityId
+              ? "Selecciona un cliente para consultar sus reservas."
+              : "";
+    setControlAvailability($("viewCustomerBookings"), Boolean(bookingsReason), bookingsReason);
   }
 
   function renderSession(session) {
