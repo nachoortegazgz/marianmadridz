@@ -139,7 +139,7 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
     const html = await source("%23htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
-    assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?refreshCashState\(\)\.catch/);
+    assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?refreshCashState\(\)\.catch/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
     assert.match(html, /id="refreshCatalog"/);
@@ -217,8 +217,8 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /data\.type !== "MM_CONTEXT"/);
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
     assert.match(html, /context\.data\?\.protocolVersion === BRIDGE_PROTOCOL_VERSION/);
-    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(\)/);
-    assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
+    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(context\.data\?\.bootstrap \|\| \{\}\)/);
+    assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?applyBootstrapCatalog\("services", "SERVICES"/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
 
