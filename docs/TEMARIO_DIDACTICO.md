@@ -1799,7 +1799,231 @@ Documentar una nueva funcionalidad siguiendo el flujo completo de implementació
 
 ---
 
-# 26. PROYECTO FINAL: AUDITORÍA PROFESIONAL DEL TPV
+# BLOQUE IX. GESTIÓN DEL TRABAJO CON GITHUB ISSUES
+
+## Unidad 26. GitHub Issues: planificación, seguimiento y cierre del trabajo
+
+### 26.1. Fundamento teórico
+
+Una Issue es una unidad de seguimiento dentro de un repositorio. Describe un problema, una mejora, una tarea técnica, una investigación o una decisión que necesita trabajo y trazabilidad.
+
+Una Issue no es:
+- El código que resuelve el problema.
+- Una prueba de que el problema ya está corregido.
+- Un sustituto de una Pull Request.
+- Un documento genérico donde acumular tareas sin criterios de finalización.
+
+Su función es convertir una necesidad en trabajo comprensible, asignable, priorizable y verificable.
+
+### 26.2. ¿Para qué se crean?
+
+Se crea una Issue cuando necesitamos dejar constancia de un trabajo que debe poder localizarse y seguirse. Los casos habituales son:
+
+| Tipo | Para qué sirve | Ejemplo |
+|---|---|---|
+| Bug | Registrar un comportamiento incorrecto | El cierre Z calcula mal una diferencia |
+| Mejora | Proponer una capacidad nueva | Añadir una consulta de reservas |
+| Tarea técnica | Ejecutar un cambio interno concreto | Unificar la serialización de CajaActual |
+| Investigación | Resolver una incertidumbre antes de decidir | Averiguar por qué falla el escáner de accesibilidad |
+| Seguridad | Corregir o verificar un riesgo | Validar el emisor de mensajes del bridge |
+| QA / E2E | Demostrar que un flujo funciona en su entorno | Probar ventas TPV desde Preview hasta CMS |
+| Gobierno | Coordinar un control transversal | Auditoría global previa a despliegue |
+
+La Issue debe explicar qué resultado se necesita y por qué importa. Si el trabajo es demasiado amplio, se divide en Issues más pequeñas y se relacionan entre sí.
+
+### 26.3. Anatomía de una Issue bien redactada
+
+Una Issue útil contiene:
+
+1. **Título:** resultado o problema concreto, sin ambigüedad.
+2. **Contexto:** qué sucede, dónde y bajo qué condiciones.
+3. **Impacto:** qué riesgo, coste o limitación produce.
+4. **Alcance:** qué se incluye y qué queda expresamente fuera.
+5. **Criterios de aceptación:** condiciones observables que permiten afirmar que está terminada.
+6. **Dependencias:** otras Issues, módulos o decisiones necesarias.
+7. **Evidencias:** rutas, logs, capturas, commits, PR o resultados de pruebas.
+8. **Prioridad y etiquetas:** facilitan ordenar y filtrar el trabajo.
+9. **Responsable:** persona que coordina su resolución, si procede.
+
+Los criterios de aceptación deben ser comprobables. «Revisar el TPV» es demasiado vago. «Ejecutar una venta de prueba en Preview, verificar pedido y movimiento de caja en Sandbox y demostrar que los datos LIVE no cambian» permite decidir objetivamente si el trabajo está terminado.
+
+### 26.4. Cómo se trabaja con una Issue
+
+El ciclo normal es:
+
+```text
+NECESIDAD / DEFECTO
+        |
+        v
+CREAR ISSUE
+        |
+        v
+DEFINIR ALCANCE Y ACEPTACIÓN
+        |
+        v
+PRIORIZAR Y RESOLVER DEPENDENCIAS
+        |
+        v
+CREAR RAMA DE TRABAJO
+        |
+        v
+IMPLEMENTAR Y PROBAR
+        |
+        v
+ABRIR PULL REQUEST
+        |
+        v
+REVISAR DIFF Y RESULTADOS
+        |
+        v
+INTEGRAR EN MAIN
+        |
+        v
+VERIFICAR LOS CRITERIOS DE ACEPTACIÓN
+        |
+        v
+CERRAR ISSUE
+```
+
+Pasos prácticos:
+
+1. Buscar primero si ya existe una Issue equivalente. Se evita crear duplicados.
+2. Crear una Issue nueva si el trabajo no está registrado.
+3. Redactar el problema y los criterios de aceptación antes de implementar.
+4. Establecer prioridad, etiquetas y dependencias.
+5. Trabajar en una rama específica, evitando cambios ajenos al alcance.
+6. Abrir una Pull Request (PR) con el cambio y enlazar la Issue.
+7. Revisar el diff, los checks de CI y las pruebas pertinentes.
+8. Integrar el cambio cuando cumpla las reglas del repositorio.
+9. Verificar los criterios de aceptación en el nivel de entorno que corresponda.
+10. Cerrar la Issue únicamente cuando el resultado comprometido esté acreditado.
+
+### 26.5. Relación entre Issue, rama, commit y Pull Request
+
+Son elementos distintos y complementarios:
+
+- **Issue:** explica qué trabajo hay que realizar y cómo se sabrá que está terminado.
+- **Rama:** espacio aislado donde se desarrolla el cambio.
+- **Commit:** fotografía identificable de uno o varios cambios del código.
+- **Pull Request:** propuesta para revisar e integrar esos cambios en otra rama, normalmente `main`.
+- **CI:** comprobaciones automatizadas ejecutadas sobre el cambio.
+- **Runtime / Preview:** entorno donde se verifica el comportamiento real de Wix cuando la prueba lo requiere.
+
+Ejemplo de referencia en un commit o descripción de PR:
+
+```text
+Fixes #525
+```
+
+La referencia enlaza el cambio con la Issue. En GitHub, expresiones de cierre como `Fixes #525` pueden cerrar automáticamente la Issue al integrar la PR en la rama predeterminada. Debe utilizarse solo cuando esa PR resuelve realmente todos los criterios de aceptación. Si queda validación Runtime pendiente, es preferible usar una referencia no automática como `Refs #525` y mantener la Issue abierta.
+
+### 26.6. Prioridad, etiquetas y estados
+
+La prioridad expresa urgencia e impacto; no es lo mismo que el estado.
+
+Una escala sencilla puede ser:
+
+| Prioridad | Interpretación |
+|---|---|
+| P0 | Riesgo crítico o bloqueo transversal que requiere atención inmediata |
+| P1 | Trabajo importante para una funcionalidad, seguridad o hito próximo |
+| P2 | Trabajo necesario, pero sin urgencia crítica |
+| P3 / P4 | Mejora o tarea de menor impacto |
+
+Las etiquetas clasifican el trabajo por naturaleza o área, por ejemplo: `bug`, `enhancement`, `TPV`, `QA`, `security`, `documentation`. Los nombres concretos dependen de las etiquetas configuradas en el repositorio.
+
+El estado responde a otra pregunta: ¿en qué punto está el trabajo? En GitHub, una Issue puede estar abierta o cerrada. La organización puede añadir estados de proyecto como pendiente, en curso o bloqueada. Una Issue abierta no significa necesariamente que nadie esté trabajando en ella; hay que consultar su actividad, asignación, PR y dependencias.
+
+### 26.7. Cuándo cerrar, mantener abierta o cerrar como no planificada
+
+**Cerrar como completada** cuando:
+- Se ha entregado el resultado descrito.
+- Se cumplen todos los criterios de aceptación.
+- La PR o el cambio están integrados cuando corresponde.
+- Se han ejecutado las pruebas exigidas y se ha adjuntado evidencia.
+- No queda una validación esencial pendiente.
+
+**Mantener abierta** cuando:
+- El código está integrado, pero falta Runtime/Preview.
+- La corrección es parcial.
+- Queda recuperación de datos, conciliación o QA.
+- Hay dependencias o criterios de aceptación sin resolver.
+
+**Cerrar como no planificada** cuando se decide conscientemente no realizar el trabajo, explicando el motivo. Si una Issue es duplicada, debe enlazarse con la original y cerrarse como duplicada cuando la configuración lo permita. No se debe cerrar una tarea solo porque haya envejecido.
+
+### 26.8. Ejemplos del repositorio Marian Madrid
+
+Las Issues del repositorio permiten observar distintos niveles de trabajo:
+
+- **#434 — auditoría P0 previa al despliegue:** Issue de control transversal. Coordina verificaciones de varias áreas; no sustituye las tareas concretas.
+- **#525 — serialización/CAS de CajaActual:** tarea técnica específica sobre concurrencia y consistencia. Que el código esté integrado no demuestra por sí solo que el comportamiento esté validado en Runtime.
+- **#435 — aislamiento Sandbox y E2E Runtime del TPV:** ejemplo de una Issue cuyo alcance se actualiza cuando una parte del trabajo (migración de código) ya se ha completado y la necesidad pendiente pasa a ser demostrar el aislamiento real de datos.
+- **#520 — auditoría de automatizaciones Wix:** trabajo de operaciones y QA que requiere evidencias del entorno, no solo una revisión del código.
+
+Estos ejemplos muestran por qué una Issue debe reflejar el estado real y por qué conviene separar la implementación de la validación.
+
+### 26.9. Errores habituales al gestionar Issues
+
+- Crear una Issue sin explicar el resultado esperado.
+- Duplicar una tarea que ya existe.
+- Agrupar diez problemas independientes en una sola Issue.
+- Usar la prioridad como si fuera el estado.
+- Cerrar una Issue porque se ha abierto una PR, aunque no esté integrada.
+- Considerar que CI offline demuestra que Wix Runtime funciona.
+- Marcar como resuelto un problema solo porque no se reproduce una vez.
+- No enlazar PR, commit, pruebas ni evidencias.
+- Mantener descripciones obsoletas después de cambiar el alcance.
+- Cerrar tareas antiguas sin comprobar si siguen teniendo valor.
+
+### 26.10. Solución profesional: criterios de cierre verificables
+
+Antes de cerrar una Issue, responder:
+
+1. ¿Se ha entregado exactamente el resultado descrito?
+2. ¿Se cumplen todos los criterios de aceptación?
+3. ¿Está integrado el cambio correcto en la rama objetivo?
+4. ¿Qué pruebas se han ejecutado: unitarias, integración, CI o Runtime/Preview?
+5. ¿Se ha registrado el SHA probado y la evidencia?
+6. ¿Quedan dependencias, riesgos o tareas residuales?
+7. ¿La documentación refleja el estado final?
+
+En Marian Madrid se debe etiquetar la certeza de cada afirmación:
+
+- **[Verificado en código]:** inspección del código o del diff; no demuestra ejecución.
+- **[Ejecutado offline]:** pruebas automatizadas locales o CI; no demuestra integración real con Wix.
+- **[Ejecutado en Runtime/Preview]:** flujo probado en el entorno Wix indicado, con evidencia.
+- **[No comprobado]:** no existe evidencia suficiente para afirmarlo.
+
+Una Issue puede estar parcialmente resuelta. En ese caso, se actualiza su descripción, se documenta lo que queda y se mantiene abierta o se crean Issues hijas vinculadas si el trabajo residual es independiente.
+
+### 26.11. Ejercicio práctico
+
+Crear una Issue ficticia para verificar una venta TPV en Preview.
+
+Debe incluir:
+- Título orientado al resultado.
+- Contexto y riesgo.
+- Alcance y exclusiones.
+- Criterios de aceptación observables.
+- Prioridad y etiquetas propuestas.
+- Dependencias.
+- Evidencias que deberán adjuntarse.
+
+Después, simular el ciclo de trabajo:
+1. Crear una rama.
+2. Implementar un cambio pequeño.
+3. Abrir una PR vinculada a la Issue.
+4. Ejecutar CI.
+5. Describir qué falta para validar Runtime.
+6. Decidir justificadamente si se puede cerrar o debe permanecer abierta.
+
+### 26.12. Criterio de evaluación
+
+El alumno debe demostrar que sabe convertir una necesidad en una unidad de trabajo ejecutable, distinguir Issue/PR/commit/CI/Runtime y decidir el cierre basándose en criterios y evidencias, no en impresiones.
+
+---
+
+# 27. PROYECTO FINAL: AUDITORÍA PROFESIONAL DEL TPV
 
 El alumno deberá auditar y reconstruir el flujo completo:
 
@@ -1859,7 +2083,7 @@ CIERRE DE CAJA
 
 ---
 
-# 27. SISTEMA DE EVALUACIÓN
+# 28. SISTEMA DE EVALUACIÓN
 
 | Criterio | Peso |
 |---|---:|
@@ -1885,7 +2109,7 @@ Se considerará suspenso técnico independientemente de la puntuación obtenida 
 
 ---
 
-# 28. REGLAS DE ORO DEL DESARROLLADOR PROFESIONAL
+# 29. REGLAS DE ORO DEL DESARROLLADOR PROFESIONAL
 
 1. Que funcione no significa que esté bien diseñado.
 2. El frontend nunca es la autoridad de negocio.
@@ -1905,7 +2129,7 @@ Se considerará suspenso técnico independientemente de la puntuación obtenida 
 
 ---
 
-# 29. BIBLIOGRAFÍA Y FUENTES DE ESTUDIO
+# 30. BIBLIOGRAFÍA Y FUENTES DE ESTUDIO
 
 ## Código fuente de Marian Madrid
 
@@ -1931,6 +2155,6 @@ Se considerará suspenso técnico independientemente de la puntuación obtenida 
 
 ---
 
-**FIN DEL TEMARIO DIDÁCTICO — VERSIÓN 1.0**
+**FIN DEL TEMARIO DIDÁCTICO — VERSIÓN 1.1**
 
 Documento de formación basado en código existente. Los ejemplos de corrección son propuestas didácticas y no deben interpretarse como parches ya aplicados ni como validaciones E2E.
