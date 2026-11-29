@@ -1,3 +1,31 @@
+## Actualización 29-11-2026 — Reanudación: paridad del runner y límites del Preview
+
+### Corrección adicional detectada en el runner E2E
+
+- [Verificado en código] El widget `#htmlTPV.txt` ya resuelve el origen con candidatos observados y, si ninguno coincide, usa el fallback exacto `https://nachoortegazgz-marianmadrid.editor.wix.com`.
+- [Verificado en código] El runner `scripts/wix-preview-tpv-e2e.mjs` no reproducía ese fallback: `invokeWidget()` solo examinaba `ancestorOrigins` y `document.referrer` y terminaba con `TPV_PARENT_ORIGIN_UNAVAILABLE`. Era una divergencia entre la implementación real y el test, independiente del handshake del widget.
+- PR [#743](https://github.com/nachoortegazgz/marianmadridz/pull/743) corrige la paridad: usa el mismo fallback exacto y añade al reporte `parentOriginResolution` con candidatos, origen resuelto y `fallbackUsed`. No añade wildcard ni modifica los métodos de negocio.
+- CI del PR: [Backend offline quality gates #46315585047](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46315585047), **SUCCESS**, 97 suites / 886 tests / 0 fallos; [Secret scanning #46315585009](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46315585009), **SUCCESS**. Merge commit: `54f7f3b1e4b9267a9113ed0a01a187e2171ba57b`.
+- [No comprobado] La corrección del runner no demuestra que el widget esté conectado en Wix Preview ni que `CASHIER_STATE` responda correctamente en Runtime.
+
+### Reintento de inspección del Editor
+
+- Se intentó leer el código actual del componente `#htmlTPV` en el Editor clásico mediante la sesión de navegador disponible.
+- Resultado de ambos intentos: el contexto del Editor no expuso páginas/canvas; mensajes devueltos: `No pages are available in the browser context` y `el editor no está devolviendo páginas ni elementos en el contexto del navegador`.
+- No se leyó el contenido fuente efectivo del componente, no se guardó ni publicó nada y no se ejecutó ninguna operación TPV/CMS/Orders.
+- Por tanto, sigue sin estar demostrado que el HTML Component del Editor tenga sincronizado el contenido de `main`.
+
+### Vía oficial Wix CLI revisada
+
+- El contexto Wix confirma que Marian Madrid es **Editor clásico**, **Velo habilitado**, estado **Draft**, siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+- La documentación oficial de [Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands) indica que `wix preview` crea un preview compartible, pero solo puede utilizarse si el sitio ya se ha publicado previamente. No se ha ejecutado: el sitio figura como Draft y el objetivo de este hito es probar sin publicar.
+- La vía oficial de pruebas sin publicar es el [Local Editor](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/test-your-code-in-the-local-editor): `wix dev` abre el editor local y su botón Preview ejecuta el código del repositorio; para entornos cloud la documentación contempla `wix dev --tunnel`. Este flujo requiere mantener abierto el terminal y una pestaña del navegador. No se ha podido ejecutar aquí un Local Editor Runtime completo.
+- El workflow `wix-tpv-preview.yml` sigue requiriendo `WIX_STORAGE_STATE_B64` para el navegador Playwright autenticado. El run #13 falló por ese secreto ausente; `CLI_API_KEY` sí autenticó `wix whoami`. No se ha exportado ni compartido ninguna cookie o sesión.
+
+**Estado Hito 1:** parcialmente completado. Código del widget y runner alineados; CI offline verde. Pendientes obligatorios para cierre: verificar el código efectivo del HTML Component en Wix/Local Editor, observar que el bridge conecta y que `CASHIER_STATE` responde, y obtener un reporte `PASS_READ_ONLY` sin escrituras. No ejecutar modo E2E con escrituras ni publicar para superar estas verificaciones.
+
+---
+
 # Auditoría de ejecución — Hito 1 Wix Preview
 
 ## Actualización 29-11-2026, 22:26 — Revalidación posterior al merge #740
