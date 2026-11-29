@@ -35,10 +35,11 @@ const wixHost = (hostname) =>
     hostname === "marianmadrid.es" ||
     hostname === "www.marianmadrid.es";
 
+const previewFallbackOrigin = "https://nachoortegazgz-marianmadrid.editor.wix.com";
 const allowedParentOrigins = [
     "https://www.marianmadrid.es",
     "https://marianmadrid.es",
-    "https://nachoortegazgz-marianmadrid.editor.wix.com",
+    previewFallbackOrigin,
 ];
 
 const report = {
@@ -179,21 +180,32 @@ async function waitForCapturedResponse(targetFrame, responseType, timeoutMs = 30
 
 async function invokeWidget(targetFrame, type, payload = {}, timeoutMs = 30000) {
     const messageId = "e2e-" + randomUUID().replace(/-/g, "");
-    const targetOrigin = await targetFrame.evaluate((origins) => {
-        const candidates = Array.from(window.location.ancestorOrigins || []);
-        if (document.referrer) candidates.push(document.referrer);
-        for (const candidate of candidates) {
+    const originResolution = await targetFrame.evaluate(({ origins, fallbackOrigin }) => {
+        const rawCandidates = Array.from(window.location.ancestorOrigins || []);
+        if (document.referrer) rawCandidates.push(document.referrer);
+        const candidates = rawCandidates.flatMap((candidate) => {
             try {
                 const origin = new URL(candidate).origin;
-                if (origins.includes(origin)) return origin;
+                return origin && origin !== "null" ? [origin] : [];
             } catch (_) {
                 // Ignore non-URL ancestor values; no wildcard fallback is allowed.
+                return [];
             }
-        }
-        return null;
-    }, allowedParentOrigins);
+        });
+        const matchedOrigin = candidates.find((origin) => origins.includes(origin)) || null;
+        const resolvedOrigin = matchedOrigin ||
+            (origins.includes(fallbackOrigin) ? fallbackOrigin : null);
+        return {
+            candidates: [...new Set(candidates)],
+            resolvedOrigin,
+            fallbackOrigin,
+            fallbackUsed: Boolean(resolvedOrigin && !matchedOrigin && resolvedOrigin === fallbackOrigin),
+        };
+    }, { origins: allowedParentOrigins, fallbackOrigin: previewFallbackOrigin });
 
-    assert.ok(targetOrigin, "TPV_PARENT_ORIGIN_UNAVAILABLE: no allowed parent origin found");
+    report.parentOriginResolution = originResolution;
+    const targetOrigin = originResolution.resolvedOrigin;
+    assert.ok(targetOrigin, "TPV_PARENT_ORIGIN_UNAVAILABLE: no allowed parent origin or exact Preview fallback found");
 
     const envelope = await targetFrame.evaluate(({ type, payload, messageId, targetOrigin, timeoutMs }) =>
         new Promise((resolve, reject) => {

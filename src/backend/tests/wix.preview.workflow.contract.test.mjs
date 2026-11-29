@@ -105,3 +105,14 @@ test("WIX-PREVIEW-08 manual workflow authenticates Wix CLI for Sites with the re
     assert.match(workflow, /npm run wix whoami/);
     assert.doesNotMatch(workflow, /npm run wix preview|npm run wix publish/i);
 });
+
+
+test("WIX-PREVIEW-09 Playwright bridge resolver matches the widget's exact Editor Preview fallback", async () => {
+    const runner = await readFile(runnerUrl, "utf8");
+    assert.match(runner, /const previewFallbackOrigin = "https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com"/);
+    assert.match(runner, /origins\.includes\(fallbackOrigin\) \? fallbackOrigin : null/);
+    assert.match(runner, /resolvedOrigin,/);
+    assert.match(runner, /fallbackUsed:/);
+    assert.match(runner, /report\.parentOriginResolution = originResolution/);
+    assert.doesNotMatch(runner, /postMessage\([\s\S]{0,300},\s*["']\*["']\s*\)/);
+});
