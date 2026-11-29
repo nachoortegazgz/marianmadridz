@@ -3,7 +3,7 @@
 **Fecha:** 2026-11-29, 20:48 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **HEAD de código evaluado:** `07e0f0c82a1990adc86afd18008804f2e4f7c162`  
-**main actual tras integrar el informe:** `9ab86d23554e8c9a4072d1c7ecb9ca0294370eff`
+**Merge del fix de Wix events:** `a5b1e29467cb80c400906c3611d15f469f0fd3a0`
 
 ## 1. GitHub y CI
 
@@ -35,7 +35,7 @@ Parche preparado:
 - Añadir contrato `EVENTS-VELO-04` para evitar reintroducir este patrón.
 - Mantener los helpers internos que consumen `crons.js` y `bookingSaga.js`.
 
-La causa está localizada con soporte documental oficial; falta CI del parche y comprobar el nuevo despliegue Wix Editor para certificar la resolución.
+PR #735 está fusionado en main. CI del PR (`a9f91b5a6d62798fa1bb19dc41f2fd89f913cd02`): **SUCCESS**, 97 suites / 885 tests / 0 fallos; ESLint y secret scanning PASS. CI del merge main `a5b1e29467cb80c400906c3611d15f469f0fd3a0`: run [#46303754476](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46303754476), **SUCCESS**, 97 suites / 885 tests / 0 fallos; secret scanning [#46303754471](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46303754471) **SUCCESS**. Read-back de GitHub confirma que la reexportación ya no está en `events.js`. Falta comprobar el nuevo despliegue Wix Editor.
 
 ## 4. Preview y autenticación
 
@@ -55,11 +55,10 @@ No se ejecutaron writers TPV, no se crearon pedidos, no se abrieron/cerraron ses
 
 ## 7. Acciones necesarias para cerrar el Hito 1
 
-1. Ejecutar CI del PR correctivo y fusionarlo solo tras PASS.
-2. Aportar el detalle expandido del error si Wix sigue devolviendo `BAD_USER_CODE` tras eliminar la reexportación.
-3. Autorizar/conectar una sesión Wix en el navegador de configuración y generar el storage state local con `scripts/generate-wix-preview-storage-state.mjs`.
-4. Guardar el contenido base64 como GitHub Actions Secret `WIX_STORAGE_STATE_B64`; no compartirlo por chat.
-5. Confirmar una URL Preview HTTPS actual y lanzar `wix-tpv-preview.yml` con `mode=read-only`.
-6. Revisar el informe anonimizado y correlacionar el código ejecutado por Wix con el SHA de GitHub.
+1. Repetir el despliegue/guardado desde Wix Editor y comprobar que desaparece `BAD_USER_CODE`; si persiste, aportar el detalle expandido del error.
+2. Autorizar/conectar una sesión Wix en el navegador de configuración y generar el storage state local con `scripts/generate-wix-preview-storage-state.mjs`.
+3. Guardar el contenido base64 como GitHub Actions Secret `WIX_STORAGE_STATE_B64`; no compartirlo por chat.
+4. Confirmar una URL Preview HTTPS actual y lanzar `wix-tpv-preview.yml` con `mode=read-only`.
+5. Revisar el informe anonimizado y correlacionar el código ejecutado por Wix con el SHA de GitHub.
 
-**Conclusión:** avance parcial. CI del main previo verificado y causa de `BAD_USER_CODE` localizada; falta desplegar el parche y ejecutar Preview autenticado.
+**Conclusión:** avance parcial. Corrección integrada en main y CI PASS; falta comprobar despliegue Wix Editor y ejecutar Preview autenticado.
