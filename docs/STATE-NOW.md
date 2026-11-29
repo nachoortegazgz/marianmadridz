@@ -1,3 +1,34 @@
+# Estado vigente — 29-11-2026, Hitos 1 y 2
+
+## Hito 1 — PARCIAL / ABIERTO
+
+Las tareas no completadas quedan pendientes expresamente. No considerar CI offline como aceptación Runtime.
+
+- [ ] Aplicar y guardar en Wix Editor el contenido vigente de `#htmlTPV.txt` dentro del componente real `#htmlTPV`; verificar la fuente efectiva.
+- [ ] Verificar en Preview/Local Editor el bridge, `MM_CONTEXT` y respuesta `CASHIER_STATE`; resolver el error de origen con evidencia del origen real.
+- [ ] Crear GitHub Actions secret `WIX_STORAGE_STATE_B64`. `CLI_API_KEY` ya autentica Wix CLI; no duplicarlo.
+- [ ] Ejecutar `wix-tpv-preview.yml` en `read-only` con URL Preview actual y obtener artefacto `PASS_READ_ONLY`.
+- [ ] Correlacionar SHA GitHub con la versión efectiva en Wix.
+- [ ] No publicar ni ejecutar writers TPV/CMS/Orders para cerrar este hito.
+
+Detalle: [auditoría Hito 1 y lista de pendientes](audits/2026-11-29-hito1-readiness.md).
+
+## Hito 2 — EN CURSO / auditoría estática completada
+
+Se ha iniciado Hito 2 sin depender del cierre de Hito 1.
+
+- [x] Auditoría estática #523: handler `wixBookingsV2_onBookingCanceled`, idempotencia, orden de actualización/procesado y pruebas offline revisadas.
+- [x] Auditoría estática #522: validación del servicio padre, flags de canal y contrato F2 `OFFLINE` revisados; no se justifica cambio masivo de flags ni de servicios nativos.
+- [ ] #523 Runtime: acreditar delivery del evento y reconciliar los seis bookings individualmente; correlacionar pagos/compensaciones con #416 antes de cualquier reparación.
+- [ ] #522 Runtime: demostrar creación de fases F2 ocultas (incluidos servicios con `onlineBooking.enabled=false`) con `OFFLINE`, importe cero y sin segundo checkout/cobro.
+- [ ] #188 E2E: Mis reservas, Mis pedidos y reservas duales, tras controlar entorno, cuentas QA y notificaciones externas.
+
+Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2-readiness.md).
+
+**Evidencia:** auditoría estática de código y tests versionados. No se ejecutaron tests ni Wix Runtime en esta intervención. No se modificaron reservas, pagos, pedidos, CMS, servicios, automatizaciones ni ledgers. Release sigue NO-GO.
+
+---
+
 # Hito 1 — readiness Wix Preview y CI (actualizado 29-11-2026, 21:03 Europe/Madrid)
 
 ## Última verificación de Preview — workflow dispatch #13
