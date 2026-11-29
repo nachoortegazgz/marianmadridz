@@ -109,7 +109,6 @@ import { normalizeError, _updateCitaSafe, _persistBooking } from "backend/bookin
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
 import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
-export { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
 
 import { logAuditEventWithTimeout, notifyOperationalAlert } from "backend/audit";
 import {

@@ -44,3 +44,11 @@ test("EVENTS-REFUND-01 marks each refund with its originating event type", () =>
   assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_STATUS_UPDATED"/);
   assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_ORDER_UPDATED"/);
 });
+
+test("EVENTS-VELO-04 avoids direct re-exports unsupported in the reserved events.js file", () => {
+  assert.doesNotMatch(
+    source,
+    /^\s*export\s*\{[^}]+\}\s*from\s*["'][^"']+["'];?\s*$/m,
+    "events.js must export local wrapper functions, not directly re-export imported functions"
+  );
+});
