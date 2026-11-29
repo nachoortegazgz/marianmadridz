@@ -1,4 +1,10 @@
 > **ESTADO DE VIGENCIA — 28-11-2026**  
+
+marianmadrid.sharepoint.com,
+d79a8c74-095b-47b0-b8ff-cf7b7160474b,
+bd23dc90-bba6-4657-a380-0db8d163f1ba
+
+
 > Este dossier es una propuesta de diseño y configuración, no evidencia de que SharePoint, Entra ID, Power Automate o el transporte estén desplegados. Para la arquitectura vigente y los contratos actuales prevalece [docs/architecture/CAPA-EXTERNA-MASTER-DOSSIER.md](docs/architecture/CAPA-EXTERNA-MASTER-DOSSIER.md).  
 >  
 > **Correcciones obligatorias antes de ejecutar los ejemplos de este documento:**  
