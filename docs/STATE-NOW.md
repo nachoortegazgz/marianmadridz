@@ -13,7 +13,7 @@
 - Wix documenta expresamente que la reexportación directa de funciones **no está soportada** en `events.js`. Fuente: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/java-script-velo/module-export-syntax
 - La corrección preparada elimina la reexportación del módulo reservado y cambia el test de importe/IVA para importar directamente desde `backend/fiscalOrderData.js`. Añade contrato que impide reintroducir reexportaciones directas.
 - Los helpers de eventos que siguen exportados tienen consumidores reales en `crons.js` y `bookingSaga.js`; no se eliminan ni se cambian sus contratos.
-- **Estado de la corrección:** PR pendiente de CI e intento de despliegue Wix. La causa está localizada en código y documentación oficial; todavía no está verificado que el nuevo despliegue elimine el error.
+- **Estado de la corrección:** PR #735 integrado en main (merge SHA `a5b1e29467cb80c400906c3611d15f469f0fd3a0`). La reexportación se eliminó, los tests importan desde el módulo fuente y el contrato de regresión quedó añadido. CI del PR: 97 suites / 885 tests / 0 fallos; ESLint y secret scanning PASS. CI del merge en main: run `46303754476`, 97 suites / 885 tests / 0 fallos; secret scanning run `46303754471` PASS. El despliegue Wix Editor posterior sigue pendiente.
 
 ## Pendiente para completar Hito 1
 
@@ -33,13 +33,14 @@ Wix documenta que los backend event handlers **solo se disparan en sitios public
 - [x] PR #732 integrado en main.
 - [x] CI offline PASS en main de código: 97 suites / 884 tests / 0 fallos.
 - [x] Contexto del sitio Wix confirmado como Draft + Editor clásico + Velo.
-- [x] Causa de `BAD_USER_CODE` localizada y parche preparado.
-- [ ] CI del parche y nuevo despliegue Wix Editor.
+- [x] Causa de `BAD_USER_CODE` localizada y corregida en main (PR #735).
+- [x] CI del parche PASS: 97 suites / 885 tests / 0 fallos; ESLint y secret scanning PASS.
+- [ ] Nuevo despliegue Wix Editor para confirmar que `BAD_USER_CODE` desaparece.
 - [ ] Sesión autenticada de Preview y `WIX_STORAGE_STATE_B64`.
 - [ ] Workflow Preview `read-only` ejecutado con resultado `PASS_READ_ONLY`.
 - [ ] SHA del código ejecutado en Wix correlacionado con GitHub.
 
-**Resultado:** Hito 1 parcialmente completado. GitHub/CI y causa estática de `BAD_USER_CODE` quedan identificados; falta integrar y desplegar el parche, y completar la validación Wix Runtime autenticada. No se han efectuado escrituras de negocio ni publicación.
+**Resultado:** Hito 1 parcialmente completado. PR #732 y #735 integrados; CI del merge PASS; causa de `BAD_USER_CODE` corregida en código. Falta repetir el despliegue Wix Editor y completar la validación Preview autenticada. No se han efectuado escrituras de negocio ni publicación.
 
 ---
 
