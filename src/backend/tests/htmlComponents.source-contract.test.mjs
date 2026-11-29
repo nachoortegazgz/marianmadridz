@@ -83,6 +83,13 @@ test("calendar boot renders the current month before waiting for service context
   );
 });
 
+test("booking calendar reports malformed availability slots instead of silently treating them as no availability", () => {
+  assert.match(calendarHtml, /const invalidCount=normalized\.filter\(slot=>!slot\)\.length/);
+  assert.match(calendarHtml, /La disponibilidad devolvió/);
+  assert.match(calendarHtml, /Las demás horas siguen disponibles/);
+  assert.match(calendarHtml, /No hay horas disponibles para este día/);
+});
+
 test("confirmation ticket shows one estimated total without tax breakdown", () => {
   const scripts = extractInlineScripts(confirmationHtml, "confirmation widget");
   for (const [index, source] of scripts.entries()) {
