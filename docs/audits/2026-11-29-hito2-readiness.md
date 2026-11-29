@@ -17,7 +17,7 @@ Según el plan de ejecución de 23-11-2026, Hito 2 incluye:
 
 ### H2-STATIC-523 — Auditoría estática del flujo de cancelación
 
-<badge color="success">Completado en código</badge>
+**Estado:** auditoría estática completada.
 
 **[Verificado en código]**
 - `src/backend/events.js` exporta `wixBookingsV2_onBookingCanceled` y su handler interno `_handleWixBookingsV2_onBookingCanceled`.
@@ -32,7 +32,7 @@ Según el plan de ejecución de 23-11-2026, Hito 2 incluye:
 
 ### H2-STATIC-522 — Auditoría estática de canales de pago y reserva dual
 
-<badge color="success">Completado en código</badge>
+**Estado:** auditoría estática completada.
 
 **[Verificado en código]**
 - `src/backend/booking/bookingSaga.js` consulta el servicio nativo con `services.getService` antes de invocar el Writer y exige `onlineBooking.enabled === true` para el servicio padre solicitado.
