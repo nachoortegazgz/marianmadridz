@@ -2,7 +2,8 @@
 
 **Fecha:** 2026-11-29, 20:48 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Rama base revisada:** `main` — `07e0f0c82a1990adc86afd18008804f2e4f7c162`
+**HEAD de código evaluado:** `07e0f0c82a1990adc86afd18008804f2e4f7c162`  
+**main actual tras integrar este informe:** `6ee361bcdf08e3514b53e7bf686fbd980fb74ae9`
 
 ## 1. GitHub y CI
 
@@ -12,6 +13,7 @@
 - SHA probado: `07e0f0c82a1990adc86afd18008804f2e4f7c162`.
 - Resultado: **SUCCESS**, 97 suites, 884 tests aprobados, 0 fallos. Las verificaciones SDK Wix y ESLint también finalizaron correctamente.
 - Alcance: CI offline. No acredita compilación/deploy de Wix ni ejecución de WebMethods/CMS Runtime.
+- Después del merge documental #733, el SHA de main `6ee361bcdf08e3514b53e7bf686fbd980fb74ae9` volvió a ejecutar CI: run [#46303305471](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46303305471), **SUCCESS**, 97 suites / 884 tests / 0 fallos. Secret scanning run [#46303305494](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46303305494): **SUCCESS**.
 
 ## 2. Wix site context
 
@@ -25,7 +27,7 @@ Revisado `src/backend/events.js` en main:
 - Cinco exports auxiliares internos y una reexportación de dos funciones de `backend/fiscalOrderData`.
 - Tests `events.backend-events.contract.test.mjs`, `events.order-id-validation.contract.test.mjs` y `events.native-booking-sync.test.mjs` pasan en el CI actual.
 
-No hay evidencia suficiente para identificar la causa de `BAD_USER_CODE`. La posible incompatibilidad de exports auxiliares en el módulo reservado `backend/events.js` es una hipótesis de revisión, no una causa demostrada. Hace falta el detalle expandido de Wix Editor o una compilación del mismo código en su entorno.
+No hay evidencia suficiente para identificar la causa de `BAD_USER_CODE`. La búsqueda de referencias confirma que helpers exportados se consumen desde `crons.js` y `bookingSaga.js`; no deben retirarse sin rediseñar esos contratos. La posible incompatibilidad de exports auxiliares en el módulo reservado `backend/events.js` sigue siendo solo una hipótesis, no una causa demostrada. Hace falta el detalle expandido de Wix Editor o una compilación del mismo código en su entorno.
 
 ## 4. Preview y autenticación
 
