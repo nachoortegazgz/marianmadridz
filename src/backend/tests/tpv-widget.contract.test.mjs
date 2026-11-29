@@ -110,7 +110,9 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.match(html, /id="refund"[^>]*disabled/);
-    assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\["refund"\]\)/);
+    assert.doesNotMatch(html, /PERMANENTLY_DISABLED/);
+    assert.match(html, /state\.capabilities\[capability\] !== true/);
+    assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
     assert.doesNotMatch(html, /\$\("refund"\)\.onclick|keyedAction\("REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /result\?\.persisted !== true/);
