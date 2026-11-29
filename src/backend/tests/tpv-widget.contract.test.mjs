@@ -109,11 +109,13 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": staff\\.rolWebsite === \"ADMIN\""));
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
-    assert.match(html, /id="refund"[^>]*disabled/);
+    assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
+    assert.match(html, /\$\("refund"\)\.onclick = \(\) => toast\("Devolución no ejecutada/);
     assert.doesNotMatch(html, /PERMANENTLY_DISABLED/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
-    assert.doesNotMatch(html, /\$\("refund"\)\.onclick|keyedAction\("REFUND"/);
+    assert.match(html, /\$\("refund"\)\.onclick = \(\) => toast\("Devolución no ejecutada/);
+    assert.doesNotMatch(html, /keyedAction\("REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /result\?\.persisted !== true/);
     assert.match(html, /let modalSubmitting = false/);
@@ -416,7 +418,8 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: false/);
     assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
-    assert.match(html, /printLast: "printReceipt"/);
+    assert.doesNotMatch(html, /printLast: "printReceipt"/);
+    assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
     assert.match(html, /ticketX: "issueTicketX"/);
     assert.match(html, /cashSummary: "readCashSummary"/);
     assert.match(html, /audit: "readAudit"/);
@@ -449,7 +452,10 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 
     // Cash is enabled through native Wix Orders; card remains explicitly pending terminal integration.
     assert.match(html, /data-method="EFECTIVO"/);
-    assert.match(html, /data-method="TARJETA" disabled/);
+    assert.match(html, /data-method="TARJETA"/);
+    assert.doesNotMatch(html, /data-method="TARJETA" disabled/);
+    assert.match(html, /Tarjeta no disponible: falta integrar y verificar el terminal de pago/);
+    assert.match(html, /button.disabled = !paymentReady;/);
     assert.match(html, /Efectivo disponible/);
     assert.match(html, /Tarjeta \(pendiente\)/);
     assert.doesNotMatch(html, /window\.print\(\);[\s\S]{0,150}state\.lastSale/);
