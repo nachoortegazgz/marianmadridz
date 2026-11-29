@@ -20,7 +20,7 @@ function price(value, field) {
 
 function decimalToRateUnits(value) {
     const raw = String(value ?? "").trim();
-    const match = /^([+-]?)(\d+)(?:\\.(\d{1,6}))?$/.exec(raw);
+    const match = /^([+-]?)(\d+)(?:\.(\d{1,6}))?$/.exec(raw);
     if (!match) fail("TPV_ORDER_TAX_RATE_INVALID");
     const whole = Number(match[2]);
     const fraction = Number((match[3] || "").padEnd(6, "0"));
