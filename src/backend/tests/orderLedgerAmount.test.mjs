@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "../events.js";
+import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "../fiscalOrderData.js";
 
 test("FISCAL-ORDER-01 preserves an explicit zero order total", () => {
     assert.equal(
