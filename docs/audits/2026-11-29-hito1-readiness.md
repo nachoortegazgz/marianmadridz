@@ -10,11 +10,10 @@
 
 ### Causa raíz y parche
 - [Verificado en código] `#htmlTPV.txt` resolvía el origen padre únicamente con `document.referrer` o `window.location.ancestorOrigins[0]`. Si ambos faltaban en Preview sandboxed, devolvía `null`; el widget mostraba `Origen no autorizado` y no enviaba `MM_READY`.
-- PR [#738](https://github.com/nachoortegazgz/marianmadridz/pull/738) integrado en main. Merge commit: `7f8d1ef86f3bdd23403a931c6d90a58717d5ac44`.
-- El parche añade como fallback únicamente `https://www.marianmadrid.es`, condicionado a que siga en `PARENT_ORIGIN_ALLOWLIST`. El envío usa un `targetOrigin` exacto; no se introduce `*`, no se habilita origen opaco y no se modifica la autorización backend.
-- CI del PR: run [#46308555541](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46308555541), **SUCCESS**, 97 suites / 885 tests / 0 fallos; secret scanning [#46308555549](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46308555549) **SUCCESS**.
-- CI de main tras merge: run [#46308751241](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46308751241), **SUCCESS**, 97 suites / 885 tests / 0 fallos; secret scanning [#46308751379](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46308751379) **SUCCESS**.
-- [No comprobado todavía] La recarga del Preview con el código post-merge y la desaparición de `Origen no autorizado` están pendientes de confirmación en navegador.
+- PR [#738](https://github.com/nachoortegazgz/marianmadridz/pull/738) integró inicialmente un fallback al dominio canónico. La comprobación de `https://www.marianmadrid.es/tpv` fuera del Editor devolvió el placeholder de Wix `This domain isn't connected to a site`; ese dominio no es un destino fiable para el Preview actual.
+- PR [#740](https://github.com/nachoortegazgz/marianmadridz/pull/740) sustituyó el fallback por el origen exacto del renderer observado en el `src` del iframe principal del Editor: `https://nachoortegazgz-marianmadrid.editor.wix.com`. Merge commit: `075de4585d40cc7e0ac377f2525e7ae7cdb629a7`. Mantiene la allowlist y `targetOrigin` exacto; no introduce `*`, no habilita origen opaco ni modifica la autorización backend.
+- CI de #740: [#46309540484](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46309540484), **SUCCESS**, 97 suites / 885 tests / 0 fallos; secret scanning [#46309540435](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46309540435) **SUCCESS**. El contrato `tpv-widget.contract.test.mjs` pasó 14/14.
+- [No comprobado todavía] La recarga del Preview con el fallback del renderer y la desaparición de `Origen no autorizado` están pendientes de confirmación en navegador. La inspección posterior al merge no consiguió navegar hasta la página TPV; mostró el menú del sitio, por lo que no se considera validación Runtime.
 
 ### Workflow de Preview
 - Run [#46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), ejecución #13, terminó FAILURE por `Missing WIX_STORAGE_STATE_B64`. La autenticación `CLI_API_KEY` sí pasó (`wix whoami`).
