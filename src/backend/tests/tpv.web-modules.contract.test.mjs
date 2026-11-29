@@ -19,7 +19,7 @@ test("TPV controller imports the readback WebMethod and sale writer defines stro
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("tpv/tpvVentas.web.js"),
     ]);
-    assert.match(controller, /import \\{[^}]*obtenerEstadoVentaTPV[^}]*\\} from "backend\\/tpv\\/tpvVentas\\.web"/);
+    assert.ok(controller.includes('obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web"'));
     assert.match(sales, /async function readExisting\\(idempotencyKey\\)/);
     assert.match(sales, /getItem\\(\\s*BUSINESS_COLLECTIONS\\.TRANSACCIONES_TPV,[\\s\\S]*?CONSISTENCY\\.STRONG/);
 });
