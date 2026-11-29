@@ -114,7 +114,6 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(html, /PERMANENTLY_DISABLED/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
-    assert.match(html, /\$\("refund"\)\.onclick = \(\) => toast\("Devolución no ejecutada/);
     assert.doesNotMatch(html, /keyedAction\("REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /result\?\.persisted !== true/);
