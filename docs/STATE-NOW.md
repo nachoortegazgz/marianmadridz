@@ -33,7 +33,7 @@
 
 ## Estado operativo verificado — 29-11-2026
 
-**main:** `18b6c21d88ee450980f2cdc913dbd3e13ab76a92` (merge documental de PR #727; código sin cambios).
+**main en el snapshot histórico de esta sección:** `18b6c21d88ee450980f2cdc913dbd3e13ab76a92` (merge documental de PR #727). Para el HEAD vigente, consultar el bloque Hito 1 al inicio de este documento.
 
 **CI del código base `4cc43ff`:** Backend offline quality gates SUCCESS (96 suites / 879 tests / 0 fallos, run `46200989413`); secret scanning SUCCESS (run `46200989415`). PR #727 fue solo documental; no hay workflow runs asociados a su merge SHA `18b6c21`. Evidencia solo de Capa 0 offline.
 
