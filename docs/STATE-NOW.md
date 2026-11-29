@@ -1,46 +1,30 @@
-# Hito 1 — readiness Wix Preview y CI (29-11-2026, 20:48 Europe/Madrid)
+# Hito 1 — readiness Wix Preview y CI (actualizado 29-11-2026, 21:03 Europe/Madrid)
 
-## Evidencia verificada
+## Última verificación de Preview — workflow dispatch #13
 
-- **HEAD de código evaluado:** `07e0f0c82a1990adc86afd18008804f2e4f7c162`. Tras integrar este informe documental, **main actual:** `6ee361bcdf08e3514b53e7bf686fbd980fb74ae9`.
-- **PR #732:** merge commit `b2f037fdb4668d0fac3cfe000ea8ba44e47e1c79` está en la historia de `main`. Comparación merge→main: 5 commits posteriores, 0 commits por detrás; los únicos archivos posteriores modificados son documentación (`CAPA EXTERNA.MD` y `docs/TEMARIO_DIDACTICO.md`). Las correcciones del PR #732 permanecen en la línea principal.
-- **CI offline en el HEAD de código evaluado:** GitHub Actions run `46302732021`, workflow **Backend offline quality gates**, evento `push`, SHA `07e0f0c82a1990adc86afd18008804f2e4f7c162`, conclusión `success`. Job `Backend quality gates`: todas las etapas completadas con éxito, incluidas dependencias/audit, Layer 1, Layer 2, suite completa, verificaciones SDK Wix y ESLint. Resultado del runner: **97 suites / 884 tests / 0 fallos**. El SHA documental posterior `6ee361bcdf08e3514b53e7bf686fbd980fb74ae9` también ejecutó CI completo con éxito (run `46303305471`: 97 suites / 884 tests / 0 fallos) y secret scanning (run `46303305494`: success). No acredita Wix Runtime.
-- **Wix site context:** Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; Marian Madrid; Wix Editor clásico; Velo habilitado; estado Draft; EUR y Europe/Madrid.
+- **main probado:** `41bd4401fd08b4b6e3d61aedaccf49b3bc8af4a6`.
+- **Workflow:** [Wix TPV Editor Preview E2E — run #46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), ejecución manual #13, `workflow_dispatch`.
+- **Parámetros efectivos:** URL Preview TPV del sitio Marian Madrid; `mode=read-only`; `confirm_writes=NO`; `data_isolation_confirmed=NO`. La validación de site binding y URL pasó. El gate de escrituras quedó omitido, como corresponde.
+- **CLI_API_KEY:** [verificado en runtime de GitHub Actions]. El paso `Authenticate Wix CLI for Sites` completó; el log informa `Wix CLI is logged in to account nachoortegazgz`, y `wix whoami` se ejecutó. No se muestra ni se registra el secreto.
+- **WIX_STORAGE_STATE_B64:** [verificado ausente]. El paso `Decode authenticated browser state` terminó con error explícito `Missing WIX_STORAGE_STATE_B64`.
+- **Resultado global del workflow:** FAILURE por falta de ese secret. Playwright no se instaló, el smoke/E2E no se ejecutó y no hay resultado `PASS_READ_ONLY`. No es un fallo del TPV ni del CLI; es una dependencia de autenticación de navegador no configurada.
+- **No-mutación:** no se ejecutaron writers TPV/CMS, no se crearon pedidos, no se abrieron/cerraron cajas y no se publicó el sitio.
+- **Contexto Wix actual:** sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`, Editor clásico, Velo habilitado, Draft, EUR, Europe/Madrid.
 
-## Diagnóstico de BAD_USER_CODE
+## Estado de aceptación actualizado
 
-- Causa localizada en `src/backend/events.js`, línea 112: reexportación directa `export { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";`.
-- Wix documenta expresamente que la reexportación directa de funciones **no está soportada** en `events.js`. Fuente: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/java-script-velo/module-export-syntax
-- La corrección preparada elimina la reexportación del módulo reservado y cambia el test de importe/IVA para importar directamente desde `backend/fiscalOrderData.js`. Añade contrato que impide reintroducir reexportaciones directas.
-- Los helpers de eventos que siguen exportados tienen consumidores reales en `crons.js` y `bookingSaga.js`; no se eliminan ni se cambian sus contratos.
-- **Estado de la corrección:** PR #735 integrado en main (merge SHA `a5b1e29467cb80c400906c3611d15f469f0fd3a0`). La reexportación se eliminó, los tests importan desde el módulo fuente y el contrato de regresión quedó añadido. CI del PR: 97 suites / 885 tests / 0 fallos; ESLint y secret scanning PASS. CI del merge en main: run `46303754476`, 97 suites / 885 tests / 0 fallos; secret scanning run `46303754471` PASS. El despliegue Wix Editor posterior sigue pendiente.
+- [x] PR #732 y PR #735 integrados en main.
+- [x] Corrección de reexport directa no soportada en `backend/events.js`.
+- [x] CI offline del código corregido: 97 suites / 885 tests / 0 fallos; ESLint y secret scanning PASS.
+- [x] `CLI_API_KEY` verificada en GitHub Actions; Wix CLI autenticado con la cuenta del propietario.
+- [x] Workflow Preview despachado con parámetros estrictamente read-only.
+- [ ] Conectar sesión Wix en navegador y generar storage state de Playwright.
+- [ ] Guardar base64 del storage state como secret GitHub Actions `WIX_STORAGE_STATE_B64`.
+- [ ] Repetir workflow Preview y obtener `PASS_READ_ONLY`.
+- [ ] Verificar en Wix Editor que desaparece `BAD_USER_CODE` tras sincronizar/guardar el código corregido.
+- [ ] Correlacionar SHA exacto ejecutado por Wix con el SHA de GitHub.
 
-## Pendiente para completar Hito 1
-
-1. Ejecutar CI del PR correctivo y fusionarlo solo tras PASS.
-2. Obtener una sesión Wix autenticada para Preview y generar storage state de Playwright.
-3. Verificar la presencia de `WIX_STORAGE_STATE_B64`; el agente no puede leer GitHub Secrets.
-4. Ejecutar el workflow Preview en modo `read-only`, con `confirm_writes=NO` y `data_isolation_confirmed=NO`.
-5. Correlacionar el SHA de código realmente ejecutado por Wix con GitHub.
-6. No ejecutar E2E con escrituras hasta verificar Sandbox/Live y efectos de Wix Orders/Bookings.
-
-## Nota sobre backend events y Preview
-
-Wix documenta que los backend event handlers **solo se disparan en sitios publicados** y no se ejecutan automáticamente en Preview. En Preview se pueden probar manualmente mediante Functional Testing. Por tanto, el smoke read-only del TPV no acredita la entrega de eventos; su aceptación requiere Functional Testing o una prueba publicada autorizada. Fuente: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/events/about-backend-events
-
-## Estado de aceptación del Hito 1
-
-- [x] PR #732 integrado en main.
-- [x] CI offline PASS en main de código: 97 suites / 884 tests / 0 fallos.
-- [x] Contexto del sitio Wix confirmado como Draft + Editor clásico + Velo.
-- [x] Causa de `BAD_USER_CODE` localizada y corregida en main (PR #735).
-- [x] CI del parche PASS: 97 suites / 885 tests / 0 fallos; ESLint y secret scanning PASS.
-- [ ] Nuevo despliegue Wix Editor para confirmar que `BAD_USER_CODE` desaparece.
-- [ ] Sesión autenticada de Preview y `WIX_STORAGE_STATE_B64`.
-- [ ] Workflow Preview `read-only` ejecutado con resultado `PASS_READ_ONLY`.
-- [ ] SHA del código ejecutado en Wix correlacionado con GitHub.
-
-**Resultado:** Hito 1 parcialmente completado. PR #732 y #735 integrados; CI del merge PASS; causa de `BAD_USER_CODE` corregida en código. Falta repetir el despliegue Wix Editor y completar la validación Preview autenticada. No se han efectuado escrituras de negocio ni publicación.
+**Resultado:** Hito 1 parcialmente completado. La parte de GitHub/CI y autenticación CLI está verificada. La validación Preview sigue pendiente exclusivamente por falta de sesión de navegador almacenada; no se debe marcar Runtime PASS.
 
 ---
 
