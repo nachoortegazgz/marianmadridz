@@ -282,7 +282,7 @@ body {
         <div class="tabs">
           <button id="tabServicios" class="btn active">Servicios</button>
           <button id="tabProductos" class="btn">Productos</button>
-          <button id="tabPersonalizada" class="btn" disabled title="Pendiente de clasificación fiscal y autorización de descuentos">Tarifa personalizada</button>
+          <button id="tabPersonalizada" class="btn" title="Al pulsar se informa de los requisitos pendientes para aplicar una tarifa personalizada">Tarifa personalizada</button>
           <button id="refreshCatalog" class="btn">Actualizar catálogo</button>
         </div>
         <div id="catalogList" class="catalog-list">
@@ -296,7 +296,7 @@ body {
         <div class="operations-grid">
           <button id="cashIn" class="btn">Entrada de efectivo</button>
           <button id="cashOut" class="btn">Salida de efectivo</button>
-          <button id="refund" class="btn danger" disabled title="Proveedor de reembolsos no configurado ni verificado">Devolución no habilitada</button>
+          <button id="refund" class="btn danger" title="Consulta los requisitos pendientes para registrar una devolución">Devolución</button>
           <button id="partialCount" class="btn">Arqueo parcial</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
@@ -340,11 +340,11 @@ body {
         <p id="paymentNotice" class="status">Efectivo disponible: se registra en Wix al confirmar la entrega. Tarjeta requiere integrar el terminal de pago.</p>
         <div class="payment-methods" id="paymentMethods">
           <button class="btn" data-method="EFECTIVO">Efectivo</button>
-          <button class="btn" data-method="TARJETA" disabled title="Pendiente de integrar el terminal de pago">Tarjeta (pendiente)</button>
-          <button class="btn" data-method="BIZUM" disabled title="Pendiente de verificar la configuración PAYMENTS">Bizum (no verificado)</button>
-          <button class="btn" data-method="BONO" disabled title="Saldo no verificable en esta versión">Bono (no verificado)</button>
-          <button class="btn" data-method="TARJETA_REGALO" disabled title="Saldo no verificable en esta versión">Tarjeta regalo (no verificada)</button>
-          <button class="btn" data-method="OTROS" disabled title="Medio no incluido en el contrato de escritura V1">Otros (no habilitado)</button>
+          <button class="btn" data-method="TARJETA" title="Terminal de pago aún no integrado">Tarjeta (pendiente)</button>
+          <button class="btn" data-method="BIZUM" title="Integración Bizum aún no verificada">Bizum (pendiente)</button>
+          <button class="btn" data-method="BONO" title="Consulta de saldo de bonos aún no integrada">Bono (pendiente)</button>
+          <button class="btn" data-method="TARJETA_REGALO" title="Consulta de saldo de tarjetas regalo aún no integrada">Tarjeta regalo (pendiente)</button>
+          <button class="btn" data-method="OTROS" title="Este medio de pago aún no está incluido en el contrato operativo">Otros (pendiente)</button>
         </div>
 
         <div class="payment-input">
@@ -528,7 +528,6 @@ body {
     saveSale: "createSale",
     cashIn: "registerCashMovement",
     cashOut: "registerCashMovement",
-    refund: "requestRefund",
     partialCount: "registerPartialCount",
     ticketX: "issueTicketX",
     ticketZ: "issueTicketZ",
@@ -541,10 +540,9 @@ body {
     tabProductos: "readCatalog",
     selectClient: "searchCustomers",
     viewCustomerBookings: "searchCustomers",
-    printLast: "printReceipt",
   });
   const SESSION_REQUIRED_CAPABILITIES = new Set([
-    "createSale", "registerCashMovement", "requestRefund", "registerPartialCount",
+    "createSale", "registerCashMovement", "registerPartialCount",
     "issueTicketX", "issueTicketZ", "readCashSummary", "readAudit",
     "exportMovements", "exportAudit", "printReceipt",
   ]);
@@ -913,22 +911,69 @@ body {
   };
 
   $("viewCustomerBookings").onclick = () => runOperation(viewCustomerBookings);
+  $("refund").onclick = () => toast("Devolución no ejecutada: falta integrar un proveedor de reembolsos y el asiento inverso del ledger. La venta original permanece intacta.");
+
+  function setControlAvailability(element, disabled, reason) {
+    if (!element) return;
+    if (element.dataset.baseTitle === undefined) element.dataset.baseTitle = element.title || "";
+    if (element.dataset.baseAriaLabel === undefined) element.dataset.baseAriaLabel = element.getAttribute("aria-label") || "";
+    element.disabled = disabled;
+    element.title = reason || element.dataset.baseTitle;
+    if (reason) {
+      element.setAttribute("aria-label", [element.textContent.trim(), reason].filter(Boolean).join(". "));
+    } else if (element.dataset.baseAriaLabel) {
+      element.setAttribute("aria-label", element.dataset.baseAriaLabel);
+    } else {
+      element.removeAttribute("aria-label");
+    }
+  }
 
   function updateControlAvailability() {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
-    $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || state.capabilities.openSession !== true;
+    const writesAvailable = state.operationalWritesAvailable === true;
+    const openReason = state.busy
+      ? "Hay otra operación en curso. Espera a que termine."
+      : isOpen
+        ? "La sesión de caja ya está abierta."
+        : !writesAvailable
+          ? "La caja está en modo consulta: no se permiten escrituras en este momento."
+          : !canOpenSession
+            ? "CajaActual no autoriza una nueva apertura. Actualiza el estado de caja para conocer el motivo."
+            : state.capabilities.openSession !== true
+              ? "El rol autenticado no tiene permiso para abrir la caja."
+              : "";
+    setControlAvailability($("openCash"), Boolean(openReason), openReason);
+
     Object.entries(BUTTON_CAPABILITIES).forEach(([id, capability]) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
-      element.disabled = state.busy || !state.operationalWritesAvailable ||
-        state.capabilities[capability] !== true || (requiresSession && !isOpen);
+      const reason = state.busy
+        ? "Hay otra operación en curso. Espera a que termine."
+        : !writesAvailable
+          ? "La caja está en modo consulta: no se permiten escrituras en este momento."
+          : state.capabilities[capability] !== true
+            ? "Esta operación no está habilitada para el rol autenticado."
+            : requiresSession && !isOpen
+              ? "Abre una sesión de caja antes de realizar esta operación."
+              : "";
+      setControlAvailability(element, Boolean(reason), reason);
     });
-    $("viewCustomerBookings").disabled = state.busy || !state.operationalWritesAvailable ||
-      state.capabilities.searchCustomers !== true || !isOpen || !state.customerIdentityId;
+
+    const bookingsReason = state.busy
+      ? "Hay otra operación en curso. Espera a que termine."
+      : !writesAvailable
+        ? "La caja está en modo consulta en este momento."
+        : state.capabilities.searchCustomers !== true
+          ? "El rol autenticado no tiene permiso para consultar reservas."
+          : !isOpen
+            ? "Abre una sesión de caja para consultar las reservas del cliente."
+            : !state.customerIdentityId
+              ? "Selecciona un cliente para consultar sus reservas."
+              : "";
+    setControlAvailability($("viewCustomerBookings"), Boolean(bookingsReason), bookingsReason);
   }
 
   function renderSession(session) {
@@ -1267,7 +1312,7 @@ body {
     document.querySelectorAll("[data-cash]").forEach((button) => { button.disabled = !paymentReady; });
     $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
       const unsupportedTender = button.dataset.method !== "EFECTIVO";
-      button.disabled = !paymentReady || unsupportedTender;
+      button.disabled = !paymentReady;
       if (unsupportedTender && !button.title) button.title = "Medio de pago pendiente de integración.";
     });
     $("applied").textContent = money(appliedMinor / 100);
@@ -1312,6 +1357,17 @@ body {
 
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
     btn.onclick = () => {
+      if (btn.dataset.method !== "EFECTIVO") {
+        const messages = {
+          TARJETA: "Tarjeta no disponible: falta integrar y verificar el terminal de pago.",
+          BIZUM: "Bizum no disponible: falta verificar la integración de Wix Payments.",
+          BONO: "Bono no disponible: falta consultar y validar el saldo antes de cobrar.",
+          TARJETA_REGALO: "Tarjeta regalo no disponible: falta consultar y validar el saldo.",
+          OTROS: "Este medio de pago aún no está integrado en el contrato operativo."
+        };
+        toast(messages[btn.dataset.method] || "Medio de pago pendiente de integración.");
+        return;
+      }
       $("paymentMethods").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.paymentMethod = btn.dataset.method;
