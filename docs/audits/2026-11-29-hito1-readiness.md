@@ -1,5 +1,19 @@
 # Auditoría de ejecución — Hito 1 Wix Preview
 
+## Actualización 29-11-2026, 22:26 — Revalidación posterior al merge #740
+
+- [Ejecutado en navegador] Se seleccionó la página interna **TPV (yl5th)** desde el panel Pages & Menu del Editor clásico; el canvas cambió a `TPV.yl5th.js`.
+- Se activó Preview/Test Site y el widget TPV se renderizó. La Developer Console mostró `[TPV] Widget bridge initialized`.
+- **El error persiste tras el merge #740:** la interfaz sigue mostrando `Origen no autorizado` en rojo. Sesión y operador permanecen vacíos; no se consultó ni abrió caja.
+- Por tanto, el fallback al renderer exacto integrado en #740 **no está validado como solución Runtime**. No se ha obtenido desde el navegador el valor efectivo de `document.referrer` ni de `window.location.ancestorOrigins`; no se debe ampliar la allowlist con comodines ni inventar otro origen.
+- La inspección de la fuente Wix cargada en el editor para confirmar si el HTML Component ya refleja el último SHA de `main` quedó inconclusa. Hay que separar dos hipótesis: código Wix aún sin sincronizar con `origin/main`, o un origen padre real distinto del renderer observado.
+- La URL pública `https://www.marianmadrid.es/tpv` devuelve `This domain isn't connected to a site`; no es un destino válido para probar el Draft. La ruta directa del renderer sin contexto de editor devolvió HTTP 400; la navegación válida debe hacerse seleccionando TPV desde Pages & Menu y pulsando Preview.
+- No se pulsaron controles TPV ni se ejecutaron WebMethods de escritura, Orders, CMS, apertura/cierre de caja o publicación.
+
+**Estado Hito 1:** sigue parcial. CI offline está verde, pero faltan resolver el handshake en el Preview real y ejecutar el workflow autenticado `read-only`. El run #13 sigue siendo FAILURE por `Missing WIX_STORAGE_STATE_B64`; `CLI_API_KEY` sí autentica. No marcar PASS_RUNTIME ni cerrar Hito 1.
+
+---
+
 ## Actualización 29-11-2026, 21:51 — Preview real y corrección de origen
 
 ### Acceso y Preview
