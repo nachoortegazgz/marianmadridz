@@ -66,10 +66,14 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     ];
     for (const type of types) {
         assert.ok(controller.includes('"' + type + '"'), "controller must dispatch " + type);
-        assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
-        assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
-            "HTML widget must receive " + type + "_RES");
+        if (type !== "CATALOG_STAFF") {
+            assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
+            assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
+                "HTML widget must receive " + type + "_RES");
+        }
     }
+    assert.match(controller, /staff: staffResult/);
+    assert.match(html, /bootstrap\.staff/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{ lineas, pagos \}\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
