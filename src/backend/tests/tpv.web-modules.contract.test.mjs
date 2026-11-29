@@ -14,6 +14,17 @@ async function source(path) {
     return readFile(new URL(path, backendRoot), "utf8");
 }
 
+test("TPV controller imports the readback WebMethod and sale writer defines strong idempotency recovery", async () => {
+    const [controller, sales] = await Promise.all([
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        source("tpv/tpvVentas.web.js"),
+    ]);
+    assert.ok(controller.includes('obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web"'));
+    assert.ok(sales.includes("async function readExisting(idempotencyKey)"));
+    assert.ok(sales.includes("BUSINESS_COLLECTIONS.TRANSACCIONES_TPV"));
+    assert.ok(sales.includes("CONSISTENCY.STRONG"));
+});
+
 test("TPV sale draft validates report fields and minor-unit arithmetic", () => {
     const result = validateSaleDraft({
         lineas: [{
