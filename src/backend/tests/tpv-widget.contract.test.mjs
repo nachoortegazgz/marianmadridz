@@ -22,7 +22,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
         html.indexOf("function resolveParentOrigin()"),
         html.indexOf("const PARENT_ORIGIN = resolveParentOrigin()")
     );
-    assert.match(originResolver, /return PARENT_ORIGIN_ALLOWLIST\\.includes\\(PREVIEW_FALLBACK_ORIGIN\\)\\s*\\? PREVIEW_FALLBACK_ORIGIN\\s*:\\s*null;/);
+    assert.match(originResolver, /return PARENT_ORIGIN_ALLOWLIST\.includes\(PREVIEW_FALLBACK_ORIGIN\)\s*\? PREVIEW_FALLBACK_ORIGIN\s*:\s*null;/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
     assert.match(page, /\$w\("#htmlTPV"\)/);
     assert.match(page, /initializeTpvPage\(widget\)/);
