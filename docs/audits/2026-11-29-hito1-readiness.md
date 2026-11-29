@@ -1,5 +1,31 @@
 # Auditoría de ejecución — Hito 1 Wix Preview
 
+## Actualización 29-11-2026, 21:51 — Preview real y corrección de origen
+
+### Acceso y Preview
+- [Ejecutado en navegador] Se accedió al sitio Marian Madrid con la sesión Wix ya autenticada; se abrió el Editor clásico y se activó Preview/Test Site sin publicar ni guardar cambios.
+- El Preview se renderiza dentro del editor. La página TPV está identificada como ruta `/tpv`, página Wix `yl5th`, y el iframe del sitio se muestra bajo el dominio canónico `www.marianmadrid.es`.
+- El enlace antiguo `/external_preview/document/...` devolvió 404 y no es la URL de Preview vigente. El Preview actual no generó un enlace externo con `wixPreviewToken` o `previewId`; se carga dentro del iframe del editor.
+- La interfaz TPV cargó y la consola de Wix mostró `Running the code for the TPV page` y `[TPV] Widget bridge initialized`. Estado observado antes del parche: `Origen no autorizado`, `Caja no consultada`, sesión y operador vacíos. No se pulsaron controles ni se invocaron WebMethods.
+
+### Causa raíz y parche
+- [Verificado en código] `#htmlTPV.txt` resolvía el origen padre únicamente con `document.referrer` o `window.location.ancestorOrigins[0]`. Si ambos faltaban en Preview sandboxed, devolvía `null`; el widget mostraba `Origen no autorizado` y no enviaba `MM_READY`.
+- PR [#738](https://github.com/nachoortegazgz/marianmadridz/pull/738) integró inicialmente un fallback al dominio canónico. La comprobación de `https://www.marianmadrid.es/tpv` fuera del Editor devolvió el placeholder de Wix `This domain isn't connected to a site`; ese dominio no es un destino fiable para el Preview actual.
+- PR [#740](https://github.com/nachoortegazgz/marianmadridz/pull/740) sustituyó el fallback por el origen exacto del renderer observado en el `src` del iframe principal del Editor: `https://nachoortegazgz-marianmadrid.editor.wix.com`. Merge commit: `075de4585d40cc7e0ac377f2525e7ae7cdb629a7`. Mantiene la allowlist y `targetOrigin` exacto; no introduce `*`, no habilita origen opaco ni modifica la autorización backend.
+- CI de #740: [#46309540484](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46309540484), **SUCCESS**, 97 suites / 885 tests / 0 fallos; secret scanning [#46309540435](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46309540435) **SUCCESS**. El contrato `tpv-widget.contract.test.mjs` pasó 14/14.
+- [No comprobado todavía] La recarga del Preview con el fallback del renderer y la desaparición de `Origen no autorizado` están pendientes de confirmación en navegador. La inspección posterior al merge no consiguió navegar hasta la página TPV; mostró el menú del sitio, por lo que no se considera validación Runtime.
+
+### Workflow de Preview
+- Run [#46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), ejecución #13, terminó FAILURE por `Missing WIX_STORAGE_STATE_B64`. La autenticación `CLI_API_KEY` sí pasó (`wix whoami`).
+- No se ejecutó Playwright ni el smoke read-only en ese run. No existe evidencia `PASS_READ_ONLY`.
+- La sesión de navegador de Wix está operativa para inspección del Editor, pero no se ha exportado ni compartido su estado de autenticación. No se han leído cookies ni secretos.
+- No hubo escrituras TPV/CMS/Orders, apertura/cierre de caja, ni publicación.
+
+**Estado Hito 1:** avance técnico significativo; no cerrar todavía. Requiere verificar en Preview post-merge que el bridge queda conectado y, por separado, ejecutar el workflow autenticado `read-only`. No ejecutar la batería E2E con escrituras hasta confirmar aislamiento y efectos de Wix Apps.
+
+---
+
+
 ## Actualización 29-11-2026, 21:03 — Workflow Preview #13
 
 - main: `41bd4401fd08b4b6e3d61aedaccf49b3bc8af4a6`.
@@ -54,9 +80,9 @@ PR #735 está fusionado en main. CI del PR (`a9f91b5a6d62798fa1bb19dc41f2fd89f91
 
 - El workflow `.github/workflows/wix-tpv-preview.yml` está configurado con modo predeterminado `read-only`.
 - El workflow requiere `CLI_API_KEY` y `WIX_STORAGE_STATE_B64`. No es posible leer el contenido de GitHub Secrets desde esta integración; la existencia actual de `WIX_STORAGE_STATE_B64` no está confirmada.
-- El perfil de navegador de Marian Madrid no declara sesión Wix autenticada. No se ha iniciado sesión, copiado cookies ni expuesto credenciales.
-- La URL Preview facilitada anteriormente devolvió 404 sin sesión autenticada.
-- No se ejecutó el workflow Preview; por tanto, no hay resultado `PASS_READ_ONLY`, ni handshake, ni estado de caja observado en esta ejecución.
+- La sesión Wix autenticada se verificó posteriormente al abrir el Editor clásico y el Preview desde el navegador. El estado anterior basado únicamente en metadatos del perfil queda superado por esa comprobación directa.
+- La URL antigua `/external_preview/document/...` devuelve 404; el Preview vigente se renderiza dentro del iframe del Editor, sin token externo observado.
+- El workflow Preview sí se ejecutó en run #46304127795, pero falló en `Decode authenticated browser state` por falta de `WIX_STORAGE_STATE_B64`. No se ejecutó Playwright ni existe resultado `PASS_READ_ONLY`.
 
 ## 5. Restricción específica de eventos Wix
 
