@@ -1,3 +1,17 @@
+# Estado vigente de cierre — 29-11-2026
+
+**Hito 1: PARCIAL — mantener abierto.** Los siguientes elementos no están completados y quedan expresamente como tareas pendientes:
+
+- [ ] **H1-WIX-HTML-01 — Sincronizar el HTML Component efectivo.** Aplicar el contenido íntegro vigente de `#htmlTPV.txt` en el editor de código del componente Wix `#htmlTPV`, guardar en Draft y verificar que el código efectivo corresponde al commit de GitHub. La existencia del archivo en la raíz del repositorio no acredita la sincronización del componente.
+- [ ] **H1-WIX-BRIDGE-02 — Verificar handshake en Preview/Local Editor.** Confirmar en Runtime que el bridge conecta, que se recibe `MM_CONTEXT` y que `CASHIER_STATE` responde. Investigar el origen padre real y confirmar que desaparece `Origen no autorizado`; no ampliar allowlists con comodines.
+- [ ] **H1-CI-AUTH-03 — Configurar storage state de Playwright.** Crear el secret GitHub Actions `WIX_STORAGE_STATE_B64` usando el procedimiento local documentado. `CLI_API_KEY` ya está autenticada y no debe duplicarse ni renombrarse. No compartir cookies ni el valor del secret.
+- [ ] **H1-CI-READONLY-04 — Ejecutar el workflow read-only.** Lanzar `wix-tpv-preview.yml` con URL Preview actual, `mode=read-only`, `confirm_writes=NO` y `data_isolation_confirmed=NO`; revisar logs y artefacto y obtener `PASS_READ_ONLY`.
+- [ ] **H1-SHA-05 — Correlacionar versión.** Registrar SHA de `main`, código efectivo del componente y evidencia Runtime del Preview. No inferir el SHA instalado a partir de un merge.
+
+No publicar el sitio ni ejecutar escrituras TPV/CMS/Orders para resolver estas tareas. La CI offline no sustituye Preview/Runtime.
+
+---
+
 ## Actualización 29-11-2026 — Reanudación: paridad del runner y límites del Preview
 
 ### Corrección adicional detectada en el runner E2E
