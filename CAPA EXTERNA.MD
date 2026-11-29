@@ -1626,4 +1626,92 @@ Añade **`Office 365 Outlook → Enviar correo electrónico (V2)`**:
 - [ ] Flujo `Capa3_Constructor_Arbol_Mensual` creado con el perfil de **Marian**, probado manualmente y validado que `04_Laboral/` excluye al Contable Fiscal.
 
 
+He auditado de principio a fin el plan de configuración anterior y he contrastado qué **herramientas de IA reales integradas en Microsoft 365 / Power Platform (a fecha de noviembre de 2026)** pueden recibir tus instrucciones y configurar el sistema por ti, frente a qué partes **ninguna IA interna puede tocar todavía por seguridad**.
+
+---
+
+## 1. Auditoría del Plan Anterior: 4 Mejoras Críticas Detectadas
+
+Al revisar paso a paso el diseño anterior pensando en un perfil amateur, aparecen **4 fricciones evitables**:
+
+1. **Riesgo innecesario en Entra ID (`Sites.FullControl.All` temporal)**:
+   * En el plan anterior te pedíamos dar `Sites.FullControl.All` al script semilla y luego acordarte de borrarlo. Si un principiante olvida quitarlo, deja abierta toda la empresa.
+   * **Mejora v2.1**: No uses esa App para crear la semilla. Crea la semilla iniciando sesión interactiva tú como Admin con **`PnP.PowerShell`** (que además permite probar primero con **`-WhatIf`** sin tocar nada) o con **`CLI for Microsoft 365`**, o desde un **Flujo Instalador de 1 clic en Power Automate**. Así la App de Wix nace desde el segundo 0 únicamente con **`Sites.Selected`**.
+2. **Biblioteca duplicada (`Documentos` vs `Archivo Documental`)**:
+   * Todo sitio nuevo de SharePoint ya trae por defecto una biblioteca llamada `Documentos` (`Documentos compartidos`). Si creas otra nueva llamada `Archivo Documental`, Marian verá **dos bibliotecas** en el menú izquierdo y acabará subiendo facturas al sitio equivocado.
+   * **Mejora v2.1**: Renombra directamente la biblioteca por defecto `Documentos` a **`Archivo Documental`** (su URL interna sigue funcionando sin problema y queda una única biblioteca visible).
+3. **Simplificación de permisos en `04_Laboral` sin buscar IDs numéricos**:
+   * Para un principiante, buscar el `PrincipalId` numérico de Marian vía REST API es incómodo.
+   * **Mejora v2.1**: En `04_Laboral` puedes usar las dos acciones visuales Standard de Power Automate: **`Detener uso compartido de un elemento o archivo` (`Stop sharing`)** + **`Conceder acceso a un elemento o carpeta` (`Grant access`)** eligiendo a Marian por su correo. *(Matiz importante confirmado por Microsoft Learn: `Grant access` solo funciona con usuarios internos como Marian y no con invitados externos B2B; precisamente por eso `Stop sharing` expulsa automáticamente al contable externo de `04_Laboral`, mientras que para dejar todo el mes en **Solo Lectura** para el contable externo B2B sí mantenemos `Send an HTTP request to SharePoint`).*
+4. **Falta de control anual automático de `Impuestos_YYYY`**:
+   * En el flujo mensual anterior, crear `Impuestos_YYYY/T1..T4` iba en 5 cajas separadas que corrían cada mes innecesariamente. Es mejor meterlo en una condición `Si Mes == '12'` (cuando prepara enero del año siguiente).
+
+---
+
+## 2. Estudio Real de Herramientas IA (Noviembre 2026): ¿A cuál le puedes dar las instrucciones para que lo configure?
+
+La respuesta corta es: **no existe una única IA dentro de Microsoft 365 que configure todo de extremo a extremo (Entra ID + Wix + SharePoint + Power Automate) con un solo prompt**, pero sí puedes usar **4 herramientas de IA oficiales** repartiendo el trabajo para que la IA haga el **85–90 %** de la configuración:
+
+| Herramienta IA | Qué SÍ puede configurar al darle instrucciones | Qué NO puede hacer / Trampa oculta | ¿Te conviene usarla? |
+|---|---|---|---|
+| **1. SharePoint Site Builder** *(Copilot en SharePoint → "Build / Create new site")* | Le describes el sitio y genera el **sitio, bibliotecas, listas visibles y columnas** desde lenguaje natural. | Consume **Copilot Credits** (pago por uso activado por Admin desde oct/nov 2026); no configura Entra ID, no oculta listas (`hidden: true`) ni configura Wix Secrets. | **Opcional / Limitada**. Mejor usar un script o Site Script sin consumir créditos extra. |
+| **2. Copilot en Power Automate** *(Editor visual de flujos)* | Le pegas las instrucciones de cada flujo en lenguaje natural y te construye el **árbol de triggers, condiciones y acciones Standard** listas para rellenar sitio/carpetas. | A veces inventa rutas de carpetas o no escribe expresiones complejas (`formatDateTime`, REST `breakroleinheritance`) a la primera; hay que revisar sus parámetros. | **SÍ (Muy útil)** para generar en 1 minuto el esqueleto de los 5 flujos. |
+| **3. GitHub Copilot CLI / Claude Code + Plugin oficial de Power Automate + `CLI for M365` / `PnP.PowerShell`** | **La opción más potente si eres amateur guiado**: le pegas el dossier en tu repositorio `marianmadridz` y **ella sola** escribe/verifica `capa3GraphBridge.js`, ejecuta el script con `-WhatIf` (simulacro previo sin cambios) para crear listas y carpetas en SharePoint y gestiona plantillas de Power Automate (Microsoft lanzó el plugin oficial para GitHub Copilot CLI y Claude Code en **noviembre 2026**). | Requiere que tú inicies sesión en el navegador cuando te pida validar tu cuenta Admin de Microsoft y tu cuenta de Wix. | **SÍ (La mejor opción "piloto automático" para la puesta en marcha)**. |
+| **4. Copilot en SharePoint dentro de la biblioteca** *(Reglas, **Formularios Interactivos IA**, `SHAREPOINT.md`, **Skills `SKILL.md`**, Botones IA y Dashboards en vivo)* | **Novedades clave de ago–nov 2026**: configura **reglas de biblioteca** por chat (*"avísame si entra un archivo..."*), crea **Formularios Interactivos IA** sobre la lista `Sys_Proveedores`, crea **Dashboards en vivo** sobre CSVs/listas y **Botones IA de 1 clic** para Marian. | No sustituye a Power Automate para parsear Norma 43 ni convertir HTML a PDF; los ficheros `SKILL.md` viven en `Agent Assets` y solo usuarios con permiso de edición deben tocarlos. | **SÍ (Imprescindible para que Marian trabaje con cero fricción)**. |
+
+---
+
+## 3. El Camino Más Fácil y Asistido por IA (Plan Simplificado en 3 Pasos)
+
+Si quieres aprovechar la IA al máximo sin pelearte con configuraciones manuales, sustituye el proceso manual del dossier anterior por este flujo asistido:
+
+### Paso A — Dejar que una IA de código (GitHub Copilot / Claude Code) monte la base SharePoint + Wix
+En lugar de ejecutar tú comandos a ciegas, abre tu repositorio `marianmadridz` con **VS Code + GitHub Copilot** (o **Claude Code / GitHub Copilot CLI**) y usa **`PnP.PowerShell` interactivo** (con `-WhatIf`) o **`CLI for Microsoft 365`** (`m365`) + **`Site Script JSON`** oficial de SharePoint.
+
+**Prompt Maestro listo para copiar y pegar a GitHub Copilot / Claude Code**:
+> *"Lee `docs/ESQUEMA_CMS.md`, `DOSSIER CONSOLIDADO.md` y `README.md` de este repositorio (`marianmadridz`). Tu objetivo es enlazar la Capa 3 externa en Microsoft 365 Business Standard + Copilot respetando los Invariantes #1 a #9 (sitio actualmente Draft / NO-GO, modo `dryRun` obligatorio para tests CI).*
+> *1. Genera un script idempotente con `PnP.PowerShell` (usando `Connect-PnPOnline -Interactive` y soporte `-WhatIf`) que en el sitio `/sites/MarianMadridArchivo`: renombre la biblioteca por defecto `Documentos` a `Archivo Documental` con 500 versiones; cree las carpetas `2026/Impuestos_2026/(T1,T2,T3,T4,Anual)` y `Documentacion_Empresa/(01_Fiscal_Mercantil,02_Laboral_Contratos_PRL,03_RGPD_LOPDGDD)`; cree ocultas (`Hidden=$true`) la biblioteca `Sys_Cola_Web` y las 3 listas `Sys_Log_Web`, `Sys_Proveedores` y `Sys_Incidencias` con todas sus columnas; e imprima `SP_SITE_ID`, `SP_QUEUE_DRIVE_ID` y `SP_LOG_LIST_ID`.*
+> *2. Verifica los nombres exactos de campos en `docs/ESQUEMA_CMS.md` y genera `src/backend/fiscalExportCore.js`, `src/backend/capa3GraphBridge.js`, `src/backend/fiscalDocuments.web.js` y sus tests `tests/fiscalDocuments.test.mjs` manteniendo 100 % PASS en la suite CI."*
+
+*(Ventaja enorme: la IA lee `docs/ESQUEMA_CMS.md` directamente en tu disco local, ajusta los `keyfields` exactos del 27-11-2026 y hace primero un simulacro `-WhatIf` antes de crear nada real en tu SharePoint).*
+
+---
+
+### Paso B — Crear los Flujos con **Copilot en Power Automate** (sin escribir código)
+Entra en **`make.powerautomate.com`** con la cuenta de Marian y pega exactamente estos **prompts** en el cajón de Copilot para que dibuje el esqueleto de los flujos al instante:
+
+* **Prompt para el Flujo Constructor del Mes (`Capa3_Constructor_Arbol_Mensual`)**:
+  > *"Create a scheduled cloud flow that runs on the 25th of every month at 08:00 Madrid time. Calculate next month's year (yyyy) and year-month (yyyy-MM). In SharePoint site 'Marian Madrid Archivo' and library 'Archivo Documental', create 4 folders: '<year>/<year-month>/01_Cierres_Z_y_Tickets', '<year>/<year-month>/02_Banco_y_Pasarelas', '<year>/<year-month>/03_Facturas_Proveedores_PDF', and '<year>/<year-month>/04_Laboral'. Then stop sharing on the '04_Laboral' folder, grant edit access only to Marian's email, and send an Outlook email to Marian confirming the folder is ready."*
+  * **Tu única revisión manual tras generarlo Copilot**: Comprueba que en "Ruta de acceso de la carpeta" **no** haya puesto `Archivo Documental/` delante del año, y mete las expresiones `addToTime(convertFromUtc(utcNow(), 'Romance Standard Time'), 1, 'Month')` y `formatDateTime(...)`.
+
+* **Prompt para el Flujo de Proveedores (`Capa3_Proveedores_Email_y_PDF`)**:
+  > *"Create an automated flow when a new email arrives in Outlook with subject containing 'FACTURA' and attachments. Save PDF attachments into SharePoint library 'Archivo Documental' under the current month's '03_Facturas_Proveedores_PDF' folder. Then post an adaptive card in Microsoft Teams to Marian to collect NIF, Provider, Base, IVA, IRPF, and PGC account, create an item in SharePoint list 'Sys_Proveedores', and regenerate a semicolon-delimited CSV file in the month folder."*
+
+*(Para el **Flujo 4 del Norma 43**, Copilot en Power Automate creará el trigger sobre `Archivo Documental` y la llamada a `Run script` en Excel Online; tú solo pegas el `Office Script` TypeScript de ParsearNorma43 dentro de Excel Online).*
+
+---
+
+### Paso C — Convertir SharePoint en un Asistente Inteligente para Marian (sin Power Automate extra)
+Gracias a las funciones nativas de **Copilot en SharePoint** disponibles en tu licencia, puedes sustituir tareas pesadas por **3 configuraciones sin código**:
+
+1. **Formulario Interactivo IA sobre `Sys_Proveedores` (Alternativa aún más simple a Teams Adaptive Cards)**:
+   * Desde noviembre de 2026, Copilot en SharePoint permite generar un **Formulario Interactivo IA** encima de cualquier lista. Marian abre `Sys_Proveedores` y le pide a Copilot:
+     > *"Crea un formulario interactivo para revisar las facturas de proveedores pendientes: destaca las que no tengan NIF o retención IRPF, deja elegir cuenta PGC (600, 602, 621, 623, 628, 629) e Intra-UE, y actualiza la fila al aprobar."*
+2. **Archivo de reglas permanentes `/Agent Assets/SHAREPOINT.md` + `SKILL.md`**:
+   * En la carpeta oculta de sistema `Agent Assets` del sitio, creas un archivo `SHAREPOINT.md` explicando la estructura (`01_Facturas_Expedidas` a `05_Registro_Jornada`, cuenta `5729` pasarelas, `438` bonos) y guardas un **Skill** reutilizable (`/revision-mensual`).
+3. **Botón IA de 1 clic en la portada del SharePoint de Marian + Dashboard en vivo**:
+   * En la página principal de `Marian Madrid Archivo`, añades un **Botón de Copilot** titulado **`🔍 Auditar Mes Actual`** con el prompt guardado: *"Ejecuta /revision-mensual sobre la carpeta del mes actual: comprueba si falta algún Cierre Z, si hay gastos sin PDF o cargos bancarios en Conciliacion sin justificar"*, y un **Dashboard en vivo** conectado a `Sys_Log_Web` y `Sys_Incidencias` (se refresca solo cada vez que Marian abre la página).
+   * **Regla de biblioteca sin flujos complejos**: Usando **"Set up rules"** en Copilot dentro de `Archivo Documental`, Marian puede pedirle en español: *"Avísame por correo cuando el contable suba un archivo nuevo en Impuestos_2026"*.
+
+---
+
+## 4. Resumen: ¿Qué herramienta usar según tu perfil hoy?
+
+* **Si quieres la vía más automática y segura (recomendada)**: Abre el proyecto `marianmadridz` con **GitHub Copilot CLI / VS Code Copilot** (o **Claude Code**) y pégale el **Prompt Maestro del Paso A**. Creará los archivos backend ajustados a `docs/ESQUEMA_CMS.md`, ejecutará el simulacro `-WhatIf` en SharePoint y montará toda la estructura sin riesgos de permisos globales.
+* **Si prefieres hacerlo 100 % visual sin consola ni terminal**: Crea el sitio `Marian Madrid Archivo` a mano, usa **Copilot en Power Automate** con los prompts del Paso B (incluido un mini-flujo temporal que cree las 3 listas `Sys_*` con `Send an HTTP request to SharePoint`) y configura los **Botones IA y Reglas de Copilot en SharePoint** del Paso C.
+* **Lo único que siempre requiere tu intervención directa (2 minutos)** por seguridad bancaria y corporativa:
+  1. Conceder el permiso `Sites.Selected` en Entra ID a la App de Wix.
+  2. Guardar los secretos en **Wix Secrets Manager**.
+  3. Invitar al correo del Contable como **Invitado B2B** y verificar en modo `dryRun` antes de quitar el estado `NO-GO` de la web.
+
 	
