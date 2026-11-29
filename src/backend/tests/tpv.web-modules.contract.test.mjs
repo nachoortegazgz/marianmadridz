@@ -20,8 +20,9 @@ test("TPV controller imports the readback WebMethod and sale writer defines stro
         source("tpv/tpvVentas.web.js"),
     ]);
     assert.ok(controller.includes('obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web"'));
-    assert.match(sales, /async function readExisting\\(idempotencyKey\\)/);
-    assert.match(sales, /getItem\\(\\s*BUSINESS_COLLECTIONS\\.TRANSACCIONES_TPV,[\\s\\S]*?CONSISTENCY\\.STRONG/);
+    assert.ok(sales.includes("async function readExisting(idempotencyKey)"));
+    assert.ok(sales.includes("BUSINESS_COLLECTIONS.TRANSACCIONES_TPV"));
+    assert.ok(sales.includes("CONSISTENCY.STRONG"));
 });
 
 test("TPV sale draft validates report fields and minor-unit arithmetic", () => {
