@@ -460,18 +460,36 @@ export function initializeTpvPage(widget) {
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
         handshakeTimeoutMs: 65000,
         onContextReady: async () => {
-            const [configResult, permissionsResult] = await Promise.all([
+            const readContextSource = async (operation, fallbackCode) => {
+                try {
+                    return envelope(await operation());
+                } catch (error) {
+                    return {
+                        status: "ERROR",
+                        data: null,
+                        error: {
+                            code: String(error?.code || error?.message || fallbackCode),
+                            message: fallbackCode,
+                        },
+                    };
+                }
+            };
+            const [
+                configResult,
+                permissionsResult,
+                cashierStateResult,
+                servicesResult,
+                productsResult,
+                staffResult,
+            ] = await Promise.all([
                 obtenerConfiguracionTPV(),
                 // UI-only capability display; backend WebMethods independently authorize each operation.
-                obtenerPermisosTPV().catch((error) => ({
-                    status: "ERROR",
-                    data: null,
-                    error: {
-                        code: "TPV_PERMISSIONS_UNAVAILABLE",
-                        message: "No se pudieron resolver los permisos de TPV.",
-                        reasonCode: String(error?.code || error?.message || "UNKNOWN"),
-                    },
-                })),
+                readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
+                // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
+                readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
+                readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
+                readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
+                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
             const config = envelope(configResult);
             const permissions = envelope(permissionsResult);
@@ -497,7 +515,13 @@ export function initializeTpvPage(widget) {
                     operationalWritesAvailable: permissionsReady && permissions.data?.operationalWritesAvailable === true,
                     operationalWritesUnavailableReason: permissionsReady
                         ? (permissions.data?.operationalWritesUnavailableReason || null)
-                        : (permissions.error?.code || "TPV_PERMISSIONS_UNAVAILABLE")
+                        : (permissions.error?.code || "TPV_PERMISSIONS_UNAVAILABLE"),
+                    bootstrap: {
+                        cashierState: cashierStateResult,
+                        services: servicesResult,
+                        products: productsResult,
+                        staff: staffResult,
+                    },
                 },
                 error: config.error || permissions.error || null,
             };
