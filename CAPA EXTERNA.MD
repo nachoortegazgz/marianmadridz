@@ -2689,3 +2689,83 @@ Sustituye los filtros de fecha y datos del emisor en `runSsotImport()` por los t
 
 * En el scan físico de `docs/ESQUEMA_CMS.md` (27-11-2026) todas las colecciones económicas (`MovimientosCaja`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ`, `CajaActual`, `RegistrosHorariosStaff`) figuran con **`0` ítems** y solo tienen filas `ControlOperativo` (117 ítems) y `CitasF2` (6 ítems) [1.1]. Esto confirma al 100 % el estado **`Draft / NO-GO`** del repositorio.
 * Con esta verificación realizada, ya tienes todos los *keyfields* alineados con la base física real para abrir el PR de `capa3` con sus tests unitarios (`tests/ssotImporter.test.mjs`) sin romper ninguna de las 91 suites existentes.
+
+
+Con la estructura de carpetas ya creada y los *keyfields* verificados contra `docs/ESQUEMA_CMS.md`, ya tienes los cimientos. A continuación tienes el **inventario exacto de todo lo que falta por implementar**, ordenado por prioridad desde lo inmediato hasta el cierre legal completo:
+
+---
+
+## 1. En SharePoint y M365 (Lo más urgente: dar vida al archivo)
+Hasta ahora solo existen las carpetas físicas vacías en `Documentos`. Falta configurar toda la capa operativa:
+
+1. **Sesión de configuración en SharePoint (20–30 min)**:
+   * Renombrar `Documentos` → **`Archivo Documental`** y activar **500 versiones**.
+   * Decidir qué hacer con la biblioteca previa **`MarianMadrid_RegistroFiscal` (33 elementos)** (dejarla en Solo Lectura como histórico previo o retirarla de la vista para no confundir a Marian ni a Copilot).
+   * **Romper herencia de permisos** en `Documentacion_Empresa/` y en `04_Laboral/` (`2026-11` y `2026-12`) antes de subir ninguna nómina o dato RGPD.
+   * Invitar al Contable como **Invitado B2B** con acceso limitado a `2026/` (sin `04_Laboral/`).
+2. **Ejecutar el Script Delta (`setup-sharepoint-delta.mjs`)**:
+   * Crear la biblioteca oculta **`Sys_Cola_Web`** y las 3 listas ocultas (**`Sys_Log_Web`**, **`Sys_Proveedores`**, **`Sys_Incidencias`**).
+   * Obtener los IDs reales (`SP_SITE_ID`, `SP_QUEUE_DRIVE_ID`, `SP_LOG_LIST_ID` y `SERVER_RELATIVE_URL_LIB`).
+3. **Construir los 6 Flujos de Power Automate (Standard)** + **Office Script**:
+   * `Capa3_Constructor_Arbol_Mensual` (creación automática día 25 + blindaje `04_Laboral`).
+   * `Capa3_Ingesta_Web_Wix` (lee `Sys_Cola_Web` y genera los CSVs + evidencias RGPD).
+   * `Capa3_CierreZ_Diario_PDF` (convierte el Cierre Z a PDF vía OneDrive).
+   * `Capa3_Proveedores_Email_y_PDF` (correo/foto → PDF renombrado + Teams Adaptive Card + `02_Facturas_Recibidas`).
+   * `Capa3_Conciliador_Banco_Norma43` + Office Script **`ParsearNorma43.osts`** en Excel Online.
+   * `Capa3_Sellado_Mensual_Solo_Lectura` (genera `LEEME`, `HASH` y bloquea el mes en Solo Lectura vía REST API).
+4. **Configurar Microsoft 365 Copilot**:
+   * Agente de SharePoint acotado a `2026/`, instrucciones `SHAREPOINT.md` / `SKILL.md` en `Agent Assets`, botón de auditoría mensual y formulario interactivo sobre `Sys_Proveedores`.
+
+---
+
+## 2. En el Sitio Web `www.marianmadrid.es` (Código, UI y Pruebas)
+El código de la Capa 3 todavía no está integrado en el repositorio `nachoortegazgz/marianmadridz`:
+
+1. **Cargar los 8 Secretos en Wix Secrets Manager**:
+   * `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`, `SP_SITE_ID`, `SP_QUEUE_DRIVE_ID`, `SP_LOG_LIST_ID`, `ISSUER_TAX_ID`, `ISSUER_LEGAL_NAME`.
+2. **Subir al repo los módulos Backend + Tests CI**:
+   * `src/backend/capa3/ssotSchemaAdapter.js`
+   * `src/backend/capa3/ssotWatermarkExporter.js` (con los wrappers para `jobs.config` + llamada asíncrona no bloqueante al cerrar cada Cierre Z)
+   * `src/backend/fiscalDocuments.web.js` + `src/backend/jobs.config`
+   * `tests/ssotImporter.test.mjs` (sumado a las 91 suites offline actuales, respetando `dryRun` y sin mutar la caja singleton).
+3. **Interfaz en ZONA MARIAN (`#htmlAdmin.txt`)**: *¡Aún no diseñada!*
+   * Añadir un bloque visual sencillo para Marian con:
+     * Estado de la última exportación a SharePoint (`OK` / `Error Fail-Closed` + fecha).
+     * Selector `Año / Mes` + botón **"Enviar Mes a SharePoint"** + botón **"Descargar CSVs ahora"** (por si algún día falla Internet o quiere revisión rápida).
+     * Lista visible de errores si el validador *fail-closed* bloquea el mes (con el número exacto de ticket o asiento a corregir).
+4. **Superar el estado `Draft / NO-GO` del sitio (`docs/RELEASE-READINESS.md`)**:
+   * Recordar que `jobs.config` **no se ejecutará automáticamente** hasta que el sitio pase las pruebas E2E/Runtime y sea publicado oficialmente.
+
+---
+
+## 3. Huecos Funcionales del Negocio aún sin Cerrar en Detalle
+
+Hay **5 situaciones reales del día a día de una peluquería + ecommerce** que conviene dejar resueltas desde ya para que no generen descuadres el primer mes:
+
+1. **Pagos menores en efectivo desde la caja del salón (`Salidas de Caja`)**:
+   * *El problema*: Si Marian saca 20 € de la caja registradora para comprar un producto de urgencia o pagar al repartidor, eso descuadra el efectivo de `CajaActual` si no queda registrado como salida y vinculado a su ticket de gasto en `03_Facturas_Proveedores_PDF/` con `MedioPago = CAJA`.
+   * *Qué falta implementar*: Asegurar que el TPV registra ese movimiento como salida de caja (`EXPENSE`/`CASH_OUT`) y que en el Flujo 3 existe la opción `Pagado por Caja (570)` para que el contable no lo duplique como pagado por banco.
+2. **Conciliador de Liquidaciones de Pasarelas (`Stripe / Redsys / Bizum`)**:
+   * *El problema*: El banco (`.n43`) solo muestra el **ingreso neto** (ej. 98,10 € dos días después), mientras que Wix registró **venta bruta** (100,00 €).
+   * *Qué falta implementar*: Añadir una pequeña pestaña o script en `Conciliacion_YYYYMM.xlsx` que lea el CSV mensual descargado de Stripe/Redsys (`Liquidaciones_Pasarelas_YYYYMM.csv`), case los pedidos de fin de mes en tránsito (`5729`) y calcule automáticamente el asiento mensual de **comisiones bancarias (`626`)**.
+3. **Control de Inventario (`300` Reventa vs `602` Consumo Interno en Cabina) y Bonos (`438`)**:
+   * *Qué falta implementar*: Añadir al exportador `ssotWatermarkExporter.js` la lectura mensual de `StoreCatalog/Products` + `StoreCatalog/Inventory` + `HistoricoCierresZ` (`closingType='INVENTORY'`) para generar **`05_Contabilidad_PGC/Inventario_Valorado_YYYYMM.csv`**, y definir cómo anota Marian en el TPV los productos de estantería que abre para uso interno en el salón (traspaso `602` a `300`/`610`).
+4. **Flujo completo de Devoluciones y Facturas Rectificativas (`R1`–`R5`)**:
+   * *Qué falta implementar*: Validar en código/E2E que una devolución de pedido en `Wix Stores` o una anulación de ticket en el TPV genera obligatoriamente un movimiento `REFUND` con `isRectificativa=true`, referencia a la factura original (`rectifiedSeriesNumber`) y asiento contable inverso (sin borrar jamás el ticket original).
+5. **Validación real con el programa de tu Gestoría**:
+   * *Qué falta implementar*: Generar un mes de prueba completo (`2026-00-PRUEBA`) y pasárselo a tu contable para confirmar si su software (**A3, Sage, Contasol o Holded**) exige algún orden concreto de columnas o códigos de subcuenta (por ejemplo `47700021` en lugar de `477`, o `57200001` en lugar de `572`). **Ajustarlo antes del primer mes real ahorra horas de trabajo después.**
+
+---
+
+## 4. Documentación Obligatoria, Seguridad y Hoja de Ruta Legal (2026–2028)
+
+1. **Rellenar `Documentacion_Empresa/` (1 sola vez al arrancar)**:
+   * `01_Fiscal_Mercantil/`: Mod. 036/037 (epígrafes salón + comercio cosméticos + venta online), contrato de alquiler, seguro RC del salón y hojas de reclamaciones.
+   * `02_Laboral_Contratos_PRL/`: Contratos, altas TGSS, **PRL específica de productos químicos (tintes/decolorantes)** y protocolo de registro horario/desconexión digital.
+   * `03_RGPD_LOPDGDD/`: RAT, **contratos DPA** firmados/aceptados con Wix, Microsoft, Stripe/Redsys y la gestoría, cartel de videovigilancia (si hay cámaras) y **consentimientos de alergias/tintes y cesión de imagen (antes/después)** para redes/web.
+2. **Respaldo externo fuera de Microsoft 365 (Regla 3-2-1)**:
+   * Aunque SharePoint tiene 500 versiones, programa (o haz) una **descarga trimestral automática/manual a un disco duro externo cifrado o segundo almacenamiento WORM** de los paquetes cerrados, por si algún día se cancela o bloquea la suscripción M365.
+3. **Hoja de ruta Veri\*Factu (antes del 6 de octubre de 2028)**:
+   * El sitio ya prepara `recordHash` y campos `verifactuQr`/`verifactuCsv`, pero aún falta (para planificar en 2027) decidir si se desarrolla/certifica el XML Orden HAC/1177/2024 + Declaración Responsable en la capa emisora o si se conecta con un API/ERP homologado antes de la fecha límite legal.
+
+---
