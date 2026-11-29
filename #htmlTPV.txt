@@ -434,23 +434,41 @@ body {
   // Published-site requests still resolve their own origin from referrer/ancestors.
   const PREVIEW_FALLBACK_ORIGIN = "https://nachoortegazgz-marianmadrid.editor.wix.com";
 
+  function normalizeParentOrigin(candidate) {
+    if (!candidate) return null;
+    try {
+      const origin = new URL(candidate).origin;
+      return origin && origin !== "null" ? origin : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const PARENT_ORIGIN_CANDIDATES = Object.freeze([
+    document.referrer,
+    ...Array.from(window.location?.ancestorOrigins || []),
+  ].map(normalizeParentOrigin).filter(Boolean));
+
   function resolveParentOrigin() {
     if (!PARENT_ORIGIN_ALLOWLIST.length) return null;
-    const candidates = [document.referrer, window.location?.ancestorOrigins?.[0]];
-    for (const candidate of candidates) {
-      if (!candidate) continue;
-      try {
-        const origin = new URL(candidate).origin;
-        if (origin && origin !== "null" && PARENT_ORIGIN_ALLOWLIST.includes(origin)) {
-          return origin;
-        }
-      } catch (_) {}
-    }
+    const matchedOrigin = PARENT_ORIGIN_CANDIDATES.find((origin) =>
+      PARENT_ORIGIN_ALLOWLIST.includes(origin)
+    );
+    if (matchedOrigin) return matchedOrigin;
     return PARENT_ORIGIN_ALLOWLIST.includes(PREVIEW_FALLBACK_ORIGIN)
       ? PREVIEW_FALLBACK_ORIGIN
       : null;
   }
   const PARENT_ORIGIN = resolveParentOrigin();
+  const PARENT_ORIGIN_DIAGNOSTICS = Object.freeze({
+    candidates: PARENT_ORIGIN_CANDIDATES,
+    resolvedOrigin: PARENT_ORIGIN,
+    fallbackOrigin: PREVIEW_FALLBACK_ORIGIN,
+    fallbackUsed: PARENT_ORIGIN === PREVIEW_FALLBACK_ORIGIN &&
+      !PARENT_ORIGIN_CANDIDATES.includes(PREVIEW_FALLBACK_ORIGIN),
+  });
+  // Log origins only; never log referrer paths, query strings, cookies or tokens.
+  console.info("[TPV] Parent origin resolution", PARENT_ORIGIN_DIAGNOSTICS);
 
   function postToParent(message) {
     if (!PARENT_ORIGIN) {
