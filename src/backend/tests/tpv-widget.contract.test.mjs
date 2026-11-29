@@ -17,7 +17,12 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']\)/);
     assert.match(html, /"https:\/\/www\.marianmadrid\.es"/);
     assert.match(html, /"https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com"/);
-    assert.match(html, /return null;/);
+    assert.match(html, /const PREVIEW_FALLBACK_ORIGIN = "https:\\/\\/www\\.marianmadrid\\.es";/);
+    const originResolver = html.slice(
+        html.indexOf("function resolveParentOrigin()"),
+        html.indexOf("const PARENT_ORIGIN = resolveParentOrigin()")
+    );
+    assert.match(originResolver, /return PARENT_ORIGIN_ALLOWLIST\\.includes\\(PREVIEW_FALLBACK_ORIGIN\\)\\s*\\? PREVIEW_FALLBACK_ORIGIN\\s*:\\s*null;/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
     assert.match(page, /\$w\("#htmlTPV"\)/);
     assert.match(page, /initializeTpvPage\(widget\)/);
