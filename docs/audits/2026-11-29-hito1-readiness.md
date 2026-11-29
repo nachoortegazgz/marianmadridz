@@ -1,5 +1,18 @@
 # Auditoría de ejecución — Hito 1 Wix Preview
 
+## Actualización 29-11-2026, 21:03 — Workflow Preview #13
+
+- main: `41bd4401fd08b4b6e3d61aedaccf49b3bc8af4a6`.
+- Run: [#46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), workflow_dispatch, ejecución #13.
+- Parámetros: `mode=read-only`, `confirm_writes=NO`, `data_isolation_confirmed=NO`.
+- Site binding y validación de URL: PASS. `npm ci`: PASS.
+- **CLI_API_KEY: PASS en runtime.** `wix login --api-key` autenticó la CLI; el log confirma cuenta `nachoortegazgz` y ejecución de `wix whoami`.
+- **WIX_STORAGE_STATE_B64: MISSING.** El paso `Decode authenticated browser state` terminó explícitamente con `Missing WIX_STORAGE_STATE_B64`.
+- Resultado global: FAILURE por falta de storage state. Playwright y TPV Preview smoke no llegaron a ejecutarse. No se puede afirmar `PASS_READ_ONLY`.
+- No hubo escrituras TPV/CMS ni publicación.
+- Siguiente dependencia: iniciar sesión Wix mediante el perfil de navegador de Preview, exportar storage state local, guardarlo como GitHub Actions secret `WIX_STORAGE_STATE_B64` y relanzar el workflow read-only.
+
+
 **Fecha:** 2026-11-29, 20:48 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **HEAD de código evaluado:** `07e0f0c82a1990adc86afd18008804f2e4f7c162`  
