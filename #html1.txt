@@ -200,8 +200,22 @@ function requestSlots(dateYmd){const q=++state.requestSequence;state.latestAvail
 function renderCalendar(){const g=el("calendarGrid");g.replaceChildren();["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(x=>{const n=document.createElement("div");n.className="day-header";n.textContent=x;g.appendChild(n)});el("monthTitle").textContent=new Intl.DateTimeFormat("es-ES",{month:"long",year:"numeric"}).format(new Date(state.year,state.month-1,15));const first=new Date(state.year,state.month-1,1).getDay(),off=first===0?6:first-1,count=new Date(state.year,state.month,0).getDate();for(let i=0;i<off;i++)g.appendChild(Object.assign(document.createElement("div"),{className:"day-cell empty"}));for(let d=1;d<=count;d++){const date=`${state.year}-${String(state.month).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=document.createElement("button");b.type="button";b.className="day-cell";b.textContent=d;b.disabled=!state.days.includes(date);if(!b.disabled){b.classList.add("available");if(state.selectedDay===date)b.classList.add("selected");b.onclick=()=>{state.selectedDay=date;clearSlots("Consultando las horas disponibles...");renderCalendar();requestSlots(date)}}g.appendChild(b)}}
 function renderSlots(raw){
   const c=el("slotsContainer");c.replaceChildren();
-  state.slots=(Array.isArray(raw)?raw:[]).map(normalizeSlot).filter(Boolean);
-  if(!state.slots.length){c.innerHTML='<div class="hint">No hay horas disponibles para este día.</div>';updateConfirmButton();return}
+  const received=Array.isArray(raw)?raw:[];
+  const normalized=received.map(normalizeSlot);
+  const invalidCount=normalized.filter(slot=>!slot).length;
+  state.slots=normalized.filter(Boolean);
+  if(!state.slots.length){
+    const hint=document.createElement("div");hint.className="hint";
+    hint.textContent=invalidCount
+      ? `La disponibilidad devolvió ${invalidCount} franja(s) con formato no reconocido. Actualiza la disponibilidad; si continúa, contacta con el salón.`
+      : "No hay horas disponibles para este día.";
+    c.appendChild(hint);updateConfirmButton();return
+  }
+  if(invalidCount){
+    const warning=document.createElement("div");warning.className="hint";
+    warning.textContent=`Se han omitido ${invalidCount} franja(s) con formato no reconocido. Las demás horas siguen disponibles.`;
+    c.appendChild(warning);
+  }
   state.slots.forEach(s=>{const b=document.createElement("button"),p=document.createElement("span");b.className="slot-btn";p.textContent=slotTime(slotStart(s));b.appendChild(p);if(s.slotF2){const q=document.createElement("span");q.className="slot-subtime";q.textContent=`F2 ${slotTime(s.slotF2.localStartDate)}`;b.appendChild(q)}b.classList.toggle("selected",sameSlot(state.selectedSlot,s));b.onclick=()=>{state.selectedSlot=s;renderSlots(state.slots);updateSummary();updateConfirmButton()};c.appendChild(b)});
   updateConfirmButton();
 }
