@@ -1,6 +1,39 @@
+# Hito 1 — readiness Wix Preview y CI (29-11-2026, 20:48 Europe/Madrid)
+
+## Evidencia verificada
+
+- **GitHub main:** `07e0f0c82a1990adc86afd18008804f2e4f7c162`.
+- **PR #732:** merge commit `b2f037fdb4668d0fac3cfe000ea8ba44e47e1c79` está en la historia de `main`. Comparación merge→main: 5 commits posteriores, 0 commits por detrás; los únicos archivos posteriores modificados son documentación (`CAPA EXTERNA.MD` y `docs/TEMARIO_DIDACTICO.md`). Las correcciones del PR #732 permanecen en la línea principal.
+- **CI offline en el HEAD actual:** GitHub Actions run `46302732021`, workflow **Backend offline quality gates**, evento `push`, SHA `07e0f0c82a1990adc86afd18008804f2e4f7c162`, conclusión `success`. Job `Backend quality gates`: todas las etapas completadas con éxito, incluidas dependencias/audit, Layer 1, Layer 2, suite completa, verificaciones SDK Wix y ESLint. Resultado del runner: **97 suites / 884 tests / 0 fallos**. Esto acredita CI offline del HEAD actual, no Wix Runtime.
+- **Wix site context:** Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; Marian Madrid; Wix Editor clásico; Velo habilitado; estado Draft; EUR y Europe/Madrid.
+- **`backend/events.js`:** revisión estática del archivo actual (3.262 líneas; 139.997 caracteres). Mantiene los ocho exports de handlers Wix Bookings/eCommerce previstos por el contrato offline. También exporta helpers internos y reexporta dos funciones de `fiscalOrderData`; ESLint y las suites contractuales actuales pasan. La revisión estática no permite atribuir `BAD_USER_CODE` a una causa concreta ni demuestra que Wix Editor acepte esa superficie de exports en su compilador/runtime.
+
+## Pendiente para completar Hito 1
+
+1. **`BAD_USER_CODE`:** falta el detalle expandido del error del Editor (mensaje interno, línea/símbolo o stack). No modificar handlers a ciegas. Investigar especialmente el límite entre exports de eventos Wix y exports auxiliares, sin asumir que esa observación sea la causa.
+2. **Autenticación Preview:** el perfil de navegador disponible para Marian Madrid no tiene un inicio de sesión Wix registrado. No se ha reutilizado una sesión ajena ni se han solicitado/mostrado credenciales. Se necesita que el propietario conecte una sesión Wix en el navegador de configuración para generar el storage state de Playwright.
+3. **GitHub Actions secret:** el workflow `.github/workflows/wix-tpv-preview.yml` requiere `WIX_STORAGE_STATE_B64`. El agente no puede leer los valores de Secrets; la presencia actual de ese secreto no está verificada. El valor debe contener el storage state generado localmente, nunca adjuntarse al repositorio ni al informe.
+4. **Preview URL y read-only:** no se ha ejecutado Playwright autenticado. La URL Preview anterior devolvió 404 sin sesión. Tras autenticación, lanzar workflow en modo `read-only`, con `confirm_writes=NO` y `data_isolation_confirmed=NO`; verificar handshake, identidad/capabilities, `CASHIER_STATE` y lecturas de ledger/auditoría.
+5. **Sincronización Wix ↔ GitHub:** el SHA de `main` no acredita el código guardado en Wix Editor. Registrar el SHA/versión que el Editor ejecuta o sincronizar mediante Git Integration/Local Editor y aportar evidencia. No publicar el sitio.
+6. **No ejecutar E2E con escrituras:** hasta verificar el aislamiento CMS y los efectos Live de Wix Orders/Bookings. El modo read-only no autoriza escrituras y no debe invocar writers.
+
+## Estado de aceptación del Hito 1
+
+- [x] PR #732 integrado en main.
+- [x] CI offline PASS en main actual: 97 suites / 884 tests / 0 fallos.
+- [x] Contexto del sitio Wix confirmado como Draft + Editor clásico + Velo.
+- [ ] Diagnóstico definitivo de `BAD_USER_CODE`.
+- [ ] Sesión autenticada de Preview y `WIX_STORAGE_STATE_B64`.
+- [ ] Workflow Preview `read-only` ejecutado con resultado `PASS_READ_ONLY`.
+- [ ] SHA del código ejecutado en Wix correlacionado con GitHub.
+
+**Resultado:** Hito 1 parcialmente completado. CI y GitHub quedan verificados; la parte de Wix Runtime permanece pendiente de autenticación y del detalle interno de `BAD_USER_CODE`. No se han efectuado escrituras de negocio ni publicación.
+
+---
+
 ## Estado operativo verificado — 29-11-2026
 
-**main:** `18b6c21d88ee450980f2cdc913dbd3e13ab76a92` (merge documental de PR #727; código sin cambios).
+**main en el snapshot histórico de esta sección:** `18b6c21d88ee450980f2cdc913dbd3e13ab76a92` (merge documental de PR #727). Para el HEAD vigente, consultar el bloque Hito 1 al inicio de este documento.
 
 **CI del código base `4cc43ff`:** Backend offline quality gates SUCCESS (96 suites / 879 tests / 0 fallos, run `46200989413`); secret scanning SUCCESS (run `46200989415`). PR #727 fue solo documental; no hay workflow runs asociados a su merge SHA `18b6c21`. Evidencia solo de Capa 0 offline.
 
