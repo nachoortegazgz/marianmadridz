@@ -24,8 +24,8 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     );
     assert.match(originResolver, /PARENT_ORIGIN_CANDIDATES\.find/);
     assert.match(originResolver, /PARENT_ORIGIN_ALLOWLIST\.includes\(PREVIEW_FALLBACK_ORIGIN\)/);
-    assert.match(originResolver, /console\.info\("\[TPV\] Parent origin resolution"/);
-    assert.match(originResolver, /candidates: PARENT_ORIGIN_CANDIDATES/);
+    assert.match(html, /console\.info\("\\[TPV\\] Parent origin resolution"/);
+    assert.match(html, /candidates: PARENT_ORIGIN_CANDIDATES/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
     assert.match(page, /\$w\("#htmlTPV"\)/);
     assert.match(page, /initializeTpvPage\(widget\)/);
