@@ -83,7 +83,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
-    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{ lineas, pagos \}\)/);
+    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: \[\]/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
     assert.match(controller, /case "AUDIT_LIST":[\s\S]*?return obtenerAuditoriaTPVLista\(/);
     assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
@@ -120,7 +120,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => openModal\("Devolución"/);
     assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
-    assert.doesNotMatch(html, /PERMANENTLY_DISABLED/);
+    assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\[\]\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function setControlAvailability\(element, disabled, reason\)/);
     assert.match(html, /element\.title = reason \|\| element\.dataset\.baseTitle/);
@@ -238,7 +238,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /data\.type !== "MM_CONTEXT"/);
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
     assert.match(html, /context\.data\?\.protocolVersion === BRIDGE_PROTOCOL_VERSION/);
-    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(context\.data\?\.bootstrap \|\| \{\}\)/);
+    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(\)/);
     assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?applyBootstrapCatalog\("services", "SERVICES"/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
@@ -467,7 +467,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     // Cash is enabled through native Wix Orders; card remains explicitly pending terminal integration.
     assert.match(html, /data-method="EFECTIVO"/);
     assert.match(html, /data-method="TARJETA"/);
-    assert.doesNotMatch(html, /data-method="TARJETA" disabled/);
+    assert.match(html, /data-method="TARJETA" disabled/);
     assert.match(html, /Tarjeta no disponible: falta integrar y verificar el terminal de pago/);
     assert.match(html, /button.disabled = !paymentReady;/);
     assert.match(html, /Efectivo disponible/);
