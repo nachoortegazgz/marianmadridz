@@ -75,3 +75,22 @@ No se reporta ningún test como ejecutado en esta intervención: se verificó la
 5. Tras cada ejecución, registrar SHA, entorno, IDs sintéticos, resultados y artefactos. No convertir resultados offline en PASS Runtime.
 
 **Resultado del Hito 2 a esta fecha:** auditoría estática de #523 y #522 completada; correcciones de datos y aceptación funcional siguen pendientes de Runtime. No declarar Hito 2 cerrado ni release GO.
+
+## Actualización 30-11-2026 — ampliación Capa 0 de #522 / #188
+
+**PR #752 — [test(bookings): cover hidden F2 native booking contract](https://github.com/nachoortegazgz/marianmadridz/pull/752)**  
+Rama: `test/h2-f2-hidden-native-booking-contract`  
+HEAD: `d75e67a880a55040ee8f3e89f0cb0d3d6507c4c5`
+
+Se amplió `src/backend/tests/qa.dual-booking.writer.offline.test.mjs` para representar explícitamente la condición histórica de los hijos F2 ocultos:
+
+- El mock de Bookings Services V2 devuelve `onlineBooking.enabled=true` para el servicio padre F1 y `false` para el servicio hijo F2.
+- La prueba exige que el gate público consulte únicamente F1; F2 no se rechaza por tener `onlineBooking.enabled=false`.
+- El Writer de F2 sigue recibiendo `selectedPaymentOption=OFFLINE`; la proyección F2 conserva importe cero.
+- Se mantiene la consulta de disponibilidad nativa F2 y no se deshabilita su validación de disponibilidad.
+
+**Interpretación:** el test protege el contrato deliberado de reserva dual: F2 es una fase interna enlazada, no un servicio reservable directamente por el público. Esto amplía la cobertura offline, pero no demuestra que el Writer real de Wix acepte esos 20 servicios ocultos. Esa comprobación sigue pendiente en Runtime.
+
+**Validación:** diff GitHub verificado: 1 archivo, 12 inserciones y 1 eliminación, 1 commit sobre main. Al actualizar este informe, la integración no devuelve todavía checks/status para el HEAD de PR #752; CI queda pendiente de lectura. No se ha ejecutado Node local ni Wix Runtime.
+
+**Sin mutaciones:** no se modificaron servicios nativos, flags CMS, reservas, pagos, pedidos, notificaciones ni automatizaciones.
