@@ -296,7 +296,7 @@ body {
         <div class="operations-grid">
           <button id="cashIn" class="btn">Entrada de efectivo</button>
           <button id="cashOut" class="btn">Salida de efectivo</button>
-          <button id="refund" class="btn danger" disabled title="Devoluciones deshabilitadas en modo consulta">Devolución no habilitada</button>
+          <button id="refund" class="btn danger">Devolución</button>
           <button id="partialCount" class="btn">Arqueo parcial</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
@@ -409,12 +409,9 @@ body {
 
    SEGURIDAD DEL HANDSHAKE
    ----------------------
-   - PARENT_ORIGIN_ALLOWLIST: lista blanca de orígenes autorizados
-     para el controlador Wix. Está VACÍA por defecto → el widget
-     falla cerrado hasta que se configure con el dominio real.
-     Ejemplos:
-       "https://usuario.wixsite.com"
-       "https://www.midominio.com"
+   - PARENT_ORIGIN_ALLOWLIST: lista blanca explícita de orígenes autorizados
+     para el controlador Wix. La configuración activa contiene los dominios
+     públicos de marianmadrid.es; si cambia el dominio, debe actualizarse aquí.
    - HANDSHAKE_NONCE: nonce criptográfico por carga que se envía en
      MM_READY. El controlador DEBE devolverlo en su MM_CONTEXT
      (bien como data.nonce, bien como payload.nonce). Si no coincide,
@@ -423,10 +420,11 @@ body {
 (function () {
   "use strict";
 
+  // Wix documents the site's URL as targetOrigin. Keep an explicit fallback for
+  // sandboxed Preview frames where referrer/ancestorOrigins can be unavailable.
   const PARENT_ORIGIN_ALLOWLIST = Object.freeze([
-    // >>> CONFIGURAR AQUÍ el/los orígenes reales del controlador Wix <<<
-    // "https://usuario.wixsite.com",
-    // "https://www.dominio-real.com",
+    "https://marianmadrid.es",
+    "https://www.marianmadrid.es",
   ]);
 
   function resolveParentOrigin() {
@@ -441,6 +439,7 @@ body {
         }
       } catch (_) {}
     }
+    // [DIFF 1] Sin fallback inseguro: si no hay coincidencia, no se autoriza el origen.
     return null;
   }
   const PARENT_ORIGIN = resolveParentOrigin();
@@ -526,7 +525,7 @@ body {
     saveSale: "createSale",
     cashIn: "registerCashMovement",
     cashOut: "registerCashMovement",
-    refund: "requestRefund", // presente solo como dato; el botón está bloqueado abajo
+    refund: "requestRefund",
     partialCount: "registerPartialCount",
     ticketX: "issueTicketX",
     ticketZ: "issueTicketZ",
@@ -545,8 +544,8 @@ body {
     "issueTicketX", "issueTicketZ", "readCashSummary", "readAudit",
     "exportMovements", "exportAudit", "printReceipt",
   ]);
-  // Botones que NO deben reactivarse nunca desde updateControlAvailability.
-  const PERMANENTLY_DISABLED = new Set(["refund"]);
+  // Los controles se habilitan únicamente cuando llegan las capabilities backend.
+  const PERMANENTLY_DISABLED = new Set();
 
   /* ---------- Toast ---------- */
   let toastTimer;
@@ -619,7 +618,9 @@ body {
       TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
       TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
       ACCESS_DENIED: "Tu usuario no tiene permisos para esta operación. Solicita el rol correspondiente al administrador.",
-      RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo."
+      RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
+      // [DIFF 3] Bloqueo de productos sin inventario configurado
+      TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
     };
     if (messages[key]) return messages[key];
     if (/^[A-Z][A-Z0-9_]+$/.test(key)) {
@@ -676,6 +677,18 @@ body {
   $("modalCancel").onclick = closeModal;
 
   /* ---------- Envío al controlador (postMessage) ---------- */
+  const OPERATION_TIMEOUTS_MS = Object.freeze({
+    SALE_REGISTER: 45000,
+    TICKET_X: 45000,
+    TICKET_Z: 55000,
+    SESSION_CLOSE: 45000,
+    MOVEMENTS_EXPORT: 45000,
+    CASH_MOVEMENTS_EXPORT: 45000,
+    AUDIT_EXPORT: 45000,
+  });
+  function operationTimeoutMs(type) {
+    return OPERATION_TIMEOUTS_MS[type] || 30000;
+  }
   function call(type, payload, responseType) {
     return new Promise((resolve, reject) => {
       const id = "req-" + crypto.randomUUID().replace(/-/g, "");
@@ -688,8 +701,11 @@ body {
         reject(operationError);
       };
       const handler = (event) => {
-        if (!PARENT_ORIGIN) return;
-        if (event.source !== window.parent || event.origin !== PARENT_ORIGIN) return;
+        if (event.source !== window.parent) return;
+        // HtmlComponent Preview may deliver an opaque origin. The Wix
+        // component boundary plus backend authorization remain the trust
+        // boundary; normal browser origins still require the resolved origin.
+        if (event.origin && event.origin !== "null" && event.origin !== PARENT_ORIGIN) return;
         const data = event.data || {};
         if (data.type !== responseType || (data.messageId !== id && data.requestId !== id)) return;
         cleanup();
@@ -697,13 +713,17 @@ body {
         if (data.error || response.error || response.status === "ERROR") {
           rejectStructured(response.error || data.error || response, "TPV_OPERATION_FAILED");
         } else if (response.status === "PENDING") {
-          rejectStructured({ code: response.reason || "TPV_OPERATION_PENDING", status: "PENDING", retryable: false, requiresReconciliation: response.requiresReconciliation === true, outcomeUnknown: true, operationMayContinue: true }, "TPV_OPERATION_PENDING");
+          // [DIFF 2] PENDING resuelve con la envoltura completa, no rechaza.
+          resolve({
+            ...response,
+            data: response.data ?? null
+          });
         } else {
           resolve(response.data !== undefined ? response.data : response);
         }
       };
       window.addEventListener("message", handler);
-      timer = setTimeout(() => { cleanup(); rejectStructured({ code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true }, "TPV_TIMEOUT"); }, 15000);
+      timer = setTimeout(() => { cleanup(); rejectStructured({ code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true }, "TPV_TIMEOUT"); }, operationTimeoutMs(type));
       try { postToParent({ type, payload, messageId: id, version: 1 }); }
       catch (originError) { cleanup(); rejectStructured(originError, "TPV_PARENT_ORIGIN_UNAVAILABLE"); }
     });
@@ -1092,7 +1112,6 @@ body {
       if (blockers.includes("TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED")) messages.push("La escritura V1 admite un único medio de pago por venta.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED")) messages.push("El medio de pago no está habilitado en el contrato V1.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH")) messages.push("El importe aplicado del pago no coincide con el total de la venta.");
-      if (blockers.includes("INVENTORY_POLICY_NOT_CONFIGURED")) messages.push("Inventario de productos no configurado en la ubicación física del salón.");
       if (blockers.includes("CONSUMER_PRICE_PRESENTATION_UNVERIFIED")) messages.push("Presentación del precio final al consumidor pendiente de validación.");
       readiness.textContent = quote.commercialRecordReady === true && state.operationalWritesAvailable === true
         ? "Registro comercial disponible; se guardará pendiente de cobro. " + messages.join(" ")
@@ -1136,14 +1155,12 @@ body {
       sum + payment.amountMinor - payment.changeMinor, 0);
     const pendingMinor = totalMinor === null ? null : Math.max(0, totalMinor - appliedMinor);
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
-    const paymentReady = state.saleQuote?.catalogVerified === true && state.saleQuote?.taxVerified === true && state.saleQuote?.saleReady === true && state.operationalWritesAvailable === true;
-    $("paymentAmount").disabled = !paymentReady;
-    $("addPayment").disabled = !paymentReady;
-    document.querySelectorAll("[data-cash]").forEach((button) => { button.disabled = !paymentReady; });
+    // [DIFF 4] Pagos permanentemente deshabilitados: el TPV solo registra ventas pendientes.
+    $("paymentAmount").disabled = true;
+    $("addPayment").disabled = true;
+    document.querySelectorAll("[data-cash]").forEach((button) => { button.disabled = true; });
     $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
-      const unsupportedTender = ["BONO", "TARJETA_REGALO", "OTROS"].includes(button.dataset.method);
-      button.disabled = !paymentReady || unsupportedTender;
-      if (unsupportedTender) button.title = "Pendiente de validación de saldo en backend.";
+      button.disabled = true;
     });
     $("applied").textContent = money(appliedMinor / 100);
     $("pending").textContent = pendingMinor === null ? (state.quoteLoading ? "Calculando…" : "—") : money(pendingMinor / 100);
@@ -1185,7 +1202,7 @@ body {
     btn.onclick = () => {
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
+        if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.commercialRecordReady !== true || state.operationalWritesAvailable !== true) {
           toast("No hay una cotización fiscal válida para la venta.");
           return;
         }
@@ -1198,7 +1215,7 @@ body {
   });
 
   $("addPayment").onclick = () => {
-    if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
+    if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.commercialRecordReady !== true || state.operationalWritesAvailable !== true) {
       toast("No se aceptan pagos: el backend no ha autorizado la venta.");
       return;
     }
@@ -1242,17 +1259,29 @@ body {
     if (changeMinor > 0) toast("Importe de prueba añadido. Cambio simulado: " + money(changeMinor / 100));
   };
 
+  // [DIFF 5] Detección de bloqueo de inventario no configurado.
+  function hasInventoryBlock() {
+    const blockers = state.saleQuote?.saleReadinessBlockers;
+    return Array.isArray(blockers) &&
+      blockers.includes("INVENTORY_POLICY_NOT_CONFIGURED");
+  }
+
   /* ---------- Guardar venta (SIN medioPago, SIN payments reales) ---------- */
   $("saveSale").onclick = () => runOperation(async () => {
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
     }
-    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true || state.operationalWritesAvailable !== true) {
+    // [DIFF 5] Bloqueo si el backend marca inventario no configurado.
+    if (hasInventoryBlock()) {
+      throw new Error("TPV_PRODUCT_SALES_BLOCKED");
+    }
+    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true || state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
       toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
       return;
     }
-    const result = await keyedAction("SALE", "SALE_REGISTER", {
+    // [DIFF 6] Sin medioPago ni pagos: la venta se persiste como pendiente de cobro.
+    const salePayload = {
       sessionId: state.session?.sessionId,
       lineItems: state.items.map((item) => ({
         tipoLinea: item.tipoLinea,
@@ -1262,10 +1291,26 @@ body {
         profesionalId: state.profesionalId,
       })),
       payments: [],
-    }, "SALE_REGISTER_RES");
-    if (result?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
-    state.lastSale = result;
-    toast("Venta registrada como pendiente de cobro. No se ha realizado ningún pago.");
+    };
+    let result;
+    try {
+      result = await keyedAction("SALE", "SALE_REGISTER", salePayload, "SALE_REGISTER_RES");
+    } catch (saleError) {
+      if (!saleError?.outcomeUnknown && saleError?.code !== "TPV_TIMEOUT") throw saleError;
+      const pendingKey = sessionStorage.getItem("tpv_key_SALE");
+      if (!pendingKey || !salePayload.sessionId) throw saleError;
+      const readback = await call("SALE_READBACK", {
+        sessionId: salePayload.sessionId,
+        idempotencyKey: pendingKey,
+      }, "SALE_READBACK_RES");
+      if (readback?.found !== true || readback?.persisted !== true) throw saleError;
+      result = readback;
+    }
+    // [DIFF 7] Soportar respuesta directa o envoltura PENDING.
+    const saleData = result?.data ?? result;
+    if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+    state.lastSale = saleData;
+    toast("Venta registrada como pendiente de cobro.");
     state.items = [];
     state.payments = [];
     state.saleQuote = null;
@@ -1456,11 +1501,38 @@ body {
   $("cashIn").onclick = () => openCashMovement("ENTRADA");
   $("cashOut").onclick = () => openCashMovement("SALIDA");
 
-  /* ---------- Devolución: PERMANENTEMENTE DESHABILITADA ---------- */
-  $("refund").disabled = true;
-  $("refund").onclick = () => {
-    toast("Las devoluciones están deshabilitadas en modo consulta. No se ha registrado ni ejecutado ningún reembolso.");
-  };
+  /* ---------- Devolución: validación backend y proveedor autorizado ---------- */
+  $("refund").onclick = () => openModal("Devolución", `
+    <input id="refundSaleId" class="field" maxlength="160" placeholder="ID de la venta original">
+    <input id="refundAmount" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 25,50)">
+    <select id="refundPaymentMethod" class="field">
+      <option value="EFECTIVO">Efectivo</option>
+      <option value="TARJETA">Tarjeta</option>
+    </select>
+    <input id="refundReason" class="field" maxlength="500" placeholder="Motivo obligatorio">
+  `, async () => {
+    // [DIFF 8] Validar sesión de caja antes de cualquier operación.
+    if (!state.session?.sessionId) {
+      throw new Error("TPV_SESSION_REQUIRED");
+    }
+    const saleId = $("refundSaleId").value.trim();
+    const amount = num($("refundAmount").value);
+    const reason = $("refundReason").value.trim();
+    if (!saleId || !Number.isFinite(amount) || amount <= 0 || reason.length < 3) {
+      throw new Error("TPV_REFUND_INPUT_INVALID");
+    }
+    await keyedAction("REFUND", "REFUND", {
+      saleId,
+      sessionId: state.session?.sessionId,
+      reason,
+      payments: [{
+        paymentMethod: $("refundPaymentMethod").value,
+        amount,
+      }],
+    }, "REFUND_RES");
+    await refreshCashState();
+    toast("Solicitud de devolución registrada para conciliación.");
+  });
 
   /* ---------- Arqueo parcial de caja ---------- */
   $("partialCount").onclick = () => openModal("Arqueo parcial", `
@@ -1743,9 +1815,7 @@ body {
   function init() {
     $("connStatus").className = "dot";
     $("connLabel").textContent = "Conectando…";
-    // El botón de devolución queda bloqueado desde el arranque, antes de
-    // cualquier handshake, por si el DOM se manipula externamente.
-    $("refund").disabled = true;
+    updateControlAvailability();
     sendHandshake();
   }
 
