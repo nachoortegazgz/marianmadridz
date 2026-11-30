@@ -16,29 +16,29 @@
 - Simulador puro y bridge `PAYMENT_SIMULATE` integrados en main. El simulador no llama PSP/Wix Payments, no persiste y no genera efectos externos.
 - **Hito 1 continúa abierto:** falta confirmar el HTML Component efectivo, storage state, ejecución read-only en `https://www.marianmadrid.es/tpv` y E2E Runtime/read-backs. No declarar Runtime PASS.
 
----
 # Estado vigente — 30-11-2026, Hito 1
 
-## Entorno de pruebas confirmado
+## Entorno actual verificado
 
-- **[Verificado en Wix GetSiteContext, 30-11-2026 12:46 Europe/Madrid]** Sitio Marian Madrid `188bed94-177c-4bc9-a9f0-35080d874f3e`, `https://www.marianmadrid.es/`, estado `Published`, Editor clásico, Velo habilitado, EUR / Europe-Madrid.
-- **[Confirmado por el propietario]** Es el sitio de pruebas; los datos anteriores a 2027 son sintéticos; la pasarela real está desactivada.
-- URL TPV para el runner: `https://www.marianmadrid.es/tpv`.
-- La pasarela simulada añadida en esta rama no llama a PSP/Wix Payments, no persiste y no crea Orders, Payments ni movimientos.
+- **[Verificado en Wix GetSiteContext, 30-11-2026]** Sitio Marian Madrid, ID 188bed94-177c-4bc9-a9f0-35080d874f3e, Editor clásico, Velo habilitado, estado **Draft**, EUR / Europe-Madrid. Esta lectura prevalece sobre la anotación anterior de Published.
+- **[Confirmado por el propietario]** Es un entorno de pruebas; los datos anteriores a 2027 son sintéticos y la pasarela real está desactivada.
+- La URL pública /tpv no se considera destino de QA mientras el estado siga siendo Draft. La ejecución debe partir del Preview autenticado del Editor o del Local Editor.
+- La pasarela simulada PAYMENT_SIMULATE no llama PSP/Wix Payments, no persiste y no crea Orders, Payments ni movimientos.
 
 ## Hito 1 — EN CURSO / no cerrado
 
-- [ ] Sincronizar y verificar el HTML Component efectivo `#htmlTPV` en Wix; el archivo raíz `#htmlTPV.txt` no acredita el contenido guardado en el componente.
-- [ ] CI PASS del cambio de simulador y bridge `PAYMENT_SIMULATE`.
-- [ ] Confirmar `WIX_STORAGE_STATE_B64`; la última ejecución observada lo encontró ausente, estado actual no comprobable mediante lectura de secrets.
-- [ ] Ejecutar workflow `Wix TPV Runtime E2E — Editor Preview / Published QA` con la URL publicada, modo `read-only`, y obtener `PASS_READ_ONLY`.
-- [ ] Confirmar handshake, `MM_CONTEXT`, `CASHIER_STATE` y resultado de `PAYMENT_SIMULATE` en el runtime publicado.
-- [ ] Ejecutar después el E2E de caja con autorización explícita: modo `e2e`, `confirm_writes=YES`, `data_isolation_confirmed=YES`. El runner usa efectivo manual y no captura tarjetas.
-- [ ] Correlacionar SHA, componente Wix y artefacto Runtime.
+- [x] Simulador PAYMENT_SIMULATE integrado en main mediante PR #746; CI del HEAD validado: 98 suites / 892 PASS / 0 FAIL, secret scanning SUCCESS.
+- [x] Generador Playwright de storage state autenticado fusionado mediante PR #748; valida siteId, navega a /tpv, exige #connLabel = Conectado y captura IndexedDB. CI y secret scanning del HEAD SUCCESS.
+- [ ] Verificar el código efectivo guardado en el HTML Component #htmlTPV del Editor y correlacionarlo con el fichero #htmlTPV.txt de GitHub.
+- [ ] Ejecutar Preview autenticado y verificar MM_CONTEXT, CASHIER_STATE, origen padre real y estado Conectado.
+- [ ] Confirmar/crear el secreto GitHub Actions WIX_STORAGE_STATE_B64 mediante el generador local; su valor y su existencia actual no son legibles desde esta integración.
+- [ ] Ejecutar wix-tpv-preview.yml en modo read-only con URL Preview auténtica; obtener y revisar el artefacto PASS_READ_ONLY.
+- [ ] Registrar SHA de main, fuente efectiva del HTML Component y evidencia Runtime correlacionada.
 
-Detalle: [auditoría Hito 1 — publicado QA y pasarela simulada](audits/2026-11-29-hito1-readiness.md).
+Detalle: [auditoría autónoma Hito 1 — 30-11-2026](audits/2026-11-30-hito1-autonomous-execution.md).
 
-**No se ha ejecutado Runtime en esta intervención.** No se ha cobrado, reembolsado, publicado ni escrito CMS/Orders. No declarar Hito 1 completado hasta obtener artefacto Runtime y read-backs.
+**No se ha ejecutado Runtime en esta intervención.** No se ha publicado, cobrado, reembolsado, ni escrito CMS/Orders/caja. No declarar Hito 1 completado hasta obtener el artefacto read-only y la evidencia del HTML Component efectivo.
+
 ---
 
 # Estado vigente — 29-11-2026, Hitos 1 y 2
