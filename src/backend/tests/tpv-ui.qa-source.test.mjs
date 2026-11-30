@@ -17,15 +17,17 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "PARTIAL_CASH_COUNT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
-    assert.match(script, /bootstrap\.staff/);
+    assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(script, /state\.staff = data\.items \|\| \[\]/);
 });
 
 test("POS DTOs map to operational WebMethods without trusting client prices or totals", async () => {
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
     const controller = await read("src/public/tpvPageController.js");
-    assert.match(script, /medioPago: state\.paymentMethod/);
-    assert.match(script, /payments: state\.payments\.map\(\(payment\) =>/);
+    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING, pagos: \[\] y medioPago: null/);
+    assert.match(controller, /pagos: \[\]/);
+    assert.match(controller, /TPV_PAYMENT_DISABLED/);
     assert.match(script, /differenceReason(?:\s*:|\s*,)/);
     assert.match(script, /call\("SALE_VALIDATE"/);
     assert.match(script, /saleReady !== true/);
@@ -57,18 +59,18 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /Impuestos \(cálculo fiscal Wix\)/);
     assert.match(html, /call\("SALE_VALIDATE"/);
     assert.match(html, /data-method="TARJETA"/);
-    assert.doesNotMatch(html, /data-method="TARJETA" disabled/);
+    assert.match(html, /data-method="TARJETA" disabled/);
     assert.match(html, /data-method="BIZUM"/);
-    assert.doesNotMatch(html, /data-method="BIZUM" disabled/);
+    assert.match(html, /data-method="BIZUM" disabled/);
     assert.match(html, /data-method="BONO"/);
-    assert.doesNotMatch(html, /data-method="BONO" disabled/);
+    assert.match(html, /data-method="BONO" disabled/);
     assert.match(html, /data-method="TARJETA_REGALO"/);
-    assert.doesNotMatch(html, /data-method="TARJETA_REGALO" disabled/);
+    assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS"/);
-    assert.doesNotMatch(html, /data-method="OTROS" disabled/);
+    assert.match(html, /data-method="OTROS" disabled/);
     assert.match(html, /Tarjeta no disponible: falta integrar y verificar el terminal de pago/);
     assert.match(html, /Bono no disponible: falta consultar y validar el saldo antes de cobrar/);
-    assert.match(html, /const PAYMENT_METHODS = \["EFECTIVO"\]/);
+    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
     assert.match(html, /paymentReady = state\.saleQuote\?\.catalogVerified === true && state\.saleQuote\?\.taxVerified === true && state\.saleQuote\?\.commercialRecordReady === true && state\.operationalWritesAvailable === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
