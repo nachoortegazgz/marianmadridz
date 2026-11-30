@@ -45,7 +45,8 @@ const allowedParentOrigins = [
 const report = {
     result: "FAIL",
     environment: "WIX_EDITOR_PREVIEW",
-    dataEnvironment: "WIX_PREVIEW_SITE_DATA",
+    dataEnvironment: "WIX_EDITOR_PREVIEW_SITE_DATA",
+    siteHost: null,
     executionMode,
     readOnly: executionMode === "read-only",
     writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && dataIsolationConfirmed,
@@ -58,6 +59,7 @@ const report = {
     operationalWritesAuthorized: false,
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
+    simulatedGatewayInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
     hardwareInvoked: false,
@@ -281,8 +283,13 @@ function cashTotalFromMovements(items) {
 
 async function run() {
     const startUrl = new URL(previewUrl);
-    assert.equal(startUrl.protocol, "https:", "Preview URL must use HTTPS");
-    assert.ok(wixHost(startUrl.hostname), "Preview URL is not a Wix Preview host");
+    assert.equal(startUrl.protocol, "https:", "Wix runtime URL must use HTTPS");
+    assert.ok(wixHost(startUrl.hostname), "URL is not an allowed Wix or Marian Madrid host");
+    const isPublishedQa = startUrl.hostname === "marianmadrid.es" ||
+        startUrl.hostname === "www.marianmadrid.es";
+    report.environment = isPublishedQa ? "WIX_PUBLISHED_QA" : "WIX_EDITOR_PREVIEW";
+    report.dataEnvironment = isPublishedQa ? "WIX_PUBLISHED_QA_SITE_DATA" : "WIX_EDITOR_PREVIEW_SITE_DATA";
+    report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ storageState, serviceWorkers: "block" });
@@ -395,7 +402,40 @@ async function run() {
                 visible: Boolean(element.getClientRects().length),
             } : { present: false }];
         }));
+    };
+
+    phase = "simulated-payment-gateway";
+    const simulatedPaymentEnvelope = await invokeWidget(frame, "PAYMENT_SIMULATE", {
+        amount: 1.23,
+        currency: "EUR",
+        idempotencyKey: "H1_SIMULATOR_" + randomUUID().replace(/-/g, ""),
+        outcome: "APPROVED",
+        capture: true,
     });
+    const simulatedPayment = assertSuccess(simulatedPaymentEnvelope, "PAYMENT_SIMULATE");
+    assert.equal(simulatedPayment.provider, "LOCAL_SIMULATOR");
+    assert.equal(simulatedPayment.status, "CAPTURED");
+    assert.equal(simulatedPayment.amountMinor, 123);
+    assert.equal(simulatedPayment.capturedMinor, 123);
+    assert.equal(simulatedPayment.providerCalled, false);
+    assert.equal(simulatedPayment.realPayment, false);
+    assert.equal(simulatedPayment.persisted, false);
+    assert.equal(simulatedPayment.externalSideEffects, false);
+    assert.equal(simulatedPayment.dataPlane, "NO_CMS_ACCESS");
+    report.simulatedGatewayInvoked = true;
+    report.simulatedPayment = {
+        provider: simulatedPayment.provider,
+        simulatorVersion: simulatedPayment.simulatorVersion,
+        transactionId: simulatedPayment.transactionId,
+        status: simulatedPayment.status,
+        amountMinor: simulatedPayment.amountMinor,
+        currency: simulatedPayment.currency,
+        providerCalled: simulatedPayment.providerCalled,
+        realPayment: simulatedPayment.realPayment,
+        persisted: simulatedPayment.persisted,
+        externalSideEffects: simulatedPayment.externalSideEffects,
+        dataPlane: simulatedPayment.dataPlane,
+    };
 
     if (executionMode === "read-only") {
         // This path deliberately stops before SESSION_OPEN, movements, sales,
@@ -436,6 +476,7 @@ async function run() {
         const invokedMethods = report.operations.map((operation) => operation.name);
         const allowedReadOnlyMethods = new Set([
             "CASHIER_STATE",
+            "PAYMENT_SIMULATE",
             "CASH_MOVEMENTS_EXPORT",
             "AUDIT_LIST",
         ]);
