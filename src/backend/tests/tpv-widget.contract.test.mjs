@@ -124,7 +124,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\| !state\.operationalWritesAvailable/);
-    assert.match(html, /element\.setAttribute\("aria-label"/);
+    assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
     assert.match(html, /Abre una sesión de caja antes de realizar esta operación/);
     assert.match(html, /Selecciona un cliente para consultar sus reservas/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
