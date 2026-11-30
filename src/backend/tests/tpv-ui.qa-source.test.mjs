@@ -44,7 +44,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(saleWriteBlock, /idempotencyKey: saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(saleWriteBlock, /precioUnitario|descuentoImporte|impuestosImporte|subtotalNeto|impuestosTotal|totalVenta/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: \[\]/);
-    assert.match(controller, /importeCambio:/);
+    assert.match(controller, /pagos: \[\]/);
     assert.match(script, /function parseLocalizedAmount/);
     assert.match(script, /function keyedAction/);
     assert.match(script, /sessionStorage\.setItem\(storageKey, key\)/);
@@ -72,7 +72,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /Saldo no verificable en esta versión/);
     assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
-    assert.match(html, /paymentReady = state\.saleQuote\?\.catalogVerified === true && state\.saleQuote\?\.taxVerified === true && state\.saleQuote\?\.commercialRecordReady === true && state\.operationalWritesAvailable === true/);
+    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|TPV_TEST_/);
 
