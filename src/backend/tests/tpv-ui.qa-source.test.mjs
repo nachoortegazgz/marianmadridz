@@ -7,6 +7,7 @@ const repoRoot = new URL("../../../", import.meta.url);
 const read = (path) => readFile(new URL(path, repoRoot), "utf8");
 
 // The current TPV bridge deliberately disables collection: tests assert pending-sale DTOs.
+// Regression expectations track the deployed bridge contract, not historical UI assumptions.
 test("TPV HTML script parses and wires every visible POS operation", async () => {
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
