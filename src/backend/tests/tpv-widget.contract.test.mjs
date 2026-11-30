@@ -62,6 +62,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba|testRuntimeAvailable/);
 });
 
+// Assert the no-payment transport invariant at the widget/controller boundary.
 test("TPV controller dispatches widget requests to canonical backend methods", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const html = await source("%23htmlTPV.txt");
