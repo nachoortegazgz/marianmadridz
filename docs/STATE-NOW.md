@@ -1,6 +1,6 @@
 # Actualización Hito 2 — 30-11-2026
 
-- Hito 1 continúa PARCIAL/ABIERTO por las dependencias autenticadas de Wix Editor/Preview documentadas en la auditoría de Hito 1.
+- Hito 1 continúa PARCIAL/ABIERTO por las dependencias autenticadas de Wix Editor/Preview y por 9 fallos de contrato TPV en dos suites del quality gate global (3 en tpv-ui.qa-source y 6 en tpv-widget.contract). Pendiente reconciliar aserciones con el HTML/controller vigente; detalle en la auditoría H1.
 - Hito 2 iniciado: revalidación read-only actual de CitasF2/Bookings V2 y ServiciosCatalogo/Bookings Services V2.
 - #523: 6 estados CitasF2 divergentes respecto a bookings nativos CANCELED; 1 divergencia adicional PENDING/CREATED; 0 markers BOOKING_CANCELED entre 18 WEBHOOK_EVENT; MovimientosCaja=0.
 - #522: 94 servicios nativos y 94 filas CMS correlacionadas; 8 discrepancias IN_PERSON en servicios ocultos; 0 discrepancias de pago ONLINE; un registro CMS adicional es PRICING_PLAN, no servicio huérfano.
