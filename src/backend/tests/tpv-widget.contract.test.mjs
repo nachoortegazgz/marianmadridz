@@ -131,8 +131,8 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /await keyedAction\("REFUND", "REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /saleData\?\.persisted !== true/);
-    assert.match(html, /let modalSubmitting = false/);
-    assert.match(html, /if \(modalSubmitting\) return/);
+    assert.match(html, /function openModal\(title, bodyHtml, onConfirm\)/);
+    assert.match(html, /const outcome = await onConfirm\(\);[\s\S]*?catch \(e\) \{\s*error\(e\)/);
     assert.match(html, /call\("SALE_READBACK"/);
     assert.match(html, /TPV_PREVIOUS_SALE_RECONCILIATION_REQUIRED/);
     assert.match(html, /sessionStorage\.setItem\(fingerprintKey, fingerprint\)/);
