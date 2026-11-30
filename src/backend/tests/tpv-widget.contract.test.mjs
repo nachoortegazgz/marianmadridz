@@ -99,6 +99,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
+// Failed sale readback is surfaced as TPV_SALE_NOT_PERSISTED after the keyed lookup.
 test("TPV widget exposes authorized physical and commercial capabilities independently of fiscal gates", async () => {
     const html = await source("%23htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
