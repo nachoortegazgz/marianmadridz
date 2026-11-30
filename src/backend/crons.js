@@ -2041,6 +2041,9 @@ export async function reconcileMissingConfirmedBookingProjections() {
     const result = {
         nativeConfirmedRead: 0,
         canceledPaidRead: 0,
+        canceledNativeRead: 0,
+        canceledProjectionReconciled: 0,
+        canceledProjectionAlreadySynced: 0,
         amountReconciliationRequired: 0,
         reconciled: 0,
         alreadyProjected: 0,
@@ -2143,7 +2146,7 @@ export async function reconcileMissingConfirmedBookingProjections() {
         return ids;
     };
 
-    const _queueBookingReview = async (booking, reason, alertType) => {
+    const _queueBookingReview = async (booking, reason, alertType, extraData = {}) => {
         const bookingId = _safeTrim(booking?.id || booking?._id);
         const alert = await notifyOperationalAlert({
             alertType,
@@ -2161,6 +2164,7 @@ export async function reconcileMissingConfirmedBookingProjections() {
                     booking?.bookedEntity?.slot?.resource?._id ||
                     booking?.bookedEntity?.slot?.resource?.id
                 ) || null,
+                ...extraData,
             },
             traceId,
             entityId: bookingId,
@@ -2177,19 +2181,22 @@ export async function reconcileMissingConfirmedBookingProjections() {
     };
 
     try {
-        const [confirmedBookings, canceledPaidBookings] = await Promise.all([
+        const [confirmedBookings, canceledBookings] = await Promise.all([
             _queryNativeBookings({
                 status: BOOKING_STATUS.CONFIRMED,
                 startDate: { "$gte": "2020-01-01T00:00:00.000Z" },
             }),
             _queryNativeBookings({
                 status: BOOKING_STATUS.CANCELED,
-                paymentStatus: PAYMENT_STATUS.PAID,
                 startDate: { "$gte": "2020-01-01T00:00:00.000Z" },
             }),
         ]);
         result.nativeConfirmedRead = confirmedBookings.length;
-        result.canceledPaidRead = canceledPaidBookings.length;
+        result.canceledNativeRead = canceledBookings.length;
+        result.canceledPaidRead = canceledBookings.filter((booking) =>
+            [PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED]
+                .includes(_safeTrim(booking?.paymentStatus).toUpperCase())
+        ).length;
 
         const [citasByBookingId, markerIds] = await Promise.all([
             _loadCitasByBookingId(),
@@ -2232,22 +2239,137 @@ export async function reconcileMissingConfirmedBookingProjections() {
             markerIds.add(bookingId);
         }
 
-        for (const booking of canceledPaidBookings) {
+        const canceledNativeIds = new Set(canceledBookings.map((booking) =>
+            _safeTrim(booking?.id || booking?._id)
+        ).filter(Boolean));
+        const nativeStatusById = new Map([
+            ...confirmedBookings.map((booking) => [
+                _safeTrim(booking?.id || booking?._id),
+                BOOKING_STATUS.CONFIRMED,
+            ]),
+            ...canceledBookings.map((booking) => [
+                _safeTrim(booking?.id || booking?._id),
+                BOOKING_STATUS.CANCELED,
+            ]),
+        ]);
+
+        for (const booking of canceledBookings) {
             const bookingId = _safeTrim(booking?.id || booking?._id);
-            if (!bookingId || citasByBookingId.has(bookingId)) {
-                result.skipped++;
+            if (!_looksLikeGuid(bookingId)) {
+                await _queueBookingReview(
+                    booking,
+                    "NATIVE_CANCELED_BOOKING_ID_INVALID",
+                    "BOOKING_PROJECTION_RECONCILIATION_REQUIRED"
+                );
                 continue;
             }
-            await _queueBookingReview(
-                booking,
-                "CANCELED_BOOKING_STILL_MARKED_PAID_WITHOUT_CITASF2",
-                "CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED"
-            );
+
+            const projection = citasByBookingId.get(bookingId);
+            if (!projection) {
+                const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+                if ([PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(paymentStatus)) {
+                    await _queueBookingReview(
+                        booking,
+                        "CANCELED_BOOKING_STILL_MARKED_PAID_WITHOUT_CITASF2",
+                        "CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED"
+                    );
+                } else {
+                    result.skipped++;
+                }
+                continue;
+            }
+
+            if (_safeTrim(projection?.[BOOKING_FIELDS.STATUS]).toUpperCase() !== BOOKING_STATUS.CANCELED) {
+                const projectionUpdate = await _updateCitaSafe(
+                    bookingId,
+                    (cita) => {
+                        let meta = cita?.meta;
+                        if (typeof meta === "string") {
+                            try { meta = JSON.parse(meta); } catch (_) { meta = {}; }
+                        }
+                        if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+                        return {
+                            ...cita,
+                            [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
+                            meta: {
+                                ...meta,
+                                nativeStatusReconciliation: {
+                                    source: "BOOKINGS_READER_V2",
+                                    nativeStatus: BOOKING_STATUS.CANCELED,
+                                    reconciledAt: new Date().toISOString(),
+                                    traceId,
+                                },
+                            },
+                        };
+                    },
+                    traceId,
+                    "cron_reconcile_canceled_booking_projection"
+                );
+                if (!projectionUpdate?.updated && projectionUpdate?.reason !== "NO_CHANGE") {
+                    result.failed++;
+                    if (result.errors.length < 10) {
+                        result.errors.push({
+                            bookingId,
+                            reason: "CANCELED_BOOKING_PROJECTION_UPDATE_FAILED",
+                        });
+                    }
+                    continue;
+                }
+                if (projectionUpdate?.updated) result.canceledProjectionReconciled++;
+                else result.canceledProjectionAlreadySynced++;
+                citasByBookingId.set(bookingId, {
+                    ...projection,
+                    [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
+                });
+            } else {
+                result.canceledProjectionAlreadySynced++;
+            }
+
+            const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+            if ([PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(paymentStatus)) {
+                await _queueBookingReview(
+                    booking,
+                    "CANCELED_PAID_BOOKING_REQUIRES_FINANCIAL_RECONCILIATION",
+                    "CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED"
+                );
+            }
+
+            const currentType = normalizeBookingType(projection?.[BOOKING_FIELDS.BOOKING_TYPE] || booking?.bookingType);
+            if ([BOOKING_TYPE.DUAL_F1, BOOKING_TYPE.DUAL_F2].includes(currentType)) {
+                const pairToken = _safeTrim(projection?.pairToken);
+                const siblings = pairToken
+                    ? [...citasByBookingId.values()].filter((row) =>
+                        _safeTrim(row?.pairToken) === pairToken &&
+                        _safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID]) !== bookingId
+                    )
+                    : [];
+                const siblingIds = siblings.map((row) => _safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID])).filter(Boolean);
+                const siblingNotCanceled = !pairToken || siblings.length !== 1 ||
+                    siblingIds.some((siblingId) => !canceledNativeIds.has(siblingId));
+                if (siblingNotCanceled) {
+                    await _queueBookingReview(
+                        booking,
+                        pairToken ? "DUAL_CANCELLATION_SIBLING_NOT_CANCELED_OR_MISSING" : "DUAL_CANCELLATION_PAIR_TOKEN_MISSING",
+                        "DUAL_BOOKING_CANCELLATION_SIBLING_REVIEW_REQUIRED",
+                        {
+                            pairToken: pairToken || null,
+                            siblingBookingIds: siblingIds,
+                            siblingNativeStatuses: siblingIds.map((siblingId) => ({
+                                bookingId: siblingId,
+                                status: nativeStatusById.get(siblingId) || "NOT_FOUND",
+                            })),
+                        }
+                    );
+                }
+            }
         }
 
         log.info("reconcileMissingConfirmedBookingProjections completed", {
             nativeConfirmedRead: result.nativeConfirmedRead,
             canceledPaidRead: result.canceledPaidRead,
+            canceledNativeRead: result.canceledNativeRead,
+            canceledProjectionReconciled: result.canceledProjectionReconciled,
+            canceledProjectionAlreadySynced: result.canceledProjectionAlreadySynced,
             amountReconciliationRequired: result.amountReconciliationRequired,
             reconciled: result.reconciled,
             alreadyProjected: result.alreadyProjected,
