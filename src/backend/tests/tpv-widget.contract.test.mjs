@@ -93,7 +93,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
-    assert.match(html, /state\.capabilities\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\.capabilities\.acceptPayment === true/);
     assert.match(html, /paymentMethod: null/);
     assert.match(html, /Efectivo disponible: se registra en Wix al confirmar la entrega/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
@@ -120,7 +120,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => openModal\("Devolución"/);
     assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
-    assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\[\]\)/);
+    assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function setControlAvailability\(element, disabled, reason\)/);
     assert.match(html, /element\.title = reason \|\| element\.dataset\.baseTitle/);
@@ -239,7 +239,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
     assert.match(html, /context\.data\?\.protocolVersion === BRIDGE_PROTOCOL_VERSION/);
     assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(\)/);
-    assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?applyBootstrapCatalog\("services", "SERVICES"/);
+    assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
 
@@ -468,7 +468,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /data-method="EFECTIVO"/);
     assert.match(html, /data-method="TARJETA"/);
     assert.match(html, /data-method="TARJETA" disabled/);
-    assert.match(html, /Tarjeta no disponible: falta integrar y verificar el terminal de pago/);
+    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(html, /button.disabled = !paymentReady;/);
     assert.match(html, /Efectivo disponible/);
     assert.match(html, /Tarjeta \(pendiente\)/);
