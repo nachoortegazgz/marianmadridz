@@ -75,9 +75,10 @@ try {
     const connectedLabel = (await connectionLabel.innerText()).trim();
     assert.match(connectedLabel, /^Conectado/, "The TPV HTML Component did not complete its Wix bridge handshake.");
 
-    const state = await context.storageState();
+    const state = await context.storageState({ indexedDB: true });
     assert.ok(Array.isArray(state.cookies) && Array.isArray(state.origins), "Playwright returned an invalid storageState.");
-    assert.ok(state.cookies.length > 0 || state.origins.some((origin) => origin.localStorage?.length),
+    assert.ok(state.cookies.length > 0 || state.origins.some((origin) =>
+        origin.localStorage?.length || origin.indexedDB?.length),
         "No browser authentication state was captured; refusing to create an empty secret.");
     const capturedOrigins = state.origins.map((origin) => {
         try { return new URL(origin.origin).origin; } catch { return null; }
