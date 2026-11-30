@@ -182,3 +182,11 @@ https://github.com/nachoortegazgz/marianmadridz/pull/754
 ### Hito 2 #188 — pedido/miembro
 
 Los pedidos #10032 y #10033 devuelven buyerInfo.memberId=null aunque buyerInfo.contactId existe. #10032 incluye dos productos Stores y una reserva Bookings en el mismo pedido. No se acredita la visibilidad en My Orders ni se atribuye el origen del pedido a la saga custom sin revisar su traza/cart. La pareja dual cancelada anterior sigue pendiente de visualización en My Bookings con sesión QA autenticada.
+### PR #754 — resultado CI inicial
+
+- Run #46521700318 Backend offline quality gates: FAILED; 32 suites, 419 PASS / 12 FAIL, 3 suites fallidas.
+- La suite `crons.booking-projection-reconciliation.test.mjs` tuvo 4/7 PASS y 3 FAIL en los nuevos casos por fixtures CitasF2 sin `scheduleId`, campo obligatorio validado por los hooks.
+- Los fixtures se corrigieron en commit `44a4ef85d10698442897d5becd965a9579bd7bc6` añadiendo `scheduleId` válido.
+- Secret scanning run #46521700289: SUCCESS.
+- No hay resultado de workflow/status disponible todavía para el HEAD corregido; la suite corregida y el quality gate global siguen pendientes de rerun.
+- No se ha ejecutado cron ni se han actualizado proyecciones Wix.
