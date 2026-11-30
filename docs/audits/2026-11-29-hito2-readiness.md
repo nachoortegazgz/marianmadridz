@@ -170,3 +170,15 @@ Consulta read-only de Wix eCommerce Get Order sobre los dos pedidos vinculados a
 El conector no permite inspeccionar la sesión autenticada ni la configuración efectiva de páginas Members Area en Editor. `/my-bookings` mantiene su página Velo stub; el comportamiento nativo no se ha verificado visualmente. No se han leído datos de email/nombre ni se han modificado pedidos.
 
 **Pendiente #188:** comprobar con miembro QA que My Bookings muestra las reservas nativas correctas, que My Orders incluye pedidos atribuibles a ese miembro y que las fases duales se presentan sin duplicidad/confusión. GetSiteContext devuelve Draft; no hay E2E autenticado ni prueba de eventos backend Runtime.
+### Clasificación de las seis divergencias #523 — 30-11-2026
+
+- Cuatro son SIMPLE: b18337da-2326-46fc-89c0-1843b6be0730, f137c63a-f704-461e-91bc-3295e853c67d, 130c2b6c-ff18-4ada-aea5-53e47abdb6a1 y d813afa4-6769-469a-8106-a7d19b1c954f.
+- Dos forman la pareja dual completa: 13c74dc7-b6fd-4c04-b6cf-a516c9e019e8 (DUAL_F1, 99 €) y 6793e96e-7e24-4128-831d-a70d82506d5b (DUAL_F2, 0 €), pairToken `6a24393428b6f7d5`. Ambos nativos CANCELED y ambas proyecciones CONFIRMED; ambos NOT_PAID.
+- d813afa4 tiene pairToken, pero bookingType=SIMPLE; no se clasifica como fase dual.
+
+PR #754 propone ampliar el cron programado para reconciliar las proyecciones CitasF2 ya existentes cuando Bookings Reader V2 confirma CANCELED. Actualiza solo bookingStatus y meta de trazabilidad; para una pareja dual, no toca la fase hermana si no está también cancelada y emite alerta. No se ha ejecutado el cron ni se han modificado las seis filas.
+https://github.com/nachoortegazgz/marianmadridz/pull/754
+
+### Hito 2 #188 — pedido/miembro
+
+Los pedidos #10032 y #10033 devuelven buyerInfo.memberId=null aunque buyerInfo.contactId existe. #10032 incluye dos productos Stores y una reserva Bookings en el mismo pedido. No se acredita la visibilidad en My Orders ni se atribuye el origen del pedido a la saga custom sin revisar su traza/cart. La pareja dual cancelada anterior sigue pendiente de visualización en My Bookings con sesión QA autenticada.
