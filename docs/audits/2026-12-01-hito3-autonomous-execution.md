@@ -104,3 +104,61 @@ Data Collections API devuelve `permissions={read:ADMIN, insert:ADMIN, update:ADM
 ## 7. No-mutación
 
 No se modificaron automatizaciones, permisos CMS, colecciones, datos, bookings, pedidos, pagos, ledgers ni configuración de GitHub. No se ejecutaron triggers ni acciones externas. Las lecturas Wix fueron site-scoped y read-only.
+
+
+---
+
+## Actualización de verificación — 2026-12-01 (segunda pasada)
+
+### #520 — Inventario corregido y estado del sitio
+
+La consulta filtrada por `configuration.status=ACTIVE`, paginada (100, `hasNext=false`), confirma exactamente **7 automatizaciones ACTIVE**, todas PREINSTALLED:
+1. `Notify customer when you save their card details` — `wix_cashier-customers_card_saved` → email.
+2. `Send an email to proceed with a task` — `agent_maker-custom_agent_notification` → email.
+3. `Aria Assistant send wix notification` — trigger Aria → notificación; readonly.
+4. `Send email confirmation to site members` — confirmación de miembro → email.
+5. `Send subscription confirmation email` — solicitud de confirmación de suscripción → email.
+6. `cms items limit warning email` — límite CMS → email; readonly.
+7. `Send site members a reset password email` — reset password → email.
+
+Las siete tienen `disableStatusChange=true`; las dos indicadas como readonly también fijan su acción en `readonlyActionIds`.
+
+La automatización APPLICATION `Configuración de control laboral` (`6e80b403-4903-4c5a-bfb7-d3b40ed014be`) se releyó individualmente: **INACTIVE, revision 5**, trigger programado y acción `agent_maker-delegate_to_llm` permanente/read-only. No se obtuvo la definición del task ID ni historial de ejecuciones. La desactivación ya constaba en el historial del issue #520 desde el 22-11; no se repitió.
+
+**[Verificado en Wix GetSiteContext]** El sitio está Draft. Esto no sustituye la auditoría de run log ni demuestra por sí solo la ausencia de ejecuciones pendientes.
+
+No hay trigger Bookings en las siete automatizaciones actualmente activas. No se disparó ninguna acción.
+
+### #261 — Restricción de inserción aplicada y releída
+
+**[Ejecutado en Wix API, 2026-12-01]** Se cambió solo `HistoricoCierresZ.itemInsert` de `CMS_EDITOR` a `PRIVILEGED`. La actualización devolvió éxito y el GET posterior confirmó:
+- `itemRead=CMS_EDITOR` (sin cambio).
+- `itemInsert=PRIVILEGED` (cambio aplicado).
+- `itemUpdate=PRIVILEGED` (sin cambio).
+- `itemRemove=PRIVILEGED` (sin cambio).
+- `specialPermissions=[]`.
+
+Las otras tres colecciones `MovimientosCaja`, `LibroAsientosContablesDetalle` y `RegistrosHorariosStaff` ya estaban en PRIVILEGED para las cuatro acciones. `PaquetesGestoria` no existe con ese ID en el sitio actual.
+
+Cross-check Data Collections API para `HistoricoCierresZ`: `permissions={insert:ADMIN, update:ADMIN, remove:ADMIN, read:ADMIN}`. Data Collections documenta ADMIN como site owner; Data Permissions documenta PRIVILEGED como administradores y usuarios con permisos especiales. Son vocabularios distintos de APIs distintas, pero ambas lecturas excluyen CMS_EDITOR para inserción; Data Permissions, que además refleja specialPermissions, queda en PRIVILEGED y sin overrides de inserción.
+
+**Impacto:** un CMS_EDITOR sin special permission ya no cumple el umbral de inserción. Lectura CMS_EDITOR se conserva. Los escritores backend usan las rutas elevadas existentes; no se modificó data.js ni se suprimieron hooks.
+
+**Pendiente Runtime:** no se ejecutó una inserción de prueba como CMS_EDITOR ni un write backend elevado. La restricción de permisos está aplicada y releída, pero la aceptación del writer no se declara PASS.
+
+### CI post-merge de PR #788
+
+**[CI offline ejecutado]** En merge commit `82679131f60e0b69dddaab0dcc370f9295bfcabe`:
+- `Backend quality gates`: SUCCESS.
+- `Gitleaks full-history scan`: SUCCESS.
+
+Esto valida la documentación integrada y la suite configurada; no acredita Runtime Wix.
+
+### Estado actualizado de Hito 3
+
+- #261: **implementación de permisos aplicada y verificada por API; aceptación Runtime pendiente**.
+- #520: **parcial** — siete preinstaladas activas protegidas; control laboral desactivado; falta run log/task definition y contención reversible para las preinstaladas.
+- #210: **pendiente** — main sigue `protected=false`, rulesets vacío. La conexión puede consultar metadatos de repo (`admin=true` para el usuario conectado), pero el endpoint de branch protection devuelve 403 `Resource not accessible by integration` y no existe herramienta de escritura de rulesets/protección en la conexión.
+- #290: **implementación y CI offline PASS; Runtime pendiente**.
+
+Hito 3 sigue **PARCIAL**. No se cambió código backend, no se escribieron filas CMS y no se ejecutaron automatizaciones.
