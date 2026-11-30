@@ -128,7 +128,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
-    assert.doesNotMatch(html, /keyedAction\("REFUND"/);
+    assert.match(html, /await keyedAction\("REFUND", "REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /result\?\.persisted !== true/);
     assert.match(html, /let modalSubmitting = false/);
