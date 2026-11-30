@@ -402,7 +402,7 @@ async function run() {
                 visible: Boolean(element.getClientRects().length),
             } : { present: false }];
         }));
-    };
+    });
 
     phase = "simulated-payment-gateway";
     const simulatedPaymentEnvelope = await invokeWidget(frame, "PAYMENT_SIMULATE", {
