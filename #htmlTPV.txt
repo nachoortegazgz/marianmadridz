@@ -1214,67 +1214,11 @@ body {
     };
   });
 
-  $("addPayment").onclick = () => {
-    if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.commercialRecordReady !== true || state.operationalWritesAvailable !== true) {
-      toast("No se aceptan pagos: el backend no ha autorizado la venta.");
-      return;
-    }
-    if (state.payments.length >= 1) {
-      toast("El contrato V1 admite un único medio de pago. Quita el anterior para sustituirlo.");
-      return;
-    }
-    const amount = num($("paymentAmount").value);
-    if (!Number.isFinite(amount) || amount <= 0 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
-      toast("Introduce un importe válido con un máximo de dos decimales.");
-      return;
-    }
-    if (!PAYMENT_METHODS.includes(state.paymentMethod)) {
-      toast("Selecciona un medio de pago válido.");
-      return;
-    }
-    const amountMinor = Math.round(amount * 100);
-    const totalMinor = Math.round(Number(state.saleQuote.totalVenta) * 100);
-    const appliedMinor = state.payments.reduce((sum, payment) =>
-      sum + payment.amountMinor - payment.changeMinor, 0);
-    const remainingMinor = totalMinor - appliedMinor;
-    if (!state.items.length || remainingMinor <= 0) {
-      toast("No hay importe pendiente para el pago simulado.");
-      return;
-    }
-    if (state.paymentMethod !== "EFECTIVO" && amountMinor > remainingMinor) {
-      toast("Este medio de pago no admite cambio ni puede superar el pendiente.");
-      return;
-    }
-    const changeMinor = state.paymentMethod === "EFECTIVO"
-      ? Math.max(0, amountMinor - remainingMinor)
-      : 0;
-    state.payments.push({
-      method: state.paymentMethod,
-      amountMinor,
-      changeMinor,
-    });
-    $("paymentAmount").value = "";
-    renderPaymentSummary();
-    refreshSaleQuote();
-    if (changeMinor > 0) toast("Importe de prueba añadido. Cambio simulado: " + money(changeMinor / 100));
-  };
-
-  // [DIFF 5] Detección de bloqueo de inventario no configurado.
-  function hasInventoryBlock() {
-    const blockers = state.saleQuote?.saleReadinessBlockers;
-    return Array.isArray(blockers) &&
-      blockers.includes("INVENTORY_POLICY_NOT_CONFIGURED");
-  }
-
   /* ---------- Guardar venta (SIN medioPago, SIN payments reales) ---------- */
   $("saveSale").onclick = () => runOperation(async () => {
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
-    }
-    // [DIFF 5] Bloqueo si el backend marca inventario no configurado.
-    if (hasInventoryBlock()) {
-      throw new Error("TPV_PRODUCT_SALES_BLOCKED");
     }
     if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true || state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
       toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
