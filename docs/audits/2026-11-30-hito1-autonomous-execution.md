@@ -39,3 +39,20 @@
 - No ejecutar modo e2e con escrituras ni marcar Hito 1 cerrado sin el read-only Runtime y la evidencia del componente efectivo.
 
 **Conclusión:** trabajo de código y CI completado hasta el límite verificable. Hito 1 continúa ABIERTO por dos evidencias Runtime ausentes: fuente efectiva del HTML Component y ejecución autenticada read-only.
+
+## Actualización 30-11-2026 — quality gate TPV observado en PR de Hito 2
+
+Durante la ejecución de PR #752 y #753, GitHub Actions volvió a ejecutar el quality gate global del repositorio y falló en Layer 1:
+
+- `tpv-ui.qa-source.test.mjs`: 5 tests, 2 PASS, 3 FAIL.
+- `tpv-widget.contract.test.mjs`: 14 tests, 8 PASS, 6 FAIL.
+- Resto de Layer 1: PASS; las suites focalizadas de Bookings modificadas en Hito 2 pasan.
+- Las aserciones fallidas comparan el contrato esperado por esos tests con el contenido actual de `#htmlTPV.txt` y `src/public/tpvPageController.js` (disponibilidad de medios, refund, marker de build, handshake e impresión).
+
+Runs observados:
+- PR #752: quality gates #46519553797 FAILED; secret scanning #46519553816 SUCCESS.
+- PR #753: quality gates #46520585435 FAILED; secret scanning #46520585424 SUCCESS.
+
+Estos archivos TPV no forman parte del diff de las PR de Hito 2. No se han cambiado ni relajado sus tests. Se incorpora como pendiente adicional de Hito 1/quality gate: reconciliar el contrato actual del widget y controlador con las aserciones de esas dos suites, determinar qué expectativas siguen siendo requisito y volver a ejecutar Layer 1/2/full suite. No atribuir el fallo a las modificaciones de Bookings sin evidencia causal.
+
+**Estado:** Hito 1 ABIERTO. Runtime/Preview no ejecutado; quality gate global actual FAIL.
