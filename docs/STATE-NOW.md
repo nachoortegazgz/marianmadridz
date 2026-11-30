@@ -380,3 +380,34 @@ Estas evidencias corresponden a los HEAD de las PR indicadas. No demuestran Wix 
 7. Registrar SHA, run IDs y resultado por operación. No convertir CI offline en PASS Runtime.
 
 **Estado al cierre:** main actualizado; TPV Runtime E2E pendiente; no se realizaron escrituras Wix en esta intervención.
+
+
+---
+
+## Reclasificación formal de Hito 2 y auditoría de Hito 3 — 2026-12-01
+
+### Hito 2 — PENDIENTE / PARCIAL
+
+Las tareas no completadas quedan expresamente pendientes; los cambios de código ya integrados no se reabren:
+
+- [ ] **#523 Runtime:** confirmar registro/delivery de `events.js`; ejecutar reconciliación controlada y read-back de las 14 proyecciones CitasF2, incluyendo las seis divergencias nativas CANCELED y el caso PENDING/CREATED.
+- [ ] **#523 / #416 financiero:** resolver las tres compensaciones PENDING_RECOVERY y correlacionar pedidos, pagos, refund, reservas y ledger. No fabricar movimientos ni asientos.
+- [ ] **#188 Runtime:** probar Writer F1/F2, Mis reservas, Mis pedidos, ownership por memberId, notificaciones y acciones nativas.
+- [ ] **Dependencia Hito 1:** verificar HTML Component efectivo, sesión QA autenticada, WIX_STORAGE_STATE_B64 y workflow PASS_READ_ONLY.
+- [ ] **Aceptación E2E:** guardar IDs, trazas y evidencias Runtime correlacionadas con el SHA exacto.
+
+**Criterio:** Hito 2 no se considera cerrado por PRs o CI offline. Sitio Draft; Runtime no acreditado.
+
+### Hito 3 — PARCIAL
+
+- [x] #520 inventario actual de 7 automatizaciones ACTIVE, todas PREINSTALLED y protegidas frente a cambio de estado; no se modificaron ni ejecutaron.
+- [ ] #520 historial de ejecución, efectos/destinatarios y contención soportada. La API pública consultada no ofrece lectura del run log; Wix remite al Automations Builder.
+- [ ] #210 ruleset/protección de main. GitHub devuelve protected=false y rulesets vacío; la integración no tiene acceso administrativo para configurarlo.
+- [x] #290 revisión estática: claims deterministas/CAS integradas en ocho handlers; suite offline y checks del HEAD actual SUCCESS.
+- [ ] #290 Wix Runtime: entrega real, claim insert y CAS/fencing no ejecutados.
+- [x] #261 revisión estática de hooks, DAL y políticas append-only.
+- [ ] #261 revalidación de permisos: Data Permissions devuelve PRIVILEGED en tres colecciones, pero CMS_EDITOR para read/insert en HistoricoCierresZ; Data Collections devuelve ADMIN para las cuatro. PaquetesGestoria no existe en el sitio actual. Requiere resolver discrepancia y prueba de identidad CMS_EDITOR/writer elevado.
+
+Detalle: [auditoría Hito 3 — 2026-12-01](audits/2026-12-01-hito3-autonomous-execution.md).
+
+**Estado global:** Hito 3 NO CERRADO. No se han alterado automatizaciones, permisos CMS, datos Wix ni reglas de GitHub.
