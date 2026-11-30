@@ -19,7 +19,8 @@ test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never p
     assert.match(workflow, /188bed94-177c-4bc9-a9f0-35080d874f3e/);
     assert.match(workflow, /uiVersion/);
     assert.match(workflow, /WIX_PREVIEW_URL/);
-    assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview URL/);
+    assert.match(workflow, /published Marian Madrid QA URL/);
+    assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid published QA URL/);
     assert.doesNotMatch(workflow, /npm run wix preview|\bwix publish\b|npm run wix publish/i);
 });
 
@@ -72,6 +73,8 @@ test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operati
         "Read-only return must precede SESSION_OPEN"
     );
     assert.match(runner, /report\.result = "PASS_READ_ONLY"/);
+    assert.match(runner, /PAYMENT_SIMULATE/);
+    assert.match(runner, /report\.simulatedGatewayInvoked = true/);
     assert.match(runner, /noBusinessWritesInvoked/);
     assert.ok(runner.includes("data.capabilities"));
     assert.ok(runner.includes("permissionsStatus"));
@@ -115,4 +118,26 @@ test("WIX-PREVIEW-09 Playwright bridge resolver matches the widget's exact Edito
     assert.match(runner, /fallbackUsed:/);
     assert.match(runner, /report\.parentOriginResolution = originResolution/);
     assert.doesNotMatch(runner, /postMessage\([\s\S]{0,300},\s*["']\*["']\s*\)/);
+});
+
+
+test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-side-effect payment simulator", async () => {
+    const runner = await readFile(runnerUrl, "utf8");
+    const controller = await readFile(controllerUrl, "utf8");
+    const simulator = await readFile(new URL("../tpv/tpvPaymentSimulator.js", import.meta.url), "utf8");
+    const simulationWeb = await readFile(new URL("../tpv/tpvPaymentSimulation.web.js", import.meta.url), "utf8");
+    assert.match(runner, /WIX_PUBLISHED_QA/);
+    assert.match(runner, /WIX_PUBLISHED_QA_SITE_DATA/);
+    assert.match(runner, /simulated-payment-gateway/);
+    assert.match(runner, /providerCalled, false/);
+    assert.match(runner, /externalSideEffects, false/);
+    assert.match(controller, /"PAYMENT_SIMULATE"/);
+    assert.match(controller, /case "PAYMENT_SIMULATE":[\\s\\S]*?simularPasarelaPago/);
+    assert.match(simulationWeb, /requireTpvOperator/);
+    assert.match(simulator, /NO_CMS_ACCESS/);
+    assert.match(simulator, /providerCalled: false/);
+    assert.match(simulator, /realPayment: false/);
+    assert.match(simulator, /persisted: false/);
+    assert.match(simulator, /externalSideEffects: false/);
+    assert.doesNotMatch(simulator, /wix\\.request|fetch\\(|insertItem|updateItem/);
 });
