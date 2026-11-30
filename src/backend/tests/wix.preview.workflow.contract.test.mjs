@@ -74,6 +74,8 @@ test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operati
     );
     assert.match(runner, /report\.result = "PASS_READ_ONLY"/);
     assert.match(runner, /PAYMENT_SIMULATE/);
+    assert.match(controller, /"PAYMENT_SIMULATE"/);
+    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
     assert.match(runner, /report\.simulatedGatewayInvoked = true/);
     assert.match(runner, /noBusinessWritesInvoked/);
     assert.ok(runner.includes("data.capabilities"));
