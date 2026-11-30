@@ -59,6 +59,7 @@ test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order
 test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operational writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
+    const controller = await readFile(controllerUrl, "utf8");
     assert.match(workflow, /default: read-only/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps effects/);
@@ -82,7 +83,6 @@ test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operati
     assert.ok(runner.includes("permissionsStatus"));
     assert.ok(runner.includes("window.__tpvE2eContext"));
     assert.match(runner, /report\.runtimeContext\.role/);
-    const controller = await readFile(controllerUrl, "utf8");
     assert.match(controller, /role: permissionsReady \? \(permissions\.data\?\.role \|\| "UNKNOWN"\) : "UNKNOWN"/);
 });
 
