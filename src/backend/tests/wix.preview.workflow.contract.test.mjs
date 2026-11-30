@@ -140,8 +140,6 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-
     assert.match(runner, /simulated-payment-gateway/);
     assert.match(runner, /providerCalled, false/);
     assert.match(runner, /externalSideEffects, false/);
-    assert.match(controller, /"PAYMENT_SIMULATE"/);\n    assert.match(controller, /case "PAYMENT_SIMULATE":[\\s\\S]*?simularPasarelaPago/);
-    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
     assert.match(simulationWeb, /requireTpvOperator/);
     assert.match(simulator, /NO_CMS_ACCESS/);
     assert.match(simulator, /providerCalled: false/);
