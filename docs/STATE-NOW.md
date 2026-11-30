@@ -1,3 +1,27 @@
+# Estado vigente — 30-11-2026, Hito 1
+
+## Entorno de pruebas confirmado
+
+- **[Verificado en Wix GetSiteContext, 30-11-2026 12:46 Europe/Madrid]** Sitio Marian Madrid `188bed94-177c-4bc9-a9f0-35080d874f3e`, `https://www.marianmadrid.es/`, estado `Published`, Editor clásico, Velo habilitado, EUR / Europe-Madrid.
+- **[Confirmado por el propietario]** Es el sitio de pruebas; los datos anteriores a 2027 son sintéticos; la pasarela real está desactivada.
+- URL TPV para el runner: `https://www.marianmadrid.es/tpv`.
+- La pasarela simulada añadida en esta rama no llama a PSP/Wix Payments, no persiste y no crea Orders, Payments ni movimientos.
+
+## Hito 1 — EN CURSO / no cerrado
+
+- [ ] Sincronizar y verificar el HTML Component efectivo `#htmlTPV` en Wix; el archivo raíz `#htmlTPV.txt` no acredita el contenido guardado en el componente.
+- [ ] CI PASS del cambio de simulador y bridge `PAYMENT_SIMULATE`.
+- [ ] Confirmar `WIX_STORAGE_STATE_B64`; la última ejecución observada lo encontró ausente, estado actual no comprobable mediante lectura de secrets.
+- [ ] Ejecutar workflow `Wix TPV Runtime E2E — Editor Preview / Published QA` con la URL publicada, modo `read-only`, y obtener `PASS_READ_ONLY`.
+- [ ] Confirmar handshake, `MM_CONTEXT`, `CASHIER_STATE` y resultado de `PAYMENT_SIMULATE` en el runtime publicado.
+- [ ] Ejecutar después el E2E de caja con autorización explícita: modo `e2e`, `confirm_writes=YES`, `data_isolation_confirmed=YES`. El runner usa efectivo manual y no captura tarjetas.
+- [ ] Correlacionar SHA, componente Wix y artefacto Runtime.
+
+Detalle: [auditoría Hito 1 — publicado QA y pasarela simulada](audits/2026-11-29-hito1-readiness.md).
+
+**No se ha ejecutado Runtime en esta intervención.** No se ha cobrado, reembolsado, publicado ni escrito CMS/Orders. No declarar Hito 1 completado hasta obtener artefacto Runtime y read-backs.
+---
+
 # Estado vigente — 29-11-2026, Hitos 1 y 2
 
 ## Hito 1 — PARCIAL / ABIERTO
