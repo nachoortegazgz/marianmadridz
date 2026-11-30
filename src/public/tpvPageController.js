@@ -14,6 +14,7 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
+import { simularPasarelaPago } from "backend/tpv/tpvPaymentSimulation.web";
 import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 
 const REQUEST_TYPES = Object.freeze([
@@ -29,6 +30,7 @@ const REQUEST_TYPES = Object.freeze([
     "SALE_VALIDATE",
     "SALE_REGISTER",
     "SALE_READBACK",
+    "PAYMENT_SIMULATE",
     "CASH_MOVEMENT",
     "PARTIAL_CASH_COUNT",
     "REFUND",
@@ -529,6 +531,20 @@ async function dispatch(message) {
                 sessionId,
                 countedCash: numeric(payload.countedCash, "COUNTED_CASH"),
                 reason: optionalString(payload.reason, 500) || "",
+            });
+        }
+        case "PAYMENT_SIMULATE": {
+            const idempotencyKey = optionalString(payload.idempotencyKey, 120);
+            if (!idempotencyKey) throw new Error("TPV_SIMULATOR_IDEMPOTENCY_REQUIRED");
+            if (typeof payload.capture !== "boolean") {
+                throw new Error("TPV_SIMULATOR_CAPTURE_FLAG_REQUIRED");
+            }
+            return simularPasarelaPago({
+                amount: numeric(payload.amount, "SIMULATED_PAYMENT"),
+                currency: optionalString(payload.currency, 3) || "EUR",
+                idempotencyKey,
+                outcome: optionalString(payload.outcome, 32) || "APPROVED",
+                capture: payload.capture,
             });
         }
         case "SALE_READBACK": {

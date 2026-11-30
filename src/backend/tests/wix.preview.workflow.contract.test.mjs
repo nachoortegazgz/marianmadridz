@@ -59,6 +59,7 @@ test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order
 test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operational writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
+    const controller = await readFile(controllerUrl, "utf8");
     assert.match(workflow, /default: read-only/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps effects/);
@@ -74,13 +75,14 @@ test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operati
     );
     assert.match(runner, /report\.result = "PASS_READ_ONLY"/);
     assert.match(runner, /PAYMENT_SIMULATE/);
+    assert.match(controller, /"PAYMENT_SIMULATE"/);
+    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
     assert.match(runner, /report\.simulatedGatewayInvoked = true/);
     assert.match(runner, /noBusinessWritesInvoked/);
     assert.ok(runner.includes("data.capabilities"));
     assert.ok(runner.includes("permissionsStatus"));
     assert.ok(runner.includes("window.__tpvE2eContext"));
     assert.match(runner, /report\.runtimeContext\.role/);
-    const controller = await readFile(controllerUrl, "utf8");
     assert.match(controller, /role: permissionsReady \? \(permissions\.data\?\.role \|\| "UNKNOWN"\) : "UNKNOWN"/);
 });
 
@@ -138,8 +140,6 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-
     assert.match(runner, /simulated-payment-gateway/);
     assert.match(runner, /providerCalled, false/);
     assert.match(runner, /externalSideEffects, false/);
-    assert.match(controller, /"PAYMENT_SIMULATE"/);
-    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
     assert.match(simulationWeb, /requireTpvOperator/);
     assert.match(simulator, /NO_CMS_ACCESS/);
     assert.match(simulator, /providerCalled: false/);

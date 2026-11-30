@@ -1054,7 +1054,7 @@ body {
       container.innerHTML = `
         <div class="ticket-line"><strong>VENTA</strong></div>
         <div class="ticket-line"><span>Referencia</span><strong>${esc(sale.saleId || "")}</strong></div>
-        <div class="ticket-line"><span>Total simulado</span><strong>${money(sale.totalVenta || 0)}</strong></div>
+        <div class="ticket-line"><span>Total de venta</span><strong>${money(sale.totalVenta || 0)}</strong></div>
         <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods || "—")}</strong></div>
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;

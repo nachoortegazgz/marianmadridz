@@ -48,8 +48,10 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(caja, /payload: makeTpvPayload\(\{[\s\S]*?traceId,[\s\S]*?replayed,[\s\S]*?sessionId,[\s\S]*?movementId: openingMovement\.item\._id,[\s\S]*?transactionId: openingMovement\.item\._id/);
     assert.match(caja, /payload: \{ sessionId: session\.sessionId, expectedMinor, countedMinor, differenceMinor, reason \}/);
     assert.match(controller, /const lineas = payload\.lineItems\.map/);
-    assert.match(controller, /const pagos = \(Array\.isArray\(payload\.payments\) \? payload\.payments : \[\]\)\.map/);
-    assert.match(controller, /lineas,\s*pagos,/);
+    assert.match(controller, /lineas,\s*pagos: \[\],/);
+    assert.match(controller, /if \(Array\.isArray\(payload\.payments\) && payload\.payments\.length > 0\) \{\s*throw new Error\("TPV_PAYMENT_DISABLED"\)/);
+    assert.match(controller, /medioPago: null/);
+    assert.match(controller, /paymentStatus: "PENDING"/);
     assert.match(sales, /prepareTpvSaleCatalog\(venta\?\.lineas\)/);
     assert.match(sales, /validateSaleDraft\(\{[\s\S]*?lineas: prepared\.lineas/);
     assert.match(sales, /catalogVerified: true/);
@@ -241,7 +243,8 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(audit, /timeZone: SDK_CONFIG\.TZ/);
     assert.match(controller, /case "PARTIAL_CASH_COUNT":[\s\S]*?registrarArqueoParcial\(/);
     assert.match(controller, /const sessionId = optionalString\(payload\.sessionId, 160\)/);
-    assert.match(controller, /if \(!sessionId\) throw new Error\("TPV_SESSION_REQUIRED"\)/);
+    assert.match(controller, /if \(!sessionId\) \{\s*throw new Error\("TPV_SESSION_REQUIRED"\);\s*\}/);
+    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING/);
     assert.match(widget, /new Intl\.DateTimeFormat\("es-ES",[\s\S]*?timeZone/);
     assert.match(widget, /operatorLabel/);
     assert.match(widget, /operationalStatus === "CERRADA"/);

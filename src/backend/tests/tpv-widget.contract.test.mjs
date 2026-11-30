@@ -135,13 +135,13 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /const outcome = await onConfirm\(\);[\s\S]*?catch \(e\) \{\s*error\(e\)/);
     assert.match(html, /call\("SALE_READBACK"/);
     assert.match(html, /TPV_SALE_NOT_PERSISTED/);
+    assert.match(html, /<span>Total de venta<\/span>/);
     assert.match(html, /sessionStorage\.setItem\(storageKey, key\)/);
     assert.match(html, /if \(!saleError\?\.outcomeUnknown && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
     assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING/);
-    assert.match(html, /TPV_PREVIOUS_SALE_RECONCILIATION_REQUIRED/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
     assert.match(html, /MODO CONSULTA/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);

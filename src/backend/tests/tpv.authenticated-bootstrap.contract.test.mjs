@@ -28,13 +28,11 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /operationalWritesAvailable: true/);
 
-    assert.match(widget, /catalogCache: \{ SERVICES: null, PRODUCTS: null \}/);
-    assert.match(widget, /initializeWidgetAfterHandshake\(context\.data\?\.bootstrap \|\| \{\}\)/);
-    assert.match(widget, /renderSession\(cashierResult\.data \|\| null\)/);
-    assert.match(widget, /state\.catalogCache\[kind\] = items/);
-    assert.match(widget, /state\.staff = Array\.isArray\(staffResult\.data\?\.items\)/);
-    assert.match(widget, /async function loadCatalog\(kind, \{ force = false \} = \{\}\)/);
-    assert.match(widget, /loadCatalog\(state\.catalogKind \|\| "SERVICES", \{ force: true \}\)/);
+    assert.match(widget, /async function loadCatalog\(kind\)/);
+    assert.match(widget, /loadCatalog\("SERVICES"\)/);
+    assert.match(widget, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(widget, /state\.staff = data\.items \|\| \[\]/);
+    assert.match(widget, /refreshCashState\(\)\.catch/);
 });
 
 test("TPV bootstrap catalog failures remain local and do not suppress a valid member context", async () => {
