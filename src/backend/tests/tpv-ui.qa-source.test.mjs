@@ -43,7 +43,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(saleWriteBlock, /const cantidad = Number\(line\.cantidad\)/);
     assert.match(saleWriteBlock, /idempotencyKey: saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(saleWriteBlock, /precioUnitario|descuentoImporte|impuestosImporte|subtotalNeto|impuestosTotal|totalVenta/);
-    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{ lineas, pagos \}\)/);
+    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: \[\]/);
     assert.match(controller, /importeCambio:/);
     assert.match(script, /function parseLocalizedAmount/);
     assert.match(script, /function keyedAction/);
@@ -69,7 +69,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /data-method="OTROS"/);
     assert.match(html, /data-method="OTROS" disabled/);
     assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
-    assert.match(html, /Bono no disponible: falta consultar y validar el saldo antes de cobrar/);
+    assert.match(html, /Saldo no verificable en esta versión/);
     assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
     assert.match(html, /paymentReady = state\.saleQuote\?\.catalogVerified === true && state\.saleQuote\?\.taxVerified === true && state\.saleQuote\?\.commercialRecordReady === true && state\.operationalWritesAvailable === true/);
