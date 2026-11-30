@@ -1650,13 +1650,33 @@ async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
                     }
                     dualFiscalStatus = pairToken ? "RECOVERY_QUEUED" : dualFiscalStatus;
                 }
-            } else if (pairToken) {
-                dualFiscalStatus = "REPAIR_REQUIRED";
-                log.error("DUAL_CANCELLATION_ORIGINAL_LEDGER_MISSING_OR_AMBIGUOUS", {
-                    pairToken,
-                    orderId: pairOrderId || null,
-                    bookingIds: dualPairBookingIds,
+            } else {
+                // A paid SIMPLE booking without one unambiguous source movement
+                // must not be marked processed without a durable recovery item.
+                // Do not infer amount, tax split or payment method from CitasF2.
+                const recovery = await queueFiscalRecovery({
+                    kind: "FISCAL_LEDGER",
+                    bookingIds: [bookingId],
+                    totalAmount: null,
+                    orderId: previousCita.orderId || null,
+                    transactionId: rectificationTransactionId,
+                    origin: "WIX_BOOKINGS_CANCEL_WEBHOOK",
+                    operationDescription: `Rectificacion cancelacion booking ${bookingId}`,
+                    movementType: MOVEMENT_TYPE.REEMBOLSO,
+                    recoveryProcessor: "MANUAL",
+                    fiscalPayload: null,
+                    traceId,
+                    lastError: "ORIGINAL_BOOKING_LEDGER_MISSING_OR_AMBIGUOUS",
+                });
+                if (!recovery?.queued) {
+                    throw new Error("FISCAL_RECOVERY_QUEUE_FAILED");
+                }
+                dualFiscalStatus = "RECOVERY_QUEUED";
+                log.error("BOOKING_CANCELLATION_ORIGINAL_LEDGER_MISSING_OR_AMBIGUOUS", {
+                    bookingId,
+                    orderId: previousCita.orderId || null,
                     matches: originalMovementRes?.items?.length || 0,
+                    recoveryQueued: true,
                     traceId,
                 });
             }
