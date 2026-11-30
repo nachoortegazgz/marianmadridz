@@ -157,3 +157,16 @@ Los 9 fallos se concentran en dos suites no modificadas por estas PR:
 Los fallos comparan aserciones históricas de UI/bridge con el contenido actual de `#htmlTPV.txt` y `src/public/tpvPageController.js` (por ejemplo, disponibilidad de medios de pago, contrato de devolución, marker de build y mapping de impresión). No se han cambiado esas fuentes ni relajado sus tests dentro de las PR de Hito 2. Se mantiene la integración abierta hasta resolver la discrepancia de contrato TPV y volver a ejecutar la suite completa.
 
 **Estado:** tests focalizados de Hito 2 PASS; quality gate global FAIL; secret scanning PASS; Runtime no ejecutado. No hacer merge mientras el quality gate global siga rojo.
+
+### #188 — atribución de pedidos y área privada, lectura 30-11-2026
+
+Consulta read-only de Wix eCommerce Get Order sobre los dos pedidos vinculados a las cancelaciones:
+
+- Pedido #10033 (`d3a4ada9-6720-4816-bcef-51b7a0b64403`): `status=APPROVED`, `paymentStatus=FULLY_REFUNDED`, `buyerInfo.memberId=null`, `buyerInfo.contactId` presente; una línea de reserva, bookingId `b18337da-2326-46fc-89c0-1843b6be0730`.
+- Pedido #10032 (`0749bb38-34b6-4255-988b-34e42138dab7`): `status=APPROVED`, `paymentStatus=PAID`, `buyerInfo.memberId=null`, `buyerInfo.contactId` presente; tres líneas: dos productos Stores y una línea de reserva, bookingId `f137c63a-f704-461e-91bc-3295e853c67d`.
+
+**Conclusión:** hay asociación a contacto, pero no atribución de miembro en `buyerInfo.memberId` para ninguno de los dos pedidos. No se puede afirmar que aparezcan en la página nativa My Orders. El pedido #10032 además contiene líneas de Stores y Bookings en el mismo pedido; no se atribuye el origen a la saga custom sin revisar su traza/cart de origen.
+
+El conector no permite inspeccionar la sesión autenticada ni la configuración efectiva de páginas Members Area en Editor. `/my-bookings` mantiene su página Velo stub; el comportamiento nativo no se ha verificado visualmente. No se han leído datos de email/nombre ni se han modificado pedidos.
+
+**Pendiente #188:** comprobar con miembro QA que My Bookings muestra las reservas nativas correctas, que My Orders incluye pedidos atribuibles a ese miembro y que las fases duales se presentan sin duplicidad/confusión. GetSiteContext devuelve Draft; no hay E2E autenticado ni prueba de eventos backend Runtime.
