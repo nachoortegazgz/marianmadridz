@@ -1,10 +1,10 @@
-name: Wix TPV Editor Preview E2E
+name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
   workflow_dispatch:
     inputs:
       preview_url:
-        description: HTTPS Wix Editor Preview URL for this commit
+        description: HTTPS Wix Editor Preview URL or published Marian Madrid QA URL
         required: true
         type: string
       mode:
@@ -57,7 +57,7 @@ jobs:
       - name: Verify Wix site binding
         run: |
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
-      - name: Validate Editor Preview URL
+      - name: Validate Wix Runtime URL
         env:
           WIX_PREVIEW_URL: ${{ inputs.preview_url }}
         run: |
@@ -70,7 +70,7 @@ jobs:
             host === "wix.to" || host.endsWith(".wix.to") ||
             host === "marianmadrid.es" || host === "www.marianmadrid.es";
           if (url.protocol !== "https:" || !wixHost) {
-            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview URL");
+            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid published QA URL");
           }
           NODE
       - name: Require explicit authorization for operational E2E

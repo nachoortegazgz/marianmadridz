@@ -158,3 +158,33 @@ No se ejecutaron writers TPV, no se crearon pedidos, no se abrieron/cerraron ses
 5. Revisar el informe anonimizado y correlacionar el código ejecutado por Wix con el SHA de GitHub.
 
 **Conclusión:** avance parcial. Corrección integrada en main y CI PASS; falta comprobar despliegue Wix Editor y ejecutar Preview autenticado.
+
+
+## Actualización 30-11-2026 — sitio publicado como QA y pasarela simulada
+
+### Cambio de contexto confirmado
+
+- **[Verificado en Wix GetSiteContext, 30-11-2026 12:46 Europe/Madrid]** Sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`, URL `https://www.marianmadrid.es/`, estado `Published`, Wix Editor clásico, Velo habilitado, EUR y Europe/Madrid.
+- **[Confirmado por el propietario]** El sitio publicado se usa para pruebas, los datos anteriores a 2027 son sintéticos y la pasarela real está desactivada.
+- La URL de ejecución para el workflow pasa a ser `https://www.marianmadrid.es/tpv`. El runner ya admite el dominio público; esta rama añade clasificación explícita `WIX_PUBLISHED_QA` para no etiquetar sus datos como Preview.
+
+### Pasarela simulada añadida en esta rama
+
+- `src/backend/tpv/tpvPaymentSimulator.js`: simulador determinista, importes en céntimos, EUR, clave idempotente y fingerprint.
+- `src/backend/tpv/tpvPaymentSimulation.web.js`: WebMethod protegido por `requireTpvOperator`.
+- `src/public/tpvPageController.js`: nuevo mensaje bridge `PAYMENT_SIMULATE`.
+- `scripts/wix-preview-tpv-e2e.mjs`: el smoke invoca el simulador y exige estado `CAPTURED`, `providerCalled=false`, `realPayment=false`, `persisted=false`, `externalSideEffects=false` y `dataPlane=NO_CMS_ACCESS`.
+- El simulador **no** llama a Wix Payments ni a un PSP, no crea Orders/Payments, no persiste y no escribe en ledgers. Es un doble de contrato, no una captura bancaria ni la confirmación de una venta TPV.
+- Se conserva el flujo comercial actual: el E2E de caja, si se autoriza, usa el pago manual en efectivo ya implementado. No se convierte una respuesta del simulador en un pago Wix ni en un movimiento fiscal.
+
+### Pendientes para cerrar Hito 1
+
+- [ ] CI de la rama y revisión del diff del simulador + bridge.
+- [ ] Confirmar que el componente HTML `#htmlTPV` efectivo en Wix incorpora el bridge/código correspondiente al HEAD validado. El archivo raíz `#htmlTPV.txt` por sí solo no lo acredita.
+- [ ] Confirmar que existe `WIX_STORAGE_STATE_B64`; la última ejecución observada falló por ausencia del secret, pero su estado actual no se puede leer desde GitHub.
+- [ ] Lanzar workflow `Wix TPV Runtime E2E — Editor Preview / Published QA` con `preview_url=https://www.marianmadrid.es/tpv`, primero `read-only`, `confirm_writes=NO`, `data_isolation_confirmed=NO`.
+- [ ] Obtener `PASS_READ_ONLY` y artefacto con handshake, `MM_CONTEXT`, `CASHIER_STATE` y `PAYMENT_SIMULATE`.
+- [ ] Después, si el smoke es correcto, ejecutar modo `e2e` con `confirm_writes=YES` y `data_isolation_confirmed=YES`, para apertura, movimiento, venta pendiente, venta en efectivo, X/Z y read-backs. No se captura tarjeta ni se invoca proveedor.
+- [ ] Correlacionar SHA GitHub, componente HTML efectivo y versión ejecutada.
+
+**Estado actual:** el sitio publicado está confirmado y el soporte de runtime publicado + simulador se implementa en esta rama. Hito 1 sigue abierto hasta CI y evidencia de ejecución real. No declarar PASS Runtime ni cierre del hito por cambios de código.
