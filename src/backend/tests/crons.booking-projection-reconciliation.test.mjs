@@ -6,8 +6,6 @@ import { wixDataMock, mocks } from "./loader.mjs";
 
 const bookingsReaderKey = "@wix/bookings::@wix/bookings::extendedBookings::queryExtendedBookings";
 let readerCalls = [];
-  canceledNativeBookings = [CANCELED_PAID];
-  confirmedNativeBookings = [CONFIRMED_VALID, CONFIRMED_NO_RESOURCE, CONFIRMED_PAID, CONFIRMED_EXISTING];
 let confirmedPage = 0;
 let activeReaderStatus = null;
 let malformedReaderResponse = false;
