@@ -48,6 +48,7 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(caja, /payload: makeTpvPayload\(\{[\s\S]*?traceId,[\s\S]*?replayed,[\s\S]*?sessionId,[\s\S]*?movementId: openingMovement\.item\._id,[\s\S]*?transactionId: openingMovement\.item\._id/);
     assert.match(caja, /payload: \{ sessionId: session\.sessionId, expectedMinor, countedMinor, differenceMinor, reason \}/);
     assert.match(controller, /const lineas = payload\.lineItems\.map/);
+    assert.match(controller, /lineas,\s*pagos: \[\],/);
     assert.match(controller, /if \(Array\.isArray\(payload\.payments\) && payload\.payments\.length > 0\) \{\s*throw new Error\("TPV_PAYMENT_DISABLED"\)/);
     assert.match(controller, /medioPago: null/);
     assert.match(controller, /paymentStatus: "PENDING"/);
