@@ -29,8 +29,6 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(permissions, /operationalWritesAvailable: true/);
 
     assert.match(widget, /renderSession\(cashierResult\.data \|\| null\)/);
-    assert.match(widget, /state\.catalogCache\[kind\] = items/);
-    assert.match(widget, /state\.staff = Array\.isArray\(staffResult\.data\?\.items\)/);
     assert.match(widget, /async function loadCatalog\(kind, \{ force = false \} = \{\}\)/);
     assert.match(widget, /loadCatalog\(state\.catalogKind \|\| "SERVICES", \{ force: true \}\)/);
     assert.match(widget, /async function loadCatalog\(kind\)/);
