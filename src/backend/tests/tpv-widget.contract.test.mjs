@@ -7,6 +7,7 @@ import { createWidgetBridge, MESSAGE_TYPES } from "../../public/widgetBridge.js"
 const repoRoot = new URL("../../../", import.meta.url);
 const source = (path) => readFile(new URL(path, repoRoot), "utf8");
 
+// The parent origin must be explicitly allowlisted; Editor origins are never implicit.
 test("TPV page attaches the shared controller to the existing #htmlTPV component", async () => {
     const page = await source("src/pages/TPV.yl5th.js");
     const controller = await source("src/public/tpvPageController.js");
