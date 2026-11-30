@@ -94,7 +94,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.doesNotMatch(html, /state\.capabilities\.acceptPayment === true/);
-    assert.match(html, /paymentMethod: null/);
+    assert.match(controller, /pagos: \[\]/);
     assert.match(html, /Efectivo disponible: se registra en Wix al confirmar la entrega/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
@@ -122,7 +122,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
-    assert.match(html, /function setControlAvailability\(element, disabled, reason\)/);
+    assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.title = reason \|\| element\.dataset\.baseTitle/);
     assert.match(html, /element\.setAttribute\("aria-label"/);
     assert.match(html, /Abre una sesión de caja antes de realizar esta operación/);
