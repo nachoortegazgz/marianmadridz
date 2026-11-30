@@ -136,3 +136,24 @@ Se añade prueba offline que verifica la cola durable, el orden cola→marker y 
 - Las tres compensaciones de ControlOperativo continúan `PENDING_RECOVERY`, attempts=0. No se han reintentado ni modificado.
 - Diferencia frente a la evidencia histórica de 21-22 Nov: la lectura actual devuelve CajaActual=0 y MovimientosCaja=0, pero ya hay 3 proyecciones contables sintéticas y 1 cierre Z simulado. Mantener #416 abierto hasta explicar la desaparición del singleton y cerrar la correlación de las compensaciones.
 
+### CI de las PR de Hito 2 — 30-11-2026
+
+**PR #752**
+- Backend offline quality gates: run `46519553797`, FAILED.
+- Secret scanning: run `46519553816`, SUCCESS.
+- Layer 1: 32 suites, 419 PASS, 9 FAIL, 2 suites fallidas; Layer 2 y suite completa omitidas por el fallo de Layer 1.
+- La suite modificada `qa.dual-booking.writer.offline.test.mjs`: 3/3 PASS.
+
+**PR #753**
+- Backend offline quality gates: run `46520585435`, FAILED.
+- Secret scanning: run `46520585424`, SUCCESS.
+- Layer 1: 32 suites, 420 PASS, 9 FAIL, 2 suites fallidas; Layer 2 y suite completa omitidas por el fallo de Layer 1.
+- La suite modificada `events.booking-canceled.integrity.test.mjs`: 7/7 PASS.
+
+Los 9 fallos se concentran en dos suites no modificadas por estas PR:
+- `tpv-ui.qa-source.test.mjs`: 5 tests, 2 PASS, 3 FAIL.
+- `tpv-widget.contract.test.mjs`: 14 tests, 8 PASS, 6 FAIL.
+
+Los fallos comparan aserciones históricas de UI/bridge con el contenido actual de `#htmlTPV.txt` y `src/public/tpvPageController.js` (por ejemplo, disponibilidad de medios de pago, contrato de devolución, marker de build y mapping de impresión). No se han cambiado esas fuentes ni relajado sus tests dentro de las PR de Hito 2. Se mantiene la integración abierta hasta resolver la discrepancia de contrato TPV y volver a ejecutar la suite completa.
+
+**Estado:** tests focalizados de Hito 2 PASS; quality gate global FAIL; secret scanning PASS; Runtime no ejecutado. No hacer merge mientras el quality gate global siga rojo.
