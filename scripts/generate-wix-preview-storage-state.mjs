@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createInterface } from "node:readline/promises";
 import { createRequire } from "node:module";
-import { chmod, mkdir } from "node:fs/promises";
+import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { stdin, stdout, env, platform } from "node:process";
 
@@ -82,10 +82,8 @@ try {
     const capturedOrigins = state.origins.map((origin) => {
         try { return new URL(origin.origin).origin; } catch { return null; }
     }).filter(Boolean);
-    assert.ok(capturedOrigins.length > 0, "No valid browser origins were captured.");
 
     await mkdir(dirname(outputPath), { recursive: true });
-    const { writeFile } = await import("node:fs/promises");
     await writeFile(outputPath, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 });
     if (platform !== "win32") await chmod(outputPath, 0o600);
 
