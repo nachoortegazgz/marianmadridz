@@ -464,13 +464,13 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(repository, /OPERATIONAL_COLLECTIONS\.CONTROL_OPERATIVO/);
 
-    // Cash is enabled through native Wix Orders; card remains explicitly pending terminal integration.
-    assert.match(html, /data-method="EFECTIVO"/);
-    assert.match(html, /data-method="TARJETA"/);
+    // No collection is available in this bridge: all payment controls remain disabled.
+    assert.match(html, /data-method="EFECTIVO" disabled/);
     assert.match(html, /data-method="TARJETA" disabled/);
+    assert.match(html, /data-method="BIZUM" disabled/);
+    assert.match(html, /data-method="BONO" disabled/);
+    assert.match(html, /data-method="TARJETA_REGALO" disabled/);
+    assert.match(html, /data-method="OTROS" disabled/);
     assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
-    assert.match(html, /button.disabled = !paymentReady;/);
-    assert.match(html, /Efectivo disponible/);
-    assert.match(html, /Tarjeta \(pendiente\)/);
-    assert.doesNotMatch(html, /window\.print\(\);[\s\S]{0,150}state\.lastSale/);
+    assert.match(html, /button\.disabled = true/);
 });
