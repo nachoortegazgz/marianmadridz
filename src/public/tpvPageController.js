@@ -6,6 +6,7 @@
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
 import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial } from "backend/tpv/tpvCaja.web";
+import { simularPasarelaPago } from "backend/tpv/tpvPaymentSimulation.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
 import { exportarMovimientos } from "backend/tpv/tpvExport.web";
@@ -17,6 +18,7 @@ import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 
 const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
+    "PAYMENT_SIMULATE",
     "SESSION_OPEN",
     "MOVEMENTS_EXPORT",
     "CATALOG_SERVICES",
@@ -39,7 +41,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
 ]);
 const activeBridges = new WeakMap();
-const CONTROLLER_BUILD = "TPV_BRIDGE_E2E_2026-11-28";
+const CONTROLLER_BUILD = "TPV_BRIDGE_E2E_2026-11-30";
 const MAX_KEY_LEN = 120;
 
 function optionalString(value, maxLength = MAX_KEY_LEN) {
@@ -290,6 +292,14 @@ async function dispatch(message) {
     switch (message.type) {
         case "CASHIER_STATE":
             return obtenerEstadoCaja();
+        case "PAYMENT_SIMULATE":
+            return simularPasarelaPago({
+                amount: numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false }),
+                currency: optionalString(payload.currency, 3) || "EUR",
+                idempotencyKey: key,
+                outcome: optionalString(payload.outcome, 32) || "APPROVED",
+                capture: payload.capture !== false,
+            });
         case "SESSION_OPEN": {
             const expectedSessionId = optionalString(payload.expectedSessionId, 160);
             if (!expectedSessionId) throw new Error("TPV_SESSION_PREVIEW_REQUIRED");
