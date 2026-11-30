@@ -1,3 +1,16 @@
+# Actualización Hito 2 — 30-11-2026
+
+- Hito 1 continúa PARCIAL/ABIERTO por las dependencias autenticadas de Wix Editor/Preview documentadas en la auditoría de Hito 1.
+- Hito 2 iniciado: revalidación read-only actual de CitasF2/Bookings V2 y ServiciosCatalogo/Bookings Services V2.
+- #523: 6 estados CitasF2 divergentes respecto a bookings nativos CANCELED; 1 divergencia adicional PENDING/CREATED; 0 markers BOOKING_CANCELED entre 18 WEBHOOK_EVENT; MovimientosCaja=0.
+- #522: 94 servicios nativos y 94 filas CMS correlacionadas; 8 discrepancias IN_PERSON en servicios ocultos; 0 discrepancias de pago ONLINE; un registro CMS adicional es PRICING_PLAN, no servicio huérfano.
+- PR #752 amplía la prueba offline del contrato F2 oculto / OFFLINE. PR #753 corrige la ausencia de recuperación durable para cancelaciones SIMPLE pagadas sin ledger fuente. Ambas están abiertas; CI/Runtime no se consideran validados.
+- No se modificaron datos Wix, bookings, pedidos, pagos, compensaciones, movimientos ni flags de servicios.
+
+Detalle y evidencia: `docs/audits/2026-11-29-hito2-readiness.md`.
+
+---
+
 ## Actualización 30-11-2026 — revalidación autónoma Hito 1
 
 - [Verificado en Wix GetSiteContext] El sitio Marian Madrid figura como Draft, no Published. Prevalece esta lectura actual frente al apunte anterior que decía Published; no usar la URL pública /tpv como destino de QA sin verificar Preview.
