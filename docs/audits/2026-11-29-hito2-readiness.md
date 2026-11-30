@@ -125,3 +125,14 @@ Se añade prueba offline que verifica la cola durable, el orden cola→marker y 
 3. Mantener #522 abierto solo por las 8 discrepancias IN_PERSON ocultas y por la prueba real del Writer dual F2; no tocar servicios sin una decisión de negocio.
 4. Mantener #188 pendiente: el sitio está Draft y no hay evidencia E2E autenticada del área privada. Los eventos backend Wix no se validan en Preview; no afirmar delivery Runtime.
 5. No se han ejecutado mutaciones ni pruebas de Writer en Wix. Todas las cifras de esta sección son lecturas, no pruebas de comportamiento.
+
+### #416 — estado de caja y ledger, lectura adicional 30-11-2026
+
+- `CajaActual`: 0 filas en la consulta CMS actual (frente a 1 singleton ABIERTA en la evidencia histórica de #416). No se ha recreado ni inicializado.
+- `MovimientosCaja`: 0 filas en la consulta actual.
+- `LibroAsientosContablesDetalle`: 3 filas, todas `projectionStatus=SIMULATED_ONLY`, `estadoEnvioAEAT=NOT_SENT`: venta CASH +20 €, venta CARD +35 €, devolución CARD -35 €. Todas llevan traceId `TPV-QA-1795437582366-*` y fecha operativa 2026-11-23.
+- `HistoricoCierresZ`: 1 fila, `closingStatus=SIMULATED`, `closingType=Z_SIMULATED`, `closingSource=TPV_FUNCTIONAL_TEST`, `closingSignatureStatus=NOT_SIGNED`, `estadoEnvioAEAT=NOT_SENT`, `isIntegrityVerified=true`, fecha 2026-11-23.
+- No se ha demostrado una sesión de caja abierta ni un ledger económico productivo. El cierre Z existente es explícitamente sintético; no debe confundirse con un cierre fiscal real.
+- Las tres compensaciones de ControlOperativo continúan `PENDING_RECOVERY`, attempts=0. No se han reintentado ni modificado.
+- Diferencia frente a la evidencia histórica de 21-22 Nov: la lectura actual devuelve CajaActual=0 y MovimientosCaja=0, pero ya hay 3 proyecciones contables sintéticas y 1 cierre Z simulado. Mantener #416 abierto hasta explicar la desaparición del singleton y cerrar la correlación de las compensaciones.
+
