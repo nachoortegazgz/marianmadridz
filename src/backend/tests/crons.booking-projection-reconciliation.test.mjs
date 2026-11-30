@@ -247,6 +247,7 @@ test("CRON-BOOKING-PROJECTION-04 reconciles a paid canceled booking projection w
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
     _id: "cita-canceled-paid",
     bookingId: CANCELED_PAID.id,
+    scheduleId: SCHEDULE_ID,
     bookingType: "SIMPLE",
     bookingStatus: "CONFIRMED",
     paymentStatus: "PAID",
@@ -284,12 +285,12 @@ test("CRON-BOOKING-PROJECTION-05 reconciles both phases only when both native du
   const pairToken = "cccccccc-cccc-4ccc-8ccc-ccccccccccc5";
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
     {
-      _id: "cita-dual-f1", bookingId: CANCELED_DUAL_F1.id, bookingType: "DUAL_F1",
+      _id: "cita-dual-f1", bookingId: CANCELED_DUAL_F1.id, scheduleId: SCHEDULE_ID, bookingType: "DUAL_F1",
       pairToken, bookingStatus: "CONFIRMED", paymentStatus: "NOT_PAID", totalAmount: 99,
       meta: {}, traceId: "trace-dual-f1",
     },
     {
-      _id: "cita-dual-f2", bookingId: CANCELED_DUAL_F2.id, bookingType: "DUAL_F2",
+      _id: "cita-dual-f2", bookingId: CANCELED_DUAL_F2.id, scheduleId: SCHEDULE_ID, bookingType: "DUAL_F2",
       pairToken, bookingStatus: "CONFIRMED", paymentStatus: "NOT_PAID", totalAmount: 0,
       meta: {}, traceId: "trace-dual-f2",
     },
@@ -318,7 +319,7 @@ test("CRON-BOOKING-PROJECTION-06 does not cancel the sibling phase when only one
   const pairToken = "dddddddd-dddd-4ddd-8ddd-ddddddddddd6";
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
     {
-      _id: "cita-dual-f1", bookingId: CONFIRMED_DUAL_F1.id, bookingType: "DUAL_F1",
+      _id: "cita-dual-f1", bookingId: CONFIRMED_DUAL_F1.id, scheduleId: SCHEDULE_ID, bookingType: "DUAL_F1",
       pairToken, bookingStatus: "CONFIRMED", paymentStatus: "NOT_PAID", totalAmount: 99,
       meta: {}, traceId: "trace-dual-f1",
     },
