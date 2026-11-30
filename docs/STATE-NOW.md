@@ -411,3 +411,16 @@ Las tareas no completadas quedan expresamente pendientes; los cambios de código
 Detalle: [auditoría Hito 3 — 2026-12-01](audits/2026-12-01-hito3-autonomous-execution.md).
 
 **Estado global:** Hito 3 NO CERRADO. No se han alterado automatizaciones, permisos CMS, datos Wix ni reglas de GitHub.
+
+
+### Hito 3 — segunda pasada y cambio efectivo de permisos (2026-12-01)
+
+- [x] **#261 — HistoricoCierresZ:** Data Permissions API actualizada y releída. `itemInsert` ahora PRIVILEGED; `itemRead` permanece CMS_EDITOR; update/remove permanecen PRIVILEGED; specialPermissions vacío. Las otras tres colecciones ledger ya tenían PRIVILEGED. Data Collections API devuelve ADMIN en las cuatro acciones. CMS_EDITOR queda por debajo de ambos umbrales.
+- [ ] **#261 Runtime:** probar denegación real de CMS_EDITOR y aceptación del writer backend elevado; no ejecutado.
+- [x] **#520 inventario actual:** exactamente 7 ACTIVE PREINSTALLED, todas con disableStatusChange=true; dos readonly. La automatización APPLICATION de control laboral está INACTIVE revision 5.
+- [ ] **#520 run log:** obtener definición del task LLM e historial/efectos; contención reversible de las preinstaladas sigue sin vía soportada.
+- [ ] **#210:** main continúa protected=false y rulesets vacío; conexión GitHub sin acceso a la operación administrativa de protección.
+- [x] **#290 CI offline:** merge commit PR #788 tiene Backend quality gates y Gitleaks SUCCESS.
+- [ ] **#290 Runtime:** claims insert/CAS/fencing y replay no ejecutados en Wix Runtime.
+
+El detalle y las lecturas están en `docs/audits/2026-12-01-hito3-autonomous-execution.md`. Hito 3 continúa PARCIAL; Hito 2 permanece PENDIENTE.
