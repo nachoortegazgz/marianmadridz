@@ -125,8 +125,8 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\| !state\.operationalWritesAvailable/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
-    assert.match(html, /Abre una sesión de caja antes de realizar esta operación/);
-    assert.match(html, /Selecciona un cliente para consultar sus reservas/);
+    assert.match(html, /requiresSession && !isOpen/);
+    assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
     assert.doesNotMatch(html, /keyedAction\("REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
@@ -139,9 +139,9 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /\.catch\(\(saleError\) => error\(saleError\)\)/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(response\)/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
-    assert.match(html, /Venta cobrada y registrada en Wix\./);
-    assert.match(html, /Pedido Wix registrado\. El cobro queda pendiente\./);
-    assert.match(html, /Operación registrada, pero requiere conciliación/);
+    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING/);
+    assert.match(html, /TPV_PREVIOUS_SALE_RECONCILIATION_REQUIRED/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
     assert.match(html, /MODO CONSULTA/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
