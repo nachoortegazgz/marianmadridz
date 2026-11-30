@@ -2151,7 +2151,7 @@ export async function reconcileMissingConfirmedBookingProjections() {
         const alert = await notifyOperationalAlert({
             alertType,
             severity: "ERROR",
-            message: "Reserva nativa sin proyeccion CitasF2 automatizable; requiere revision controlada.",
+            message: "Reserva nativa con proyeccion divergente o sin proyeccion automatizable; requiere revision controlada.",
             data: {
                 bookingId,
                 bookingStatus: _safeTrim(booking?.status) || "UNKNOWN",
