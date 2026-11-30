@@ -95,6 +95,7 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.match(generator, /origin\.indexedDB\?\.length/);
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
     assert.match(generator, /metaSiteId/);
+    assert.match(generator, /new URL\("\/tpv", landingUrl\)/);
     assert.match(generator, /TPV_WIDGET_FRAME_NOT_FOUND/);
     assert.match(generator, /waitForFunction\([\s\S]*?\^Conectado/);
     assert.match(generator, /No browser authentication state was captured/);
