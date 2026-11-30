@@ -63,7 +63,13 @@ try {
 
     // Revisit the exact supplied Preview URL after authentication; do not capture an arbitrary Wix page.
     await page.goto(previewUrl.toString(), { waitUntil: "domcontentloaded", timeout: 120000 });
-    const finalUrl = assertAllowedPreviewUrl(page.url(), "Authenticated Preview");
+    const landingUrl = assertAllowedPreviewUrl(page.url(), "Authenticated Preview");
+    const tpvUrl = new URL("/tpv", landingUrl);
+    tpvUrl.search = landingUrl.search;
+    assert.equal(tpvUrl.origin, landingUrl.origin, "TPV route must remain on the authenticated Preview origin.");
+    await page.goto(tpvUrl.href, { waitUntil: "domcontentloaded", timeout: 120000 });
+    const finalUrl = assertAllowedPreviewUrl(page.url(), "Authenticated TPV Preview");
+    assert.equal(finalUrl.origin, landingUrl.origin, "TPV route changed the authenticated Preview origin.");
 
     const frame = await findTpvFrame(page);
     const connectionLabel = frame.locator("#connLabel");
