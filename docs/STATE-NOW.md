@@ -1,3 +1,27 @@
+## Hito 2 — estado integrado al 30-11-2026
+
+**Estado: PARCIAL — implementación Capa 0 integrada; Runtime y reconciliación de datos pendientes.**
+
+- PR #783 integrada en main (merge SHA 32e5f000f5dfdcddfc749a58dc34b6142ca918e7): corrige el ticket de venta persistida (Total de venta), conecta PAYMENT_SIMULATE al bridge HTML Component y actualiza contratos estáticos obsoletos. Simulador determinista: sin PSP, CMS, Wix Orders/Payments, webhook ni ledger. CI: Layer 1 428/428; Layer 2 260/260; suite completa 98/892 PASS; SDK checks y ESLint PASS; secret scan SUCCESS.
+- PR #784 integrada (merge SHA 524828c54032739576d651c9422bbd2eaf9932cd): cron reconcilia proyecciones CitasF2 existentes con todos los Bookings nativos CANCELED. Cambia solo bookingStatus y trazabilidad; conserva pagos e importes; alerta ante paid y dual incompleto; no cancela hermanas ni fabrica proyecciones. Suite específica 7/7 PASS; suite completa 98/895 PASS; Layer 1 431/431; Layer 2 260/260; secret scan SUCCESS.
+- PR #785 integrada (merge SHA 84dc6b1cdefd4171a4234b4b1e8557b5f0d86a7f): cancelación SIMPLE pagada sin ledger fuente único crea recuperación FISCAL_LEDGER/PENDING_RECOVERY con procesador MANUAL antes del marker webhook. No inventa importe, impuestos, método, movimiento ni refund. Suite específica 7/7 PASS; suite completa 98/893 PASS; Layer 1 429/429; Layer 2 261/261; secret scan SUCCESS.
+- PR #786 integrada (merge SHA 4e4779b3829d4a5fbb0594f86767d452c6125004): contrato offline de fase F2 oculta; F1 aplica gate público onlineBooking, F2 enlazada llega al Writer como OFFLINE y con importe proyectado cero. Suite específica 3/3 PASS; suite completa 98/892 PASS; Layer 1 428/428; Layer 2 260/260; secret scan SUCCESS.
+- Issue #522 cerrado: lectura read-only 94/94 servicios correlacionados; 70 visibles sin discrepancias; 24 ocultos sin discrepancias ONLINE; ocho restricciones IN_PERSON de CMS más estrictas que Bookings se conservan como política propia, sin ampliar permisos ni cambiar flags. No queda un canal ONLINE expuesto que Bookings rechace.
+
+### Pendiente para cerrar Hito 2
+
+- [ ] #523 Runtime: confirmar registro/delivery de events.js en sitio publicado no productivo; ejecutar cron/reconciliación controlada y verificar read-back de las seis divergencias y demás proyecciones. No se ha ejecutado cron ni se han actualizado las 14 filas CitasF2.
+- [ ] #523/#416: correlacionar individualmente orders, payments, refunds y compensaciones de las dos reservas canceladas pagadas (18,15 € y 92,45 €) antes de cualquier resolución financiera. Las compensaciones siguen pendientes; no se ha creado ledger ni refund.
+- [ ] #188 Runtime: probar Writer Wix real con reserva dual F1/F2, Mis reservas, Mis pedidos, ownership por memberId, notificaciones y acciones nativas de cancelación/reprogramación. CI offline no acredita estos efectos.
+- [ ] Hito 1 dependiente: sitio Wix GetSiteContext figura Draft; falta confirmar HTML Component efectivo, sesión QA autenticada Preview y artefacto PASS_READ_ONLY. CLI_API_KEY no sustituye WIX_STORAGE_STATE_B64 ni una sesión autenticada.
+- [ ] Revalidar en Runtime con datos QA aislados y guardar IDs, trazas y artefactos. No publicar, mutar CMS/Bookings/Orders, ni emitir notificaciones/pagos para forzar tests sin entorno y autorización apropiados.
+
+**Sin mutaciones Wix en esta pasada:** no se publicaron cambios, no se ejecutó el cron, no se tocaron CitasF2, bookings, pedidos, pagos, refunds, caja o ledgers, y no se enviaron notificaciones.
+
+Auditoría: docs/audits/2026-11-29-hito2-readiness.md.
+
+---
+
 ## Actualización 30-11-2026 — revalidación autónoma Hito 1
 
 - [Verificado en Wix GetSiteContext] El sitio Marian Madrid figura como Draft, no Published. Prevalece esta lectura actual frente al apunte anterior que decía Published; no usar la URL pública /tpv como destino de QA sin verificar Preview.

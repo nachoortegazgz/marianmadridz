@@ -1,3 +1,22 @@
+# Addendum — estado integrado al 30-11-2026
+
+El trabajo de implementación offline que se describía como pendiente en la auditoría inicial ya está integrado:
+
+- #523: PR #784 integrada. El cron existente ahora reconcilia el estado de reservas nativas CANCELED con las proyecciones CitasF2 existentes, actualizando solo bookingStatus y trazabilidad. Suite específica 7/7 PASS y CI completa 98/895 PASS. PR #785 integrada: cancelaciones SIMPLE pagadas sin ledger fuente único quedan en recuperación manual durable antes del marker webhook; suite específica 7/7 PASS y CI completa 98/893 PASS.
+- #522: resuelto en la capa de configuración/read-only. 94/94 servicios correlacionados; ningún mismatch ONLINE en la revalidación actual; los ocho casos IN_PERSON se mantienen bloqueados por política CMS más restrictiva. Issue #522 cerrado. No se modificaron servicios ni flags.
+- #188: PR #786 integrada con test sintético de Writer dual F2 oculto OFFLINE y cero importe; suite 3/3 PASS y CI completa 98/892 PASS. La aceptación del Writer real y el área privada continúan pendientes Runtime.
+- PR #783 integrada: bridge PAYMENT_SIMULATE ahora está conectado al controlador HTML Component; el simulador sigue aislado y no invoca PSP ni escribe CMS/Orders/Payments/ledgers. Corrige además la etiqueta Total de venta.
+
+## Estado real de cierre
+
+**Hito 2 sigue PARCIAL.** Las suites offline, contratos y documentación están integrados, pero no se ha ejecutado Runtime. El sitio figura Draft; no hay sesión de miembro QA ni evidencia de que Wix haya entregado los backend events para las cancelaciones históricas. No se ha ejecutado el cron ni se han actualizado las seis proyecciones divergentes. Las compensaciones financieras ligadas a las reservas pagadas siguen abiertas y requieren correlación individual con #416.
+
+Pendiente #523: verificar instalación/delivery de events.js en sitio publicado no productivo, ejecutar reconciliación controlada y confirmar read-back. Pendiente #188: reserva dual F1/F2 con Writer real, Mis reservas/Mis pedidos, ownership por memberId, notificaciones y acciones nativas. Pendiente Hito 1: HTML Component efectivo, sesión autenticada Preview y artefacto PASS_READ_ONLY.
+
+No se publicaron cambios Wix ni se escribieron CMS, bookings, orders, pagos, refunds, caja o ledgers. No se enviaron notificaciones.
+
+---
+
 # Hito 2 — readiness reservas y pagos nativos
 
 **Fecha de auditoría:** 29-11-2026  
