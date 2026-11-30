@@ -188,3 +188,13 @@ No se ejecutaron writers TPV, no se crearon pedidos, no se abrieron/cerraron ses
 - [ ] Correlacionar SHA GitHub, componente HTML efectivo y versión ejecutada.
 
 **Estado actual:** el sitio publicado está confirmado y el soporte de runtime publicado + simulador se implementa en esta rama. Hito 1 sigue abierto hasta CI y evidencia de ejecución real. No declarar PASS Runtime ni cierre del hito por cambios de código.
+
+
+## Actualización 30-11-2026 — PR #746 integrada y CI PASS
+
+- PR [#746](https://github.com/nachoortegazgz/marianmadridz/pull/746) integrada en `main`, merge SHA `29d1bc6ede9303eee819938912161f0f1c136dec`.
+- CI de PR #746, HEAD `96e24e3d4dae428e3a882de302fe28ced510def1`: Layer 1 32/428, Layer 2 15/260, suite completa 98/892; cero fallos. Wix eCommerce Cart/Transactions/TPV SDK y ESLint PASS. Runs [quality gates #46424298292](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46424298292) y [secret scan #46424298451](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46424298451) PASS.
+- No hay ejecución CI post-merge para el merge SHA; la evidencia corresponde al HEAD de PR #746.
+- El simulador `PAYMENT_SIMULATE` queda integrado en código. Runtime todavía no ejecutado.
+- Pendiente: HTML Component efectivo, `WIX_STORAGE_STATE_B64`, smoke read-only en el dominio publicado, resultado `PASS_READ_ONLY` y E2E Runtime/read-backs.
+

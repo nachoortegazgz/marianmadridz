@@ -1,3 +1,13 @@
+## Actualización 30-11-2026 — PR #746 integrada, Runtime aún pendiente
+
+- PR [#746](https://github.com/nachoortegazgz/marianmadridz/pull/746) integrada en `main`; merge SHA `29d1bc6ede9303eee819938912161f0f1c136dec`.
+- CI de PR #746, HEAD `96e24e3d4dae428e3a882de302fe28ced510def1`: Layer 1 **32 suites / 428 tests PASS**; Layer 2 **15 suites / 260 tests PASS**; suite completa **98 suites / 892 tests PASS**; Wix eCommerce Cart, Transactions, TPV SDK y ESLint PASS.
+- Secret scanning PASS, run [#46424298451](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46424298451). Quality gates PASS, run [#46424298292](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46424298292).
+- El CI valida el HEAD de la PR; no hay run post-merge registrado para el merge SHA. No trasladar la evidencia a Runtime.
+- Simulador puro y bridge `PAYMENT_SIMULATE` integrados en main. El simulador no llama PSP/Wix Payments, no persiste y no genera efectos externos.
+- **Hito 1 continúa abierto:** falta confirmar el HTML Component efectivo, storage state, ejecución read-only en `https://www.marianmadrid.es/tpv` y E2E Runtime/read-backs. No declarar Runtime PASS.
+
+---
 # Estado vigente — 30-11-2026, Hito 1
 
 ## Entorno de pruebas confirmado
