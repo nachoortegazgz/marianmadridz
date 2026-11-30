@@ -1,3 +1,34 @@
+## Actualización 30-11-2026 — Hito 2 (Capa 0)
+
+**Estado: PARCIAL; Runtime pendiente.** Se ha avanzado en las tres líneas #523, #522 y #188 sin mutar datos Wix.
+
+- PR [#778](https://github.com/nachoortegazgz/marianmadridz/pull/778): reconciliación programada de bookings nativos CANCELED con proyecciones CitasF2. Cambia exclusivamente bookingStatus y trazabilidad; conserva pagos/importes/orderId/ledgers. Incluye SIMPLE pagada, pareja dual totalmente cancelada y cancelación de una sola fase.
+- PR [#779](https://github.com/nachoortegazgz/marianmadridz/pull/779): recuperación MANUAL durable para cancelación SIMPLE pagada sin movimiento fuente único; se encola antes del marker webhook. No se inventan importes ni asientos.
+- PR [#781](https://github.com/nachoortegazgz/marianmadridz/pull/781): test de contrato F2 oculta: la validación pública de onlineBooking aplica a F1; la fase F2 enlazada se envía al Writer como OFFLINE aunque el servicio hijo tenga onlineBooking=false. Caso sintético; no prueba Runtime.
+- PR #780 se cerró por duplicidad; el cambio de texto del ticket y la actualización de los contratos TPV quedaron incluidos en ramas #778/#779/#781. El ticket ya no etiqueta como simulado el total de una venta registrada.
+
+### Evidencia CI (solo Capa 0)
+
+- #523: crons.booking-projection-reconciliation.test.mjs — 7/7 PASS; Layer 1 431/431, Layer 2 260/260.
+- Recuperación webhook #523: events.booking-canceled.integrity.test.mjs — 7/7 PASS; Layer 1 429/429, Layer 2 261/261.
+- #522: qa.dual-booking.writer.offline.test.mjs — 3/3 PASS; Layer 1 428/428, Layer 2 260/260.
+- Secret scanning: SUCCESS en las ramas revisadas.
+- **Quality gate global: FAILURE** en esas ramas, con 5 tests fallidos en 4 suites TPV/Preview de contratos estáticos heredados (tpv.authenticated-bootstrap, tpv.native-reconciliation, tpv.z-close-session, wix.preview.workflow). Las suites específicas de Hito 2 y las capas 1/2 sí pasan. No se declara CI global verde ni se fusionan PRs con este resultado.
+
+### Pendientes Hito 2
+
+- [ ] Resolver los contratos estáticos TPV/Preview obsoletos y obtener quality gate global verde.
+- [ ] #523 Runtime: confirmar registro/delivery de events.js; reconciliar los seis bookingId divergentes solo tras correlación individual de orders, pagos y compensaciones. No se ha ejecutado el cron ni se han actualizado las 14 filas CitasF2.
+- [ ] #522: decidir los 8 casos ocultos donde CMS restringe IN_PERSON y Bookings lo permite; requiere SSOT de negocio. Writer real de F2 aún no probado.
+- [ ] #188: E2E autenticado de Mis reservas/Mis pedidos, ownership memberId, reserva dual y notificaciones. Sitio en Draft; no hay sesión de miembro QA ni Runtime publicado disponible desde estas integraciones.
+- [ ] Ejecutar pruebas Runtime con datos QA aislados y correlacionar IDs/artefactos; no usar Preview como evidencia de backend events automáticos.
+
+No se publicaron cambios Wix ni se escribieron CMS, bookings, orders, pagos, movimientos o ledgers. No se enviaron notificaciones ni se hicieron cobros/reembolsos.
+
+Detalle: [auditoría Hito 2 — readiness reservas y pagos nativos](audits/2026-11-29-hito2-readiness.md).
+
+---
+
 ## Actualización 30-11-2026 — revalidación autónoma Hito 1
 
 - [Verificado en Wix GetSiteContext] El sitio Marian Madrid figura como Draft, no Published. Prevalece esta lectura actual frente al apunte anterior que decía Published; no usar la URL pública /tpv como destino de QA sin verificar Preview.
