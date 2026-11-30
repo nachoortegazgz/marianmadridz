@@ -16,16 +16,15 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     assert.match(html, /window\.parent\.postMessage\(message, PARENT_ORIGIN\)/);
     assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']\)/);
     assert.match(html, /"https:\/\/www\.marianmadrid\.es"/);
-    assert.match(html, /"https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com"/);
-    assert.match(html, /const PREVIEW_FALLBACK_ORIGIN = "https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com";/);
+    assert.match(html, /"https:\/\/marianmadrid\.es"/);
     const originResolver = html.slice(
         html.indexOf("function resolveParentOrigin()"),
         html.indexOf("const PARENT_ORIGIN = resolveParentOrigin()")
     );
-    assert.match(originResolver, /PARENT_ORIGIN_CANDIDATES\.find/);
-    assert.match(originResolver, /PARENT_ORIGIN_ALLOWLIST\.includes\(PREVIEW_FALLBACK_ORIGIN\)/);
-    assert.match(html, /console\.info\("\[TPV\] Parent origin resolution"/);
-    assert.match(html, /candidates: PARENT_ORIGIN_CANDIDATES/);
+    assert.match(originResolver, /PARENT_ORIGIN_ALLOWLIST\.includes\(origin\)/);
+    assert.match(originResolver, /return null/);
+    assert.doesNotMatch(originResolver, /PREVIEW_FALLBACK_ORIGIN|PARENT_ORIGIN_CANDIDATES/);
+    assert.doesNotMatch(html, /nachoortegazgz-marianmadrid\.editor\.wix\.com/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
     assert.match(page, /\$w\("#htmlTPV"\)/);
     assert.match(page, /initializeTpvPage\(widget\)/);
@@ -81,7 +80,8 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
         }
     }
     assert.match(controller, /staff: staffResult/);
-    assert.match(html, /bootstrap\.staff/);
+    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(html, /state\.staff = data\.items \|\| \[\]/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{ lineas, pagos \}\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
@@ -118,7 +118,8 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
-    assert.match(html, /\$\("refund"\)\.onclick = \(\) => toast\("Devolución no ejecutada/);
+    assert.match(html, /\$\("refund"\)\.onclick = \(\) => openModal\("Devolución"/);
+    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
     assert.doesNotMatch(html, /PERMANENTLY_DISABLED/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function setControlAvailability\(element, disabled, reason\)/);
@@ -159,7 +160,7 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
     const html = await source("%23htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
-    assert.match(html, /function initializeWidgetAfterHandshake\(bootstrap = \{\}\)[\s\S]*?refreshCashState\(\)\.catch/);
+    assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?refreshCashState\(\)\.catch/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
     assert.match(html, /id="refreshCatalog"/);
@@ -212,7 +213,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /allowedTypes:\s*\[MESSAGE_TYPES\.READY,\s*MESSAGE_TYPES\.CONTEXT,\s*\.\.\.REQUEST_TYPES\]/);
     assert.match(controller, /receivedType: typeof detail\.receivedType/);
     assert.match(controller, /controllerBuild: CONTROLLER_BUILD/);
-    assert.match(controller, /TPV_BRIDGE_E2E_2026-11-30/);
+    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_NOPAY_[0-9-]+";/);
     assert.ok(controller.includes("onError: (error, reportedDetail)"));
     assert.ok(controller.includes('reportedDetail && typeof reportedDetail === "object"'));
     assert.match(controller, /attemptedType: typeof detail\.attemptedType/);
@@ -430,7 +431,8 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: false/);
     assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
-    assert.doesNotMatch(html, /printLast: "printReceipt"/);
+    assert.match(html, /printLast: "printReceipt"/);
+    assert.match(permissions, /printReceipt: false/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
     assert.match(html, /ticketX: "issueTicketX"/);
     assert.match(html, /cashSummary: "readCashSummary"/);
