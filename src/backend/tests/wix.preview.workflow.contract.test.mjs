@@ -132,12 +132,12 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-
     assert.match(runner, /providerCalled, false/);
     assert.match(runner, /externalSideEffects, false/);
     assert.match(controller, /"PAYMENT_SIMULATE"/);
-    assert.match(controller, /case "PAYMENT_SIMULATE":[\\s\\S]*?simularPasarelaPago/);
+    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
     assert.match(simulationWeb, /requireTpvOperator/);
     assert.match(simulator, /NO_CMS_ACCESS/);
     assert.match(simulator, /providerCalled: false/);
     assert.match(simulator, /realPayment: false/);
     assert.match(simulator, /persisted: false/);
     assert.match(simulator, /externalSideEffects: false/);
-    assert.doesNotMatch(simulator, /wix\\.request|fetch\\(|insertItem|updateItem/);
+    assert.doesNotMatch(simulator, /wix\.request|fetch\(|insertItem|updateItem/);
 });
