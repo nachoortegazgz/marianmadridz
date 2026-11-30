@@ -4,6 +4,7 @@
 - Hito 2 iniciado: revalidación read-only actual de CitasF2/Bookings V2 y ServiciosCatalogo/Bookings Services V2.
 - #523: 6 estados CitasF2 divergentes respecto a bookings nativos CANCELED; 1 divergencia adicional PENDING/CREATED; 0 markers BOOKING_CANCELED entre 18 WEBHOOK_EVENT; MovimientosCaja=0.
 - #522: 94 servicios nativos y 94 filas CMS correlacionadas; 8 discrepancias IN_PERSON en servicios ocultos; 0 discrepancias de pago ONLINE; un registro CMS adicional es PRICING_PLAN, no servicio huérfano.
+- #188: los pedidos #10032/#10033 tienen buyerInfo.memberId=null aunque contactId existe; My Bookings/My Orders siguen pendientes de comprobación con miembro QA autenticado.
 - PR #752 amplía la prueba offline del contrato F2 oculto / OFFLINE (suite focalizada 3/3 PASS). PR #753 corrige la ausencia de recuperación durable para cancelaciones SIMPLE pagadas sin ledger fuente (suite focalizada 7/7 PASS). Ambas siguen abiertas: los quality gates globales fallan en 9 tests de dos suites TPV no modificadas por estas PR; Secret scanning PASS. Runtime no ejecutado.
 - No se modificaron datos Wix, bookings, pedidos, pagos, compensaciones, movimientos ni flags de servicios.
 
