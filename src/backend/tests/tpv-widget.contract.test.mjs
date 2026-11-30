@@ -99,6 +99,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
+// No-payment mode: session and backend capabilities gate writes, never authorize collection.
 test("TPV widget exposes authorized physical and commercial capabilities independently of fiscal gates", async () => {
     const html = await source("%23htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
