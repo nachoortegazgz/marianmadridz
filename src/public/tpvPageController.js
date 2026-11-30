@@ -2,11 +2,11 @@
  * TPV page controller — HTML Component bridge to canonical operational WebMethods.
  * Business authorization and persistence rules remain in backend.
  * Commercial sale persistence and cash-session state are independent of fiscal-ledger availability.
+ * Cobros deshabilitados en el puente: ventas solo PENDING, pagos: [] y medioPago: null.
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
 import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial } from "backend/tpv/tpvCaja.web";
-import { simularPasarelaPago } from "backend/tpv/tpvPaymentSimulation.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
 import { exportarMovimientos } from "backend/tpv/tpvExport.web";
@@ -18,7 +18,6 @@ import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 
 const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
-    "PAYMENT_SIMULATE",
     "SESSION_OPEN",
     "MOVEMENTS_EXPORT",
     "CATALOG_SERVICES",
@@ -41,7 +40,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
 ]);
 const activeBridges = new WeakMap();
-const CONTROLLER_BUILD = "TPV_BRIDGE_E2E_2026-11-30";
+const CONTROLLER_BUILD = "TPV_BRIDGE_NOPAY_2026-12-01";
 const MAX_KEY_LEN = 120;
 
 function optionalString(value, maxLength = MAX_KEY_LEN) {
@@ -99,6 +98,20 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_LINES_REQUIRED: Object.freeze({
+        message: "La venta no contiene líneas.",
+        solution: "Añade al menos una línea de producto o servicio del catálogo.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_ARRAY_TOO_LARGE: Object.freeze({
+        message: "La venta supera el número máximo de líneas permitido.",
+        solution: "Reduce la venta a un máximo de 100 líneas.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     TPV_CATALOG_LINE_REQUIRED: Object.freeze({
         message: "La línea no identifica un producto o servicio válido.",
         solution: "Selecciona una línea existente del catálogo Wix.",
@@ -117,6 +130,20 @@ const ERROR_CATALOG = Object.freeze({
         message: "El desglose de medios de pago contiene una línea no válida.",
         solution: "Revisa los importes y medios de pago declarados.",
         recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_PAYMENT_DISABLED: Object.freeze({
+        message: "Los cobros están deshabilitados.",
+        solution: "La venta se registra como pendiente y sin medios de pago.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_DISABLED: Object.freeze({
+        message: "Las devoluciones están deshabilitadas.",
+        solution: "La devolución debe gestionarse mediante un flujo autorizado.",
+        recoverable: false,
         retryable: false,
         requiresReconciliation: false,
     }),
@@ -162,6 +189,13 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_SALE_READBACK_NOT_FOUND: Object.freeze({
+        message: "No se encontró la venta solicitada.",
+        solution: "Comprueba la clave de operación y el identificador de sesión.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     TPV_OPERATIONAL_LEDGER_NOT_CONFIGURED: Object.freeze({
         message: "La escritura del ledger fiscal continúa deshabilitada.",
         solution: "El registro comercial y los movimientos físicos de caja son independientes; no se ha realizado ningún cobro fiscal ni emisión de factura.",
@@ -172,6 +206,20 @@ const ERROR_CATALOG = Object.freeze({
     TPV_SESSION_NOT_OPEN: Object.freeze({
         message: "No hay una sesión de caja abierta.",
         solution: "Consulta el estado de caja y abre una sesión cuando el backend autorice la operación.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_SESSION_REQUIRED: Object.freeze({
+        message: "La operación requiere una sesión de caja identificada.",
+        solution: "Selecciona la sesión de caja activa y repite la operación con su identificador.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_CASH_MOVEMENT_TYPE_INVALID: Object.freeze({
+        message: "El tipo de movimiento de caja no es válido.",
+        solution: "Usa uno de los tipos permitidos: ENTRADA, SALIDA o RETIRADA.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
@@ -292,14 +340,6 @@ async function dispatch(message) {
     switch (message.type) {
         case "CASHIER_STATE":
             return obtenerEstadoCaja();
-        case "PAYMENT_SIMULATE":
-            return simularPasarelaPago({
-                amount: numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false }),
-                currency: optionalString(payload.currency, 3) || "EUR",
-                idempotencyKey: key,
-                outcome: optionalString(payload.outcome, 32) || "APPROVED",
-                capture: payload.capture !== false,
-            });
         case "SESSION_OPEN": {
             const expectedSessionId = optionalString(payload.expectedSessionId, 160);
             if (!expectedSessionId) throw new Error("TPV_SESSION_PREVIEW_REQUIRED");
@@ -342,92 +382,167 @@ async function dispatch(message) {
                 cursor: optionalString(payload.cursor, 16000) || "",
             });
         case "SALE_VALIDATE": {
-            if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) throw new Error("TPV_LINES_REQUIRED");
-            if (payload.lineItems.length > 100 || (Array.isArray(payload.payments) && payload.payments.length > 100)) {
+            if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) {
+                throw new Error("TPV_LINES_REQUIRED");
+            }
+
+            if (payload.lineItems.length > 100) {
                 throw new Error("TPV_ARRAY_TOO_LARGE");
             }
+
             const lineas = payload.lineItems.map((line) => {
-                if (!line || typeof line !== "object" || Array.isArray(line)) throw new Error("TPV_INVALID_LINE");
+                if (!line || typeof line !== "object" || Array.isArray(line)) {
+                    throw new Error("TPV_INVALID_LINE");
+                }
+
                 const tipoLinea = String(line.tipoLinea || "").trim().toUpperCase();
                 const itemId = optionalString(line.itemId, 160);
-                if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) throw new Error("TPV_CATALOG_LINE_REQUIRED");
+                const varianteId = optionalString(line.varianteId, 160);
+
+                if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) {
+                    throw new Error("TPV_CATALOG_LINE_REQUIRED");
+                }
+
+                const cantidad = Number(line.cantidad);
+
+                if (!Number.isSafeInteger(cantidad) || cantidad <= 0) {
+                    throw new Error("TPV_INVALID_QUANTITY");
+                }
+
                 return {
                     tipoLinea,
                     itemId,
-                    ...(optionalString(line.varianteId, 160) ? { varianteId: optionalString(line.varianteId, 160) } : {}),
-                    cantidad: numeric(line.cantidad, "QUANTITY", { allowZero: false }),
+                    ...(varianteId ? { varianteId } : {}),
+                    cantidad,
                     profesionalId: optionalString(line.profesionalId, 160),
                 };
             });
-            const pagos = (Array.isArray(payload.payments) ? payload.payments : []).map((payment) => {
-                if (!payment || typeof payment !== "object" || Array.isArray(payment)) throw new Error("TPV_INVALID_PAYMENT");
-                return {
-                    medioPago: String(payment.method || payment.medioPago || "").trim().toUpperCase(),
-                    importe: numeric(payment.amount ?? payment.importe, "PAYMENT_AMOUNT", { allowZero: false }),
-                    importeCambio: numeric(payment.change ?? payment.importeCambio ?? 0, "CHANGE_AMOUNT"),
-                };
+
+            return validarVentaBorrador({
+                lineas,
+                pagos: [],
             });
-            return validarVentaBorrador({ lineas, pagos });
         }
-        case "SALE_READBACK":
-            return obtenerEstadoVentaTPV({
-                sessionId: optionalString(payload.sessionId, 160) || "",
-                idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
-            });
         case "SALE_REGISTER": {
-            if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) throw new Error("TPV_LINES_REQUIRED");
-            if (payload.lineItems.length > 100 || (Array.isArray(payload.payments) && payload.payments.length > 100)) {
+            if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) {
+                throw new Error("TPV_LINES_REQUIRED");
+            }
+
+            if (payload.lineItems.length > 100) {
                 throw new Error("TPV_ARRAY_TOO_LARGE");
             }
+
+            if (Array.isArray(payload.payments) && payload.payments.length > 0) {
+                throw new Error("TPV_PAYMENT_DISABLED");
+            }
+
+            if (
+                payload.medioPago !== null &&
+                payload.medioPago !== undefined &&
+                String(payload.medioPago).trim() !== ""
+            ) {
+                throw new Error("TPV_PAYMENT_DISABLED");
+            }
+
             const sessionId = optionalString(payload.sessionId, 160);
-            if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
+
+            if (!sessionId) {
+                throw new Error("TPV_SESSION_REQUIRED");
+            }
+
             const lineas = payload.lineItems.map((line) => {
-                if (!line || typeof line !== "object" || Array.isArray(line)) throw new Error("TPV_INVALID_LINE");
+                if (!line || typeof line !== "object" || Array.isArray(line)) {
+                    throw new Error("TPV_INVALID_LINE");
+                }
+
                 const tipoLinea = String(line.tipoLinea || "").trim().toUpperCase();
                 const itemId = optionalString(line.itemId, 160);
-                if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) throw new Error("TPV_CATALOG_LINE_REQUIRED");
+                const varianteId = optionalString(line.varianteId, 160);
+
+                if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) {
+                    throw new Error("TPV_CATALOG_LINE_REQUIRED");
+                }
+
+                const cantidad = Number(line.cantidad);
+
+                if (!Number.isSafeInteger(cantidad) || cantidad <= 0) {
+                    throw new Error("TPV_INVALID_QUANTITY");
+                }
+
                 return {
                     tipoLinea,
                     itemId,
-                    ...(optionalString(line.varianteId, 160) ? { varianteId: optionalString(line.varianteId, 160) } : {}),
-                    cantidad: numeric(line.cantidad, "QUANTITY", { allowZero: false }),
+                    ...(varianteId ? { varianteId } : {}),
+                    cantidad,
                     profesionalId: optionalString(line.profesionalId, 160),
                 };
             });
-            const pagos = (Array.isArray(payload.payments) ? payload.payments : []).map((payment) => {
-                if (!payment || typeof payment !== "object" || Array.isArray(payment)) throw new Error("TPV_INVALID_PAYMENT");
-                return {
-                    medioPago: String(payment.method || payment.medioPago || "").trim().toUpperCase(),
-                    importe: numeric(payment.amount ?? payment.importe, "PAYMENT_AMOUNT", { allowZero: false }),
-                    importeCambio: numeric(payment.change ?? payment.importeCambio ?? 0, "CHANGE_AMOUNT"),
-                };
-            });
+
             return registrarVenta({
                 sessionId,
                 idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
                 lineas,
-                pagos,
+                pagos: [],
                 contactId: optionalString(payload.contactId, 64) || null,
-                medioPago: optionalString(payload.medioPago, 40) || null,
+                medioPago: null,
+                paymentStatus: "PENDING",
             });
         }
-        case "CASH_MOVEMENT":
+        case "CASH_MOVEMENT": {
+            const sessionId = optionalString(payload.sessionId, 160);
+
+            if (!sessionId) {
+                throw new Error("TPV_SESSION_REQUIRED");
+            }
+
+            const movementType = (
+                optionalString(payload.movementType, 40) || ""
+            ).toUpperCase();
+
+            if (!["ENTRADA", "SALIDA", "RETIRADA"].includes(movementType)) {
+                throw new Error("TPV_CASH_MOVEMENT_TYPE_INVALID");
+            }
+
             return registrarMovimientoCaja({
                 idempotencyKey: key,
-                sessionId: optionalString(payload.sessionId, 160) || "",
-                movementType: (optionalString(payload.movementType, 40) || "").toUpperCase(),
-                paymentMethod: (optionalString(payload.paymentMethod, 40) || "EFECTIVO").toUpperCase(),
-                amount: numeric(payload.amount, "CASH_MOVEMENT", { allowZero: false }),
+                sessionId,
+                movementType,
+                paymentMethod: (
+                    optionalString(payload.paymentMethod, 40) || "EFECTIVO"
+                ).toUpperCase(),
+                amount: numeric(payload.amount, "CASH_MOVEMENT", {
+                    allowZero: false,
+                }),
                 reason: optionalString(payload.reason, 500) || "",
                 profesionalId: optionalString(payload.profesionalId, 160),
             });
-        case "PARTIAL_CASH_COUNT":
+        }
+        case "PARTIAL_CASH_COUNT": {
+            const sessionId = optionalString(payload.sessionId, 160);
+
+            if (!sessionId) {
+                throw new Error("TPV_SESSION_REQUIRED");
+            }
+
             return registrarArqueoParcial({
                 idempotencyKey: key,
-                sessionId: optionalString(payload.sessionId, 160) || "",
+                sessionId,
                 countedCash: numeric(payload.countedCash, "COUNTED_CASH"),
                 reason: optionalString(payload.reason, 500) || "",
             });
+        }
+        case "SALE_READBACK": {
+            const sessionId = optionalString(payload.sessionId, 160);
+
+            if (!sessionId) {
+                throw new Error("TPV_SESSION_REQUIRED");
+            }
+
+            return obtenerEstadoVentaTPV({
+                sessionId,
+                idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
+            });
+        }
         case "REFUND":
             throw new Error("TPV_REFUND_DISABLED");
         case "TICKET_X":
