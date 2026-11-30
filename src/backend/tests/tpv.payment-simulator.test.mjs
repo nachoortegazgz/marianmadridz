@@ -46,8 +46,8 @@ test("TPV simulator can authorize without capture", () => {
 });
 
 test("TPV simulator rejects invalid amount, currency, idempotency key, outcome and capture flag", () => {
-    assert.throws(() => simulateTpvGatewayPayment({ ...base, amount: 0 }), { message: "TPV_INVALID_SIMULATED_PAYMENT" });
-    assert.throws(() => simulateTpvGatewayPayment({ ...base, amount: "1.001" }), { message: "TPV_INVALID_PRECISION_SIMULATED_PAYMENT" });
+    assert.throws(() => simulateTpvGatewayPayment({ ...base, amount: 0 }), { message: "TPV_SIMULATOR_AMOUNT_INVALID" });
+    assert.throws(() => simulateTpvGatewayPayment({ ...base, amount: "1.001" }), { message: "TPV_INVALID_FORMAT_SIMULATED_PAYMENT" });
     assert.throws(() => simulateTpvGatewayPayment({ ...base, currency: "USD" }), { message: "TPV_SIMULATOR_CURRENCY_UNSUPPORTED" });
     assert.throws(() => simulateTpvGatewayPayment({ ...base, idempotencyKey: "x" }), { message: "TPV_IDEMPOTENCY_KEY_INVALID" });
     assert.throws(() => simulateTpvGatewayPayment({ ...base, outcome: "UNKNOWN" }), { message: "TPV_SIMULATOR_OUTCOME_UNSUPPORTED" });
