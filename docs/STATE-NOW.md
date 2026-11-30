@@ -1,3 +1,12 @@
+## Actualización 30-11-2026 — revalidación autónoma Hito 1
+
+- [Verificado en Wix GetSiteContext] El sitio Marian Madrid figura como Draft, no Published. Prevalece esta lectura actual frente al apunte anterior que decía Published; no usar la URL pública /tpv como destino de QA sin verificar Preview.
+- PR #746 integrada: simulador determinista PAYMENT_SIMULATE, sin PSP, persistencia ni efectos externos. CI del HEAD: 98 suites / 892 PASS / 0 FAIL; secret scan SUCCESS.
+- PR #748 fusionada: generador Playwright endurecido, con comprobación del frame #connLabel en Conectado y captura IndexedDB. Merge SHA 4d49922a84585d15aabbc5bf852e2fbbd4f65337. CI y secret scan del HEAD SUCCESS.
+- Hito 1 sigue ABIERTO: falta verificar el HTML Component efectivo, observar MM_CONTEXT/CASHIER_STATE en Preview y obtener artefacto PASS_READ_ONLY. WIX_STORAGE_STATE_B64 no se puede leer desde la integración; su estado actual es desconocido.
+- No se publicó ni se escribieron CMS/Orders/caja ni se ejecutaron pagos.
+- Informe detallado: docs/audits/2026-11-30-hito1-autonomous-execution.md.
+
 ## Actualización 30-11-2026 — PR #746 integrada, Runtime aún pendiente
 
 - PR [#746](https://github.com/nachoortegazgz/marianmadridz/pull/746) integrada en `main`; merge SHA `29d1bc6ede9303eee819938912161f0f1c136dec`.
