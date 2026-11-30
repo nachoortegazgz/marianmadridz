@@ -136,7 +136,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /call\("SALE_READBACK"/);
     assert.match(html, /TPV_SALE_NOT_PERSISTED/);
     assert.match(html, /sessionStorage\.setItem\(storageKey, key\)/);
-    assert.match(html, /\.catch\(\(saleError\) => error\(saleError\)\)/);
+    assert.match(html, /if \(!saleError\?\.outcomeUnknown && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(response\)/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
     assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
