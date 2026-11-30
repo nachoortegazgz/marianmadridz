@@ -89,6 +89,35 @@ test('BOOKING_CANCELED replay reconciles a stale CitasF2 row even when the event
 });
 
 
+test('BOOKING_CANCELED paid SIMPLE booking without a unique source ledger queues manual recovery before the event marker', async () => {
+  seedCita();
+  const cita = wixDataMock._store.get(CITA_COLLECTION).find((row) => row.bookingId === BOOKING_ID);
+  cita.paymentStatus = IC.CITAS_PAYMENT_STATUS.PAID;
+  cita.orderId = '33333333-3333-4333-8333-333333333333';
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, []);
+
+  const result = await wixBookingsV2_onBookingCanceled(canceledEvent());
+
+  assert.equal(result.status, 'OK');
+  assert.equal(result.dualFiscalStatus, 'RECOVERY_QUEUED');
+  const controls = wixDataMock._store.get(CONTROL_COLLECTION) || [];
+  const recovery = controls.find((row) => row.controlType === IC.CONTROL_TYPE.COMPENSATION);
+  assert.ok(recovery, 'missing source ledger must create a durable compensation');
+  assert.equal(recovery.status, 'PENDING_RECOVERY');
+  assert.equal(recovery.transactionId, `RECT-${BOOKING_ID}`);
+  assert.equal(recovery.orderId, cita.orderId);
+  assert.equal(recovery.totalAmount, undefined, 'do not invent amount without source ledger');
+  assert.equal(recovery.lastError, 'ORIGINAL_BOOKING_LEDGER_MISSING_OR_AMBIGUOUS');
+  assert.equal(recovery.payload.recoveryProcessor, 'MANUAL');
+  assert.deepEqual(recovery.payload.bookingIds, [BOOKING_ID]);
+  assert.equal(controls.filter((row) =>
+    row.controlType === IC.CONTROL_TYPE.WEBHOOK_EVENT &&
+    row.eventId === EVENT_ID
+  ).length, 1, 'event is marked only after recovery is durably queued');
+  const movements = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [];
+  assert.equal(movements.length, 0, 'no fiscal ledger movement is fabricated');
+});
+
 test('DUAL-CANCEL-01 one canceled phase does not refund a paid dual booking and creates a repair flag', async () => {
   const pairToken = '33333333-3333-4333-8333-333333333333';
   const f1 = '44444444-4444-4444-8444-444444444444';
