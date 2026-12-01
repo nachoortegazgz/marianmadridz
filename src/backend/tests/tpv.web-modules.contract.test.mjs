@@ -1063,12 +1063,13 @@ test("TPV catalog, sale preparation and configuration authorization failures are
 
 
 test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement and audit before completion", async () => {
-    const [refunds, controller, permissions, nativeCommerce, widget] = await Promise.all([
+    const [refunds, controller, permissions, nativeCommerce, widget, sales] = await Promise.all([
         source("tpv/tpvRefunds.web.js"),
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("tpv/tpvPermisos.web.js"),
         source("tpv/tpvNativeCommerce.js"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+        source("tpv/tpvVentas.web.js"),
     ]);
 
     for (const method of [
@@ -1106,6 +1107,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND":/);
     assert.match(permissions, /requestRefund: true/);
     assert.match(nativeCommerce, /externalRefund: true/);
+    assert.match(sales, /saleId: record\\._id/);
     assert.match(widget, /"REFUND_OPTIONS", "REFUND_CALCULATE"/);
     assert.match(widget, /data-refund-line/);
     assert.match(widget, /refundCashDelivered/);
