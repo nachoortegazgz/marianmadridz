@@ -375,15 +375,16 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(controller, /environment:|previewOnly:|syntheticOnly:|realPaymentsEnabled:|fiscalWritesEnabled:/);
     assert.doesNotMatch(config, /LEGACY_RUN_ID|TPVSANDBOX-DEV-/);
     assert.match(config, /TPV_EVENT_MOVEMENT_TYPES/);
-    for (const writer of [cash, closures]) {
-        assert.match(writer, /requireAdmin/);
-    }
+    assert.match(cash, /export const inicializarCaja[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(cash, /export const registrarArqueoParcial[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(closures, /export const generarTicketX[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(closures, /export const generarCierreZ[\s\S]*?requireTpvOperator\(traceId\)/);
     const movementWriter = movements.slice(
         movements.indexOf("export const registrarMovimientoCaja"),
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /requireTpvOperator\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireAdmin\(traceId\)/);
+    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireTpvOperator\(traceId\)/);
     assert.match(sales, /requireTpvOperator/);
 });
 
@@ -552,6 +553,11 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.doesNotMatch(repository, /_isHistoricalTpvLedgerItem/);
     assert.doesNotMatch(repository, /sequenceNumber: 0|cashRegisterStatus: "SIMULACION"|CONFIRMADA_SINTETICA|CONFIRMADO_SINTETICO/);
     assert.match(repository, /export async function queryTpvOperationalLedgerRecords\(/);
+    assert.match(repository, /options\.sessionId/);
+    assert.match(repository, /page = await page\.next\(\)/);
+    assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);
+    assert.match(repository, /confirmedSalesOnly/);
+    assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?movementTypes:/);
     assert.doesNotMatch(repository, /_isHistoricalTpvLedgerItem/);
     assert.doesNotMatch(repository, /_isCanonicalTpvLedgerItem/);
     assert.match(repository, /export async function queryHistoricalTpvLedgerRecords\(/);
@@ -568,7 +574,10 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.match(repository, /TPV_PHYSICAL_LEDGER_CHAIN_BROKEN/);
     assert.match(repository, /sequenceNumber: previousSequence \+ 1/);
     assert.doesNotMatch(validation, /historicalTpvLedgerRecord|recordNature|SYNTHETIC|REAL|TPV_TEST_RUN/);
-    assert.match(movements, /queryTpvOperationalLedgerRecords\(\{ limit: 1000 \}\)/);
+    assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?limit,[\s\S]*?movementTypes:/);
+    assert.match(repository, /page = await page\.next\(\)/);
+    assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);
+    assert.match(repository, /options\.sessionId/);
     assert.doesNotMatch(movements, /SIMULATED_TPV_SALE|CONFIRMADA_SINTETICA/);
     assert.doesNotMatch(movements, /queryHistoricalTpvLedgerRecords/);
     assert.doesNotMatch(movements, /SIMULATED_TPV_REFUND|CONFIRMADO_SINTETICO/);
@@ -691,10 +700,10 @@ test("TPV Z idempotent replay repairs the cash projection and returns the canoni
     assert.match(replay, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
 });
 
-test("TPV export is ADMIN-only, paginated and excludes fiscal payload fields", async () => {
+test("TPV legacy export remains isolated while active operational exports are available to TPV operators", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
-    assert.match(exportModule, /await requireAdmin\(traceId\)/);
+    assert.match(exportModule, /await requireTpvOperator\(traceId\)/);
     assert.match(exportModule, /limit: PAGE_SIZE/);
     assert.match(exportModule, /offset: rawCursor/);
     assert.match(exportModule, /nextCursor:/);
@@ -702,8 +711,8 @@ test("TPV export is ADMIN-only, paginated and excludes fiscal payload fields", a
     assert.match(exportModule, /recordSource/);
     assert.ok(exportModule.includes("TPV_EVENT_MOVEMENT_TYPES[TPV_COLLECTIONS.MOVIMIENTOS_CAJA]"));
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
-    assert.match(permissions, /issueTicketX: staff\.rolWebsite === "ADMIN"/);
-    assert.match(permissions, /exportMovements: staff\.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /issueTicketX: true/);
+    assert.match(permissions, /exportMovements: true/);
 });
 
 
@@ -946,7 +955,7 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
     assert.doesNotMatch(closeCore, /queryTpvRecords\(TPV_COLLECTIONS\.VENTA_LINEAS/);
     assert.match(closeCore, /for \(const line of Array\.isArray\(sale\.lineas\) \? sale\.lineas : \[\]\)/);
     assert.match(closeCore, /TPV_SALE_LINE_AMOUNT_INVALID/);
-    assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /exportAudit: true/);
 });
 
 

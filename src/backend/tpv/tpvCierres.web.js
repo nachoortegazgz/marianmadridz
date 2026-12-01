@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { requireAdmin, requireTpvOperator } from "backend/security";
+import { requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -124,7 +124,7 @@ export const generarTicketX = webMethod(
         const traceId = makeTraceId("tpv-ticket-x");
 
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("audit");
             const operator = await resolveTpvContext(traceId);
             const sessionId = String(input.sessionId || "").trim();
@@ -236,7 +236,7 @@ export const generarCierreZ = webMethod(
         const traceId = makeTraceId("tpv-ticket-z");
 
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const clientIdempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);

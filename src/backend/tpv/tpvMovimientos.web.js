@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { requireAdmin, requireTpvOperator } from "backend/security";
+import { requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvOperationalLedgerRecords, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -174,20 +174,16 @@ export const obtenerMovimientosCaja = webMethod(
             const latestSession = await latestTpvSession();
             const closures = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, undefined);
             const operationalStatus = resolveCashSessionOperationalStatus(latestSession, closures, sessionId);
-            const ledger = await queryTpvOperationalLedgerRecords({ limit: 1000 });
-            const visibleTypes = new Set(Object.keys(TPV_LEDGER_DISPLAY_TYPES));
+            const ledger = await queryTpvOperationalLedgerRecords({
+                sessionId,
+                limit,
+                movementTypes: Object.keys(TPV_LEDGER_DISPLAY_TYPES),
+                confirmedSalesOnly: true,
+            });
             const items = ledger.records
-                .filter((record) => {
-                    const sourceType = String(record.cmsMovementType || "");
-                    if (!visibleTypes.has(sourceType)) return false;
-                    if (sourceType === "TPV_SALE" && record.status !== "CONFIRMADA") return false;
-                    const recordSessionId = String(record.sessionId || record.payload?.sessionId || "");
-                    return recordSessionId === sessionId;
-                })
                 .map(mapMovementRecord)
                 .filter(Boolean)
-                .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
-                .slice(0, limit);
+                .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
             return {
                 status: "SUCCESS",
                 data: {
@@ -221,7 +217,7 @@ export const exportarMovimientosCaja = webMethod(
         const traceId = makeTraceId("tpv-movements-export");
 
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const sessionId = sessionIdFromInput(input);
@@ -276,7 +272,7 @@ export const exportarAuditoriaTPV = webMethod(
         const traceId = makeTraceId("tpv-audit-export");
 
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("audit");
             const operator = await resolveTpvContext(traceId);
             const sessionId = sessionIdFromInput(input);

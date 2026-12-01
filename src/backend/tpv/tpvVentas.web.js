@@ -639,7 +639,6 @@ export const registrarVenta = webMethod(
                     medioPago: paymentSelection.length === 1 ? paymentSelection[0].medioPago : null,
                     paymentSelection,
                     operatorId: operator?.operatorId || null,
-                    actorId: operator?.actorId || operator?.operatorId || null,
                     operatorResourceId,
                     status: "PENDING_PAYMENT",
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,

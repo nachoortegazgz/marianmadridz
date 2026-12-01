@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { requireAdmin, requireTpvOperator } from "backend/security";
+import { requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -51,7 +51,7 @@ export const inicializarCaja = webMethod(
         const traceId = makeTraceId("tpv-bootstrap");
 
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             const result = await initializeTpvCaja(traceId);
             return {
                 status: "SUCCESS",
@@ -334,7 +334,7 @@ export const registrarArqueoParcial = webMethod(
         const traceId = makeTraceId("tpv-partial-count");
 
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const requestedSessionId = String(input.sessionId || "").trim();

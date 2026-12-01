@@ -396,8 +396,7 @@ export async function initializeTpvCaja(traceId = null) {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
-            // Explicit empty-session dates: initialization is not an opening operation.
-            sessionId: null,
+            // Explicit empty-session metadata: session identity lives in the runtime envelope.
             openedAt: null,
             closedAt: null,
             openedBy: null,
@@ -469,6 +468,7 @@ export async function initializeTpvCaja(traceId = null) {
                     siteId: TPV_RUNTIME_POLICY.SITE_ID,
                     ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
                     schemaVersion: TPV_RUNTIME_POLICY.SCHEMA_VERSION,
+                    sessionId: null,
                 },
             },
             traceId: bootstrapTraceId,
@@ -1278,18 +1278,54 @@ export async function queryTpvOperationalLedgerRecords(options = {}) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
         throw new Error("TPV_LEDGER_INVALID_LIMIT");
     }
-    const result = await queryItems({
+
+    const sessionId = String(options.sessionId || "").trim();
+    const allowedTypes = Array.isArray(options.movementTypes)
+        ? new Set(options.movementTypes.map((value) => String(value)))
+        : null;
+    const confirmedSalesOnly = options.confirmedSalesOnly === true;
+    const maxScanRecords = Number(options.maxScanRecords ?? 100000);
+    if (!Number.isInteger(maxScanRecords) || maxScanRecords < 1) {
+        throw new Error("TPV_LEDGER_INVALID_SCAN_LIMIT");
+    }
+
+    const records = [];
+    let scanned = 0;
+    let page = await queryItems({
         dataCollectionId: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
         sort: ["recordTimestamp DESC"],
-        limit,
+        limit: Math.min(1000, Math.max(100, limit + 1)),
         consistency: CONSISTENCY.STRONG,
     });
-    const records = result.items
-        .filter(_isTpvLedgerItem)
-        .map(_virtualRecord)
-        .sort((a, b) => new Date(b.recordTimestamp || 0).getTime() - new Date(a.recordTimestamp || 0).getTime())
-        .slice(0, limit);
-    return { records, hasMore: result.hasNext === true };
+
+    while (true) {
+        scanned += page.items.length;
+        const matching = page.items
+            .filter(_isTpvLedgerItem)
+            .map(_virtualRecord)
+            .filter((record) => !sessionId || String(record.sessionId || record.payload?.sessionId || "") === sessionId)
+            .filter((record) => !allowedTypes || allowedTypes.has(String(record.cmsMovementType || "")))
+            .filter((record) => !confirmedSalesOnly ||
+                record.cmsMovementType !== "TPV_SALE" ||
+                ["CONFIRMADA", "CONFIRMED"].includes(String(record.status || "").toUpperCase()));
+        records.push(...matching);
+
+        if (records.length > limit || !page.hasNext) break;
+        if (scanned >= maxScanRecords) {
+            throw new Error("TPV_LEDGER_SCAN_LIMIT_EXCEEDED");
+        }
+        page = await page.next();
+    }
+
+    records.sort((a, b) =>
+        new Date(b.recordTimestamp || 0).getTime() - new Date(a.recordTimestamp || 0).getTime()
+    );
+    return {
+        records: records.slice(0, limit),
+        hasMore: records.length > limit,
+        scanned,
+        scanLimit: maxScanRecords,
+    };
 }
 
 /** @deprecated Historical and current TPV records share one operational reader. */

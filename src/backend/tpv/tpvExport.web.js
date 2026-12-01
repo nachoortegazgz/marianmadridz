@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { requireAdmin } from "backend/security";
+import { requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { BUSINESS_COLLECTIONS, TPV_LEDGER_SOURCE, TPV_EVENT_MOVEMENT_TYPES, TPV_COLLECTIONS } from "backend/internalConfig";
 import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
@@ -67,7 +67,7 @@ export const exportarMovimientos = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {
-            await requireAdmin(traceId);
+            await requireTpvOperator(traceId);
             const desde = parseDate(input.desde, "DESDE");
             const hasta = parseDate(input.hasta, "HASTA");
             if (desde > hasta) throw new Error("TPV_EXPORT_DATE_RANGE_INVALID");

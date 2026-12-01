@@ -300,12 +300,12 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
     assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /registerPartialCount: staff.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /registerPartialCount: true/);
     assert.match(permissions, /requestRefund: false/);
-    assert.match(permissions, /issueTicketZ: staff\.rolWebsite === "ADMIN"/);
-    assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /issueTicketZ: true/);
+    assert.match(permissions, /exportAudit: true/);
     assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
-    for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": staff\\.rolWebsite === \"ADMIN\""));
+    for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": true"));
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
@@ -357,7 +357,9 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
     assert.match(html, /capabilities\?\.issueTicketZ === true/);
     assert.match(html, /new Date\(\)\.getFullYear\(\) < 2027/);
     assert.match(html, /CASHIER_BOOTSTRAP/);
-    assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?sessionId: null,[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
+    assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
+    assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
+    assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /^\s{12}sessionId:/m);
     assert.match(repository, /salesCount: 0/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
@@ -655,7 +657,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /readCatalog: true/);
     assert.match(permissions, /searchCustomers: true/);
     assert.match(permissions, /readCashSummary: true/);
-    assert.match(permissions, /readAudit: staff\.rolWebsite !== "ESTILISTA"/);
+    assert.match(permissions, /readAudit: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: false/);
     assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
