@@ -73,6 +73,10 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         }
     }
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba|testRuntimeAvailable/);
+    const paymentSimulator = await source("src/backend/tpv/tpvPaymentSimulation.web.js");
+    assert.match(paymentSimulator, /timeZone: SDK_CONFIG\.TZ/);
+    assert.match(paymentSimulator, /localYear >= 2027/);
+    assert.match(paymentSimulator, /TPV_SIMULATOR_TEST_WINDOW_CLOSED/);
 });
 
 test("TPV controller dispatches widget requests to canonical backend methods", async () => {
