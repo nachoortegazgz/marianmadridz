@@ -6,7 +6,7 @@
 
 - `tpvRecordNature.js`: compatibilidad de nombre; únicamente genera `recordTimestamp` UTC. No lee corte de activación ni clasifica registros.
 - `tpvSalePreparation.js` / `tpvSalePreparationCore.js`: resolución de catálogo, normalización, importes e impuestos.
-- `tpvWriteV1Contract.js`: elegibilidad de preescritura V1 (una tasa, EFECTIVO/TARJETA, total conciliado); no confirma pago ni persistencia.
+- `tpvWriteV1Contract.js`: elegibilidad de preescritura V1. Requiere líneas con desglose fiscal verificable y una única tasa de IVA; admite como único medio de cobro `EFECTIVO`. Una lista de pagos vacía representa intención comercial no cobrada. No confirma pago ni persistencia.
 - `tpvVentas.web.js`: WebMethods de preparación y registro de intención comercial; no aplica bloqueos globales fiscales/contables. Mantiene requisitos de catálogo, pago, inventario, presentación al consumidor y contrato de datos.
 - `tpvRepository.js`: persistencia de eventos físicos, proyección de sesión, idempotencia, lock y auditoría.
 - `tpvCaja.web.js`, `tpvMovimientos.web.js`, `tpvCierres.web.js`, `tpvExport.web.js`: operaciones de caja/movimientos/cierres/exportación según contratos individuales.
