@@ -49,7 +49,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.doesNotMatch(script, /La venta registrada permanece pendiente de pago/);
     assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(script, /state\.staff = data\.items \|\| \[\]/);
-    for (const dynamicId of ["searchCustomers", "customerResults", "clearCustomer", "variantChoice", "printOpeningTicket", "printTicketX", "simulatePayment", "paymentSimulationResult"]) {
+    for (const dynamicId of ["searchCustomers", "customerResults", "clearCustomer", "variantChoice", "printOpeningTicket", "printTicketX"]) {
         assert.ok(html.includes('id="' + dynamicId + '"'), "missing dynamic POS control " + dynamicId);
     }
     assert.match(script, /class="catalog-item"/);
@@ -58,7 +58,6 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(html, /data-cash="exact"/);
     assert.match(script, /\$\("searchCustomers"\)\.onclick/);
     assert.match(script, /\$\("clearCustomer"\)\.onclick/);
-    assert.match(script, /\$\("simulatePayment"\)\.onclick/);
 });
 
 test("TPV randomToken fallback always returns a UUID v4-compatible idempotency token", async () => {
@@ -87,7 +86,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
     const controller = await read("src/public/tpvPageController.js");
-    assert.match(controller, /Cash payments require explicit cashier confirmation/);
+    assert.match(controller, /External card and Bizum payments require explicit operator confirmation/);
     assert.match(controller, /function normalizeSalePayments\(value\)/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);
@@ -118,7 +117,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /operationMayContinue:\s*true/);
 });
 
-test("TPV fiscal quotes expose readiness blockers and enable only backend-authorized cash payments", async () => {
+test("TPV fiscal quotes expose readiness blockers and enable confirmed offline cash, card and Bizum", async () => {
     const html = await read("%23htmlTPV.txt");
     assert.match(html, /id="tax"[^>]*disabled/);
     assert.match(html, /Impuestos \(cálculo fiscal Wix\)/);
@@ -133,7 +132,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS"/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(html, /Saldo no verificable en esta versión/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
     assert.match(html, /state\.busy !== true/);
@@ -151,13 +150,13 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /state\.permissionsStatus = data\.permissionsStatus \|\| "UNKNOWN"/);
     assert.match(html, /state\.permissions = accessState/);
     assert.match(html, /No se han podido verificar los permisos del TPV/);
-    assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
+    assert.match(html, /!\["EFECTIVO", "TARJETA", "BIZUM"\]\.includes\(button\.dataset\.method\)/);
     assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
     assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
     assert.match(html, /Math\.abs\(tenderedScaled - tenderedMinor\) > 1e-7/);
     assert.match(html, /Confirmar cobro en efectivo/);
     assert.match(html, /payments: selectedPayments/);
-    assert.match(html, /cashPaymentConfirmed/);
+    assert.match(html, /const paymentConfirmed = saleData\.paymentStatus === "PAID"/);
     assert.match(html, /const readbackData = readback\?\.data \?\? readback/);
     assert.match(html, /readbackData\?\.found !== true \|\| readbackData\?\.persisted !== true[\s\S]*?sessionStorage\.removeItem\("tpv_key_SALE"\)/);
     assert.match(html, /catch \(operationError\)[\s\S]*?error\(operationError\);[\s\S]*?return false;/);
@@ -207,22 +206,26 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
     assert.match(catalog, /toMinorUnitsStrict\(raw, "CATALOG_PRICE"\)/);
 });
 
-test("cash payment controller normalizes one full cash payment and rejects unsupported tender", async () => {
+test("TPV payment controller normalizes cash and externally confirmed card/Bizum", async () => {
     const controller = await read("src/public/tpvPageController.js");
-    const optionalString = controller.match(/function optionalString\([\s\S]*?\n}\n/)?.[0];
-    const numeric = controller.match(/function numeric\([\s\S]*?\n}\n/)?.[0];
-    const normalizer = controller.match(/function normalizeSalePayments\([\s\S]*?\n}\n/)?.[0];
+    const optionalString = controller.match(/function optionalString\\([\\s\\S]*?\\n}\\n/)?.[0];
+    const numeric = controller.match(/function numeric\\([\\s\\S]*?\\n}\\n/)?.[0];
+    const normalizer = controller.match(/function normalizeSalePayments\\([\\s\\S]*?\\n}\\n/)?.[0];
     assert.ok(optionalString, "optionalString normalizer must exist");
     assert.ok(numeric, "numeric normalizer must exist");
     assert.ok(normalizer, "sale payment normalizer must exist");
     const context = {};
-    new Script(`const MAX_KEY_LEN = 120;\n${optionalString}\n${numeric}\n${normalizer}\nglobalThis.normalizeSalePayments = normalizeSalePayments;`).runInNewContext(context);
-    assert.deepEqual(
-        JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
-        [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]
-    );
+    new Script("const MAX_KEY_LEN = 120;\\n" + optionalString + "\\n" + numeric + "\\n" + normalizer + "\\nglobalThis.normalizeSalePayments = normalizeSalePayments;").runInNewContext(context);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
+        [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true }]))),
+        [{ medioPago: "TARJETA", importe: 20, importeCambio: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "BIZUM", amount: 20, change: 0, externalReference: "BIZUM-84721", externalPaymentConfirmed: true }]))),
+        [{ medioPago: "BIZUM", importe: 20, importeCambio: 0, externalReference: "BIZUM-84721", externalPaymentConfirmed: true }]);
     assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments(undefined))), []);
-    assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "BIZUM", amount: 20, change: 0, externalReference: "BIZUM-1" }]), /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "BONO", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_SPLIT_TENDER_UNSUPPORTED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT_AMOUNT/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 10.01 }]), /TPV_INVALID_PAYMENT_CHANGE/);
@@ -319,21 +322,15 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
 
 
 
-test("TPV payment simulator is authorization-only, non-persistent and closed from 2027", async () => {
+test("TPV production UI has no payment simulator and records only confirmed offline payments", async () => {
     const html = await read("%23htmlTPV.txt");
     const controller = await read("src/public/tpvPageController.js");
-    const simulationWeb = await read("src/backend/tpv/tpvPaymentSimulation.web.js");
-    const simulator = await read("src/backend/tpv/tpvPaymentSimulator.js");
-    assert.match(html, /id="simulatePayment"/);
-    assert.match(html, /id="paymentSimulationResult"/);
-    assert.match(html, /capture: false/);
-    assert.match(html, /simulation\?\.realPayment !== false/);
-    assert.ok(html.includes("SIN COBRO / SIN PERSISTENCIA"));
-    assert.ok(controller.includes('case "PAYMENT_SIMULATE":'));
-    assert.ok(simulationWeb.includes("timeZone: SDK_CONFIG.TZ"));
-    assert.match(simulationWeb, /localYear >= 2027/);
-    assert.match(simulationWeb, /TPV_SIMULATOR_TEST_WINDOW_CLOSED/);
-    assert.match(simulator, /providerCalled: false/);
-    assert.match(simulator, /persisted: false/);
-    assert.match(simulator, /realPayment: false/);
+    const nativeCommerce = await read("src/backend/tpv/tpvNativeCommerce.js");
+    assert.doesNotMatch(html, /simulatePayment|paymentSimulationResult|PAYMENT_SIMULATE|TPV_SIMULATOR/);
+    assert.doesNotMatch(controller, /PAYMENT_SIMULATE|tpvPaymentSimulation/);
+    assert.match(html, /externalPaymentReference/);
+    assert.match(html, /externalPaymentConfirmed/);
+    assert.match(nativeCommerce, /offlinePayment: true/);
+    assert.match(nativeCommerce, /userDefinedName: \\{ custom: config\\.custom \\}/);
+    assert.match(nativeCommerce, /does not collect or authorize money/);
 });
