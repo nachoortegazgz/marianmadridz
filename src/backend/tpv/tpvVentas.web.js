@@ -222,6 +222,8 @@ async function salePendingEnvelope(record, {
         paymentId: payment?.paymentId || null,
         paymentSelection: payment ? [{
             medioPago: payment.medioPago || "EFECTIVO",
+            externalReference: payment.externalReference || null,
+            externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
             importe: payment.importe,
             importeCambio: payment.importeCambio,
             importeAplicado: payment.importeAplicado,
@@ -273,6 +275,8 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
         paymentId: payment.paymentId,
         paymentSelection: [{
             medioPago: payment.medioPago || "EFECTIVO",
+            externalReference: payment.externalReference || null,
+            externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
             importe: payment.importe,
             importeCambio: payment.importeCambio,
             importeAplicado: payment.importeAplicado,
