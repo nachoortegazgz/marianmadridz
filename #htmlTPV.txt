@@ -2493,6 +2493,7 @@ body {
 
   /* ---------- Impresión ---------- */
   $("printLast").onclick = () => {
+    if (state.busy) return;
     let sale = state.lastSale;
     if (!sale || !Array.isArray(sale.lineas)) {
       try {
