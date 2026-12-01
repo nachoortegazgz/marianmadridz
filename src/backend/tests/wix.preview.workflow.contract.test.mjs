@@ -95,12 +95,10 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
         "Read-only return must precede SESSION_OPEN"
     );
     assert.match(runner, /report\.result = "PASS_READ_ONLY"/);
-    assert.doesNotMatch(runner, /PAYMENT_SIMULATE|simulatedGatewayInvoked|simulatedPayment/);
+    assert.doesNotMatch(runner, /PAYMENT_SIMULATE|simulatedGatewayInvoked|simulatedPayment|simulated-payment-gateway/);
+    assert.doesNotMatch(controller, /PAYMENT_SIMULATE|simularPasarelaPago/);
     assert.match(runner, /externalPaymentConfirmed/);
     assert.match(runner, /externalReference/);
-    assert.match(controller, /"PAYMENT_SIMULATE"/);
-    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
-    assert.match(runner, /report\.simulatedGatewayInvoked = true/);
     assert.match(runner, /noBusinessWritesInvoked/);
     assert.ok(runner.includes("data.capabilities"));
     assert.ok(runner.includes("permissionsStatus"));
@@ -180,25 +178,19 @@ test("WIX-PREVIEW-12 Playwright bridge resolver", async () => {
 });
 
 
-test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-side-effect payment simulator", async () => {
+test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manual offline payments without a simulator", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
-    const simulator = await readFile(new URL("../tpv/tpvPaymentSimulator.js", import.meta.url), "utf8");
-    const simulationWeb = await readFile(new URL("../tpv/tpvPaymentSimulation.web.js", import.meta.url), "utf8");
+    const nativeCommerce = await readFile(new URL("../tpv/tpvNativeCommerce.js", import.meta.url), "utf8");
     assert.match(runner, /WIX_PUBLISHED_QA/);
     assert.match(runner, /WIX_PUBLISHED_QA_SITE_DATA/);
-    assert.match(runner, /simulated-payment-gateway/);
-    assert.match(runner, /providerCalled, false/);
-    assert.match(runner, /externalSideEffects, false/);
-    assert.match(simulationWeb, /requireTpvOperator/);
-    assert.match(simulator, /NO_CMS_ACCESS/);
-    assert.match(simulator, /providerCalled: false/);
-    assert.match(simulator, /realPayment: false/);
-    assert.match(simulator, /persisted: false/);
-    assert.match(simulator, /externalSideEffects: false/);
-    assert.doesNotMatch(simulator, /wix\.request|fetch\(|insertItem|updateItem/);
+    assert.match(runner, /externalPaymentConfirmed/);
+    assert.match(runner, /externalReference/);
+    assert.doesNotMatch(runner, /simulated-payment-gateway|simulatedGatewayInvoked|PAYMENT_SIMULATE/);
+    assert.doesNotMatch(controller, /PAYMENT_SIMULATE|simularPasarelaPago/);
+    assert.match(nativeCommerce, /offlinePayment: true/);
+    assert.match(nativeCommerce, /userDefinedName: \\{ custom: config\\.custom \\}/);
 });
-
 
 test("Wix PR validation is credential-free and authenticated Runtime is manual-only", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
