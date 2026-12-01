@@ -141,13 +141,13 @@ export const generarTicketX = webMethod(
             const reconciliationStatus = pendingRefunds.length > 0
                 ? "PENDING_REFUNDS"
                 : totals.reconciliationOk === true
-                    ? "OK"
+                    ? "MATCHED"
                     : "MISMATCH";
             const integrityStatus = pendingRefunds.length > 0 ||
                 totals.pendingSalesCount > 0 ||
                 totals.reconciliationOk !== true
                 ? "INCOMPLETE"
-                : "CONSISTENT";
+                : "CHECKS_PASSED";
             const operationCount = totals.ticketCount + totals.pendingSalesCount + totals.movementCount;
             const openedAt = activeSession.openedAt instanceof Date
                 ? activeSession.openedAt
