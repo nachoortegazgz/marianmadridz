@@ -44,7 +44,8 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(script, /ticket\.cashRegisterStatus/);
     assert.match(script, /ticket\.incidences/);
     assert.match(html, /id="tabPersonalizada" class="btn" disabled/);
-    assert.match(html, /id="printLast" class="btn"[^>]*title="La impresión de tickets de venta aún no está integrada"/);
+    assert.match(html, /id="printLast" class="btn"[^>]*title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador"/);
+    assert.match(html, /Reimprimir último comprobante/);
     assert.doesNotMatch(script, /La venta registrada permanece pendiente de pago/);
     assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(script, /state\.staff = data\.items \|\| \[\]/);
