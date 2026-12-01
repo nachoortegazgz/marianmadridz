@@ -179,7 +179,7 @@ jobs:
             result.title = await page.title();
             const body = (await page.locator("body").innerText({ timeout: 15000 }).catch(() => "")).slice(0, 12000);
             result.loginRequired = /log in|sign in|iniciar sesión|iniciar sesion|login/i.test(body) ||
-              /users\\.wix\\.com\\/signin/i.test(result.finalUrl || "") ||
+              /users\.wix\.com\/signin/i.test(result.finalUrl || "") ||
               /log in|sign in/i.test(result.title || "");
             result.editorMarkers = ["editor", "renderer", "toolbar", "canvas"].filter(marker => body.toLowerCase().includes(marker));
           } catch (error) {
