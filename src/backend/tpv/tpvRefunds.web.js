@@ -107,9 +107,10 @@ async function loadRefundableSale(saleId) {
     );
     const sale = matches.find((item) => String(item?._id || item?.saleId || "") === saleId);
     if (!sale) throw new Error("TPV_REFUND_SALE_NOT_FOUND");
-    if (sale.status !== "CONFIRMADA" || sale.requiresReconciliation === true) {
-        throw new Error("TPV_REFUND_SALE_NOT_PAID");
+    if (sale.requiresReconciliation === true) {
+        throw new Error("TPV_REFUND_SALE_RECONCILIATION_REQUIRED");
     }
+    if (sale.status !== "CONFIRMADA") throw new Error("TPV_REFUND_SALE_NOT_PAID");
     if (!UUID.test(String(sale.orderId || ""))) {
         throw new Error("TPV_REFUND_ORDER_REFERENCE_MISSING");
     }
