@@ -955,6 +955,8 @@ export const obtenerEstadoVentaTPV = webMethod(
                     importe: payment.importe,
                     importeCambio: payment.importeCambio,
                     importeAplicado: payment.importeAplicado,
+                    externalReference: payment.externalReference || null,
+                    externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
                     confirmed: payment.confirmed === true,
                     writeStatus: payment.writeStatus || null,
                     paymentId: payment.paymentId || null,
