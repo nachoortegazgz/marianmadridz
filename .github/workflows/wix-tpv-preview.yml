@@ -82,63 +82,6 @@ jobs:
         id: wix_preview
         if: github.event_name == 'pull_request'
         run: npm run wix preview -- --help
-      - name: Install Playwright for authenticated Wix Editor probe
-        if: github.event_name == 'pull_request'
-        run: |
-          npm install --global playwright@1.65.1
-          playwright install --with-deps chromium
-      - name: Probe supplied Wix Editor URL (read-only)
-        if: github.event_name == 'pull_request'
-        env:
-          WIX_EDITOR_URL: https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/edit/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e
-          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
-        run: |
-          set -euo pipefail
-          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
-          node --input-type=module - <<'NODE'
-          import { createRequire } from "node:module";
-          import { writeFile } from "node:fs/promises";
-          const require = createRequire(process.env.PLAYWRIGHT_MODULE_ROOT + "/package.json");
-          const { chromium } = require("playwright");
-          const state = JSON.parse(await (await import("node:fs/promises")).readFile(process.env.WIX_STORAGE_STATE_PATH, "utf8"));
-          const browser = await chromium.launch({ headless: true });
-          const context = await browser.newContext({ storageState: state, serviceWorkers: "block" });
-          const page = await context.newPage();
-          const result = {
-            requestedUrl: new URL(process.env.WIX_EDITOR_URL).origin + new URL(process.env.WIX_EDITOR_URL).pathname,
-            httpStatus: null,
-            finalUrl: null,
-            title: null,
-            loginRequired: null,
-            editorMarkers: [],
-            navigationError: null
-          };
-          try {
-            const response = await page.goto(process.env.WIX_EDITOR_URL, { waitUntil: "domcontentloaded", timeout: 90000 });
-            result.httpStatus = response?.status() ?? null;
-            result.finalUrl = page.url();
-            result.title = await page.title();
-            const body = (await page.locator("body").innerText({ timeout: 15000 }).catch(() => "")).slice(0, 12000);
-            result.loginRequired = /log in|sign in|iniciar sesión|iniciar sesion|login/i.test(body);
-            result.editorMarkers = ["editor", "renderer", "toolbar", "canvas"].filter(marker => body.toLowerCase().includes(marker));
-          } catch (error) {
-            result.navigationError = String(error?.message || error).slice(0, 500);
-            result.finalUrl = page.url();
-          } finally {
-            await writeFile(process.env.RUNNER_TEMP + "/wix-editor-url-probe.json", JSON.stringify(result, null, 2));
-            console.log("WIX_EDITOR_URL_PROBE=" + JSON.stringify(result));
-            await context.close();
-            await browser.close();
-          }
-          NODE
-      - name: Upload Editor URL probe
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: wix-editor-url-probe
-          path: ${{ runner.temp }}/wix-editor-url-probe.json
-          if-no-files-found: warn
-          retention-days: 7
       - name: Validate Wix Runtime URL
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -198,6 +141,63 @@ jobs:
           await writeFile(process.env.RUNNER_TEMP + "/wix-auth/storage-state.json", JSON.stringify(state), { mode: 0o600 });
           NODE
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
+      - name: Install Playwright for authenticated Wix Editor probe
+        if: github.event_name == 'pull_request'
+        run: |
+          npm install --global playwright@1.65.1
+          playwright install --with-deps chromium
+      - name: Probe supplied Wix Editor URL (read-only)
+        if: github.event_name == 'pull_request'
+        env:
+          WIX_EDITOR_URL: https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/edit/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e
+          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
+          node --input-type=module - <<'NODE'
+          import { createRequire } from "node:module";
+          import { writeFile } from "node:fs/promises";
+          const require = createRequire(process.env.PLAYWRIGHT_MODULE_ROOT + "/package.json");
+          const { chromium } = require("playwright");
+          const state = JSON.parse(await (await import("node:fs/promises")).readFile(process.env.WIX_STORAGE_STATE_PATH, "utf8"));
+          const browser = await chromium.launch({ headless: true });
+          const context = await browser.newContext({ storageState: state, serviceWorkers: "block" });
+          const page = await context.newPage();
+          const result = {
+            requestedUrl: new URL(process.env.WIX_EDITOR_URL).origin + new URL(process.env.WIX_EDITOR_URL).pathname,
+            httpStatus: null,
+            finalUrl: null,
+            title: null,
+            loginRequired: null,
+            editorMarkers: [],
+            navigationError: null
+          };
+          try {
+            const response = await page.goto(process.env.WIX_EDITOR_URL, { waitUntil: "domcontentloaded", timeout: 90000 });
+            result.httpStatus = response?.status() ?? null;
+            result.finalUrl = page.url();
+            result.title = await page.title();
+            const body = (await page.locator("body").innerText({ timeout: 15000 }).catch(() => "")).slice(0, 12000);
+            result.loginRequired = /log in|sign in|iniciar sesión|iniciar sesion|login/i.test(body);
+            result.editorMarkers = ["editor", "renderer", "toolbar", "canvas"].filter(marker => body.toLowerCase().includes(marker));
+          } catch (error) {
+            result.navigationError = String(error?.message || error).slice(0, 500);
+            result.finalUrl = page.url();
+          } finally {
+            await writeFile(process.env.RUNNER_TEMP + "/wix-editor-url-probe.json", JSON.stringify(result, null, 2));
+            console.log("WIX_EDITOR_URL_PROBE=" + JSON.stringify(result));
+            await context.close();
+            await browser.close();
+          }
+          NODE
+      - name: Upload Editor URL probe
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wix-editor-url-probe
+          path: ${{ runner.temp }}/wix-editor-url-probe.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Install Playwright (pinned)
         if: github.event_name == 'workflow_dispatch'
         run: |
