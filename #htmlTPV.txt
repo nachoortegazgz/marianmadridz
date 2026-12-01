@@ -857,8 +857,8 @@ body {
         state.capabilities[capability] !== true || (requiresSession && !isOpen);
     });
     $("saveSale").disabled = state.busy || !state.operationalWritesAvailable ||
-      state.capabilities.createSale !== true || !isOpen || state.items.length === 0 ||
-      state.quoteLoading === true || state.saleQuote?.saleReady !== true;
+      state.capabilities.createSale !== true || !isOpen || !state.session?.sessionId ||
+      state.items.length === 0 || state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
 
   function renderSession(session) {
