@@ -290,6 +290,8 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /data\.type !== "MM_CONTEXT"/);
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
     assert.match(html, /context\.data\?\.protocolVersion === BRIDGE_PROTOCOL_VERSION/);
+    assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/,
+        "cash payment controls must use the backend's ABIERTA session enum");
     assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(context\)/);
     assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?loadCatalog\("SERVICES"\)/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
