@@ -11,7 +11,7 @@
 - PR #806 integrada: revalidación de Bookings Services V2.
 - PR #807 integrada: marker append-only para handlers webhook exitosos que retornan sin marker.
 - PR #810 integrada: generador local de storageState usa `waitUntil: "commit"` para evitar bloqueos de hidratación Wix.
-- CI de PR #807: 99 suites / 898 PASS / 0 FAIL; Layer 1 432/432; Layer 2 262/262; SDK checks y ESLint PASS; Gitleaks PASS. Post-merge de main `e38cb71d3da73c44a452daa66bb077f5c17c4590`: Backend quality gates SUCCESS y Gitleaks SUCCESS. Post-merge de `9a1db5064e0c2a240c7463f00bb7bb14d936c397`: Gitleaks SUCCESS; Backend quality gates en ejecución.
+- CI de PR #807: 99 suites / 898 PASS / 0 FAIL; Layer 1 432/432; Layer 2 262/262; SDK checks y ESLint PASS; Gitleaks PASS. Post-merge de main `e38cb71d3da73c44a452daa66bb077f5c17c4590`: Backend quality gates SUCCESS y Gitleaks SUCCESS. Post-merge de `9a1db5064e0c2a240c7463f00bb7bb14d936c397`: Backend quality gates SUCCESS y Gitleaks SUCCESS.
 - `npm audit`: sin High/Critical tras `cross-spawn@7.1.0`; quedan 7 Moderate.
 - PR #808: documentación Hito 3 en revisión, aún no integrada.
 
