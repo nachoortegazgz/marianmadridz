@@ -169,7 +169,8 @@ export function createWidgetBridge(widgetElement, options = {}) {
     const onWidgetMessage = typeof settings.onWidgetMessage === "function" ? settings.onWidgetMessage : null;
     const onContextReady = typeof settings.onContextReady === "function" ? settings.onContextReady : null;
     const onError = typeof settings.onError === "function" ? settings.onError : () => {};
-    let destroyed = false, sequence = 0, handshakeCompleted = false, contextInFlight = false, bridge = null, handshakeTimer = null;
+    let destroyed = false, sequence = 0, handshakeCompleted = false, contextInFlight = false;
+    let pendingContextMessage = null, lastReadyNonce = null, bridge = null, handshakeTimer = null;
     const listeners = new Set(), timers = new Set();
 
     function isAllowedType(type) {
@@ -264,7 +265,14 @@ export function createWidgetBridge(widgetElement, options = {}) {
         ].some((value) => text.includes(value));
     }
     async function publishContext(message) {
-        if (!onContextReady || contextInFlight || destroyed) return;
+        if (!onContextReady || destroyed) return;
+        if (contextInFlight) {
+            if (message?.payload?.[REFRESH_READY_FLAG] === true) {
+                // Preserve the latest explicit refresh instead of silently dropping it.
+                pendingContextMessage = message;
+            }
+            return;
+        }
         contextInFlight = true;
         try {
             const loadContextWithRetry = async () => {
@@ -359,7 +367,12 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 causeDetail: cause?.detail || null,
                 causeStack: cause?.stack || null,
             }, cause);
-        } finally { contextInFlight = false; }
+        } finally {
+            contextInFlight = false;
+            const pending = pendingContextMessage;
+            pendingContextMessage = null;
+            if (pending && !destroyed) void publishContext(pending);
+        }
     }
     function armHandshakeWatchdog() {
         if (!onContextReady || handshakeTimeoutMs <= 0) return;
@@ -385,6 +398,9 @@ export function createWidgetBridge(widgetElement, options = {}) {
             }
             const message = normalized.message;
             if (message.type === MESSAGE_TYPES.READY) {
+                lastReadyNonce = typeof message.payload?.nonce === "string"
+                    ? message.payload.nonce
+                    : null;
                 const isRefresh = message.payload?.[REFRESH_READY_FLAG] === true;
                 if (handshakeCompleted && !isRefresh) return;
                 handshakeCompleted = true;
@@ -414,9 +430,15 @@ export function createWidgetBridge(widgetElement, options = {}) {
         get handshakeCompleted() { return handshakeCompleted; },
         send, reply, postMessage,
         refreshContext() {
+            if (!lastReadyNonce) {
+                const error = new Error("WIDGET_CONTEXT_NONCE_REQUIRED");
+                error.code = "WIDGET_CONTEXT_NONCE_REQUIRED";
+                throw error;
+            }
             return send(MESSAGE_TYPES.READY, {
                 component: "htmlTPV",
                 protocolVersion: PROTOCOL_VERSION,
+                nonce: lastReadyNonce,
                 refresh: true
             });
         },
