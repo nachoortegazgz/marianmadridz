@@ -1,8 +1,11 @@
-> **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026 08:48 Europe/Madrid**  
-> Main base: `ffa940d59ac026c7307d790a0e198d90a1f70865`. PR #818 ya está fusionada. Wix continúa **Published**. El usuario confirma que `STORAGE_STATE_B64` está configurado; esto acredita configuración declarada, no autenticación efectiva del navegador.  
-> **Runtime H1:** ejecución #46600048745 completada con `failure`. Wix CLI y decodificación del storage state pasaron; Playwright reportó `authenticatedBrowser=false`, `iframeCount=0`, `TPV_WIDGET_FRAME_NOT_FOUND`. PR #819 añade diagnóstico no sensible y sigue abierta. H1 continúa PARCIAL/NO-GO.  
-> **PR abiertas relevantes:** #819 (diagnóstico de autenticación/frame) y #817 (cobro en efectivo conectado a UI). #817 no debe fusionarse ni probarse con escrituras hasta demostrar aislamiento Sandbox/Preview y revisar efectos de Wix Apps.  
-> **Estado operativo:** no se han ejecutado ventas, pagos, reservas, refunds, cierres ni escrituras CMS en esta actualización. No cerrar hitos por documentación o CI offline. El detalle completo y la matriz de pendientes están en [auditoría de consolidación 08:48](audits/2026-12-01-consolidation-0848.md).
+> **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026 19:35 Europe/Madrid**
+> Main: `dcfd8d193f99808a5a1dcadf7d4d71b252fecd61`.
+> **PR #838, #839 y #840 integradas**: documentación V1 alineada; bootstrap de CajaActual eliminado del handshake y conservado en `SESSION_OPEN`; fallback de `randomToken()` normalizado a UUID v4 para idempotencia `SALE_REGISTER`.
+> **CI post-merge main**: Backend quality gates SUCCESS (run `46716059840`); Gitleaks SUCCESS (run `46716059066`). En PR #840: 100 suites / 924 PASS / 0 FAIL; Layer 1: 32 suites / 443 PASS; Layer 2: 16 suites / 273 PASS; SDK checks y ESLint SUCCESS. PR #839: Backend quality gates y contrato estático TPV SUCCESS.
+> **Wix**: GetSiteContext confirma Marian Madrid Published, Velo enabled, Editor, Europe/Madrid, EUR; Stores Catalog V3, Bookings y Payments instalados. No se ha sincronizado ni desplegado este SHA de GitHub a Wix durante esta ejecución.
+> **TPV Fase 1: PARCIAL / NO CERRADA**. Código y CI offline verificados; Preview autenticado, bridge real, WebMethods en Runtime, escrituras CMS y E2E siguen sin evidencia. Los pasos Runtime del workflow PR se omiten intencionadamente; no se han realizado ventas, pagos, cierres ni escrituras CMS.
+> Detalle de cambios, pruebas, checklist y pendientes: [auditoría de ejecución Fase 1 TPV](audits/2026-12-01-phase1-tpv-execution.md).
+
 
 ---
 
