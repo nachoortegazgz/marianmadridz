@@ -1,3 +1,50 @@
+# Estado operativo vigente — 01-12-2026 (05:32 Europe/Madrid)
+
+**Main:** `e38cb71d3da73c44a452daa66bb077f5c17c4590`. La fotografía siguiente prevalece sobre los bloques históricos inferiores, que se conservan como registro.
+
+## CI / código
+
+- PR #799 integrada: bridge HTML, nonce MM_READY/MM_CONTEXT, generador de storageState desacoplado del handshake y corrección `cross-spawn@7.1.0`.
+- PR #800 integrada: modo bridge-smoke anónimo, navegación directa /tpv y diagnóstico seguro de iframes.
+- PR #802 integrada: revalidación CitasF2/Bookings.
+- PR #804 integrada: test de raíz `#htmlTPV.txt` resuelto por ruta de filesystem.
+- PR #806 integrada: revalidación de Bookings Services V2.
+- PR #807 integrada: marker append-only para handlers webhook exitosos que retornan sin marker.
+- CI de PR #807: 99 suites / 898 PASS / 0 FAIL; Layer 1 432/432; Layer 2 262/262; SDK checks y ESLint PASS; Gitleaks PASS. Post-merge de main `e38cb71d3da73c44a452daa66bb077f5c17c4590`: Backend quality gates SUCCESS (run #46583303771) y Gitleaks SUCCESS (run #46583303793).
+- `npm audit`: sin High/Critical tras `cross-spawn@7.1.0`; quedan 7 Moderate.
+- PR #808: documentación Hito 3 en revisión, aún no integrada.
+
+## Hito 1 — PARCIAL / NO CERRADO
+
+- [Verificado en Wix, 01-12] Sitio **Published**, Editor clásico, Velo habilitado. API List Static Pages: página TPV ID `yl5th`, ruta `/tpv`.
+- [Runtime bridge-smoke anónimo ejecutado] /tpv HTTP 200 y título TPV, pero `iframeCount=0`, un único frame principal, sin `#connLabel`; no llega a MM_READY/MM_CONTEXT. Cero WebMethods, pagos, refunds, Ticket Z ni escrituras. La página se documenta como admin-only; este resultado anónimo es inconcluso respecto a la presencia del componente.
+- [Verificado en código] `src/pages/TPV.yl5th.js` corresponde al ID de página y busca `$w("#htmlTPV")`; si falta, registra `Missing HTML Component`. El propio fichero documenta la página como admin-only.
+- [No comprobado] Que el HTML Component `#htmlTPV` exista en la página publicada y contenga el contenido de `#htmlTPV.txt` de main. El bridge-smoke anónimo no puede demostrarlo por la restricción admin-only.
+- [Pendiente] Inspección en Wix Classic Editor; verificar/sincronizar el HTML Component; obtener iframe; probar nonce/bridge; generar storageState autenticado válido; ejecutar PASS_READ_ONLY y correlacionar SHA.
+- El secreto `STORAGE_STATE_B64` actual es inválido para Playwright; CLI_API_KEY autentica Wix CLI, pero no sustituye sesión de navegador.
+
+## Hito 2 — PARCIAL / NO CERRADO
+
+- #523: 14 CitasF2 vs 14 Bookings nativos; 7 estados coinciden, 7 divergen (6 nativos CANCELED y 1 CREATED). El cron de reconciliación está en main y `jobs.config` lo programa en minutos 15/45, pero no hay evidencia live de que esté desplegado/ejecutado. No se ha forzado.
+- Dos reservas canceladas pagadas siguen nativas PAID y CMS paymentStatus PENDING_LEDGER; revisión financiera pendiente. No se ha tocado ledger ni refund.
+- #522: 94 servicios nativos APPOINTMENT y 94 filas SERVICE; 70 visibles sin discrepancias; 24 ocultos, con 8 diferencias IN_PERSON más restrictivas en CMS. No se amplían permisos ni flags sin decisión de negocio.
+- #188: Writer dual, My Bookings/My Orders y ownership siguen pendientes Runtime.
+
+## Hito 3 — PARCIAL / NO CERRADO
+
+- #210: ruleset `main-branch-protection` activa, PR obligatoria, checks Backend quality gates + Gitleaks, cero bypass.
+- #261: permisos Data Permissions configurados y releídos según auditoría; falta prueba Runtime CMS_EDITOR denegado y writer backend autorizado.
+- #290: 36 claims COMPLETED y 18 markers; 17 pares exactos, 19 claims eCommerce no-op sin marker y 1 marker legacy de tipo ORDER_REFUND_STATUS_UPDATED con el mismo eventId que un claim ORDER_PAYMENT_STATUS_UPDATED. PR #807 garantiza marker fallback en futuras entregas; no se backfillean ni replayan eventos históricos.
+- #520: inventario completo paginado: 160 automations; 153 INACTIVE y 7 ACTIVE. Las 7 ACTIVE son PREINSTALLED, individualmente verificadas con Get Automation, todas `disableStatusChange=true`, dos `readonly=true`. No se disparó ni modificó ninguna. Run log/estadísticas UI pendiente.
+
+## Hito 4 — decisión operativa pendiente
+
+- #791: decisión documentada pendiente sobre TPV custom vs Wix Mobile POS/SumUp y el alcance de `acceptPayment`; no habilitar cobros ni writers nativos hasta cerrar decisión.
+
+**Intervención 01-12:** solo cambios GitHub mediante PR y consultas Wix read-only. No se publicaron cambios Wix, no se escribieron CMS/Bookings/Orders, no se hicieron pagos/refunds, movimientos de caja, cierres Z ni ejecuciones de automatizaciones.
+
+---
+
 ## Hito 2 — estado integrado al 30-11-2026
 
 **Estado: PARCIAL — implementación Capa 0 integrada; Runtime y reconciliación de datos pendientes.**

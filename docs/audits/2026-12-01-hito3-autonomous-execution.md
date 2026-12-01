@@ -207,3 +207,39 @@ El inventario y protocolo seguro están documentados. No se han alterado ni ejec
 Hito 3 queda **PARCIAL — NO CERRADO**. #210 sí está cerrado. #261 tiene permisos aplicados y releídos, pero falta identidad/Writer Runtime; #290 tiene implementación y cobertura offline, pero falta Runtime; #520 tiene inventario y protocolo, pero falta run log/estadísticas. No publicar el sitio, no disparar automatizaciones, no crear datos financieros de prueba ni mutar CMS para forzar un PASS. Esos pasos requieren un entorno Runtime QA controlado que actualmente no está disponible.
 
 No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
+
+## Revalidación posterior — 2026-12-01 (estado actual del sitio Published)
+
+Esta sección corrige únicamente el estado de entorno de la fotografía anterior; no borra el historial Draft previo.
+
+### Estado Wix
+
+- [Verificado en Wix GetSiteContext, 2026-12-01] Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Published**, Editor clásico, Velo habilitado, dominio `marianmadrid.es`, EUR / Europe-Madrid.
+- [Verificado en Wix List Static Pages] `published=true`; 9 páginas, incluida TPV ID `yl5th`, ruta `/tpv`.
+- El hecho de estar Published no acredita que el código de main esté sincronizado ni que el HTML Component TPV esté desplegado; Runtime encontró `/tpv` HTTP 200 pero `iframeCount=0`.
+
+### #290 — claim/marker y append-only
+
+- [Verificado en Wix, read-only] ControlOperativo: 36 WEBHOOK_CLAIM COMPLETED y 18 WEBHOOK_EVENT; correlación por sufijo SHA tipado: 17 pares exactos, 19 claims sin marker y 1 marker legacy sin claim del mismo tipo.
+- Los 19 claims sin marker son 14 ORDER_UPDATED, 3 ORDER_PAYMENT_STATUS_UPDATED y 2 ORDER_CREATED; todos COMPLETED, attempts=1, lastError=null. El código contiene rutas no-op que retornan OK sin insertar marker.
+- El marker `ORDER_REFUND_STATUS_UPDATED` comparte eventId con un claim `ORDER_PAYMENT_STATUS_UPDATED`; es consistente con un tipo legacy y se conserva append-only.
+- [Verificado en main] PR #807 integrada en `e38cb71d3da73c44a452daa66bb077f5c17c4590`. `_runClaimedWixEvent` garantiza un marker `WEBHOOK_EVENT` si un handler retorna sin haberlo creado. El test de ORDER_UPDATED no-refund verifica marker, claim COMPLETED y replay sin duplicación.
+- [CI offline] Head de PR #807: 99 suites / 898 PASS / 0 FAIL; Layer 1 432/432; Layer 2 262/262; Gitleaks PASS. Runtime Wix para delivery real, CAS/fencing y permisos CMS sigue pendiente.
+- No se reinyectaron ni se backfillearon los 19 registros históricos.
+
+### #520 — inventario Automations completo
+
+- [Verificado en Wix, Query Automations paginado] 160 automatizaciones en 2 páginas: 153 INACTIVE y 7 ACTIVE.
+- [Verificado en Wix, Get Automation individual] Las 7 ACTIVE son PREINSTALLED y su `configuration.status=ACTIVE`; todas tienen `disableStatusChange=true`, 2 además `readonly=true`.
+- Las 153 restantes aparecen INACTIVE, incluidas las automations APPLICATION del proyecto.
+- No se provocó ningún trigger, ni se cambió estado/configuración. No hay evidencia de run log porque la API consultada no expone historial de ejecución; inspección Builder autenticada sigue pendiente.
+
+### Estado de Hito 3
+
+- #210: ruleset de main activa, obligando PR + Backend quality gates + Gitleaks, sin bypass.
+- #261: permisos Data Permissions continúan según la última lectura documentada; falta ejecutar prueba Runtime CMS_EDITOR denegado y writer backend autorizado.
+- #290: mejora de trazabilidad integrada y CI offline PASS; falta delivery Runtime.
+- #520: inventario completo y configuración protegida; falta run log/estadísticas UI.
+
+**Hito 3 permanece PARCIAL — NO CERRADO.** La actualización del sitio a Published cambia el entorno, no la evidencia pendiente. No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
+
