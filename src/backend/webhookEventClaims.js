@@ -19,6 +19,7 @@ import {
     WEBHOOK_CLAIM_STATUS,
 } from "backend/internalConfig";
 import { hashSHA256 } from "backend/securityEngine";
+import { logger } from "backend/logger";
 
 const COLLECTION = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const DEFAULT_LEASE_MS = 10 * 60 * 1000;
@@ -258,8 +259,17 @@ export async function runWithWebhookEventClaim({
     } catch (error) {
         try {
             await releaseWebhookEventClaim(acquisition.claim, error);
-        } catch (_) {
-            // The bounded lease remains the recovery path if release is unavailable.
+        } catch (releaseError) {
+            // Keep the original handler error as the rejection, but never hide
+            // the failed release transition: the bounded lease is only fallback.
+            logger.errorWithStack(releaseError, {
+                module: "webhookEventClaims",
+                operation: "release_after_handler_failure",
+                claimId: acquisition.claim?._id,
+                claimTraceId: acquisition.claim?.traceId,
+                claimVersion: acquisition.claim?.version,
+                originalErrorCode: error?.code || "HANDLER_FAILED",
+            }, acquisition.claim?.traceId);
         }
         throw error;
     }
