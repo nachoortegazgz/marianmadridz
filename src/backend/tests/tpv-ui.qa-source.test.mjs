@@ -156,7 +156,7 @@ test("cash payment controller normalizes one full cash payment and rejects unsup
 
 test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted outcomes", async () => {
     const html = await read("%23htmlTPV.txt");
-    const keyedAction = html.match(/function keyedAction\\([\\s\\S]*?\\n  \\}/)?.[0];
+    const keyedAction = html.match(/function keyedAction\([\s\S]*?\n  \}/)?.[0];
     assert.ok(keyedAction, "keyedAction helper must exist");
 
     const execute = async (callImpl) => {
@@ -171,7 +171,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
             crypto: { randomUUID: () => "12345678-1234-4234-8234-123456789abc" },
             call: callImpl,
         };
-        new Script(`${keyedAction}\\nglobalThis.keyedAction = keyedAction;`).runInNewContext(context);
+        new Script(`${keyedAction}\nglobalThis.keyedAction = keyedAction;`).runInNewContext(context);
         let error = null;
         try {
             await context.keyedAction("SALE", "SALE_REGISTER", { total: 10 }, "SALE_REGISTER_RES");
