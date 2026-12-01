@@ -12,7 +12,7 @@ async function source(path) {
 
 test("TPV exposes one canonical cash-movement export request across HTML and controller", async () => {
     const [controller, html] = await Promise.all([
-        source("public/tpvPageController.js"),
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
     ]);
     assert.match(controller, /"CASH_MOVEMENTS_EXPORT"/);
@@ -38,9 +38,10 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(security, /findStaffByContactId\(contactId/);
     assert.match(security, /staff\.roleWebsite/);
     assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
-    assert.match(operatorContext, /actorId: operator\.actorId/);
-    assert.match(operatorContext, /operatorId: operator\.operatorId/);
-    assert.match(operatorContext, /operatorResourceId: operator\.operatorResourceId/);
+    assert.match(operatorContext, /const actorId = String\(operator\?\.actorId/);
+    assert.match(operatorContext, /const operatorId = String\(operator\?\.operatorId/);
+    assert.match(operatorContext, /const operatorResourceId = String\(operator\?\.operatorResourceId/);
+    assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*actorId,[\s\S]*operatorId,[\s\S]*operatorResourceId,/);
     assert.match(operatorContext, /rolWebsite: operator\.rolWebsite/);
     assert.doesNotMatch(operatorContext, /getMyStaffContext/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
