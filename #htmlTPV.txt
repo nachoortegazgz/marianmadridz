@@ -1547,14 +1547,6 @@ body {
   }
 
   function renderPaymentSummary() {
-    const simulateButton = $("simulatePayment");
-    if (simulateButton) {
-      simulateButton.disabled = state.busy || !accessCanOperate() || !state.saleQuote ||
-        state.saleQuote.saleReady !== true ||
-        !Number.isFinite(Number(state.saleQuote.totalVenta)) ||
-        Number(state.saleQuote.totalVenta) <= 0 ||
-        new Date().getFullYear() >= 2027;
-    }
     const totalMinor = state.saleQuote && Number.isFinite(Number(state.saleQuote.totalVenta))
       ? Math.round(Number(state.saleQuote.totalVenta) * 100)
       : null;
@@ -1562,7 +1554,9 @@ body {
       sum + payment.amountMinor - payment.changeMinor, 0);
     const pendingMinor = totalMinor === null ? null : Math.max(0, totalMinor - appliedMinor);
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
-    const canAcceptCash = accessCanOperate() &&
+    const isCash = state.paymentMethod === "EFECTIVO";
+    const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
+    const canPreparePayment = accessCanOperate() &&
       state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
@@ -1575,19 +1569,29 @@ body {
       state.saleQuote?.saleReady === true &&
       state.payments.length === 0;
     const paymentAmountValue = num($("paymentAmount").value);
-    $("paymentAmount").disabled = !canAcceptCash;
-    $("addPayment").disabled = !canAcceptCash ||
-      !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0;
+    const externalReference = String($("externalPaymentReference").value || "").trim();
+    const externalConfirmed = $("externalPaymentConfirmed").checked === true;
+
+    $("paymentAmount").style.display = isCash ? "" : "none";
+    $("paymentAmount").disabled = !canPreparePayment || !isCash;
+    $("externalPaymentDetails").style.display = isExternal ? "" : "none";
+    $("externalPaymentReference").disabled = !canPreparePayment || !isExternal;
+    $("externalPaymentConfirmed").disabled = !canPreparePayment || !isExternal;
+    $("addPayment").disabled = !canPreparePayment || (isCash
+      ? !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0
+      : !isExternal || externalReference.length < 4 || externalReference.length > 100 || !externalConfirmed);
+    $("quickCash").style.display = isCash ? "" : "none";
     document.querySelectorAll("[data-cash]").forEach((button) => {
-      button.disabled = !canAcceptCash;
+      button.disabled = !canPreparePayment || !isCash;
     });
     $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
-      button.disabled = !canAcceptCash || button.dataset.method !== "EFECTIVO";
+      button.disabled = !canPreparePayment || !["EFECTIVO", "TARJETA", "BIZUM"].includes(button.dataset.method);
       button.classList.toggle("active", button.dataset.method === state.paymentMethod);
     });
     $("saveSale").textContent = state.payments.length === 1
-      ? "Confirmar venta y cobro en efectivo"
+      ? "Confirmar venta y cobro"
       : "Registrar venta pendiente";
+
     const paymentNotice = $("paymentNotice");
     if (state.permissionsStatus !== "SUCCESS") {
       paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
@@ -1596,11 +1600,11 @@ body {
         ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
         : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
     } else if (state.capabilities?.acceptPayment !== true) {
-      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
+      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
     } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
-      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
+      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
     } else if (state.quoteLoading) {
@@ -1610,29 +1614,39 @@ body {
     } else if (!state.saleQuote?.saleReady) {
       paymentNotice.textContent = "Añade líneas y resuelve los bloqueos de la cotización antes de cobrar.";
     } else if (state.payments.length === 1) {
-      paymentNotice.textContent = "Cobro en efectivo preparado. Confirma únicamente si has recibido el importe y entregas el cambio indicado.";
+      const payment = state.payments[0];
+      paymentNotice.textContent = payment.method === "EFECTIVO"
+        ? "Cobro en efectivo preparado. Confirma la recepción física y entrega el cambio indicado."
+        : "Cobro " + payment.method + " preparado. La TPV registrará el pago offline en Wix; no autoriza ni ejecuta el cobro externo.";
+    } else if (isCash) {
+      paymentNotice.textContent = "Introduce el efectivo recibido. El cambio se calcula automáticamente.";
+    } else if (state.paymentMethod === "TARJETA") {
+      paymentNotice.textContent = "Cobra primero en el datáfono externo. Introduce su referencia y confirma solo cuando la operación aparezca aprobada y completada.";
     } else {
-      paymentNotice.textContent = "Efectivo disponible. Introduce el importe recibido; tarjeta, Bizum, bonos y tarjetas regalo requieren otra integración.";
+      paymentNotice.textContent = "Completa Bizum fuera del TPV. Introduce la referencia y confirma solo cuando el pago esté completado.";
     }
+
     $("applied").textContent = money(appliedMinor / 100);
     $("pending").textContent = pendingMinor === null ? (state.quoteLoading ? "Calculando…" : "—") : money(pendingMinor / 100);
     $("change").textContent = money(changeMinor / 100);
 
     const totals = paymentTotals();
-    const rows = state.payments.map((payment, index) => `
-      <div class="payment-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;">
-        <span style="flex:1;">${esc(payment.method)}</span>
-        <strong>${money(payment.amountMinor / 100)}</strong>
-        <small>Aplicado: ${money((payment.amountMinor - payment.changeMinor) / 100)}${payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : ""}</small>
-        <button type="button" class="btn danger" data-remove-payment="${index}">Quitar</button>
-      </div>
-    `).join("");
+    const rows = state.payments.map((payment, index) => {
+      const externalLabel = payment.externalReference ? " · Ref.: " + esc(payment.externalReference) : "";
+      const changeLabel = payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : "";
+      return '<div class="payment-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;">' +
+        '<span style="flex:1;">' + esc(payment.method) + '</span>' +
+        '<strong>' + money(payment.amountMinor / 100) + '</strong>' +
+        '<small>Aplicado: ' + money((payment.amountMinor - payment.changeMinor) / 100) + changeLabel + externalLabel + '</small>' +
+        '<button type="button" class="btn danger" data-remove-payment="' + index + '">Quitar</button>' +
+        '</div>';
+    }).join("");
     const breakdown = Object.entries(totals)
       .filter(([, amount]) => amount > 0)
-      .map(([method, amount]) => `<div>${esc(method)}: ${money(amount)}</div>`)
+      .map(([method, amount]) => '<div>' + esc(method) + ': ' + money(amount) + '</div>')
       .join("");
     $("paymentList").innerHTML = rows
-      ? rows + (breakdown ? `<hr><strong>Desglose aplicado:</strong>${breakdown}` : "")
+      ? rows + (breakdown ? '<hr><strong>Desglose aplicado:</strong>' + breakdown : "")
       : "Sin pagos añadidos.";
     $("paymentList").querySelectorAll("[data-remove-payment]").forEach((button) => {
       button.onclick = () => {
@@ -1642,6 +1656,7 @@ body {
     });
     updateControlAvailability();
   }
+
 
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
     btn.onclick = () => {
