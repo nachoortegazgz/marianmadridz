@@ -102,8 +102,11 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
     assert.match(generator, /metaSiteId/);
     assert.match(generator, /new URL\("\/tpv", landingUrl\)/);
-    assert.match(generator, /TPV_WIDGET_FRAME_NOT_FOUND/);
-    assert.match(generator, /waitForFunction\([\s\S]*?\^Conectado/);
+    assert.match(generator, /async function inspectTpvBridge\(page/);
+    assert.match(generator, /label: "NO_RENDERED"/);
+    assert.match(generator, /WIX_TPV_HANDSHAKE_REQUIRED/);
+    assert.match(generator, /if \(handshakeRequired && !bridge\.connected\)/);
+    assert.doesNotMatch(generator, /TPV_WIDGET_FRAME_NOT_FOUND|waitForFunction/);
     assert.match(generator, /No browser authentication state was captured/);
     assert.match(generator, /wix-preview-storage-state\.json/);
     assert.match(generator, /store it as STORAGE_STATE_B64/);
