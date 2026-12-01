@@ -9,7 +9,6 @@ import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widg
 import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial, inicializarCaja } from "backend/tpv/tpvCaja.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
-import { exportarMovimientos } from "backend/tpv/tpvExport.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
@@ -21,7 +20,6 @@ const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
     "CASHIER_BOOTSTRAP",
     "SESSION_OPEN",
-    "MOVEMENTS_EXPORT",
     "CATALOG_SERVICES",
     "CATALOG_PRODUCTS",
     "CATALOG_VARIANTS",
@@ -412,14 +410,6 @@ async function dispatch(message) {
                 reason: optionalString(payload.reason, 200) || "Apertura desde TPV",
             });
         }
-        case "MOVEMENTS_EXPORT":
-            return exportarMovimientos({
-                desde: optionalString(payload.desde, 80),
-                hasta: optionalString(payload.hasta, 80),
-                sessionId: optionalString(payload.sessionId, 160),
-                formato: optionalString(payload.formato, 8) || "json",
-                cursor: optionalString(payload.cursor, 32),
-            });
         case "CATALOG_SERVICES":
             return obtenerServicios({ limit: 100, offset: 0 });
         case "CATALOG_PRODUCTS":
