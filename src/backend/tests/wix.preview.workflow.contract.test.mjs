@@ -11,7 +11,8 @@ test("WIX-PREVIEW-01 TPV Editor Preview E2E is manually dispatchable with an exp
     assert.match(workflow, /workflow_dispatch:/);
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
     assert.doesNotMatch(workflow, /^\s{2}push:/m);
-    assert.doesNotMatch(workflow, /^\s{2}pull_request:/m);
+    assert.match(workflow, /^\s{2}pull_request:/m);
+    assert.ok(workflow.includes("paths:") && workflow.includes(".github/workflows/wix-tpv-preview.yml"));
 });
 
 test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never publishes", async () => {
@@ -34,7 +35,9 @@ test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /base64 --decode/);
+    assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
+    assert.match(workflow, /base64url/);
+    assert.match(workflow, /cookies\[\] and origins\[\]/);
     assert.match(workflow, /RUNNER_TEMP/);
     assert.match(workflow, /chmod 600/);
     assert.match(workflow, /Upload E2E report only \(never storageState\)/);
@@ -102,6 +105,8 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.match(generator, /waitForFunction\([\s\S]*?\^Conectado/);
     assert.match(generator, /No browser authentication state was captured/);
     assert.match(generator, /wix-preview-storage-state\.json/);
+    assert.match(generator, /store it as STORAGE_STATE_B64/);
+    assert.doesNotMatch(generator, /WIX_STORAGE_STATE_B64/);
     assert.match(generator, /chmod\(outputPath, 0o600\)/);
     assert.match(gitignore, /^\.local\/$/m);
     assert.doesNotMatch(generator, /console\.log\([^\n]*(?:cookies|storageState\.json content)/i);

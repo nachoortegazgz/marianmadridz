@@ -1,6 +1,10 @@
 name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/wix-tpv-preview.yml'
   workflow_dispatch:
     inputs:
       preview_url:
@@ -43,7 +47,7 @@ concurrency:
 jobs:
   tpv-e2e:
     name: Execute TPV bridge and persisted E2E against Editor Preview
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -59,7 +63,7 @@ jobs:
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
       - name: Validate Wix Runtime URL
         env:
-          WIX_PREVIEW_URL: ${{ inputs.preview_url }}
+          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}
         run: |
           node --input-type=module - <<'NODE'
           const value = process.env.WIX_PREVIEW_URL || "";
@@ -99,8 +103,31 @@ jobs:
           set -euo pipefail
           test -n "$STORAGE_STATE_B64" || { echo "::error::Missing STORAGE_STATE_B64"; exit 1; }
           mkdir -p "$RUNNER_TEMP/wix-auth"
-          printf '%s' "$STORAGE_STATE_B64" | base64 --decode > "$RUNNER_TEMP/wix-auth/storage-state.json"
-          node -e "const s=require(process.argv[1]); if(!Array.isArray(s.cookies)||!Array.isArray(s.origins)) process.exit(1)" "$RUNNER_TEMP/wix-auth/storage-state.json"
+          node --input-type=module - <<'NODE'
+          import { writeFile } from "node:fs/promises";
+          const raw = process.env.STORAGE_STATE_B64 || "";
+          let decodedText;
+          const trimmed = raw.trim();
+          if (trimmed.startsWith("{")) {
+            decodedText = trimmed;
+          } else {
+            let encoded = trimmed.replace(/^["']|["']$/g, "")
+              .replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+              throw new Error("STORAGE_STATE_B64 is neither JSON nor valid standard/base64url data");
+            }
+            encoded = encoded.replace(/=+$/, "");
+            encoded += "=".repeat((4 - encoded.length % 4) % 4);
+            decodedText = Buffer.from(encoded, "base64").toString("utf8");
+          }
+          let state;
+          try { state = JSON.parse(decodedText); }
+          catch { throw new Error("STORAGE_STATE_B64 does not decode to valid Playwright JSON"); }
+          if (!Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
+            throw new Error("Playwright storage state must contain cookies[] and origins[]");
+          }
+          await writeFile(process.env.RUNNER_TEMP + "/wix-auth/storage-state.json", JSON.stringify(state), { mode: 0o600 });
+          NODE
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
       - name: Install Playwright (pinned)
         run: |
@@ -112,9 +139,9 @@ jobs:
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
-          WIX_TPV_E2E_MODE: ${{ inputs.mode }}
-          WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes }}
-          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
+          WIX_TPV_E2E_MODE: ${{ inputs.mode || 'read-only' }}
+          WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes || 'NO' }}
+          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed || 'NO' }}
         run: |
           export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           node scripts/wix-preview-tpv-e2e.mjs
