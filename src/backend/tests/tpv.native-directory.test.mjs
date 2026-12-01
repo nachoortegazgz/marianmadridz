@@ -117,9 +117,9 @@ test("TPV-NATIVE-DIRECTORY-05 searches native Wix Contacts and retains the widge
     assert.deepEqual(result.items, [{
         identityId: CONTACT_ID,
         displayName: "Ana García",
-        email: "ana@example.es",
-        phone: "+34600000000",
+        emailHint: "a•••@example.es",
     }]);
+    assert.doesNotMatch(JSON.stringify(result.items), /ana@example\.es|\+34600000000/);
 });
 
 test("TPV-NATIVE-DIRECTORY-06 re-resolves a selected native Contact before a sale", async () => {

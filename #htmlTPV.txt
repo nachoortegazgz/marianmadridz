@@ -727,7 +727,6 @@ body {
     TICKET_X: 45000,
     TICKET_Z: 55000,
     SESSION_CLOSE: 45000,
-    MOVEMENTS_EXPORT: 45000,
     CASH_MOVEMENTS_EXPORT: 45000,
     AUDIT_EXPORT: 45000,
   });
@@ -836,7 +835,7 @@ body {
     container.innerHTML = items.length
       ? items.map((item, index) => `
           <button type="button" class="btn" data-customer-index="${index}" style="display:block;width:100%;text-align:left;margin:6px 0;">
-            ${esc(item.displayName)}${item.email ? " · " + esc(item.email) : ""}
+            ${esc(item.displayName)}${item.emailHint ? " · " + esc(item.emailHint) : ""}
           </button>
         `).join("")
       : "<p>No se encontraron clientes.</p>";
