@@ -1094,7 +1094,7 @@ export async function TransaccionesTPV_beforeRemove(itemId) {
 
 export function ControlOperativo_beforeInsert(item) {
     _normalizeCmsDateTimes(item, [
-        "expiresAt", "windowStart", "processedAt", "heartbeatAt",
+        "expiresAt", "windowStart", "processedAt", "heartbeatAt", "recordTimestamp",
     ]);
     assertCanonicalControlFields(item);
     // Insert recibe el registro completo: proteger el discriminador y los
@@ -1136,7 +1136,7 @@ export async function ControlOperativo_beforeUpdate(item) {
 
     const normalized = { ...original, ...item };
     _normalizeCmsDateTimes(normalized, [
-        "expiresAt", "windowStart", "processedAt", "heartbeatAt",
+        "expiresAt", "windowStart", "processedAt", "heartbeatAt", "recordTimestamp",
     ]);
     assertCanonicalControlFields(normalized);
     if (normalized.controlType !== original.controlType) {
