@@ -84,6 +84,7 @@ const report = {
     operationalWritesAuthorized: false,
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
+    externalPaymentsInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
     hardwareInvoked: false,
@@ -491,6 +492,7 @@ async function run() {
         report.readOnlyAssertions = {
             noBusinessWritesInvoked: report.businessWebMethodsInvoked === 0,
             noPaymentsInvoked: report.paymentsInvoked === false,
+            noExternalPaymentsInvoked: report.externalPaymentsInvoked === false,
             noRefundsInvoked: report.refundsInvoked === false,
             noTicketZInvoked: report.ticketZInvoked === false,
         };
@@ -732,6 +734,7 @@ async function run() {
         "An unpaid commercial intent must remain separate from collected cash");
 
     phase = "cash-sale-register";
+    report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
     const cashSaleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
@@ -837,6 +840,7 @@ async function run() {
     }
 
     phase = "card-offline-sale";
+    report.externalPaymentsInvoked = true;
     report.cardSale = await registerExternalSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
@@ -1008,6 +1012,9 @@ async function run() {
         pendingSalePersisted: true,
         cashSalePersisted: true,
         cashPaymentPersisted: true,
+        cardSalePersisted: true,
+        bizumSalePersisted: true,
+        externalPaymentsReconciled: true,
         expectedCashMinor,
         ticketXVerified: true,
         ticketZVerified: true,
