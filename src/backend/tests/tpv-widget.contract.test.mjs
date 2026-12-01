@@ -366,8 +366,9 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
-    assert.match(html, /\$\("refund"\)\.onclick = \(\) => openModal\("Devolución"/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
+    assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
+    assert.match(html, /Devolución en efectivo/);
+    assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function updateControlAvailability\(\)/);
@@ -376,7 +377,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
-    assert.match(html, /await keyedAction\("REFUND", "REFUND"/);
+    assert.match(html, /await keyedAction\("REFUND_" \+ saleId, "REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /saleData\?\.persisted !== true/);
     assert.match(html, /function openModal\(title, bodyHtml, onConfirm\)/);
