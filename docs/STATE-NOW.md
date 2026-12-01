@@ -1,3 +1,11 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026 08:48 Europe/Madrid**  
+> Main base: `ffa940d59ac026c7307d790a0e198d90a1f70865`. PR #818 ya está fusionada. Wix continúa **Published**. El usuario confirma que `STORAGE_STATE_B64` está configurado; esto acredita configuración declarada, no autenticación efectiva del navegador.  
+> **Runtime H1:** ejecución #46600048745 completada con `failure`. Wix CLI y decodificación del storage state pasaron; Playwright reportó `authenticatedBrowser=false`, `iframeCount=0`, `TPV_WIDGET_FRAME_NOT_FOUND`. PR #819 añade diagnóstico no sensible y sigue abierta. H1 continúa PARCIAL/NO-GO.  
+> **PR abiertas relevantes:** #819 (diagnóstico de autenticación/frame) y #817 (cobro en efectivo conectado a UI). #817 no debe fusionarse ni probarse con escrituras hasta demostrar aislamiento Sandbox/Preview y revisar efectos de Wix Apps.  
+> **Estado operativo:** no se han ejecutado ventas, pagos, reservas, refunds, cierres ni escrituras CMS en esta actualización. No cerrar hitos por documentación o CI offline. El detalle completo y la matriz de pendientes están en [auditoría de consolidación 08:48](audits/2026-12-01-consolidation-0848.md).
+
+---
+
 > **ESTADO VIGENTE — 01-12-2026 05:52 Europe/Madrid:** `main=175a34dcb4133f047b6ab1e456d57e90f1b6822c`; Wix GetSiteContext confirma el sitio **Published**. El snapshot histórico que sigue, fechado 05:32 y referido a `e38cb71d...`, queda subordinado a la revalidación autoritativa incorporada al final de este documento. No usar la etiqueta Draft de bloques históricos como estado actual.
 
 # Estado operativo vigente — 01-12-2026 (05:32 Europe/Madrid)
