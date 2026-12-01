@@ -24,7 +24,8 @@ test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never p
     assert.match(workflow, /published Marian Madrid QA URL/);
     assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid published QA URL/);
     assert.match(workflow, /steps\.wix_preview\.outputs\.url/);
-    assert.match(workflow, /npm run wix preview/);\n    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /npm run wix preview/);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 
 test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an active cash session", async () => {
@@ -140,7 +141,8 @@ test("WIX-PREVIEW-08 manual workflow authenticates Wix CLI for Sites with the re
     assert.match(workflow, /secrets\.CLI_API_KEY/);
     assert.match(workflow, /npm run wix login -- --api-key/);
     assert.match(workflow, /npm run wix whoami/);
-    assert.match(workflow, /npm run wix preview/);\n    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /npm run wix preview/);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 
 
