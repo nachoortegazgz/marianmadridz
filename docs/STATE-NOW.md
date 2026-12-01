@@ -1,4 +1,4 @@
-> **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026 19:33 Europe/Madrid**
+> **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026**
 > Main: `dcfd8d193f99808a5a1dcadf7d4d71b252fecd61`.
 > **PR #838, #839 y #840 integradas**: documentación V1 alineada; bootstrap de CajaActual eliminado del handshake y conservado en `SESSION_OPEN`; fallback de `randomToken()` normalizado a UUID v4 para idempotencia `SALE_REGISTER`.
 > **CI post-merge main**: Backend quality gates SUCCESS (run `46716059840`); Gitleaks SUCCESS (run `46716059066`). En PR #840: 100 suites / 924 PASS / 0 FAIL; Layer 1: 32 suites / 443 PASS; Layer 2: 16 suites / 273 PASS; SDK checks y ESLint SUCCESS. PR #839: Backend quality gates y contrato estático TPV SUCCESS.
