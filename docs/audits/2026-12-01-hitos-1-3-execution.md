@@ -30,7 +30,7 @@ Esta lectura actual prevalece sobre anotaciones antiguas de Draft en documentos 
 
 - [ ] Comprobar el HTML Component realmente guardado en Wix Editor frente a `#htmlTPV.txt`.
 - [ ] Capturar sesión autenticada del Preview con el generador local.
-- [ ] Confirmar existencia y vigencia de `WIX_STORAGE_STATE_B64`; la integración GitHub disponible no permite leer secretos y no se presume que exista.
+- [ ] Confirmar existencia y vigencia de `STORAGE_STATE_B64`; la integración GitHub disponible no permite leer secretos y no se presume que exista.
 - [ ] Ejecutar `.github/workflows/wix-tpv-preview.yml` en modo `read-only`, revisar el JSON y obtener `PASS_READ_ONLY`.
 - [ ] Correlacionar resultado con SHA de código y origen del frame.
 
@@ -83,7 +83,7 @@ Esta lectura actual prevalece sobre anotaciones antiguas de Draft en documentos 
 2. Confirmado que #748, #783, #784, #785, #786 y #790 están MERGED; #792 pertenece al Hito 4 y sigue fuera del alcance.
 3. Inspeccionado el simulador TPV y `webhookEventClaims.js` en `main`.
 4. Consultado Wix GetSiteContext y corregido el baseline del sitio a **Published**.
-5. Revisado el contrato del runner autenticado: requiere `WIX_PREVIEW_URL`, `WIX_STORAGE_STATE_B64` y ejecución manual desde GitHub Actions.
+5. Revisado el contrato del runner autenticado: requiere `WIX_PREVIEW_URL`, `STORAGE_STATE_B64` y ejecución manual desde GitHub Actions.
 6. Comprobado que la integración GitHub disponible no expone lectura de secretos ni despacho manual de workflows. La consulta de workflow runs asociada al commit documental `fce16db8...` no devolvió ejecuciones.
 7. No se han ejecutado tests offline en un runner local ni Runtime/Preview en esta intervención. No se reportan PASS nuevos.
 
@@ -93,7 +93,7 @@ No se modificaron bookings, orders, payments, refunds, CMS, caja, ledgers, autom
 
 ## 7. Decisión y siguiente ejecución mínima
 
-No cerrar Hitos 1–3 por inferencia. Para desbloquear el siguiente paso hace falta una sesión Wix Preview autenticada y su storage state cargado como secreto `WIX_STORAGE_STATE_B64`; el secreto nunca debe compartirse en el chat. Con eso, ejecutar primero el workflow read-only. Después, separar y autorizar explícitamente cada prueba de escritura Runtime de H2/H3, verificando antes el aislamiento y los efectos sobre las aplicaciones Wix.
+No cerrar Hitos 1–3 por inferencia. Para desbloquear el siguiente paso hace falta una sesión Wix Preview autenticada y su storage state cargado como secreto `STORAGE_STATE_B64`; el secreto nunca debe compartirse en el chat. Con eso, ejecutar primero el workflow read-only. Después, separar y autorizar explícitamente cada prueba de escritura Runtime de H2/H3, verificando antes el aislamiento y los efectos sobre las aplicaciones Wix.
 
 **Conclusión:** se han consolidado las tareas de código y gobierno que ya estaban integradas; no se ha acreditado Runtime. Los Hitos 1, 2 y 3 permanecen PARCIALES hasta superar sus criterios de aceptación reales.
 
