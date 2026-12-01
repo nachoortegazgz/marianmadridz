@@ -1,3 +1,10 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (Fase 1)**
+> Main anterior a esta PR: `25ac4995f030fafe7b38eb7df504ab8121d077ef`. PR #848 integrada (`c948077`): Ticket X incorpora detección de devoluciones pendientes. PR #850 integrada (`25ac499`): hooks `ControlOperativo` alineados con `recordNature` y `recordTimestamp`; CI Layer 1, Layer 2, suite offline, SDK checks, ESLint y Gitleaks SUCCESS en su HEAD.
+> Dossier aportado por el propietario desde clon local (01-12): 99 suites / 898 tests PASS; ESLint limpio; 3 contratos SDK PASS; 0 imports sin resolver. Evidencia aportada, no reejecutada por esta intervención.
+> Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED` en Bookings. El backend exige vínculo de identidad Bookings coincidente con el miembro autenticado; no se sustituye por email/nombre ni se relaja autorización. Conectar los tres perfiles desde Bookings > Personal.
+> **TPV Fase 1: PARCIAL / NO CERRADA.** Wix está Published; Preview autenticado, aislamiento de datos, E2E y paridad del código desplegado no verificados. No se han ejecutado ventas, pagos, devoluciones ni escrituras CMS desde esta intervención.
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026**
 > Main: `c948077df982959c01d9ed418ffc17b88caf9e31` (actualización posterior de esta intervención se registrará tras merge).
 > PR #848 integrada: Ticket X sigue siendo read-only y expone `pendingRefundsCount`, `reconciliationStatus`, `integrityStatus` e incidencia `PENDING_REFUNDS`. CI de PR y post-merge: Backend quality gates, contrato estático Wix TPV y Gitleaks SUCCESS.
