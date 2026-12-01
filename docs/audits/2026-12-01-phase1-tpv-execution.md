@@ -166,3 +166,16 @@ Estados:
 - [Ejecutado en GitHub Actions] PR #848 y main post-merge con checks de calidad, contrato estático TPV y Gitleaks SUCCESS.
 - [Aportado por el propietario] 99/898 tests, ESLint, SDK checks e imports del clon local.
 - [No comprobado] Wix Preview autenticado, conexión de los tres profesionales, paridad del código desplegado con main, escritura/lectura CMS desde hooks corregidos y E2E TPV.
+
+## Actualización 02-12-2026 — PR #850 y metadatos de Ticket X
+
+- PR #850 integrada en main: commit `25ac4995f030fafe7b38eb7df504ab8121d077ef`. Alinea la allowlist física de `ControlOperativo` con `recordNature` y `recordTimestamp`, y normaliza la fecha en beforeInsert/beforeUpdate. CI Layer 1/2, suite offline, SDK checks, ESLint y Gitleaks SUCCESS en HEAD `1dbaeddaccf5a8255b664e1bfc06ff7edc1545ca`.
+- PR #851 (esta rama) añade a Ticket X `totalOperations` y `truncated:false`. El contrato de `queryTpvRecords` pagina hasta agotar resultados y lanza `TPV_QUERY_LIMIT_EXCEEDED` al alcanzar el límite sin permitir truncamiento por defecto. Por tanto, si Ticket X devuelve SUCCESS, las colecciones consultadas no se han truncado; si exceden el límite, Ticket X devuelve error explícito y no un informe incompleto.
+- `integrityStatus` se denomina `NO_KNOWN_INCIDENTS`, no `CHECKS_PASSED`: no afirma una integridad global que dependa de la cobertura Runtime o de sistemas externos.
+- No se añade `TEST_INCOMPLETE`: no existe todavía aislamiento de Preview ni un contexto de prueba backend fiable. Ese estado no debe inventarse ni inferirse desde el HTML.
+
+### Validación y límites
+
+- [Verificado en código] `queryTpvRecords` recorre páginas y lanza `TPV_QUERY_LIMIT_EXCEEDED` si quedan páginas pendientes y `allowTruncated` no se habilita.
+- [Verificado en código] Ticket X sigue siendo read-only; `totalOperations` conserva la semántica de `nOperaciones` existente (tickets + ventas pendientes + movimientos de caja).
+- [No comprobado] visualización del nuevo metadato en el HTML publicado y Wix Preview autenticado.
