@@ -4,6 +4,7 @@ import { makeTraceId } from "public/mmUtils";
 import { TPV_COLLECTIONS } from "backend/internalConfig";
 import {
     appendTpvAudit,
+    assertTpvLedgerTypeSupported,
     getPendingTpvRefunds,
     insertTpvEvent,
     latestOpenTpvSession,
@@ -39,8 +40,8 @@ function errorResult(error, fallbackCode, traceId) {
     };
 }
 
-function pendingResult({ refundId, saleId, sessionId, amountMinor, traceId, outcomeUnknown = true }) {
-    const error = new Error("TPV_REFUND_RECONCILIATION_REQUIRED");
+function pendingResult({ refundId, saleId, sessionId, amountMinor, traceId, outcomeUnknown = true, sourceError = null }) {
+    const error = sourceError || new Error("TPV_REFUND_RECONCILIATION_REQUIRED");
     return {
         status: "PENDING",
         data: {
@@ -244,8 +245,10 @@ export const solicitarDevolucionTPV = webMethod(
         let sessionId = "";
         let refundId = "";
         let amountMinor = null;
+        let outcomeUnknown = false;
         try {
             await requireTpvOperator(traceId);
+            assertTpvLedgerTypeSupported("physical");
             const operator = await getMyCajeroContext(traceId);
             saleId = normalizeSaleId(input.saleId);
             sessionId = normalizeSessionId(input.sessionId);
@@ -306,6 +309,7 @@ export const solicitarDevolucionTPV = webMethod(
                             amountMinor: calculated.amountMinor,
                             traceId,
                             outcomeUnknown: true,
+                            sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),
                         });
                     }
                 } else {
@@ -378,6 +382,7 @@ export const solicitarDevolucionTPV = webMethod(
                             amountMinor,
                             traceId,
                             outcomeUnknown: true,
+                            sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),
                         });
                     }
                     try {
@@ -418,6 +423,7 @@ export const solicitarDevolucionTPV = webMethod(
                         throw error;
                     }
 
+                    outcomeUnknown = true;
                     const wixRefund = await markTpvNativeCashRefundExternally({
                         orderId: sale.orderId,
                         paymentId: payment.paymentId,
@@ -426,6 +432,8 @@ export const solicitarDevolucionTPV = webMethod(
                         customerReason: reason,
                     });
                     wixRefundId = wixRefund.refundId;
+                    if (!UUID.test(wixRefundId)) throw new Error("TPV_WIX_REFUND_READBACK_PENDING");
+                    outcomeUnknown = false;
                     await insertTpvEvent(
                         TPV_COLLECTIONS.REEMBOLSOS,
                         idempotencyKey + ":WIX_CONFIRMED",
@@ -603,7 +611,8 @@ export const solicitarDevolucionTPV = webMethod(
                     sessionId: sessionId || null,
                     amountMinor,
                     traceId,
-                    outcomeUnknown: true,
+                    outcomeUnknown,
+                    sourceError: error,
                 });
             }
             return errorResult(error, "TPV_REFUND_FAILED", traceId);
