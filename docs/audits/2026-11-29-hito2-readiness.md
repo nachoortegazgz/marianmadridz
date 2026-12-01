@@ -125,3 +125,18 @@ Sin cambios de comportamiento ni nueva prueba Runtime de servicios F2 ocultos, M
 
 **Seguridad de la intervención:** solo lecturas Wix; cero cambios CMS, bookings, pedidos, pagos, compensaciones, servicios, políticas, automatizaciones o ledgers.
 
+### #522 — Revalidación Bookings Services V2 vs ServiciosCatalogo (01-12-2026)
+
+**[Verificado en Wix, solo lectura; consistentRead=true]**
+- Bookings Services V2: 94 servicios APPOINTMENT.
+- `ServiciosCatalogo`: 95 filas = 94 SERVICE + 1 PRICING_PLAN.
+- Correlación exacta: 94/94; 0 servicios huérfanos y 0 faltantes.
+- 70 servicios visibles: 0 discrepancias de visibilidad, ONLINE o IN_PERSON.
+- 24 servicios ocultos: 0 discrepancias ONLINE; 8 discrepancias IN_PERSON (Bookings nativo permite pago presencial, CMS lo restringe); 16 coinciden.
+- `onlineBooking.enabled=true` en los 94 servicios.
+- Los 8 casos IN_PERSON pertenecen al conjunto oculto; no se han modificado flags ni servicios.
+
+**Decisión:** conservar el control más estricto de CMS en los 8 servicios internos hasta confirmar la intención de negocio. No actualizar masivamente Wix ni CMS. El cierre requiere probar el Writer dual real con F2 `selectedPaymentOption=OFFLINE`, importe cero y ausencia de segundo checkout/cobro. La lectura actual no demuestra aceptación del Writer.
+
+**Sin mutaciones:** no se modificaron servicios nativos, ServiciosCatalogo, reservas, pagos ni políticas.
+
