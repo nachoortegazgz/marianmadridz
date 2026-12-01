@@ -186,3 +186,11 @@ Estados:
 - PR #852 (esta rama) expone `identityStatus` en la normalización interna de staff y devuelve `STAFF_IDENTITY_NOT_CONNECTED` si todos los perfiles Bookings están explícitamente desconectados. No autoriza usuarios ni acepta identidad desde cliente; el backend sigue exigiendo coincidencia de Member ID y Contact ID.
 - El mensaje de TPV indica la acción exacta: conectar Marian, Andrea y Alba desde Wix > Bookings > Personal.
 - [No comprobado] conexión manual de los perfiles, refresco de caché en Preview, autenticación de cada usuario y E2E posterior.
+
+## Actualización 02-12-2026 — detección de intents de devolución
+
+- PR #854 (esta rama) extrae la conciliación a `tpvRefundCore.js` y modifica `getPendingTpvRefunds` para consultar todos los registros de `REEMBOLSOS`, incluidos intents `PENDIENTE`, no solo los confirmados.
+- Una devolución pendiente sin eventos compensatorios ya bloquea Cierre Z y aparece en Ticket X. Una devolución confirmada solo se considera reconciliada cuando coinciden allocations, pagos negativos `REEMBOLSO_CONFIRMADO` y movimientos `DEVOLUCION_EFECTIVO`.
+- Los estados `CANCELADO`/`RECHAZADO` solo son terminales cuando son el último evento append-only y no existe confirmación. Duplicados confirmados, allocations inválidas o importes distintos permanecen pendientes.
+- Tests offline nuevos cubren intent pendiente, rechazo, compensación completa, falta de movimiento, importe discordante y duplicados.
+- [No comprobado] writer real, lectura CMS runtime, integración con Order Billing, cierre Z Runtime.
