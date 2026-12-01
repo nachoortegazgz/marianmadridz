@@ -189,7 +189,7 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
     assert.doesNotMatch(runner, /simulated-payment-gateway|simulatedGatewayInvoked|PAYMENT_SIMULATE/);
     assert.doesNotMatch(controller, /PAYMENT_SIMULATE|simularPasarelaPago/);
     assert.match(nativeCommerce, /offlinePayment: true/);
-    assert.match(nativeCommerce, /userDefinedName: \\{ custom: config\\.custom \\}/);
+    assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
 });
 
 test("Wix PR validation is credential-free and authenticated Runtime is manual-only", async () => {
