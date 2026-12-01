@@ -300,7 +300,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
     assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /registerPartialCount: staff.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /registerPartialCount: true/);
     assert.match(permissions, /requestRefund: false/);
     assert.match(permissions, /issueTicketZ: staff\.rolWebsite === "ADMIN"/);
     assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
