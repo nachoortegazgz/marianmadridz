@@ -261,7 +261,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
     assert.match(controller, /const contextStatus = config\.status === "SUCCESS" \? "SUCCESS" : "ERROR"/);
     assert.match(controller, /permissions:\s*\{/);
-    assert.match(bridge, /const isRefresh = message\.payload\?\.refresh === true/);
+    assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
     assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
     assert.match(bridge, /function isPermanentContextError\(error\)/);
     assert.match(bridge, /ACCESS_DENIED/);
