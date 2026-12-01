@@ -234,6 +234,13 @@ const ERROR_CATALOG = Object.freeze({
         solution: "Resuelve primero la venta pendiente; no registres una devolución sobre un cobro no confirmado.",
         recoverable: true,
         retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_SALE_RECONCILIATION_REQUIRED: Object.freeze({
+        message: "La venta original tiene una operación pendiente de conciliación.",
+        solution: "Resuelve la venta original antes de devolver dinero.",
+        recoverable: true,
+        retryable: false,
         requiresReconciliation: true,
     }),
     TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
@@ -364,10 +371,10 @@ const ERROR_CATALOG = Object.freeze({
     }),
     TPV_REFUND_FAILED: Object.freeze({
         message: "No se ha podido completar la devolución.",
-        solution: "Consulta el historial y el pedido Wix antes de volver a intentarlo.",
+        solution: "Comprueba los datos y vuelve a intentarlo; si existe una operación pendiente, utiliza su misma clave idempotente.",
         recoverable: true,
         retryable: false,
-        requiresReconciliation: true,
+        requiresReconciliation: false,
     }),
     TPV_INVALID_QUANTITY: Object.freeze({
         message: "La cantidad de una línea no es válida.",
