@@ -759,7 +759,6 @@ body {
       const completed = result !== null && result !== undefined &&
         (persisted || (!uncertain &&
           (result?.status === "SUCCESS" ||
-            (result?.status === "PENDING" && !hasPersisted) ||
             (!result?.status && !hasPersisted))));
       if (completed) sessionStorage.removeItem(storageKey);
       return result;
