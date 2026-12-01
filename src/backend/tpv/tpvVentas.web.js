@@ -206,6 +206,7 @@ async function salePendingEnvelope(record, {
         payment?.confirmed === true ? "PAID" : "NOT_PAID";
 
     return tpvPending(reason, {
+        saleId: record._id,
         orderId: record.orderId || null,
         idempotencyKey: record._id,
         totalVenta: record.totalVenta,
@@ -240,6 +241,7 @@ async function salePendingEnvelope(record, {
 function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
     const payment = record.paymentSelection[0];
     return tpvOk({
+        saleId: record._id,
         orderId: record.orderId,
         idempotencyKey: record._id,
         totalVenta: record.totalVenta,

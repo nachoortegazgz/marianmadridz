@@ -97,12 +97,13 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
     assert.ok(permissions.includes("registerCashMovement: true"));
-    assert.match(permissions, /requestRefund: false/);
+    assert.match(permissions, /requestRefund: true/);
     assert.ok(permissions.includes("issueTicketX: true"));
     assert.match(permissions, /issueTicketZ: true/);
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(permissions, /operationalWritesAvailable: true/);
     assert.match(permissions, /getTpvOperatorContext\(traceId\)/);
+    assert.match(permissions, /normalizeTpvError\(error, "TPV_PERMISSION_READ_FAILED"\)/);
     assert.match(permissions, /isCollaborator: null/);
     assert.match(permissions, /capabilities: \{/);
 

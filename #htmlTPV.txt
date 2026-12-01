@@ -339,7 +339,7 @@ body {
         <div class="operations-grid">
           <button id="cashIn" class="btn" data-requires-tpv-write>Entrada de efectivo</button>
           <button id="cashOut" class="btn" data-requires-tpv-write>Salida de efectivo</button>
-          <button id="refund" class="btn danger">Devolución</button>
+          <button id="refund" class="btn danger" data-requires-tpv-write>Devolución en efectivo</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
@@ -779,6 +779,7 @@ body {
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
     "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
+    "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
@@ -989,6 +990,9 @@ body {
   /* ---------- Envío al controlador (postMessage) ---------- */
   const OPERATION_TIMEOUTS_MS = Object.freeze({
     SALE_REGISTER: 45000,
+    REFUND_OPTIONS: 45000,
+    REFUND_CALCULATE: 45000,
+    REFUND: 60000,
     TICKET_X: 45000,
     TICKET_Z: 55000,
     SESSION_CLOSE: 45000,
@@ -1063,23 +1067,26 @@ body {
       const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
       const persisted = data?.persisted === true;
       const persistenceKnownFalse = hasPersisted && !persisted;
-      const uncertain = result?.outcomeUnknown === true ||
+      const uncertain = result?.status === "PENDING" ||
+        result?.outcomeUnknown === true ||
         result?.operationMayContinue === true ||
         result?.requiresReconciliation === true ||
         data?.outcomeUnknown === true ||
         data?.operationMayContinue === true ||
         data?.requiresReconciliation === true;
+      // A persisted PENDING/ERROR is not complete: keep its key to prevent a
+      // second sale, cash movement or refund from being created on retry.
       const completed = result !== null && result !== undefined &&
-        (persisted || (!uncertain && !persistenceKnownFalse &&
-          (result?.status === "SUCCESS" ||
-            (!result?.status && !hasPersisted))));
+        !uncertain && !persistenceKnownFalse &&
+        (result?.status === "SUCCESS" || (!result?.status && (!hasPersisted || persisted)));
       if (completed) sessionStorage.removeItem(storageKey);
       return result;
     }).catch((operationError) => {
-      const outcomeUnknown = operationError?.outcomeUnknown === true ||
+      const retainKey = operationError?.persisted === true ||
+        operationError?.outcomeUnknown === true ||
         operationError?.operationMayContinue === true ||
         operationError?.requiresReconciliation === true;
-      if (!outcomeUnknown) sessionStorage.removeItem(storageKey);
+      if (!retainKey) sessionStorage.removeItem(storageKey);
       throw operationError;
     });
   }
@@ -2038,35 +2045,156 @@ body {
   $("cashOut").onclick = () => openCashMovement("SALIDA");
 
   /* ---------- Devolución: validación backend y proveedor autorizado ---------- */
-  $("refund").onclick = () => openModal("Devolución", `
-    <input id="refundSaleId" class="field" maxlength="160" placeholder="ID de la venta original">
-    <input id="refundAmount" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 25,50)">
-    <select id="refundPaymentMethod" class="field">
-      <option value="EFECTIVO">Efectivo</option>
-      <option value="TARJETA">Tarjeta</option>
-    </select>
-    <input id="refundReason" class="field" maxlength="500" placeholder="Motivo obligatorio">
-  `, async () => {
-    // [DIFF 8] Validar sesión de caja antes de cualquier operación.
+  $("refund").onclick = () => {
     assertOpenCashSession();
-    const saleId = $("refundSaleId").value.trim();
-    const amount = num($("refundAmount").value);
-    const reason = $("refundReason").value.trim();
-    if (!saleId || !Number.isFinite(amount) || amount <= 0 || reason.length < 3) {
-      throw new Error("TPV_REFUND_INPUT_INVALID");
-    }
-    await keyedAction("REFUND", "REFUND", {
-      saleId,
-      sessionId: state.session?.sessionId,
-      reason,
-      payments: [{
-        paymentMethod: $("refundPaymentMethod").value,
-        amount,
-      }],
-    }, "REFUND_RES");
-    await refreshCashState();
-    toast("Solicitud de devolución registrada para conciliación.");
-  });
+    let refundQuote = null;
+    const refundBody = [
+      "<p>Selecciona las líneas que vas a devolver. El importe lo calcula Wix a partir del pedido original.</p>",
+      "<p><strong>Solo efectivo.</strong> Esta acción registra la devolución en Wix y en caja; no entrega dinero físico.</p>",
+      '<input id="refundSaleId" class="field" maxlength="64" placeholder="ID de la venta original del ticket">',
+      '<button id="refundLoadOptions" class="btn" type="button">Consultar venta</button>',
+      '<div id="refundLineItems" class="list"></div>',
+      '<button id="refundCalculate" class="btn" type="button" disabled>Calcular devolución</button>',
+      '<p id="refundAmountPreview" aria-live="polite">Consulta la venta para ver las líneas reembolsables</p>',
+      '<input id="refundReason" class="field" maxlength="200" placeholder="Motivo obligatorio">',
+      '<label class="row"><input id="refundCashDelivered" type="checkbox"> He entregado físicamente el efectivo al cliente</label>',
+      '<p id="refundStatus" role="status"></p>'
+    ].join("");
+    openModal("Devolución en efectivo", refundBody, async () => {
+      assertOpenCashSession();
+      const saleId = $("refundSaleId").value.trim();
+      const reason = $("refundReason").value.trim();
+      if (!saleId || !refundQuote || reason.length < 3) {
+        throw new Error("TPV_REFUND_INPUT_INVALID");
+      }
+      if ($("refundCashDelivered").checked !== true) {
+        throw new Error("TPV_REFUND_CASH_CONFIRMATION_REQUIRED");
+      }
+      const result = await keyedAction("REFUND_" + saleId, "REFUND", {
+        saleId,
+        sessionId: state.session?.sessionId,
+        reason,
+        lineItems: refundQuote.lineItems,
+        expectedAmountMinor: refundQuote.amountMinor,
+        cashReturnedConfirmed: true,
+      }, "REFUND_RES");
+      if (result?.status === "PENDING" || result?.requiresReconciliation ||
+          result?.data?.requiresReconciliation) {
+        $("refundStatus").textContent =
+          "Devolución pendiente de conciliación. No repitas la operación; consulta el pedido Wix y el historial.";
+        toast("Devolución pendiente de conciliación. No repitas la operación.");
+        return { keepOpen: true };
+      }
+      try {
+        await refreshCashState();
+      } catch (refreshError) {
+        error(refreshError);
+      }
+      toast("Devolución en efectivo registrada y conciliada en Wix y caja.");
+    });
+
+    $("modalConfirm").disabled = true;
+    $("modalConfirm").textContent = "Confirmar devolución";
+    const invalidateQuote = () => {
+      refundQuote = null;
+      $("refundAmountPreview").textContent = "La selección ha cambiado. Calcula de nuevo el importe.";
+      $("modalConfirm").disabled = true;
+    };
+    $("refundLoadOptions").onclick = async () => {
+      const saleId = $("refundSaleId").value.trim();
+      if (!saleId) {
+        error({ code: "TPV_REFUND_INPUT_INVALID" });
+        return;
+      }
+      const button = $("refundLoadOptions");
+      button.disabled = true;
+      setBusy(true);
+      try {
+        const options = await call("REFUND_OPTIONS", {
+          saleId,
+          sessionId: state.session?.sessionId,
+        }, "REFUND_OPTIONS_RES");
+        const rows = Array.isArray(options.lineItems) ? options.lineItems : [];
+        $("refundLineItems").innerHTML = rows.map((item) => {
+          const lineItemId = esc(item.lineItemId);
+          const name = esc(item.name || "Línea de pedido");
+          const maximum = Number(item.availableRefundQuantity);
+          return '<div data-refund-row class="row">' +
+            '<label><input type="checkbox" data-refund-line data-line-item-id="' + lineItemId + '"> ' +
+            name + ' · disponible ' + maximum + '</label>' +
+            '<input class="field" type="number" min="1" max="' + maximum +
+            '" value="1" data-refund-quantity disabled></div>';
+        }).join("");
+        $("refundAmountPreview").textContent =
+          "Máximo reembolsable: " + new Intl.NumberFormat("es-ES", {
+            style: "currency",
+            currency: options.currency || "EUR"
+          }).format(Number(options.maxRefundMinor || 0) / 100);
+        $("refundCalculate").disabled = rows.length === 0;
+        $("refundLineItems").querySelectorAll("[data-refund-line]").forEach((checkbox) => {
+          checkbox.addEventListener("change", () => {
+            const row = checkbox.closest("[data-refund-row]");
+            row.querySelector("[data-refund-quantity]").disabled = !checkbox.checked;
+            invalidateQuote();
+          });
+        });
+        $("refundLineItems").querySelectorAll("[data-refund-quantity]").forEach((quantity) => {
+          quantity.addEventListener("input", invalidateQuote);
+        });
+        invalidateQuote();
+      } catch (loadError) {
+        error(loadError);
+      } finally {
+        setBusy(false);
+        button.disabled = false;
+      }
+    };
+    $("refundCalculate").onclick = async () => {
+      const saleId = $("refundSaleId").value.trim();
+      const lineItems = [];
+      $("refundLineItems").querySelectorAll("[data-refund-line]:checked").forEach((checkbox) => {
+        const row = checkbox.closest("[data-refund-row]");
+        const quantity = Number(row.querySelector("[data-refund-quantity]").value);
+        lineItems.push({ lineItemId: checkbox.dataset.lineItemId, quantity });
+      });
+      if (!saleId || lineItems.length === 0) {
+        error({ code: "TPV_REFUND_LINE_ITEMS_INVALID" });
+        return;
+      }
+      const button = $("refundCalculate");
+      button.disabled = true;
+      setBusy(true);
+      try {
+        refundQuote = await call("REFUND_CALCULATE", {
+          saleId,
+          sessionId: state.session?.sessionId,
+          lineItems,
+        }, "REFUND_CALCULATE_RES");
+        $("refundAmountPreview").textContent =
+          "Importe calculado por Wix: " + new Intl.NumberFormat("es-ES", {
+            style: "currency",
+            currency: refundQuote.currency || "EUR"
+          }).format(Number(refundQuote.amountMinor || 0) / 100);
+        $("modalConfirm").disabled = $("refundCashDelivered").checked !== true;
+      } catch (calculateError) {
+        refundQuote = null;
+        error(calculateError);
+      } finally {
+        setBusy(false);
+        button.disabled = false;
+      }
+    };
+    $("refundCashDelivered").addEventListener("change", () => {
+      $("modalConfirm").disabled = !refundQuote || $("refundCashDelivered").checked !== true;
+    });
+    $("refundSaleId").addEventListener("input", () => {
+      refundQuote = null;
+      $("refundLineItems").innerHTML = "";
+      $("refundCalculate").disabled = true;
+      $("refundAmountPreview").textContent = "Consulta la venta para ver las líneas reembolsables";
+      $("modalConfirm").disabled = true;
+    });
+  };
 
   /* ---------- Resumen e historial ---------- */
   $("cashSummary").onclick = async () => {
