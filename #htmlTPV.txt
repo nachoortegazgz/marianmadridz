@@ -337,6 +337,8 @@ body {
         <h2>Pago presencial</h2>
 
         <p id="paymentNotice" class="status">El efectivo solo se registra después de recibirlo y confirmar el cobro. Tarjeta, Bizum, bonos y tarjetas regalo requieren una integración adicional.</p>
+        <button id="simulatePayment" class="btn" type="button" disabled>Simular autorización (sin cobro)</button>
+        <p id="paymentSimulationResult" class="status" role="status" aria-live="polite">Simulador disponible en entorno de pruebas.</p>
         <div class="payment-methods" id="paymentMethods">
           <button class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
           <button class="btn" data-method="TARJETA" disabled>Tarjeta (no habilitada)</button>
@@ -426,14 +428,36 @@ body {
     "https://marianmadrid.es",
     "https://www.marianmadrid.es",
   ]);
+  const TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+    ".wix.com",
+    ".wixsite.com",
+    ".editorx.com",
+  ]);
+
+  function isTrustedParentOrigin(candidate) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+      const origin = parsed.origin.toLowerCase();
+      const hostname = parsed.hostname.toLowerCase();
+      return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
+        TRUSTED_WIX_PARENT_SUFFIXES.some((suffix) =>
+          hostname === suffix.slice(1) || hostname.endsWith(suffix)
+        );
+    } catch (_) {
+      return false;
+    }
+  }
 
   function resolveParentOrigin() {
-    const candidates = [document.referrer, window.location?.ancestorOrigins?.[0]];
+    // ancestorOrigins[0] is the immediate parent; prefer it over referrer,
+    // which may describe the site URL rather than the Editor/Preview shell.
+    const candidates = [window.location?.ancestorOrigins?.[0], document.referrer];
     for (const candidate of candidates) {
       if (!candidate) continue;
       try {
         const origin = new URL(candidate).origin;
-        if (origin && origin !== "null" && PARENT_ORIGIN_ALLOWLIST.includes(origin)) {
+        if (origin && origin !== "null" && isTrustedParentOrigin(origin)) {
           return origin;
         }
       } catch (_) {}
@@ -462,7 +486,7 @@ body {
     if (!origin || origin === "null") return true;
 
     // Un fallback de envío "*" NO amplía la confianza a cualquier origen HTTP(S).
-    return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
+    return isTrustedParentOrigin(origin) ||
       (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
@@ -513,6 +537,7 @@ body {
   /* ---------- Estado local ---------- */
   const state = {
     session: null,
+    bootstrap: null,
     // profesionalId is the native Bookings resourceId exposed by MapaStaff.
     profesionalId: null,
     staff: [],
@@ -1195,6 +1220,14 @@ body {
   }
 
   function renderPaymentSummary() {
+    const simulateButton = $("simulatePayment");
+    if (simulateButton) {
+      simulateButton.disabled = state.busy || !state.saleQuote ||
+        state.saleQuote.saleReady !== true ||
+        !Number.isFinite(Number(state.saleQuote.totalVenta)) ||
+        Number(state.saleQuote.totalVenta) <= 0 ||
+        new Date().getFullYear() >= 2027;
+    }
     const totalMinor = state.saleQuote && Number.isFinite(Number(state.saleQuote.totalVenta))
       ? Math.round(Number(state.saleQuote.totalVenta) * 100)
       : null;
@@ -1386,6 +1419,7 @@ body {
     }));
     const salePayload = {
       sessionId: state.session?.sessionId,
+      contactId: state.customerIdentityId || null,
       lineItems: state.items.map((item) => ({
         tipoLinea: item.tipoLinea,
         itemId: item.id,
@@ -1430,6 +1464,35 @@ body {
     state.saleQuote = null;
     renderTicket();
   }
+
+  /* ---------- Simulador PSP: autorización no persistente, sin cobro real ---------- */
+  $("simulatePayment").onclick = () => runOperation(async () => {
+    if (new Date().getFullYear() >= 2027) {
+      throw new Error("TPV_SIMULATOR_TEST_WINDOW_CLOSED");
+    }
+    const amount = Number(state.saleQuote?.totalVenta);
+    if (!Number.isFinite(amount) || amount <= 0 || state.saleQuote?.saleReady !== true) {
+      throw new Error("TPV_SIMULATOR_AMOUNT_INVALID");
+    }
+    const result = await call("PAYMENT_SIMULATE", {
+      amount,
+      currency: "EUR",
+      idempotencyKey: crypto.randomUUID(),
+      outcome: "APPROVED",
+      capture: false,
+    }, "PAYMENT_SIMULATE_RES");
+    const simulation = result?.data ?? result;
+    if (simulation?.realPayment !== false || simulation?.persisted !== false ||
+        simulation?.providerCalled !== false || simulation?.authorizationStatus !== "AUTHORIZED") {
+      throw new Error("TPV_SIMULATOR_RESPONSE_INVALID");
+    }
+    $("paymentSimulationResult").textContent =
+      "AUTORIZACIÓN SIMULADA · " + simulation.status +
+      " · " + money(Number(simulation.amountMinor || 0) / 100) +
+      " · SIN COBRO / SIN PERSISTENCIA";
+    toast("Simulación completada. La venta continúa pendiente de cobro.");
+    return simulation;
+  });
 
   $("saveSale").onclick = () => {
     if (state.payments.length === 1) {
@@ -1852,7 +1915,7 @@ body {
   let handshakeTimer = null;
   let widgetInitialized = false;
 
-  function initializeWidgetAfterHandshake() {
+  async function initializeWidgetAfterHandshake(context) {
     if (widgetInitialized) return;
     widgetInitialized = true;
     if (handshakeTimer) {
@@ -1860,12 +1923,51 @@ body {
       handshakeTimer = null;
     }
 
-    loadCatalog("SERVICES").catch((e) => error(e));
-    call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
-      state.staff = data.items || [];
+    const bootstrap = context?.data?.bootstrap || {};
+    const cashier = bootstrap.cashierState;
+    const services = bootstrap.services;
+    const staff = bootstrap.staff;
+    state.bootstrap = bootstrap;
+
+    if (services?.status === "SUCCESS" && Array.isArray(services.data?.items)) {
+      renderCatalog(services.data.items);
+    } else {
+      loadCatalog("SERVICES").catch((e) => error(e));
+    }
+
+    if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
+      state.staff = staff.data.items;
       renderProfessionals();
-    }).catch((e) => error(e));
-    refreshCashState().catch((e) => error(e));
+    } else {
+      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
+        state.staff = data.items || [];
+        renderProfessionals();
+      }).catch((e) => error(e));
+    }
+
+    if (cashier?.status === "SUCCESS" && cashier.data) {
+      renderSession(cashier.data);
+    } else {
+      refreshCashState().catch((e) => error(e));
+    }
+
+    // Create only the zero-valued singleton projection, only for an authenticated
+    // administrator and only in the pre-2027 test window. No cash movement is fabricated.
+    const needsBootstrap = cashier?.status === "SUCCESS" &&
+      cashier.data?.cajaActual?.projectionStatus === "NOT_INITIALIZED";
+    if (needsBootstrap && context?.data?.capabilities?.issueTicketZ === true &&
+        new Date().getFullYear() < 2027) {
+      try {
+        const initialized = await call("CASHIER_BOOTSTRAP", {}, "CASHIER_BOOTSTRAP_RES");
+        if (initialized?.initialized === true || initialized?.data?.initialized === true) {
+          await refreshCashState();
+        } else if (initialized?.cashRegisterStatus !== "CERRADA") {
+          throw new Error("TPV_CASH_REGISTER_BOOTSTRAP_NOT_CONFIRMED");
+        }
+      } catch (bootstrapError) {
+        error(bootstrapError);
+      }
+    }
   }
 
   function sendHandshake() {
@@ -1941,7 +2043,7 @@ body {
     $("connLabel").textContent = connected ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" : "Conectado · Solo lectura") : "No autorizado";
 
     if (connected) {
-      initializeWidgetAfterHandshake();
+      initializeWidgetAfterHandshake(context).catch((e) => error(e));
     } else {
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
     }

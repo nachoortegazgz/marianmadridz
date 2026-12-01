@@ -52,7 +52,7 @@ concurrency:
 
 jobs:
   tpv-e2e:
-    name: Execute TPV E2E against branch-specific Wix Preview
+    name: ${{ github.event_name == 'pull_request' && 'Wix Editor access probe (read-only; no operational E2E)' || 'TPV E2E (manual dispatch)' }}
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -178,7 +178,9 @@ jobs:
             result.finalUrl = page.url();
             result.title = await page.title();
             const body = (await page.locator("body").innerText({ timeout: 15000 }).catch(() => "")).slice(0, 12000);
-            result.loginRequired = /log in|sign in|iniciar sesión|iniciar sesion|login/i.test(body);
+            result.loginRequired = /log in|sign in|iniciar sesión|iniciar sesion|login/i.test(body) ||
+              /users\.wix\.com\/signin/i.test(result.finalUrl || "") ||
+              /log in|sign in/i.test(result.title || "");
             result.editorMarkers = ["editor", "renderer", "toolbar", "canvas"].filter(marker => body.toLowerCase().includes(marker));
           } catch (error) {
             result.navigationError = String(error?.message || error).slice(0, 500);
@@ -190,6 +192,7 @@ jobs:
             await browser.close();
           }
           NODE
+          echo "PR validation scope: read-only Editor URL probe only; authenticated TPV E2E is skipped for pull_request." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Editor URL probe
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

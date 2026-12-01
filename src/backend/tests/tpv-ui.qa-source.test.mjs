@@ -237,3 +237,23 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
     assert.equal(unknownOutcome.error?.outcomeUnknown, true);
 });
 
+
+
+test("TPV payment simulator is authorization-only, non-persistent and closed from 2027", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const controller = await read("src/public/tpvPageController.js");
+    const simulationWeb = await read("src/backend/tpv/tpvPaymentSimulation.web.js");
+    const simulator = await read("src/backend/tpv/tpvPaymentSimulator.js");
+    assert.match(html, /id="simulatePayment"/);
+    assert.match(html, /id="paymentSimulationResult"/);
+    assert.match(html, /capture: false/);
+    assert.match(html, /simulation\?\.realPayment !== false/);
+    assert.ok(html.includes("SIN COBRO / SIN PERSISTENCIA"));
+    assert.ok(controller.includes('case "PAYMENT_SIMULATE":'));
+    assert.ok(simulationWeb.includes("timeZone: SDK_CONFIG.TZ"));
+    assert.match(simulationWeb, /localYear >= 2027/);
+    assert.match(simulationWeb, /TPV_SIMULATOR_TEST_WINDOW_CLOSED/);
+    assert.match(simulator, /providerCalled: false/);
+    assert.match(simulator, /persisted: false/);
+    assert.match(simulator, /realPayment: false/);
+});

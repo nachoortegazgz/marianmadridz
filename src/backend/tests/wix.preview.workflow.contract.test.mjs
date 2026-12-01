@@ -184,3 +184,13 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-
     assert.match(simulator, /externalSideEffects: false/);
     assert.doesNotMatch(simulator, /wix\.request|fetch\(|insertItem|updateItem/);
 });
+
+
+test("Wix PR diagnostics are labeled as a read-only Editor probe, not operational TPV E2E", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.ok(workflow.includes("Wix Editor access probe (read-only; no operational E2E)"));
+    assert.ok(workflow.includes("users") && workflow.includes("signin"));
+    assert.ok(workflow.includes("PR validation scope: read-only Editor URL probe only"));
+    assert.ok(workflow.includes("Execute authenticated TPV E2E"));
+    assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch'"));
+});
