@@ -421,7 +421,12 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
-    assert.match(controller, /const contextStatus = config\.status === "SUCCESS" \? "SUCCESS" : "ERROR"/);
+    assert.match(controller, /readContextSource\(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"\)/);
+    assert.match(controller, /const contextStatus = "SUCCESS"/);
+    assert.match(controller, /configurationStatus: config\.status/);
+    assert.match(controller, /configurationError: config\.error \|\| null/);
+    assert.match(html, /Conectado · configuración parcial/);
+    assert.match(html, /configurationUnavailable/);
     assert.match(controller, /permissions:\s*\{/);
     assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
     assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
