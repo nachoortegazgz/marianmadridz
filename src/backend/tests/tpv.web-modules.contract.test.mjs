@@ -552,6 +552,11 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.doesNotMatch(repository, /_isHistoricalTpvLedgerItem/);
     assert.doesNotMatch(repository, /sequenceNumber: 0|cashRegisterStatus: "SIMULACION"|CONFIRMADA_SINTETICA|CONFIRMADO_SINTETICO/);
     assert.match(repository, /export async function queryTpvOperationalLedgerRecords\(/);
+    assert.match(repository, /options\.sessionId/);
+    assert.match(repository, /page = await page\.next\(\)/);
+    assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);
+    assert.match(repository, /confirmedSalesOnly/);
+    assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?movementTypes:/);
     assert.doesNotMatch(repository, /_isHistoricalTpvLedgerItem/);
     assert.doesNotMatch(repository, /_isCanonicalTpvLedgerItem/);
     assert.match(repository, /export async function queryHistoricalTpvLedgerRecords\(/);
