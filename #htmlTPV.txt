@@ -410,8 +410,9 @@ body {
    SEGURIDAD DEL HANDSHAKE
    ----------------------
    - PARENT_ORIGIN_ALLOWLIST: lista blanca explícita de orígenes autorizados
-     para el controlador Wix. La configuración activa contiene los dominios
-     públicos de marianmadrid.es; si cambia el dominio, debe actualizarse aquí.
+     para el controlador Wix. Contiene el dominio público del salón y los
+     orígenes de Preview/Editor de Wix (editor.wix.com, www.wix.com,
+     manage.wix.com) para permitir el handshake durante el desarrollo.
    - HANDSHAKE_NONCE: nonce criptográfico por carga que se envía en
      MM_READY. El controlador DEBE devolverlo en su MM_CONTEXT
      (bien como data.nonce, bien como payload.nonce). Si no coincide,
@@ -425,6 +426,9 @@ body {
   const PARENT_ORIGIN_ALLOWLIST = Object.freeze([
     "https://marianmadrid.es",
     "https://www.marianmadrid.es",
+    "https://editor.wix.com",
+    "https://www.wix.com",
+    "https://manage.wix.com",
   ]);
 
   function resolveParentOrigin() {
@@ -458,12 +462,13 @@ body {
     if (event?.source !== window.parent) return false;
 
     const origin = String(event.origin || "").toLowerCase();
-    // Origen opaco: solo se acepta desde el window.parent exacto.
+
+    // Preview de Wix puede utilizar origen opaco.
     if (!origin || origin === "null") return true;
 
-    // Un fallback de envío "*" NO amplía la confianza a cualquier origen HTTP(S).
     return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
-      (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
+      (PARENT_ORIGIN !== "*" &&
+        origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
   const HANDSHAKE_NONCE = (crypto.randomUUID
@@ -1752,14 +1757,22 @@ body {
       return;
     }
 
+    // Aceptar el contexto dentro o fuera de `data`:
+    // si el controlador responde con { status, data: {...} } se usa data;
+    // si responde plano { status, component, ... } se usa el propio contexto.
+    const contextData = context.data || context;
+
     const connected = context.status === "SUCCESS" &&
-      context.data?.component === "htmlTPV" &&
-      context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    state.capabilities = context.data?.capabilities &&
-      typeof context.data.capabilities === "object"
-      ? context.data.capabilities
+      contextData.component === "htmlTPV" &&
+      contextData.protocolVersion === BRIDGE_PROTOCOL_VERSION;
+
+    state.capabilities = contextData.capabilities &&
+      typeof contextData.capabilities === "object"
+      ? contextData.capabilities
       : {};
-    state.operationalWritesAvailable = context.data?.operationalWritesAvailable === true;
+    state.operationalWritesAvailable =
+      contextData.operationalWritesAvailable === true;
+
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     $("connLabel").textContent = connected ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" : "Conectado · Solo lectura") : "No autorizado";
 
