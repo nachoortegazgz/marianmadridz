@@ -1,0 +1,152 @@
+# Auditoría de ejecución — Fase 1 TPV personalizada
+
+**Fecha:** 01-12-2026  
+**Rama principal:** `main`  
+**SHA principal verificado:** `dcfd8d193f99808a5a1dcadf7d4d71b252fecd61`  
+**Resultado global:** **PARCIAL / NO CERRADA**
+
+## 1. Cambios integrados
+
+| PR | Commit integrado | Resultado |
+|---|---|---|
+| #838 | `d4f121461a6805fc713b0d1aa178c14d400df9fb` | README TPV alineado con el contrato V1 efectivo; auditoría técnica añadida |
+| #839 | `2c0099f01983d023908268d8aeb4790da893291f` | Retirada la escritura automática `CASHIER_BOOTSTRAP` del handshake; el controlador solo abre caja mediante `SESSION_OPEN` |
+| #840 | `dcfd8d193f99808a5a1dcadf7d4d71b252fecd61` | Fallback de `randomToken()` genera UUID v4 válido; evita claves de idempotencia rechazadas |
+
+### PR #839 — bootstrap explícito
+
+- Eliminado `CASHIER_BOOTSTRAP` de la allowlist de escrituras del widget.
+- Eliminada su invocación automática después de `MM_CONTEXT`.
+- Eliminados import, request type y dispatch del controlador.
+- `CASHIER_STATE` permanece read-only.
+- `abrirSesionCaja()` continúa ejecutando `initializeTpvCaja(traceId)` antes del lock y de la apertura de sesión.
+- El WebMethod backend `inicializarCaja` permanece exportado, pero ya no tiene consumidor en el bridge TPV. Su eliminación o conservación como vía de mantenimiento queda pendiente de A06.
+
+### PR #840 — UUID e idempotencia
+
+- `crypto.randomUUID()` continúa siendo la fuente preferente.
+- El fallback `crypto.getRandomValues()` fija los bits de versión 4 y variante RFC 4122.
+- El último fallback genera 16 bytes y aplica los mismos bits.
+- Se añadió test determinista de ambos fallbacks.
+- La clave generada conserva el formato que valida `saleUuidV4Key()` antes de llamar a `registrarVenta()`.
+
+## 2. Evidencia CI
+
+| Ejecución | Workflow | Resultado |
+|---|---|---|
+| `46715450136` | Backend quality gates PR #839 | SUCCESS |
+| `46715450415` | Contrato estático TPV PR #839 | SUCCESS |
+| `46715236594` | Gitleaks PR #839 | SUCCESS |
+| `46715830731` | Backend quality gates PR #840 | SUCCESS |
+| `46715830887` | Contrato estático TPV PR #840 | SUCCESS |
+| `46715830720` | Gitleaks PR #840 | SUCCESS |
+| `46716059840` | Backend quality gates post-merge main | SUCCESS |
+| `46716059066` | Gitleaks post-merge main | SUCCESS |
+
+En la suite completa de PR #840: **100 suites / 924 PASS / 0 FAIL**.  
+Layer 1: **32 suites / 443 PASS / 0 FAIL**.  
+Layer 2: **16 suites / 273 PASS / 0 FAIL**.  
+SDK checks de eCommerce cart, eCommerce transactions y TPV: **SUCCESS**. ESLint: **SUCCESS**.
+
+El workflow TPV en PR valida scripts y contrato estático. Sus pasos de Preview URL, autorización E2E, storage state, Playwright autenticado y ejecución E2E aparecen como **SKIPPED**, no como PASS.
+
+## 3. Checklist de Fase 1
+
+Estados:
+- **COMPLETADO**: evidencia concreta en código y/o CI.
+- **PARCIAL**: parte del alcance verificada, falta cobertura o integración.
+- **PENDIENTE**: no ejecutado o no existe evidencia suficiente.
+
+### A — Inventario y trazabilidad
+
+- [x] A01 — Sincronizar SHA remoto de `main` y comprobar PR/estado CI.
+- [x] A02 — Enumerar módulos TPV y suites de pruebas existentes.
+- [ ] A03 — Auditoría exhaustiva de imports, exports y símbolos no usados.
+- [ ] A04 — Inventario y eliminación de funciones duplicadas.
+- [ ] A05 — Consolidación completa de enums, estados y constantes.
+- [ ] A06 — Inventario de WebMethods sin consumidor real; revisar especialmente `inicializarCaja`, ahora fuera del bridge.
+- [ ] A07 — Inventario de consumidores sin WebMethod válido, incluyendo rutas y fallbacks.
+- [ ] A08 — Contrastar colecciones/campos de código con esquema y permisos CMS reales.
+- [x] A09 — Alinear el README del backend con el contrato V1 implementado.
+- [ ] A10 — Completar el mapa Widget → Controller → WebMethod → Repository/CMS para todas las operaciones.
+
+### B — Contratos y modelo de datos
+
+- [x] B03 — Contrato de pagos V1 limitado a efectivo; tarjeta y otros medios no se presentan como integrados.
+- [x] B04 — Clave de venta UUID v4 validada en backend; fallback del navegador corregido.
+- [x] B05 — Pruebas offline de utilidades monetarias y contratos de importes en céntimos existentes pasan.
+- [ ] B01/B02 — Auditoría completa de estados de venta, pago, sesión y conciliación.
+- [ ] B06/B07 — Verificación completa de impuestos, movimientos y relaciones de ledger.
+- [ ] B08/B09/B10 — Consolidar códigos de error, DTOs y conversiones redundantes sin crear un contrato universal innecesario.
+
+### C — Bridge widget/controlador
+
+- [x] C01/C02 — Handshake MM_READY/MM_CONTEXT y continuidad de nonce cubiertos por pruebas offline.
+- [x] C03/C04/C05/C06 — Contratos de bridgeId, origen, source y allowlist cubiertos estáticamente.
+- [x] C07/C08/C09/C10 — Refresh, correlación, timeout y reintentos cubiertos por tests de bridge/widget.
+- [ ] C-RUNTIME — Verificar iframe real, nonce, primera petición y peticiones posteriores en Preview autenticado.
+
+### D — Controlador y experiencia operativa
+
+- [x] D01/D03/D06/D07 — Inicialización, capacidades y propagación de errores/resultados contrastadas en código y tests.
+- [x] D05/D08/D09 — Busy/idempotencia/readback de venta cubiertos por contratos offline.
+- [x] D10 — Contexto de operador y sesión contrastado en código y suites de autorización.
+- [x] D-BOOTSTRAP — Eliminado el efecto lateral de escritura durante el handshake.
+- [ ] D-RUNTIME — Verificar botones, estados, permisos y recuperación ante timeout en Preview.
+
+### E — Ventas y cobros
+
+- [x] E01/E02 — Preparación y registro de venta presentes en backend.
+- [x] E03/E11 — Pedido e inventario delegados al flujo nativo Wix.
+- [x] E05/E06/E08/E09 — Idempotencia, recuperación y readback cubiertos por código y suites offline.
+- [x] E12 — Resultado distingue persistencia, cobro, ledger y conciliación.
+- [ ] E-RUNTIME — Venta sin cobro y venta en efectivo con readback real de pedido, pago y ledger.
+
+### F — Caja, sesiones y movimientos
+
+- [x] F01/F03 — `CASHIER_STATE` read-only y previsualización de sesión presentes en backend.
+- [x] F02 — Bootstrap vinculado a `SESSION_OPEN`; tests de regresión pasan.
+- [x] F04/F05/F06 — WebMethods de movimientos y arqueo parcial cubiertos por contratos offline.
+- [x] F08/F09/F10 — Proyección `CajaActual`, ledger `MovimientosCaja` y recuperación tienen implementación y tests estáticos.
+- [ ] F-RUNTIME — Verificar concurrencia, lock, persistencia y reconstrucción de proyección en Wix CMS Preview aislado.
+
+### G — Tickets y cierres X/Z
+
+- [x] G01/G02/G06/G07 — Implementación de X/Z y persistencia de evidencia contrastadas en código y suites offline.
+- [x] G03/G04/G05 — Resumen fiscal, conciliación y referencias a devoluciones presentes en el modelo.
+- [ ] G-RUNTIME — Ejecutar X, Z, reconciliación y readback CMS en un entorno Preview aislado.
+
+### H — Permisos y exportaciones
+
+- [x] H01/H02/H03 — Capabilities UI/backend y autorización de WebMethods contrastadas por tests.
+- [x] H05/H06/H07 — Exportación de movimientos/auditoría y filtros presentes en código.
+- [ ] H04/H08/H09 — Completar matriz de roles, privacidad y errores de permisos con identidades reales.
+- [ ] H-RUNTIME — Verificar denegación/autorización de roles y exportación real desde Preview.
+
+### I — Limpieza transversal
+
+- [x] I05/I06 — Normalización de errores y logs técnicos contrastados en código/tests.
+- [x] I10/I11 — CI verifica dependencias, contratos, SDKs y ESLint.
+- [x] I12 — Tests contractuales impiden varias regresiones silenciosas.
+- [ ] I01/I02/I03/I04/I07/I08/I09 — Auditoría integral de código obsoleto, duplicidades, utilidades, nomenclatura, comentarios y dependencias circulares.
+
+## 4. Runtime, Wix y límites
+
+- Wix GetSiteContext confirma sitio Published, Velo habilitado, Editor, timezone Europe/Madrid y moneda EUR; Stores Catalog V3, Bookings y Payments instalados.
+- No se ha desplegado ni sincronizado el SHA de GitHub con Wix durante esta ejecución.
+- No se ha ejecutado Preview autenticado ni se ha invocado ningún WebMethod de negocio en Runtime.
+- El workflow `wix-tpv-preview.yml` requiere `workflow_dispatch`, URL HTTPS, modo y storage state autenticado para bridge-smoke/read-only. E2E de escrituras exige además autorización explícita y confirmación de aislamiento.
+- El entorno de herramientas disponible permite GitHub API y consultas Wix, pero no ofrece un shell local para ejecutar `wix dev`/Playwright ni una acción de dispatch de workflows. No se afirma que `CLI_API_KEY` sustituya a la sesión de navegador.
+- No se han realizado ventas, pagos, devoluciones, aperturas/cierres de caja ni escrituras CMS en esta ejecución.
+
+## 5. Siguiente secuencia técnica
+
+1. Cerrar A03–A10 con inventario de símbolos, WebMethods, contratos y CMS.
+2. Cerrar B01–B10 con una matriz de campos/estados/errores y pruebas por transición.
+3. Ejecutar Hito C/D en Preview autenticado: iframe, handshake, nonce, contexto, permisos y refresh.
+4. Ejecutar E/F en CMS Preview aislado: apertura, venta, pago, readback, ledger, proyección, timeout e idempotencia.
+5. Ejecutar G/H: X, Z, conciliación, permisos y exportaciones.
+6. Cerrar I con eliminación de código realmente obsoleto, sin refactorizaciones cosméticas.
+7. Actualizar este documento y `docs/STATE-NOW.md` con SHA y artefactos Runtime. Mantener el proyecto NO-GO hasta obtener evidencia E2E.
+
+**Criterio de aceptación:** CI offline verde no equivale a Runtime PASS. La Fase 1 solo se cierra cuando los flujos críticos quedan correlacionados de extremo a extremo con evidencias de Preview autenticado y sin escrituras Live no aisladas.
