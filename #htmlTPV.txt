@@ -1227,7 +1227,9 @@ body {
       ? "Confirmar venta y cobro en efectivo"
       : "Registrar venta pendiente";
     const paymentNotice = $("paymentNotice");
-    if (state.capabilities?.acceptPayment !== true) {
+    if (state.permissionsStatus !== "SUCCESS") {
+      paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
+    } else if (state.capabilities?.acceptPayment !== true) {
       paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
@@ -1923,6 +1925,7 @@ body {
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
+    state.permissionsStatus = context.data?.permissionsStatus || "UNKNOWN";
     state.capabilities = context.data?.capabilities &&
       typeof context.data.capabilities === "object"
       ? context.data.capabilities
