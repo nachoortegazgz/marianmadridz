@@ -1,3 +1,5 @@
+> **ESTADO VIGENTE — 01-12-2026 05:52 Europe/Madrid:** `main=175a34dcb4133f047b6ab1e456d57e90f1b6822c`; Wix GetSiteContext confirma el sitio **Published**. El snapshot histórico que sigue, fechado 05:32 y referido a `e38cb71d...`, queda subordinado a la revalidación autoritativa incorporada al final de este documento. No usar la etiqueta Draft de bloques históricos como estado actual.
+
 # Estado operativo vigente — 01-12-2026 (05:32 Europe/Madrid)
 
 **Main:** `e38cb71d3da73c44a452daa66bb077f5c17c4590`. La fotografía siguiente prevalece sobre los bloques históricos inferiores, que se conservan como registro.
@@ -575,3 +577,50 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 **Criterio:** no cerrar hitos por código integrado o documentación. Mantener los pendientes Runtime y financieros explícitos.
 
 - **Gates transversales:** #435 (aislamiento Sandbox/Live), #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos; no se sustituyen con CI offline.
+
+
+## Snapshot autoritativo Wix Runtime — 01-12-2026 05:52 Europe/Madrid
+
+**Main evaluado:** `175a34dcb4133f047b6ab1e456d57e90f1b6822c`.  
+**Wix GetSiteContext:** Published; Editor clásico; Velo enabled; EUR / Europe-Madrid. Esta lectura de Wix prevalece sobre las anotaciones históricas que describen Draft.  
+**Alcance de esta revalidación:** GET/Query Wix únicamente. No se han ejecutado writers, crons, webhooks, ventas, Add Payments, refunds, cambios de permisos ni automatizaciones.
+
+### CI y código
+- GitHub Actions en el commit evaluado: Backend quality gates SUCCESS; Gitleaks full-history scan SUCCESS.
+- El dossier runtime comunicado el 01-12 registra 99 suites / 898 tests PASS / 0 FAIL, ESLint y tres contratos SDK PASS. Se conserva como resultado offline/CI, no como Runtime PASS.
+- [Verificado en código, main] `src/backend/crons.js::reconcileMissingConfirmedBookingProjections` consulta Bookings CONFIRMED y CANCELED; para una proyección CitasF2 existente con booking nativo CANCELED actualiza únicamente `bookingStatus` y `meta.nativeStatusReconciliation`. No modifica el booking nativo ni el ledger.
+- [Verificado en código, main] `src/backend/events.js::_handleWixBookingsV2_onBookingCanceled` encola recuperación manual durable para una cancelación SIMPLE pagada cuando falta un único movimiento fuente; no infiere importe, impuestos ni método de pago.
+- Estas correcciones están integradas por PR #784 y #785 respectivamente. Las PR #753 y #754 antiguas fueron cerradas sin merge y no deben citarse como la integración vigente.
+- `src/backend/tpv/tpvPermisos.web.js` todavía declara `acceptPayment: true`. El widget no habilita cobros y el contrato vigente de Hito 4 permanece pendiente. PR #816 documenta que Add Payments registra una transacción ya cobrada externamente o efectivo ya recibido; no captura fondos. No se modifica la capability hasta cerrar #791.
+
+### Revalidación CMS / Bookings / caja — Wix read-only
+- `CitasF2`: 14 registros.
+- Los siete IDs señalados por la auditoría se han vuelto a consultar en Bookings Reader V2: seis nativos CANCELED y uno CREATED.
+- Persisten seis divergencias CitasF2 CONFIRMED/PENDING frente a Bookings CANCELED:
+  - `b18337da-2326-46fc-89c0-1843b6be0730` — CMS CONFIRMED / nativo CANCELED / nativo PAID.
+  - `f137c63a-f704-461e-91bc-3295e853c67d` — CMS CONFIRMED / nativo CANCELED / nativo PAID.
+  - `130c2b6c-ff18-4ada-aea5-53e47abdb6a1` — CMS PENDING / nativo CANCELED.
+  - `6793e96e-7e24-4128-831d-a70d82506d5b` — CMS CONFIRMED / nativo CANCELED / DUAL_F2.
+  - `13c74dc7-b6fd-4c04-b6cf-a516c9e019e8` — CMS CONFIRMED / nativo CANCELED / DUAL_F1.
+  - `d813afa4-6769-469a-8106-a7d19b1c954f` — CMS CONFIRMED / nativo CANCELED.
+- Un séptimo registro continúa CMS PENDING / nativo CREATED: `38a3d494-1c04-4310-be70-f675cf0a3b47`.
+- `ControlOperativo`: tres compensaciones `FISCAL_LEDGER/PENDING_RECOVERY`, todas `attempts=0`:
+  - Refund de 18,15 € del pedido `d3a4ada9-6720-4816-bcef-51b7a0b64403`, refundId `c7a5266c-7a19-4550-aa43-ee6cb913fa06`, estado Wix refund SUCCEEDED; compensación sigue pendiente por falta de ledger fuente.
+  - Compensación de pago del mismo pedido, 18,15 €, processor EVENT_LOG_ORDER / scope BOOKINGS_ONLY.
+  - Compensación del pedido `0749bb38-34b6-4255-988b-34e42138dab7`, 92,45 €, processor MANUAL / scope UNSUPPORTED_ORDER_COMPOSITION; transacción Wix PAID/APPROVED y sin refund.
+- `CajaActual=0`; `MovimientosCaja=0`. No inicializar CajaActual en el sitio publicado ni crear movimientos para justificar importes.
+- No se ejecutó el cron de reconciliación ni se actualizaron las seis proyecciones. Aunque el código de reconciliación está integrado, el delivery/ejecución del cron en Wix Runtime no está acreditado.
+
+### Hitos
+- **H1 — PARCIAL / NO CERRADO:** bridge y código offline disponibles; falta sesión QA autenticada, correlación del HTML Component efectivo con GitHub y ejecución del workflow Runtime read-only. No se ha recibido evidencia de un `STORAGE_STATE_B64` válido ni de `PASS_READ_ONLY`.
+- **H2 — PARCIAL / NO CERRADO:** reconciliación de CitasF2 implementada en código (#784) y recuperación durable de cancelaciones pagadas (#785); divergencias live persisten. Faltan ejecución controlada del cron, verificación de eventos y resolución financiera manual.
+- **H3 — PARCIAL / NO CERRADO:** PR #814 integrada. Permisos collection-level PRIVILEGED verificados por GET; faltan pruebas de identidad CMS_EDITOR denegado/writer backend autorizado y lectura de run logs en Automations Builder. La API pública no expone historial de ejecuciones.
+- **H4 — EN CURSO:** issue #791 abierta. Decisión TPV custom vs Wix Mobile POS/SumUp y contrato final de pagos/capabilities pendiente. No habilitar cobros ni cambiar la semántica de `acceptPayment` por inferencia.
+
+### Seguridad / indexación
+- `/tpv` sigue respondiendo anónimamente y figura en el sitemap según la auditoría. La autorización debe residir en cada WebMethod; no se ha probado el conjunto completo de writers anónimos.
+- No se ha aplicado un `noindex` por API: el método de SEO site-wide podría afectar a todo el dominio, no solo a /tpv. La configuración específica de página debe resolverse en Editor Classic y verificarse antes de cambiarla.
+- El sitio está Published. Cualquier E2E con escrituras, notificaciones o triggers debe esperar a un aislamiento QA demostrado; no usar la URL pública como sustituto de Preview.
+
+### Estado de aceptación
+**NO-GO comercial/operativo se mantiene.** El siguiente paso técnicamente válido es Runtime autenticado read-only; después, y solo con aislamiento Sandbox demostrado, E2E sintético de caja/ventas/X/Z. Las tres compensaciones y las reservas históricas no se reintentan ni rectifican automáticamente.
