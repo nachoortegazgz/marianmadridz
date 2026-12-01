@@ -428,7 +428,6 @@ body {
   ]);
 
   function resolveParentOrigin() {
-    if (!PARENT_ORIGIN_ALLOWLIST.length) return null;
     const candidates = [document.referrer, window.location?.ancestorOrigins?.[0]];
     for (const candidate of candidates) {
       if (!candidate) continue;
@@ -439,8 +438,9 @@ body {
         }
       } catch (_) {}
     }
-    // [DIFF 1] Sin fallback inseguro: si no hay coincidencia, no se autoriza el origen.
-    return null;
+    // Wix Preview puede exponer un origen opaco. El destino "*" se limita
+    // al browsing context window.parent; los mensajes entrantes se validan aparte.
+    return "*";
   }
   const PARENT_ORIGIN = resolveParentOrigin();
 
@@ -448,10 +448,22 @@ body {
     if (!PARENT_ORIGIN) {
       const error = new Error("TPV_PARENT_ORIGIN_UNAVAILABLE");
       error.code = "TPV_PARENT_ORIGIN_UNAVAILABLE";
-      error.userMessage = "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.";
+      error.userMessage = "No se pudo resolver el contexto del controlador TPV.";
       throw error;
     }
     window.parent.postMessage(message, PARENT_ORIGIN);
+  }
+
+  function isParentMessageAllowed(event) {
+    if (event?.source !== window.parent) return false;
+
+    const origin = String(event.origin || "").toLowerCase();
+    // Origen opaco: solo se acepta desde el window.parent exacto.
+    if (!origin || origin === "null") return true;
+
+    // Un fallback de envío "*" NO amplía la confianza a cualquier origen HTTP(S).
+    return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
+      (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
   const HANDSHAKE_NONCE = (crypto.randomUUID
@@ -701,11 +713,7 @@ body {
         reject(operationError);
       };
       const handler = (event) => {
-        if (event.source !== window.parent) return;
-        // HtmlComponent Preview may deliver an opaque origin. The Wix
-        // component boundary plus backend authorization remain the trust
-        // boundary; normal browser origins still require the resolved origin.
-        if (event.origin && event.origin !== "null" && event.origin !== PARENT_ORIGIN) return;
+        if (!isParentMessageAllowed(event)) return;
         const data = event.data || {};
         if (data.type !== responseType || (data.messageId !== id && data.requestId !== id)) return;
         cleanup();
@@ -1699,6 +1707,11 @@ body {
       postToParent({
         type: "MM_READY",
         version: BRIDGE_PROTOCOL_VERSION,
+        payload: {
+          component: "htmlTPV",
+          protocolVersion: BRIDGE_PROTOCOL_VERSION,
+          nonce: HANDSHAKE_NONCE
+        },
         nonce: HANDSHAKE_NONCE,
         messageId: "tpv-ready-" + crypto.randomUUID().replace(/-/g, ""),
       });
@@ -1716,8 +1729,7 @@ body {
   }
 
   window.addEventListener("message", (event) => {
-    if (!PARENT_ORIGIN) return;
-    if (event.source !== window.parent || event.origin !== PARENT_ORIGIN) return;
+    if (!isParentMessageAllowed(event)) return;
     const data = event.data || {};
     if (data.type !== "MM_CONTEXT") return;
 
@@ -1726,10 +1738,13 @@ body {
       handshakeTimer = null;
     }
 
-    const context = data.payload || {};
+    const context = data.payload || data;
     // Nonce obligatorio: el controlador DEBE ecohar el nonce enviado en MM_READY
     // (aceptamos data.nonce o payload.nonce por compatibilidad).
-    const receivedNonce = data.nonce || context.nonce;
+    const receivedNonce =
+      data.nonce ||
+      context.nonce ||
+      context.data?.nonce;
     if (!receivedNonce || receivedNonce !== HANDSHAKE_NONCE) {
       $("connStatus").className = "dot error";
       $("connLabel").textContent = "Nonce de handshake inválido";

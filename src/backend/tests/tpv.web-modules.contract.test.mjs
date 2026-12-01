@@ -452,7 +452,9 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     assert.match(bridge, /widgetElement\.postMessage/);
     assert.match(html, /function resolveParentOrigin/);
     assert.match(html, /window\.parent\.postMessage\(message, PARENT_ORIGIN\)/);
-    assert.match(html, /event\.origin !== PARENT_ORIGIN/);
+    assert.match(html, /function isParentMessageAllowed\(event\)/);
+    assert.match(html, /event\?\.source !== window\.parent/);
+    assert.match(html, /PARENT_ORIGIN_ALLOWLIST\.includes\(origin\)/);
     assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']/);
     assert.match(html, /type: "MM_READY"/);
     assert.match(html, /data\.type !== "MM_CONTEXT"/);

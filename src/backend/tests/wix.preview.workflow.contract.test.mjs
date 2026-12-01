@@ -60,15 +60,19 @@ test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order
     assert.match(runner, /TICKET_Z_CLOSED/);
 });
 
-test("WIX-PREVIEW-06 read-only smoke is the default and exits before all operational writes", async () => {
+test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before business methods", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
-    assert.match(workflow, /default: read-only/);
+    assert.match(workflow, /default: bridge-smoke/);
+    assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps effects/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
+    assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
+    assert.match(runner, /report\.result = "PASS_BRIDGE_SMOKE"/);
+    assert.match(runner, /executionMode === "bridge-smoke"/);
     assert.match(runner, /executionMode === "e2e"/);
     assert.match(runner, /WIX_TPV_E2E_ALLOW_WRITES=YES/);
     assert.match(runner, /WIX_TPV_DATA_ISOLATION_CONFIRMED=YES/);
@@ -102,11 +106,14 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
     assert.match(generator, /metaSiteId/);
     assert.match(generator, /new URL\("\/tpv", landingUrl\)/);
-    assert.match(generator, /TPV_WIDGET_FRAME_NOT_FOUND/);
-    assert.match(generator, /waitForFunction\([\s\S]*?\^Conectado/);
+    assert.match(generator, /async function inspectTpvBridge\(page/);
+    assert.match(generator, /label: "NO_RENDERED"/);
+    assert.match(generator, /WIX_TPV_HANDSHAKE_REQUIRED/);
+    assert.match(generator, /if \(handshakeRequired && !bridge\.connected\)/);
+    assert.doesNotMatch(generator, /TPV_WIDGET_FRAME_NOT_FOUND|waitForFunction/);
     assert.match(generator, /No browser authentication state was captured/);
     assert.match(generator, /wix-preview-storage-state\.json/);
-    assert.match(generator, /store it as STORAGE_STATE_B64/);
+    assert.match(generator, /Authenticated storage state saved locally/);
     assert.doesNotMatch(generator, /WIX_STORAGE_STATE_B64/);
     assert.match(generator, /chmod\(outputPath, 0o600\)/);
     assert.match(gitignore, /^\.local\/$/m);
