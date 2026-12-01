@@ -791,17 +791,68 @@ async function run() {
         ledgerMovementId: cashSaleReadback.paymentSelection[0].ledgerMovementId,
     };
 
+    async function registerExternalSale(method, prefix) {
+        const idempotencyKey = randomUUID();
+        const externalReference = prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
+        const envelope = await invokeWidget(frame, "SALE_REGISTER", {
+            sessionId,
+            idempotencyKey,
+            lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
+            payments: [{
+                method,
+                amount: Number(pendingSale.totalVenta),
+                change: 0,
+                externalReference,
+                externalPaymentConfirmed: true,
+            }],
+        });
+        const sale = assertSuccess(envelope, "SALE_REGISTER_" + method);
+        assert.equal(sale.orderPersisted, true);
+        assert.equal(sale.paymentPersisted, true);
+        assert.equal(sale.ledgerPersisted, true);
+        assert.equal(sale.paymentStatus, "PAID");
+        assert.ok(sale.paymentId, method + " Wix offline paymentId missing");
+        assert.ok(sale.ledgerMovementId, method + " TPV ledgerMovementId missing");
+
+        const readbackEnvelope = await invokeWidget(frame, "SALE_READBACK", {
+            sessionId,
+            idempotencyKey,
+        });
+        const readback = assertSuccess(readbackEnvelope, "SALE_READBACK_" + method);
+        assert.equal(readback.recordPersisted, true);
+        assert.equal(readback.order.paymentStatus, "PAID");
+        assert.equal(readback.paymentSelection[0].medioPago, method);
+        assert.equal(readback.paymentSelection[0].externalReference, externalReference);
+        assert.equal(readback.paymentSelection[0].externalPaymentConfirmed, true);
+        assert.equal(readback.paymentSelection[0].confirmed, true);
+        return {
+            idempotencyKey,
+            orderId: sale.orderId,
+            paymentId: sale.paymentId,
+            ledgerMovementId: sale.ledgerMovementId,
+            externalReference,
+            paymentStatus: sale.paymentStatus,
+        };
+    }
+
+    phase = "card-offline-sale";
+    report.cardSale = await registerExternalSale("TARJETA", "E2E-CARD");
+
+    phase = "bizum-offline-sale";
+    report.bizumSale = await registerExternalSale("BIZUM", "E2E-BIZUM");
+
     phase = "cashier-projection-readback";
     const cashierStateAfterCashSaleEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
     const cashierStateAfterCashSale = assertSuccess(cashierStateAfterCashSaleEnvelope, "CASHIER_STATE_AFTER_CASH_SALE");
     const cajaAfterCashSale = cashierStateAfterCashSale.cajaActual;
-    assert.equal(Number(cajaAfterCashSale.salesCount), 1);
+    assert.equal(Number(cajaAfterCashSale.salesCount), 3);
     assert.equal(
         Math.round(Number(cajaAfterCashSale.cashAmount) * 100),
         30100 + Math.round(Number(cashSale.totalVenta) * 100)
     );
     report.cashierProjection = {
         salesCount: Number(cajaAfterCashSale.salesCount),
+        nonCashSales: 2,
         cashAmount: cajaAfterCashSale.cashAmount,
         expectedCash: cajaAfterCashSale.expectedCash,
     };
