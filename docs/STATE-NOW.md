@@ -35,9 +35,9 @@
 ## Hito 3 — PARCIAL / NO CERRADO
 
 - #210: ruleset `main-branch-protection` activa, PR obligatoria, checks Backend quality gates + Gitleaks, cero bypass.
-- #261: permisos Data Permissions configurados y releídos según auditoría; falta prueba Runtime CMS_EDITOR denegado y writer backend autorizado.
+- #261: Get Permissions 01-12 confirma Insert/Update/Remove PRIVILEGED en MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff y HistoricoCierresZ (Read CMS_EDITOR solo en HistoricoCierresZ). PaquetesGestoria no existe en el inventario actual (WDE0025). Falta prueba Runtime CMS_EDITOR denegado y writer backend autorizado.
 - #290: 36 claims COMPLETED y 18 markers; 17 pares exactos, 19 claims eCommerce no-op sin marker y 1 marker legacy de tipo ORDER_REFUND_STATUS_UPDATED con el mismo eventId que un claim ORDER_PAYMENT_STATUS_UPDATED. PR #807 garantiza marker fallback en futuras entregas; no se backfillean ni replayan eventos históricos.
-- #520: inventario completo paginado: 160 automations; 153 INACTIVE y 7 ACTIVE. Las 7 ACTIVE son PREINSTALLED, individualmente verificadas con Get Automation, todas `disableStatusChange=true`, dos `readonly=true`. No se disparó ni modificó ninguna. Run log/estadísticas UI pendiente.
+- #520: inventario completo paginado: 160 automations; 153 INACTIVE y 7 ACTIVE. Las 7 ACTIVE son PREINSTALLED, individualmente verificadas con Get Automation, todas `disableStatusChange=true`, dos `readonly=true`. Wix confirma que la API pública no expone éxito/historial de ejecuciones; run log solo en Builder UI. No se disparó ni modificó ninguna.
 
 ## Hito 4 — decisión operativa pendiente
 
