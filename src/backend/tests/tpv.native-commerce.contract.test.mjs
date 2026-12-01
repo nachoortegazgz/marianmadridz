@@ -31,7 +31,7 @@ test("offline cash, card and Bizum payments are recorded in Wix and read back", 
     assert.match(source, /custom: "Tarjeta · TPV externo"/);
     assert.match(source, /custom: "Bizum · externo"/);
     assert.match(source, /export async function addTpvNativeOfflinePayment/);
-    assert.match(source, /externalReference.length < 4/);
+    assert.match(source, /reference.length < 4/);
     assert.match(source, /status: "APPROVED"/);
     assert.match(source, /listTpvNativeOrderPayments/);
     assert.match(source, /waitForOrderPaymentStatus\(orderId, "PAID"\)/);
