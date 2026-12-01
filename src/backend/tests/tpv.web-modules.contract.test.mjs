@@ -653,7 +653,13 @@ test("Ticket X and Z use neutral status values and explicit TPV source metadata"
     assert.match(ticketX, /pendingRefundsCount: pendingRefunds\.length/);
     assert.match(ticketX, /reconciliationStatus/);
     assert.match(ticketX, /integrityStatus/);
+    assert.match(ticketX, /"NO_KNOWN_INCIDENTS"/);
+    assert.match(ticketX, /totalOperations: operationCount/);
+    assert.match(ticketX, /truncated: false/);
     assert.match(ticketX, /"PENDING_REFUNDS"/);
+    const repository = await source("tpv/tpvRepository.js");
+    assert.match(repository, /TPV_QUERY_LIMIT_EXCEEDED/);
+    assert.match(repository, /if \(page\.hasNext && options\.allowTruncated !== true\) throw new Error\("TPV_QUERY_LIMIT_EXCEEDED"\)/);
     assert.equal(closures.includes("insertTpvEvent(TPV_COLLECTIONS.TICKET_X"), false);
     assert.ok(closures.includes('status: "CERRADO",\n                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,'));
     assert.doesNotMatch(closures, /GENERADO_SINTETICO|CERRADO_SINTETICO/);
