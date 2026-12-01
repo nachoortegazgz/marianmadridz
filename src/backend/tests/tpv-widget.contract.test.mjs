@@ -292,17 +292,18 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         }
     }
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba|testRuntimeAvailable/);
-    const simulationWeb = await source("src/backend/tpv/tpvPaymentSimulation.web.js");
-    assert.match(simulationWeb, /timeZone: SDK_CONFIG\.TZ/);
-    assert.match(simulationWeb, /localYear >= 2027/);
-    assert.match(simulationWeb, /TPV_SIMULATOR_TEST_WINDOW_CLOSED/);
+    const nativeCommerce = await source("src/backend/tpv/tpvNativeCommerce.js");
+    assert.doesNotMatch(controller, /PAYMENT_SIMULATE|tpvPaymentSimulation/);
+    assert.doesNotMatch(html, /simulatePayment|paymentSimulationResult|PAYMENT_SIMULATE/);
+    assert.match(nativeCommerce, /addTpvNativeOfflinePayment/);
+    assert.match(nativeCommerce, /offlinePayment: true/);
 });
 
 test("TPV controller dispatches widget requests to canonical backend methods", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const html = await source("#htmlTPV.txt");
     const types = [
-        "CASHIER_STATE", "SESSION_OPEN", "PAYMENT_SIMULATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
+        "CASHIER_STATE", "SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
         "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
         "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
         "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT",
@@ -340,7 +341,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
@@ -796,7 +797,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(repository, /OPERATIONAL_COLLECTIONS\.CONTROL_OPERATIVO/);
 
-    // Unsupported methods remain disabled; cash is enabled only with the backend capability and a valid quote.
+    // Bonus and gift-card methods remain disabled; cash/card/Bizum are enabled only with the backend capability and a valid quote.
     assert.match(html, /data-method="EFECTIVO" disabled/);
     assert.match(html, /data-method="TARJETA" disabled/);
     assert.match(html, /data-method="BIZUM" disabled/);
@@ -804,7 +805,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS" disabled/);
     assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
-    assert.match(html, /button\.disabled = !canAcceptCash \|\| button\.dataset\.method !== "EFECTIVO"/);
+    assert.match(html, /button\.disabled = !canPreparePayment \|\| !\["EFECTIVO", "TARJETA", "BIZUM"\]\.includes\(button\.dataset\.method\)/);
 });
 
 
