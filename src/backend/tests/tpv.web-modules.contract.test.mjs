@@ -375,9 +375,10 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(controller, /environment:|previewOnly:|syntheticOnly:|realPaymentsEnabled:|fiscalWritesEnabled:/);
     assert.doesNotMatch(config, /LEGACY_RUN_ID|TPVSANDBOX-DEV-/);
     assert.match(config, /TPV_EVENT_MOVEMENT_TYPES/);
-    for (const writer of [cash, closures]) {
-        assert.match(writer, /requireAdmin/);
-    }
+    assert.match(cash, /export const inicializarCaja[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
+    assert.match(cash, /export const registrarArqueoParcial[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
+    assert.match(closures, /export const generarTicketX[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
+    assert.match(closures, /export const generarCierreZ[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
     const movementWriter = movements.slice(
         movements.indexOf("export const registrarMovimientoCaja"),
         movements.indexOf("export const obtenerMovimientosCaja")
@@ -699,7 +700,7 @@ test("TPV Z idempotent replay repairs the cash projection and returns the canoni
     assert.match(replay, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
 });
 
-test("TPV export is ADMIN-only, paginated and excludes fiscal payload fields", async () => {
+test("TPV legacy export remains isolated while active operational exports are available to TPV operators", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
     assert.match(exportModule, /await requireAdmin\(traceId\)/);
