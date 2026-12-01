@@ -472,6 +472,17 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     assert.match(html, /keyedAction\("TICKET_Z",\s*"TICKET_Z"/);
 });
 
+test("TPV refund payment projection reduces tender totals without increasing sale count", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const paymentProjection = repository.slice(
+        repository.indexOf("if (collection === TPV_COLLECTIONS.PAGOS)"),
+        repository.indexOf("if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA)")
+    );
+    assert.match(paymentProjection, /record\.status !== "REEMBOLSO_CONFIRMADO"/);
+    assert.match(paymentProjection, /next\.cashAmount = Number\(caja\.cashAmount \|\| 0\) \+ amount/);
+    assert.match(repository, /next\.lastOperationType = "TPV_REFUND_PAYMENT"/);
+});
+
 test("TPV repository paginates reads and reports unpaid sales without blocking cash closure", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const closures = await source("tpv/tpvCierres.web.js");
