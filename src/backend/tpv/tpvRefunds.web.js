@@ -364,6 +364,8 @@ export const solicitarDevolucionTPV = webMethod(
                                 refundId,
                                 amountMinor,
                                 paymentMethod,
+                                externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                                externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                                 status: "PENDIENTE",
                                 reason,
                                 operatorId: operator.operatorId,
