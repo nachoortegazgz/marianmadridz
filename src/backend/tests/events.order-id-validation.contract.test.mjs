@@ -44,7 +44,7 @@ test("EVENT-WEBHOOK-CLAIM-01 all eight Wix event exports acquire a metadata.id c
     ];
     assert.match(source, /async function _runClaimedWixEvent\(eventPayload, eventType, handler\)/);
     assert.match(source, /eventPayload\?\.metadata\?\.id/);
-    assert.match(source, /return runWithWebhookEventClaim\([\s\S]*?handler:\s*\(\)\s*=>\s*handler\(eventPayload\)/);
+    assert.match(source, /return runWithWebhookEventClaim\([\s\S]*?handler:\s*async\s*\(\)\s*=>\s*\{[\s\S]*?const result = await handler\(eventPayload\);[\s\S]*?isEventProcessed\(eventId, eventType\)[\s\S]*?markEventAsProcessed\(eventId, eventType, traceId/);
     for (const [name, eventType, handler] of eventHandlers) {
         const start = source.indexOf(`export async function ${name}`);
         const next = source.indexOf("\nexport ", start + 10);
