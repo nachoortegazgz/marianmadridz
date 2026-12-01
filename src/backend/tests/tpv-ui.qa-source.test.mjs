@@ -29,6 +29,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(controller, /function normalizeSalePayments\(value\)/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    assert.match(controller, /TPV_SALE_NOT_PERSISTED: Object\.freeze/);
     assert.doesNotMatch(controller, /TPV_PAYMENT_DISABLED/);
     assert.match(script, /differenceReason(?:\s*:|\s*,)/);
     assert.match(script, /call\("SALE_VALIDATE"/);
