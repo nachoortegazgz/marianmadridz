@@ -731,7 +731,9 @@ export function initializeTpvPage(widget) {
                         canRead,
                         canOperate,
                         roles,
-                        isCollaborator: permissionsData.isCollaborator === true,
+                        isCollaborator: typeof permissionsData.isCollaborator === "boolean"
+                            ? permissionsData.isCollaborator
+                            : null,
                         reason: permissionsReady
                             ? (permissionsData.reason || permissionsData.operationalWritesUnavailableReason || null)
                             : (permissions.error?.code || "TPV_PERMISSIONS_UNAVAILABLE"),
