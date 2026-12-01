@@ -10,7 +10,6 @@ on:
       - 'src/public/tpvPageController.js'
       - 'src/public/widgetBridge.js'
       - 'src/backend/tpv/**'
-      - 'src/backend/tests/wix.preview.workflow.contract.test.mjs'
       - 'scripts/wix-preview-tpv-e2e.mjs'
       - 'scripts/generate-wix-preview-storage-state.mjs'
   workflow_dispatch:
