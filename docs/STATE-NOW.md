@@ -1,3 +1,9 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (reembolsos Wix)**
+> Main anterior a esta PR: `90e2fdb611b58f57d66816a688d397034cfaee40`. PR #848/#850/#851/#852 integradas. Identidad Bookings ahora devuelve error accionable si todos los perfiles están desconectados; autorización intacta.
+> Esta PR añade el adaptador SDK V2 para comprobar refundability, calcular el importe desde líneas Wix y marcar una devolución manual de efectivo mediante `orderBilling.refundPayments` con `externalRefund:true`. No llama al proveedor ni mueve dinero; requiere que el efectivo se haya devuelto físicamente antes de marcarlo en Wix.
+> La PR no activa la capability `requestRefund`, no conecta el controlador y no habilita reembolsos en producción. La orquestación idempotente/ledger/readback queda como siguiente bloque; Wix Runtime no ejecutado.
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (identidad TPV)**
 > Main anterior a esta PR: `c9c1efd0f9f4a7b8be4b6a3d02da18608f7de813`. PR #848, #850 y #851 integradas. Ticket X detecta devoluciones incompletas, declara `totalOperations`/`truncated:false` tras consultas exhaustivas y no afirma integridad global (`NO_KNOWN_INCIDENTS`).
 > Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED`. Esta PR añade diagnóstico explícito `STAFF_IDENTITY_NOT_CONNECTED` sin conceder acceso ni sustituir el vínculo Bookings por email/nombre. Acción manual sigue siendo conectar los perfiles desde Bookings > Personal.
