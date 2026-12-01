@@ -43,7 +43,7 @@ test("TPV sale draft validates report fields and minor-unit arithmetic", () => {
         }],
         pagos: [
             { medioPago: "EFECTIVO", importe: 40 },
-            { medioPago: "TARJETA", importe: 78.9 },
+            { medioPago: "TARJETA", importe: 78.9, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ],
     });
 
@@ -184,7 +184,7 @@ test("TPV cash tender subtracts change before reconciling amount applied", () =>
                 precioUnitario: 40,
                 impuestosImporte: 0,
             }],
-            pagos: [{ medioPago: "TARJETA", importe: 50, importeCambio: 10 }],
+            pagos: [{ medioPago: "TARJETA", importe: 50, importeCambio: 10, externalReference: "TPV-84721", externalPaymentConfirmed: true }],
         }),
         /TPV_CHANGE_REQUIRES_CASH/
     );
@@ -206,8 +206,8 @@ test("TPV mixed tender breakdown reconciles commercial totals separately from ph
         }],
         pagos: [
             { medioPago: "EFECTIVO", importe: 45, importeCambio: 5 },
-            { medioPago: "TARJETA", importe: 35 },
-            { medioPago: "BIZUM", importe: 25 },
+            { medioPago: "TARJETA", importe: 35, externalReference: "TPV-84721", externalPaymentConfirmed: true },
+            { medioPago: "BIZUM", importe: 25, externalReference: "BIZUM-84721", externalPaymentConfirmed: true },
         ],
     });
 
