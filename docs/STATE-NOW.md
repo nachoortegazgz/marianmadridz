@@ -17,8 +17,9 @@
 ## Hito 1 — PARCIAL / NO CERRADO
 
 - [Verificado en Wix, 01-12] Sitio **Published**, Editor clásico, Velo habilitado. API List Static Pages: página TPV ID `yl5th`, ruta `/tpv`.
-- [Runtime read-only ejecutado] /tpv HTTP 200 y título TPV, pero `iframeCount=0`, un único frame principal, sin `#connLabel`; no llega a MM_READY/MM_CONTEXT. Cero WebMethods, pagos, refunds, Ticket Z ni escrituras.
-- [No comprobado] Que el HTML Component `#htmlTPV` exista en la página publicada y contenga el contenido de `#htmlTPV.txt` de main.
+- [Runtime bridge-smoke anónimo ejecutado] /tpv HTTP 200 y título TPV, pero `iframeCount=0`, un único frame principal, sin `#connLabel`; no llega a MM_READY/MM_CONTEXT. Cero WebMethods, pagos, refunds, Ticket Z ni escrituras. La página se documenta como admin-only; este resultado anónimo es inconcluso respecto a la presencia del componente.
+- [Verificado en código] `src/pages/TPV.yl5th.js` corresponde al ID de página y busca `$w("#htmlTPV")`; si falta, registra `Missing HTML Component`. El propio fichero documenta la página como admin-only.
+- [No comprobado] Que el HTML Component `#htmlTPV` exista en la página publicada y contenga el contenido de `#htmlTPV.txt` de main. El bridge-smoke anónimo no puede demostrarlo por la restricción admin-only.
 - [Pendiente] Inspección en Wix Classic Editor; verificar/sincronizar el HTML Component; obtener iframe; probar nonce/bridge; generar storageState autenticado válido; ejecutar PASS_READ_ONLY y correlacionar SHA.
 - El secreto `STORAGE_STATE_B64` actual es inválido para Playwright; CLI_API_KEY autentica Wix CLI, pero no sustituye sesión de navegador.
 
