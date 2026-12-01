@@ -1,3 +1,9 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (reconciliación de devoluciones)**
+> Main anterior a esta PR: `90e2fdb611b58f57d66816a688d397034cfaee40`. PR #848/#850/#851/#852 integradas; PR #853 añade el adaptador Wix de devolución manual y permanece pendiente de CI.
+> Esta PR añade detección de intents de devolución `PENDIENTE` en el ledger, no solo registros `CONFIRMADO`. El Cierre Z podrá detectar una operación incompleta desde el primer evento, antes de que exista compensación en pagos o movimiento de caja.
+> La finalización del flujo de devolución (WebMethod, orquestación Wix + ledger + idempotencia + readback) sigue pendiente. No se habilita capability ni se ejecutan escrituras reales.
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (identidad TPV)**
 > Main anterior a esta PR: `c9c1efd0f9f4a7b8be4b6a3d02da18608f7de813`. PR #848, #850 y #851 integradas. Ticket X detecta devoluciones incompletas, declara `totalOperations`/`truncated:false` tras consultas exhaustivas y no afirma integridad global (`NO_KNOWN_INCIDENTS`).
 > Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED`. Esta PR añade diagnóstico explícito `STAFF_IDENTITY_NOT_CONNECTED` sin conceder acceso ni sustituir el vínculo Bookings por email/nombre. Acción manual sigue siendo conectar los perfiles desde Bookings > Personal.
