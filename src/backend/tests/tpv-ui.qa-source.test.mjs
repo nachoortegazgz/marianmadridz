@@ -68,11 +68,11 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS"/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /Cobros reales deshabilitados. La simulación solo prueba autorización: no cobra, no captura ni registra pagos./);
     assert.match(html, /Saldo no verificable en esta versión/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /Cobros reales deshabilitados. La simulación solo prueba autorización: no cobra, no captura ni registra pagos./);
     assert.match(html, /state\.saleQuote\.totalVenta/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /Cobros reales deshabilitados. La simulación solo prueba autorización: no cobra, no captura ni registra pagos./);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|TPV_TEST_/);
 
