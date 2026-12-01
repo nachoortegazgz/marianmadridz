@@ -479,6 +479,13 @@ body {
     window.parent.postMessage(message, PARENT_ORIGIN);
   }
 
+  function safeBridgeId(value) {
+    return typeof value === "string" &&
+      value.length > 0 &&
+      value.length <= 120 &&
+      /^[a-zA-Z0-9._:-]+$/.test(value);
+  }
+
   function isParentMessageAllowed(event) {
     if (event?.source !== window.parent) return false;
 
@@ -2011,6 +2018,7 @@ body {
     if (!isParentMessageAllowed(event)) return;
     const data = event.data || {};
     if (data.type !== "MM_CONTEXT") return;
+    if (data.bridgeId !== undefined && !safeBridgeId(data.bridgeId)) return;
 
     if (handshakeTimer) {
       clearTimeout(handshakeTimer);
