@@ -149,13 +149,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_INVALID_PAYMENT: Object.freeze({
-        message: "La selección de pago en efectivo no tiene un formato válido.",
-        solution: "Introduce un único pago en efectivo con importe recibido y cambio válidos.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_INVALID_PAYMENT_AMOUNT: Object.freeze({
         message: "El importe de efectivo recibido no es válido.",
         solution: "Introduce un importe numérico positivo con un máximo de dos decimales.",
@@ -232,6 +225,13 @@ const ERROR_CATALOG = Object.freeze({
         recoverable: false,
         retryable: false,
         requiresReconciliation: false,
+    }),
+    TPV_SALE_NOT_PERSISTED: Object.freeze({
+        message: "No se ha podido confirmar que la venta esté persistida.",
+        solution: "La clave de idempotencia se conserva. Consulta la venta y no inicies una nueva operación hasta verificar el resultado.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
     }),
     TPV_SALE_READBACK_NOT_FOUND: Object.freeze({
         message: "No se encontró la venta solicitada.",
