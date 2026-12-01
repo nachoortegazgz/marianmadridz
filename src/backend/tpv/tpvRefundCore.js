@@ -13,11 +13,27 @@ function timestampOf(record) {
 }
 
 function latestRecord(records) {
+    if (records.length === 0) return null;
+    if (records.every((record) => Number.isSafeInteger(record?.sequenceNumber) &&
+        record.sequenceNumber > 0)) {
+        let latest = null;
+        let highestSequence = -1;
+        for (const record of records) {
+            if (record.sequenceNumber === highestSequence) return null;
+            if (record.sequenceNumber > highestSequence) {
+                latest = record;
+                highestSequence = record.sequenceNumber;
+            }
+        }
+        return latest;
+    }
+
     let latest = null;
     let latestTimestamp = null;
     for (const record of records) {
         const timestamp = timestampOf(record);
         if (timestamp === null) return null;
+        if (timestamp === latestTimestamp) return null;
         if (latest === null || timestamp > latestTimestamp) {
             latest = record;
             latestTimestamp = timestamp;
