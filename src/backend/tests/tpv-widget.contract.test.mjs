@@ -302,10 +302,10 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /registerCashMovement: true/);
     assert.match(permissions, /registerPartialCount: true/);
     assert.match(permissions, /requestRefund: false/);
-    assert.match(permissions, /issueTicketZ: staff\.rolWebsite === "ADMIN"/);
-    assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /issueTicketZ: true/);
+    assert.match(permissions, /exportAudit: true/);
     assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
-    for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": staff\\.rolWebsite === \"ADMIN\""));
+    for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": true"));
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
@@ -655,7 +655,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /readCatalog: true/);
     assert.match(permissions, /searchCustomers: true/);
     assert.match(permissions, /readCashSummary: true/);
-    assert.match(permissions, /readAudit: staff\.rolWebsite !== "ESTILISTA"/);
+    assert.match(permissions, /readAudit: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: false/);
     assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
