@@ -1246,7 +1246,7 @@ body {
     const canAcceptCash = state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
-      state.session?.status === "OPEN" &&
+      state.session?.operationalStatus === "ABIERTA" &&
       state.quoteLoading !== true &&
       state.busy !== true &&
       state.saleQuote?.catalogVerified === true &&
