@@ -357,7 +357,9 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
     assert.match(html, /capabilities\?\.issueTicketZ === true/);
     assert.match(html, /new Date\(\)\.getFullYear\(\) < 2027/);
     assert.match(html, /CASHIER_BOOTSTRAP/);
-    assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?sessionId: null,[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
+    assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
+    assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
+    assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /sessionId:/);
     assert.match(repository, /salesCount: 0/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
