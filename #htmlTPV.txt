@@ -1783,6 +1783,7 @@ body {
     const saleData = result?.data ?? result;
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     state.lastSale = saleData;
+    state.lastReceipt = { ...saleData, type: "SALE" };
     try {
       sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
         type: "SALE",
@@ -2141,6 +2142,7 @@ body {
         persisted: true,
         requiresReconciliation: false,
       };
+      state.lastReceipt = refundReceipt;
       try {
         sessionStorage.setItem("tpv_last_receipt", JSON.stringify(refundReceipt));
       } catch (storageError) {
@@ -2575,9 +2577,10 @@ body {
   /* ---------- Impresión ---------- */
   $("printLast").onclick = () => {
     if (state.busy) return;
-    let receipt = null;
+    let receipt = state.lastReceipt || null;
     try {
-      receipt = JSON.parse(sessionStorage.getItem("tpv_last_receipt") || "null");
+      const savedReceipt = JSON.parse(sessionStorage.getItem("tpv_last_receipt") || "null");
+      if (!receipt) receipt = savedReceipt;
     } catch (storageError) {
       error(storageError);
       return;
