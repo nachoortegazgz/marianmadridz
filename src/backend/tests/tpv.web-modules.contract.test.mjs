@@ -571,7 +571,9 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.doesNotMatch(hooks, /_isCurrentSyntheticTpvRow|SIMULATED_TPV_/);
     assert.match(repository, /TPV_PHYSICAL_LEDGER_CHAIN_BROKEN/);
     assert.match(repository, /sequenceNumber: previousSequence \+ 1/);
-    assert.doesNotMatch(validation, /historicalTpvLedgerRecord|recordNature|SYNTHETIC|REAL|TPV_TEST_RUN/);
+    assert.doesNotMatch(validation, /historicalTpvLedgerRecord|SYNTHETIC|REAL|TPV_TEST_RUN/);
+    assert.match(validation, /recordNature/);
+    assert.match(config, /"recordNature"/);
     assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?limit,[\s\S]*?movementTypes:/);
     assert.match(repository, /page = await page\.next\(\)/);
     assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);
