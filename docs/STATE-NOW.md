@@ -1,3 +1,5 @@
+> **ESTADO VIGENTE — 01-12-2026 05:52 Europe/Madrid:** `main=175a34dcb4133f047b6ab1e456d57e90f1b6822c`; Wix GetSiteContext confirma el sitio **Published**. El snapshot histórico que sigue, fechado 05:32 y referido a `e38cb71d...`, queda subordinado a la revalidación autoritativa incorporada al final de este documento. No usar la etiqueta Draft de bloques históricos como estado actual.
+
 # Estado operativo vigente — 01-12-2026 (05:32 Europe/Madrid)
 
 **Main:** `e38cb71d3da73c44a452daa66bb077f5c17c4590`. La fotografía siguiente prevalece sobre los bloques históricos inferiores, que se conservan como registro.
