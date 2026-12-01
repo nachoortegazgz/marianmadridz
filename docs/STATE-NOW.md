@@ -524,3 +524,5 @@ No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos 
 Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-execution.md).
 
 **Criterio:** no cerrar hitos por código integrado o documentación. Mantener los pendientes Runtime y financieros explícitos.
+
+- **Gates transversales:** #435 (aislamiento Sandbox/Live), #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos; no se sustituyen con CI offline.
