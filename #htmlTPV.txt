@@ -2092,7 +2092,9 @@ body {
         window.print();
         return { keepOpen: true };
       }
-      assertOpenCashSession();
+      setBusy(true);
+      try {
+        assertOpenCashSession();
       const saleId = $("refundSaleId").value.trim();
       const reason = $("refundReason").value.trim();
       if (!saleId || !refundQuote || reason.length < 3) {
@@ -2152,8 +2154,11 @@ body {
       $("modalBody").innerHTML = refundReceiptHtml(refundReceipt);
       $("modalConfirm").textContent = "Imprimir devolución";
       refundCompleted = true;
-      toast("Devolución en efectivo registrada y conciliada en Wix y caja.");
-      return { keepOpen: true };
+        toast("Devolución en efectivo registrada y conciliada en Wix y caja.");
+        return { keepOpen: true };
+      } finally {
+        setBusy(false);
+      }
     });
 
     $("modalConfirm").disabled = true;
