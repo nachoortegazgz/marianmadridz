@@ -67,11 +67,28 @@ function normalizeSalePayments(value) {
     if (value.length > 1) throw new Error("TPV_SPLIT_TENDER_UNSUPPORTED");
     return value.map((payment) => {
         const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
-        if (medioPago !== "EFECTIVO") throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+        if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(medioPago)) {
+            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+        }
         const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
         const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
         if (importeCambio > importe) throw new Error("TPV_INVALID_PAYMENT_CHANGE");
-        return { medioPago, importe, importeCambio };
+        if (medioPago === "EFECTIVO") return { medioPago, importe, importeCambio };
+        const externalReference = optionalString(payment?.externalReference, 100);
+        if (!externalReference || externalReference.length < 4) {
+            throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+        }
+        if (payment?.externalPaymentConfirmed !== true) {
+            throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+        }
+        if (importeCambio !== 0) throw new Error("TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED");
+        return {
+            medioPago,
+            importe,
+            importeCambio: 0,
+            externalReference,
+            externalPaymentConfirmed: true,
+        };
     });
 }
 
@@ -202,15 +219,36 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: false,
     }),
     TPV_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
-        message: "Este TPV solo admite cobros en efectivo; no hay pasarela de tarjeta conectada.",
-        solution: "Registra el pago en efectivo solo después de recibirlo. Para tarjeta, utiliza un terminal externo confirmado y no registres un cobro ficticio.",
+        message: "El medio de pago no está habilitado en el contrato de escritura V1.",
+        solution: "Utiliza efectivo, tarjeta con cobro confirmado en datáfono externo o Bizum externo; bonos y tarjetas regalo siguen fuera de alcance.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED: Object.freeze({
+        message: "Falta la referencia de la operación externa.",
+        solution: "Introduce la referencia del datáfono o Bizum; no introduzcas número de tarjeta, caducidad ni CVV.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED: Object.freeze({
+        message: "El cobro externo no está confirmado.",
+        solution: "Confirma únicamente después de que el datáfono o Bizum muestre la operación aprobada y completada.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED: Object.freeze({
+        message: "No se admite cambio en pagos con tarjeta o Bizum.",
+        solution: "El importe externo debe coincidir exactamente con el total de la venta.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
     TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        message: "La venta admite un único cobro en efectivo.",
-        solution: "Introduce el importe total recibido en efectivo y confirma el cambio; no dividas el cobro en varios medios.",
+        message: "La venta admite un único medio de pago.",
+        solution: "Selecciona efectivo, tarjeta o Bizum para cubrir el total completo; el pago dividido queda fuera de esta versión.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
