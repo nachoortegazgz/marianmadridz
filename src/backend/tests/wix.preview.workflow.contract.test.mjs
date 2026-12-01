@@ -102,7 +102,7 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.ok(runner.includes("permissionsStatus"));
     assert.ok(runner.includes("window.__tpvE2eContext"));
     assert.match(runner, /report\.runtimeContext\.role/);
-    assert.match(controller, /role: permissionsReady \? \(permissions\.data\?\.role \|\| "UNKNOWN"\) : "UNKNOWN"/);
+    assert.match(controller, /role: permissionsReady \? \(permissionsData\.role \|\| roles\[0\] \|\| "UNKNOWN"\) : "UNKNOWN"/);
 });
 
 
