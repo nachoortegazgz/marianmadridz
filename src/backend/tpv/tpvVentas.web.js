@@ -6,7 +6,7 @@ import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/t
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
 import { getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
-import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
@@ -246,7 +246,7 @@ async function salePendingEnvelope(record, {
             { step: "operator-authorization", status: "VERIFIED" },
             { step: "catalog-and-tax-recalculation", status: "VERIFIED" },
             { step: "native-wix-order", status: record.orderId ? "PERSISTED" : "PENDING", reason: record.draftOrderReason || null },
-            { step: "cash-payment", status: !payment ? "NOT_APPLICABLE" : payment.confirmed ? "PERSISTED" : "PENDING" },
+            { step: "offline-payment", status: !payment ? "NOT_APPLICABLE" : payment.confirmed ? "PERSISTED" : "PENDING" },
             { step: "cash-ledger", status: !payment ? "NOT_APPLICABLE" : payment.ledgerMovementId ? "PERSISTED" : "PENDING" },
             { step: "operational-audit", status: auditPersisted ? "PERSISTED" : "PENDING", ...(auditErrorCode ? { errorCode: auditErrorCode } : {}) },
         ],
@@ -443,7 +443,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
                     ...current,
                     orderId: recovered.orderId,
                     requiresReconciliation: (current.paymentSelection || []).length > 0,
-                    draftOrderReason: (current.paymentSelection || []).length > 0 ? "CASH_PAYMENT_PENDING" : null,
+                    draftOrderReason: (current.paymentSelection || []).length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
                 }, { consistency: CONSISTENCY.STRONG });
             }
         } catch (error) {
@@ -754,7 +754,7 @@ export const registrarVenta = webMethod(
                             ...saved,
                             orderId: nativeOrder.orderId,
                             requiresReconciliation: paymentSelection.length > 0,
-                            draftOrderReason: paymentSelection.length > 0 ? "CASH_PAYMENT_PENDING" : null,
+                            draftOrderReason: paymentSelection.length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
                         },
                         { consistency: CONSISTENCY.STRONG }
                     );
