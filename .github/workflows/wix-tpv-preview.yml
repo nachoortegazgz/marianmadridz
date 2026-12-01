@@ -103,8 +103,31 @@ jobs:
           set -euo pipefail
           test -n "$STORAGE_STATE_B64" || { echo "::error::Missing STORAGE_STATE_B64"; exit 1; }
           mkdir -p "$RUNNER_TEMP/wix-auth"
-          printf '%s' "$STORAGE_STATE_B64" | base64 --decode > "$RUNNER_TEMP/wix-auth/storage-state.json"
-          node -e "const s=require(process.argv[1]); if(!Array.isArray(s.cookies)||!Array.isArray(s.origins)) process.exit(1)" "$RUNNER_TEMP/wix-auth/storage-state.json"
+          node --input-type=module - <<'NODE'
+          import { writeFile } from "node:fs/promises";
+          const raw = process.env.STORAGE_STATE_B64 || "";
+          let decodedText;
+          const trimmed = raw.trim();
+          if (trimmed.startsWith("{")) {
+            decodedText = trimmed;
+          } else {
+            let encoded = trimmed.replace(/^["']|["']$/g, "")
+              .replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+              throw new Error("STORAGE_STATE_B64 is neither JSON nor valid standard/base64url data");
+            }
+            encoded = encoded.replace(/=+$/, "");
+            encoded += "=".repeat((4 - encoded.length % 4) % 4);
+            decodedText = Buffer.from(encoded, "base64").toString("utf8");
+          }
+          let state;
+          try { state = JSON.parse(decodedText); }
+          catch { throw new Error("STORAGE_STATE_B64 does not decode to valid Playwright JSON"); }
+          if (!Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
+            throw new Error("Playwright storage state must contain cookies[] and origins[]");
+          }
+          await writeFile(process.env.RUNNER_TEMP + "/wix-auth/storage-state.json", JSON.stringify(state), { mode: 0o600 });
+          NODE
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
       - name: Install Playwright (pinned)
         run: |
