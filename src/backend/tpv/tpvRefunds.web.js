@@ -220,7 +220,7 @@ export const calcularDevolucionTPV = webMethod(
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
             await requireOpenSession(sessionId);
-            const { sale, payment } = await loadRefundableSale(saleId);
+            const { sale, payment, paymentMethod } = await loadRefundableSale(saleId);
             const lineItems = normalizeRefundLineItems(input.lineItems);
             const calculated = await calculateRefund(sale, payment, lineItems);
             return {
