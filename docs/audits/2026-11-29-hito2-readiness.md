@@ -94,3 +94,34 @@ No se reporta ningún test como ejecutado en esta intervención: se verificó la
 5. Tras cada ejecución, registrar SHA, entorno, IDs sintéticos, resultados y artefactos. No convertir resultados offline en PASS Runtime.
 
 **Resultado del Hito 2 a esta fecha:** auditoría estática de #523 y #522 completada; correcciones de datos y aceptación funcional siguen pendientes de Runtime. No declarar Hito 2 cerrado ni release GO.
+
+## Revalidación Wix read-only — 2026-12-01 (posterior a publicación)
+
+**Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`. `GetSiteContext` devuelve `Published`. La API oficial `List Static Pages` devuelve `published=true`, 9 páginas y TPV ID `yl5th`, título `TPV`, ruta `/tpv`. Las consultas CMS y Bookings se ejecutaron con `consistentRead=true`; no se realizaron escrituras.
+
+### #523 — CitasF2 vs Bookings Reader V2
+
+- CitasF2: 14 filas; Bookings Reader V2: 14/14 bookingId encontrados.
+- Coincidencia de estado: 7/14. Divergencias: 7.
+- Seis bookings nativos CANCELED siguen proyectados CONFIRMED/PENDING en CitasF2:
+  - SIMPLE pagadas: `b18337da-2326-46fc-89c0-1843b6be0730` y `f137c63a-f704-461e-91bc-3295e853c67d`; native paymentStatus PAID, CMS paymentStatus PENDING_LEDGER.
+  - SIMPLE no pagadas: `130c2b6c-ff18-4ada-aea5-53e47abdb6a1` y `d813afa4-6769-469a-8106-a7d19b1c954f`.
+  - Pareja DUAL completa: `6793e96e-7e24-4128-831d-a70d82506d5b` (DUAL_F2) y `13c74dc7-b6fd-4c04-b6cf-a516c9e019e8` (DUAL_F1), ambas nativas CANCELED, no pagadas.
+- Divergencia adicional no cancelada: `38a3d494-1c04-4310-be70-f675cf0a3b47`, CMS PENDING / nativo CREATED.
+- ControlOperativo: 90 filas; no aparece `BOOKING_PROJECTION_RECONCILIATION_REQUIRED`, `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` ni traceId `cron-booking-projection-reconcile`.
+
+### Estado del cron
+
+- [Verificado en código] `src/backend/crons.js::reconcileMissingConfirmedBookingProjections` consulta bookings nativos CONFIRMED y CANCELED; actualiza exclusivamente `CitasF2.bookingStatus=CANCELED` y registra `meta.nativeStatusReconciliation`. Para cancelaciones pagadas crea alerta de revisión financiera; no toca booking nativo, pagos ni ledgers.
+- [Verificado en código] `src/backend/jobs.config` declara el cron `15,45 * * * *`.
+- [No comprobado en Runtime] La consulta CMS no muestra las actualizaciones de estado ni las alertas esperadas. No se puede afirmar que el cron esté desplegado/ejecutado en el sitio publicado. La presencia del cron en GitHub no acredita su instalación en Wix.
+- [No comprobado] SHA de código Velo efectivamente instalado/publicado en Wix Classic.
+
+**Decisión:** mantener #523 abierta. No ejecutar reconciliación manual, reinyectar eventos, cambiar proyecciones ni tocar reservas/pagos hasta acreditar sincronización Runtime y revisar individualmente las dos compensaciones pagadas con #416. La pareja dual no pagada puede reconciliarse por proyección cuando el cron instalado esté acreditado.
+
+### #522 y #188
+
+Sin cambios de comportamiento ni nueva prueba Runtime de servicios F2 ocultos, My Bookings o My Orders. Siguen pendientes. El sitio publicado no convierte las pruebas offline en validación de Writer/Member Area.
+
+**Seguridad de la intervención:** solo lecturas Wix; cero cambios CMS, bookings, pedidos, pagos, compensaciones, servicios, políticas, automatizaciones o ledgers.
+
