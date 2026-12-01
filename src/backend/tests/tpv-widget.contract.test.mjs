@@ -758,7 +758,8 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /printReceipt: true/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
     assert.match(html, /TICKET DE VENTA · COPIA/);
-    assert.match(html, /tpv_last_sale_receipt/);
+    assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);
+    assert.match(html, /tpv_last_receipt/);
     assert.match(html, /ticketX: "issueTicketX"/);
     assert.match(html, /cashSummary: "readCashSummary"/);
     assert.match(html, /audit: "readAudit"/);
