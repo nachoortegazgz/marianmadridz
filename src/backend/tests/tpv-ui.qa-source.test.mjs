@@ -196,6 +196,13 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
     assert.ok(unpersistedPending.key);
     assert.equal(unpersistedPending.error, null);
 
+    const pendingWithoutPersistence = await execute(async () => ({
+        status: "PENDING",
+        data: null,
+    }));
+    assert.ok(pendingWithoutPersistence.key);
+    assert.equal(pendingWithoutPersistence.error, null);
+
     const knownFailure = await execute(async () => {
         const failure = new Error("validation");
         failure.code = "TPV_INVALID_INPUT";
