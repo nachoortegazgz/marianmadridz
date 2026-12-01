@@ -208,14 +208,14 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
 
 test("TPV payment controller normalizes cash and externally confirmed card/Bizum", async () => {
     const controller = await read("src/public/tpvPageController.js");
-    const optionalString = controller.match(/function optionalString\\([\\s\\S]*?\\n}\\n/)?.[0];
-    const numeric = controller.match(/function numeric\\([\\s\\S]*?\\n}\\n/)?.[0];
-    const normalizer = controller.match(/function normalizeSalePayments\\([\\s\\S]*?\\n}\\n/)?.[0];
+    const optionalString = controller.match(/function optionalString\([\s\S]*?\n}\n/)?.[0];
+    const numeric = controller.match(/function numeric\([\s\S]*?\n}\n/)?.[0];
+    const normalizer = controller.match(/function normalizeSalePayments\([\s\S]*?\n}\n/)?.[0];
     assert.ok(optionalString, "optionalString normalizer must exist");
     assert.ok(numeric, "numeric normalizer must exist");
     assert.ok(normalizer, "sale payment normalizer must exist");
     const context = {};
-    new Script("const MAX_KEY_LEN = 120;\\n" + optionalString + "\\n" + numeric + "\\n" + normalizer + "\\nglobalThis.normalizeSalePayments = normalizeSalePayments;").runInNewContext(context);
+    new Script("const MAX_KEY_LEN = 120;\n" + optionalString + "\n" + numeric + "\n" + normalizer + "\nglobalThis.normalizeSalePayments = normalizeSalePayments;").runInNewContext(context);
     assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
         [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]);
     assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true }]))),
@@ -331,6 +331,6 @@ test("TPV production UI has no payment simulator and records only confirmed offl
     assert.match(html, /externalPaymentReference/);
     assert.match(html, /externalPaymentConfirmed/);
     assert.match(nativeCommerce, /offlinePayment: true/);
-    assert.match(nativeCommerce, /userDefinedName: \\{ custom: config\\.custom \}/);
+    assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
     assert.match(nativeCommerce, /does not collect or authorize money/);
 });
