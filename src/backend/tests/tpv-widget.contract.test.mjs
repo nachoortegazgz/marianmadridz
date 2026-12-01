@@ -2,16 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { createWidgetBridge, MESSAGE_TYPES } from "../../public/widgetBridge.js";
 
 const repoRoot = new URL("../../../", import.meta.url);
-const source = (path) => readFile(new URL(path, repoRoot), "utf8");
+const repoRootPath = fileURLToPath(repoRoot);
+const source = (path) => readFile(
+    path.startsWith("#") ? resolve(repoRootPath, path) : new URL(path, repoRoot),
+    "utf8"
+);
 
 test("TPV page attaches the shared controller to the existing #htmlTPV component", async () => {
     const page = await source("src/pages/TPV.yl5th.js");
     const controller = await source("src/public/tpvPageController.js");
     const bridge = await source("src/public/widgetBridge.js");
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
     assert.match(html, /function resolveParentOrigin/);
     assert.match(html, /window\.parent\.postMessage\(message, PARENT_ORIGIN\)/);
     assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']\)/);
@@ -67,7 +73,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
 
 test("TPV controller dispatches widget requests to canonical backend methods", async () => {
     const controller = await source("src/public/tpvPageController.js");
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
     const types = [
         "CASHIER_STATE", "SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
         "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
@@ -103,7 +109,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
 });
 
 test("TPV widget exposes authorized physical and commercial capabilities independently of fiscal gates", async () => {
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
     const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
@@ -160,7 +166,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
 
 
 test("TPV reads CajaActual on startup and refreshes the projection only after completed operations", async () => {
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
     assert.match(html, /function initializeWidgetAfterHandshake\(\)[\s\S]*?refreshCashState\(\)\.catch/);
@@ -177,7 +183,7 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
 });
 
 test("TPV open session revalidates CajaActual preview and generates an opening receipt", async () => {
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
     const cierres = await source("src/backend/tpv/tpvCierres.web.js");
 
@@ -200,7 +206,7 @@ test("TPV open session revalidates CajaActual preview and generates an opening r
 });
 
 test("TPV HTML component JavaScript parses without syntax errors", async () => {
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     assert.ok(scripts.length > 0, "HTML component must contain a script block");
     for (const match of scripts) {
@@ -211,7 +217,7 @@ test("TPV HTML component JavaScript parses without syntax errors", async () => {
 test("TPV bridge permits the context response and retries READY until a valid context arrives", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const bridge = await source("src/public/widgetBridge.js");
-    const html = await source("%23htmlTPV.txt");
+    const html = await source("#htmlTPV.txt");
 
     assert.match(controller, /allowedTypes:\s*\[MESSAGE_TYPES\.READY,\s*MESSAGE_TYPES\.CONTEXT,\s*\.\.\.REQUEST_TYPES\]/);
     assert.match(controller, /receivedType: typeof detail\.receivedType/);
@@ -383,7 +389,7 @@ test("widget bridge publishes MM_CONTEXT after MM_READY when both directions are
 
 test("TPV widget buttons are capability-aligned with authenticated backend operations and native collections", async () => {
     const [html, controller, caja, cierres, permissions, catalog, config, repository] = await Promise.all([
-        source("%23htmlTPV.txt"),
+        source("#htmlTPV.txt"),
         source("src/public/tpvPageController.js"),
         source("src/backend/tpv/tpvCaja.web.js"),
         source("src/backend/tpv/tpvCierres.web.js"),
