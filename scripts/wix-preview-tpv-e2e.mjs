@@ -311,7 +311,7 @@ async function run() {
 
     phase = "preview-navigation";
     const previewResponse = await page.goto(previewUrl, {
-        waitUntil: "domcontentloaded",
+        waitUntil: "commit",
         timeout: 90000,
     });
     assert.ok(previewResponse, "Preview returned no main-document response");
@@ -329,7 +329,7 @@ async function run() {
     tpvUrl.search = landingUrl.search;
     assert.equal(tpvUrl.origin, landingUrl.origin, "TPV route must remain on the Preview origin");
     const tpvResponse = await page.goto(tpvUrl.href, {
-        waitUntil: "domcontentloaded",
+        waitUntil: "commit",
         timeout: 90000,
     });
     assert.ok(tpvResponse, "TPV Preview route returned no main-document response");
