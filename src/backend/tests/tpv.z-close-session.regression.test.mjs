@@ -37,7 +37,7 @@ test("Ticket Z retry repairs a missing physical closure without duplicating it",
     assert.match(cierres, /TPV_IDEMPOTENCY_CONFLICT/);
 });
 
-test("authorized TPV roles can open a session while singleton bootstrap remains ADMIN-only", async () => {
+test("authorized TPV roles can bootstrap the singleton and open a session", async () => {
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
     const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const openStart = caja.indexOf("export const abrirSesionCaja = webMethod(");
@@ -48,6 +48,6 @@ test("authorized TPV roles can open a session while singleton bootstrap remains 
     const initBlock = caja.slice(initStart, initEnd);
     assert.match(openBlock, /await requireTpvOperator\(traceId\)/);
     assert.doesNotMatch(openBlock, /await requireAdmin\(traceId\)/);
-    assert.match(initBlock, /await requireAdmin\(traceId\)/);
+    assert.match(initBlock, /await requireTpvOperator\(traceId\)/);
     assert.match(permissions, /openSession: true/);
 });
