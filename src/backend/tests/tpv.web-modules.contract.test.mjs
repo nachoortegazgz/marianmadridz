@@ -474,6 +474,7 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
 
 test("TPV repository paginates reads and reports unpaid sales without blocking cash closure", async () => {
     const repository = await source("tpv/tpvRepository.js");
+    const refundCore = await source("tpv/tpvRefundCore.js");
     const closures = await source("tpv/tpvCierres.web.js");
     const summaryCore = await source("tpv/tpvCierresCore.js");
     assert.match(repository, /while \(pages\.some\(\(page\) => page\.hasNext\) && records\.length < maxRecords\)/);
@@ -481,11 +482,15 @@ test("TPV repository paginates reads and reports unpaid sales without blocking c
     assert.match(repository, /recordTimestamp ASC/);
     assert.match(repository, /export async function getPendingTpvSales\(sessionId\)/);
     assert.match(repository, /export async function getPendingTpvRefunds\(sessionId\)/);
-    assert.match(repository, /actualByMethod\.size !== expectedByMethod\.size/);
-    assert.match(repository, /actual\.amountMinor !== expected\.amountMinor/);
-    assert.match(repository, /refundCashMovements\.length !== expectedCash\.count/);
-    assert.match(repository, /actualCashAmount !== expectedCash\.amountMinor/);
-    assert.match(repository, /refundTotal !== Number\(refund\.amountMinor\)/);
+    assert.match(repository, /queryTpvRecords\(TPV_COLLECTIONS\.REEMBOLSOS, undefined\)/);
+    assert.match(repository, /findPendingTpvRefunds\(/);
+    assert.match(refundCore, /actualByMethod\.size !== expectedByMethod\.size/);
+    assert.match(refundCore, /actual\.amountMinor !== expected\.amountMinor/);
+    assert.match(refundCore, /refundCashMovements\.length !== expectedCash\.count/);
+    assert.match(refundCore, /actualCashAmount !== expectedCash\.amountMinor/);
+    assert.match(refundCore, /refundTotal !== Number\(refund\.amountMinor\)/);
+    assert.match(refundCore, /latestRecord\(records\)/);
+    assert.match(refundCore, /timestamp === null/);
     assert.match(closures, /input\.sessionId && input\.sessionId !== session\.sessionId/);
     assert.doesNotMatch(closures, /TPV_PENDING_SALES_PREVENT_CLOSE/);
     assert.match(summaryCore, /getPendingTpvSales\(session\.sessionId\)/);
