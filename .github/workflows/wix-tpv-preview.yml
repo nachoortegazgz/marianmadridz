@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/wix-tpv-preview.yml'
+      - '#htmlTPV.txt'
+      - 'src/public/tpvPageController.js'
+      - 'src/public/widgetBridge.js'
+      - 'scripts/wix-preview-tpv-e2e.mjs'
+      - 'scripts/generate-wix-preview-storage-state.mjs'
   workflow_dispatch:
     inputs:
       preview_url:
