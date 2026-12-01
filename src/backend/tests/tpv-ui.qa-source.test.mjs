@@ -240,7 +240,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
 
 
 test("TPV payment simulator is authorization-only, non-persistent and closed from 2027", async () => {
-    const html = await read("#htmlTPV.txt");
+    const html = await read("%23htmlTPV.txt");
     const controller = await read("src/public/tpvPageController.js");
     const simulationWeb = await read("src/backend/tpv/tpvPaymentSimulation.web.js");
     const simulator = await read("src/backend/tpv/tpvPaymentSimulator.js");
