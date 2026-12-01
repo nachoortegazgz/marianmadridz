@@ -247,6 +247,7 @@ body {
         <div class="status">
           <span id="connStatus" class="dot"></span>
           <span id="connLabel">Conectando…</span>
+          <button id="refreshPermissions" class="btn" type="button">Actualizar permisos</button>
         </div>
       </div>
     </div>
@@ -2034,13 +2035,27 @@ body {
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
     state.permissionsStatus = context.data?.permissionsStatus || "UNKNOWN";
+    state.permissions = context.data?.permissions &&
+      typeof context.data.permissions === "object"
+      ? context.data.permissions
+      : { access: "DENIED", canRead: false, canOperate: false, roles: [], reason: "TPV_PERMISSIONS_UNAVAILABLE" };
     state.capabilities = context.data?.capabilities &&
       typeof context.data.capabilities === "object"
       ? context.data.capabilities
       : {};
-    state.operationalWritesAvailable = context.data?.operationalWritesAvailable === true;
+    state.operationalWritesAvailable = context.data?.canOperate === true &&
+      context.data?.operationalWritesAvailable === true;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
-    $("connLabel").textContent = connected ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" : "Conectado · Solo lectura") : "No autorizado";
+    $("connLabel").textContent = connected
+      ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
+        state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
+      : "No autorizado";
+
+    if (connected && context.data?.contextRefresh === true) {
+      updateControlAvailability();
+      toast(state.permissions?.reason || "Permisos actualizados.");
+      return;
+    }
 
     if (connected) {
       initializeWidgetAfterHandshake(context).catch((e) => error(e));
@@ -2048,6 +2063,26 @@ body {
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
     }
   });
+
+  $("refreshPermissions").onclick = () => {
+    try {
+      postToParent({
+        type: "MM_READY",
+        version: BRIDGE_PROTOCOL_VERSION,
+        payload: {
+          component: "htmlTPV",
+          protocolVersion: BRIDGE_PROTOCOL_VERSION,
+          nonce: HANDSHAKE_NONCE,
+          refresh: true
+        },
+        nonce: HANDSHAKE_NONCE,
+        messageId: "tpv-refresh-" + crypto.randomUUID().replace(/-/g, ""),
+      });
+      toast("Consultando permisos actualizados…");
+    } catch (refreshError) {
+      error(refreshError);
+    }
+  };
 
   /* ---------- Inicialización ---------- */
   function init() {
