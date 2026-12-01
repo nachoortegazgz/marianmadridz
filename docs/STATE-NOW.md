@@ -424,3 +424,48 @@ Detalle: [auditoría Hito 3 — 2026-12-01](audits/2026-12-01-hito3-autonomous-e
 - [ ] **#290 Runtime:** claims insert/CAS/fencing y replay no ejecutados en Wix Runtime.
 
 El detalle y las lecturas están en `docs/audits/2026-12-01-hito3-autonomous-execution.md`. Hito 3 continúa PARCIAL; Hito 2 permanece PENDIENTE.
+
+
+## Revalidación final — 2026-12-01 (ruleset y gates restantes)
+
+### #210 — CERRADO
+
+**[Verificado directamente por GitHub API]** Ruleset `main-branch-protection`, ID `28436678`, enforcement ACTIVE y aplicada a `~DEFAULT_BRANCH`:
+- `deletion`, `non_fast_forward`, `pull_request`, `required_linear_history` y `required_status_checks`.
+- Checks obligatorios estrictos: `Backend quality gates` y `Gitleaks full-history scan`.
+- Aprobaciones obligatorias: 0; no impone revisión humana.
+- `bypass_actors=[]`; `current_user_can_bypass=never`.
+- Métodos permitidos: merge, squash y rebase.
+
+La configuración coincide con el adjunto del propietario. Es compatible con trabajo autónomo por ramas/PR y checks. Issue #210 cerrado como completed tras verificación API; comentario de evidencia registrado. No se requiere push directo ni bypass.
+
+### #261 — permisos releídos
+
+**[Ejecutado en Wix API, solo lectura]** GET oficial Data Permissions repetido para las cuatro colecciones:
+
+| Colección | Read | Insert | Update | Remove | Special permissions |
+|---|---|---|---|---|---|
+| MovimientosCaja | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED | [] |
+| LibroAsientosContablesDetalle | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED | [] |
+| HistoricoCierresZ | CMS_EDITOR | PRIVILEGED | PRIVILEGED | PRIVILEGED | [] |
+| RegistrosHorariosStaff | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED | [] |
+
+La restricción insert de HistoricoCierresZ permanece aplicada. No se hicieron escrituras. No se puede afirmar aceptación por identidad CMS_EDITOR ni por writer backend porque el sitio está Draft y no se ejecutó el Runtime de Velo. Issue #261 permanece abierto solo para esa aceptación Runtime.
+
+### #290 — revisión de código y pruebas
+
+**[Verificado en código de main]** `src/backend/webhookEventClaims.js` contiene hash SHA-256 determinista por tipo+ID, insert create-only, lectura fuerte tras colisión, lease de 10 minutos y CAS/fencing por `controlType/status/traceId/version`. Los ocho handlers Bookings/eCommerce usan el wrapper antes de lógica de dominio. `src/backend/tests/webhookEventClaims.test.mjs` incluye pruebas de ganador concurrente único, replay completado, recuperación de lease, fencing del propietario anterior, retry y BUSY.
+
+**[No ejecutado en Runtime]** No se ha demostrado delivery real ni insert/CAS/fencing contra Wix CMS en el sitio. Issue #290 permanece abierto hasta prueba Runtime controlada. La claim no equivale a exactly-once universal.
+
+### #520 — automatizaciones
+
+El inventario y protocolo seguro están documentados. No se han alterado ni ejecutado las automatizaciones. La inspección del historial/estadísticas exige Automations Builder autenticado; no se dispone de una sesión Builder en esta ejecución y la API pública documentada no ofrece un endpoint de consulta de run log. Issue #520 permanece abierto; no se inventan ejecuciones, destinatarios ni errores.
+
+### Estado de entorno y decisión de cierre
+
+**[Verificado en Wix GetSiteContext, 2026-12-01]** Marian Madrid está en estado **Draft**, Editor clásico, Velo habilitado, EUR / Europe-Madrid. La lectura actual prevalece sobre referencias históricas que indicaban Published.
+
+Hito 3 queda **PARCIAL — NO CERRADO**. #210 sí está cerrado. #261 tiene permisos aplicados y releídos, pero falta identidad/Writer Runtime; #290 tiene implementación y cobertura offline, pero falta Runtime; #520 tiene inventario y protocolo, pero falta run log/estadísticas. No publicar el sitio, no disparar automatizaciones, no crear datos financieros de prueba ni mutar CMS para forzar un PASS. Esos pasos requieren un entorno Runtime QA controlado que actualmente no está disponible.
+
+No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
