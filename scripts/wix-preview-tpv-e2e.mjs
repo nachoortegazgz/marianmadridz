@@ -832,6 +832,7 @@ async function run() {
             ledgerMovementId: sale.ledgerMovementId,
             externalReference,
             paymentStatus: sale.paymentStatus,
+            totalVenta: sale.totalVenta,
         };
     }
 
@@ -841,20 +842,29 @@ async function run() {
     phase = "bizum-offline-sale";
     report.bizumSale = await registerExternalSale("BIZUM", "E2E-BIZUM");
 
-    phase = "cashier-projection-readback";
-    const cashierStateAfterCashSaleEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
-    const cashierStateAfterCashSale = assertSuccess(cashierStateAfterCashSaleEnvelope, "CASHIER_STATE_AFTER_CASH_SALE");
-    const cajaAfterCashSale = cashierStateAfterCashSale.cajaActual;
-    assert.equal(Number(cajaAfterCashSale.salesCount), 3);
+    phase = "cashier-projection-readback-after-offline-sales";
+    const cashierStateAfterOfflineSalesEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
+    const cashierStateAfterOfflineSales = assertSuccess(cashierStateAfterOfflineSalesEnvelope, "CASHIER_STATE_AFTER_OFFLINE_SALES");
+    const cajaAfterOfflineSales = cashierStateAfterOfflineSales.cajaActual;
+    assert.equal(Number(cajaAfterOfflineSales.salesCount), 3);
     assert.equal(
-        Math.round(Number(cajaAfterCashSale.cashAmount) * 100),
+        Math.round(Number(cajaAfterOfflineSales.cashAmount) * 100),
         30100 + Math.round(Number(cashSale.totalVenta) * 100)
     );
+    assert.equal(
+        Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100),
+        Math.round(Number(report.cardSale.totalVenta) * 100)
+    );
+    assert.equal(
+        Math.round(Number(cajaAfterOfflineSales.bizumAmount) * 100),
+        Math.round(Number(report.bizumSale.totalVenta) * 100)
+    );
     report.cashierProjection = {
-        salesCount: Number(cajaAfterCashSale.salesCount),
-        nonCashSales: 2,
-        cashAmount: cajaAfterCashSale.cashAmount,
-        expectedCash: cajaAfterCashSale.expectedCash,
+        salesCount: Number(cajaAfterOfflineSales.salesCount),
+        cashAmount: cajaAfterOfflineSales.cashAmount,
+        cardAmount: cajaAfterOfflineSales.cardAmount,
+        bizumAmount: cajaAfterOfflineSales.bizumAmount,
+        expectedCash: cajaAfterOfflineSales.expectedCash,
     };
 
     phase = "ticket-x";
