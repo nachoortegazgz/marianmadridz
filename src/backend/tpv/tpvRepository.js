@@ -396,6 +396,11 @@ export async function initializeTpvCaja(traceId = null) {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
+            // Explicit empty-session dates: initialization is not an opening operation.
+            sessionId: null,
+            openedAt: null,
+            closedAt: null,
+            openedBy: null,
             openingCashAmount: 0,
             openingCardAmount: 0,
             openingBizumAmount: 0,
