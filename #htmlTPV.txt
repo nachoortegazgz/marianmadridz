@@ -1684,7 +1684,7 @@ body {
         if (!Number.isFinite(amount) || amount <= 0 || reason.length < 3) {
           throw new Error("Indica importe y concepto válidos.");
         }
-        await keyedAction("CASH_" + type, "CASH_MOVEMENT", {
+        const movement = await keyedAction("CASH_" + type, "CASH_MOVEMENT", {
           sessionId: state.session?.sessionId,
           movementType: type,
           paymentMethod: "EFECTIVO",
@@ -1692,6 +1692,11 @@ body {
           reason,
           profesionalId: state.profesionalId,
         }, "CASH_MOVEMENT_RES");
+        if (movement?.persisted !== true || !movement?.movementId ||
+            movement?.sessionId !== state.session?.sessionId ||
+            movement?.operationalStatus !== "ABIERTA") {
+          throw new Error("TPV_CASH_MOVEMENT_NOT_CONFIRMED");
+        }
         await refreshCashState();
         toast(type === "ENTRADA" ? "Entrada registrada." : "Salida registrada.");
       }
@@ -1742,11 +1747,16 @@ body {
     const countedCash = num(countedCashInput);
     if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
     const reason = $("partialCountReason").value.trim();
-    await keyedAction("PARTIAL_COUNT", "PARTIAL_CASH_COUNT", {
+    const countResult = await keyedAction("PARTIAL_COUNT", "PARTIAL_CASH_COUNT", {
       sessionId: state.session?.sessionId,
       countedCash,
       reason,
     }, "PARTIAL_CASH_COUNT_RES");
+    if (countResult?.persisted !== true || !countResult?.movementId ||
+        countResult?.sessionId !== state.session?.sessionId ||
+        countResult?.operationalStatus !== "ABIERTA") {
+      throw new Error("TPV_PARTIAL_COUNT_NOT_CONFIRMED");
+    }
     await refreshCashState();
     toast("Arqueo parcial registrado; la sesión sigue abierta.");
   });
@@ -1880,7 +1890,10 @@ body {
   $("ticketX").onclick = () => runOperation(async () => {
     const result = await call("TICKET_X", { sessionId: state.session?.sessionId }, "TICKET_X_RES");
     const ticket = result?.ticketX;
-    if (!ticket || ticket.ticketType !== "CONTROL_PARCIAL_X") throw new Error("TPV_TICKET_X_RESULT_INCOMPLETE");
+    if (!ticket || ticket.ticketType !== "CONTROL_PARCIAL_X" ||
+        ticket.readOnly !== true || ticket.closesSession !== false) {
+      throw new Error("TPV_TICKET_X_RESULT_INCOMPLETE");
+    }
     openModal("Ticket X · Control parcial", ticketXReceiptHtml(ticket), async () => {});
     $("modalConfirm").textContent = "Cerrar";
     $("modalCancel").classList.add("hidden");
@@ -1898,13 +1911,21 @@ body {
       const countedCash = num(countedCashInput);
       if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
       const differenceReason = $("differenceReason").value.trim();
-      await keyedAction("TICKET_Z", "TICKET_Z", {
+      const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
         sessionId: state.session?.sessionId,
         countedCash,
         differenceReason: differenceReason,
         profesionalId: state.profesionalId,
       }, "TICKET_Z_RES");
-      await refreshCashState();
+      if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
+          closed?.sessionId !== state.session?.sessionId) {
+        throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+      }
+      const refreshed = await refreshCashState();
+      if (refreshed?.operationalStatus !== "CERRADA" ||
+          refreshed?.sessionId !== closed.sessionId) {
+        throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
+      }
       toast("Cierre Z registrado.");
     });
   };
