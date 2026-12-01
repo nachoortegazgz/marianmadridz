@@ -802,3 +802,20 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /button\.disabled = !canAcceptCash \|\| button\.dataset\.method !== "EFECTIVO"/);
 });
+
+
+test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
+    const html = await source("#htmlTPV.txt");
+    const handlerStart = html.indexOf('window.addEventListener("message", (event)');
+    const handlerEnd = html.indexOf('  $("refreshPermissions").onclick', handlerStart);
+    assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
+    const handler = html.slice(handlerStart, handlerEnd);
+    const applyIndex = handler.indexOf("applyContextPermissions(context);");
+    const connectedIndex = handler.indexOf("const connected =");
+    assert.ok(applyIndex >= 0 && connectedIndex > applyIndex,
+        "initial context permissions are applied before connected/refresh branching");
+    assert.equal((handler.match(/applyContextPermissions\(context\);/g) || []).length, 1,
+        "permissions are applied once for each accepted MM_CONTEXT");
+    assert.match(html, /state\.permissions = accessState;/);
+    assert.match(html, /accessCanOperate\(\) && data\.operationalWritesAvailable === true/);
+});
