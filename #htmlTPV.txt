@@ -1214,18 +1214,26 @@ body {
 
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
     btn.onclick = () => {
+      if (btn.dataset.method !== "EFECTIVO") return;
       $("paymentMethods").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      state.paymentMethod = btn.dataset.method;
+      state.paymentMethod = "EFECTIVO";
+      renderPaymentSummary();
     };
   });
 
   $("quickCash").querySelectorAll("button[data-cash]").forEach((btn) => {
     btn.onclick = () => {
+      if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.commercialRecordReady !== true || state.operationalWritesAvailable !== true) {
-          toast("No hay una cotización fiscal válida para la venta.");
+        if (state.capabilities?.acceptPayment !== true ||
+            !state.saleQuote ||
+            state.saleQuote.catalogVerified !== true ||
+            state.saleQuote.taxVerified !== true ||
+            state.saleQuote.commercialRecordReady !== true ||
+            state.operationalWritesAvailable !== true) {
+          toast("No hay una cotización fiscal válida o permiso de cobro en efectivo.");
           return;
         }
         const total = Number(state.saleQuote.totalVenta);
@@ -1233,8 +1241,54 @@ body {
       } else {
         $("paymentAmount").value = val;
       }
+      renderPaymentSummary();
     };
   });
+
+  $("paymentAmount").addEventListener("input", renderPaymentSummary);
+
+  $("addPayment").onclick = () => {
+    if (state.busy) return;
+    if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
+      toast("No tienes permiso para registrar cobros en efectivo.");
+      return;
+    }
+    if (state.paymentMethod !== "EFECTIVO") {
+      toast("Solo está configurado el cobro en efectivo.");
+      return;
+    }
+    if (state.payments.length !== 0) {
+      toast("Esta versión admite un único cobro en efectivo por venta.");
+      return;
+    }
+    const quote = state.saleQuote;
+    if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
+        quote.commercialRecordReady !== true || quote.saleReady !== true ||
+        !state.session?.sessionId) {
+      toast("La venta no tiene una cotización fiscal válida para cobrar.");
+      return;
+    }
+    const tenderedMinor = Math.round(num($("paymentAmount").value) * 100);
+    const totalMinor = Math.round(Number(quote.totalVenta) * 100);
+    if (!Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
+        !Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
+      toast("Introduce un importe en efectivo válido.");
+      return;
+    }
+    if (tenderedMinor < totalMinor) {
+      toast("El efectivo recibido debe cubrir el total completo de la venta.");
+      return;
+    }
+    const changeMinor = tenderedMinor - totalMinor;
+    state.payments = [{
+      method: "EFECTIVO",
+      amountMinor: tenderedMinor,
+      changeMinor,
+    }];
+    $("paymentAmount").value = "";
+    refreshSaleQuote();
+    toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
+  };
 
   /* ---------- Guardar venta (SIN medioPago, SIN payments reales) ---------- */
   $("saveSale").onclick = () => runOperation(async () => {
