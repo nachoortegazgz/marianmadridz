@@ -39,7 +39,7 @@ function errorResult(error, fallbackCode, traceId) {
     };
 }
 
-function pendingResult({ refundId, saleId, sessionId, amountMinor, traceId, outcomeUnknown = true, sourceError = null }) {
+function pendingResult({ refundId, saleId, sessionId, amountMinor, paymentMethod = "EFECTIVO", externalReference = null, traceId, outcomeUnknown = true, sourceError = null }) {
     const error = sourceError || new Error("TPV_REFUND_RECONCILIATION_REQUIRED");
     return {
         status: "PENDING",
@@ -49,7 +49,8 @@ function pendingResult({ refundId, saleId, sessionId, amountMinor, traceId, outc
             sessionId,
             amountMinor,
             amount: Number.isSafeInteger(amountMinor) ? fromMinorUnits(amountMinor) : null,
-            paymentMethod: "EFECTIVO",
+            paymentMethod,
+            externalReference,
             persisted: true,
             requiresReconciliation: true,
             outcomeUnknown,
@@ -117,11 +118,12 @@ async function loadRefundableSale(saleId) {
     const payments = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
     if (payments.length !== 1) throw new Error("TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED");
     const payment = payments[0];
-    if (String(payment.medioPago || payment.paymentMethod || "").toUpperCase() !== "EFECTIVO" ||
+    const paymentMethod = String(payment.medioPago || payment.paymentMethod || sale.medioPago || "").trim().toUpperCase();
+    if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(paymentMethod) ||
         payment.confirmed !== true || !UUID.test(String(payment.paymentId || ""))) {
         throw new Error("TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED");
     }
-    return { sale, payment };
+    return { sale, payment, paymentMethod };
 }
 
 async function loadRefundOptions(sale, payment) {
@@ -138,25 +140,26 @@ async function loadRefundOptions(sale, payment) {
             item.availableRefundQuantity > 0);
     if (lineItems.length === 0) throw new Error("TPV_WIX_REFUNDABLE_AMOUNT_UNAVAILABLE");
 
-    // Verifies the original offline cash payment and Wix's current refundable balance.
+    // Verifies the original offline payment and Wix's current refundable balance.
     const allAvailable = lineItems.map((item) => ({
         lineItemId: item.lineItemId,
         quantity: item.availableRefundQuantity,
     }));
-    const maximum = await calculateTpvNativeCashRefund({
+    const maximum = await calculateTpvNativeOfflineRefund({
         orderId: sale.orderId,
         paymentId: payment.paymentId,
         lineItems: allAvailable,
     });
     return {
         lineItems,
+        paymentMethod: maximum.paymentMethod,
         maxRefundMinor: maximum.amountMinor,
         currency: maximum.currency,
     };
 }
 
 async function calculateRefund(sale, payment, lineItems) {
-    const calculated = await calculateTpvNativeCashRefund({
+    const calculated = await calculateTpvNativeOfflineRefund({
         orderId: sale.orderId,
         paymentId: payment.paymentId,
         lineItems,
@@ -164,6 +167,7 @@ async function calculateRefund(sale, payment, lineItems) {
     return {
         orderId: calculated.orderId,
         paymentId: calculated.paymentId,
+        paymentMethod: calculated.paymentMethod,
         currency: calculated.currency,
         amountMinor: calculated.amountMinor,
         amount: fromMinorUnits(calculated.amountMinor),
