@@ -135,7 +135,7 @@ jobs:
           playwright install --with-deps chromium
       - name: Execute authenticated TPV E2E
         env:
-          WIX_PREVIEW_URL: ${{ inputs.preview_url }}
+          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
