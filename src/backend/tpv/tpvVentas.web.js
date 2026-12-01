@@ -859,16 +859,25 @@ export const obtenerEstadoVentaTPV = webMethod(
                 };
             }
 
+            const payment = record.paymentSelection?.[0] || null;
             return tpvOk({
                 idempotencyKey,
                 sessionId,
+                found: true,
+                persisted: true,
                 recordPersisted: true,
+                orderPersisted: Boolean(order),
                 orderId: record.orderId || null,
                 status: record.status,
                 requiresReconciliation: record.requiresReconciliation === true,
                 totalVenta: record.totalVenta,
                 totalVentaMinor: record.totalVentaMinor,
                 medioPago: record.medioPago || null,
+                paymentStatus: payment?.paymentStatus || (payment?.confirmed === true ? "PAID" : "PENDING"),
+                paymentId: payment?.paymentId || null,
+                paymentPersisted: payment?.confirmed === true,
+                ledgerMovementId: payment?.ledgerMovementId || null,
+                ledgerPersisted: Boolean(payment?.ledgerMovementId),
                 paymentSelection: (record.paymentSelection || []).map((payment) => ({
                     medioPago: payment.medioPago,
                     importe: payment.importe,
