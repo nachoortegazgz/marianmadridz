@@ -33,17 +33,6 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Regenerate lockfile from declared patched overrides
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Upload regenerated lockfile for review
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: regenerated-package-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Verify package and lockfile synchronization
         run: |
           node <<'NODE'
