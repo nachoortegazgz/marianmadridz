@@ -1426,8 +1426,8 @@ body {
       const payment = state.payments[0];
       openModal("Confirmar cobro en efectivo", `
         <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
-        <p>Importe de la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
-        <p>Cambio a entregar: <strong>${money(payment.changeMinor / 100)}</strong>.</p>
+        <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+        <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
         <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
       `, () => runOperation(persistSale));
       return;
