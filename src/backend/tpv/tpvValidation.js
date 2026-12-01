@@ -136,6 +136,23 @@ function normalizePayments(pagos, totalMinor) {
         if (importeCambioMinor > importeMinor) {
             throw new Error("TPV_CHANGE_EXCEEDS_CASH_RECEIVED");
         }
+        const externalReference = medioPago === "EFECTIVO"
+            ? null
+            : String(pago?.externalReference || "").trim();
+        const externalPaymentConfirmed = medioPago === "EFECTIVO"
+            ? null
+            : pago?.externalPaymentConfirmed === true;
+        if (["TARJETA", "BIZUM"].includes(medioPago)) {
+            if (externalReference.length < 4 || externalReference.length > 100) {
+                throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+            }
+            if (externalPaymentConfirmed !== true) {
+                throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+            }
+            if (importeCambioMinor !== 0) {
+                throw new Error("TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED");
+            }
+        }
         const importeAplicadoMinor = importeMinor - importeCambioMinor;
         if (importeAplicadoMinor <= 0) {
             throw new Error("TPV_INVALID_APPLIED_PAYMENT_AMOUNT");
@@ -151,6 +168,8 @@ function normalizePayments(pagos, totalMinor) {
             importe: importeMinor / 100,
             importeCambio: importeCambioMinor / 100,
             importeAplicado: importeAplicadoMinor / 100,
+            externalReference,
+            externalPaymentConfirmed,
         });
     });
 
