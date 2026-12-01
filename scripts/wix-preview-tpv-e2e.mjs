@@ -309,37 +309,26 @@ async function run() {
         report.consoleErrors.push(message.text().slice(0, 500));
     });
 
-    phase = "preview-navigation";
-    const previewResponse = await page.goto(previewUrl, {
-        waitUntil: "commit",
-        timeout: 90000,
-    });
-    assert.ok(previewResponse, "Preview returned no main-document response");
-    assert.ok(previewResponse.status() >= 200 && previewResponse.status() < 400,
-        "Preview HTTP " + previewResponse.status());
-    report.previewHttpStatus = previewResponse.status();
-
-    const landingUrl = new URL(page.url());
-    assert.ok(wixHost(landingUrl.hostname), "Preview redirected outside Wix");
-    assert.notEqual(landingUrl.hostname, "wix.to", "Wix Preview short link did not resolve");
-    report.previewHost = landingUrl.hostname;
-
+    // Navigate directly to the TPV route. The published homepage can block
+    // domcontentloaded on unrelated Wix assets and is not required for this smoke.
     phase = "tpv-page-navigation";
-    const tpvUrl = new URL(tpvPagePath, landingUrl);
-    tpvUrl.search = landingUrl.search;
-    assert.equal(tpvUrl.origin, landingUrl.origin, "TPV route must remain on the Preview origin");
+    const tpvUrl = new URL(tpvPagePath, startUrl);
+    tpvUrl.search = startUrl.search;
+    assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
     const tpvResponse = await page.goto(tpvUrl.href, {
         waitUntil: "commit",
         timeout: 90000,
     });
-    assert.ok(tpvResponse, "TPV Preview route returned no main-document response");
+    assert.ok(tpvResponse, "TPV route returned no main-document response");
     assert.ok(tpvResponse.status() >= 200 && tpvResponse.status() < 400,
-        "TPV Preview HTTP " + tpvResponse.status());
+        "TPV HTTP " + tpvResponse.status());
+    report.previewHttpStatus = tpvResponse.status();
     report.tpvPageHttpStatus = tpvResponse.status();
 
     const tpvFinalUrl = new URL(page.url());
     assert.ok(wixHost(tpvFinalUrl.hostname), "TPV route redirected outside Wix");
-    assert.equal(tpvFinalUrl.hostname, landingUrl.hostname, "TPV route changed Preview host");
+    assert.equal(tpvFinalUrl.hostname, startUrl.hostname, "TPV route changed configured host");
+    report.previewHost = tpvFinalUrl.hostname;
     report.tpvPageHost = tpvFinalUrl.hostname;
 
     phase = "widget-handshake";
