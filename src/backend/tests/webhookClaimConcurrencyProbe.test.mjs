@@ -113,3 +113,70 @@ test("the probe module never imports backend/events (static safety guard)", () =
     const source = readFileSync(probePath, "utf8");
     assert.doesNotMatch(source, /backend\/events(\.js)?["'`]/, "must never import backend/events handlers");
 });
+
+
+import { runWebhookClaimConcurrencyPreviewTest } from "../../../tests/runtime/webhook-claim-concurrency.spec.js";
+
+test("runtime harness releases acquired claims when the concurrency invariant fails", async () => {
+    const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
+    const releases = [];
+    const result = await runWebhookClaimConcurrencyPreviewTest({
+        acquire: async () => ({ status: "SUCCESS", data: { status: "ACQUIRED", claim } }),
+        complete: async () => ({ status: "SUCCESS", data: { completed: true } }),
+        release: async ({ claim: releasedClaim }) => {
+            releases.push(releasedClaim);
+            return { status: "SUCCESS", data: { released: true } };
+        },
+    });
+
+    assert.equal(result.result, "FAIL");
+    assert.equal(result.reason, "EXPECTED_EXACTLY_ONE_ACQUIRED_AND_ONE_BUSY");
+    assert.equal(releases.length, 2);
+    assert.equal(result.cleanupComplete, true);
+});
+
+test("runtime harness releases the winner when completion fails", async () => {
+    const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
+    const releases = [];
+    let call = 0;
+    const result = await runWebhookClaimConcurrencyPreviewTest({
+        acquire: async () => {
+            call += 1;
+            return {
+                status: "SUCCESS",
+                data: call === 1 ? { status: "ACQUIRED", claim } : { status: "BUSY" },
+            };
+        },
+        complete: async () => ({ status: "ERROR", error: { code: "COMPLETE_FAILED" } }),
+        release: async ({ claim: releasedClaim }) => {
+            releases.push(releasedClaim);
+            return { status: "SUCCESS", data: { released: true } };
+        },
+    });
+
+    assert.equal(result.result, "FAIL");
+    assert.equal(result.reason, "PROBE_EXECUTION_FAILED");
+    assert.equal(releases.length, 1);
+    assert.equal(result.cleanupComplete, true);
+});
+
+test("runtime harness reports cleanup failure instead of hiding it", async () => {
+    const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
+    let call = 0;
+    const result = await runWebhookClaimConcurrencyPreviewTest({
+        acquire: async () => {
+            call += 1;
+            return {
+                status: "SUCCESS",
+                data: call === 1 ? { status: "ACQUIRED", claim } : { status: "BUSY" },
+            };
+        },
+        complete: async () => ({ status: "ERROR", error: { code: "COMPLETE_FAILED" } }),
+        release: async () => ({ status: "ERROR", error: { code: "RELEASE_FAILED" } }),
+    });
+
+    assert.equal(result.result, "FAIL");
+    assert.equal(result.cleanupComplete, false);
+    assert.equal(result.cleanupErrors.length, 1);
+    assert.match(result.cleanupErrors[0], /RELEASE_CLAIM_FAILED/);
+});
