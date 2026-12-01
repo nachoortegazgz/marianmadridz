@@ -102,6 +102,63 @@ test("TPV bridge executes initial handshake and explicit permission refresh with
     }
 });
 
+test("TPV bridge echoes and enforces the iframe peer bridge ID on context and requests", async () => {
+    const harness = createWidgetHarness();
+    const peerBridgeId = "tpv-bridge-peer-123456";
+    let handled = 0;
+    const bridge = createWidgetBridge(harness.widget, {
+        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, "CASHIER_STATE"],
+        transport: "wix-html-component",
+        usePeerBridgeId: true,
+        onContextReady: async (ready) => ({
+            nonce: ready.payload.nonce,
+            status: "SUCCESS",
+            data: { component: "htmlTPV", protocolVersion: 1 },
+        }),
+        onWidgetMessage: async (message, reply) => {
+            handled += 1;
+            reply("CASHIER_STATE_RES", { status: "SUCCESS", data: { ok: true } }, message);
+        },
+    });
+
+    try {
+        harness.emit({
+            ...readyMessage("nonce-peer", false, "ready-peer"),
+            bridgeId: peerBridgeId,
+            requestId: "ready-peer",
+        });
+        await waitFor(() => harness.posted.length === 1);
+        assert.equal(harness.posted[0].bridgeId, peerBridgeId);
+        assert.equal(harness.posted[0].requestId, harness.posted[0].messageId);
+
+        harness.emit({
+            type: "CASHIER_STATE",
+            version: 1,
+            bridgeId: "wrong-peer-id",
+            messageId: "request-wrong",
+            requestId: "request-wrong",
+            payload: {},
+        });
+        assert.equal(handled, 0, "a request from another bridge identity must be rejected");
+
+        harness.emit({
+            type: "CASHIER_STATE",
+            version: 1,
+            bridgeId: peerBridgeId,
+            messageId: "request-valid",
+            requestId: "request-valid",
+            payload: {},
+        });
+        await waitFor(() => harness.posted.length === 2);
+        assert.equal(handled, 1);
+        assert.equal(harness.posted[1].bridgeId, peerBridgeId);
+        assert.equal(harness.posted[1].messageId, "request-valid");
+        assert.equal(harness.posted[1].requestId, "request-valid");
+    } finally {
+        bridge.destroy();
+    }
+});
+
 test("TPV bridge queues a refresh received while context bootstrap is in flight", async () => {
     const harness = createWidgetHarness();
     let releaseInitial;
