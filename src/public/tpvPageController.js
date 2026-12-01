@@ -215,6 +215,13 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_LAST_TICKET_NOT_FOUND: Object.freeze({
+        message: "No hay un ticket de venta disponible para reimprimir en esta sesión del navegador.",
+        solution: "Registra una venta o utiliza el historial de ventas para localizar el comprobante original.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     TPV_PERMISSION_READ_FAILED: Object.freeze({
         message: "No se han podido determinar los permisos del operador.",
         solution: "Comprueba la identidad de Wix y el vínculo del perfil de Bookings; no se habilitan escrituras sin una identidad verificable.",
