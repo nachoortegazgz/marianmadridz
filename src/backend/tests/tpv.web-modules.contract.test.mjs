@@ -648,6 +648,12 @@ test("Ticket X and Z use neutral status values and explicit TPV source metadata"
     assert.doesNotMatch(closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ")), /appendTpvAudit|insertTpvEvent|withTpvSessionLock/);
     assert.match(closures, /fiscalLedgerWritten: false/);
     assert.match(closures, /data: \{ ticketX: ticketXResult/);
+    const ticketX = closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ"));
+    assert.match(ticketX, /getPendingTpvRefunds\\(sessionId\\)/);
+    assert.match(ticketX, /pendingRefundsCount: pendingRefunds\\.length/);
+    assert.match(ticketX, /reconciliationStatus/);
+    assert.match(ticketX, /integrityStatus/);
+    assert.match(ticketX, /"PENDING_REFUNDS"/);
     assert.equal(closures.includes("insertTpvEvent(TPV_COLLECTIONS.TICKET_X"), false);
     assert.ok(closures.includes('status: "CERRADO",\n                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,'));
     assert.doesNotMatch(closures, /GENERADO_SINTETICO|CERRADO_SINTETICO/);
