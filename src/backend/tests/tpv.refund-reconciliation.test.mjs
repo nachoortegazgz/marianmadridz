@@ -52,6 +52,11 @@ test("pending refund intent blocks Z before compensating events are written", ()
     assert.equal(reconcile([intent()]).length, 1);
 });
 
+test("Wix refund start and provider confirmation remain pending until TPV compensation is complete", () => {
+    assert.equal(reconcile([intent("WIX_REFUND_STARTING")]).length, 1);
+    assert.equal(reconcile([intent("WIX_REFUND_CONFIRMED")]).length, 1);
+});
+
 test("rejected refund intent is terminal only when it is the latest append-only event", () => {
     const rejected = {
         ...intent("RECHAZADO"),
