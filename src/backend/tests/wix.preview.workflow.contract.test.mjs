@@ -72,6 +72,7 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
     assert.match(runner, /report\.result = "PASS_BRIDGE_SMOKE"/);
+    assert.match(runner, /readOnly: executionMode !== "e2e"/);
     assert.match(runner, /executionMode === "bridge-smoke"/);
     assert.match(runner, /waitUntil: "commit"/);
     assert.doesNotMatch(runner, /waitUntil: "domcontentloaded"/);
