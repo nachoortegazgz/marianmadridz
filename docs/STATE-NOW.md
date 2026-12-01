@@ -1,3 +1,9 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (identidad TPV)**
+> Main anterior a esta PR: `c9c1efd0f9f4a7b8be4b6a3d02da18608f7de813`. PR #848, #850 y #851 integradas. Ticket X detecta devoluciones incompletas, declara `totalOperations`/`truncated:false` tras consultas exhaustivas y no afirma integridad global (`NO_KNOWN_INCIDENTS`).
+> Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED`. Esta PR añade diagnóstico explícito `STAFF_IDENTITY_NOT_CONNECTED` sin conceder acceso ni sustituir el vínculo Bookings por email/nombre. Acción manual sigue siendo conectar los perfiles desde Bookings > Personal.
+> Wix Runtime y E2E autenticado siguen NO EJECUTADOS; el sitio está Published. No habilitar escrituras reales ni declarar Fase 1 cerrada.
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (Fase 1)**
 > Main anterior a esta PR: `25ac4995f030fafe7b38eb7df504ab8121d077ef`. PR #848 integrada (`c948077`): Ticket X incorpora detección de devoluciones pendientes. PR #850 integrada (`25ac499`): hooks `ControlOperativo` alineados con `recordNature` y `recordTimestamp`; CI Layer 1, Layer 2, suite offline, SDK checks, ESLint y Gitleaks SUCCESS en su HEAD.
 > Dossier aportado por el propietario desde clon local (01-12): 99 suites / 898 tests PASS; ESLint limpio; 3 contratos SDK PASS; 0 imports sin resolver. Evidencia aportada, no reejecutada por esta intervención.

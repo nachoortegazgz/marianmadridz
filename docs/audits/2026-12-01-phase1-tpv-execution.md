@@ -179,3 +179,10 @@ Estados:
 - [Verificado en código] `queryTpvRecords` recorre páginas y lanza `TPV_QUERY_LIMIT_EXCEEDED` si quedan páginas pendientes y `allowTruncated` no se habilita.
 - [Verificado en código] Ticket X sigue siendo read-only; `totalOperations` conserva la semántica de `nOperaciones` existente (tickets + ventas pendientes + movimientos de caja).
 - [No comprobado] visualización del nuevo metadato en el HTML publicado y Wix Preview autenticado.
+
+## Actualización 02-12-2026 — diagnóstico explícito de identidad Bookings
+
+- PR #851 integrada en main (`c9c1efd0f9f4a7b8be4b6a3d02da18608f7de813`): Ticket X añade `totalOperations`, `truncated:false` y `NO_KNOWN_INCIDENTS`. La consulta agota páginas y lanza `TPV_QUERY_LIMIT_EXCEEDED` si supera el hard cap.
+- PR #852 (esta rama) expone `identityStatus` en la normalización interna de staff y devuelve `STAFF_IDENTITY_NOT_CONNECTED` si todos los perfiles Bookings están explícitamente desconectados. No autoriza usuarios ni acepta identidad desde cliente; el backend sigue exigiendo coincidencia de Member ID y Contact ID.
+- El mensaje de TPV indica la acción exacta: conectar Marian, Andrea y Alba desde Wix > Bookings > Personal.
+- [No comprobado] conexión manual de los perfiles, refresco de caché en Preview, autenticación de cada usuario y E2E posterior.

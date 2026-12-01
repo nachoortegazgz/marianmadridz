@@ -26,6 +26,7 @@ import {
 import {
     findStaffByContactId,
     findStaffByResourceId,
+    listStaff,
 } from "backend/staff";
 
 import { makeTraceId } from "public/mmUtils";
@@ -117,6 +118,21 @@ function _createAccessDeniedError(requiredRole) {
     return error;
 }
 
+function _createStaffIdentityNotConnectedError(traceId) {
+    const error = new Error("STAFF_IDENTITY_NOT_CONNECTED");
+    error.code = "STAFF_IDENTITY_NOT_CONNECTED";
+    error.traceId = traceId || null;
+    return error;
+}
+
+async function _throwIfAllStaffIdentitiesDisconnected(traceId) {
+    const directory = await listStaff(traceId);
+    if (directory.length > 0 &&
+        directory.every((staff) => staff.identityStatus === "DISCONNECTED")) {
+        throw _createStaffIdentityNotConnectedError(traceId);
+    }
+}
+
 // Site-member ownership uses the Contact ID shared by the current member
 // and the connected Bookings staff identity. Email alone never grants access.
 async function _resolveStaffByIdentity(memberInfo, traceId) {
@@ -127,6 +143,7 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     if (!currentMemberId) return null;
 
     const candidate = await findStaffByContactId(contactId, traceId);
+    if (!candidate) await _throwIfAllStaffIdentitiesDisconnected(traceId);
     if (!candidate?.resourceId || candidate.memberId !== currentMemberId) {
         log.warn("Staff identity does not match current Wix member", {
             traceId,
@@ -536,7 +553,10 @@ export async function requireAdmin(traceId = null) {
 
 export async function getMyCajeroContext(traceId = null) {
     const memberInfo = await _getCurrentMemberInfo(traceId);
-    if (!memberInfo?.contactId) throw _createAccessDeniedError("CAJERO");
+    if (!memberInfo?.contactId) {
+        await _throwIfAllStaffIdentitiesDisconnected(traceId);
+        throw _createAccessDeniedError("CAJERO");
+    }
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
     const role = _readStaffRole(staff);
     if (!TPV_OPERATOR_ROLES.includes(role)) {
