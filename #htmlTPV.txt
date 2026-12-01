@@ -15,8 +15,8 @@
   [ACC-3] Read-only REAL: los botones de consulta se reactivan con canRead aunque
           operationalWritesAvailable sea false (patch 2, con guarda de contrato).
           renderAccessState ya no fija disabled permanente (patch 3).
-  [ACC-4] Allowlist lectura/escritura; MOVEMENTS_EXPORT anadido (patch 9,
-          verificado: el controlador tiene ambos cases). PAYMENT_SIMULATE
+  [ACC-4] Allowlist de lectura/escritura alineada con los request types canonicos.
+          PAYMENT_SIMULATE
           permanece protegido: el backend exige requireTpvOperator (patch 8 NO).
   [ACC-5] Sin reintentos ante ACCESS_DENIED/FORBIDDEN/UNAUTHORIZED/CAJERO_ROLE_REQUIRED.
   [MSG-1] messageId/requestId/version/bridgeId; pendingRequests con expiracion;
@@ -767,7 +767,7 @@ body {
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
     "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
-    "CASH_MOVEMENTS_EXPORT", "MOVEMENTS_EXPORT", "AUDIT_EXPORT"
+    "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
   // PAYMENT_SIMULATE no persiste, pero el backend exige SiteMember +
   // requireTpvOperator (verificado en tpvPaymentSimulation.web.js):
