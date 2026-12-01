@@ -1235,6 +1235,8 @@ body {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
     } else if (state.quoteLoading) {
       paymentNotice.textContent = "Calculando catálogo e impuestos antes de habilitar el cobro.";
+    } else if (state.payments.length === 1 && !state.saleQuote?.saleReady) {
+      paymentNotice.textContent = "El cobro preparado ya no coincide con la cotización actual. Retíralo y vuelve a prepararlo después de resolver los bloqueos.";
     } else if (!state.saleQuote?.saleReady) {
       paymentNotice.textContent = "Añade líneas y resuelve los bloqueos de la cotización antes de cobrar.";
     } else if (state.payments.length === 1) {
