@@ -619,7 +619,7 @@ test("registrarVenta reports every unavailable Catalog V3 product ID", async () 
     assert.match(sales, /invalidProductIds\.join\(", "\)/);
 });
 
-test("registrarVenta persists intent before native Wix order and cash-payment side effects", async () => {
+test("registrarVenta persists intent before native Wix order and offline payment side effects", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
     assert.doesNotMatch(sales, /draftOrders|createDraftOrder|auth\.elevate/);
     assert.doesNotMatch(sales, /QA_EXTERNAL_SIDE_EFFECTS_DISABLED|SANDBOX|SIMULATION/);
@@ -630,25 +630,25 @@ test("registrarVenta persists intent before native Wix order and cash-payment si
     assert.match(sales, /TPV_SALE_NOT_READY/);
     assert.match(sales, /saleReadinessBlockers/);
     assert.match(sales, /createTpvNativeOrder/);
-    assert.match(sales, /addTpvNativeCashPayment/);
+    assert.match(sales, /addTpvNativeOfflinePayment/);
+    assert.match(sales, /persistSaleOfflinePayment/);
     assert.match(sales, /insertTpvEvent/);
     assert.match(sales, /TPV_COLLECTIONS\.PAGOS/);
     assert.match(sales, /findTpvNativeOrderByExternalId/);
     assert.match(sales, /obtenerEstadoVentaTPV/);
     assert.match(sales, /appendSaleOrderAudit/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(sales, /TPV_PAYMENT_PROVIDER_NOT_CONFIGURED/);
     assert.doesNotMatch(sales, /wixPay|checkout\.create|createPayment|capturePayment/);
     assert.ok(sales.indexOf("insertItem(") < sales.indexOf("createTpvNativeOrder("),
         "The durable TPV intent must exist before the native Wix order is created");
 });
 
-test("TPV sale persists pending commercial intent and refund stays explicitly unavailable", async () => {
+test("TPV sale persists offline payment intent and cash refunds use Wix plus append-only ledger", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
     const controller = await source("../public/tpvPageController.js");
     assert.match(sales, /PENDING_PAYMENT/);
-    assert.match(sales, /TPV_PAYMENT_PROVIDER_NOT_CONFIGURED/);
     assert.match(sales, /requiresReconciliation/);
+    assert.match(sales, /TPV_OFFLINE_PAYMENT_RECONCILIATION_REQUIRED/);
     assert.match(sales, /createTpvNativeOrder/);
     assert.match(sales, /appendSalePaymentAudit/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
@@ -656,6 +656,9 @@ test("TPV sale persists pending commercial intent and refund stays explicitly un
     assert.match(controller, /case "REFUND_CALCULATE"/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /idempotencyKey: key/);
+    const refunds = await source("tpv/tpvRefunds.web.js");
+    assert.match(refunds, /calculateTpvNativeCashRefund/);
+    assert.match(refunds, /markTpvNativeCashRefundExternally/);
     await assert.rejects(source("tpv/tpvDevoluciones.web.js"), { code: "ENOENT" });
     await assert.rejects(source("tpv/tpvPagos.web.js"), { code: "ENOENT" });
 });
