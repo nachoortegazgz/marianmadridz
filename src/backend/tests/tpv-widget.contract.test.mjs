@@ -331,7 +331,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
     assert.match(controller, /case "AUDIT_LIST":[\s\S]*?return obtenerAuditoriaTPVLista\(/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /reply\(message\.type \+ "_RES", result, message\)/);
     assert.match(controller, /idempotencyKey\(message, payload\)/);
@@ -358,7 +358,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
     assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /requestRefund: false/);
+    assert.match(permissions, /requestRefund: true/);
     assert.match(permissions, /issueTicketZ: true/);
     assert.match(permissions, /exportAudit: true/);
     assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
