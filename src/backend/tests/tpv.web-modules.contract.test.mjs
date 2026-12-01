@@ -1082,7 +1082,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
         const block = refunds.slice(start, next < 0 ? refunds.length : next);
         assert.ok(block.indexOf("try {") < block.indexOf("await requireTpvOperator(traceId)"),
             method + " authorization is inside its response boundary");
-        assert.match(block, /normalizeTpvError/);
+        assert.match(block, /errorResult\\(/);
     }
 
     assert.match(refunds, /withTpvSaleLock\\(saleId, traceId/);
@@ -1110,7 +1110,10 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(widget, /data-refund-line/);
     assert.match(widget, /refundCashDelivered/);
     assert.match(widget, /REFUND_\\s*\\+ saleId/);
-    assert.doesNotMatch(widget, /<option value="TARJETA">Tarjeta<\\/option>/);
+    const refundStart = widget.indexOf('$("refund").onclick');
+    const refundEnd = widget.indexOf('/* ---------- Resumen e historial ---------- */', refundStart);
+    const refundBlock = widget.slice(refundStart, refundEnd);
+    assert.doesNotMatch(refundBlock, /TARJETA/);
 });
 
 test("TPV keyed actions retain idempotency keys for persisted pending and uncertain outcomes", async () => {
