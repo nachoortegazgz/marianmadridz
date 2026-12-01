@@ -1,4 +1,4 @@
-name: Wix TPV Runtime E2E — Editor / CLI Preview
+name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
   pull_request:
@@ -54,7 +54,7 @@ concurrency:
 
 jobs:
   tpv-e2e:
-    name: ${{ github.event_name == 'pull_request' && 'TPV workflow static contract (no Wix credentials)' || 'TPV E2E (manual dispatch)' }}
+    name: ${{ github.event_name == 'pull_request' && 'TPV workflow static contract (no Wix credentials)' || 'TPV Runtime E2E (manual dispatch)' }}
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -144,8 +144,6 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           WIX_PREVIEW_URL: ${{ inputs.preview_url }}
-          WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW
-          WIX_TPV_DATA_ENVIRONMENT: WIX_EDITOR_PREVIEW_SITE_DATA
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
