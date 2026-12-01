@@ -894,7 +894,12 @@ body {
     setBusy(true);
     try {
       const result = await fn();
-      await refreshCashState();
+      try {
+        await refreshCashState();
+      } catch (refreshError) {
+        error(refreshError);
+        toast("La operación terminó, pero no se pudo actualizar el estado de caja. Consulta la operación antes de repetirla.");
+      }
       return result;
     } catch (operationError) {
       error(operationError);
