@@ -375,16 +375,16 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(controller, /environment:|previewOnly:|syntheticOnly:|realPaymentsEnabled:|fiscalWritesEnabled:/);
     assert.doesNotMatch(config, /LEGACY_RUN_ID|TPVSANDBOX-DEV-/);
     assert.match(config, /TPV_EVENT_MOVEMENT_TYPES/);
-    assert.match(cash, /export const inicializarCaja[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
-    assert.match(cash, /export const registrarArqueoParcial[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
-    assert.match(closures, /export const generarTicketX[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
-    assert.match(closures, /export const generarCierreZ[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
+    assert.match(cash, /export const inicializarCaja[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(cash, /export const registrarArqueoParcial[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(closures, /export const generarTicketX[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(closures, /export const generarCierreZ[\s\S]*?requireTpvOperator\(traceId\)/);
     const movementWriter = movements.slice(
         movements.indexOf("export const registrarMovimientoCaja"),
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /requireTpvOperator\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
+    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireTpvOperator\(traceId\)/);
     assert.match(sales, /requireTpvOperator/);
 });
 
