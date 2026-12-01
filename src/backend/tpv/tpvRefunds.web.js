@@ -21,7 +21,6 @@ import {
     makeRequestFingerprint,
     makeTpvId,
     makeTpvPayload,
-    toMinorUnits,
 } from "backend/tpv/tpvUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { wql } from "backend/dataAccess";
@@ -285,6 +284,7 @@ export const solicitarDevolucionTPV = webMethod(
                 let calculated;
                 let requestFingerprint;
                 if (existingIntent) {
+                    persisted = true;
                     requestFingerprint = makeRequestFingerprint({
                         saleId,
                         sessionId,
