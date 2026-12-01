@@ -214,7 +214,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
 test("TPV controller imports operational WebMethods and no longer imports the separate test runtime", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const modules = {
-        "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial", "inicializarCaja"],
+        "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial"],
         "src/backend/tpv/tpvPaymentSimulation.web.js": ["simularPasarelaPago"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
         "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
@@ -411,7 +411,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /allowedTypes:\s*\[MESSAGE_TYPES\.READY,\s*MESSAGE_TYPES\.CONTEXT,\s*\.\.\.REQUEST_TYPES\]/);
     assert.match(controller, /receivedType: typeof detail\.receivedType/);
     assert.match(controller, /controllerBuild: CONTROLLER_BUILD/);
-    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_BOOTSTRAP_SIM_[0-9-]+";/);
+    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_SESSION_OPEN_BOOTSTRAP_[0-9-]+";/);
     assert.ok(controller.includes("onError: (error, reportedDetail)"));
     assert.ok(controller.includes('reportedDetail && typeof reportedDetail === "object"'));
     assert.match(controller, /attemptedType: typeof detail\.attemptedType/);
