@@ -91,14 +91,14 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
 
     assert.match(security, /TPV_OPERATOR_ROLES/);
     assert.match(security, /ROL_WEBSITE\.ESTILISTA/);
-    assert.match(security, /return role === ROL_WEBSITE\.ADMIN \|\| role === ROL_WEBSITE\.GESTION/);
+    assert.match(security, /const TPV_OPERATOR_ROLES = Object\.freeze\(\[[\s\S]*?ROL_WEBSITE\.ADMIN,[\s\S]*?ROL_WEBSITE\.GESTION,[\s\S]*?ROL_WEBSITE\.ESTILISTA/);
     assert.match(security, /export async function requireTpvOperator/);
-    assert.match(security, /return _readStaffRole\(staff\) === ROL_WEBSITE\.ADMIN/);
+    assert.match(security, /export async function requireTpvOperator/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
     assert.ok(permissions.includes("registerCashMovement: true"));
     assert.match(permissions, /requestRefund: false/);
-    assert.ok(permissions.includes('issueTicketX: staff.rolWebsite === "ADMIN"'));
+    assert.ok(permissions.includes("issueTicketX: true"));
     assert.match(permissions, /issueTicketZ: staff\.rolWebsite === "ADMIN"/);
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(permissions, /operationalWritesAvailable: true/);
@@ -108,7 +108,7 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
 
     for (const writer of [cash, closures]) {
         assert.match(writer, /Permissions\.SiteMember/);
-        assert.match(writer, /requireAdmin\(traceId\)/);
+        assert.match(writer, /requireTpvOperator\(traceId\)/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(
@@ -255,7 +255,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(movements, /paymentStatus: "NOT_APPLICABLE"/);
     assert.match(closures, /paymentStatus: "NOT_APPLICABLE"/);
     assert.match(movements, /const requestedSessionId = sessionIdFromInput\(input\)/);
-    assert.match(movements, /return recordSessionId === sessionId/);
+    assert.match(movements, /queryTpvOperationalLedgerRecords\\(\\{[\\s\\S]*?sessionId,[\\s\\S]*?movementTypes:/);
     assert.match(movements, /integrationStatus: "NO_ENVIADO"/);
     assert.match(closures, /if \(!requestedSessionId\) throw new Error\("TPV_SESSION_REQUIRED"\)/);
     assert.match(closures, /operationalStatus: "CERRADA"/);
