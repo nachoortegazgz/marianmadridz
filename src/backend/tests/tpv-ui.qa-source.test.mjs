@@ -144,7 +144,7 @@ test("cash payment controller normalizes one full cash payment and rejects unsup
         JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
         [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]
     );
-    assert.deepEqual(context.normalizeSalePayments(undefined), []);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments(undefined))), []);
     assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_SPLIT_TENDER_UNSUPPORTED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT_AMOUNT/);
