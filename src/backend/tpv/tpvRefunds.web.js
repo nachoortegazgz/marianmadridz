@@ -39,7 +39,7 @@ function errorResult(error, fallbackCode, traceId) {
     };
 }
 
-function pendingResult({ refundId, saleId, sessionId, amountMinor, paymentMethod = "EFECTIVO", externalReference = null, traceId, outcomeUnknown = true, sourceError = null }) {
+function pendingResult({ refundId, saleId, sessionId, amountMinor, paymentMethod = "EFECTIVO", externalReference = null, externalRefundConfirmed = null, traceId, outcomeUnknown = true, sourceError = null }) {
     const error = sourceError || new Error("TPV_REFUND_RECONCILIATION_REQUIRED");
     return {
         status: "PENDING",
@@ -51,6 +51,7 @@ function pendingResult({ refundId, saleId, sessionId, amountMinor, paymentMethod
             amount: Number.isSafeInteger(amountMinor) ? fromMinorUnits(amountMinor) : null,
             paymentMethod,
             externalReference,
+            externalRefundConfirmed,
             persisted: true,
             requiresReconciliation: true,
             outcomeUnknown,
@@ -379,6 +380,8 @@ export const solicitarDevolucionTPV = webMethod(
                                     requestFingerprint,
                                     amountMinor,
                                     paymentMethod,
+                                    externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                                    externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                                     lineItems: calculated.lineItems,
                                     reason,
                                     traceId,
@@ -424,6 +427,8 @@ export const solicitarDevolucionTPV = webMethod(
                                 refundId,
                                 amountMinor,
                                 paymentMethod,
+                                externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                                externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                                 status: "WIX_REFUND_STARTING",
                                 operatorId: operator.operatorId,
                                 actorId: operator.actorId,
@@ -438,6 +443,8 @@ export const solicitarDevolucionTPV = webMethod(
                                     idempotencyKey,
                                     amountMinor,
                                     paymentMethod,
+                                    externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                                    externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                                     lineItems: calculated.lineItems,
                                     reason,
                                     traceId,
@@ -484,6 +491,8 @@ export const solicitarDevolucionTPV = webMethod(
                             wixRefundId,
                             amountMinor,
                             paymentMethod,
+                            externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                            externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                             status: "WIX_REFUND_CONFIRMED",
                             operatorId: operator.operatorId,
                             actorId: operator.actorId,
@@ -499,6 +508,8 @@ export const solicitarDevolucionTPV = webMethod(
                                 idempotencyKey,
                                 amountMinor,
                                 paymentMethod,
+                                externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                                externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                                 lineItems: calculated.lineItems,
                                 reason,
                                 traceId,
@@ -601,6 +612,8 @@ export const solicitarDevolucionTPV = webMethod(
                         wixRefundId,
                         amountMinor,
                         paymentMethod,
+                        externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                        externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                         status: "CONFIRMADO",
                         reason,
                         operatorId: operator.operatorId,
@@ -609,6 +622,8 @@ export const solicitarDevolucionTPV = webMethod(
                         payload: makeTpvPayload({
                             ...refundPayload,
                             allocations: [{ paymentMethod, amountMinor }],
+                            externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                            externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                             stage: "CONFIRMADO",
                         }),
                     }
@@ -641,9 +656,6 @@ export const solicitarDevolucionTPV = webMethod(
                         paymentMethod,
                         externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
                         currency: calculated.currency || "EUR",
-                        paymentMethod,
-                        externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
-                        externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                         reason,
                         lineItems: calculated.lineItems,
                         createdAt: finalRefundEvent.item?.createdAt || finalRefundEvent.item?._createdDate || new Date().toISOString(),
@@ -666,6 +678,7 @@ export const solicitarDevolucionTPV = webMethod(
                     amountMinor,
                     paymentMethod,
                     externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundReference,
+                    externalRefundConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalRefundConfirmed,
                     traceId,
                     outcomeUnknown,
                     sourceError: error,
