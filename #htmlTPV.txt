@@ -838,6 +838,9 @@ body {
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy || !state.operationalWritesAvailable ||
         state.capabilities[capability] !== true || (requiresSession && !isOpen);
     });
+    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable ||
+      state.capabilities.createSale !== true || !isOpen || state.items.length === 0 ||
+      state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
 
   function renderSession(session) {
@@ -1236,6 +1239,7 @@ body {
         refreshSaleQuote();
       };
     });
+    updateControlAvailability();
   }
 
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
