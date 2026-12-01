@@ -165,6 +165,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     const handshakeTimeoutMs = Number(settings.handshakeTimeoutMs) > 0 ? Number(settings.handshakeTimeoutMs) : PROTOCOL_UI.HANDSHAKE_TIMEOUT_MS;
     const contextTimeoutMs = Number(settings.contextTimeoutMs) > 0 ? Number(settings.contextTimeoutMs) : PROTOCOL_UI.CONTEXT_TIMEOUT_MS;
     const requireBridgeId = settings.requireBridgeId === true;
+    const usePeerBridgeId = settings.usePeerBridgeId === true;
     const contextAttemptTimeoutMs = Number(settings.contextAttemptTimeoutMs) > 0 ? Number(settings.contextAttemptTimeoutMs) : PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS;
     const onWidgetMessage = typeof settings.onWidgetMessage === "function" ? settings.onWidgetMessage : null;
     const onContextReady = typeof settings.onContextReady === "function" ? settings.onContextReady : null;
@@ -212,12 +213,14 @@ export function createWidgetBridge(widgetElement, options = {}) {
         const version = toProtocolVersion(source.version);
         if (version !== PROTOCOL_VERSION) return { message: null, code: WIDGET_ERROR_CODE.VERSION_UNSUPPORTED };
         const sourceBridgeId = safeMessageId(source.bridgeId);
-        if (requireBridgeId) {
+        if (usePeerBridgeId) {
             if (type === MESSAGE_TYPES.READY) {
                 if (!sourceBridgeId) return { message: null, code: "WIDGET_BRIDGE_ID_REQUIRED" };
             } else if (!peerBridgeId || sourceBridgeId !== peerBridgeId) {
                 return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
             }
+        } else if (requireBridgeId && type !== MESSAGE_TYPES.READY && sourceBridgeId !== bridgeId) {
+            return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
         }
         const messageId = safeMessageId(source.messageId);
         const requestId = safeMessageId(source.requestId) || messageId;
@@ -245,7 +248,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
             throw error;
         }
         const correlationId = safeMessageId(messageId) || nextMessageId();
-        const outboundBridgeId = requireBridgeId && peerBridgeId ? peerBridgeId : bridgeId;
+        const outboundBridgeId = usePeerBridgeId && peerBridgeId ? peerBridgeId : bridgeId;
         const message = Object.freeze({ type: normalizedType, payload: safeObject(payload), messageId: correlationId, requestId: correlationId, version: PROTOCOL_VERSION, bridgeId: outboundBridgeId });
         if (estimateBytes(message) > MAX_MESSAGE_BYTES) { const e = new Error(WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE); e.code = WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE; throw e; }
         widgetElement.postMessage(message); return message.messageId;
@@ -406,7 +409,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
             }
             const message = normalized.message;
             if (message.type === MESSAGE_TYPES.READY) {
-                if (requireBridgeId) peerBridgeId = message.bridgeId;
+                if (usePeerBridgeId) peerBridgeId = message.bridgeId;
                 lastReadyNonce = typeof message.payload?.nonce === "string"
                     ? message.payload.nonce
                     : null;

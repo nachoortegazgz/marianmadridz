@@ -425,10 +425,10 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
-    assert.match(controller, /requireBridgeId: true/);
+    assert.match(controller, /usePeerBridgeId: true/);
     assert.match(bridge, /let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null/);
     assert.match(bridge, /sourceBridgeId !== peerBridgeId/);
-    assert.match(bridge, /outboundBridgeId = requireBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
+    assert.match(bridge, /outboundBridgeId = usePeerBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
     assert.match(bridge, /requestId: correlationId/);
     assert.match(html, /message\.version !== BRIDGE_PROTOCOL_VERSION/);
     assert.match(html, /message\.bridgeId !== BRIDGE_ID/);
