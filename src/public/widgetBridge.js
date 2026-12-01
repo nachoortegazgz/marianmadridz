@@ -332,9 +332,16 @@ export function createWidgetBridge(widgetElement, options = {}) {
             }
             const message = normalized.message;
             if (message.type === MESSAGE_TYPES.READY) {
-                if (handshakeCompleted) return;
-                handshakeCompleted = true;
-                if (handshakeTimer !== null) { clearTimeout(handshakeTimer); timers.delete(handshakeTimer); handshakeTimer = null; }
+                const isRefresh = message.payload?.refresh === true;
+                if (handshakeCompleted && !isRefresh) return;
+                if (!handshakeCompleted) {
+                    handshakeCompleted = true;
+                    if (handshakeTimer !== null) {
+                        clearTimeout(handshakeTimer);
+                        timers.delete(handshakeTimer);
+                        handshakeTimer = null;
+                    }
+                }
             }
             notifyListeners(message);
             if (onWidgetMessage) {
