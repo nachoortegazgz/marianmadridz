@@ -32,7 +32,7 @@ export const obtenerPermisosTPV = webMethod(
                     printReceipt: false,
                     openSession: true,
                     registerCashMovement: true,
-                    requestRefund: false,
+                    requestRefund: true,
                     issueTicketX: true,
                     issueTicketZ: true,
                     exportMovements: true,
