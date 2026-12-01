@@ -1199,6 +1199,8 @@ body {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
     } else if (!state.session?.sessionId) {
       paymentNotice.textContent = "Abre una sesión de caja para habilitar el cobro en efectivo.";
+    } else if (state.busy) {
+      paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
     } else if (state.quoteLoading) {
       paymentNotice.textContent = "Calculando catálogo e impuestos antes de habilitar el cobro.";
     } else if (!state.saleQuote?.saleReady) {
