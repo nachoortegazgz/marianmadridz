@@ -703,7 +703,7 @@ test("TPV Z idempotent replay repairs the cash projection and returns the canoni
 test("TPV legacy export remains isolated while active operational exports are available to TPV operators", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
-    assert.match(exportModule, /await requireAdmin\(traceId\)/);
+    assert.match(exportModule, /await requireTpvOperator\(traceId\)/);
     assert.match(exportModule, /limit: PAGE_SIZE/);
     assert.match(exportModule, /offset: rawCursor/);
     assert.match(exportModule, /nextCursor:/);
