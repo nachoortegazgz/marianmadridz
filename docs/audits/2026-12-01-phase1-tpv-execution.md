@@ -196,3 +196,10 @@ Estados:
 - No se activa `requestRefund`, no se conecta el dispatch `REFUND`, no se devuelve dinero ni se escriben colecciones. Falta la orquestación TPV idempotente (intent + payment compensation + cash movement + confirmation), detección de intent pendiente y reconciliación de timeout. Producto stock restock aún no se decide.
 - [Verificado en documentación oficial Wix] `@wix/ecom` Order Billing: `getOrderRefundability`, `calculateRefund`, `refundPayments`; `externalRefund:true` marca el reembolso externo sin invocar proveedor.
 - [No comprobado] comportamiento de estos métodos en el sitio Runtime y permisos/scope del sitio conectado.
+
+## Actualización 02-12-2026 — proyección de pagos de devolución
+
+- PR #855 (esta rama) corrige `CajaActual.salesCount`: los eventos negativos `REEMBOLSO_CONFIRMADO` reducen el saldo del medio de pago, pero no incrementan el número de ventas. La última operación se identifica como `TPV_REFUND_PAYMENT`.
+- Sin esta corrección, una devolución registrada como pago compensatorio podía aumentar indebidamente el contador de ventas aunque redujera efectivo.
+- [Verificado en código] `buildTpvSessionSummary` ya incorpora importes negativos de pagos en los totales del medio de pago y neto de caja; el movimiento `DEVOLUCION_EFECTIVO` se conserva como evidencia correlacionada sin volver a restar el saldo.
+- [No comprobado] proyección de efectivo y conteo de ventas en Wix Runtime con una devolución real de prueba.
