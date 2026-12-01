@@ -33,7 +33,7 @@ test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an
 
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /secrets\.WIX_STORAGE_STATE_B64/);
+    assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
     assert.match(workflow, /base64 --decode/);
     assert.match(workflow, /RUNNER_TEMP/);
     assert.match(workflow, /chmod 600/);
