@@ -9,7 +9,6 @@ import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widg
 import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial, inicializarCaja } from "backend/tpv/tpvCaja.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
-import { exportarMovimientos } from "backend/tpv/tpvExport.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
@@ -21,7 +20,6 @@ const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
     "CASHIER_BOOTSTRAP",
     "SESSION_OPEN",
-    "MOVEMENTS_EXPORT",
     "CATALOG_SERVICES",
     "CATALOG_PRODUCTS",
     "CATALOG_VARIANTS",
@@ -412,14 +410,6 @@ async function dispatch(message) {
                 reason: optionalString(payload.reason, 200) || "Apertura desde TPV",
             });
         }
-        case "MOVEMENTS_EXPORT":
-            return exportarMovimientos({
-                desde: optionalString(payload.desde, 80),
-                hasta: optionalString(payload.hasta, 80),
-                sessionId: optionalString(payload.sessionId, 160),
-                formato: optionalString(payload.formato, 8) || "json",
-                cursor: optionalString(payload.cursor, 32),
-            });
         case "CATALOG_SERVICES":
             return obtenerServicios({ limit: 100, offset: 0 });
         case "CATALOG_PRODUCTS":
@@ -668,7 +658,7 @@ export function initializeTpvPage(widget) {
                 productsResult,
                 staffResult,
             ] = await Promise.all([
-                obtenerConfiguracionTPV(),
+                readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // UI-only capability display; backend WebMethods independently authorize each operation.
                 readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
@@ -711,7 +701,9 @@ export function initializeTpvPage(widget) {
                     ? permissionsData.capabilities
                     : {})
                 : {};
-            const contextStatus = config.status === "SUCCESS" ? "SUCCESS" : "ERROR";
+            // The protocol context remains valid when an optional bootstrap dependency is degraded.
+            // Configuration health is reported separately from authorization and transport health.
+            const contextStatus = "SUCCESS";
             return {
                 // Echo only the nonce from the READY request; it remains at the MM_CONTEXT envelope level.
                 nonce: typeof readyMessage?.payload?.nonce === "string" ? readyMessage.payload.nonce : null,
@@ -722,6 +714,8 @@ export function initializeTpvPage(widget) {
                     contextRefresh: readyMessage?.payload?.refresh === true,
                     currency: config.status === "SUCCESS" ? config.data?.currency : null,
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
+                    configurationStatus: config.status,
+                    configurationError: config.error || null,
                     role: permissionsReady ? (permissionsData.role || roles[0] || "UNKNOWN") : "UNKNOWN",
                     access: effectiveAccess,
                     canRead,
@@ -753,7 +747,7 @@ export function initializeTpvPage(widget) {
                         staff: staffResult,
                     },
                 },
-                error: config.error || null,
+                error: null,
             };
         },
         onWidgetMessage: async (message, reply) => {

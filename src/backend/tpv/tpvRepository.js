@@ -1157,6 +1157,7 @@ export async function queryTpvRecords(collection, filter, options = {}) {
         const maxRecords = Math.max(pageSize, Math.floor(Number(options.maxRecords || 10000)));
         let page = await queryItems({
             dataCollectionId: BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+            filter,
             sort: ["createdAt ASC"],
             limit: pageSize,
             consistency: CONSISTENCY.STRONG,

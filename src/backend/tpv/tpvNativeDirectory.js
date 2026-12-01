@@ -15,6 +15,15 @@ function _cleanText(value, maxLength = 100) {
     return String(value ?? "").trim().slice(0, maxLength);
 }
 
+function _maskedEmailHint(value) {
+    const email = _cleanText(value, 254);
+    const separator = email.lastIndexOf("@");
+    if (separator < 1 || separator === email.length - 1) return null;
+    const localPart = email.slice(0, separator);
+    const domain = email.slice(separator + 1);
+    return localPart.slice(0, 1) + "•••@" + domain;
+}
+
 function _contactDisplayName(contact) {
     const name = [contact?.name?.first, contact?.name?.last]
         .map((part) => _cleanText(part, 80))
@@ -22,8 +31,6 @@ function _contactDisplayName(contact) {
         .join(" ");
     return name ||
         _cleanText(contact?.company?.name, 120) ||
-        _cleanText(contact?.email?.email, 120) ||
-        _cleanText(contact?.phone?.phone, 40) ||
         "Cliente sin nombre";
 }
 
@@ -55,8 +62,7 @@ export async function searchTpvContacts(search) {
             .map((contact) => ({
                 identityId: contact._id,
                 displayName: _contactDisplayName(contact),
-                email: _cleanText(contact?.email?.email, 254),
-                phone: _cleanText(contact?.phone?.phone, 40),
+                emailHint: _maskedEmailHint(contact?.email?.email),
             })),
         pagingMetadata: response?.pagingMetadata || null,
     };
