@@ -739,6 +739,9 @@ test("TPV legacy export remains isolated while active operational exports are av
     assert.match(exportModule, /nextCursor:/);
     assert.match(exportModule, /data: resultData/);
     assert.match(exportModule, /recordSource/);
+    assert.match(exportModule, /envelope\.ledgerRecord/);
+    assert.match(exportModule, /externalReference/);
+    assert.match(exportModule, /externalPaymentConfirmed/);
     assert.ok(exportModule.includes("TPV_EVENT_MOVEMENT_TYPES[TPV_COLLECTIONS.MOVIMIENTOS_CAJA]"));
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
     assert.match(permissions, /issueTicketX: true/);
