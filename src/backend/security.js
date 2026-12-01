@@ -55,8 +55,9 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
     ROL_WEBSITE.ESTILISTA,
 ]);
 
-// Roles autorizados para operar ventas y movimientos ordinarios del TPV.
-// La apertura/cierre, arqueos y cierres fiscales conservan guards ADMIN.
+// Roles autorizados para operar el TPV: ventas, movimientos, bootstrap,
+// apertura/cierre de sesión, arqueos y tickets X/Z. La identidad y el rol
+// se resuelven siempre en backend mediante el miembro Wix autenticado.
 const TPV_OPERATOR_ROLES = Object.freeze([
     ROL_WEBSITE.ADMIN,
     ROL_WEBSITE.GESTION,
