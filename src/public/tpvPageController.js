@@ -222,13 +222,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_REFUND_PROVIDER_NOT_CONFIGURED: Object.freeze({
-        message: "El proveedor de pagos no está configurado; no se ha ejecutado ni registrado ningún reembolso.",
-        solution: "La integración de devoluciones debe vincularse al pago original y registrar el apunte inverso antes de habilitar esta operación.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_REFUND_SALE_NOT_FOUND: Object.freeze({
         message: "No se encuentra la venta original en el registro TPV.",
         solution: "Comprueba el identificador de venta del ticket; no introduzcas el identificador del pedido Wix.",
