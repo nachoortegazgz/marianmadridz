@@ -1367,10 +1367,10 @@ test("EVENT-WEBHOOK-CLAIM-01 successful no-op eCommerce delivery still writes an
   assert.equal(markers[0].eventType, "ORDER_UPDATED");
   assert.equal(markers[0].status, "COMPLETED");
   assert.equal(markers[0].payload.eventType, "ORDER_UPDATED");
-  assert.equal(markers[0].payload.outcome, "OK");
-  assert.equal(markers[0].payload.reasonCode, "ORDER_NOT_REFUNDED");
-  assert.equal(markers[0].payload.orderId, orderId);
-  assert.equal(markers[0].payload.markerFallback, true);
+  assert.equal(markers[0].payload.metadata.outcome, "OK");
+  assert.equal(markers[0].payload.metadata.reasonCode, "ORDER_NOT_REFUNDED");
+  assert.equal(markers[0].payload.metadata.orderId, orderId);
+  assert.equal(markers[0].payload.metadata.markerFallback, true);
   assert.equal(claims.length, 1);
   assert.equal(claims[0].status, "COMPLETED");
 
