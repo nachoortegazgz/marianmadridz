@@ -96,3 +96,12 @@ No se modificaron bookings, orders, payments, refunds, CMS, caja, ledgers, autom
 No cerrar Hitos 1–3 por inferencia. Para desbloquear el siguiente paso hace falta una sesión Wix Preview autenticada y su storage state cargado como secreto `WIX_STORAGE_STATE_B64`; el secreto nunca debe compartirse en el chat. Con eso, ejecutar primero el workflow read-only. Después, separar y autorizar explícitamente cada prueba de escritura Runtime de H2/H3, verificando antes el aislamiento y los efectos sobre las aplicaciones Wix.
 
 **Conclusión:** se han consolidado las tareas de código y gobierno que ya estaban integradas; no se ha acreditado Runtime. Los Hitos 1, 2 y 3 permanecen PARCIALES hasta superar sus criterios de aceptación reales.
+
+
+## 8. Gates transversales que siguen abiertos
+
+- **#435 — aislamiento Sandbox/Live:** falta demostrar en Preview que las colecciones propias TPV escriben en Sandbox y que los datos Live permanecen intactos. El sitio Published no permite inferir ese aislamiento; las colecciones de aplicaciones Wix pueden seguir teniendo efectos Live.
+- **#525 — concurrencia CajaActual:** la serialización/CAS está integrada por PR #528 según el historial de la issue; falta ejecutar concurrencia en Wix Runtime y acreditar el SHA instalado.
+- **#434 — release gate:** mantener NO-GO mientras sigan abiertos #416, #435, #520 y las aceptaciones Runtime de caja, reservas, claims y permisos.
+
+Estos gates no se sustituyen con la suite offline ni con el simulador PSP puro.
