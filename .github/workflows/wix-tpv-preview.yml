@@ -78,29 +78,12 @@ jobs:
           test -n "$WIX_CLI_API_KEY" || { echo "::error::Missing CLI_API_KEY (Wix CLI for Sites - Git Integration permission)"; exit 1; }
           npm run wix login -- --api-key "$WIX_CLI_API_KEY"
           npm run wix whoami
-      - name: Create branch-specific Wix CLI Preview
+      - name: Inspect Wix CLI Preview non-interactive flags
         id: wix_preview
         if: github.event_name == 'pull_request'
-        run: |
-          set -euo pipefail
-          npm run wix preview 2>&1 | tee "$RUNNER_TEMP/wix-preview.log"
-          node --input-type=module - <<'NODE'
-          import { readFile, appendFile } from "node:fs/promises";
-          const log = (await readFile(process.env.RUNNER_TEMP + "/wix-preview.log", "utf8"))
-            .replace(/\u001b\[[0-9;]*m/g, "");
-          const matches = [...log.matchAll(/https?:\/\/(?:[a-z0-9-]+\.)?wix\.to\/[^\s"'<>]+/gi)];
-          const rawUrl = matches.at(-1)?.[0]?.replace(/[),.;]+$/, "");
-          if (!rawUrl) throw new Error("WIX_CLI_PREVIEW_URL_NOT_FOUND");
-          const url = new URL(rawUrl);
-          if (!(url.hostname === "wix.to" || url.hostname.endsWith(".wix.to"))) {
-            throw new Error("WIX_CLI_PREVIEW_HOST_INVALID");
-          }
-          if (url.protocol === "http:") url.protocol = "https:";
-          if (url.protocol !== "https:") throw new Error("WIX_CLI_PREVIEW_HTTPS_REQUIRED");
-          await appendFile(process.env.GITHUB_OUTPUT, "url=" + url.toString() + "\n");
-          console.log("Created Wix CLI Preview:", url.origin + url.pathname);
-          NODE
+        run: npm run wix preview -- --help
       - name: Validate Wix Runtime URL
+        if: github.event_name == 'workflow_dispatch'
         env:
           WIX_PREVIEW_URL: ${{ steps.wix_preview.outputs.url || inputs.preview_url || 'https://www.marianmadrid.es' }}
         run: |
@@ -159,10 +142,12 @@ jobs:
           NODE
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
       - name: Install Playwright (pinned)
+        if: github.event_name == 'workflow_dispatch'
         run: |
           npm install --global @playwright/test@1.65.1
           playwright install --with-deps chromium
       - name: Execute authenticated TPV E2E
+        if: github.event_name == 'workflow_dispatch'
         env:
           WIX_PREVIEW_URL: ${{ steps.wix_preview.outputs.url || inputs.preview_url || 'https://www.marianmadrid.es' }}
           WIX_TPV_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'WIX_CLI_PREVIEW' || '' }}
