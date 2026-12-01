@@ -1101,6 +1101,8 @@ body {
         <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
         <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
         ${paymentId ? `<div class="ticket-line"><span>Referencia de pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
+        <div class="ticket-line"><span>Ledger TPV</span><strong>${sale.ledgerPersisted === true ? "Registrado" : "Pendiente"}</strong></div>
+        <div class="ticket-line"><span>Conciliación</span><strong>${sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas"}</strong></div>
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
     } else if (!state.items.length) {
