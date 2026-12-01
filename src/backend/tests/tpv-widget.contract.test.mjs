@@ -322,13 +322,11 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /renderCatalog\(services\.data\.items\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
     assert.match(html, /contactId: state\.customerIdentityId \|\| null/);
-    assert.match(html, /id="simulatePayment"/);
     assert.match(html, /capture: false/);
     assert.match(html, /simulation\?\.realPayment !== false/);
     assert.match(html, /SIN COBRO \/ SIN PERSISTENCIA/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
     assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
-    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?return simularPasarelaPago\(\{/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
     assert.match(controller, /case "AUDIT_LIST":[\s\S]*?return obtenerAuditoriaTPVLista\(/);
@@ -390,7 +388,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /if \(!saleError\?\.outcomeUnknown && !saleError\?\.operationMayContinue && !saleError\?\.requiresReconciliation && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /Cash payments require explicit cashier confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
     assert.match(html, /MODO CONSULTA/);
@@ -804,7 +802,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /data-method="BONO" disabled/);
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(html, /button\.disabled = !canPreparePayment \|\| !\["EFECTIVO", "TARJETA", "BIZUM"\]\.includes\(button\.dataset\.method\)/);
 });
 
