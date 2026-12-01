@@ -1713,6 +1713,7 @@ body {
       return;
     }
     const changeMinor = tenderedMinor - totalMinor;
+    state.paymentInvalidated = false;
     state.payments = [{
       method: "EFECTIVO",
       amountMinor: tenderedMinor,
