@@ -130,11 +130,13 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
 test("cash payment controller normalizes one full cash payment and rejects unsupported tender", async () => {
     const controller = await read("src/public/tpvPageController.js");
     const optionalString = controller.match(/function optionalString\([\s\S]*?\n}\n/)?.[0];
+    const numeric = controller.match(/function numeric\([\s\S]*?\n}\n/)?.[0];
     const normalizer = controller.match(/function normalizeSalePayments\([\s\S]*?\n}\n/)?.[0];
     assert.ok(optionalString, "optionalString normalizer must exist");
+    assert.ok(numeric, "numeric normalizer must exist");
     assert.ok(normalizer, "sale payment normalizer must exist");
     const context = {};
-    new Script(`const MAX_KEY_LEN = 120;\n${optionalString}\n${normalizer}\nglobalThis.normalizeSalePayments = normalizeSalePayments;`).runInNewContext(context);
+    new Script(`const MAX_KEY_LEN = 120;\n${optionalString}\n${numeric}\n${normalizer}\nglobalThis.normalizeSalePayments = normalizeSalePayments;`).runInNewContext(context);
     assert.deepEqual(
         JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
         [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]
