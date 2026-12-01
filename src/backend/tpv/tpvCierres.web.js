@@ -211,7 +211,7 @@ export const generarTicketX = webMethod(
                     OTROS: fromMinorUnits(totals.otherMinor),
                 },
                 totalOperations: operationCount,
-                // queryTpvRecords exhausts every page and throws TPV_QUERY_LIMIT_EXCEEDED at its hard cap.
+                // Repository readers exhaust every page and throw TPV_QUERY_LIMIT_EXCEEDED at the hard cap.
                 // A successful Ticket X therefore proves no truncation for the queried collections.
                 truncated: false,
                 nOperaciones: operationCount,
