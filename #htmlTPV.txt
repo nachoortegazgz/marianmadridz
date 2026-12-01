@@ -601,8 +601,9 @@ body {
   // payload.data.nonce. Doble capa: aqui y en el handler de MM_CONTEXT.
   function isValidMessage(message) {
     if (!message || typeof message !== "object") return false;
-    if (message.version !== undefined && message.version !== BRIDGE_PROTOCOL_VERSION) return false;
-    if (message.bridgeId !== undefined && message.bridgeId !== BRIDGE_ID) return false;
+    if (message.version !== BRIDGE_PROTOCOL_VERSION) return false;
+    if (!safeBridgeId(message.bridgeId) || message.bridgeId !== BRIDGE_ID) return false;
+    if (!safeBridgeId(message.messageId) || !safeBridgeId(message.requestId)) return false;
     if (message.type === "MM_CONTEXT") {
       const payload = message.payload || message.data || {};
       const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
@@ -963,11 +964,18 @@ body {
     $("modalCancel").classList.remove("hidden");
     $("modalBackdrop").classList.remove("hidden");
     $("modalConfirm").onclick = async () => {
+      const confirmButton = $("modalConfirm");
+      if (confirmButton.disabled) return;
+      confirmButton.disabled = true;
+      confirmButton.setAttribute("aria-busy", "true");
       try {
         const outcome = await onConfirm();
         if (outcome?.keepOpen !== true) closeModal();
       } catch (e) {
         error(e);
+      } finally {
+        confirmButton.disabled = false;
+        confirmButton.removeAttribute("aria-busy");
       }
     };
   }
@@ -1970,9 +1978,18 @@ body {
     }
   };
 
+  function assertOpenCashSession() {
+    if (!state.session?.sessionId || state.session.operationalStatus !== "ABIERTA") {
+      throw new Error("TPV_SESSION_NOT_OPEN");
+    }
+  }
+
   /* ---------- Entrada / Salida de efectivo ---------- */
   function openCashMovement(type) {
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+    try {
+      assertCanOperate();
+      assertOpenCashSession();
+    } catch (accessError) { error(accessError); return; }
     openModal(
       type === "ENTRADA" ? "Entrada de efectivo" : "Salida de efectivo",
       `
@@ -2017,9 +2034,7 @@ body {
     <input id="refundReason" class="field" maxlength="500" placeholder="Motivo obligatorio">
   `, async () => {
     // [DIFF 8] Validar sesión de caja antes de cualquier operación.
-    if (!state.session?.sessionId) {
-      throw new Error("TPV_SESSION_REQUIRED");
-    }
+    assertOpenCashSession();
     const saleId = $("refundSaleId").value.trim();
     const amount = num($("refundAmount").value);
     const reason = $("refundReason").value.trim();
@@ -2176,6 +2191,7 @@ body {
   }
 
   $("ticketX").onclick = () => runOperation(async () => {
+    assertOpenCashSession();
     const result = await call("TICKET_X", { sessionId: state.session?.sessionId }, "TICKET_X_RES");
     const ticket = result?.ticketX;
     if (!ticket || ticket.ticketType !== "TICKET_X" ||
@@ -2190,7 +2206,10 @@ body {
 
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+    try {
+      assertCanOperate();
+      assertOpenCashSession();
+    } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
       <p>El cierre bloqueará la sesión actual.</p>
       <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 150,00)">
@@ -2365,16 +2384,9 @@ body {
     const data = event.data || {};
     if (!isValidMessage(data)) return;
 
-    // [ACC-1] Actualizacion de permisos emitida por el backend (si existe).
-    if (data.type === "MM_ACCESS_UPDATED") {
-      const payload = data.payload || {};
-      const context = payload.status ? payload : { status: "SUCCESS", data: payload };
-      applyContextPermissions(context);
-      return;
-    }
-
     if (data.type !== "MM_CONTEXT") return;
-    if (data.bridgeId !== undefined && !safeBridgeId(data.bridgeId)) return;
+    if (data.bridgeId !== BRIDGE_ID || !safeBridgeId(data.bridgeId)) return;
+    if (!safeBridgeId(data.messageId) || !safeBridgeId(data.requestId)) return;
 
     if (handshakeTimer) {
       clearTimeout(handshakeTimer);

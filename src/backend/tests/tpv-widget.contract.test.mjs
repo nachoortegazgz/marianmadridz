@@ -425,6 +425,20 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
+    assert.match(controller, /usePeerBridgeId: true/);
+    assert.match(bridge, /let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null/);
+    assert.match(bridge, /sourceBridgeId !== peerBridgeId/);
+    assert.match(bridge, /outboundBridgeId = usePeerBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
+    assert.match(bridge, /requestId: correlationId/);
+    assert.match(html, /message\.version !== BRIDGE_PROTOCOL_VERSION/);
+    assert.match(html, /message\.bridgeId !== BRIDGE_ID/);
+    assert.match(html, /!safeBridgeId\(message\.requestId\)/);
+    assert.doesNotMatch(html, /data\.type === "MM_ACCESS_UPDATED"/);
+    assert.match(html, /confirmButton\.disabled = true/);
+    assert.match(html, /confirmButton\.removeAttribute\("aria-busy"\)/);
+    assert.match(html, /function assertOpenCashSession\(\)/);
+    assert.match(html, /assertOpenCashSession\(\);[\s\S]*?const result = await call\("TICKET_X"/);
+
     assert.match(controller, /readContextSource\(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"\)/);
     assert.match(controller, /const contextStatus = "SUCCESS"/);
     assert.match(controller, /configurationStatus: config\.status/);
@@ -444,7 +458,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /nonce: lastReadyNonce/);
     assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
     assert.match(html, /function safeBridgeId\(value\)/);
-    assert.match(html, /data\.bridgeId !== undefined && !safeBridgeId\(data\.bridgeId\)/);
+    assert.match(html, /data\.bridgeId !== BRIDGE_ID \|\| !safeBridgeId\(data\.bridgeId\)/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
