@@ -196,3 +196,12 @@ Estados:
 - No se activa `requestRefund`, no se conecta el dispatch `REFUND`, no se devuelve dinero ni se escriben colecciones. Falta la orquestación TPV idempotente (intent + payment compensation + cash movement + confirmation), detección de intent pendiente y reconciliación de timeout. Producto stock restock aún no se decide.
 - [Verificado en documentación oficial Wix] `@wix/ecom` Order Billing: `getOrderRefundability`, `calculateRefund`, `refundPayments`; `externalRefund:true` marca el reembolso externo sin invocar proveedor.
 - [No comprobado] comportamiento de estos métodos en el sitio Runtime y permisos/scope del sitio conectado.
+
+## Actualización 02-12-2026 — detección de intents de devolución
+
+- PR #853 integrada en main (`4c44f9f9158dfd7768ad6258c0d138248fa39239`): adaptador Order Billing de Wix valida el pago offline, calcula el importe desde líneas Wix y marca reembolso manual con `externalRefund:true`; no invoca proveedor ni mueve dinero.
+- PR #854 se ha rebasado sobre el main actualizado para evitar conflicto documental con #853. La rama nueva (esta PR) extrae la conciliación a `tpvRefundCore.js` y modifica `getPendingTpvRefunds` para consultar todos los registros de `REEMBOLSOS`, incluidos intents `PENDIENTE`.
+- Una devolución pendiente sin eventos compensatorios bloquea Cierre Z y aparece en Ticket X. Una devolución confirmada solo se considera reconciliada cuando coinciden allocations, pagos negativos `REEMBOLSO_CONFIRMADO` y movimientos `DEVOLUCION_EFECTIVO`.
+- El orden append-only usa `sequenceNumber` cuando existe; si no, exige timestamps válidos y no ambiguos. Duplicados confirmados, allocations inválidas o importes distintos permanecen pendientes.
+- Tests offline cubren intent pendiente, rechazo, compensación completa, falta de movimiento, importe discordante, duplicados y orden temporal.
+- [No comprobado] writer real, lectura CMS runtime, integración completa con Order Billing, cierre Z Runtime.
