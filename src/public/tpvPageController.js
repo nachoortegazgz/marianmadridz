@@ -668,7 +668,7 @@ export function initializeTpvPage(widget) {
                 productsResult,
                 staffResult,
             ] = await Promise.all([
-                obtenerConfiguracionTPV(),
+                readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // UI-only capability display; backend WebMethods independently authorize each operation.
                 readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
@@ -711,7 +711,9 @@ export function initializeTpvPage(widget) {
                     ? permissionsData.capabilities
                     : {})
                 : {};
-            const contextStatus = config.status === "SUCCESS" ? "SUCCESS" : "ERROR";
+            // The protocol context remains valid when an optional bootstrap dependency is degraded.
+            // Configuration health is reported separately from authorization and transport health.
+            const contextStatus = "SUCCESS";
             return {
                 // Echo only the nonce from the READY request; it remains at the MM_CONTEXT envelope level.
                 nonce: typeof readyMessage?.payload?.nonce === "string" ? readyMessage.payload.nonce : null,
@@ -722,6 +724,8 @@ export function initializeTpvPage(widget) {
                     contextRefresh: readyMessage?.payload?.refresh === true,
                     currency: config.status === "SUCCESS" ? config.data?.currency : null,
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
+                    configurationStatus: config.status,
+                    configurationError: config.error || null,
                     role: permissionsReady ? (permissionsData.role || roles[0] || "UNKNOWN") : "UNKNOWN",
                     access: effectiveAccess,
                     canRead,
@@ -753,7 +757,7 @@ export function initializeTpvPage(widget) {
                         staff: staffResult,
                     },
                 },
-                error: config.error || null,
+                error: null,
             };
         },
         onWidgetMessage: async (message, reply) => {
