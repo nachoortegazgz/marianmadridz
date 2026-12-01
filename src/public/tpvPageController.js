@@ -43,7 +43,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
 ]);
 const activeBridges = new WeakMap();
-const CONTROLLER_BUILD = "TPV_CONTROLLER_ALIGN_2026-12-01";
+const CONTROLLER_BUILD = "TPV_BRIDGE_BOOTSTRAP_SIM_2026-12-01";
 const MAX_KEY_LEN = 120;
 
 function optionalString(value, maxLength = MAX_KEY_LEN) {
