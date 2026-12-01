@@ -69,6 +69,20 @@ test("refund with missing or mismatched compensation remains pending", () => {
     assert.equal(reconcile([confirmed()], [wrongPayment], [movement()]).length, 1);
 });
 
+test("missing append-only timestamps never make an intent look safely rejected", () => {
+    const rejectedWithoutTimestamp = { ...intent("RECHAZADO"), recordTimestamp: undefined };
+    assert.equal(reconcile([intent(), rejectedWithoutTimestamp]).length, 1);
+});
+
+test("a later unknown event after confirmation keeps the refund pending", () => {
+    const unknown = {
+        ...intent("PENDIENTE_RECONCILIATION"),
+        _id: "refund-unknown-later",
+        recordTimestamp: new Date("2026-12-02T10:02:00.000Z"),
+    };
+    assert.equal(reconcile([confirmed(), unknown], [payment()], [movement()]).length, 1);
+});
+
 test("duplicate confirmed refund intents are reported as inconsistent", () => {
     assert.equal(reconcile([confirmed(), { ...confirmed(), _id: "refund-confirmed-duplicate" }], [payment()], [movement()]).length, 1);
 });
