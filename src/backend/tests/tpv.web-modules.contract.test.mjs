@@ -628,7 +628,7 @@ test("TPV sale persists pending commercial intent and refund stays explicitly un
     assert.match(sales, /requiresReconciliation/);
     assert.match(sales, /createTpvNativeOrder/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /idempotencyKey: key/);
     await assert.rejects(source("tpv/tpvDevoluciones.web.js"), { code: "ENOENT" });
@@ -676,6 +676,21 @@ test("Ticket Z is the sole idempotent physical session close route", async () =>
     assert.match(repository, /cashRegisterStatus: "CERRADA"/);
 });
  
+test("TPV Z idempotent replay repairs the cash projection and returns the canonical closed status", async () => {
+    const closures = await source("tpv/tpvCierres.web.js");
+    const start = closures.indexOf("export const generarCierreZ");
+    const replayStart = closures.indexOf("const existing = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z", start);
+    const replayEnd = closures.indexOf("const idempotencyKey = " + '"TICKET_Z:"', replayStart);
+    assert.ok(start >= 0 && replayStart > start && replayEnd > replayStart);
+    const replay = closures.slice(replayStart, replayEnd);
+    assert.match(replay, /await persistTpvSessionClose\(\{/);
+    assert.match(replay, /await appendTpvAudit\(\{/);
+    assert.match(replay, /operationalStatus: "CERRADA"/);
+    assert.match(replay, /closed: true/);
+    assert.match(replay, /replayed: true/);
+    assert.match(replay, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
+});
+
 test("TPV export is ADMIN-only, paginated and excludes fiscal payload fields", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
@@ -932,4 +947,43 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
     assert.match(closeCore, /for \(const line of Array\.isArray\(sale\.lineas\) \? sale\.lineas : \[\]\)/);
     assert.match(closeCore, /TPV_SALE_LINE_AMOUNT_INVALID/);
     assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
+});
+
+
+test("TPV sale writer and readback accept the canonical daily session ID emitted by cash register", async () => {
+    const [sales, cash] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvCaja.web.js"),
+    ]);
+    assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
+    assert.match(sales, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
+    assert.match(sales, /function isValidTpvSessionId\(value\)/);
+    assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 2);
+    assert.match(sales, /if \(GUID\.test\(candidate\)\) return true/);
+    assert.match(sales, /date\.getUTCFullYear\(\) === year/);
+});
+
+
+test("TPV sale readback returns the reconciliation fields consumed by the widget", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export const obtenerEstadoVentaTPV");
+    const readback = sales.slice(start);
+    assert.match(readback, /found: true/);
+    assert.match(readback, /persisted: true/);
+    assert.match(readback, /recordPersisted: true/);
+    assert.match(readback, /paymentStatus: payment\?\.paymentStatus \|\| \(payment\?\.confirmed === true \? "PAID" : "PENDING"\)/);
+    assert.match(readback, /paymentPersisted: payment\?\.confirmed === true/);
+    assert.match(readback, /ledgerPersisted: Boolean\(payment\?\.ledgerMovementId\)/);
+});
+
+
+test("TPV sales repository applies session filter in CMS query before paging", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const queryStart = repository.indexOf("export async function queryTpvRecords");
+    const start = repository.indexOf("if (collection === TPV_COLLECTIONS.VENTAS)", queryStart);
+    const end = repository.indexOf("if (collection === TPV_COLLECTIONS.AUDITORIA)", start);
+    assert.ok(queryStart >= 0 && start > queryStart && end > start);
+    const salesQuery = repository.slice(start, end);
+    assert.match(salesQuery, /dataCollectionId: BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV,[\s\S]*?filter,/);
+    assert.match(salesQuery, /_matchesFilter\(item, filter\)/);
 });

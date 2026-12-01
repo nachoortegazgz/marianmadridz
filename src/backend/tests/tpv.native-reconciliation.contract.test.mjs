@@ -9,6 +9,20 @@ async function source(path) {
     return readFile(new URL(path, backendRoot), "utf8");
 }
 
+
+test("TPV exposes one canonical cash-movement export request across HTML and controller", async () => {
+    const [controller, html] = await Promise.all([
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+    assert.match(controller, /"CASH_MOVEMENTS_EXPORT"/);
+    assert.match(controller, /case "CASH_MOVEMENTS_EXPORT":[\s\S]*?exportarMovimientosCaja/);
+    assert.doesNotMatch(controller, /"MOVEMENTS_EXPORT"|case "MOVEMENTS_EXPORT"/);
+    assert.doesNotMatch(controller, /backend\/tpv\/tpvExport\.web/);
+    assert.match(html, /CASH_MOVEMENTS_EXPORT/);
+    assert.doesNotMatch(html, /\bMOVEMENTS_EXPORT\b/);
+});
+
 test("TPV identity is resolved from the authenticated Wix member, not client-supplied actor IDs", async () => {
     const [security, operatorContext, context, catalog, directory, controller, html] = await Promise.all([
         source("security.js"),
@@ -23,16 +37,20 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(security, /members\.getCurrentMember\(\)/);
     assert.match(security, /findStaffByContactId\(contactId/);
     assert.match(security, /staff\.roleWebsite/);
-    assert.match(operatorContext, /getMyStaffContext\(traceId\)/);
-    assert.match(operatorContext, /actorId: memberId/);
-    assert.match(operatorContext, /operatorId: memberId/);
-    assert.match(operatorContext, /operatorDisplayName: String\(staff\?\.displayName/);
+    assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
+    assert.match(operatorContext, /const actorId = String\(operator\?\.actorId/);
+    assert.match(operatorContext, /const operatorId = String\(operator\?\.operatorId/);
+    assert.match(operatorContext, /const operatorResourceId = String\(operator\?\.operatorResourceId/);
+    assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*actorId,[\s\S]*operatorId,[\s\S]*operatorResourceId,/);
+    assert.match(operatorContext, /rolWebsite: operator\.rolWebsite/);
+    assert.doesNotMatch(operatorContext, /getMyStaffContext/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
     assert.doesNotMatch(operatorContext, /input\.operatorId|payload\.operatorId/);
     assert.match(directory, /profesionalId: resourceId/);
     assert.match(catalog, /items: await listAuthorizedProfessionals\(\)/);
     assert.match(directory, /filter: wql\.eq\("recordType", RECORD_TYPE\.STAFF\)/);
-    assert.match(operatorContext, /operatorResourceId: String\(staff\?\.resourceId/);
+    assert.match(operatorContext, /const operatorResourceId = String\(operator\?\.operatorResourceId/);
+    assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*operatorResourceId,/);
 
     // The UI selects the MapaStaff/Wix Bookings resourceId. The backend actor
     // context is independently resolved from the authenticated Wix member.
@@ -84,7 +102,9 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
     assert.match(permissions, /issueTicketZ: staff\.rolWebsite === "ADMIN"/);
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(permissions, /operationalWritesAvailable: true/);
-    assert.match(permissions, /getMyCajeroContext/);
+    assert.match(permissions, /getTpvOperatorContext\(traceId\)/);
+    assert.match(permissions, /isCollaborator: null/);
+    assert.match(permissions, /capabilities: \{/);
 
     for (const writer of [cash, closures]) {
         assert.match(writer, /Permissions\.SiteMember/);

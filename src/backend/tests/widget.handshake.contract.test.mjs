@@ -25,8 +25,11 @@ test("bridge allowlist includes the canonical custom domain and member profile r
   assert.ok(calendar.includes('m.type===MESSAGE_TYPES.PROFILE'));
 });
 
-test("duplicate READY messages do not republish context", () => {
-  assert.ok(bridge.includes("if (handshakeCompleted) return;"));
+test("duplicate READY messages are ignored while explicit context refreshes are accepted", () => {
+  assert.ok(bridge.includes("if (handshakeCompleted && !isRefresh) return;"));
+  assert.ok(bridge.includes("if (contextInFlight)"));
+  assert.ok(bridge.includes("pendingContextMessage = message"));
+  assert.ok(bridge.includes("nonce: lastReadyNonce"));
 });
 
 test("admin page verifies postMessage capability before using the fallback widget selector", () => {

@@ -35,9 +35,14 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(widget, /refreshCashState\(\)\.catch/);
 });
 
-test("TPV bootstrap catalog failures remain local and do not suppress a valid member context", async () => {
+test("TPV bootstrap dependency failures remain local and do not suppress a valid permission context", async () => {
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
-    assert.match(controller, /contextStatus = config\.status === "SUCCESS" && permissionsReady/);
+    assert.match(controller, /readContextSource\(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"\)/);
+    assert.match(controller, /const contextStatus = "SUCCESS"/);
+    assert.match(controller, /configurationStatus: config\.status/);
+    assert.match(controller, /configurationError: config\.error \|\| null/);
+    assert.match(controller, /const effectiveAccess = permissionsReady \? permissionsAccess : "DENIED"/);
+    assert.match(controller, /permissionsStatus: permissions\.status/);
     assert.match(controller, /readContextSource\(\(\) => obtenerServicios/);
     assert.match(controller, /readContextSource\(\(\) => obtenerProductos/);
     assert.match(controller, /readContextSource\(obtenerEstadoCaja/);

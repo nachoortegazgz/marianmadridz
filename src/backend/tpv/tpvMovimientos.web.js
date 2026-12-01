@@ -283,7 +283,7 @@ export const exportarAuditoriaTPV = webMethod(
             const idempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
             const [auditRecords, sales, movements, refunds, ticketsX, ticketsZ] = await Promise.all([
                 queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, undefined, { limit: 1000, maxRecords: 10000 }),
-                queryTpvRecords(TPV_COLLECTIONS.VENTAS, undefined, { limit: 1000, maxRecords: 10000 }),
+                queryTpvRecords(TPV_COLLECTIONS.VENTAS, { sessionId: { $eq: sessionId } }, { limit: 1000, maxRecords: 10000 }),
                 queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, undefined, { limit: 1000, maxRecords: 10000 }),
                 queryTpvRecords(TPV_COLLECTIONS.REEMBOLSOS, undefined, { limit: 1000, maxRecords: 10000 }),
                 queryTpvRecords(TPV_COLLECTIONS.TICKET_X, undefined, { limit: 1000, maxRecords: 10000 }),
