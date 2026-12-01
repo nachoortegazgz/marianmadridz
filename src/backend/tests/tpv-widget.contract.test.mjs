@@ -146,7 +146,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /TPV_SALE_NOT_PERSISTED/);
     assert.match(html, /<span>Total de venta<\/span>/);
     assert.match(html, /sessionStorage\.setItem\(storageKey, key\)/);
-    assert.match(html, /if \(!saleError\?\.outcomeUnknown && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
+    assert.match(html, /if \(!saleError\?\.outcomeUnknown && !saleError\?\.operationMayContinue && !saleError\?\.requiresReconciliation && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
     assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
