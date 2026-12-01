@@ -2404,6 +2404,7 @@ body {
       (payment.confirmed === true ? "PAID" : "PENDING");
     const paymentStatusLabel = paymentStatus === "PAID" ? "COBRADA" : "PENDIENTE";
     const paymentId = sale.paymentId || payment.paymentId || "—";
+    const externalReference = sale.externalReference || payment.externalReference || null;
     const saleId = sale.saleId || sale.idempotencyKey || "—";
     const orderReference = sale.order?.orderNumber || sale.orderNumber || sale.orderId || "—";
     const total = sale.totalVenta ??
@@ -2432,7 +2433,8 @@ body {
       '<div class="ticket-row"><span>Medio de pago</span><strong>' + esc(paymentMethod) + "</strong></div>",
       '<div class="ticket-row"><span>Estado del cobro</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
       '<div class="ticket-row"><span>Estado TPV</span><strong>' + esc(reconciliationLabel) + "</strong></div>",
-      "<p>Referencia de pago: " + esc(paymentId) + "</p>",
+      "<p>Referencia de pago Wix: " + esc(paymentId) + "</p>",
+      externalReference ? "<p>Referencia externa: " + esc(externalReference) + "</p>" : "",
       "<p>Conserve este comprobante para consultas o devoluciones.</p>",
       "</article>",
     ].join("");
