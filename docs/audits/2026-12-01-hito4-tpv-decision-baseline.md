@@ -85,6 +85,13 @@ El comentario de `internalConfig.js` identifica como fuentes físicas:
 
 El repositorio debe seguir siendo el punto común de persistencia/proyección. Mantener locks, idempotencia, append-only y trazabilidad hasta demostrar mediante pruebas que una garantía puede retirarse.
 
+### Clasificación sintético/real por fecha
+
+- `TPV_RUNTIME_POLICY.SOURCE_TYPE` vale `TPV`: identifica el origen/dominio, no la naturaleza real o sintética.
+- `src/backend/tpv/tpvRecordNature.js::createTpvRecordMetadata()` persiste `recordTimestamp`; no introduce un modo de negocio distinto.
+- Conforme a la directriz del propietario, la clasificación previa a 2027 debe derivarse del timestamp del registro/operación. No añadir flags de entorno que creen rutas funcionales diferentes.
+- **Pendiente técnico:** comprobar que todos los agregadores, filtros fiscales, exportaciones y consumidores aplican el mismo corte temporal y no clasifican por `sourceType`, `isSynthetic` o flags divergentes.
+
 ## 5. Qué hace hoy el TPV
 
 ### Catálogo e impuestos
