@@ -979,10 +979,11 @@ test("TPV sale readback returns the reconciliation fields consumed by the widget
 
 test("TPV sales repository applies session filter in CMS query before paging", async () => {
     const repository = await source("tpv/tpvRepository.js");
-    const start = repository.indexOf("if (collection === TPV_COLLECTIONS.VENTAS)");
+    const queryStart = repository.indexOf("export async function queryTpvRecords");
+    const start = repository.indexOf("if (collection === TPV_COLLECTIONS.VENTAS)", queryStart);
     const end = repository.indexOf("if (collection === TPV_COLLECTIONS.AUDITORIA)", start);
-    assert.ok(start >= 0 && end > start);
+    assert.ok(queryStart >= 0 && start > queryStart && end > start);
     const salesQuery = repository.slice(start, end);
-    assert.match(salesQuery, /dataCollectionId: BUSINESS_COLLECTIONS\\.TRANSACCIONES_TPV,[\\s\\S]*?filter,/);
-    assert.match(salesQuery, /_matchesFilter\\(item, filter\\)/);
+    assert.match(salesQuery, /dataCollectionId: BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV,[\s\S]*?filter,/);
+    assert.match(salesQuery, /_matchesFilter\(item, filter\)/);
 });
