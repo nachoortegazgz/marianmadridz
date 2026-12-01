@@ -84,7 +84,6 @@ const report = {
     operationalWritesAuthorized: false,
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
-    simulatedGatewayInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
     hardwareInvoked: false,
@@ -535,42 +534,10 @@ async function run() {
         }));
     });
 
-    phase = "simulated-payment-gateway";
-    const simulatedPaymentEnvelope = await invokeWidget(frame, "PAYMENT_SIMULATE", {
-        amount: 1.23,
-        currency: "EUR",
-        idempotencyKey: "H1_SIMULATOR_" + randomUUID().replace(/-/g, ""),
-        outcome: "APPROVED",
-        capture: true,
-    });
-    const simulatedPayment = assertSuccess(simulatedPaymentEnvelope, "PAYMENT_SIMULATE");
-    assert.equal(simulatedPayment.provider, "LOCAL_SIMULATOR");
-    assert.equal(simulatedPayment.status, "CAPTURED");
-    assert.equal(simulatedPayment.amountMinor, 123);
-    assert.equal(simulatedPayment.capturedMinor, 123);
-    assert.equal(simulatedPayment.providerCalled, false);
-    assert.equal(simulatedPayment.realPayment, false);
-    assert.equal(simulatedPayment.persisted, false);
-    assert.equal(simulatedPayment.externalSideEffects, false);
-    assert.equal(simulatedPayment.dataPlane, "NO_CMS_ACCESS");
-    report.simulatedGatewayInvoked = true;
-    report.simulatedPayment = {
-        provider: simulatedPayment.provider,
-        simulatorVersion: simulatedPayment.simulatorVersion,
-        transactionId: simulatedPayment.transactionId,
-        status: simulatedPayment.status,
-        amountMinor: simulatedPayment.amountMinor,
-        currency: simulatedPayment.currency,
-        providerCalled: simulatedPayment.providerCalled,
-        realPayment: simulatedPayment.realPayment,
-        persisted: simulatedPayment.persisted,
-        externalSideEffects: simulatedPayment.externalSideEffects,
-        dataPlane: simulatedPayment.dataPlane,
-    };
 
     if (executionMode === "read-only") {
         // This path deliberately stops before SESSION_OPEN, movements, sales,
-        // payments, refunds, Ticket X/Z or any other business mutation.
+        // offline payments, refunds, Ticket X/Z or any other business mutation.
         if (state.sessionId) {
             const capabilities = report.runtimeContext.capabilities || {};
             if (capabilities.exportMovements === true) {
@@ -607,7 +574,6 @@ async function run() {
         const invokedMethods = report.operations.map((operation) => operation.name);
         const allowedReadOnlyMethods = new Set([
             "CASHIER_STATE",
-            "PAYMENT_SIMULATE",
             "CASH_MOVEMENTS_EXPORT",
             "AUDIT_LIST",
         ]);
