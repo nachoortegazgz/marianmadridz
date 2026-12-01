@@ -154,3 +154,62 @@ test("cash payment controller normalizes one full cash payment and rejects unsup
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 10.01 }]), /TPV_INVALID_PAYMENT_CHANGE/);
 });
 
+test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted outcomes", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const keyedAction = html.match(/function keyedAction\\([\\s\\S]*?\\n  \\}/)?.[0];
+    assert.ok(keyedAction, "keyedAction helper must exist");
+
+    const execute = async (callImpl) => {
+        const values = new Map();
+        const sessionStorage = {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, value),
+            removeItem: (key) => values.delete(key),
+        };
+        const context = {
+            sessionStorage,
+            crypto: { randomUUID: () => "12345678-1234-4234-8234-123456789abc" },
+            call: callImpl,
+        };
+        new Script(`${keyedAction}\\nglobalThis.keyedAction = keyedAction;`).runInNewContext(context);
+        let error = null;
+        try {
+            await context.keyedAction("SALE", "SALE_REGISTER", { total: 10 }, "SALE_REGISTER_RES");
+        } catch (caught) {
+            error = caught;
+        }
+        return { key: values.get("tpv_key_SALE") ?? null, error };
+    };
+
+    const persistedPending = await execute(async () => ({
+        status: "PENDING",
+        data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
+    }));
+    assert.equal(persistedPending.key, null);
+    assert.equal(persistedPending.error, null);
+
+    const unpersistedPending = await execute(async () => ({
+        status: "PENDING",
+        data: { persisted: false, requiresReconciliation: true },
+    }));
+    assert.ok(unpersistedPending.key);
+    assert.equal(unpersistedPending.error, null);
+
+    const knownFailure = await execute(async () => {
+        const failure = new Error("validation");
+        failure.code = "TPV_INVALID_INPUT";
+        throw failure;
+    });
+    assert.equal(knownFailure.key, null);
+    assert.equal(knownFailure.error?.code, "TPV_INVALID_INPUT");
+
+    const unknownOutcome = await execute(async () => {
+        const failure = new Error("unknown outcome");
+        failure.outcomeUnknown = true;
+        failure.operationMayContinue = true;
+        throw failure;
+    });
+    assert.ok(unknownOutcome.key);
+    assert.equal(unknownOutcome.error?.outcomeUnknown, true);
+});
+
