@@ -71,3 +71,20 @@
 
 **No se han realizado** escrituras CMS, reservas, Orders, pagos, reembolsos, movimientos de caja, cierres Z ni cambios en automatizaciones. El modo bridge-smoke no está autorizado para operaciones de negocio. El NO-GO de producción permanece.
 
+## Runtime bridge-smoke — diagnóstico de página publicada (01-12-2026)
+
+- [Verificado en Wix API, solo lectura] `List Static Pages` devuelve `published=true`, 9 páginas y una página TPV exacta: ID `yl5th`, título `TPV`, ruta `/tpv`, URL `https://www.marianmadrid.es/tpv`. La ruta del runner coincide con la estructura Wix.
+- [Ejecutado en Runtime, solo lectura] Run #46580796066 sobre la versión publicada: HTTP 200 en `/tpv`, título de documento `TPV | Marian Madrid Peluquería y Estética`.
+- [Ejecutado en Runtime] Diagnóstico de DOM: `iframeCount=0`, un único frame (documento principal), ningún frame contiene `#connLabel`, `body.textLength=0`, `containsTpv=false`, `looksLikeNotFound=false`.
+- [Ejecutado en Runtime] Resultado `TPV_WIDGET_FRAME_NOT_FOUND` tras 30 s. No llegó a MM_READY/MM_CONTEXT. El informe corregido indica `readOnly=true`, `businessWebMethodsInvoked=0`, sin pagos, reembolsos, Ticket Z, hardware ni sesión.
+- [Interpretación, no causa raíz confirmada] La ruta existe y responde, pero la página publicada no presenta ningún iframe en el DOM observado. Esto apunta a que el HTML Component no está presente/renderizado en la versión publicada o que el documento no terminó de hidratar el contenido; no demuestra cuál de las dos causas aplica. La API List Static Pages no expone el árbol de componentes.
+- [Verificado en GitHub] PR #800 contiene navegación directa a `/tpv`, `waitUntil: "commit"` y diagnóstico seguro de iframes/frames sin query strings ni texto de usuario. Pendiente CI final e integración.
+
+### Siguiente acción H1
+
+1. Verificar en Wix Editor clásico que la página TPV ID `yl5th` contiene realmente el HTML Component con ID `htmlTPV`, está visible y que su contenido coincide con `#htmlTPV.txt` de main.
+2. Si el componente falta en el sitio publicado, sincronizarlo desde Editor/flujo soportado y publicar el cambio mediante el procedimiento Wix autorizado; no intentar escribir el contenido de una página Classic mediante APIs de Headless/Apps.
+3. Repetir bridge-smoke hasta observar al menos un iframe con `#connLabel`, luego validar MM_READY → MM_CONTEXT → nonce. Después ejecutar el modo read-only autenticado para CASHIER_STATE.
+
+**No se ha cambiado la página ni el sitio Wix.** La comprobación de presencia/ID del HTML Component sigue requiriendo inspección del Editor clásico; el endpoint de páginas solo confirma título, ID y ruta.
+
