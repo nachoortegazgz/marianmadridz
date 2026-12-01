@@ -774,7 +774,7 @@ body {
   // se protege igual que una escritura para no ofrecer falsa funcionalidad.
   const WRITE_OPERATIONS = Object.freeze(new Set([
     "SESSION_OPEN", "SALE_REGISTER", "CASH_MOVEMENT", "REFUND",
-    "PARTIAL_CASH_COUNT", "TICKET_Z", "CASHIER_BOOTSTRAP", "PAYMENT_SIMULATE"
+    "PARTIAL_CASH_COUNT", "TICKET_Z", "PAYMENT_SIMULATE"
   ]));
 
   // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
@@ -2274,23 +2274,7 @@ body {
       refreshCashState().catch((e) => error(e));
     }
 
-    // Create only the zero-valued singleton projection for an authenticated TPV operator
-    // and only in the pre-2027 test window. No cash movement is fabricated.
-    const needsBootstrap = cashier?.status === "SUCCESS" &&
-      cashier.data?.cajaActual?.projectionStatus === "NOT_INITIALIZED";
-    if (needsBootstrap && context?.data?.capabilities?.issueTicketZ === true &&
-        new Date().getFullYear() < 2027) {
-      try {
-        const initialized = await call("CASHIER_BOOTSTRAP", {}, "CASHIER_BOOTSTRAP_RES");
-        if (initialized?.initialized === true || initialized?.data?.initialized === true) {
-          await refreshCashState();
-        } else if (initialized?.cashRegisterStatus !== "CERRADA") {
-          throw new Error("TPV_CASH_REGISTER_BOOTSTRAP_NOT_CONFIRMED");
-        }
-      } catch (bootstrapError) {
-        error(bootstrapError);
-      }
-    }
+
   }
 
   function sendHandshake() {
