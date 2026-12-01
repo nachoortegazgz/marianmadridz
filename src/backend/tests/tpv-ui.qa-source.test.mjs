@@ -25,9 +25,11 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
     const controller = await read("src/public/tpvPageController.js");
-    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING, pagos: \[\] y medioPago: null/);
-    assert.match(controller, /pagos: \[\]/);
-    assert.match(controller, /TPV_PAYMENT_DISABLED/);
+    assert.match(controller, /Cash payments require explicit cashier confirmation/);
+    assert.match(controller, /function normalizeSalePayments\(value\)/);
+    assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    assert.doesNotMatch(controller, /TPV_PAYMENT_DISABLED/);
     assert.match(script, /differenceReason(?:\s*:|\s*,)/);
     assert.match(script, /call\("SALE_VALIDATE"/);
     assert.match(script, /saleReady !== true/);
@@ -43,8 +45,8 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(saleWriteBlock, /const cantidad = Number\(line\.cantidad\)/);
     assert.match(saleWriteBlock, /idempotencyKey: saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(saleWriteBlock, /precioUnitario|descuentoImporte|impuestosImporte|subtotalNeto|impuestosTotal|totalVenta/);
-    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: \[\]/);
-    assert.match(controller, /pagos: \[\]/);
+    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.match(controller, /case "SALE_REGISTER":[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(script, /function parseLocalizedAmount/);
     assert.match(script, /function keyedAction/);
     assert.match(script, /sessionStorage\.setItem\(storageKey, key\)/);
@@ -68,12 +70,20 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS"/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /Saldo no verificable en esta versión/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
+    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
+    assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
+    assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
+    assert.match(html, /Confirmar cobro en efectivo/);
+    assert.match(html, /payments: selectedPayments/);
+    assert.match(html, /cashPaymentConfirmed/);
+
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|TPV_TEST_/);
 
     const controller = await read("src/public/tpvPageController.js");
@@ -116,3 +126,22 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
     assert.match(catalog, /variant\.inventoryStatus\s*\?\.preorderEnabled === true/);
     assert.match(catalog, /toMinorUnitsStrict\(raw, "CATALOG_PRICE"\)/);
 });
+
+test("cash payment controller normalizes one full cash payment and rejects unsupported tender", async () => {
+    const controller = await read("src/public/tpvPageController.js");
+    const optionalString = controller.match(/function optionalString\([\s\S]*?\n}\n/)?.[0];
+    const normalizer = controller.match(/function normalizeSalePayments\([\s\S]*?\n}\n/)?.[0];
+    assert.ok(optionalString, "optionalString normalizer must exist");
+    assert.ok(normalizer, "sale payment normalizer must exist");
+    const context = {};
+    new Script(`const MAX_KEY_LEN = 120;\n${optionalString}\n${normalizer}\nglobalThis.normalizeSalePayments = normalizeSalePayments;`).runInNewContext(context);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
+        [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]
+    );
+    assert.deepEqual(context.normalizeSalePayments(undefined), []);
+    assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_SPLIT_TENDER_UNSUPPORTED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT/);
+});
+
