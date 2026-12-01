@@ -651,7 +651,9 @@ test("TPV sale persists pending commercial intent and refund stays explicitly un
     assert.match(sales, /requiresReconciliation/);
     assert.match(sales, /createTpvNativeOrder/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
+    assert.match(controller, /case "REFUND_OPTIONS"/);
+    assert.match(controller, /case "REFUND_CALCULATE"/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /idempotencyKey: key/);
     await assert.rejects(source("tpv/tpvDevoluciones.web.js"), { code: "ENOENT" });
@@ -1114,7 +1116,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(widget, /"REFUND_OPTIONS", "REFUND_CALCULATE"/);
     assert.match(widget, /data-refund-line/);
     assert.match(widget, /refundCashDelivered/);
-    assert.match(widget, /REFUND_\s*\+ saleId/);
+    assert.match(widget, /REFUND_"\s*\+\s*saleId/);
     const refundStart = widget.indexOf('$("refund").onclick');
     const refundEnd = widget.indexOf('/* ---------- Resumen e historial ---------- */', refundStart);
     const refundBlock = widget.slice(refundStart, refundEnd);
