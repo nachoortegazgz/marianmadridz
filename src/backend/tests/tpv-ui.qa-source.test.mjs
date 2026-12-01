@@ -84,6 +84,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /state\.operationalWritesAvailable !== true/);
     assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
     assert.match(html, /state\.session\?\.status === "OPEN"/);
+    assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
     assert.match(html, /state\.permissionsStatus = context\.data\?\.permissionsStatus \|\| "UNKNOWN"/);
     assert.match(html, /No se han podido verificar los permisos del TPV/);
     assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
