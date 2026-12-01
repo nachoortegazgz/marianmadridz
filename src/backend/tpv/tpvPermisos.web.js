@@ -14,6 +14,12 @@ export const obtenerPermisosTPV = webMethod(
             status: "SUCCESS",
             data: {
                 role: staff.rolWebsite || "UNKNOWN",
+                access: "ALLOWED",
+                canRead: true,
+                canOperate: true,
+                roles: [staff.rolWebsite],
+                isCollaborator: false,
+                reason: null,
                 capabilities: {
                     read: true,
                     readCatalog: true,
