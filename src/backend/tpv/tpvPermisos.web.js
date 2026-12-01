@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getMyCajeroContext } from "backend/security";
+import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 
@@ -7,7 +7,7 @@ export const obtenerPermisosTPV = webMethod(
     Permissions.SiteMember,
     async () => {
         const traceId = makeTraceId("tpv-permissions");
-        const staff = await getMyCajeroContext(traceId);
+        const staff = await getTpvOperatorContext(traceId);
 
         // Capability flags describe the writers available to the authenticated operator.
         return {
@@ -18,7 +18,7 @@ export const obtenerPermisosTPV = webMethod(
                 canRead: true,
                 canOperate: true,
                 roles: [staff.rolWebsite],
-                // getMyCajeroContext validates SiteMember identity, not Wix collaborator status.
+                // Wix site collaborators browsing the live site use a member identity; the backend still requires the explicit Bookings identity link and TPV role. The current member API does not expose a server-verifiable collaborator flag.
                 isCollaborator: null,
                 reason: null,
                 capabilities: {
