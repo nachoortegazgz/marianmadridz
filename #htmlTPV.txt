@@ -2414,8 +2414,10 @@ body {
     state.capabilities = data.capabilities && typeof data.capabilities === "object"
       ? data.capabilities
       : {};
-    state.operationalWritesAvailable = data.operationalWritesAvailable === true;
     accessState = deriveAccessFromContext(context);
+    state.permissions = accessState;
+    state.operationalWritesAvailable =
+      accessCanOperate() && data.operationalWritesAvailable === true;
     renderAccessState();
     renderPaymentSummary();
   }
@@ -2448,20 +2450,13 @@ body {
       return;
     }
 
+    // Apply permissions for the initial handshake and refresh alike. The
+    // initial MM_CONTEXT must not leave accessState stuck at UNKNOWN/DENIED.
+    applyContextPermissions(context);
+
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    state.permissionsStatus = context.data?.permissionsStatus || "UNKNOWN";
-    state.permissions = context.data?.permissions &&
-      typeof context.data.permissions === "object"
-      ? context.data.permissions
-      : { access: "DENIED", canRead: false, canOperate: false, roles: [], reason: "TPV_PERMISSIONS_UNAVAILABLE" };
-    state.capabilities = context.data?.capabilities &&
-      typeof context.data.capabilities === "object"
-      ? context.data.capabilities
-      : {};
-    state.operationalWritesAvailable = context.data?.canOperate === true &&
-      context.data?.operationalWritesAvailable === true;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
     $("connLabel").textContent = connected
@@ -2475,7 +2470,6 @@ body {
     if (connected && context.data?.contextRefresh === true) {
       const bootstrap = context.data?.bootstrap || {};
       state.bootstrap = bootstrap;
-      applyContextPermissions(context);
 
       const cashier = bootstrap.cashierState;
       if (cashier?.status === "SUCCESS" && cashier.data) {

@@ -108,9 +108,8 @@ export const buscarClientesTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-customer-search");
 
-        await requireTpvOperator(traceId);
-
         try {
+            await requireTpvOperator(traceId);
             const result = await searchTpvContacts(input.search);
 
             return {
@@ -138,9 +137,8 @@ export const obtenerReservasClienteTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-customer-bookings");
 
-        await requireTpvOperator(traceId);
-
         try {
+            await requireTpvOperator(traceId);
             const contactId = String(
                 input.identityId || ""
             ).trim();
@@ -191,9 +189,8 @@ export const obtenerServicios = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-services-read");
 
-        await requireTpvOperator(traceId);
-
         try {
+            await requireTpvOperator(traceId);
             const paging = normalizePage(input);
 
             const result = await queryServicesElevated(
@@ -264,9 +261,8 @@ export const obtenerStaff = webMethod(
     async () => {
         const traceId = makeTraceId("tpv-staff-read");
 
-        await requireTpvOperator(traceId);
-
         try {
+            await requireTpvOperator(traceId);
             return {
                 status: "SUCCESS",
                 data: {
@@ -295,9 +291,8 @@ export const obtenerProductos = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-products-read");
 
-        await requireTpvOperator(traceId);
-
         try {
+            await requireTpvOperator(traceId);
             const version = await getStoresCatalogVersion();
 
             if (version === "STORES_NOT_INSTALLED") {
@@ -402,9 +397,8 @@ export const obtenerVariantesProducto = webMethod(
             "tpv-product-variants-read"
         );
 
-        await requireTpvOperator(traceId);
-
         try {
+            await requireTpvOperator(traceId);
             const productId = String(
                 input.productId || ""
             ).trim();
