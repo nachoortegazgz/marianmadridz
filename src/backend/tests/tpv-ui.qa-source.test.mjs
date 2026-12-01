@@ -72,9 +72,12 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /data-method="OTROS" disabled/);
     assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /Saldo no verificable en esta versión/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /state\.busy !== true/);
+    assert.match(html, /Procesando la operación; los controles de cobro permanecen bloqueados/);
+    assert.match(html, /function setBusy\(value\)[\s\S]*?renderPaymentSummary\(\)/);
+    assert.match(html, /paymentStatus/);
+    assert.match(html, /Referencia de pago/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
     assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
     assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
