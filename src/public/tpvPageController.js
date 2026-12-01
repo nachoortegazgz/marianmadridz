@@ -600,7 +600,7 @@ export function initializeTpvPage(widget) {
         allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, ...REQUEST_TYPES],
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
         handshakeTimeoutMs: 65000,
-        onContextReady: async () => {
+        onContextReady: async (readyMessage) => {
             const readContextSource = async (operation, fallbackCode) => {
                 try {
                     return envelope(await operation());
@@ -644,6 +644,8 @@ export function initializeTpvPage(widget) {
                 ? "SUCCESS"
                 : "ERROR";
             return {
+                // Echo the HTML Component nonce inside MM_CONTEXT payload for Preview handshake correlation.
+                nonce: typeof readyMessage?.payload?.nonce === "string" ? readyMessage.payload.nonce : null,
                 status: contextStatus,
                 data: {
                     component: "htmlTPV",
