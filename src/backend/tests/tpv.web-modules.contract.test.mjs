@@ -947,3 +947,16 @@ test("TPV sale writer and readback accept the canonical daily session ID emitted
     assert.match(sales, /if \(GUID\.test\(candidate\)\) return true/);
     assert.match(sales, /date\.getUTCFullYear\(\) === year/);
 });
+
+
+test("TPV sale readback returns the reconciliation fields consumed by the widget", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export const obtenerEstadoVentaTPV");
+    const readback = sales.slice(start);
+    assert.match(readback, /found: true/);
+    assert.match(readback, /persisted: true/);
+    assert.match(readback, /recordPersisted: true/);
+    assert.match(readback, /paymentStatus: payment\?\.paymentStatus \|\| \(payment\?\.confirmed === true \? "PAID" : "PENDING"\)/);
+    assert.match(readback, /paymentPersisted: payment\?\.confirmed === true/);
+    assert.match(readback, /ledgerPersisted: Boolean\(payment\?\.ledgerMovementId\)/);
+});
