@@ -12,8 +12,9 @@ test("WIX-PREVIEW-01 PRs run credential-free checks and manual dispatch keeps an
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
     assert.doesNotMatch(workflow, /^\s{2}push:/m);
     assert.match(workflow, /pull_request:[\s\S]*?branches: \[main\]/);
-
-    assert.match(workflow, /workflow_dispatch:/);
+    assert.match(workflow, /TPV workflow static contract \(no Wix credentials\)/);
+    assert.match(workflow, /Validate TPV runtime scripts \(PR; no Wix credentials\)/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch'/);
 });
 
 test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never publishes", async () => {
@@ -38,7 +39,8 @@ test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.mode != 'bridge-smoke'/);\n    assert.doesNotMatch(workflow, /github\.event_name == 'pull_request' \|\|/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.mode != 'bridge-smoke'/);
+    assert.doesNotMatch(workflow, /github\.event_name == 'pull_request' \|\|/);
     assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
     assert.match(workflow, /base64url/);
     assert.match(workflow, /cookies\[\] and origins\[\]/);
