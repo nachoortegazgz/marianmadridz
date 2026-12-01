@@ -22,7 +22,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
         html.indexOf("const PARENT_ORIGIN = resolveParentOrigin()")
     );
     assert.match(originResolver, /PARENT_ORIGIN_ALLOWLIST\.includes\(origin\)/);
-    assert.match(originResolver, /return "\\*"/);
+    assert.match(originResolver, /return "\*";/);
     assert.match(html, /function isParentMessageAllowed\(event\)/);
     assert.match(html, /event\?\.source !== window\.parent/);
     assert.match(html, /origin === "null"/);
