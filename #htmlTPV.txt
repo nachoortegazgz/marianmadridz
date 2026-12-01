@@ -1399,7 +1399,7 @@ body {
     try {
       result = await keyedAction("SALE", "SALE_REGISTER", salePayload, "SALE_REGISTER_RES");
     } catch (saleError) {
-      if (!saleError?.outcomeUnknown && saleError?.code !== "TPV_TIMEOUT") throw saleError;
+      if (!saleError?.outcomeUnknown && !saleError?.operationMayContinue && !saleError?.requiresReconciliation && saleError?.code !== "TPV_TIMEOUT") throw saleError;
       const pendingKey = sessionStorage.getItem("tpv_key_SALE");
       if (!pendingKey || !salePayload.sessionId) throw saleError;
       const readback = await call("SALE_READBACK", {
