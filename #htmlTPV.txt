@@ -750,6 +750,7 @@ body {
       const data = result?.data ?? result;
       const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
       const persisted = data?.persisted === true;
+      const persistenceKnownFalse = hasPersisted && !persisted;
       const uncertain = result?.outcomeUnknown === true ||
         result?.operationMayContinue === true ||
         result?.requiresReconciliation === true ||
@@ -757,7 +758,7 @@ body {
         data?.operationMayContinue === true ||
         data?.requiresReconciliation === true;
       const completed = result !== null && result !== undefined &&
-        (persisted || (!uncertain &&
+        (persisted || (!uncertain && !persistenceKnownFalse &&
           (result?.status === "SUCCESS" ||
             (!result?.status && !hasPersisted))));
       if (completed) sessionStorage.removeItem(storageKey);
