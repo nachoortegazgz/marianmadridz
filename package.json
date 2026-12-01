@@ -28,5 +28,8 @@
     "verify:wix-ecom-order-transactions": "node scripts/verify-wix-ecom-order-transactions.mjs",
     "wix": "wix",
     "verify:wix-tpv-native-sdk": "node scripts/verify-wix-tpv-native-sdk.mjs"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.0"
   }
 }
