@@ -408,6 +408,24 @@ test("TPV HTML component JavaScript parses without syntax errors", async () => {
     }
 });
 
+test("TPV invalidates prepared payments after ticket edits and keeps a persistent warning until re-entry", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /function invalidatePreparedPayments\(\)[\s\S]*?state\.payments = \[\][\s\S]*?state\.paymentInvalidated = true/);
+    assert.match(html, /invalidatePreparedPayments\(\);[\s\S]*?state\.items\.push/);
+    assert.match(html, /if \(state\.paymentInvalidated\)[\s\S]*?pago anterior se ha invalidado/);
+    assert.match(html, /state\.paymentInvalidated = false;[\s\S]*?state\.payments = \[\{/);
+});
+
+test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /function ticketZReceiptHtml\(ticket, differenceReason = ""\)/);
+    assert.match(html, /Efectivo esperado[\s\S]*?Efectivo contado[\s\S]*?Diferencia/);
+    assert.match(html, /ticket\.closed === true && ticket\.operationalStatus === "CERRADA"/);
+    assert.match(html, /ticketZReceiptHtml\(closed, differenceReason\)/);
+    assert.match(html, /\$\("printTicketZ"\)\.onclick = \(\) => window\.print\(\)/);
+    assert.match(html, /return \{ keepOpen: true \};[\s\S]*?Cierre Z registrado y comprobante generado/);
+});
+
 test("TPV bridge permits the context response and retries READY until a valid context arrives", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const bridge = await source("src/public/widgetBridge.js");
