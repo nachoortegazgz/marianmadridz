@@ -1021,3 +1021,42 @@ test("TPV sales repository applies session filter in CMS query before paging", a
     assert.match(salesQuery, /dataCollectionId: BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV,[\s\S]*?filter,/);
     assert.match(salesQuery, /_matchesFilter\(item, filter\)/);
 });
+
+
+test("TPV catalog, sale preparation and configuration authorization failures are caught in their response contracts", async () => {
+    const [catalog, sales, config] = await Promise.all([
+        source("tpv/tpvCatalogo.web.js"),
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvUtils.web.js"),
+    ]);
+    const catalogMethods = [
+        "buscarClientesTPV",
+        "obtenerReservasClienteTPV",
+        "obtenerServicios",
+        "obtenerStaff",
+        "obtenerProductos",
+        "obtenerVariantesProducto",
+    ];
+    for (const method of catalogMethods) {
+        const start = catalog.indexOf("export const " + method + " = webMethod(");
+        assert.ok(start >= 0, method + " exists");
+        const next = catalog.indexOf("export const ", start + 1);
+        const block = catalog.slice(start, next < 0 ? catalog.length : next);
+        const guard = block.indexOf("await requireTpvOperator(traceId)");
+        const handlerTry = block.indexOf("try {");
+        assert.ok(handlerTry >= 0 && guard > handlerTry,
+            method + " authorization is inside its normalized error boundary");
+        assert.match(block, /normalizeTpvError\(/);
+    }
+
+    const saleStart = sales.indexOf("export const validarVentaBorrador = webMethod(");
+    const saleEnd = sales.indexOf("async function salePendingEnvelope", saleStart);
+    const saleBlock = sales.slice(saleStart, saleEnd);
+    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await requireTpvOperator(traceId)"));
+    assert.match(saleBlock, /preparationFailure\(error, traceId\)/);
+
+    const configStart = config.indexOf("export const obtenerConfiguracionTPV = webMethod(");
+    const configBlock = config.slice(configStart);
+    assert.ok(configBlock.indexOf("try {") < configBlock.indexOf("await requireTpvOperator(traceId)"));
+    assert.match(configBlock, /normalizeTpvError\(error, "TPV_CONFIG_READ_FAILED"\)/);
+});
