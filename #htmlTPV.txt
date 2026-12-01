@@ -890,12 +890,16 @@ body {
   }
 
   async function runOperation(fn) {
-    if (state.busy) return;
+    if (state.busy) return false;
     setBusy(true);
     try {
       const result = await fn();
       await refreshCashState();
       return result;
+    } catch (operationError) {
+      error(operationError);
+      toast(publicErrorMessage(operationError));
+      return false;
     } finally {
       setBusy(false);
     }
