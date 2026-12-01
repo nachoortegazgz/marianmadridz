@@ -21,9 +21,10 @@ on:
         required: true
         type: choice
         options:
+          - bridge-smoke
           - read-only
           - e2e
-        default: read-only
+        default: bridge-smoke
       confirm_writes:
         description: Type YES only when explicitly authorizing operational test writes
         required: true
@@ -102,6 +103,7 @@ jobs:
           npm run wix login -- --api-key "$WIX_CLI_API_KEY"
           npm run wix whoami
       - name: Decode authenticated browser state
+        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke'
         env:
           STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
         run: |
@@ -144,7 +146,7 @@ jobs:
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
-          WIX_TPV_E2E_MODE: ${{ inputs.mode || 'read-only' }}
+          WIX_TPV_E2E_MODE: ${{ inputs.mode || 'bridge-smoke' }}
           WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes || 'NO' }}
           WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed || 'NO' }}
         run: |
