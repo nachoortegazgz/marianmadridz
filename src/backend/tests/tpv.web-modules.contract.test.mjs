@@ -384,7 +384,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /requireTpvOperator\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireAdmin\(traceId\)/);
+    assert.match(movements, /export const exportarMovimientosCaja[\\s\\S]*?requireTpvOperator\\(traceId\\)/);
     assert.match(sales, /requireTpvOperator/);
 });
 
@@ -711,8 +711,8 @@ test("TPV legacy export remains isolated while active operational exports are av
     assert.match(exportModule, /recordSource/);
     assert.ok(exportModule.includes("TPV_EVENT_MOVEMENT_TYPES[TPV_COLLECTIONS.MOVIMIENTOS_CAJA]"));
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
-    assert.match(permissions, /issueTicketX: staff\.rolWebsite === "ADMIN"/);
-    assert.match(permissions, /exportMovements: staff\.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /issueTicketX: true/);
+    assert.match(permissions, /exportMovements: true/);
 });
 
 
@@ -955,7 +955,7 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
     assert.doesNotMatch(closeCore, /queryTpvRecords\(TPV_COLLECTIONS\.VENTA_LINEAS/);
     assert.match(closeCore, /for \(const line of Array\.isArray\(sale\.lineas\) \? sale\.lineas : \[\]\)/);
     assert.match(closeCore, /TPV_SALE_LINE_AMOUNT_INVALID/);
-    assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
+    assert.match(permissions, /exportAudit: true/);
 });
 
 
