@@ -398,7 +398,7 @@ export async function calculateTpvNativeCashRefund({ orderId, paymentId, lineIte
 }
 
 /**
- * Cash must have been physically returned by the operator before this method is called.
+ * Cash has been physically returned by the operator before this method is called.
  * This only records the external refund in Wix; it does not move money or call a provider.
  */
 export async function markTpvNativeCashRefundExternally({
