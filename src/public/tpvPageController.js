@@ -43,7 +43,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
 ]);
 const activeBridges = new WeakMap();
-const CONTROLLER_BUILD = "TPV_BRIDGE_BOOTSTRAP_SIM_2026-12-01";
+const CONTROLLER_BUILD = "TPV_CONTROLLER_ALIGN_2026-12-01";
 const MAX_KEY_LEN = 120;
 
 function optionalString(value, maxLength = MAX_KEY_LEN) {
@@ -178,10 +178,10 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_REFUND_DISABLED: Object.freeze({
-        message: "Las devoluciones están deshabilitadas.",
-        solution: "La devolución debe gestionarse mediante un flujo autorizado.",
-        recoverable: false,
+    TPV_REFUND_PROVIDER_NOT_CONFIGURED: Object.freeze({
+        message: "El proveedor de pagos no está configurado; no se ha ejecutado ni registrado ningún reembolso.",
+        solution: "La integración de devoluciones debe vincularse al pago original y registrar el apunte inverso antes de habilitar esta operación.",
+        recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
@@ -591,7 +591,7 @@ async function dispatch(message) {
             });
         }
         case "REFUND":
-            throw new Error("TPV_REFUND_DISABLED");
+            throw new Error("TPV_REFUND_PROVIDER_NOT_CONFIGURED");
         case "TICKET_X":
             return generarTicketX({ sessionId: optionalString(payload.sessionId, 160) || "" });
         case "TICKET_Z":
