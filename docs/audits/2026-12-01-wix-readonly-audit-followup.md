@@ -40,13 +40,13 @@ Parche de esta rama:
 
 ## Hallazgos adicionales del registro QA de Wix
 
-La consulta de `ControlOperativo` recuperó los registros `TPV_TEST_FINDING_20261201_01` a `_08` y `TPV_TEST_RESULT_20261201_RO`. Son ocho hallazgos más un registro resumen. Esta auditoría externa sí escribió esos nueve registros de QA, aunque no ejecutó pagos ni reservas como parte de su batería.
+La consulta de `ControlOperativo` recuperó los registros `TPV_TEST_FINDING_20261201_01` a `_08` y `TPV_TEST_RESULT_20261201_RO`. Son ocho hallazgos más un registro resumen. Esta auditoría externa sí escribió esos nueve registros de QA, aunque no ejecutó pagos ni reservas como parte de su batería. La consulta posterior devolvió 104 items; los nueve nuevos registros explican el salto desde los 95 items que el informe externo había contado antes de anotarlos.
 
 | ID | Hallazgo | Prioridad |
 |---|---|---|
 | 01 | Tres identidades Bookings desconectadas; denegación de acceso TPV | CRITICAL |
 | 02 | Solo efectivo; simulador tarjeta/Bizum y devoluciones no conectados; capability genérica | HIGH |
-| 03 | Catálogo de errores incompleto; idempotencyKey exigida también en lecturas | MEDIUM |
+| 03 | Catálogo de errores incompleto; `dispatch()` deriva una clave desde `messageId` para todos los mensajes, aunque las lecturas no consumen esa clave. No exige `idempotencyKey` explícita si el contrato de bridge aporta `messageId` válido. | MEDIUM |
 | 04 | Logo enlaza a `/tpv` y TPV aparece en navegación pública | HIGH |
 | 05 | Productos demo Sunglasses, Shoes y T-Shirt visibles y vendibles | MEDIUM |
 | 06 | Textos/enlaces de plantilla Bobby Fitness y app móvil | MEDIUM |
@@ -74,4 +74,4 @@ El hallazgo 07 incluye una reserva Bookings `3bd01576-90d6-47ef-aed1-2add555d176
 - [Verificado en Wix, lectura]: tres perfiles desconectados; esquema CMS ControlOperativo revisión 95; nueve registros QA externos; reserva nativa indicada.
 - [Verificado en código]: cadena de resolución de identidad; mapeo de roles; omisión de recordTimestamp en allowlist/normalización de main.
 - [Verificado en código de esta rama]: corrección de recordTimestamp y tests añadidos.
-- [Pendiente]: CI de esta rama; despliegue de hooks; vinculación de usuarios; runtime/Preview E2E.
+- [Pendiente]: conclusión final de CI de esta rama; despliegue de hooks; vinculación de usuarios; runtime/Preview E2E.
