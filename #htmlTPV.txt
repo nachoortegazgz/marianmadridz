@@ -344,7 +344,7 @@ body {
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
           <button id="exportAudit" class="btn">Exportar auditoría</button>
-          <button id="printLast" class="btn" title="La impresión de tickets de venta aún no está integrada">Impresión de ticket pendiente</button>
+          <button id="printLast" class="btn" title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador">Reimprimir último comprobante</button>
         </div>
       </section>
 
@@ -1783,6 +1783,31 @@ body {
     const saleData = result?.data ?? result;
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     state.lastSale = saleData;
+    state.lastReceipt = { ...saleData, type: "SALE" };
+    try {
+      sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
+        type: "SALE",
+        saleId: saleData.saleId || saleData.idempotencyKey,
+        sessionId: saleData.sessionId || salePayload.sessionId,
+        orderId: saleData.orderId || null,
+        createdAt: saleData.createdAt || null,
+        totalVenta: saleData.totalVenta,
+        totalVentaMinor: saleData.totalVentaMinor,
+        subtotalNeto: saleData.subtotalNeto,
+        impuestosTotal: saleData.impuestosTotal,
+        currency: saleData.currency || "EUR",
+        lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
+        medioPago: saleData.medioPago || "EFECTIVO",
+        paymentStatus: saleData.paymentStatus || "PENDING",
+        paymentId: saleData.paymentId || null,
+        paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
+        ledgerPersisted: saleData.ledgerPersisted === true,
+        requiresReconciliation: saleData.requiresReconciliation === true,
+        persisted: saleData.persisted === true,
+      }));
+    } catch (storageError) {
+      toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+    }
     const cashPaymentConfirmed = saleData.paymentStatus === "PAID" &&
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
@@ -2048,6 +2073,8 @@ body {
   $("refund").onclick = () => {
     assertOpenCashSession();
     let refundQuote = null;
+    let refundCompleted = false;
+    let refundReceipt = null;
     const refundBody = [
       "<p>Selecciona las líneas que vas a devolver. El importe lo calcula Wix a partir del pedido original.</p>",
       "<p><strong>Solo efectivo.</strong> Esta acción registra la devolución en Wix y en caja; no entrega dinero físico.</p>",
@@ -2061,7 +2088,13 @@ body {
       '<p id="refundStatus" role="status"></p>'
     ].join("");
     openModal("Devolución en efectivo", refundBody, async () => {
-      assertOpenCashSession();
+      if (refundCompleted && refundReceipt) {
+        window.print();
+        return { keepOpen: true };
+      }
+      setBusy(true);
+      try {
+        assertOpenCashSession();
       const saleId = $("refundSaleId").value.trim();
       const reason = $("refundReason").value.trim();
       if (!saleId || !refundQuote || reason.length < 3) {
@@ -2090,7 +2123,42 @@ body {
       } catch (refreshError) {
         error(refreshError);
       }
-      toast("Devolución en efectivo registrada y conciliada en Wix y caja.");
+      const refundData = result?.data ?? result;
+      const selectedLines = Array.isArray(refundData.lineItems) ? refundData.lineItems : refundQuote.lineItems;
+      const receiptLines = selectedLines.map((item) => {
+        const checkbox = Array.from($("refundLineItems").querySelectorAll("[data-refund-line]"))
+          .find((entry) => entry.dataset.lineItemId === item.lineItemId);
+        const row = checkbox?.closest("[data-refund-row]");
+        const label = row?.querySelector("label")?.textContent || item.name || item.lineItemId;
+        return {
+          lineItemId: item.lineItemId,
+          quantity: item.quantity,
+          name: label.replace(/\s*· disponible\s+\d+\s*$/, "").trim(),
+        };
+      });
+      refundReceipt = {
+        ...refundData,
+        type: "REFUND",
+        reason,
+        lineItems: receiptLines,
+        persisted: true,
+        requiresReconciliation: false,
+      };
+      state.lastReceipt = refundReceipt;
+      try {
+        sessionStorage.setItem("tpv_last_receipt", JSON.stringify(refundReceipt));
+      } catch (storageError) {
+        toast("Devolución registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+      }
+      $("modalTitle").textContent = "Devolución registrada · Comprobante";
+      $("modalBody").innerHTML = refundReceiptHtml(refundReceipt);
+      $("modalConfirm").textContent = "Imprimir devolución";
+      refundCompleted = true;
+        toast("Devolución en efectivo registrada y conciliada en Wix y caja.");
+        return { keepOpen: true };
+      } finally {
+        setBusy(false);
+      }
     });
 
     $("modalConfirm").disabled = true;
@@ -2282,6 +2350,110 @@ body {
   )).catch((e) => error(e));
 
 
+  function saleReceiptHtml(sale) {
+    const dateValue = sale.createdAt || sale._createdDate;
+    const date = dateValue ? new Date(dateValue) : null;
+    const dateLabel = date && Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat("es-ES", {
+          dateStyle: "short",
+          timeStyle: "medium",
+          timeZone: "Europe/Madrid"
+        }).format(date)
+      : "No disponible";
+    const lines = Array.isArray(sale.lineas) ? sale.lineas : [];
+    const lineHtml = lines.map((line) => {
+      const name = line.concepto || line.nombre || line.name || line.itemName || "Concepto";
+      const quantity = Number(line.cantidad ?? line.quantity ?? 1);
+      const quantityLabel = Number.isFinite(quantity) ? quantity.toLocaleString("es-ES") : "1";
+      const lineTotal = line.totalLinea ??
+        (Number.isSafeInteger(line.totalLineaMinor) ? line.totalLineaMinor / 100 : null);
+      const amountLabel = lineTotal === null ? "—" : money(lineTotal);
+      return '<div class="ticket-row"><span>' + esc(name) + ' × ' +
+        esc(quantityLabel) + '</span><strong>' + esc(amountLabel) + '</strong></div>';
+    }).join("");
+    const payment = sale.paymentSelection?.[0] || {};
+    const paymentMethod = sale.medioPago || payment.medioPago || "—";
+    const paymentStatus = sale.paymentStatus || payment.paymentStatus ||
+      (payment.confirmed === true ? "PAID" : "PENDING");
+    const paymentStatusLabel = paymentStatus === "PAID" ? "COBRADA" : "PENDIENTE";
+    const paymentId = sale.paymentId || payment.paymentId || "—";
+    const saleId = sale.saleId || sale.idempotencyKey || "—";
+    const orderReference = sale.order?.orderNumber || sale.orderNumber || sale.orderId || "—";
+    const total = sale.totalVenta ??
+      (Number.isSafeInteger(sale.totalVentaMinor) ? sale.totalVentaMinor / 100 : 0);
+    const subtotalLabel = sale.subtotalNeto == null ? "—" : money(sale.subtotalNeto);
+    const taxLabel = sale.impuestosTotal == null ? "—" : money(sale.impuestosTotal);
+    const reconciliationLabel = sale.requiresReconciliation === true
+      ? "PENDIENTE DE CONCILIACIÓN"
+      : "REGISTRADA";
+    return [
+      '<article class="ticket-receipt" id="saleReceipt">',
+      "<h3>Marian Madrid</h3>",
+      "<p>TICKET DE VENTA · COPIA</p>",
+      '<div class="ticket-divider"></div>',
+      "<p>Fecha: " + esc(dateLabel) + "</p>",
+      "<p>Sesión: " + esc(sale.sessionId || "—") + "</p>",
+      "<p>Referencia TPV: " + esc(saleId) + "</p>",
+      "<p>Pedido Wix: " + esc(orderReference) + "</p>",
+      '<div class="ticket-divider"></div>',
+      lineHtml || "<p>Sin detalle de líneas disponible.</p>",
+      '<div class="ticket-divider"></div>',
+      '<div class="ticket-row"><span>Subtotal</span><strong>' + esc(subtotalLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Impuestos</span><strong>' + esc(taxLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>TOTAL</span><strong>' + esc(money(total)) + "</strong></div>",
+      '<div class="ticket-divider"></div>',
+      '<div class="ticket-row"><span>Medio de pago</span><strong>' + esc(paymentMethod) + "</strong></div>",
+      '<div class="ticket-row"><span>Estado del cobro</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Estado TPV</span><strong>' + esc(reconciliationLabel) + "</strong></div>",
+      "<p>Referencia de pago: " + esc(paymentId) + "</p>",
+      "<p>Conserve este comprobante para consultas o devoluciones.</p>",
+      "</article>",
+    ].join("");
+  }
+
+  function refundReceiptHtml(refund) {
+    const dateValue = refund.createdAt || refund._createdDate;
+    const date = dateValue ? new Date(dateValue) : null;
+    const dateLabel = date && Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat("es-ES", {
+          dateStyle: "short",
+          timeStyle: "medium",
+          timeZone: "Europe/Madrid"
+        }).format(date)
+      : "No disponible";
+    const lines = Array.isArray(refund.lineItems) ? refund.lineItems : [];
+    const lineHtml = lines.map((line) => {
+      const name = line.name || line.concepto || line.lineItemId || "Línea devuelta";
+      const quantity = Number(line.quantity ?? line.cantidad ?? 1);
+      const quantityLabel = Number.isFinite(quantity) ? quantity.toLocaleString("es-ES") : "1";
+      return '<div class="ticket-row"><span>' + esc(name) + ' × ' +
+        esc(quantityLabel) + '</span><strong>DEVUELTO</strong></div>';
+    }).join("");
+    const amount = refund.amount ??
+      (Number.isSafeInteger(refund.amountMinor) ? refund.amountMinor / 100 : 0);
+    return [
+      '<article class="ticket-receipt" id="refundReceipt">',
+      "<h3>Marian Madrid</h3>",
+      "<p>TICKET DE DEVOLUCIÓN · COPIA</p>",
+      '<div class="ticket-divider"></div>',
+      "<p>Fecha: " + esc(dateLabel) + "</p>",
+      "<p>Sesión: " + esc(refund.sessionId || "—") + "</p>",
+      "<p>Devolución TPV: " + esc(refund.refundId || "—") + "</p>",
+      "<p>Venta original: " + esc(refund.saleId || "—") + "</p>",
+      "<p>Pedido Wix: " + esc(refund.orderId || "—") + "</p>",
+      "<p>Motivo: " + esc(refund.reason || "—") + "</p>",
+      '<div class="ticket-divider"></div>',
+      lineHtml || "<p>Sin detalle de líneas disponible.</p>",
+      '<div class="ticket-divider"></div>',
+      '<div class="ticket-row"><span>Importe devuelto</span><strong>' + esc(money(amount)) + "</strong></div>",
+      '<div class="ticket-row"><span>Medio</span><strong>EFECTIVO</strong></div>',
+      '<div class="ticket-row"><span>Estado</span><strong>REGISTRADA EN WIX Y CAJA</strong></div>',
+      "<p>El efectivo se ha entregado al cliente.</p>",
+      "<p>Referencia Wix: " + esc(refund.wixRefundId || "—") + "</p>",
+      "</article>",
+    ].join("");
+  }
+
   /* ---------- Control X: informe parcial, lectura y auditoría ---------- */
   function ticketXReceiptHtml(ticket) {
     const totals = ticket.totales || {};
@@ -2409,7 +2581,33 @@ body {
 
   /* ---------- Impresión ---------- */
   $("printLast").onclick = () => {
-    toast("La impresión de tickets de venta aún no está integrada. Consulta el estado de cobro y la conciliación de la venta.");
+    if (state.busy) return;
+    let receipt = state.lastReceipt || null;
+    try {
+      const savedReceipt = JSON.parse(sessionStorage.getItem("tpv_last_receipt") || "null");
+      if (!receipt) receipt = savedReceipt;
+    } catch (storageError) {
+      error(storageError);
+      return;
+    }
+    if (!receipt || receipt.persisted !== true) {
+      const sale = state.lastSale;
+      if (sale?.persisted === true) receipt = { ...sale, type: "SALE" };
+    }
+    if (!receipt || receipt.persisted !== true) {
+      error({ code: "TPV_LAST_TICKET_NOT_FOUND" });
+      return;
+    }
+    const isRefund = receipt.type === "REFUND";
+    openModal(
+      isRefund ? "Reimpresión de devolución" : "Reimpresión de ticket",
+      isRefund ? refundReceiptHtml(receipt) : saleReceiptHtml(receipt),
+      () => {
+        window.print();
+        return { keepOpen: true };
+      }
+    );
+    $("modalConfirm").textContent = isRefund ? "Imprimir devolución" : "Imprimir ticket";
   };
 
   /* ---------- Handshake y contexto del controlador Wix ---------- */
