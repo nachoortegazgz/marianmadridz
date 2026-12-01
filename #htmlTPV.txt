@@ -1205,6 +1205,7 @@ body {
     const canAcceptCash = state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
+      state.session?.status === "OPEN" &&
       state.quoteLoading !== true &&
       state.busy !== true &&
       state.saleQuote?.catalogVerified === true &&
@@ -1233,8 +1234,8 @@ body {
       paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
-    } else if (!state.session?.sessionId) {
-      paymentNotice.textContent = "Abre una sesión de caja para habilitar el cobro en efectivo.";
+    } else if (!state.session?.sessionId || state.session?.status !== "OPEN") {
+      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
     } else if (state.quoteLoading) {
