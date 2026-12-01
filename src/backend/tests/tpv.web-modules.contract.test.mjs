@@ -628,7 +628,7 @@ test("TPV sale persists pending commercial intent and refund stays explicitly un
     assert.match(sales, /requiresReconciliation/);
     assert.match(sales, /createTpvNativeOrder/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /idempotencyKey: key/);
     await assert.rejects(source("tpv/tpvDevoluciones.web.js"), { code: "ENOENT" });
