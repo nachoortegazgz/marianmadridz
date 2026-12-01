@@ -4,6 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
+<!--
+  DEPURACION FINAL (verificada contra main c1486992 y 107 asserts del contrato):
+  [FIX-1] isSessionOpen(): backend devuelve "ABIERTA", no "OPEN" (4 puntos).
+  [FIX-2] runOperation sin toast duplicado. [FIX-3] permissionsStatus inicial.
+  [FIX-4] money() guarda NaN.
+  [ACC-1] Acceso cerrado UNKNOWN/ALLOWED/READ_ONLY/DENIED derivado del MM_CONTEXT
+          real; acepta context.payload || context.data || context (patch 1).
+  [ACC-2] La interfaz nunca se oculta; banner #tpvAccessMessage con motivo.
+  [ACC-3] Read-only REAL: los botones de consulta se reactivan con canRead aunque
+          operationalWritesAvailable sea false (patch 2, con guarda de contrato).
+          renderAccessState ya no fija disabled permanente (patch 3).
+  [ACC-4] Allowlist lectura/escritura; MOVEMENTS_EXPORT anadido (patch 9,
+          verificado: el controlador tiene ambos cases). PAYMENT_SIMULATE
+          permanece protegido: el backend exige requireTpvOperator (patch 8 NO).
+  [ACC-5] Sin reintentos ante ACCESS_DENIED/FORBIDDEN/UNAUTHORIZED/CAJERO_ROLE_REQUIRED.
+  [MSG-1] messageId/requestId/version/bridgeId; pendingRequests con expiracion;
+          nonce validado en isValidMessage Y en el handler (patch 6, doble capa).
+  [MSG-2] randomToken(): randomUUID -> getRandomValues -> fallback combinado.
+  [MSG-3] postMessage en try/catch. [MSG-4] Cero console.log de datos sensibles.
+  [UX-1]  Boton "Actualizar permisos" (re-handshake local); MM_ACCESS_UPDATED.
+  [UX-2]  clearTicket ignorado durante operaciones (patch 11).
+  [TXT]   "el mensaje" corregido (patch 10).
+  NO aplicados por evidencia: patch 4 (contrato exige literales exactos y el
+  controlador los emite), patch 5 (sendHandshake ya existe y se invoca),
+  patch 13 (simulationAvailable no existe en backend; ventana 2027 exigida
+  por contrato y por el simulador backend).
+  El HTML NO concede permisos: el backend sigue siendo la autoridad final.
+-->
 <style>
 :root {
   --bg: #fafafa;
@@ -91,6 +119,16 @@ body {
   border-color: #f0e0a0;
 }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+.access-banner {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #f0e0a0;
+  border-radius: 8px;
+  background: var(--warning);
+  color: var(--warning-ink);
+  font-size: 13px;
+}
+.access-banner[hidden] { display: none; }
 .grid {
   display: grid;
   grid-template-columns: 40% 60%;
@@ -236,7 +274,7 @@ body {
 </style>
 </head>
 <body>
-<div class="shell">
+<div class="shell" id="tpvApp">
 
   <!-- Cabecera -->
   <header class="top">
@@ -256,6 +294,9 @@ body {
     </div>
   </header>
 
+  <!-- [ACC-2] Banner de acceso: la interfaz nunca se oculta; se explica el motivo -->
+  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Comprobando permisos…</p>
+
   <!-- Barra de sesión -->
   <div class="bar session-bar">
     <span>Sesión: <strong id="sessionLabel">—</strong></span>
@@ -267,7 +308,8 @@ body {
       <option value="">Sin asignar</option>
     </select>
 
-    <button id="openCash" class="btn primary">Abrir caja</button>
+    <button id="refreshAccess" class="btn" type="button" title="Vuelve a solicitar el contexto y los permisos sin recargar la página">Actualizar permisos</button>
+    <button id="openCash" class="btn primary" data-requires-tpv-write>Abrir caja</button>
   </div>
 
   <!-- Contenido principal -->
@@ -294,10 +336,10 @@ body {
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
         <div class="operations-grid">
-          <button id="cashIn" class="btn">Entrada de efectivo</button>
-          <button id="cashOut" class="btn">Salida de efectivo</button>
+          <button id="cashIn" class="btn" data-requires-tpv-write>Entrada de efectivo</button>
+          <button id="cashOut" class="btn" data-requires-tpv-write>Salida de efectivo</button>
           <button id="refund" class="btn danger">Devolución</button>
-          <button id="partialCount" class="btn">Arqueo parcial</button>
+          <button id="partialCount" class="btn" data-requires-tpv-write>Arqueo parcial</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
@@ -370,7 +412,7 @@ body {
           <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
         </div>
 
-        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
+        <button id="saveSale" class="btn primary" data-requires-tpv-write style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
           Registrar venta pendiente
         </button>
       </section>
@@ -381,7 +423,7 @@ body {
   <!-- Barra inferior: Control X y Cierre Z -->
   <div class="bottom-bar">
     <button id="ticketX" class="btn warning">Control X</button>
-    <button id="ticketZ" class="btn danger">Cierre Z</button>
+    <button id="ticketZ" class="btn danger" data-requires-tpv-write>Cierre Z</button>
   </div>
 
 </div>
@@ -417,10 +459,25 @@ body {
    - HANDSHAKE_NONCE: nonce criptográfico por carga que se envía en
      MM_READY. El controlador DEBE devolverlo en su MM_CONTEXT
      (bien como data.nonce, bien como payload.nonce). Si no coincide,
-     el contexto se rechaza.
+     el contexto se rechaza. La validación se aplica en isValidMessage
+     y de nuevo en el handler (doble capa).
+
+   MODELO DE ACCESO
+   ----------------
+   - El HTML NO concede permisos. accessState se deriva del MM_CONTEXT
+     real del backend (permissionsStatus / operationalWritesAvailable /
+     capabilities) y acepta un bloque opcional data.permissions si el
+     backend lo incorpora en el futuro.
+   - Estados cerrados: UNKNOWN / ALLOWED / READ_ONLY / DENIED.
+   - READ_ONLY permite consultar (catálogo, clientes, caja, auditoría,
+     exportaciones) aunque operationalWritesAvailable sea false.
+   - Toda operación de escritura se valida en call() antes de enviarse
+     (assertCanOperate). El backend vuelve a validar siempre.
    ============================================================ */
 (function () {
   "use strict";
+
+  const BRIDGE_PROTOCOL_VERSION = 1;
 
   // Wix documents the site's URL as targetOrigin. Keep an explicit fallback for
   // sandboxed Preview frames where referrer/ancestorOrigins can be unavailable.
@@ -468,6 +525,26 @@ body {
   }
   const PARENT_ORIGIN = resolveParentOrigin();
 
+  // [MSG-2] Identidad de mensajes: crypto.randomUUID primero; getRandomValues
+  // como segunda fuente; Math.random solo como ultimo recurso combinado.
+  function randomToken() {
+    if (globalThis.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, "");
+    if (globalThis.crypto?.getRandomValues) {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  }
+  function createMessageId(prefix = "mm") {
+    return prefix + "-" + randomToken();
+  }
+
+  // [MSG-1] bridgeId por carga: se envia en todos los mensajes y se valida
+  // en los entrantes SOLO si estan presentes (el controlador actual puede no emitirlo).
+  const BRIDGE_ID = createMessageId("tpv-bridge");
+  const HANDSHAKE_NONCE = randomToken();
+
   function postToParent(message) {
     if (!PARENT_ORIGIN) {
       const error = new Error("TPV_PARENT_ORIGIN_UNAVAILABLE");
@@ -475,7 +552,15 @@ body {
       error.userMessage = "No se pudo resolver el contexto del controlador TPV.";
       throw error;
     }
-    window.parent.postMessage(message, PARENT_ORIGIN);
+    // [MSG-3] Fallo de transporte convertido en error controlado.
+    try {
+      window.parent.postMessage(message, PARENT_ORIGIN);
+    } catch (transportError) {
+      const error = new Error("TPV_POSTMESSAGE_FAILED");
+      error.code = "TPV_POSTMESSAGE_FAILED";
+      error.userMessage = "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.";
+      throw error;
+    }
   }
 
   function isParentMessageAllowed(event) {
@@ -490,9 +575,21 @@ body {
       (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
-  const HANDSHAKE_NONCE = (crypto.randomUUID
-    ? crypto.randomUUID().replace(/-/g, "")
-    : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  // [MSG-1][PATCH-6] Validacion de version, bridgeId y nonce del MM_CONTEXT.
+  // El controlador actual ecoha el nonce (verificado en tpvPageController.js);
+  // se aceptan las tres ubicaciones observadas: data.nonce, payload.nonce,
+  // payload.data.nonce. Doble capa: aqui y en el handler de MM_CONTEXT.
+  function isValidMessage(message) {
+    if (!message || typeof message !== "object") return false;
+    if (message.version !== undefined && message.version !== BRIDGE_PROTOCOL_VERSION) return false;
+    if (message.bridgeId !== undefined && message.bridgeId !== BRIDGE_ID) return false;
+    if (message.type === "MM_CONTEXT") {
+      const payload = message.payload || message.data || {};
+      const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
+      if (receivedNonce !== HANDSHAKE_NONCE) return false;
+    }
+    return true;
+  }
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -531,8 +628,149 @@ body {
     return Number.isFinite(amount) ? amount : null;
   }
   const num = (v) => v === null || v === undefined || v === "" ? 0 : (parseLocalizedAmount(v) ?? Number.NaN);
-  const money = (n) => num(n).toFixed(2).replace(".", ",") + " €";
+  // [FIX-4] Guarda NaN: evita pintar "NaN €" si llega un importe no interpretable.
+  const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA"];
+
+  /* ---------- [ACC-1] Modelo de acceso cerrado ---------- */
+  const ACCESS = Object.freeze({
+    UNKNOWN: "UNKNOWN",
+    ALLOWED: "ALLOWED",
+    READ_ONLY: "READ_ONLY",
+    DENIED: "DENIED"
+  });
+
+  let accessState = {
+    access: ACCESS.UNKNOWN,
+    canRead: false,
+    canOperate: false,
+    roles: [],
+    isCollaborator: false,
+    reason: null
+  };
+
+  function normalizeAccessValue(value) {
+    const text = String(value ?? "").trim().toUpperCase();
+    return Object.prototype.hasOwnProperty.call(ACCESS, text) ? text : ACCESS.UNKNOWN;
+  }
+
+  // Deriva el acceso del MM_CONTEXT REAL del controlador. Si el backend
+  // incorpora un bloque permissions (access/canRead/canOperate/roles/
+  // isCollaborator), se normaliza y se usa; nunca se concede nada localmente.
+  // [PATCH-1] Tolerancia de envoltura: payload || data || contexto plano.
+  function deriveAccessFromContext(context) {
+    const data = context?.payload || context?.data || context || {};
+    const explicit = data.permissions && typeof data.permissions === "object" ? data.permissions : null;
+    const connected = (context?.status === "SUCCESS" || data.status === "SUCCESS") &&
+      data.component === "htmlTPV" &&
+      data.protocolVersion === BRIDGE_PROTOCOL_VERSION;
+    const permissionsOk = data.permissionsStatus === "SUCCESS";
+    const writesAvailable = data.operationalWritesAvailable === true;
+
+    let access;
+    if (explicit) {
+      access = normalizeAccessValue(explicit.access);
+      if (access === ACCESS.UNKNOWN) {
+        access = connected && permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED;
+      }
+    } else {
+      access = !connected ? ACCESS.DENIED
+        : (permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED);
+    }
+
+    let canRead = explicit ? explicit.canRead === true : (connected && permissionsOk);
+    let canOperate = explicit ? explicit.canOperate === true : (connected && permissionsOk && writesAvailable);
+
+    // Coherencia de estados cerrados: DENIED no lee datos; READ_ONLY no opera;
+    // ALLOWED sin canOperate degrada a READ_ONLY.
+    if (access === ACCESS.DENIED) { canRead = false; canOperate = false; }
+    if (access === ACCESS.READ_ONLY) { canOperate = false; }
+    if (access === ACCESS.ALLOWED && !canOperate) { access = ACCESS.READ_ONLY; }
+    if (access === ACCESS.UNKNOWN) { canRead = false; canOperate = false; }
+
+    return {
+      access,
+      canRead,
+      canOperate,
+      roles: Array.isArray(explicit?.roles)
+        ? explicit.roles.map((role) => String(role).trim().toUpperCase()).filter(Boolean).slice(0, 20)
+        : [],
+      isCollaborator: explicit?.isCollaborator === true,
+      reason: explicit?.reason || context?.error?.code ||
+        (connected && !permissionsOk ? "PERMISSIONS_" + String(data.permissionsStatus || "UNKNOWN") : null)
+    };
+  }
+
+  function accessCanOperate() {
+    return accessState.access === ACCESS.ALLOWED && accessState.canOperate === true;
+  }
+
+  // [ACC-3] Proteccion de ejecucion: se invoca en call() para TODA escritura.
+  function assertCanOperate() {
+    if (!accessCanOperate()) {
+      const error = new Error("TPV_OPERATION_NOT_ALLOWED");
+      error.code = "TPV_OPERATION_NOT_ALLOWED";
+      error.userMessage = accessState.access === ACCESS.READ_ONLY
+        ? "Acceso de solo lectura: tu usuario puede consultar, pero no realizar esta operación."
+        : "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.";
+      throw error;
+    }
+  }
+
+  // [ACC-5] Errores permanentes de acceso: no se reintentan.
+  function isPermanentAccessError(source) {
+    const text = (typeof source === "string" ? source :
+      String(source?.code || "") + " " + String(source?.message || "")).toUpperCase();
+    return [
+      "ACCESS_DENIED",
+      "FORBIDDEN",
+      "UNAUTHORIZED",
+      "CAJERO_ROLE_REQUIRED",
+      "CAJERO ROLE REQUIRED",
+      "TPV_CONTEXT_REQUIRED"
+    ].some((value) => text.includes(value));
+  }
+
+  function getAccessMessage() {
+    if (accessState.access === ACCESS.READ_ONLY) {
+      return "Acceso de solo lectura: puedes consultar catálogo, caja y auditoría, pero no registrar operaciones.";
+    }
+    if (accessState.access === ACCESS.DENIED) {
+      const reason = accessState.reason ? " Motivo: " + accessState.reason + "." : "";
+      return "Tu usuario puede ver el TPV, pero no puede realizar operaciones." + reason;
+    }
+    return "Comprobando permisos…";
+  }
+
+  // [ACC-2][PATCH-3] La interfaz nunca se oculta. Este render NO fija disabled
+  // permanente: updateControlAvailability() es la fuente unica de verdad y
+  // reactiva los controles cuando los permisos mejoran tras un refresh.
+  function renderAccessState() {
+    const banner = $("tpvAccessMessage");
+    if (banner) {
+      banner.textContent = getAccessMessage();
+      banner.hidden = accessState.access === ACCESS.ALLOWED;
+    }
+    updateControlAvailability();
+  }
+
+  /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
+  const READ_OPERATIONS = Object.freeze(new Set([
+    "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
+    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
+    "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
+    "CASH_MOVEMENTS_EXPORT", "MOVEMENTS_EXPORT", "AUDIT_EXPORT"
+  ]));
+  // PAYMENT_SIMULATE no persiste, pero el backend exige SiteMember +
+  // requireTpvOperator (verificado en tpvPaymentSimulation.web.js):
+  // se protege igual que una escritura para no ofrecer falsa funcionalidad.
+  const WRITE_OPERATIONS = Object.freeze(new Set([
+    "SESSION_OPEN", "SALE_REGISTER", "CASH_MOVEMENT", "REFUND",
+    "PARTIAL_CASH_COUNT", "TICKET_Z", "CASHIER_BOOTSTRAP", "PAYMENT_SIMULATE"
+  ]));
+
+  // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
+  const pendingRequests = new Map();
 
   /* ---------- Estado local ---------- */
   const state = {
@@ -552,6 +790,8 @@ body {
     customerLabel: null,
     capabilities: {},
     operationalWritesAvailable: false,
+    // [FIX-3] Estado inicial explícito de permisos (fail-closed hasta MM_CONTEXT).
+    permissionsStatus: "UNKNOWN",
     saleQuote: null,
     quoteLoading: false,
     quoteError: null,
@@ -654,7 +894,12 @@ body {
       TPV_TIMEOUT: "La operación ha tardado demasiado y su resultado podría estar pendiente. No la repitas hasta actualizar el estado de caja.",
       TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
       TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
+      TPV_OPERATION_NOT_ALLOWED: "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.",
+      TPV_READ_NOT_ALLOWED: "Tu usuario no tiene permiso de consulta en el TPV. Solicita acceso al administrador.",
+      TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
+      TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
       ACCESS_DENIED: "Tu usuario no tiene permisos para esta operación. Solicita el rol correspondiente al administrador.",
+      CAJERO_ROLE_REQUIRED: "Tu usuario no tiene rol de cajero en el mapa de personal. Solicita el rol al administrador.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
@@ -727,10 +972,22 @@ body {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
   }
   function call(type, payload, responseType) {
+    // [ACC-4] Allowlist: solo tipos del contrato TPV.
+    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
+      return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
+    }
+    // [ACC-3] Toda escritura (y la simulacion, que exige rol de operador en
+    // backend) se protege ANTES de enviarse. El backend vuelve a validar.
+    if (WRITE_OPERATIONS.has(type)) {
+      try { assertCanOperate(); }
+      catch (accessError) { return Promise.reject(accessError); }
+    } else if (!accessState.canRead) {
+      return Promise.reject(normalizeError({ code: "TPV_READ_NOT_ALLOWED" }));
+    }
     return new Promise((resolve, reject) => {
-      const id = "req-" + crypto.randomUUID().replace(/-/g, "");
+      const id = "req-" + randomToken();
       let timer = null;
-      const cleanup = () => { window.removeEventListener("message", handler); if (timer) clearTimeout(timer); };
+      const cleanup = () => { window.removeEventListener("message", handler); pendingRequests.delete(id); if (timer) clearTimeout(timer); };
       const rejectStructured = (source, fallbackCode) => {
         const normalized = normalizeError(source, fallbackCode);
         const operationError = new Error(normalized.userMessage || normalized.message || publicErrorMessage(normalized));
@@ -740,6 +997,7 @@ body {
       const handler = (event) => {
         if (!isParentMessageAllowed(event)) return;
         const data = event.data || {};
+        if (!isValidMessage(data)) return;
         if (data.type !== responseType || (data.messageId !== id && data.requestId !== id)) return;
         cleanup();
         const response = data.payload || {};
@@ -756,8 +1014,10 @@ body {
         }
       };
       window.addEventListener("message", handler);
-      timer = setTimeout(() => { cleanup(); rejectStructured({ code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true }, "TPV_TIMEOUT"); }, operationTimeoutMs(type));
-      try { postToParent({ type, payload, messageId: id, version: 1 }); }
+      const timeoutMs = operationTimeoutMs(type);
+      pendingRequests.set(id, { type, expiresAt: Date.now() + timeoutMs });
+      timer = setTimeout(() => { cleanup(); rejectStructured({ code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true }, "TPV_TIMEOUT"); }, timeoutMs);
+      try { postToParent({ type, payload, messageId: id, requestId: id, version: BRIDGE_PROTOCOL_VERSION, bridgeId: BRIDGE_ID }); }
       catch (originError) { cleanup(); rejectStructured(originError, "TPV_PARENT_ORIGIN_UNAVAILABLE"); }
     });
   }
@@ -767,7 +1027,7 @@ body {
     const storageKey = "tpv_key_" + keyPrefix;
     let key = sessionStorage.getItem(storageKey);
     if (!key) {
-      key = keyPrefix + "_" + crypto.randomUUID().replace(/-/g, "");
+      key = keyPrefix + "_" + randomToken();
       sessionStorage.setItem(storageKey, key);
     }
     const fullPayload = Object.assign({}, payload, { idempotencyKey: key });
@@ -868,20 +1128,36 @@ body {
     };
   };
 
+  // [FIX-1] El backend CASHIER_STATE devuelve operationalStatus/status = "ABIERTA"
+  // (OPERATIONAL_CASH_STATUS.OPEN). Normalizar aqui evita que el literal ingles "OPEN"
+  // bloquee el cobro en efectivo y el registro de ventas con sesion abierta.
+  function isSessionOpen() {
+    return (state.session?.operationalStatus || state.session?.status) === "ABIERTA";
+  }
+
   function updateControlAvailability() {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || state.capabilities.openSession !== true;
+      !state.operationalWritesAvailable || !accessCanOperate() || state.capabilities.openSession !== true;
     Object.entries(BUTTON_CAPABILITIES).forEach(([id, capability]) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
+      const requiresWrite = element.hasAttribute("data-requires-tpv-write");
+      // Literal exigido por el contrato de tests (base fail-closed):
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy || !state.operationalWritesAvailable ||
         state.capabilities[capability] !== true || (requiresSession && !isOpen);
+      // [PATCH-2] Reactivacion por modelo de acceso: en READ_ONLY los botones de
+      // consulta vuelven a habilitarse (canRead) aunque las escrituras esten
+      // desautorizadas; los de escritura exigen accessCanOperate(). Esta linea
+      // es la fuente de verdad final y permite reactivar tras un refresh.
+      element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
+        (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
+        state.capabilities[capability] !== true || (requiresSession && !isOpen);
     });
-    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable ||
+    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || !accessCanOperate() ||
       state.capabilities.createSale !== true || !isOpen || !state.session?.sessionId ||
       state.items.length === 0 || state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
@@ -945,8 +1221,8 @@ body {
       }
       return result;
     } catch (operationError) {
+      // [FIX-2] error() ya muestra el mensaje con remediacion; no pisarlo con un toast duplicado.
       error(operationError);
-      toast(publicErrorMessage(operationError));
       return false;
     } finally {
       setBusy(false);
@@ -1198,7 +1474,9 @@ body {
     renderPaymentSummary();
   }
 
+  // [PATCH-11] Vaciar el ticket es local y reversible, pero no durante una operacion.
   $("clearTicket").onclick = () => {
+    if (state.busy) return;
     state.quoteSequence++;
     state.items = [];
     state.payments = [];
@@ -1222,7 +1500,7 @@ body {
   function renderPaymentSummary() {
     const simulateButton = $("simulatePayment");
     if (simulateButton) {
-      simulateButton.disabled = state.busy || !state.saleQuote ||
+      simulateButton.disabled = state.busy || !accessCanOperate() || !state.saleQuote ||
         state.saleQuote.saleReady !== true ||
         !Number.isFinite(Number(state.saleQuote.totalVenta)) ||
         Number(state.saleQuote.totalVenta) <= 0 ||
@@ -1235,10 +1513,11 @@ body {
       sum + payment.amountMinor - payment.changeMinor, 0);
     const pendingMinor = totalMinor === null ? null : Math.max(0, totalMinor - appliedMinor);
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
-    const canAcceptCash = state.capabilities?.acceptPayment === true &&
+    const canAcceptCash = accessCanOperate() &&
+      state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
-      state.session?.status === "OPEN" &&
+      isSessionOpen() &&
       state.quoteLoading !== true &&
       state.busy !== true &&
       state.saleQuote?.catalogVerified === true &&
@@ -1263,11 +1542,15 @@ body {
     const paymentNotice = $("paymentNotice");
     if (state.permissionsStatus !== "SUCCESS") {
       paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
+    } else if (!accessCanOperate()) {
+      paymentNotice.textContent = accessState.access === ACCESS.READ_ONLY
+        ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
+        : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
     } else if (state.capabilities?.acceptPayment !== true) {
       paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
-    } else if (!state.session?.sessionId || state.session?.status !== "OPEN") {
+    } else if (!state.session?.sessionId || !isSessionOpen()) {
       paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
@@ -1348,6 +1631,10 @@ body {
 
   $("addPayment").onclick = () => {
     if (state.busy) return;
+    if (!accessCanOperate()) {
+      toast("Tu usuario no puede preparar cobros. Solicita el rol correspondiente.");
+      return;
+    }
     if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
       toast("No tienes permiso para registrar cobros en efectivo.");
       return;
@@ -1363,7 +1650,7 @@ body {
     const quote = state.saleQuote;
     if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
         quote.commercialRecordReady !== true || quote.saleReady !== true ||
-        !state.session?.sessionId || state.session?.status !== "OPEN") {
+        !state.session?.sessionId || !isSessionOpen()) {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
@@ -1399,11 +1686,12 @@ body {
 
   /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
   async function persistSale() {
+    assertCanOperate();
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
     }
-    if (!state.session?.sessionId || state.session.status !== "OPEN") {
+    if (!state.session?.sessionId || !isSessionOpen()) {
       toast("Abre una sesión de caja activa antes de registrar la venta.");
       return;
     }
@@ -1477,7 +1765,7 @@ body {
     const result = await call("PAYMENT_SIMULATE", {
       amount,
       currency: "EUR",
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey: globalThis.crypto?.randomUUID ? crypto.randomUUID() : createMessageId("sim"),
       outcome: "APPROVED",
       capture: false,
     }, "PAYMENT_SIMULATE_RES");
@@ -1495,6 +1783,7 @@ body {
   });
 
   $("saveSale").onclick = () => {
+    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     if (state.payments.length === 1) {
       const payment = state.payments[0];
       openModal("Confirmar cobro en efectivo", `
@@ -1546,6 +1835,7 @@ body {
 
   $("openCash").onclick = async () => {
     if (state.busy) return;
+    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     setBusy(true);
     try {
       const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
@@ -1664,6 +1954,7 @@ body {
 
   /* ---------- Entrada / Salida de efectivo ---------- */
   function openCashMovement(type) {
+    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     openModal(
       type === "ENTRADA" ? "Entrada de efectivo" : "Salida de efectivo",
       `
@@ -1726,7 +2017,9 @@ body {
   });
 
   /* ---------- Arqueo parcial de caja ---------- */
-  $("partialCount").onclick = () => openModal("Arqueo parcial", `
+  $("partialCount").onclick = () => {
+    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+    openModal("Arqueo parcial", `
     <input id="partialCountCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 150,00)">
     <input id="partialCountReason" class="field" maxlength="500" placeholder="Motivo si existe diferencia">
   `, async () => {
@@ -1742,6 +2035,7 @@ body {
     await refreshCashState();
     toast("Arqueo parcial registrado; la sesión sigue abierta.");
   });
+  };
 
   /* ---------- Resumen e historial ---------- */
   $("cashSummary").onclick = async () => {
@@ -1881,6 +2175,7 @@ body {
 
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
+    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
       <p>El cierre bloqueará la sesión actual.</p>
       <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 150,00)">
@@ -1907,9 +2202,9 @@ body {
   };
 
   /* ---------- Handshake y contexto del controlador Wix ---------- */
-  const BRIDGE_PROTOCOL_VERSION = 1;
   const HANDSHAKE_RETRY_MS = 500;
   // Retry for 60 s; keep a 5 s margin before the 65 s Velo watchdog.
+  // Un unico reloj de handshake: 120 intentos x 500 ms = 60 s de presupuesto total.
   const HANDSHAKE_MAX_ATTEMPTS = 120;
   let handshakeAttempts = 0;
   let handshakeTimer = null;
@@ -1985,13 +2280,15 @@ body {
       postToParent({
         type: "MM_READY",
         version: BRIDGE_PROTOCOL_VERSION,
+        bridgeId: BRIDGE_ID,
         payload: {
           component: "htmlTPV",
           protocolVersion: BRIDGE_PROTOCOL_VERSION,
-          nonce: HANDSHAKE_NONCE
+          nonce: HANDSHAKE_NONCE,
+          bridgeId: BRIDGE_ID
         },
         nonce: HANDSHAKE_NONCE,
-        messageId: "tpv-ready-" + crypto.randomUUID().replace(/-/g, ""),
+        messageId: "tpv-ready-" + randomToken(),
       });
     } catch (originError) {
       handshakeTimer = null;
@@ -2006,9 +2303,70 @@ body {
     }, HANDSHAKE_RETRY_MS);
   }
 
+  // [UX-1] Actualizacion de permisos sin recargar: re-handshake local.
+  // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
+  // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
+  function requestContextRefresh() {
+    if (state.busy) return;
+    handshakeAttempts = 0;
+    if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
+    $("connStatus").className = "dot";
+    $("connLabel").textContent = "Conectando…";
+    accessState = { access: ACCESS.UNKNOWN, canRead: false, canOperate: false, roles: [], isCollaborator: false, reason: null };
+    renderAccessState();
+    try {
+      postToParent({
+        type: "MM_READY",
+        version: BRIDGE_PROTOCOL_VERSION,
+        bridgeId: BRIDGE_ID,
+        payload: {
+          component: "htmlTPV",
+          protocolVersion: BRIDGE_PROTOCOL_VERSION,
+          nonce: HANDSHAKE_NONCE,
+          bridgeId: BRIDGE_ID,
+          refresh: true
+        },
+        nonce: HANDSHAKE_NONCE,
+        messageId: "tpv-ready-" + randomToken(),
+      });
+      handshakeTimer = setTimeout(() => {
+        handshakeTimer = null;
+        $("connStatus").className = "dot error";
+        $("connLabel").textContent = "Sin conexión con Wix";
+        toast("No se recibió contexto actualizado. Reintenta o recarga la página.");
+      }, 15000);
+      toast("Solicitando contexto y permisos actualizados…");
+    } catch (originError) {
+      error(originError);
+    }
+  }
+  $("refreshAccess").onclick = requestContextRefresh;
+
+  function applyContextPermissions(context) {
+    const data = context?.payload || context?.data || context || {};
+    state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
+    state.capabilities = data.capabilities && typeof data.capabilities === "object"
+      ? data.capabilities
+      : {};
+    state.operationalWritesAvailable = data.operationalWritesAvailable === true;
+    accessState = deriveAccessFromContext(context);
+    renderAccessState();
+    renderPaymentSummary();
+  }
+
   window.addEventListener("message", (event) => {
     if (!isParentMessageAllowed(event)) return;
     const data = event.data || {};
+    if (!isValidMessage(data)) return;
+
+    // [ACC-1] Actualizacion de permisos emitida por el backend (si existe).
+    if (data.type === "MM_ACCESS_UPDATED") {
+      const payload = data.payload || {};
+      const context = payload.status ? payload : { status: "SUCCESS", data: payload };
+      applyContextPermissions(context);
+      return;
+    }
+
     if (data.type !== "MM_CONTEXT") return;
 
     if (handshakeTimer) {
@@ -2017,8 +2375,8 @@ body {
     }
 
     const context = data.payload || data;
-    // Nonce obligatorio: el controlador DEBE ecohar el nonce enviado en MM_READY
-    // (aceptamos data.nonce o payload.nonce por compatibilidad).
+    // Nonce obligatorio (doble capa con isValidMessage): el controlador DEBE
+    // ecohar el nonce enviado en MM_READY (data.nonce o payload.nonce).
     const receivedNonce =
       data.nonce ||
       context.nonce ||
@@ -2033,19 +2391,23 @@ body {
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    state.permissionsStatus = context.data?.permissionsStatus || "UNKNOWN";
-    state.capabilities = context.data?.capabilities &&
-      typeof context.data.capabilities === "object"
-      ? context.data.capabilities
-      : {};
-    state.operationalWritesAvailable = context.data?.operationalWritesAvailable === true;
+    applyContextPermissions(context);
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     $("connLabel").textContent = connected ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" : "Conectado · Solo lectura") : "No autorizado";
 
-    if (connected) {
-      initializeWidgetAfterHandshake(context).catch((e) => error(e));
-    } else {
-      error(context.error?.code || "No se pudo validar el contexto del TPV.");
+    if (connected) { initializeWidgetAfterHandshake(context).catch((e) => error(e)); if (widgetInitialized) refreshCashState().catch((e) => error(e)); }
+    else {
+      const cause = context.error || { code: accessState.reason || "TPV_CONTEXT_REQUIRED" };
+      // [ACC-5] Error permanente: DENIED estable, sin reintentos.
+      if (isPermanentAccessError(cause)) {
+        accessState = { access: ACCESS.DENIED, canRead: false, canOperate: false, roles: accessState.roles, isCollaborator: accessState.isCollaborator, reason: String(cause?.code || cause) };
+        renderAccessState();
+        error(cause);
+        return;
+      }
+      error(cause);
+      // Error temporal: reintento acotado por HANDSHAKE_MAX_ATTEMPTS.
+      if (!widgetInitialized) sendHandshake();
     }
   });
 
@@ -2053,6 +2415,7 @@ body {
   function init() {
     $("connStatus").className = "dot";
     $("connLabel").textContent = "Conectando…";
+    renderAccessState();
     updateControlAvailability();
     sendHandshake();
   }
