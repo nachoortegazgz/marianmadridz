@@ -1,7 +1,7 @@
-> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (reconciliación de devoluciones)**
-> Main anterior a esta PR: `90e2fdb611b58f57d66816a688d397034cfaee40`. PR #848/#850/#851/#852 integradas; PR #853 añade el adaptador Wix de devolución manual y permanece pendiente de CI.
-> Esta PR añade detección de intents de devolución `PENDIENTE` en el ledger, no solo registros `CONFIRMADO`. El Cierre Z podrá detectar una operación incompleta desde el primer evento, antes de que exista compensación en pagos o movimiento de caja.
-> La finalización del flujo de devolución (WebMethod, orquestación Wix + ledger + idempotencia + readback) sigue pendiente. No se habilita capability ni se ejecutan escrituras reales.
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (reembolsos Wix)**
+> Main anterior a esta PR: `90e2fdb611b58f57d66816a688d397034cfaee40`. PR #848/#850/#851/#852 integradas. Identidad Bookings ahora devuelve error accionable si todos los perfiles están desconectados; autorización intacta.
+> Esta PR añade el adaptador SDK V2 para comprobar refundability, calcular el importe desde líneas Wix y marcar una devolución manual de efectivo mediante `orderBilling.refundPayments` con `externalRefund:true`. No llama al proveedor ni mueve dinero; requiere que el efectivo se haya devuelto físicamente antes de marcarlo en Wix.
+> La PR no activa la capability `requestRefund`, no conecta el controlador y no habilita reembolsos en producción. La orquestación idempotente/ledger/readback queda como siguiente bloque; Wix Runtime no ejecutado.
 > ---
 
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (identidad TPV)**
