@@ -128,7 +128,8 @@ async function loadRefundOptions(sale, payment) {
     const lineItems = (Array.isArray(refundability?.lineItems) ? refundability.lineItems : [])
         .map((item) => ({
             lineItemId: String(item?.lineItemId || ""),
-            name: String(item?.name || item?.description || "Línea de pedido").slice(0, 160),
+            name: (typeof item?.name === "string" ? item.name :
+                typeof item?.description === "string" ? item.description : "Línea de pedido").slice(0, 160),
             availableRefundQuantity: Number(item?.availableRefundQuantity),
         }))
         .filter((item) => UUID.test(item.lineItemId) &&
@@ -253,8 +254,9 @@ export const solicitarDevolucionTPV = webMethod(
             sessionId = normalizeSessionId(input.sessionId);
             const idempotencyKey = String(input.idempotencyKey || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_INVALID_IDEMPOTENCY_KEY");
-            const reason = String(input.reason || "").trim().slice(0, 200);
+            const reason = String(input.reason || "").trim();
             if (reason.length < 3) throw new Error("TPV_REFUND_REASON_REQUIRED");
+            if (reason.length > 200) throw new Error("TPV_REFUND_REASON_INVALID");
             if (input.cashReturnedConfirmed !== true) {
                 throw new Error("TPV_REFUND_CASH_CONFIRMATION_REQUIRED");
             }
@@ -386,7 +388,7 @@ export const solicitarDevolucionTPV = webMethod(
                         });
                     }
                     try {
-                        await insertTpvEvent(
+                        const startEvent = await insertTpvEvent(
                             TPV_COLLECTIONS.REEMBOLSOS,
                             idempotencyKey + ":WIX_STARTING",
                             {
@@ -418,6 +420,17 @@ export const solicitarDevolucionTPV = webMethod(
                             }
                         );
                         persisted = true;
+                        if (startEvent.replayed) {
+                            return pendingResult({
+                                refundId,
+                                saleId,
+                                sessionId,
+                                amountMinor,
+                                traceId,
+                                outcomeUnknown: true,
+                                sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),
+                            });
+                        }
                     } catch (error) {
                         persisted = persisted || error?.persisted === true;
                         throw error;
