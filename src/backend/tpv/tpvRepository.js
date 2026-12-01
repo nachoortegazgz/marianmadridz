@@ -1293,7 +1293,6 @@ export async function queryTpvOperationalLedgerRecords(options = {}) {
     let scanned = 0;
     let page = await queryItems({
         dataCollectionId: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-        filter: wql.eq("recordSource", TPV_LEDGER_SOURCE),
         sort: ["recordTimestamp DESC"],
         limit: Math.min(1000, Math.max(100, limit + 1)),
         consistency: CONSISTENCY.STRONG,
