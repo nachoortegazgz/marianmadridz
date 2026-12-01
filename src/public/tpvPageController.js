@@ -2,7 +2,7 @@
  * TPV page controller — HTML Component bridge to canonical operational WebMethods.
  * Business authorization and persistence rules remain in backend.
  * Commercial sale persistence and cash-session state are independent of fiscal-ledger availability.
- * Cobros deshabilitados en el puente: ventas solo PENDING, pagos: [] y medioPago: null.
+ * Cash payments require explicit cashier confirmation; card providers remain unconfigured.
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
@@ -42,7 +42,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
 ]);
 const activeBridges = new WeakMap();
-const CONTROLLER_BUILD = "TPV_BRIDGE_NOPAY_2026-12-01";
+const CONTROLLER_BUILD = "TPV_BRIDGE_CASH_2026-12-01";
 const MAX_KEY_LEN = 120;
 
 function optionalString(value, maxLength = MAX_KEY_LEN) {
@@ -59,6 +59,20 @@ function boundedInteger(value, field, min, max) {
         throw new Error("TPV_INVALID_" + field);
     }
     return number;
+}
+
+function normalizeSalePayments(value) {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value)) throw new Error("TPV_INVALID_PAYMENT");
+    if (value.length > 1) throw new Error("TPV_SPLIT_TENDER_UNSUPPORTED");
+    return value.map((payment) => {
+        const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
+        if (medioPago !== "EFECTIVO") throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+        const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
+        const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
+        if (importeCambio > importe) throw new Error("TPV_INVALID_PAYMENT_CHANGE");
+        return { medioPago, importe, importeCambio };
+    });
 }
 
 function envelope(result) {
@@ -135,9 +149,30 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_PAYMENT_DISABLED: Object.freeze({
-        message: "Los cobros están deshabilitados.",
-        solution: "La venta se registra como pendiente y sin medios de pago.",
+    TPV_INVALID_PAYMENT_AMOUNT: Object.freeze({
+        message: "El importe de efectivo recibido no es válido.",
+        solution: "Introduce un importe numérico positivo con un máximo de dos decimales.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_INVALID_PAYMENT_CHANGE: Object.freeze({
+        message: "El cambio indicado no es válido.",
+        solution: "Comprueba que el cambio sea numérico, no negativo y no supere el efectivo recibido.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
+        message: "Este TPV solo admite cobros en efectivo; no hay pasarela de tarjeta conectada.",
+        solution: "Registra el pago en efectivo solo después de recibirlo. Para tarjeta, utiliza un terminal externo confirmado y no registres un cobro ficticio.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
+        message: "La venta admite un único cobro en efectivo.",
+        solution: "Introduce el importe total recibido en efectivo y confirma el cambio; no dividas el cobro en varios medios.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
@@ -190,6 +225,13 @@ const ERROR_CATALOG = Object.freeze({
         recoverable: false,
         retryable: false,
         requiresReconciliation: false,
+    }),
+    TPV_SALE_NOT_PERSISTED: Object.freeze({
+        message: "No se ha podido confirmar que la venta esté persistida.",
+        solution: "La clave de idempotencia se conserva. Consulta la venta y no inicies una nueva operación hasta verificar el resultado.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
     }),
     TPV_SALE_READBACK_NOT_FOUND: Object.freeze({
         message: "No se encontró la venta solicitada.",
@@ -422,7 +464,7 @@ async function dispatch(message) {
 
             return validarVentaBorrador({
                 lineas,
-                pagos: [],
+                pagos: normalizeSalePayments(payload.payments),
             });
         }
         case "SALE_REGISTER": {
@@ -432,18 +474,6 @@ async function dispatch(message) {
 
             if (payload.lineItems.length > 100) {
                 throw new Error("TPV_ARRAY_TOO_LARGE");
-            }
-
-            if (Array.isArray(payload.payments) && payload.payments.length > 0) {
-                throw new Error("TPV_PAYMENT_DISABLED");
-            }
-
-            if (
-                payload.medioPago !== null &&
-                payload.medioPago !== undefined &&
-                String(payload.medioPago).trim() !== ""
-            ) {
-                throw new Error("TPV_PAYMENT_DISABLED");
             }
 
             const sessionId = optionalString(payload.sessionId, 160);
@@ -484,10 +514,8 @@ async function dispatch(message) {
                 sessionId,
                 idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
                 lineas,
-                pagos: [],
+                pagos: normalizeSalePayments(payload.payments),
                 contactId: optionalString(payload.contactId, 64) || null,
-                medioPago: null,
-                paymentStatus: "PENDING",
             });
         }
         case "CASH_MOVEMENT": {

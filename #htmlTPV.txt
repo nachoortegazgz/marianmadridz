@@ -336,9 +336,9 @@ body {
       <section class="panel">
         <h2>Pago presencial</h2>
 
-        <p id="paymentNotice" class="status">Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos.</p>
+        <p id="paymentNotice" class="status">El efectivo solo se registra después de recibirlo y confirmar el cobro. Tarjeta, Bizum, bonos y tarjetas regalo requieren una integración adicional.</p>
         <div class="payment-methods" id="paymentMethods">
-          <button class="btn active" data-method="EFECTIVO" disabled>Efectivo (no habilitado)</button>
+          <button class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
           <button class="btn" data-method="TARJETA" disabled>Tarjeta (no habilitada)</button>
           <button class="btn" data-method="BIZUM" disabled title="Pendiente de verificar la configuración PAYMENTS">Bizum (no verificado)</button>
           <button class="btn" data-method="BONO" disabled title="Saldo no verificable en esta versión">Bono (no verificado)</button>
@@ -747,10 +747,28 @@ body {
     }
     const fullPayload = Object.assign({}, payload, { idempotencyKey: key });
     return call(type, fullPayload, responseType).then((result) => {
-      if (result !== null && result !== undefined) {
-        sessionStorage.removeItem(storageKey);
-      }
+      const data = result?.data ?? result;
+      const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
+      const persisted = data?.persisted === true;
+      const persistenceKnownFalse = hasPersisted && !persisted;
+      const uncertain = result?.outcomeUnknown === true ||
+        result?.operationMayContinue === true ||
+        result?.requiresReconciliation === true ||
+        data?.outcomeUnknown === true ||
+        data?.operationMayContinue === true ||
+        data?.requiresReconciliation === true;
+      const completed = result !== null && result !== undefined &&
+        (persisted || (!uncertain && !persistenceKnownFalse &&
+          (result?.status === "SUCCESS" ||
+            (!result?.status && !hasPersisted))));
+      if (completed) sessionStorage.removeItem(storageKey);
       return result;
+    }).catch((operationError) => {
+      const outcomeUnknown = operationError?.outcomeUnknown === true ||
+        operationError?.operationMayContinue === true ||
+        operationError?.requiresReconciliation === true;
+      if (!outcomeUnknown) sessionStorage.removeItem(storageKey);
+      throw operationError;
     });
   }
 
@@ -838,6 +856,9 @@ body {
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy || !state.operationalWritesAvailable ||
         state.capabilities[capability] !== true || (requiresSession && !isOpen);
     });
+    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable ||
+      state.capabilities.createSale !== true || !isOpen || !state.session?.sessionId ||
+      state.items.length === 0 || state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
 
   function renderSession(session) {
@@ -883,15 +904,25 @@ body {
   function setBusy(value) {
     state.busy = value;
     updateControlAvailability();
+    renderPaymentSummary();
   }
 
   async function runOperation(fn) {
-    if (state.busy) return;
+    if (state.busy) return false;
     setBusy(true);
     try {
       const result = await fn();
-      await refreshCashState();
+      try {
+        await refreshCashState();
+      } catch (refreshError) {
+        error(refreshError);
+        toast("La operación terminó, pero no se pudo actualizar el estado de caja. Consulta la operación antes de repetirla.");
+      }
       return result;
+    } catch (operationError) {
+      error(operationError);
+      toast(publicErrorMessage(operationError));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -1057,13 +1088,21 @@ body {
     const quoteLines = Array.isArray(state.saleQuote?.lineas) ? state.saleQuote.lineas : [];
     if (!state.items.length && state.lastSale) {
       const sale = state.lastSale;
-      const methods = (sale.pagos || []).map((payment) => payment.method).filter(Boolean).join(", ");
+      const methods = (sale.pagos || []).map((payment) => payment.method).filter(Boolean).join(", ") ||
+        sale.medioPago || sale.paymentSelection?.[0]?.medioPago || sale.paymentSelection?.[0]?.method || "—";
+      const paymentStatus = sale.paymentStatus || sale.paymentSelection?.[0]?.paymentStatus || "PENDING";
+      const paymentId = sale.paymentId || sale.paymentSelection?.[0]?.paymentId || null;
+      const saleReference = sale.saleId || sale.orderId || sale.idempotencyKey || "";
       const hasProducts = (sale.lineas || []).some((line) => line.tipoLinea === "PRODUCTO");
       container.innerHTML = `
         <div class="ticket-line"><strong>VENTA</strong></div>
-        <div class="ticket-line"><span>Referencia</span><strong>${esc(sale.saleId || "")}</strong></div>
+        <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
         <div class="ticket-line"><span>Total de venta</span><strong>${money(sale.totalVenta || 0)}</strong></div>
-        <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods || "—")}</strong></div>
+        <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
+        <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
+        ${paymentId ? `<div class="ticket-line"><span>Referencia de pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
+        <div class="ticket-line"><span>Ledger TPV</span><strong>${sale.ledgerPersisted === true ? "Registrado" : "Pendiente"}</strong></div>
+        <div class="ticket-line"><span>Conciliación</span><strong>${sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas"}</strong></div>
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
     } else if (!state.items.length) {
@@ -1144,7 +1183,7 @@ body {
     renderTicket();
   };
 
-  /* ---------- Pagos (simulación local; NO se envían en SALE_REGISTER) ---------- */
+  /* ---------- Cobro manual en efectivo y resumen de pagos ---------- */
   function paymentTotals() {
     const totalsMinor = Object.fromEntries(PAYMENT_METHODS.map((method) => [method, 0]));
     state.payments.forEach((payment) => {
@@ -1163,13 +1202,53 @@ body {
       sum + payment.amountMinor - payment.changeMinor, 0);
     const pendingMinor = totalMinor === null ? null : Math.max(0, totalMinor - appliedMinor);
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
-    // [DIFF 4] Pagos permanentemente deshabilitados: el TPV solo registra ventas pendientes.
-    $("paymentAmount").disabled = true;
-    $("addPayment").disabled = true;
-    document.querySelectorAll("[data-cash]").forEach((button) => { button.disabled = true; });
-    $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
-      button.disabled = true;
+    const canAcceptCash = state.capabilities?.acceptPayment === true &&
+      state.operationalWritesAvailable === true &&
+      Boolean(state.session?.sessionId) &&
+      state.session?.status === "OPEN" &&
+      state.quoteLoading !== true &&
+      state.busy !== true &&
+      state.saleQuote?.catalogVerified === true &&
+      state.saleQuote?.taxVerified === true &&
+      state.saleQuote?.commercialRecordReady === true &&
+      state.saleQuote?.saleReady === true &&
+      state.payments.length === 0;
+    const paymentAmountValue = num($("paymentAmount").value);
+    $("paymentAmount").disabled = !canAcceptCash;
+    $("addPayment").disabled = !canAcceptCash ||
+      !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0;
+    document.querySelectorAll("[data-cash]").forEach((button) => {
+      button.disabled = !canAcceptCash;
     });
+    $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
+      button.disabled = !canAcceptCash || button.dataset.method !== "EFECTIVO";
+      button.classList.toggle("active", button.dataset.method === state.paymentMethod);
+    });
+    $("saveSale").textContent = state.payments.length === 1
+      ? "Confirmar venta y cobro en efectivo"
+      : "Registrar venta pendiente";
+    const paymentNotice = $("paymentNotice");
+    if (state.permissionsStatus !== "SUCCESS") {
+      paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
+    } else if (state.capabilities?.acceptPayment !== true) {
+      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
+    } else if (state.operationalWritesAvailable !== true) {
+      paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
+    } else if (!state.session?.sessionId || state.session?.status !== "OPEN") {
+      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
+    } else if (state.busy) {
+      paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
+    } else if (state.quoteLoading) {
+      paymentNotice.textContent = "Calculando catálogo e impuestos antes de habilitar el cobro.";
+    } else if (state.payments.length === 1 && !state.saleQuote?.saleReady) {
+      paymentNotice.textContent = "El cobro preparado ya no coincide con la cotización actual. Retíralo y vuelve a prepararlo después de resolver los bloqueos.";
+    } else if (!state.saleQuote?.saleReady) {
+      paymentNotice.textContent = "Añade líneas y resuelve los bloqueos de la cotización antes de cobrar.";
+    } else if (state.payments.length === 1) {
+      paymentNotice.textContent = "Cobro en efectivo preparado. Confirma únicamente si has recibido el importe y entregas el cambio indicado.";
+    } else {
+      paymentNotice.textContent = "Efectivo disponible. Introduce el importe recibido; tarjeta, Bizum, bonos y tarjetas regalo requieren otra integración.";
+    }
     $("applied").textContent = money(appliedMinor / 100);
     $("pending").textContent = pendingMinor === null ? (state.quoteLoading ? "Calculando…" : "—") : money(pendingMinor / 100);
     $("change").textContent = money(changeMinor / 100);
@@ -1196,22 +1275,31 @@ body {
         refreshSaleQuote();
       };
     });
+    updateControlAvailability();
   }
 
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
     btn.onclick = () => {
+      if (btn.dataset.method !== "EFECTIVO") return;
       $("paymentMethods").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      state.paymentMethod = btn.dataset.method;
+      state.paymentMethod = "EFECTIVO";
+      renderPaymentSummary();
     };
   });
 
   $("quickCash").querySelectorAll("button[data-cash]").forEach((btn) => {
     btn.onclick = () => {
+      if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (!state.saleQuote || state.saleQuote.catalogVerified !== true || state.saleQuote.taxVerified !== true || state.saleQuote.commercialRecordReady !== true || state.operationalWritesAvailable !== true) {
-          toast("No hay una cotización fiscal válida para la venta.");
+        if (state.capabilities?.acceptPayment !== true ||
+            !state.saleQuote ||
+            state.saleQuote.catalogVerified !== true ||
+            state.saleQuote.taxVerified !== true ||
+            state.saleQuote.commercialRecordReady !== true ||
+            state.operationalWritesAvailable !== true) {
+          toast("No hay una cotización fiscal válida o permiso de cobro en efectivo.");
           return;
         }
         const total = Number(state.saleQuote.totalVenta);
@@ -1219,20 +1307,83 @@ body {
       } else {
         $("paymentAmount").value = val;
       }
+      renderPaymentSummary();
     };
   });
 
-  /* ---------- Guardar venta (SIN medioPago, SIN payments reales) ---------- */
-  $("saveSale").onclick = () => runOperation(async () => {
+  $("paymentAmount").addEventListener("input", renderPaymentSummary);
+
+  $("addPayment").onclick = () => {
+    if (state.busy) return;
+    if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
+      toast("No tienes permiso para registrar cobros en efectivo.");
+      return;
+    }
+    if (state.paymentMethod !== "EFECTIVO") {
+      toast("Solo está configurado el cobro en efectivo.");
+      return;
+    }
+    if (state.payments.length !== 0) {
+      toast("Esta versión admite un único cobro en efectivo por venta.");
+      return;
+    }
+    const quote = state.saleQuote;
+    if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
+        quote.commercialRecordReady !== true || quote.saleReady !== true ||
+        !state.session?.sessionId || state.session?.status !== "OPEN") {
+      toast("La venta no tiene una cotización fiscal válida para cobrar.");
+      return;
+    }
+    const tenderedValue = num($("paymentAmount").value);
+    const tenderedScaled = tenderedValue * 100;
+    const tenderedMinor = Math.round(tenderedScaled);
+    const totalValue = Number(quote.totalVenta);
+    const totalScaled = totalValue * 100;
+    const totalMinor = Math.round(totalScaled);
+    if (!Number.isFinite(tenderedScaled) ||
+        Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+        !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
+        !Number.isFinite(totalScaled) ||
+        Math.abs(totalScaled - totalMinor) > 1e-7 ||
+        !Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
+      toast("Introduce importes válidos con un máximo de dos decimales.");
+      return;
+    }
+    if (tenderedMinor < totalMinor) {
+      toast("El efectivo recibido debe cubrir el total completo de la venta.");
+      return;
+    }
+    const changeMinor = tenderedMinor - totalMinor;
+    state.payments = [{
+      method: "EFECTIVO",
+      amountMinor: tenderedMinor,
+      changeMinor,
+    }];
+    $("paymentAmount").value = "";
+    refreshSaleQuote();
+    toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
+  };
+
+  /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
+  async function persistSale() {
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
     }
-    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true || state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
+    if (!state.session?.sessionId || state.session.status !== "OPEN") {
+      toast("Abre una sesión de caja activa antes de registrar la venta.");
+      return;
+    }
+    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true ||
+        state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
       toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
       return;
     }
-    // [DIFF 6] Sin medioPago ni pagos: la venta se persiste como pendiente de cobro.
+    const selectedPayments = state.payments.map((payment) => ({
+      method: payment.method,
+      amount: payment.amountMinor / 100,
+      change: payment.changeMinor / 100,
+    }));
     const salePayload = {
       sessionId: state.session?.sessionId,
       lineItems: state.items.map((item) => ({
@@ -1242,32 +1393,57 @@ body {
         cantidad: item.qty,
         profesionalId: state.profesionalId,
       })),
-      payments: [],
+      payments: selectedPayments,
     };
     let result;
     try {
       result = await keyedAction("SALE", "SALE_REGISTER", salePayload, "SALE_REGISTER_RES");
     } catch (saleError) {
-      if (!saleError?.outcomeUnknown && saleError?.code !== "TPV_TIMEOUT") throw saleError;
+      if (!saleError?.outcomeUnknown && !saleError?.operationMayContinue && !saleError?.requiresReconciliation && saleError?.code !== "TPV_TIMEOUT") throw saleError;
       const pendingKey = sessionStorage.getItem("tpv_key_SALE");
       if (!pendingKey || !salePayload.sessionId) throw saleError;
       const readback = await call("SALE_READBACK", {
         sessionId: salePayload.sessionId,
         idempotencyKey: pendingKey,
       }, "SALE_READBACK_RES");
-      if (readback?.found !== true || readback?.persisted !== true) throw saleError;
-      result = readback;
+      const readbackData = readback?.data ?? readback;
+      if (readbackData?.found !== true || readbackData?.persisted !== true) throw saleError;
+      sessionStorage.removeItem("tpv_key_SALE");
+      result = readbackData;
     }
-    // [DIFF 7] Soportar respuesta directa o envoltura PENDING.
     const saleData = result?.data ?? result;
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     state.lastSale = saleData;
-    toast("Venta registrada como pendiente de cobro.");
+    const cashPaymentConfirmed = saleData.paymentStatus === "PAID" &&
+      saleData.paymentPersisted === true &&
+      saleData.ledgerPersisted === true &&
+      saleData.requiresReconciliation !== true;
+    if (selectedPayments.length === 1 && cashPaymentConfirmed) {
+      toast("Venta registrada y cobrada en efectivo.");
+    } else if (selectedPayments.length === 1) {
+      toast("Venta registrada, pero el cobro no está confirmado. No repitas el cobro; revisa la conciliación.");
+    } else {
+      toast("Venta registrada como pendiente de cobro.");
+    }
     state.items = [];
     state.payments = [];
     state.saleQuote = null;
     renderTicket();
-  });
+  }
+
+  $("saveSale").onclick = () => {
+    if (state.payments.length === 1) {
+      const payment = state.payments[0];
+      openModal("Confirmar cobro en efectivo", `
+        <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
+        <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+        <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
+        <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
+      `, () => runOperation(persistSale));
+      return;
+    }
+    return runOperation(persistSale);
+  };
 
   /* ---------- Apertura de caja: sesión, movimiento, recibo y continuidad ---------- */
   function openingReceiptHtml(receipt) {
@@ -1755,6 +1931,7 @@ body {
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
+    state.permissionsStatus = context.data?.permissionsStatus || "UNKNOWN";
     state.capabilities = context.data?.capabilities &&
       typeof context.data.capabilities === "object"
       ? context.data.capabilities

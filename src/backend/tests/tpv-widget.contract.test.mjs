@@ -92,7 +92,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
-    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: \[\]/);
+    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
     assert.match(controller, /case "AUDIT_LIST":[\s\S]*?return obtenerAuditoriaTPVLista\(/);
     assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
@@ -102,9 +102,9 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
-    assert.doesNotMatch(html, /state\.capabilities\.acceptPayment === true/);
-    assert.match(controller, /pagos: \[\]/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
@@ -146,11 +146,11 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /TPV_SALE_NOT_PERSISTED/);
     assert.match(html, /<span>Total de venta<\/span>/);
     assert.match(html, /sessionStorage\.setItem\(storageKey, key\)/);
-    assert.match(html, /if \(!saleError\?\.outcomeUnknown && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
+    assert.match(html, /if \(!saleError\?\.outcomeUnknown && !saleError\?\.operationMayContinue && !saleError\?\.requiresReconciliation && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
-    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(controller, /Cash payments require explicit cashier confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
     assert.match(html, /MODO CONSULTA/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
@@ -222,7 +222,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /allowedTypes:\s*\[MESSAGE_TYPES\.READY,\s*MESSAGE_TYPES\.CONTEXT,\s*\.\.\.REQUEST_TYPES\]/);
     assert.match(controller, /receivedType: typeof detail\.receivedType/);
     assert.match(controller, /controllerBuild: CONTROLLER_BUILD/);
-    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_NOPAY_[0-9-]+";/);
+    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_CASH_[0-9-]+";/);
     assert.ok(controller.includes("onError: (error, reportedDetail)"));
     assert.ok(controller.includes('reportedDetail && typeof reportedDetail === "object"'));
     assert.match(controller, /attemptedType: typeof detail\.attemptedType/);
@@ -473,13 +473,13 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(repository, /OPERATIONAL_COLLECTIONS\.CONTROL_OPERATIVO/);
 
-    // No collection is available in this bridge: all payment controls remain disabled.
+    // Unsupported methods remain disabled; cash is enabled only with the backend capability and a valid quote.
     assert.match(html, /data-method="EFECTIVO" disabled/);
     assert.match(html, /data-method="TARJETA" disabled/);
     assert.match(html, /data-method="BIZUM" disabled/);
     assert.match(html, /data-method="BONO" disabled/);
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
-    assert.match(html, /button\.disabled = true/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /button\.disabled = !canAcceptCash \|\| button\.dataset\.method !== "EFECTIVO"/);
 });

@@ -25,9 +25,12 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
     const controller = await read("src/public/tpvPageController.js");
-    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING, pagos: \[\] y medioPago: null/);
-    assert.match(controller, /pagos: \[\]/);
-    assert.match(controller, /TPV_PAYMENT_DISABLED/);
+    assert.match(controller, /Cash payments require explicit cashier confirmation/);
+    assert.match(controller, /function normalizeSalePayments\(value\)/);
+    assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    assert.match(controller, /TPV_SALE_NOT_PERSISTED: Object\.freeze/);
+    assert.doesNotMatch(controller, /TPV_PAYMENT_DISABLED/);
     assert.match(script, /differenceReason(?:\s*:|\s*,)/);
     assert.match(script, /call\("SALE_VALIDATE"/);
     assert.match(script, /saleReady !== true/);
@@ -43,8 +46,8 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(saleWriteBlock, /const cantidad = Number\(line\.cantidad\)/);
     assert.match(saleWriteBlock, /idempotencyKey: saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(saleWriteBlock, /precioUnitario|descuentoImporte|impuestosImporte|subtotalNeto|impuestosTotal|totalVenta/);
-    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: \[\]/);
-    assert.match(controller, /pagos: \[\]/);
+    assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.match(controller, /case "SALE_REGISTER":[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(script, /function parseLocalizedAmount/);
     assert.match(script, /function keyedAction/);
     assert.match(script, /sessionStorage\.setItem\(storageKey, key\)/);
@@ -68,12 +71,35 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS"/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
     assert.match(html, /Saldo no verificable en esta versión/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
     assert.match(html, /state\.saleQuote\.totalVenta/);
-    assert.match(html, /Cobros deshabilitados: el TPV registra ventas pendientes, no ejecuta cobros ni confirma pagos/);
+    assert.match(html, /state\.busy !== true/);
+    assert.match(html, /Procesando la operación; los controles de cobro permanecen bloqueados/);
+    assert.match(html, /function setBusy\(value\)[\s\S]*?renderPaymentSummary\(\)/);
+    assert.match(html, /paymentStatus/);
+    assert.match(html, /Referencia de pago/);
+    assert.match(html, /sale\.ledgerPersisted === true/);
+    assert.match(html, /sale\.requiresReconciliation === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
+    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.match(html, /state\.session\?\.status === "OPEN"/);
+    assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
+    assert.match(html, /state\.permissionsStatus = context\.data\?\.permissionsStatus \|\| "UNKNOWN"/);
+    assert.match(html, /No se han podido verificar los permisos del TPV/);
+    assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
+    assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
+    assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
+    assert.match(html, /Math\.abs\(tenderedScaled - tenderedMinor\) > 1e-7/);
+    assert.match(html, /Confirmar cobro en efectivo/);
+    assert.match(html, /payments: selectedPayments/);
+    assert.match(html, /cashPaymentConfirmed/);
+    assert.match(html, /const readbackData = readback\?\.data \?\? readback/);
+    assert.match(html, /readbackData\?\.found !== true \|\| readbackData\?\.persisted !== true[\s\S]*?sessionStorage\.removeItem\("tpv_key_SALE"\)/);
+    assert.match(html, /catch \(operationError\)[\s\S]*?toast\(publicErrorMessage\(operationError\)\)/);
+    assert.match(html, /catch \(refreshError\)[\s\S]*?Consulta la operación antes de repetirla/);
+
+
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|TPV_TEST_/);
 
     const controller = await read("src/public/tpvPageController.js");
@@ -116,3 +142,98 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
     assert.match(catalog, /variant\.inventoryStatus\s*\?\.preorderEnabled === true/);
     assert.match(catalog, /toMinorUnitsStrict\(raw, "CATALOG_PRICE"\)/);
 });
+
+test("cash payment controller normalizes one full cash payment and rejects unsupported tender", async () => {
+    const controller = await read("src/public/tpvPageController.js");
+    const optionalString = controller.match(/function optionalString\([\s\S]*?\n}\n/)?.[0];
+    const numeric = controller.match(/function numeric\([\s\S]*?\n}\n/)?.[0];
+    const normalizer = controller.match(/function normalizeSalePayments\([\s\S]*?\n}\n/)?.[0];
+    assert.ok(optionalString, "optionalString normalizer must exist");
+    assert.ok(numeric, "numeric normalizer must exist");
+    assert.ok(normalizer, "sale payment normalizer must exist");
+    const context = {};
+    new Script(`const MAX_KEY_LEN = 120;\n${optionalString}\n${numeric}\n${normalizer}\nglobalThis.normalizeSalePayments = normalizeSalePayments;`).runInNewContext(context);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
+        [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]
+    );
+    assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments(undefined))), []);
+    assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_SPLIT_TENDER_UNSUPPORTED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT_AMOUNT/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 10.01 }]), /TPV_INVALID_PAYMENT_CHANGE/);
+});
+
+test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted outcomes", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const keyedAction = html.match(/function keyedAction\([\s\S]*?\n  \}/)?.[0];
+    assert.ok(keyedAction, "keyedAction helper must exist");
+
+    const execute = async (callImpl) => {
+        const values = new Map();
+        const sessionStorage = {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, value),
+            removeItem: (key) => values.delete(key),
+        };
+        const context = {
+            sessionStorage,
+            crypto: { randomUUID: () => "12345678-1234-4234-8234-123456789abc" },
+            call: callImpl,
+        };
+        new Script(`${keyedAction}\nglobalThis.keyedAction = keyedAction;`).runInNewContext(context);
+        let error = null;
+        try {
+            await context.keyedAction("SALE", "SALE_REGISTER", { total: 10 }, "SALE_REGISTER_RES");
+        } catch (caught) {
+            error = caught;
+        }
+        return { key: values.get("tpv_key_SALE") ?? null, error };
+    };
+
+    const persistedPending = await execute(async () => ({
+        status: "PENDING",
+        data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
+    }));
+    assert.equal(persistedPending.key, null);
+    assert.equal(persistedPending.error, null);
+
+    const unpersistedPending = await execute(async () => ({
+        status: "PENDING",
+        data: { persisted: false, requiresReconciliation: true },
+    }));
+    assert.ok(unpersistedPending.key);
+    assert.equal(unpersistedPending.error, null);
+
+    const pendingWithoutPersistence = await execute(async () => ({
+        status: "PENDING",
+        data: null,
+    }));
+    assert.ok(pendingWithoutPersistence.key);
+    assert.equal(pendingWithoutPersistence.error, null);
+
+    const successWithoutPersistence = await execute(async () => ({
+        status: "SUCCESS",
+        data: { persisted: false },
+    }));
+    assert.ok(successWithoutPersistence.key);
+    assert.equal(successWithoutPersistence.error, null);
+
+    const knownFailure = await execute(async () => {
+        const failure = new Error("validation");
+        failure.code = "TPV_INVALID_INPUT";
+        throw failure;
+    });
+    assert.equal(knownFailure.key, null);
+    assert.equal(knownFailure.error?.code, "TPV_INVALID_INPUT");
+
+    const unknownOutcome = await execute(async () => {
+        const failure = new Error("unknown outcome");
+        failure.outcomeUnknown = true;
+        failure.operationMayContinue = true;
+        throw failure;
+    });
+    assert.ok(unknownOutcome.key);
+    assert.equal(unknownOutcome.error?.outcomeUnknown, true);
+});
+

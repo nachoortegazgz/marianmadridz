@@ -6,13 +6,13 @@ const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", im
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
 
-test("WIX-PREVIEW-01 TPV Editor Preview E2E is manually dispatchable with an explicit Preview URL", async () => {
+test("WIX-PREVIEW-01 PRs create a branch-specific Wix CLI Preview and manual dispatch keeps an explicit URL", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /workflow_dispatch:/);
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
     assert.doesNotMatch(workflow, /^\s{2}push:/m);
-    assert.doesNotMatch(workflow, /^\s{2}pull_request:/m);
-    assert.match(workflow, /Authenticated browser E2E is manual-only/);
+    assert.match(workflow, /pull_request:[\s\S]*?branches: \[main\]/);
+
     assert.match(workflow, /workflow_dispatch:/);
 });
 
@@ -22,9 +22,10 @@ test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never p
     assert.match(workflow, /uiVersion/);
     assert.match(workflow, /WIX_PREVIEW_URL/);
     assert.match(workflow, /published Marian Madrid QA URL/);
-    assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid published QA URL/);
-    assert.ok(workflow.includes("WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}"));
-    assert.doesNotMatch(workflow, /npm run wix preview|\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix CLI\/Editor Preview or Marian Madrid QA URL/);
+    assert.match(workflow, /steps\.wix_preview\.outputs\.url/);
+    assert.match(workflow, /npm run wix preview/);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 
 test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an active cash session", async () => {
@@ -37,6 +38,7 @@ test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
+    assert.match(workflow, /github\.event_name == 'pull_request' \|\|/);
     assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
     assert.match(workflow, /base64url/);
     assert.match(workflow, /cookies\[\] and origins\[\]/);
@@ -68,7 +70,7 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(workflow, /default: bridge-smoke/);
     assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
-    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps effects/);
+    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps Live effects/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
@@ -139,11 +141,21 @@ test("WIX-PREVIEW-08 manual workflow authenticates Wix CLI for Sites with the re
     assert.match(workflow, /secrets\.CLI_API_KEY/);
     assert.match(workflow, /npm run wix login -- --api-key/);
     assert.match(workflow, /npm run wix whoami/);
-    assert.doesNotMatch(workflow, /npm run wix preview|npm run wix publish/i);
+    assert.match(workflow, /npm run wix preview/);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 
 
-test("WIX-PREVIEW-09 Playwright bridge resolver matches the widget's exact Editor Preview fallback", async () => {
+test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
+    const runner = await readFile(runnerUrl, "utf8");
+    assert.match(runner, /resolve-wix-cli-preview/);
+    assert.match(runner, /startUrl\.hostname === "wix\.to"/);
+    assert.match(runner, /redirectResponse = await page\.goto\(startUrl\.href/);
+    assert.match(runner, /WIX_TPV_ENVIRONMENT/);
+    assert.match(runner, /WIX_TPV_DATA_ENVIRONMENT/);
+});
+
+test("WIX-PREVIEW-12 Playwright bridge resolver", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /const previewFallbackOrigin = "https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com"/);
     assert.match(runner, /origins\.includes\(fallbackOrigin\) \? fallbackOrigin : null/);

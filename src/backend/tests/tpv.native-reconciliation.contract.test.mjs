@@ -48,10 +48,12 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(caja, /payload: makeTpvPayload\(\{[\s\S]*?traceId,[\s\S]*?replayed,[\s\S]*?sessionId,[\s\S]*?movementId: openingMovement\.item\._id,[\s\S]*?transactionId: openingMovement\.item\._id/);
     assert.match(caja, /payload: \{ sessionId: session\.sessionId, expectedMinor, countedMinor, differenceMinor, reason \}/);
     assert.match(controller, /const lineas = payload\.lineItems\.map/);
-    assert.match(controller, /lineas,\s*pagos: \[\],/);
-    assert.match(controller, /if \(Array\.isArray\(payload\.payments\) && payload\.payments\.length > 0\) \{\s*throw new Error\("TPV_PAYMENT_DISABLED"\)/);
-    assert.match(controller, /medioPago: null/);
-    assert.match(controller, /paymentStatus: "PENDING"/);
+    assert.match(controller, /function normalizeSalePayments\(value\)/);
+    assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);
+    const saleWrite = controller.match(/case "SALE_REGISTER": \{([\s\S]*?)case "CASH_MOVEMENT":/)?.[1] || "";
+    assert.match(saleWrite, /pagos: normalizeSalePayments\(payload\.payments\)/);
+    assert.doesNotMatch(saleWrite, /TPV_PAYMENT_DISABLED|medioPago: null|paymentStatus: "PENDING"/);
     assert.match(sales, /prepareTpvSaleCatalog\(venta\?\.lineas\)/);
     assert.match(sales, /validateSaleDraft\(\{[\s\S]*?lineas: prepared\.lineas/);
     assert.match(sales, /catalogVerified: true/);
@@ -244,7 +246,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(controller, /case "PARTIAL_CASH_COUNT":[\s\S]*?registrarArqueoParcial\(/);
     assert.match(controller, /const sessionId = optionalString\(payload\.sessionId, 160\)/);
     assert.match(controller, /if \(!sessionId\) \{\s*throw new Error\("TPV_SESSION_REQUIRED"\);\s*\}/);
-    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING/);
+    assert.match(controller, /Cash payments require explicit cashier confirmation/);
     assert.match(widget, /new Intl\.DateTimeFormat\("es-ES",[\s\S]*?timeZone/);
     assert.match(widget, /operatorLabel/);
     assert.match(widget, /operationalStatus === "CERRADA"/);
@@ -255,7 +257,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
 
 test.todo("Wix Preview: map synthetic TPV staff identity to the real Wix Bookings resourceId and reject a cross-operator mismatch");
 test.todo("Wix Preview: open one session, verify authenticated member/operator/resource IDs, terminal, timestamps and opening balance in CMS");
-test.todo("Wix Preview: complete split-payment sales and reconcile Wix-native order/receipt IDs when native integration is authorized");
+test.todo("Wix Preview: complete one full cash payment and reconcile Wix-native order/payment/TPV_PAGOS IDs with idempotent readback");
 test.todo("Wix Preview: verify payment-method totals, cash drawer balance, cash-only movements and partial refunds against CMS ledger");
 test.todo("Wix Preview: generate X without closing, then Z once; verify lock, replay conflict, counted cash, difference, X/Z linkage and closed session");
 test.todo("Wix Preview: verify the wired dedicated audit-event reader against persisted session events and distinguish it from ledger movement history");
