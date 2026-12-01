@@ -1107,7 +1107,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND":/);
     assert.match(permissions, /requestRefund: true/);
     assert.match(nativeCommerce, /externalRefund: true/);
-    assert.match(sales, /saleId: record\\._id/);
+    assert.match(sales, /saleId: record\._id/);
     assert.match(widget, /"REFUND_OPTIONS", "REFUND_CALCULATE"/);
     assert.match(widget, /data-refund-line/);
     assert.match(widget, /refundCashDelivered/);
