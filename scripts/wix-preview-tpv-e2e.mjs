@@ -9,19 +9,23 @@ const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
+const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const dataIsolationConfirmed = process.env.WIX_TPV_DATA_ISOLATION_CONFIRMED === "YES";
 
-assert.ok(previewUrl && statePath && reportPath && moduleRoot, "Missing Preview E2E configuration");
-assert.ok(["read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be read-only or e2e");
+assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
+assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
+assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
 if (executionMode === "e2e") {
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(dataIsolationConfirmed, "E2E writes require WIX_TPV_DATA_ISOLATION_CONFIRMED=YES after verifying CMS Preview isolation and reviewing Wix Apps Live effects");
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
 
-const storageState = JSON.parse(await readFile(statePath, "utf8"));
-assert.ok(Array.isArray(storageState.cookies) && Array.isArray(storageState.origins), "Invalid Playwright storageState");
+const storageState = authRequired ? JSON.parse(await readFile(statePath, "utf8")) : null;
+if (authRequired) {
+    assert.ok(Array.isArray(storageState.cookies) && Array.isArray(storageState.origins), "Invalid Playwright storageState");
+}
 
 const require = createRequire(moduleRoot + "/@playwright/test/index.js");
 const { chromium } = require("playwright");
@@ -292,7 +296,7 @@ async function run() {
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ storageState, serviceWorkers: "block" });
+    const context = await browser.newContext({ ...(storageState ? { storageState } : {}), serviceWorkers: "block" });
     page = await context.newPage();
 
     page.on("pageerror", (error) => {
@@ -342,16 +346,24 @@ async function run() {
     await page.locator("body").waitFor({ state: "visible", timeout: 30000 });
     frame = await waitForTpvFrame(page);
     await installResponseCapture(frame);
-    await frame.waitForFunction(
-        () => /Conectado/.test(document.querySelector("#connLabel")?.textContent || ""),
-        null,
-        { timeout: 90000 }
-    );
-    await frame.waitForFunction(
-        () => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object",
-        null,
-        { timeout: 15000 }
-    );
+    if (executionMode === "bridge-smoke") {
+        await frame.waitForFunction(
+            () => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object",
+            null,
+            { timeout: 45000 }
+        );
+    } else {
+        await frame.waitForFunction(
+            () => /Conectado/.test(document.querySelector("#connLabel")?.textContent || ""),
+            null,
+            { timeout: 90000 }
+        );
+        await frame.waitForFunction(
+            () => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object",
+            null,
+            { timeout: 15000 }
+        );
+    }
     report.runtimeContext = await frame.evaluate(() => {
         const context = window.__tpvE2eContext || {};
         const data = context.data || {};
@@ -369,6 +381,25 @@ async function run() {
                 : {},
         };
     });
+    if (executionMode === "bridge-smoke") {
+        report.result = "PASS_BRIDGE_SMOKE";
+        report.bridgeHandshake = {
+            contextReceived: true,
+            contextStatus: report.runtimeContext.status,
+            protocolVersion: report.runtimeContext.protocolVersion,
+            authenticatedRoleResolved: Boolean(report.runtimeContext.role),
+        };
+        report.readOnlyAssertions = {
+            noBusinessWritesInvoked: report.businessWebMethodsInvoked === 0,
+            noPaymentsInvoked: report.paymentsInvoked === false,
+            noRefundsInvoked: report.refundsInvoked === false,
+            noTicketZInvoked: report.ticketZInvoked === false,
+        };
+        assert.ok(report.readOnlyAssertions.noBusinessWritesInvoked,
+            "Bridge smoke unexpectedly invoked a business WebMethod");
+        await persistReport();
+        return;
+    }
     assert.equal(report.runtimeContext.status, "SUCCESS", "TPV runtime context failed");
     assert.equal(report.runtimeContext.permissionsStatus, "SUCCESS", "TPV permissions could not be resolved");
     assert.ok(report.runtimeContext.role, "TPV role was not resolved");
