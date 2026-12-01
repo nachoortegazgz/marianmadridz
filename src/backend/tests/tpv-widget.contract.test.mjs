@@ -458,7 +458,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /nonce: lastReadyNonce/);
     assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
     assert.match(html, /function safeBridgeId\(value\)/);
-    assert.match(html, /data\.bridgeId !== undefined && !safeBridgeId\(data\.bridgeId\)/);
+    assert.match(html, /data\.bridgeId !== BRIDGE_ID \|\| !safeBridgeId\(data\.bridgeId\)/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
