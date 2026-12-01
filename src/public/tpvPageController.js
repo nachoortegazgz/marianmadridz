@@ -215,6 +215,13 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_PERMISSION_READ_FAILED: Object.freeze({
+        message: "No se han podido determinar los permisos del operador.",
+        solution: "Comprueba la identidad de Wix y el vínculo del perfil de Bookings; no se habilitan escrituras sin una identidad verificable.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     TPV_REFUND_PROVIDER_NOT_CONFIGURED: Object.freeze({
         message: "El proveedor de pagos no está configurado; no se ha ejecutado ni registrado ningún reembolso.",
         solution: "La integración de devoluciones debe vincularse al pago original y registrar el apunte inverso antes de habilitar esta operación.",
