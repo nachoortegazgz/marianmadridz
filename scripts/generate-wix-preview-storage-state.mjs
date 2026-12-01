@@ -66,19 +66,19 @@ try {
     const context = await browser.newContext();
     const page = await context.newPage();
     page.on("pageerror", (error) => stdout.write("PAGE_ERROR: " + String(error.message).slice(0, 500) + "\n"));
-    await page.goto(previewUrl.toString(), { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(previewUrl.toString(), { waitUntil: "commit", timeout: 120000 });
 
     const prompt = createInterface({ input: stdin, output: stdout });
     await prompt.question("Inicia sesión en Wix si hace falta. Cuando la página solicitada esté autenticada, pulsa Enter aquí. ");
     prompt.close();
 
     // Revisit the exact supplied URL after authentication; never capture an arbitrary login page.
-    await page.goto(previewUrl.toString(), { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(previewUrl.toString(), { waitUntil: "commit", timeout: 120000 });
     const landingUrl = assertAllowedPreviewUrl(page.url(), "Authenticated Preview");
     const tpvUrl = new URL("/tpv", landingUrl);
     tpvUrl.search = landingUrl.search;
     assert.equal(tpvUrl.origin, landingUrl.origin, "TPV route must remain on the authenticated Preview origin.");
-    await page.goto(tpvUrl.href, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 120000 });
     const finalUrl = assertAllowedPreviewUrl(page.url(), "Authenticated TPV Preview");
     assert.equal(finalUrl.origin, landingUrl.origin, "TPV route changed the authenticated Preview origin.");
 
