@@ -21,6 +21,28 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(script, /state\.staff = data\.items \|\| \[\]/);
 });
 
+test("TPV randomToken fallback always returns a UUID v4-compatible idempotency token", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const randomTokenSource = html.match(/function randomToken\(\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(randomTokenSource, "randomToken helper must exist");
+
+    const run = (cryptoValue) => {
+        const context = cryptoValue ? { crypto: cryptoValue } : {};
+        new Script(randomTokenSource + "\nglobalThis.randomToken = randomToken;").runInNewContext(context);
+        return context.randomToken();
+    };
+    const secureFallback = run({
+        getRandomValues(bytes) {
+            bytes.fill(0);
+            return bytes;
+        },
+    });
+    const mathFallback = run(null);
+    const uuidV4Pattern = /^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/i;
+    assert.match(secureFallback, uuidV4Pattern);
+    assert.match(mathFallback, uuidV4Pattern);
+});
+
 test("POS DTOs map to operational WebMethods without trusting client prices or totals", async () => {
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
