@@ -262,6 +262,13 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /const contextStatus = config\.status === "SUCCESS" \? "SUCCESS" : "ERROR"/);
     assert.match(controller, /permissions:\s*\{/);
     assert.match(bridge, /const isRefresh = message\.payload\?\.refresh === true/);
+    assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
+    assert.match(bridge, /function isPermanentContextError\(error\)/);
+    assert.match(bridge, /ACCESS_DENIED/);
+    assert.match(bridge, /const fallbackContext = \{/);
+    assert.match(bridge, /refreshContext\(\)/);
+    assert.match(html, /function safeBridgeId\(value\)/);
+    assert.match(html, /data\.bridgeId !== undefined && !safeBridgeId\(data\.bridgeId\)/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
