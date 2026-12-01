@@ -246,7 +246,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(controller, /case "PARTIAL_CASH_COUNT":[\s\S]*?registrarArqueoParcial\(/);
     assert.match(controller, /const sessionId = optionalString\(payload\.sessionId, 160\)/);
     assert.match(controller, /if \(!sessionId\) \{\s*throw new Error\("TPV_SESSION_REQUIRED"\);\s*\}/);
-    assert.match(controller, /Cobros deshabilitados en el puente: ventas solo PENDING/);
+    assert.match(controller, /Cash payments require explicit cashier confirmation/);
     assert.match(widget, /new Intl\.DateTimeFormat\("es-ES",[\s\S]*?timeZone/);
     assert.match(widget, /operatorLabel/);
     assert.match(widget, /operationalStatus === "CERRADA"/);
@@ -257,7 +257,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
 
 test.todo("Wix Preview: map synthetic TPV staff identity to the real Wix Bookings resourceId and reject a cross-operator mismatch");
 test.todo("Wix Preview: open one session, verify authenticated member/operator/resource IDs, terminal, timestamps and opening balance in CMS");
-test.todo("Wix Preview: complete split-payment sales and reconcile Wix-native order/receipt IDs when native integration is authorized");
+test.todo("Wix Preview: complete one full cash payment and reconcile Wix-native order/payment/TPV_PAGOS IDs with idempotent readback");
 test.todo("Wix Preview: verify payment-method totals, cash drawer balance, cash-only movements and partial refunds against CMS ledger");
 test.todo("Wix Preview: generate X without closing, then Z once; verify lock, replay conflict, counted cash, difference, X/Z linkage and closed session");
 test.todo("Wix Preview: verify the wired dedicated audit-event reader against persisted session events and distinguish it from ledger movement history");
