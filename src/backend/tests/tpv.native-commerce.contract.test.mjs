@@ -50,6 +50,8 @@ test("cash refund adapter checks Wix refundability, calculates amounts server-si
         /auth\.elevate\(orderBilling\.getOrderRefundability\)/,
         /auth\.elevate\(orderBilling\.calculateRefund\)/,
         /auth\.elevate\(orderBilling\.refundPayments\)/,
+        /nativePayments\.length !== 1/,
+        /paymentMethod\(nativePayment\) !== "CASH"/,
         /paymentState\.payment\?\.offlinePayment !== true/,
         /paymentState\.manuallyRefundable\?\.reason !== "OFFLINE"/,
         /calculateRefundElevated\(order\.orderId/,
