@@ -106,6 +106,19 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
 });
 
 
+test("WIX-PREVIEW-06A captures the initial Wix context before TPV frame discovery", async () => {
+    const runner = await readFile(runnerUrl, "utf8");
+    const contextSetup = runner.indexOf("await context.addInitScript");
+    const navigation = runner.indexOf("await page.goto(tpvUrl.href");
+    const frameDiscovery = runner.indexOf("frame = await waitForTpvFrame(page)");
+    assert.ok(contextSetup >= 0, "Early message capture must be installed");
+    assert.ok(contextSetup < navigation, "Message capture must precede TPV navigation");
+    assert.ok(navigation < frameDiscovery, "TPV navigation must precede frame discovery");
+    assert.match(runner, /window\.__tpvE2eCaptureInstalled = true/);
+    assert.match(runner, /window\.__tpvE2eContext = data\.payload \|\| \{\}/);
+    assert.doesNotMatch(runner, /async function installResponseCapture/);
+});
+
 test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only and does not expose credentials", async () => {
     const generator = await readFile(new URL("../../../scripts/generate-wix-preview-storage-state.mjs", import.meta.url), "utf8");
     const gitignore = await readFile(new URL("../../../.gitignore", import.meta.url), "utf8");
