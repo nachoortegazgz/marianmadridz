@@ -1,8 +1,15 @@
 name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
-  # Authenticated browser E2E is manual-only: pull_request runners have no
-  # STORAGE_STATE_B64, and testing the Published site cannot validate PR code.
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/wix-tpv-preview.yml'
+      - '#htmlTPV.txt'
+      - 'src/public/tpvPageController.js'
+      - 'src/public/widgetBridge.js'
+      - 'scripts/wix-preview-tpv-e2e.mjs'
+      - 'scripts/generate-wix-preview-storage-state.mjs'
   workflow_dispatch:
     inputs:
       preview_url:
@@ -46,7 +53,7 @@ concurrency:
 jobs:
   tpv-e2e:
     name: Execute TPV bridge and persisted E2E against Editor Preview
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -62,9 +69,31 @@ jobs:
       - name: Verify Wix site binding
         run: |
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
+      - name: Create branch-specific Wix CLI Preview
+        id: wix_preview
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          npm run wix preview 2>&1 | tee "$RUNNER_TEMP/wix-preview.log"
+          node --input-type=module - <<'NODE'
+          import { readFile, appendFile } from "node:fs/promises";
+          const log = (await readFile(process.env.RUNNER_TEMP + "/wix-preview.log", "utf8"))
+            .replace(/\\u001b\\[[0-9;]*m/g, "");
+          const matches = [...log.matchAll(/https?:\\/\\/(?:[a-z0-9-]+\\.)?wix\\.to\\/[A-Za-z0-9_-]+/gi)];
+          const rawUrl = matches.at(-1)?.[0];
+          if (!rawUrl) throw new Error("WIX_CLI_PREVIEW_URL_NOT_FOUND");
+          const url = new URL(rawUrl);
+          if (!(url.hostname === "wix.to" || url.hostname.endsWith(".wix.to"))) {
+            throw new Error("WIX_CLI_PREVIEW_HOST_INVALID");
+          }
+          if (url.protocol === "http:") url.protocol = "https:";
+          if (url.protocol !== "https:") throw new Error("WIX_CLI_PREVIEW_HTTPS_REQUIRED");
+          await appendFile(process.env.GITHUB_OUTPUT, `url=${url.toString()}\\n`);
+          console.log("Created Wix CLI Preview:", url.origin + url.pathname);
+          NODE
       - name: Validate Wix Runtime URL
         env:
-          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}
+          WIX_PREVIEW_URL: ${{ steps.wix_preview.outputs.url || inputs.preview_url || 'https://www.marianmadrid.es' }}
         run: |
           node --input-type=module - <<'NODE'
           const value = process.env.WIX_PREVIEW_URL || "";
@@ -98,7 +127,7 @@ jobs:
           npm run wix login -- --api-key "$WIX_CLI_API_KEY"
           npm run wix whoami
       - name: Decode authenticated browser state
-        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke'
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke')
         env:
           STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
         run: |
@@ -137,13 +166,15 @@ jobs:
           playwright install --with-deps chromium
       - name: Execute authenticated TPV E2E
         env:
-          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}
+          WIX_PREVIEW_URL: ${{ steps.wix_preview.outputs.url || inputs.preview_url || 'https://www.marianmadrid.es' }}
+          WIX_TPV_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'WIX_CLI_PREVIEW' || '' }}
+          WIX_TPV_DATA_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'WIX_CLI_PREVIEW_SITE_DATA_UNVERIFIED' || '' }}
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
-          WIX_TPV_E2E_MODE: ${{ inputs.mode || 'bridge-smoke' }}
-          WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes || 'NO' }}
-          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed || 'NO' }}
+          WIX_TPV_E2E_MODE: ${{ github.event_name == 'pull_request' && 'read-only' || inputs.mode || 'bridge-smoke' }}
+          WIX_TPV_E2E_ALLOW_WRITES: ${{ github.event_name == 'pull_request' && 'NO' || inputs.confirm_writes || 'NO' }}
+          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ github.event_name == 'pull_request' && 'NO' || inputs.data_isolation_confirmed || 'NO' }}
         run: |
           export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           node scripts/wix-preview-tpv-e2e.mjs
