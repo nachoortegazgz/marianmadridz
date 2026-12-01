@@ -1258,7 +1258,7 @@ body {
       throw new Error("TPV_SIMULATOR_TEST_WINDOW_CLOSED");
     }
     const amount = Number(state.saleQuote?.totalVenta);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0 || state.saleQuote?.saleReady !== true) {
       throw new Error("TPV_SIMULATOR_AMOUNT_INVALID");
     }
     const result = await call("PAYMENT_SIMULATE", {
@@ -1776,7 +1776,8 @@ body {
     // administrator and only in the pre-2027 test window. No cash movement is fabricated.
     const needsBootstrap = cashier?.status === "SUCCESS" &&
       cashier.data?.cajaActual?.projectionStatus === "NOT_INITIALIZED";
-    if (needsBootstrap && context?.data?.role === "ADMIN" && new Date().getFullYear() < 2027) {
+    if (needsBootstrap && context?.data?.capabilities?.issueTicketZ === true &&
+        new Date().getFullYear() < 2027) {
       try {
         const initialized = await call("CASHIER_BOOTSTRAP", {}, "CASHIER_BOOTSTRAP_RES");
         if (initialized?.initialized === true || initialized?.data?.initialized === true) {
