@@ -331,6 +331,6 @@ test("TPV production UI has no payment simulator and records only confirmed offl
     assert.match(html, /externalPaymentReference/);
     assert.match(html, /externalPaymentConfirmed/);
     assert.match(nativeCommerce, /offlinePayment: true/);
-    assert.match(nativeCommerce, /userDefinedName: \\{ custom: config\\.custom \\}/);
+    assert.match(nativeCommerce, /userDefinedName: \\{ custom: config\\.custom \}/);
     assert.match(nativeCommerce, /does not collect or authorize money/);
 });
