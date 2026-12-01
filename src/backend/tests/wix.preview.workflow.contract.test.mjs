@@ -22,6 +22,7 @@ test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never p
     assert.match(workflow, /WIX_PREVIEW_URL/);
     assert.match(workflow, /published Marian Madrid QA URL/);
     assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid published QA URL/);
+    assert.ok(workflow.includes("WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}"));
     assert.doesNotMatch(workflow, /npm run wix preview|\bwix publish\b|npm run wix publish/i);
 });
 
