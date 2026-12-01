@@ -131,6 +131,10 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
     assert.match(permissions, /operationalWritesAvailable: true/);
+    assert.match(permissions, /access: "ALLOWED"/);
+    assert.match(permissions, /canRead: true/);
+    assert.match(permissions, /canOperate: true/);
+    assert.match(permissions, /roles: \[staff\.rolWebsite\]/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
@@ -255,6 +259,9 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
+    assert.match(controller, /const contextStatus = config\.status === "SUCCESS" \? "SUCCESS" : "ERROR"/);
+    assert.match(controller, /permissions:\s*\{/);
+    assert.match(bridge, /const isRefresh = message\.payload\?\.refresh === true/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
