@@ -12,6 +12,7 @@ function intent(status = "PENDIENTE") {
         refundId,
         status,
         amountMinor: 1250,
+        sequenceNumber: status === "CONFIRMADO" ? 2 : 1,
         recordTimestamp: new Date("2026-12-02T10:00:00.000Z"),
         payload: {
             sessionId,
@@ -54,6 +55,7 @@ test("pending refund intent blocks Z before compensating events are written", ()
 test("rejected refund intent is terminal only when it is the latest append-only event", () => {
     const rejected = {
         ...intent("RECHAZADO"),
+        sequenceNumber: 2,
         recordTimestamp: new Date("2026-12-02T10:01:00.000Z"),
     };
     assert.equal(reconcile([intent(), rejected]).length, 0);
@@ -69,6 +71,16 @@ test("refund with missing or mismatched compensation remains pending", () => {
     assert.equal(reconcile([confirmed()], [wrongPayment], [movement()]).length, 1);
 });
 
+test("ledger sequence orders same-timestamp append-only refund events", () => {
+    const intentRecord = { ...intent(), sequenceNumber: 1 };
+    const rejected = {
+        ...intent("RECHAZADO"),
+        sequenceNumber: 2,
+        recordTimestamp: intentRecord.recordTimestamp,
+    };
+    assert.equal(reconcile([intentRecord, rejected]).length, 0);
+});
+
 test("missing append-only timestamps never make an intent look safely rejected", () => {
     const rejectedWithoutTimestamp = { ...intent("RECHAZADO"), recordTimestamp: undefined };
     assert.equal(reconcile([intent(), rejectedWithoutTimestamp]).length, 1);
@@ -77,6 +89,7 @@ test("missing append-only timestamps never make an intent look safely rejected",
 test("a later unknown event after confirmation keeps the refund pending", () => {
     const unknown = {
         ...intent("PENDIENTE_RECONCILIATION"),
+        sequenceNumber: 3,
         _id: "refund-unknown-later",
         recordTimestamp: new Date("2026-12-02T10:02:00.000Z"),
     };
