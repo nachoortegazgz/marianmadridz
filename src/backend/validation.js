@@ -499,6 +499,8 @@ const CONTROL_OPERATIVO_PHYSICAL_FIELDS = new Set([
     "recordNature", "recordTimestamp",
     "transactionId", "orderId", "refundId", "kind", "processedAt",
     "operationDescription", "lastError", "totalAmount",
+    // Present in the live ControlOperativo collection (CMS revision 95).
+    "recordNature", "recordTimestamp",
 ]);
 
 export function assertCanonicalControlFields(item) {

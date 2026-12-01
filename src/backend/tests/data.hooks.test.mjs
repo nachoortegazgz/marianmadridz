@@ -489,33 +489,25 @@ test('HOOK-CMS-DATETIME-06 normalizes ControlOperativo DateTime fields', () => {
   }), /DATETIME/);
 });
 
-test('HOOK-CONTROL-00 accepts canonical recordTimestamp and rejects retired recordNature', () => {
+test('HOOK-CONTROL-02 accepts live schema metadata and normalizes recordTimestamp', () => {
   const item = {
     controlType: 'IDEMPOTENCY',
-    dedupeKey: 'IDEMPOTENCY:record-timestamp',
-    traceId: 'trace-control-record-timestamp',
-    recordTimestamp: '2026-12-01T20:54:54.434Z',
+    dedupeKey: 'IDEMPOTENCY:live-schema-metadata',
+    traceId: 'trace-control-live-schema',
+    recordNature: 'TPV_OPERATION',
+    recordTimestamp: '2026-12-02T10:15:00.000Z',
     payload: {},
   };
-  H.ControlOperativo_beforeInsert(item);
+  assert.equal(H.ControlOperativo_beforeInsert(item), item);
   assert.ok(item.recordTimestamp instanceof Date);
-  assert.equal(item.recordTimestamp.toISOString(), '2026-12-01T20:54:54.434Z');
+  assert.equal(item.recordNature, 'TPV_OPERATION');
 
-  assert.throws(() => H.ControlOperativo_beforeInsert({
-    controlType: 'IDEMPOTENCY',
-    dedupeKey: 'IDEMPOTENCY:retired-record-nature',
-    traceId: 'trace-control-record-nature',
-    recordNature: 'SYNTHETIC',
-    payload: {},
-  }), /fields not allowed: recordNature/);
-
-  assert.throws(() => H.ControlOperativo_beforeInsert({
-    controlType: 'IDEMPOTENCY',
-    dedupeKey: 'IDEMPOTENCY:invalid-record-timestamp',
-    traceId: 'trace-control-record-timestamp-invalid',
-    recordTimestamp: 'invalid',
-    payload: {},
-  }), /DATETIME/);
+  const invalidDate = {
+    ...item,
+    dedupeKey: 'IDEMPOTENCY:live-schema-metadata-invalid',
+    recordTimestamp: 'not-a-date',
+  };
+  assert.throws(() => H.ControlOperativo_beforeInsert(invalidDate), /DATETIME/);
 });
 
 test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', () => {

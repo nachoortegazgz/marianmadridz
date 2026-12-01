@@ -1,3 +1,33 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (reembolsos Wix)**
+> Main anterior a esta PR: `90e2fdb611b58f57d66816a688d397034cfaee40`. PR #848/#850/#851/#852 integradas. Identidad Bookings ahora devuelve error accionable si todos los perfiles están desconectados; autorización intacta.
+> Esta PR añade el adaptador SDK V2 para comprobar refundability, calcular el importe desde líneas Wix y marcar una devolución manual de efectivo mediante `orderBilling.refundPayments` con `externalRefund:true`. No llama al proveedor ni mueve dinero; requiere que el efectivo se haya devuelto físicamente antes de marcarlo en Wix.
+> La PR no activa la capability `requestRefund`, no conecta el controlador y no habilita reembolsos en producción. La orquestación idempotente/ledger/readback queda como siguiente bloque; Wix Runtime no ejecutado.
+> ---
+
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (identidad TPV)**
+> Main anterior a esta PR: `c9c1efd0f9f4a7b8be4b6a3d02da18608f7de813`. PR #848, #850 y #851 integradas. Ticket X detecta devoluciones incompletas, declara `totalOperations`/`truncated:false` tras consultas exhaustivas y no afirma integridad global (`NO_KNOWN_INCIDENTS`).
+> Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED`. Esta PR añade diagnóstico explícito `STAFF_IDENTITY_NOT_CONNECTED` sin conceder acceso ni sustituir el vínculo Bookings por email/nombre. Acción manual sigue siendo conectar los perfiles desde Bookings > Personal.
+> Wix Runtime y E2E autenticado siguen NO EJECUTADOS; el sitio está Published. No habilitar escrituras reales ni declarar Fase 1 cerrada.
+> ---
+
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (Fase 1)**
+> Main anterior a esta PR: `25ac4995f030fafe7b38eb7df504ab8121d077ef`. PR #848 integrada (`c948077`): Ticket X incorpora detección de devoluciones pendientes. PR #850 integrada (`25ac499`): hooks `ControlOperativo` alineados con `recordNature` y `recordTimestamp`; CI Layer 1, Layer 2, suite offline, SDK checks, ESLint y Gitleaks SUCCESS en su HEAD.
+> Dossier aportado por el propietario desde clon local (01-12): 99 suites / 898 tests PASS; ESLint limpio; 3 contratos SDK PASS; 0 imports sin resolver. Evidencia aportada, no reejecutada por esta intervención.
+> Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED` en Bookings. El backend exige vínculo de identidad Bookings coincidente con el miembro autenticado; no se sustituye por email/nombre ni se relaja autorización. Conectar los tres perfiles desde Bookings > Personal.
+> **TPV Fase 1: PARCIAL / NO CERRADA.** Wix está Published; Preview autenticado, aislamiento de datos, E2E y paridad del código desplegado no verificados. No se han ejecutado ventas, pagos, devoluciones ni escrituras CMS desde esta intervención.
+> ---
+
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026**
+> Main: `c948077df982959c01d9ed418ffc17b88caf9e31` (actualización posterior de esta intervención se registrará tras merge).
+> PR #848 integrada: Ticket X sigue siendo read-only y expone `pendingRefundsCount`, `reconciliationStatus`, `integrityStatus` e incidencia `PENDING_REFUNDS`. CI de PR y post-merge: Backend quality gates, contrato estático Wix TPV y Gitleaks SUCCESS.
+> **Dossier local del propietario (01-12-2026):** 99 suites / 898 tests PASS, ESLint sin errores/avisos, 3 contratos SDK PASS, 0 imports sin resolver en `src`. Estos resultados proceden del clon local indicado por el propietario; no se han vuelto a ejecutar desde esta integración.
+> **Wix Runtime:** NO EJECUTADO. El sitio está publicado; no hay evidencia de Preview autenticado, aislamiento de CMS/Apps ni E2E. No declarar producción ni MVP comercial GO.
+> **Bloqueo de identidad confirmado por auditoría Wix:** Marian, Andrea y Alba figuran como `DISCONNECTED` en Bookings. La resolución backend exige identidad Bookings conectada y coincidencia con el miembro autenticado. No se relaja esa autorización; los tres perfiles deben asociarse desde Wix Bookings > Personal.
+> **Desfase CMS confirmado:** la colección `ControlOperativo` tiene campos físicos `recordNature` y `recordTimestamp` que no estaban incluidos en la allowlist del repositorio. PR en curso añade ambos y normaliza `recordTimestamp` en hooks. No se ha escrito CMS.
+> **TPV Fase 1: PARCIAL / NO CERRADA.** La asociación de personal y Preview autenticado son dependencias externas necesarias para Runtime. Las secciones históricas inferiores se conservan como registro; este bloque prevalece.
+>
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026**
 > Main: `dcfd8d193f99808a5a1dcadf7d4d71b252fecd61`.
 > **PR #838, #839 y #840 integradas**: documentación V1 alineada; bootstrap de CajaActual eliminado del handshake y conservado en `SESSION_OPEN`; fallback de `randomToken()` normalizado a UUID v4 para idempotencia `SALE_REGISTER`.

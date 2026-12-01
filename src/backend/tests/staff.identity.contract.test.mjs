@@ -41,6 +41,7 @@ test('STAFF-SDK-01 separates working-hours schedule IDs from the staff events sc
   assert.deepEqual(byResource, {
     staffMemberId: STAFF_MEMBER_ID,
     resourceId: RESOURCE_ID,
+    identityStatus: 'CONNECTED',
     contactId: CONTACT_ID,
     memberId: '66666666-6666-4666-8666-666666666666',
     displayName: 'Ana',
@@ -101,6 +102,7 @@ test('STAFF-SDK-02 disconnected staff identity never exposes a Contact ID', asyn
   };
 
   const result = await staff.findStaffByResourceId(RESOURCE_ID);
+  assert.equal(result.identityStatus, 'DISCONNECTED');
   assert.equal(result.contactId, '');
 });
 
@@ -313,6 +315,40 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
     const result = await horario.getMyStaffContext({ traceId: 'timeclock-staff-provider-outage' });
     assert.equal(result.status, 'ERROR');
     assert.equal(result.error.code, 'STAFF_PROVIDER_UNAVAILABLE');
+  } finally {
+    mocks.members._current = null;
+    staff.invalidateStaffCache();
+  }
+});
+
+
+test('SECURITY-TPV-IDENTITY-01 reports disconnected Bookings staff without granting access', async () => {
+  const { STAFF } = await import('../internalConfig.js');
+  staff.invalidateStaffCache();
+  mocks.members._current = {
+    _id: '66666666-6666-4666-8666-666666666666',
+    contactId: CONTACT_ID,
+  };
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: STAFF.IDS.map((resourceId, index) => ({
+        _id: '77777777-7777-4777-8777-77777777777' + index,
+        resourceId,
+        name: ['Marian', 'Andrea', 'Alba'][index],
+        associatedWixIdentity: {
+          connection: { status: 'DISCONNECTED' },
+          identificationData: {},
+        },
+      })),
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+  const security = await import('../security.js');
+  try {
+    await assert.rejects(
+      security.getMyCajeroContext('tpv-staff-disconnected'),
+      { code: 'STAFF_IDENTITY_NOT_CONNECTED' }
+    );
   } finally {
     mocks.members._current = null;
     staff.invalidateStaffCache();

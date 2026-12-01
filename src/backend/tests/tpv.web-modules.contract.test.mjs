@@ -472,6 +472,17 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     assert.match(html, /keyedAction\("TICKET_Z",\s*"TICKET_Z"/);
 });
 
+test("TPV refund payment projection reduces tender totals without increasing sale count", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const paymentProjection = repository.slice(
+        repository.indexOf("if (collection === TPV_COLLECTIONS.PAGOS)"),
+        repository.indexOf("if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA)")
+    );
+    assert.match(paymentProjection, /record\.status !== "REEMBOLSO_CONFIRMADO"/);
+    assert.match(paymentProjection, /next\.cashAmount = Number\(caja\.cashAmount \|\| 0\) \+ amount/);
+    assert.match(repository, /next\.lastOperationType = "TPV_REFUND_PAYMENT"/);
+});
+
 test("TPV repository paginates reads and reports unpaid sales without blocking cash closure", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const closures = await source("tpv/tpvCierres.web.js");
@@ -572,8 +583,6 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.match(repository, /TPV_PHYSICAL_LEDGER_CHAIN_BROKEN/);
     assert.match(repository, /sequenceNumber: previousSequence \+ 1/);
     assert.doesNotMatch(validation, /historicalTpvLedgerRecord|SYNTHETIC|REAL|TPV_TEST_RUN/);
-    assert.match(validation, /recordNature/);
-    assert.match(config, /"recordNature"/);
     assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?limit,[\s\S]*?movementTypes:/);
     assert.match(repository, /page = await page\.next\(\)/);
     assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);
@@ -650,6 +659,18 @@ test("Ticket X and Z use neutral status values and explicit TPV source metadata"
     assert.doesNotMatch(closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ")), /appendTpvAudit|insertTpvEvent|withTpvSessionLock/);
     assert.match(closures, /fiscalLedgerWritten: false/);
     assert.match(closures, /data: \{ ticketX: ticketXResult/);
+    const ticketX = closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ"));
+    assert.match(ticketX, /getPendingTpvRefunds\(sessionId\)/);
+    assert.match(ticketX, /pendingRefundsCount: pendingRefunds\.length/);
+    assert.match(ticketX, /reconciliationStatus/);
+    assert.match(ticketX, /integrityStatus/);
+    assert.match(ticketX, /"NO_KNOWN_INCIDENTS"/);
+    assert.match(ticketX, /totalOperations: operationCount/);
+    assert.match(ticketX, /truncated: false/);
+    assert.match(ticketX, /"PENDING_REFUNDS"/);
+    const repository = await source("tpv/tpvRepository.js");
+    assert.match(repository, /TPV_QUERY_LIMIT_EXCEEDED/);
+    assert.match(repository, /if \(page\.hasNext && options\.allowTruncated !== true\) throw new Error\("TPV_QUERY_LIMIT_EXCEEDED"\)/);
     assert.equal(closures.includes("insertTpvEvent(TPV_COLLECTIONS.TICKET_X"), false);
     assert.ok(closures.includes('status: "CERRADO",\n                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,'));
     assert.doesNotMatch(closures, /GENERADO_SINTETICO|CERRADO_SINTETICO/);

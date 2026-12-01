@@ -112,6 +112,7 @@ function _normalizeStaffMember(staff) {
     const normalized = {
         staffMemberId: _safeTrim(staff._id || ""),
         resourceId,
+        identityStatus,
         contactId,
         memberId,
         displayName: _safeTrim(staff.name || ""),

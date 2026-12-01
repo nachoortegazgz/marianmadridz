@@ -135,6 +135,19 @@ export const generarTicketX = webMethod(
                 throw new Error(latest?.status === "CERRADA" ? "TPV_SESSION_CLOSED" : "TPV_SESSION_NOT_OPEN");
             }
             const totals = await buildTpvSessionSummary(activeSession);
+            // Ticket X remains read-only, but it must expose refund-ledger inconsistencies
+            // instead of presenting a financially incomplete session as fully reconciled.
+            const pendingRefunds = await getPendingTpvRefunds(sessionId);
+            const reconciliationStatus = pendingRefunds.length > 0
+                ? "PENDING_REFUNDS"
+                : totals.reconciliationOk === true
+                    ? "MATCHED"
+                    : "MISMATCH";
+            const integrityStatus = pendingRefunds.length > 0 ||
+                totals.pendingSalesCount > 0 ||
+                totals.reconciliationOk !== true
+                ? "INCOMPLETE"
+                : "NO_KNOWN_INCIDENTS";
             const operationCount = totals.ticketCount + totals.pendingSalesCount + totals.movementCount;
             const openedAt = activeSession.openedAt instanceof Date
                 ? activeSession.openedAt
@@ -168,12 +181,16 @@ export const generarTicketX = webMethod(
                 totalCollected: fromMinorUnits(totals.totalCollectedMinor),
                 totalRefunds: fromMinorUnits(totals.totalRefundsMinor),
                 refundCount: totals.refundCount,
+                pendingRefundsCount: pendingRefunds.length,
                 pendingSalesCount: totals.pendingSalesCount,
                 pendingSalesGross: fromMinorUnits(totals.pendingSalesGrossMinor),
                 reconciliationOk: totals.reconciliationOk === true,
+                reconciliationStatus,
+                integrityStatus,
                 incidences: [
                     ...(totals.reconciliationOk === true ? [] : ["RECONCILIATION_MISMATCH"]),
                     ...(totals.pendingSalesCount > 0 ? ["PENDING_SALES"] : []),
+                    ...(pendingRefunds.length > 0 ? ["PENDING_REFUNDS"] : []),
                 ],
                 readOnly: true,
                 closesSession: false,
@@ -193,6 +210,10 @@ export const generarTicketX = webMethod(
                     TARJETA_REGALO: fromMinorUnits(totals.giftCardMinor),
                     OTROS: fromMinorUnits(totals.otherMinor),
                 },
+                totalOperations: operationCount,
+                // Repository readers exhaust every page and throw TPV_QUERY_LIMIT_EXCEEDED at the hard cap.
+                // A successful Ticket X therefore proves no truncation for the queried collections.
+                truncated: false,
                 nOperaciones: operationCount,
             };
             // Ticket X is strictly read-only: no audit append, ledger write, projection update or session lock.
