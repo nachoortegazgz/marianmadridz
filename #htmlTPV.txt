@@ -1855,12 +1855,12 @@ body {
     } catch (storageError) {
       toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
     }
-    const cashPaymentConfirmed = saleData.paymentStatus === "PAID" &&
+    const paymentConfirmed = saleData.paymentStatus === "PAID" &&
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
       saleData.requiresReconciliation !== true;
-    if (selectedPayments.length === 1 && cashPaymentConfirmed) {
-      toast("Venta registrada y cobrada en efectivo.");
+    if (selectedPayments.length === 1 && paymentConfirmed) {
+      toast("Venta registrada y cobrada por " + selectedPayments[0].method + ".");
     } else if (selectedPayments.length === 1) {
       toast("Venta registrada, pero el cobro no está confirmado. No repitas el cobro; revisa la conciliación.");
     } else {
@@ -1876,12 +1876,21 @@ body {
     try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     if (state.payments.length === 1) {
       const payment = state.payments[0];
-      openModal("Confirmar cobro en efectivo", `
-        <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
-        <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
-        <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
-        <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
-      `, () => runOperation(persistSale));
+      if (payment.method === "EFECTIVO") {
+        openModal("Confirmar cobro en efectivo", `
+          <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
+          <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+          <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
+          <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
+        `, () => runOperation(persistSale));
+      } else {
+        openModal("Confirmar cobro externo", `
+          <p>Confirma que la operación <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong> aparece aprobada y completada en el terminal externo.</p>
+          <p>Referencia externa: <strong>${esc(payment.externalReference)}</strong></p>
+          <p>El TPV registrará un pago offline en Wix. No autoriza ni ejecuta el cobro externo.</p>
+          <p>Si el resultado queda pendiente de conciliación, no repitas el cobro en el terminal.</p>
+        `, () => runOperation(persistSale));
+      }
       return;
     }
     return runOperation(persistSale);
