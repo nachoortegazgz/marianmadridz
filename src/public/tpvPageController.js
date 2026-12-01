@@ -148,6 +148,27 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_INVALID_PAYMENT: Object.freeze({
+        message: "La selección de pago en efectivo no tiene un formato válido.",
+        solution: "Introduce un único pago en efectivo con importe recibido y cambio válidos.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_INVALID_PAYMENT_AMOUNT: Object.freeze({
+        message: "El importe de efectivo recibido no es válido.",
+        solution: "Introduce un importe numérico positivo con un máximo de dos decimales.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_INVALID_PAYMENT_CHANGE: Object.freeze({
+        message: "El cambio indicado no es válido.",
+        solution: "Comprueba que el cambio sea numérico, no negativo y no supere el efectivo recibido.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     TPV_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
         message: "Este TPV solo admite cobros en efectivo; no hay pasarela de tarjeta conectada.",
         solution: "Registra el pago en efectivo solo después de recibirlo. Para tarjeta, utiliza un terminal externo confirmado y no registres un cobro ficticio.",
