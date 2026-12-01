@@ -98,7 +98,7 @@ try {
     stdout.write("Validated Preview host: " + finalUrl.hostname + "\n");
     stdout.write("Validated TPV component: " + connectedLabel + "\n");
     stdout.write("Captured browser origins: " + capturedOrigins.length + "; cookies: " + state.cookies.length + ". Values were not printed.\n");
-    stdout.write("Next: encode .local/wix-preview-storage-state.json and store it as WIX_STORAGE_STATE_B64 in GitHub Actions.\n");
+    stdout.write("Next: encode .local/wix-preview-storage-state.json and store it as STORAGE_STATE_B64 in GitHub Actions.\n");
 } finally {
     await browser.close();
 }
