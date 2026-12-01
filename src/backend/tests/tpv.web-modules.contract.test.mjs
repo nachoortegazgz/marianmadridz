@@ -346,7 +346,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     const cash = await source("tpv/tpvCaja.web.js");
     const closures = await source("tpv/tpvCierres.web.js");
     assert.match(movements, /withTpvSessionLock\(session\.sessionId/);
-    assert.match(cash, /withTpvSessionLock\(session\.sessionId/);
+    assert.match(cash, /withTpvSessionLock\(sessionId, traceId/);
     assert.match(closures, /withTpvSessionLock\(session\.sessionId/);
     assert.doesNotMatch(joined, /registerManualTransaction|registerZClosing|createCheckout|createOrder|createPayment|processRefund/i);
 
@@ -375,8 +375,6 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(controller, /environment:|previewOnly:|syntheticOnly:|realPaymentsEnabled:|fiscalWritesEnabled:/);
     assert.doesNotMatch(config, /LEGACY_RUN_ID|TPVSANDBOX-DEV-/);
     assert.match(config, /TPV_EVENT_MOVEMENT_TYPES/);
-    assert.match(cash, /export const inicializarCaja[\s\S]*?requireTpvOperator\(traceId\)/);
-    assert.match(cash, /export const registrarArqueoParcial[\s\S]*?requireTpvOperator\(traceId\)/);
     assert.match(closures, /export const generarTicketX[\s\S]*?requireTpvOperator\(traceId\)/);
     assert.match(closures, /export const generarCierreZ[\s\S]*?requireTpvOperator\(traceId\)/);
     const movementWriter = movements.slice(
@@ -441,7 +439,7 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     assert.match(controller, /createWidgetBridge/);
     assert.match(controller, /MESSAGE_TYPES\.READY/);
     for (const method of [
-        "obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial",
+        "obtenerEstadoCaja", "abrirSesionCaja",
         "validarVentaBorrador", "registrarVenta", "registrarMovimientoCaja",
         "generarTicketX", "generarCierreZ", "exportarMovimientos",
         "obtenerResumenCaja", "obtenerAuditoriaTPVLista", "obtenerConfiguracionTPV",
@@ -647,8 +645,7 @@ test("TPV sale persists pending commercial intent and refund stays explicitly un
 
 test("Ticket X and Z use neutral status values and explicit TPV source metadata", async () => {
     const closures = await source("tpv/tpvCierres.web.js");
-    assert.match(closures, /action: "TICKET_X_GENERATED"/);
-    assert.match(closures, /entityType: "TICKET_X"/);
+    assert.doesNotMatch(closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ")), /appendTpvAudit|insertTpvEvent|withTpvSessionLock/);
     assert.match(closures, /fiscalLedgerWritten: false/);
     assert.match(closures, /data: \{ ticketX: ticketXResult/);
     assert.equal(closures.includes("insertTpvEvent(TPV_COLLECTIONS.TICKET_X"), false);
@@ -917,7 +914,7 @@ test("TPV error normalization preserves actionable metadata and legacy error cod
 
 test("TPV operational ledger assertions and operator resolution are inside WebMethod try blocks", async () => {
     const cases = [
-        ["tpv/tpvCaja.web.js", ["abrirSesionCaja", "registrarArqueoParcial"]],
+        ["tpv/tpvCaja.web.js", ["abrirSesionCaja"]],
         ["tpv/tpvMovimientos.web.js", ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"]],
         ["tpv/tpvCierres.web.js", ["generarTicketX", "generarCierreZ"]],
     ];

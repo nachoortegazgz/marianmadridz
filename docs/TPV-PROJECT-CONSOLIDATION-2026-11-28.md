@@ -144,7 +144,7 @@ Sitio Wix: ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, Editor clásico, Velo, Dra
 5. Ejecutar apertura de caja con fondo inicial 300 € en efectivo, fecha/hora de prueba indicadas por el operador. Verificar recibo de apertura, `transactionId`, `movementId`, operador, sesión y read-back en `MovimientosCaja` y `CajaActual`.
 6. Registrar dos movimientos ordinarios con identidad y conceptos diferenciados; verificar importes, secuencia, hash, idempotencia, proyección y auditoría.
 7. Probar lectura y operaciones permitidas para ADMIN, GESTION y ESTILISTA con identidades reales de cada rol. No inferir el rol desde Preview Admin.
-8. Probar arqueo parcial, Ticket X y Ticket Z solo después de comprobar el contrato y la precondición de sesión. Ticket Z debe dejar una única anotación `CIERRE` y una proyección CERRADA, incluso tras reintento.
+8. Probar Ticket X como consulta de control sin cierre y Ticket Z como cierre definitivo, solo después de comprobar el contrato y la precondición de sesión. Ticket Z debe dejar una única anotación `CIERRE` y una proyección CERRADA, incluso tras reintento.
 9. Cada escritura debe terminar en read-back y evidencia correlacionada. No declarar éxito por el mensaje de interfaz solamente.
 
 **Restricción de entorno:** el sitio está Draft. La primera vía es Editor Preview para lectura/bridge. Preview asigna Admin y no valida roles; los WebMethods de escritura requieren un espacio/destino de prueba realmente aislado. No usar la caja singleton ni ledgers históricos compartidos como fixture. No publicar para habilitar `wix preview` o Test Site sin autorización expresa.

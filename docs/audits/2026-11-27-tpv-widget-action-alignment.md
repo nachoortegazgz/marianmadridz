@@ -32,8 +32,7 @@ Conclusión: la proyección se clasifica como `LEGACY_UNVERIFIED`; no se conside
 | Abrir caja | `SESSION_OPEN` → `abrirSesionCaja` | `CajaActual`; auditoría `ControlOperativo` | ADMIN |
 | Venta pendiente | `SALE_VALIDATE` / `SALE_REGISTER` → `validarVentaBorrador` / `registrarVenta` | `TransaccionesTPV` y detalle TPV | Personal autorizado; no cobra |
 | Entrada/salida | `CASH_MOVEMENT` → `registrarMovimientoCaja` | `MovimientosCaja` + proyección `CajaActual`; control técnico `ControlOperativo` | ADMIN |
-| Arqueo parcial | `PARTIAL_CASH_COUNT` → `registrarArqueoParcial` | `MovimientosCaja` + auditoría `ControlOperativo` | ADMIN |
-| Ticket X | `TICKET_X` → `generarTicketX` | Lectura de sesión, ventas y movimientos; evidencia append-only en `ControlOperativo` | ADMIN |
+| Ticket X | `TICKET_X` → `generarTicketX` | Lectura de sesión, ventas y movimientos; sin escrituras ni cambios de estado | ADMIN |
 | Resumen | `SESSION_SUMMARY` → `obtenerResumenCaja` | Lectura de `TransaccionesTPV` y `MovimientosCaja` | Cajero autorizado |
 | Historial | `AUDIT_LIST` → `obtenerAuditoriaTPVLista` | `ControlOperativo` | Cajero autorizado |
 | Exportar movimientos | `CASH_MOVEMENTS_EXPORT` → `exportarMovimientosCaja` | `MovimientosCaja` | ADMIN |
@@ -45,7 +44,7 @@ Conclusión: la proyección se clasifica como `LEGACY_UNVERIFIED`; no se conside
 
 ## Ticket X
 
-El backend genera un snapshot `CONTROL_PARCIAL_X` con fecha de sesión, ID, apertura, operador que abrió, usuario que emite, fondo inicial, efectivo esperado, total cobrado y desglose de importes. Es de solo lectura: `readOnly=true`, `closesSession=false`, sin movimiento económico ni cierre Z. La evidencia se registra en `ControlOperativo`; no se inventa una colección de tickets.
+El backend genera un snapshot `TICKET_X` con fecha de sesión, ID, apertura, operador, fondo inicial, efectivo esperado, entradas/salidas, desglose de todos los medios de pago, devoluciones, ventas pendientes, estado de conciliación e incidencias conocidas. Es de solo lectura sobre el ledger económico: `readOnly=true`, `closesSession=false`; no adquiere el lock de sesión ni registra cobros/movimientos. No escribe en `ControlOperativo` ni en ninguna colección; no se inventa una colección de tickets.
 
 El widget presenta un comprobante imprimible mediante el diálogo del navegador (Imprimir/Guardar PDF). No equivale a integración directa con impresora térmica o cajón portamonedas.
 

@@ -41,13 +41,11 @@ test("authorized TPV roles can bootstrap the singleton and open a session", asyn
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
     const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const openStart = caja.indexOf("export const abrirSesionCaja = webMethod(");
-    const openEnd = caja.indexOf("export const registrarArqueoParcial = webMethod(", openStart);
+    const openEnd = caja.length;
     const openBlock = caja.slice(openStart, openEnd);
-    const initStart = caja.indexOf("export const inicializarCaja = webMethod(");
-    const initEnd = caja.indexOf("export const obtenerEstadoCaja = webMethod(", initStart);
-    const initBlock = caja.slice(initStart, initEnd);
+    assert.doesNotMatch(caja, /export const inicializarCaja = webMethod/);
     assert.match(openBlock, /await requireTpvOperator\(traceId\)/);
     assert.doesNotMatch(openBlock, /await requireAdmin\(traceId\)/);
-    assert.match(initBlock, /await requireTpvOperator\(traceId\)/);
+    assert.match(openBlock, /await initializeTpvCaja\(traceId\)[\s\S]*?withTpvSessionLock/);
     assert.match(permissions, /openSession: true/);
 });

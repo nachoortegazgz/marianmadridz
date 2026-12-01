@@ -6,7 +6,7 @@
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
-import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial } from "backend/tpv/tpvCaja.web";
+import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
@@ -30,7 +30,6 @@ const REQUEST_TYPES = Object.freeze([
     "SALE_READBACK",
     "PAYMENT_SIMULATE",
     "CASH_MOVEMENT",
-    "PARTIAL_CASH_COUNT",
     "REFUND",
     "TICKET_X",
     "TICKET_Z",
@@ -549,20 +548,6 @@ async function dispatch(message) {
                 }),
                 reason: optionalString(payload.reason, 500) || "",
                 profesionalId: optionalString(payload.profesionalId, 160),
-            });
-        }
-        case "PARTIAL_CASH_COUNT": {
-            const sessionId = optionalString(payload.sessionId, 160);
-
-            if (!sessionId) {
-                throw new Error("TPV_SESSION_REQUIRED");
-            }
-
-            return registrarArqueoParcial({
-                idempotencyKey: key,
-                sessionId,
-                countedCash: numeric(payload.countedCash, "COUNTED_CASH"),
-                reason: optionalString(payload.reason, 500) || "",
             });
         }
         case "PAYMENT_SIMULATE": {

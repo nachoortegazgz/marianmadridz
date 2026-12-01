@@ -27,7 +27,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] Ledger `TPV_PAYMENT`, auditoría independiente y read-back `SALE_READBACK` — **código + CI offline indicados en fuente**.
 - [x] Stock gestionado por Wix Orders; sin inventario paralelo del TPV — **código + CI offline indicados en fuente**.
 - [x] `CASHIER_STATE` read-only; singleton `CajaActual` inicializado en `SESSION_OPEN` — **código + CI offline indicados en fuente**.
-- [x] Runner E2E no cierra sesiones preexistentes y ejecuta arqueo parcial, venta/pedido, Ticket X y Ticket Z — **código + CI offline indicados en fuente**.
+- [x] Runner E2E no cierra sesiones preexistentes y ejecuta movimientos, Ticket X de solo lectura, venta/pedido y Ticket Z — **código + CI offline indicados en fuente**.
 - [ ] Ejecutar Wix Editor Preview real y verificar CMS/Orders por read-back.
 - [ ] Ejecutar cobro efectivo completo en Runtime, confirmar efectivo físico y conciliar caja.
 - [ ] Integrar terminal/proveedor de tarjeta; no habilitar tarjeta con `addPayments` offline.

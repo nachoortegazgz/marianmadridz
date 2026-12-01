@@ -687,15 +687,19 @@ async function run() {
     assert.ok(cashData.movementId, "CASH_MOVEMENT did not return movementId");
     report.cashMovementId = cashData.movementId;
 
-    phase = "partial-cash-count";
-    const partialEnvelope = await invokeWidget(frame, "PARTIAL_CASH_COUNT", {
-        sessionId,
-        countedCash: 301,
-        reason: "Arqueo parcial E2E TPV",
-    });
-    const partialData = assertSuccess(partialEnvelope, "PARTIAL_CASH_COUNT");
-    assert.ok(partialData.movementId, "PARTIAL_CASH_COUNT did not return movementId");
-    report.partialCountMovementId = partialData.movementId;
+    phase = "ticket-x-after-cash-movement";
+    const cashTicketEnvelope = await invokeWidget(frame, "TICKET_X", { sessionId });
+    const cashTicketData = assertSuccess(cashTicketEnvelope, "TICKET_X");
+    const cashTicketX = cashTicketData.ticketX || cashTicketData.data?.ticketX;
+    assert.equal(cashTicketX?.ticketType, "TICKET_X");
+    assert.equal(cashTicketX?.readOnly, true);
+    assert.equal(cashTicketX?.closesSession, false);
+    assert.equal(cashTicketX?.sessionId, sessionId);
+    report.ticketXAfterCashMovement = { ticketType: cashTicketX.ticketType, expectedCash: cashTicketX.expectedCash };
+    const stateAfterTicketX = assertSuccess(await invokeWidget(frame, "CASHIER_STATE", {}), "CASHIER_STATE_AFTER_TICKET_X");
+    assert.equal(stateAfterTicketX.operationalStatus, "ABIERTA");
+    assert.equal(stateAfterTicketX.sessionId, sessionId);
+    assert.equal(Math.round(Number(stateAfterTicketX.expectedCash) * 100), 30100);
 
     phase = "pending-sale";
     const catalogEnvelope = await invokeWidget(frame, "CATALOG_SERVICES", {});
@@ -842,8 +846,13 @@ async function run() {
     const ticketEnvelope = await captureUiOperation(frame, "TICKET_X_RES", "TICKET_X");
     const ticketData = assertSuccess(ticketEnvelope, "TICKET_X");
     const ticketX = ticketData.ticketX || ticketData.data?.ticketX;
-    assert.equal(ticketX?.ticketType, "CONTROL_PARCIAL_X");
+    assert.equal(ticketX?.ticketType, "TICKET_X");
     assert.equal(ticketX?.sessionId, sessionId);
+    assert.equal(ticketX?.readOnly, true);
+    assert.equal(ticketX?.closesSession, false);
+    assert.equal(ticketX?.cashIn, 1);
+    assert.equal(ticketX?.cashOut, 0);
+    assert.equal(ticketX?.reconciliationOk, true);
     report.ticketX = {
         ticketType: ticketX.ticketType,
         sessionId: ticketX.sessionId,
@@ -969,7 +978,6 @@ async function run() {
     report.acceptance = {
         openingCashMinor: 30000,
         cashInMinor: 100,
-        partialCountMinor: 30100,
         pendingSalePersisted: true,
         cashSalePersisted: true,
         cashPaymentPersisted: true,

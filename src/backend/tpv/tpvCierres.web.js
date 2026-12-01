@@ -125,98 +125,86 @@ export const generarTicketX = webMethod(
 
         try {
             await requireTpvOperator(traceId);
-            assertTpvLedgerTypeSupported("audit");
+            assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const sessionId = String(input.sessionId || "").trim();
             if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
-            const session = await latestOpenTpvSession();
-            if (!session || session.sessionId !== sessionId) {
+            const activeSession = await latestOpenTpvSession();
+            if (!activeSession || activeSession.sessionId !== sessionId) {
                 const latest = await latestTpvSession();
                 throw new Error(latest?.status === "CERRADA" ? "TPV_SESSION_CLOSED" : "TPV_SESSION_NOT_OPEN");
             }
-            return await withTpvSessionLock(sessionId, traceId, async () => {
-                const activeSession = await latestOpenTpvSession();
-                if (!activeSession || activeSession.sessionId !== sessionId) throw new Error("TPV_SESSION_CLOSED");
-                const totals = await buildTpvSessionSummary(activeSession);
-                const [sales, movements] = await Promise.all([
-                    queryTpvRecords(TPV_COLLECTIONS.VENTAS, wql.eq("sessionId", sessionId)),
-                    queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, wql.eq("sessionId", sessionId)),
-                ]);
-                const openedAt = activeSession.openedAt instanceof Date
-                    ? activeSession.openedAt
-                    : new Date(activeSession.openedAt);
-                if (Number.isNaN(openedAt.getTime())) throw new Error("TPV_SESSION_OPENED_AT_INVALID");
-                const issuedAt = new Date();
-                const dateParts = new Intl.DateTimeFormat("en-CA", {
-                    timeZone: SDK_CONFIG.TZ,
-                    year: "numeric",
-                    month: "2-digit",
-                    day: "2-digit",
-                }).formatToParts(openedAt);
-                const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-                const sessionDate = dateValues.year + "-" + dateValues.month + "-" + dateValues.day;
-                const ticketX = {
-                    ticketType: "CONTROL_PARCIAL_X",
-                    sessionId,
-                    sessionDate,
-                    timeZone: SDK_CONFIG.TZ,
-                    openedAt: openedAt.toISOString(),
-                    issuedAt: issuedAt.toISOString(),
-                    cashRegisterStatus: "ABIERTA",
-                    openedBy: activeSession.operatorDisplayName || activeSession.operatorId || null,
-                    issuedBy: operator.operatorDisplayName || operator.operatorId,
-                    issuedByMemberId: operator.operatorId,
-                    operatorResourceId: activeSession.operatorResourceId || null,
-                    openingCash: fromMinorUnits(Number(activeSession.openingCashMinor || 0)),
-                    expectedCash: fromMinorUnits(totals.expectedCashMinor),
-                    totalCollected: fromMinorUnits(totals.totalCollectedMinor),
-                    readOnly: true,
-                    closesSession: false,
-                    totales: {
-                        totalVentas: fromMinorUnits(totals.grossSalesMinor),
-                        totalEfectivo: fromMinorUnits(totals.cashMinor),
-                        totalTarjeta: fromMinorUnits(totals.cardMinor),
-                        totalOtros: fromMinorUnits(
-                            totals.bizumMinor + totals.bonoMinor + totals.giftCardMinor + totals.otherMinor
-                        ),
-                    },
-                    desglose: {
-                        EFECTIVO: fromMinorUnits(totals.cashMinor),
-                        TARJETA: fromMinorUnits(totals.cardMinor),
-                        BIZUM: fromMinorUnits(totals.bizumMinor),
-                        BONO: fromMinorUnits(totals.bonoMinor),
-                        TARJETA_REGALO: fromMinorUnits(totals.giftCardMinor),
-                        OTROS: fromMinorUnits(totals.otherMinor),
-                    },
-                    nOperaciones: sales.length + movements.length,
-                };
-                const snapshotFingerprint = makeRequestFingerprint({
-                    sessionId,
-                    totals,
-                    nOperaciones: sales.length + movements.length,
-                });
-                const audit = await appendTpvAudit({
-                    idempotencyKey: "TICKET_X:" + sessionId + ":" + snapshotFingerprint.slice(0, 32),
-                    action: "TICKET_X_GENERATED",
-                    actorId: operator.operatorId,
-                    entityType: "TICKET_X",
-                    entityId: "TPV-X-" + sessionId,
-                    traceId,
-                    payload: { ticketX, readOnly: true, closesSession: false, fiscalLedgerWritten: false },
-                });
-                const ticketXResult = {
-                    ...(audit.item?.payload?.ticketX || ticketX),
-                    timestamp: audit.item?.processedAt || new Date(),
-                };
-                return {
-                    status: "SUCCESS",
-                    ticketX: ticketXResult,
-                    data: { ticketX: ticketXResult, replayed: audit.replayed },
-                    error: null,
-                    replayed: audit.replayed,
-                    traceId,
-                };
-            });
+            const totals = await buildTpvSessionSummary(activeSession);
+            const operationCount = totals.ticketCount + totals.pendingSalesCount + totals.movementCount;
+            const openedAt = activeSession.openedAt instanceof Date
+                ? activeSession.openedAt
+                : new Date(activeSession.openedAt);
+            if (Number.isNaN(openedAt.getTime())) throw new Error("TPV_SESSION_OPENED_AT_INVALID");
+            const issuedAt = new Date();
+            const dateParts = new Intl.DateTimeFormat("en-CA", {
+                timeZone: SDK_CONFIG.TZ,
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+            }).formatToParts(openedAt);
+            const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+            const sessionDate = dateValues.year + "-" + dateValues.month + "-" + dateValues.day;
+            const ticketX = {
+                ticketType: "TICKET_X",
+                sessionId,
+                sessionDate,
+                timeZone: SDK_CONFIG.TZ,
+                openedAt: openedAt.toISOString(),
+                issuedAt: issuedAt.toISOString(),
+                cashRegisterStatus: "ABIERTA",
+                openedBy: activeSession.operatorDisplayName || activeSession.operatorId || null,
+                issuedBy: operator.operatorDisplayName || operator.operatorId,
+                issuedByMemberId: operator.operatorId,
+                operatorResourceId: activeSession.operatorResourceId || null,
+                openingCash: fromMinorUnits(Number(activeSession.openingCashMinor || 0)),
+                expectedCash: fromMinorUnits(totals.expectedCashMinor),
+                cashIn: fromMinorUnits(totals.cashInMinor),
+                cashOut: fromMinorUnits(totals.cashOutMinor),
+                totalCollected: fromMinorUnits(totals.totalCollectedMinor),
+                totalRefunds: fromMinorUnits(totals.totalRefundsMinor),
+                refundCount: totals.refundCount,
+                pendingSalesCount: totals.pendingSalesCount,
+                pendingSalesGross: fromMinorUnits(totals.pendingSalesGrossMinor),
+                reconciliationOk: totals.reconciliationOk === true,
+                incidences: [
+                    ...(totals.reconciliationOk === true ? [] : ["RECONCILIATION_MISMATCH"]),
+                    ...(totals.pendingSalesCount > 0 ? ["PENDING_SALES"] : []),
+                ],
+                readOnly: true,
+                closesSession: false,
+                totales: {
+                    totalVentas: fromMinorUnits(totals.grossSalesMinor),
+                    totalEfectivo: fromMinorUnits(totals.cashMinor),
+                    totalTarjeta: fromMinorUnits(totals.cardMinor),
+                    totalOtros: fromMinorUnits(
+                        totals.bizumMinor + totals.bonoMinor + totals.giftCardMinor + totals.otherMinor
+                    ),
+                },
+                desglose: {
+                    EFECTIVO: fromMinorUnits(totals.cashMinor),
+                    TARJETA: fromMinorUnits(totals.cardMinor),
+                    BIZUM: fromMinorUnits(totals.bizumMinor),
+                    BONO: fromMinorUnits(totals.bonoMinor),
+                    TARJETA_REGALO: fromMinorUnits(totals.giftCardMinor),
+                    OTROS: fromMinorUnits(totals.otherMinor),
+                },
+                nOperaciones: operationCount,
+            };
+            // Ticket X is strictly read-only: no audit append, ledger write, projection update or session lock.
+            const ticketXResult = { ...ticketX, timestamp: issuedAt };
+            return {
+                status: "SUCCESS",
+                ticketX: ticketXResult,
+                data: { ticketX: ticketXResult },
+                error: null,
+                replayed: false,
+                traceId,
+            };
         } catch (error) {
             return {
                 status: "ERROR",

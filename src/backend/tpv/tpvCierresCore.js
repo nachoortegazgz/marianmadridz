@@ -45,6 +45,7 @@ export async function buildTpvSessionSummary(session) {
         serviceSalesMinor: 0,
         productSalesMinor: 0,
         openingCashMinor: Number(session.openingCashMinor || 0),
+        movementCount: movements.length,
         expectedCashMinor: 0,
     };
 

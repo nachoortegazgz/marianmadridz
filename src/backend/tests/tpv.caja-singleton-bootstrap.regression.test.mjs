@@ -43,7 +43,7 @@ test("CASHIER_STATE is read-only and never bootstraps CajaActual", async () => {
 test("SESSION_OPEN explicitly bootstraps CajaActual before acquiring the session lock", async () => {
     const source = await readFile(pageUrl, "utf8");
     const start = source.indexOf("export const abrirSesionCaja = webMethod(");
-    const end = source.indexOf("\nexport const registrarArqueoParcial = webMethod(", start);
+    const end = source.length;
     assert.ok(start >= 0 && end > start);
     const writer = source.slice(start, end);
     assert.ok(writer.indexOf("await initializeTpvCaja(traceId);") < writer.indexOf("withTpvSessionLock("));

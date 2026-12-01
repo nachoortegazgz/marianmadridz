@@ -58,7 +58,7 @@ No se ha verificado el estado de activación/verificación de la cuenta Wix Paym
 | `src/backend/tpv/tpvUtils.js` | importes en céntimos, IDs, idempotencia, fingerprints y validaciones |
 | `src/backend/tpv/tpvContext.js` | contexto de sitio/ledger |
 | `src/backend/tpv/tpvRepository.js` | persistencia lógica, proyección CajaActual, locks, idempotencia y consultas |
-| `src/backend/tpv/tpvCaja.web.js` | bootstrap, lectura y apertura de sesión, arqueo parcial |
+| `src/backend/tpv/tpvCaja.web.js` | bootstrap, lectura y apertura de sesión |
 | `src/backend/tpv/tpvVentas.web.js` | preparación, persistencia comercial, pedido nativo, recuperación y read-back |
 | `src/backend/tpv/tpvNativeCommerce.js` | Create Order, lectura/recuperación del pedido y Add Payments offline para efectivo |
 | `src/backend/tpv/tpvNativeOrderPayload.js` | contrato de pedido Wix, líneas, impuestos, canal POS y opciones de notificación |
@@ -115,8 +115,8 @@ El repositorio debe seguir siendo el punto común de persistencia/proyección. M
 
 ### Caja, tickets y hardware
 
-- Hay operaciones de sesión, movimientos de caja, arqueo parcial, resumen, historial, Ticket X/Z y exportación.
-- Las capabilities de Ticket X/Z, arqueo parcial y exportaciones están limitadas a ADMIN; la lectura de auditoría excluye ESTILISTA.
+- Hay operaciones de sesión, movimientos de caja, resumen, historial, Ticket X/Z y exportación.
+- Las capabilities de Ticket X/Z y exportaciones están limitadas a ADMIN; la lectura de auditoría excluye ESTILISTA.
 - Impresión física: no integrada (`printReceipt:false`); hardware desactivado (`HARDWARE_ENABLED:false`).
 - La UI presenta impresión de ticket como pendiente.
 

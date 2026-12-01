@@ -11,14 +11,48 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script);
     assert.doesNotThrow(() => new Script(script));
-    for (const id of ["openCash", "professionalSelect", "selectClient", "refreshCatalog", "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary", "audit", "printLast"]) {
+    for (const id of ["refreshPermissions", "refreshAccess", "openCash", "tabServicios", "tabProductos", "tabPersonalizada", "refreshCatalog", "professionalSelect", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
         assert.ok(html.includes('id="' + id + '"'), "missing visible POS control " + id);
     }
-    for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "PARTIAL_CASH_COUNT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
+    assert.doesNotMatch(script, /partialCount|PARTIAL_CASH_COUNT|Arqueo parcial/);
+    for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
+    assert.match(script, /\$\("refreshPermissions"\)\.onclick = requestContextRefresh/);
+    assert.match(script, /\$\("refreshAccess"\)\.onclick = requestContextRefresh/);
+    const refreshBranch = script.match(/if \(connected && context\.data\?\.contextRefresh === true\) \{([\s\S]*?)\n    \}/)?.[1] || "";
+    assert.match(refreshBranch, /applyContextPermissions\(context\)/);
+    assert.match(refreshBranch, /renderSession\(cashier\.data\)/);
+    assert.match(refreshBranch, /state\.staff = staff\.data\.items/);
+    assert.doesNotMatch(refreshBranch, /CASHIER_BOOTSTRAP|SESSION_OPEN|SALE_REGISTER/);
+    assert.match(script, /\$\("tabServicios"\)\.onclick = \(\) => loadCatalog\("SERVICES"\)/);
+    assert.match(script, /\$\("tabProductos"\)\.onclick = \(\) => loadCatalog\("PRODUCTS"\)/);
+    assert.match(script, /\$\("clearTicket"\)\.onclick =/);
+    assert.match(script, /\$\("cashIn"\)\.onclick = \(\) => openCashMovement\("ENTRADA"\)/);
+    assert.match(script, /\$\("cashOut"\)\.onclick = \(\) => openCashMovement\("SALIDA"\)/);
+    assert.match(script, /\$\("ticketX"\)\.onclick =/);
+    assert.match(script, /\$\("ticketZ"\)\.onclick =/);
+    assert.match(script, /\$\("printOpeningTicket"\)\.onclick = \(\) => window\.print\(\)/);
+    assert.match(script, /\$\("printTicketX"\)\.onclick = \(\) => window\.print\(\)/);
+    assert.match(script, /cashIn: fromMinorUnits|ticket\.cashIn/);
+    assert.match(script, /ticket\.cashOut/);
+    assert.match(script, /ticket\.cashRegisterStatus/);
+    assert.match(script, /ticket\.incidences/);
+    assert.match(html, /id="tabPersonalizada" class="btn" disabled/);
+    assert.match(html, /id="printLast" class="btn"[^>]*title="La impresión de tickets de venta aún no está integrada"/);
+    assert.doesNotMatch(script, /La venta registrada permanece pendiente de pago/);
     assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(script, /state\.staff = data\.items \|\| \[\]/);
+    for (const dynamicId of ["searchCustomers", "customerResults", "clearCustomer", "variantChoice", "printOpeningTicket", "printTicketX", "simulatePayment", "paymentSimulationResult"]) {
+        assert.ok(html.includes('id="' + dynamicId + '"'), "missing dynamic POS control " + dynamicId);
+    }
+    assert.match(script, /class="catalog-item"/);
+    assert.match(script, /function selectCatalogItem/);
+    assert.match(script, /function refreshSaleQuote/);
+    assert.match(html, /data-cash="exact"/);
+    assert.match(script, /\$\("searchCustomers"\)\.onclick/);
+    assert.match(script, /\$\("clearCustomer"\)\.onclick/);
+    assert.match(script, /\$\("simulatePayment"\)\.onclick/);
 });
 
 test("TPV randomToken fallback always returns a UUID v4-compatible idempotency token", async () => {
