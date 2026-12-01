@@ -86,7 +86,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     const html = await read("%23htmlTPV.txt");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
     const controller = await read("src/public/tpvPageController.js");
-    assert.match(controller, /External card and Bizum payments require explicit operator confirmation/);
+    assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.match(controller, /function normalizeSalePayments\(value\)/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);
