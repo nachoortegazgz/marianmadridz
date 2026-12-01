@@ -1406,9 +1406,10 @@ body {
         sessionId: salePayload.sessionId,
         idempotencyKey: pendingKey,
       }, "SALE_READBACK_RES");
-      if (readback?.found !== true || readback?.persisted !== true) throw saleError;
+      const readbackData = readback?.data ?? readback;
+      if (readbackData?.found !== true || readbackData?.persisted !== true) throw saleError;
       sessionStorage.removeItem("tpv_key_SALE");
-      result = readback;
+      result = readbackData;
     }
     const saleData = result?.data ?? result;
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
