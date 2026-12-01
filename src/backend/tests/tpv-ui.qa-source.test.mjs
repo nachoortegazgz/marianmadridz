@@ -78,6 +78,8 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /function setBusy\(value\)[\s\S]*?renderPaymentSummary\(\)/);
     assert.match(html, /paymentStatus/);
     assert.match(html, /Referencia de pago/);
+    assert.match(html, /sale\.ledgerPersisted === true/);
+    assert.match(html, /sale\.requiresReconciliation === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
     assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
     assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
