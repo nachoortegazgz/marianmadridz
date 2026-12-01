@@ -450,7 +450,9 @@ body {
   }
 
   function resolveParentOrigin() {
-    const candidates = [document.referrer, window.location?.ancestorOrigins?.[0]];
+    // ancestorOrigins[0] is the immediate parent; prefer it over referrer,
+    // which may describe the site URL rather than the Editor/Preview shell.
+    const candidates = [window.location?.ancestorOrigins?.[0], document.referrer];
     for (const candidate of candidates) {
       if (!candidate) continue;
       try {
