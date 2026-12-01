@@ -469,3 +469,41 @@ El inventario y protocolo seguro están documentados. No se han alterado ni ejec
 Hito 3 queda **PARCIAL — NO CERRADO**. #210 sí está cerrado. #261 tiene permisos aplicados y releídos, pero falta identidad/Writer Runtime; #290 tiene implementación y cobertura offline, pero falta Runtime; #520 tiene inventario y protocolo, pero falta run log/estadísticas. No publicar el sitio, no disparar automatizaciones, no crear datos financieros de prueba ni mutar CMS para forzar un PASS. Esos pasos requieren un entorno Runtime QA controlado que actualmente no está disponible.
 
 No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
+
+
+---
+
+## Revalidación de entorno e inicio Hito 4 — 2026-12-01
+
+### GitHub / Qwen workspace
+- **[Verificado en GitHub]** PR #783 está fusionada en `main`, merge SHA `32e5f000f5dfdcddfc749a58dc34b6142ca918e7`. Los módulos `#htmlTPV.txt`, `src/pages/TPV.yl5th.js`, `src/public/tpvPageController.js`, `src/backend/tpv/tpvPaymentSimulator.js` y `src/backend/tpv/tpvPaymentSimulation.web.js` existen en el repositorio oficial.
+- El workspace Qwen comunicado como `29084a2`, shallow/graft y sin remoto, no representaba el árbol de `main`. No reconstruir módulos a partir de esa copia.
+- PR #790 está fusionada con merge SHA `fce16db8a655e80f31df582e7ea716587df17e93`; es el baseline de main utilizado para iniciar Hito 4.
+
+### Estado Wix actual — corrección de baseline
+- **[Ejecutado en Wix GetSiteContext, 2026-12-01]** Sitio Marian Madrid, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado **Published**, Velo enabled, Editor Type `Editor`, EUR / Europe-Madrid, región ES.
+- Aplicaciones instaladas: Wix Bookings, Wix Stores Catalog V3, Wix Gift Cards, Wix Invoices V1, Wix Payments, Wix Members Area, Wix Forms & Payments, Wix Blog y Promote SEO.
+- Esta lectura actual sustituye las anotaciones anteriores de estado Draft. No se publicó ni modificó el sitio en esta intervención.
+- No se ha comprobado el estado de activación/verificación de Wix Payments ni la disponibilidad real de POS/SumUp en esta cuenta.
+- Cualquier prueba que cree Orders, Bookings, pagos o dispare automatizaciones puede tener efectos en el sitio publicado. Mantener escrituras E2E pendientes hasta comprobar aislamiento y destino de notificaciones.
+
+### Hito 4 — INICIADO / EN CURSO
+- [x] Issue #791 creada: decisión de alcance y simplificación del TPV.
+- [x] Auditoría documental y de código: `docs/audits/2026-12-01-hito4-tpv-decision-baseline.md`.
+- [x] Confirmada arquitectura TPV en main y módulos reales; no duplicar repositorio ni colecciones.
+- [x] Inventariados Bookings/Stores V3, pedidos eCommerce, caja, permisos, simulador, X/Z, Gift Cards, devoluciones, impresión y facturación.
+- [x] Identificada discrepancia `acceptPayment:true` en `tpvPermisos.web.js` frente a UI/bridge que deshabilitan pagos, y ruta backend Add Payments offline en `tpvVentas.web.js`. No se habilita ni invoca.
+- [x] Comparativa preliminar con Wix Mobile POS y SumUp en España a partir de documentación oficial.
+- [ ] Decidir mantener TPV custom o adoptar Wix Mobile POS + SumUp.
+- [ ] Aprobar matriz de roles, medios de pago, productos/servicios, Gift Cards/bonos, recibo, factura y devoluciones.
+- [ ] Resolver discrepancias de capabilities y contratos después de decisión.
+- [ ] Ejecutar CI/Runtime de las modificaciones aprobadas.
+
+**Recomendación provisional:** conservar solo la capa diferencial de caja interna si el POS nativo cubre ventas/cobros; delegar catálogo, inventario, pedidos y Gift Cards a Wix nativo. No ejecutar cambios hasta aprobación de alcance.
+
+### Estado heredado
+- Hito 1 continúa parcial: falta evidencia del HTML Component efectivo, sesión de navegador autenticada, `WIX_STORAGE_STATE_B64` y artefacto read-only correlacionado con SHA.
+- Hito 2 continúa parcial: #188, #523 y #416 mantienen Writer F1/F2, Members Area, reconciliación y compensaciones pendientes.
+- Hito 3 continúa parcial: #261 y #290 necesitan aceptación Runtime; #520 necesita inspección read-only del historial de automatizaciones.
+- #525 mantiene pendiente concurrencia Runtime de CajaActual; #435 mantiene pendiente prueba de aislamiento Sandbox frente a Live.
+- Ningún issue se cierra por esta auditoría. No se han ejecutado pagos, refunds, pedidos, bookings, escrituras CMS, movimientos, cierres ni notificaciones.
