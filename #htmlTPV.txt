@@ -247,6 +247,7 @@ body {
         <div class="status">
           <span id="connStatus" class="dot"></span>
           <span id="connLabel">Conectando…</span>
+          <button id="refreshPermissions" class="btn" type="button">Actualizar permisos</button>
         </div>
       </div>
     </div>
@@ -476,6 +477,13 @@ body {
       throw error;
     }
     window.parent.postMessage(message, PARENT_ORIGIN);
+  }
+
+  function safeBridgeId(value) {
+    return typeof value === "string" &&
+      value.length > 0 &&
+      value.length <= 120 &&
+      /^[a-zA-Z0-9._:-]+$/.test(value);
   }
 
   function isParentMessageAllowed(event) {
@@ -1238,7 +1246,7 @@ body {
     const canAcceptCash = state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
-      state.session?.status === "OPEN" &&
+      state.session?.operationalStatus === "ABIERTA" &&
       state.quoteLoading !== true &&
       state.busy !== true &&
       state.saleQuote?.catalogVerified === true &&
@@ -1267,7 +1275,7 @@ body {
       paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
-    } else if (!state.session?.sessionId || state.session?.status !== "OPEN") {
+    } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
       paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
@@ -1363,7 +1371,7 @@ body {
     const quote = state.saleQuote;
     if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
         quote.commercialRecordReady !== true || quote.saleReady !== true ||
-        !state.session?.sessionId || state.session?.status !== "OPEN") {
+        !state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
@@ -1403,7 +1411,7 @@ body {
       toast("El ticket está vacío.");
       return;
     }
-    if (!state.session?.sessionId || state.session.status !== "OPEN") {
+    if (!state.session?.sessionId || state.session.operationalStatus !== "ABIERTA") {
       toast("Abre una sesión de caja activa antes de registrar la venta.");
       return;
     }
@@ -1676,7 +1684,7 @@ body {
         if (!Number.isFinite(amount) || amount <= 0 || reason.length < 3) {
           throw new Error("Indica importe y concepto válidos.");
         }
-        await keyedAction("CASH_" + type, "CASH_MOVEMENT", {
+        const movement = await keyedAction("CASH_" + type, "CASH_MOVEMENT", {
           sessionId: state.session?.sessionId,
           movementType: type,
           paymentMethod: "EFECTIVO",
@@ -1684,6 +1692,11 @@ body {
           reason,
           profesionalId: state.profesionalId,
         }, "CASH_MOVEMENT_RES");
+        if (movement?.persisted !== true || !movement?.movementId ||
+            movement?.sessionId !== state.session?.sessionId ||
+            movement?.operationalStatus !== "ABIERTA") {
+          throw new Error("TPV_CASH_MOVEMENT_NOT_CONFIRMED");
+        }
         await refreshCashState();
         toast(type === "ENTRADA" ? "Entrada registrada." : "Salida registrada.");
       }
@@ -1734,11 +1747,16 @@ body {
     const countedCash = num(countedCashInput);
     if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
     const reason = $("partialCountReason").value.trim();
-    await keyedAction("PARTIAL_COUNT", "PARTIAL_CASH_COUNT", {
+    const countResult = await keyedAction("PARTIAL_COUNT", "PARTIAL_CASH_COUNT", {
       sessionId: state.session?.sessionId,
       countedCash,
       reason,
     }, "PARTIAL_CASH_COUNT_RES");
+    if (countResult?.persisted !== true || !countResult?.movementId ||
+        countResult?.sessionId !== state.session?.sessionId ||
+        countResult?.operationalStatus !== "ABIERTA") {
+      throw new Error("TPV_PARTIAL_COUNT_NOT_CONFIRMED");
+    }
     await refreshCashState();
     toast("Arqueo parcial registrado; la sesión sigue abierta.");
   });
@@ -1872,7 +1890,10 @@ body {
   $("ticketX").onclick = () => runOperation(async () => {
     const result = await call("TICKET_X", { sessionId: state.session?.sessionId }, "TICKET_X_RES");
     const ticket = result?.ticketX;
-    if (!ticket || ticket.ticketType !== "CONTROL_PARCIAL_X") throw new Error("TPV_TICKET_X_RESULT_INCOMPLETE");
+    if (!ticket || ticket.ticketType !== "CONTROL_PARCIAL_X" ||
+        ticket.readOnly !== true || ticket.closesSession !== false) {
+      throw new Error("TPV_TICKET_X_RESULT_INCOMPLETE");
+    }
     openModal("Ticket X · Control parcial", ticketXReceiptHtml(ticket), async () => {});
     $("modalConfirm").textContent = "Cerrar";
     $("modalCancel").classList.add("hidden");
@@ -1890,13 +1911,21 @@ body {
       const countedCash = num(countedCashInput);
       if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
       const differenceReason = $("differenceReason").value.trim();
-      await keyedAction("TICKET_Z", "TICKET_Z", {
+      const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
         sessionId: state.session?.sessionId,
         countedCash,
         differenceReason: differenceReason,
         profesionalId: state.profesionalId,
       }, "TICKET_Z_RES");
-      await refreshCashState();
+      if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
+          closed?.sessionId !== state.session?.sessionId) {
+        throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+      }
+      const refreshed = await refreshCashState();
+      if (refreshed?.operationalStatus !== "CERRADA" ||
+          refreshed?.sessionId !== closed.sessionId) {
+        throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
+      }
       toast("Cierre Z registrado.");
     });
   };
@@ -2010,6 +2039,7 @@ body {
     if (!isParentMessageAllowed(event)) return;
     const data = event.data || {};
     if (data.type !== "MM_CONTEXT") return;
+    if (data.bridgeId !== undefined && !safeBridgeId(data.bridgeId)) return;
 
     if (handshakeTimer) {
       clearTimeout(handshakeTimer);
@@ -2034,13 +2064,29 @@ body {
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
     state.permissionsStatus = context.data?.permissionsStatus || "UNKNOWN";
+    state.permissions = context.data?.permissions &&
+      typeof context.data.permissions === "object"
+      ? context.data.permissions
+      : { access: "DENIED", canRead: false, canOperate: false, roles: [], reason: "TPV_PERMISSIONS_UNAVAILABLE" };
     state.capabilities = context.data?.capabilities &&
       typeof context.data.capabilities === "object"
       ? context.data.capabilities
       : {};
-    state.operationalWritesAvailable = context.data?.operationalWritesAvailable === true;
+    state.operationalWritesAvailable = context.data?.canOperate === true &&
+      context.data?.operationalWritesAvailable === true;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
-    $("connLabel").textContent = connected ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" : "Conectado · Solo lectura") : "No autorizado";
+    $("connLabel").textContent = connected
+      ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
+        state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
+      : "No autorizado";
+    // Apply the effective permissions even when the context arrives as a denied fallback.
+    updateControlAvailability();
+
+    if (connected && context.data?.contextRefresh === true) {
+      updateControlAvailability();
+      toast(state.permissions?.reason || "Permisos actualizados.");
+      return;
+    }
 
     if (connected) {
       initializeWidgetAfterHandshake(context).catch((e) => error(e));
@@ -2048,6 +2094,26 @@ body {
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
     }
   });
+
+  $("refreshPermissions").onclick = () => {
+    try {
+      postToParent({
+        type: "MM_READY",
+        version: BRIDGE_PROTOCOL_VERSION,
+        payload: {
+          component: "htmlTPV",
+          protocolVersion: BRIDGE_PROTOCOL_VERSION,
+          nonce: HANDSHAKE_NONCE,
+          refresh: true
+        },
+        nonce: HANDSHAKE_NONCE,
+        messageId: "tpv-refresh-" + crypto.randomUUID().replace(/-/g, ""),
+      });
+      toast("Consultando permisos actualizados…");
+    } catch (refreshError) {
+      error(refreshError);
+    }
+  };
 
   /* ---------- Inicialización ---------- */
   function init() {

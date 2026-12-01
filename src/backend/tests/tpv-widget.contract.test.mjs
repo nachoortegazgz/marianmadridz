@@ -112,7 +112,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
     assert.match(controller, /case "AUDIT_LIST":[\s\S]*?return obtenerAuditoriaTPVLista\(/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /reply\(message\.type \+ "_RES", result, message\)/);
     assert.match(controller, /idempotencyKey\(message, payload\)/);
@@ -131,6 +131,10 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
     assert.match(permissions, /operationalWritesAvailable: true/);
+    assert.match(permissions, /access: "ALLOWED"/);
+    assert.match(permissions, /canRead: true/);
+    assert.match(permissions, /canOperate: true/);
+    assert.match(permissions, /roles: \[staff\.rolWebsite\]/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
@@ -145,7 +149,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => openModal\("Devolución"/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_DISABLED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function updateControlAvailability\(\)/);
@@ -255,10 +259,31 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
+    assert.match(controller, /const contextStatus = config\.status === "SUCCESS" \? "SUCCESS" : "ERROR"/);
+    assert.match(controller, /permissions:\s*\{/);
+    assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
+    assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
+    assert.match(bridge, /function isPermanentContextError\(error\)/);
+    assert.match(bridge, /ACCESS_DENIED/);
+    assert.match(bridge, /const fallbackContext = \{/);
+    assert.match(bridge, /refreshContext\(\)/);
+    assert.match(bridge, /pendingContextMessage = null, lastReadyNonce = null/);
+    assert.match(bridge, /if \(contextInFlight\)[\s\S]*?pendingContextMessage = message/);
+    assert.match(bridge, /lastReadyNonce = typeof message\.payload\?\.nonce/);
+    assert.match(bridge, /nonce: lastReadyNonce/);
+    assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
+    assert.match(html, /function safeBridgeId\(value\)/);
+    assert.match(html, /data\.bridgeId !== undefined && !safeBridgeId\(data\.bridgeId\)/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
     assert.match(bridge, /send\(MESSAGE_TYPES\.CONTEXT, context, message\.messageId \|\| null\)/);
+    assert.match(html, /TPV_CASH_MOVEMENT_NOT_CONFIRMED/);
+    assert.match(html, /TPV_PARTIAL_COUNT_NOT_CONFIRMED/);
+    assert.match(html, /ticket\.readOnly !== true \|\| ticket\.closesSession !== false/);
+    assert.match(html, /TPV_TICKET_Z_CLOSE_NOT_CONFIRMED/);
+    assert.match(html, /TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED/);
+    assert.match(html, /refreshed\?\.operationalStatus !== "CERRADA"/);
     assert.match(html, /const HANDSHAKE_RETRY_MS = 500/);
     assert.match(html, /const HANDSHAKE_MAX_ATTEMPTS = 120/);
     const retryIntervalMs = Number(html.match(/const HANDSHAKE_RETRY_MS = (\d+)/)?.[1]);
@@ -271,6 +296,10 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /data\.type !== "MM_CONTEXT"/);
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
     assert.match(html, /context\.data\?\.protocolVersion === BRIDGE_PROTOCOL_VERSION/);
+    assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/,
+        "cash payment controls must use the backend's ABIERTA session enum");
+    assert.doesNotMatch(html, /state\.session(?:\?\.|\.)status !== "OPEN"/,
+        "sale and cash controls must not compare the backend session status with OPEN");
     assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(context\)/);
     assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?loadCatalog\("SERVICES"\)/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
