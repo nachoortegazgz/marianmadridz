@@ -95,7 +95,9 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
         "Read-only return must precede SESSION_OPEN"
     );
     assert.match(runner, /report\.result = "PASS_READ_ONLY"/);
-    assert.match(runner, /PAYMENT_SIMULATE/);
+    assert.doesNotMatch(runner, /PAYMENT_SIMULATE|simulatedGatewayInvoked|simulatedPayment/);
+    assert.match(runner, /externalPaymentConfirmed/);
+    assert.match(runner, /externalReference/);
     assert.match(controller, /"PAYMENT_SIMULATE"/);
     assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?simularPasarelaPago/);
     assert.match(runner, /report\.simulatedGatewayInvoked = true/);
