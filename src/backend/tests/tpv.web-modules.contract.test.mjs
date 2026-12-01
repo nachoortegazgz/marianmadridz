@@ -933,3 +933,17 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
     assert.match(closeCore, /TPV_SALE_LINE_AMOUNT_INVALID/);
     assert.match(permissions, /exportAudit: staff\.rolWebsite === "ADMIN"/);
 });
+
+
+test("TPV sale writer and readback accept the canonical daily session ID emitted by cash register", async () => {
+    const [sales, cash] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvCaja.web.js"),
+    ]);
+    assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
+    assert.match(sales, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
+    assert.match(sales, /function isValidTpvSessionId\(value\)/);
+    assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 2);
+    assert.match(sales, /if \(GUID\.test\(candidate\)\) return true/);
+    assert.match(sales, /date\.getUTCFullYear\(\) === year/);
+});
