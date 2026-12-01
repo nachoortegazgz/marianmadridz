@@ -15,6 +15,7 @@ import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProdu
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
 import { simularPasarelaPago } from "backend/tpv/tpvPaymentSimulation.web";
 import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
+import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
 const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
@@ -31,6 +32,8 @@ const REQUEST_TYPES = Object.freeze([
     "PAYMENT_SIMULATE",
     "CASH_MOVEMENT",
     "REFUND",
+    "REFUND_OPTIONS",
+    "REFUND_CALCULATE",
     "TICKET_X",
     "TICKET_Z",
     "SESSION_SUMMARY",
@@ -69,6 +72,23 @@ function normalizeSalePayments(value) {
         const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
         if (importeCambio > importe) throw new Error("TPV_INVALID_PAYMENT_CHANGE");
         return { medioPago, importe, importeCambio };
+    });
+}
+
+function normalizeRefundLineItems(value) {
+    if (!Array.isArray(value) || value.length === 0 || value.length > 300) {
+        throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
+    }
+    const seen = new Set();
+    return value.map((entry) => {
+        const lineItemId = optionalString(entry?.lineItemId, 64);
+        const quantity = Number(entry?.quantity);
+        if (!lineItemId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lineItemId) ||
+            !Number.isSafeInteger(quantity) || quantity < 1 || seen.has(lineItemId)) {
+            throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
+        }
+        seen.add(lineItemId);
+        return { lineItemId, quantity };
     });
 }
 
@@ -198,6 +218,62 @@ const ERROR_CATALOG = Object.freeze({
     TPV_REFUND_PROVIDER_NOT_CONFIGURED: Object.freeze({
         message: "El proveedor de pagos no está configurado; no se ha ejecutado ni registrado ningún reembolso.",
         solution: "La integración de devoluciones debe vincularse al pago original y registrar el apunte inverso antes de habilitar esta operación.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_SALE_NOT_FOUND: Object.freeze({
+        message: "No se encuentra la venta original en el registro TPV.",
+        solution: "Comprueba el identificador de venta del ticket; no introduzcas el identificador del pedido Wix.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_SALE_NOT_PAID: Object.freeze({
+        message: "La venta original no está confirmada o requiere conciliación.",
+        solution: "Resuelve primero la venta pendiente; no registres una devolución sobre un cobro no confirmado.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
+        message: "Solo se admiten devoluciones en efectivo de ventas cobradas en efectivo.",
+        solution: "Las devoluciones de tarjeta no están conectadas; tramítalas en el terminal externo y no las registres como efectivo.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_AMOUNT_MISMATCH: Object.freeze({
+        message: "El importe calculado por Wix no coincide con la selección confirmada.",
+        solution: "Vuelve a consultar las líneas reembolsables y calcula de nuevo antes de entregar el efectivo.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_CASH_CONFIRMATION_REQUIRED: Object.freeze({
+        message: "Falta confirmar la entrega física del efectivo al cliente.",
+        solution: "Marca la confirmación únicamente después de entregar el importe calculado al cliente.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_RECONCILIATION_REQUIRED: Object.freeze({
+        message: "La devolución está iniciada, pero todavía no está conciliada en todos los registros.",
+        solution: "No repitas la devolución. Comprueba el pedido y las transacciones en Wix; la operación permanece pendiente y bloquea el Cierre Z.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_REFUND_READBACK_PENDING: Object.freeze({
+        message: "Wix no ha confirmado la devolución en la lectura de comprobación.",
+        solution: "No vuelvas a entregar efectivo ni repitas la operación. Comprueba el pedido Wix y conserva la operación pendiente para conciliación.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_CASH_PAYMENT_NOT_MANUALLY_REFUNDABLE: Object.freeze({
+        message: "El pago original no está identificado por Wix como pago manual reembolsable.",
+        solution: "Comprueba el pago original en el pedido Wix; no registres una devolución manual si no coincide.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
@@ -583,8 +659,32 @@ async function dispatch(message) {
                 idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
             });
         }
+        case "REFUND_OPTIONS":
+            return obtenerOpcionesDevolucionTPV({
+                saleId: optionalString(payload.saleId, 64),
+                sessionId: optionalString(payload.sessionId, 160),
+            });
+        case "REFUND_CALCULATE":
+            return calcularDevolucionTPV({
+                saleId: optionalString(payload.saleId, 64),
+                sessionId: optionalString(payload.sessionId, 160),
+                lineItems: normalizeRefundLineItems(payload.lineItems),
+            });
         case "REFUND":
-            throw new Error("TPV_REFUND_PROVIDER_NOT_CONFIGURED");
+            return solicitarDevolucionTPV({
+                saleId: optionalString(payload.saleId, 64),
+                sessionId: optionalString(payload.sessionId, 160),
+                idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
+                lineItems: normalizeRefundLineItems(payload.lineItems),
+                expectedAmountMinor: boundedInteger(
+                    payload.expectedAmountMinor,
+                    "REFUND_AMOUNT_MINOR",
+                    1,
+                    Number.MAX_SAFE_INTEGER
+                ),
+                reason: optionalString(payload.reason, 200) || "",
+                cashReturnedConfirmed: payload.cashReturnedConfirmed === true,
+            });
         case "TICKET_X":
             return generarTicketX({ sessionId: optionalString(payload.sessionId, 160) || "" });
         case "TICKET_Z":
