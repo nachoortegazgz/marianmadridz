@@ -58,7 +58,7 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(controller, /profesionalId: optionalString\(line\.profesionalId, 160\)/);
     const caja = await source("tpv/tpvCaja.web.js");
     const sales = await source("tpv/tpvVentas.web.js");
-    assert.ok(controller.includes('import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial } from "backend/tpv/tpvCaja.web"'));
+    assert.ok(controller.includes('import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web"'));
     assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
     assert.match(caja, /export const abrirSesionCaja = webMethod[\s\S]*?await initializeTpvCaja\(traceId\)/);
     assert.match(caja, /export const obtenerEstadoCaja = webMethod/);
@@ -66,7 +66,6 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(controller, /openingCash: numeric\(payload\.openingCash/);
     assert.match(caja, /toMinorUnits\(input\.openingCash, "OPENING_CASH"\)/);
     assert.match(caja, /payload: makeTpvPayload\(\{[\s\S]*?traceId,[\s\S]*?replayed,[\s\S]*?sessionId,[\s\S]*?movementId: openingMovement\.item\._id,[\s\S]*?transactionId: openingMovement\.item\._id/);
-    assert.match(caja, /payload: \{ sessionId: session\.sessionId, expectedMinor, countedMinor, differenceMinor, reason \}/);
     assert.match(controller, /const lineas = payload\.lineItems\.map/);
     assert.match(controller, /function normalizeSalePayments\(value\)/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
@@ -180,8 +179,8 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
         source("internalConfig.js"),
     ]);
 
-    assert.match(closures, /action: "TICKET_X_GENERATED"/);
-    assert.match(closures, /readOnly: true, closesSession: false/);
+    assert.doesNotMatch(closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ")), /appendTpvAudit|insertTpvEvent|withTpvSessionLock/);
+    assert.match(closures, /readOnly: true,[\s\S]*?closesSession: false/);
     assert.match(closures, /action: "TICKET_Z_CLOSED"/);
     assert.match(summary, /getPendingTpvSales\(session\.sessionId\)/);
     assert.match(closures, /getPendingTpvRefunds\(session\.sessionId\)/);
@@ -264,7 +263,8 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(audit, /recordSessionId === sessionId/);
     assert.match(audit, /recordSessionId\s*\?\s*recordSessionId === sessionId/);
     assert.match(audit, /timeZone: SDK_CONFIG\.TZ/);
-    assert.match(controller, /case "PARTIAL_CASH_COUNT":[\s\S]*?registrarArqueoParcial\(/);
+    assert.doesNotMatch(controller, /PARTIAL_CASH_COUNT|registrarArqueoParcial/);
+    assert.doesNotMatch(cash, /registrarArqueoParcial/);
     assert.match(controller, /const sessionId = optionalString\(payload\.sessionId, 160\)/);
     assert.match(controller, /if \(!sessionId\) \{\s*throw new Error\("TPV_SESSION_REQUIRED"\);\s*\}/);
     assert.match(controller, /Cash payments require explicit cashier confirmation/);

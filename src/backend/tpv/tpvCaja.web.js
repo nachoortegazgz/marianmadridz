@@ -6,7 +6,7 @@ import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
 import { wql } from "backend/dataAccess";
-import { fromMinorUnits, makeTpvPayload, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
+import { fromMinorUnits, makeTpvPayload, toMinorUnits } from "backend/tpv/tpvUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
 function errorResult(error, fallbackCode = "TPV_OPERATION_FAILED", traceId = null, extra = {}) {
@@ -44,36 +44,6 @@ function madridDayKey(date = new Date()) {
     const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
     return values.year + values.month + values.day;
 }
-
-export const inicializarCaja = webMethod(
-    Permissions.SiteMember,
-    async () => {
-        const traceId = makeTraceId("tpv-bootstrap");
-
-        try {
-            await requireTpvOperator(traceId);
-            const result = await initializeTpvCaja(traceId);
-            return {
-                status: "SUCCESS",
-                data: {
-                    initialized: result.created,
-                    cashRegisterStatus: result.item.cashRegisterStatus,
-                    snapshotSource: result.item.snapshotSource,
-                },
-                error: null,
-                traceId,
-            };
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: normalizeTpvError(error, "TPV_BOOTSTRAP_FAILED"),
-                traceId,
-                persisted: false,
-            };
-        }
-    }
-);
 
 export const obtenerEstadoCaja = webMethod(
     Permissions.SiteMember,
@@ -327,93 +297,3 @@ export const abrirSesionCaja = webMethod(
     }
 );
 
-export const registrarArqueoParcial = webMethod(
-    Permissions.SiteMember,
-    async (input = {}) => {
-        let persisted = false;
-        const traceId = makeTraceId("tpv-partial-count");
-
-        try {
-            await requireTpvOperator(traceId);
-            assertTpvLedgerTypeSupported("physical");
-            const operator = await resolveTpvContext(traceId);
-            const requestedSessionId = String(input.sessionId || "").trim();
-            if (!requestedSessionId) throw new Error("TPV_SESSION_REQUIRED");
-            const session = await latestOpenTpvSession();
-            if (!session) {
-                const latest = await latestTpvSession();
-                return errorResult(latest?.status === "CERRADA" ? "TPV_SESSION_CLOSED" : "TPV_SESSION_NOT_OPEN");
-            }
-            if (requestedSessionId !== session.sessionId) throw new Error("TPV_SESSION_MISMATCH");
-
-            return await withTpvSessionLock(session.sessionId, traceId, async () => {
-                const activeSession = await latestOpenTpvSession();
-                if (!activeSession || activeSession.sessionId !== session.sessionId) {
-                    throw new Error("TPV_SESSION_CLOSED");
-                }
-            const countedMinor = toMinorUnits(input.countedCash, "COUNTED_CASH");
-            const summary = await buildTpvSessionSummary(session);
-            const expectedMinor = Number(summary.expectedCashMinor || 0);
-            const differenceMinor = countedMinor - expectedMinor;
-            const reason = differenceMinor === 0 ? "" : String(input.reason || "").trim();
-            if (differenceMinor !== 0 && reason.length < 3) {
-                throw new Error("TPV_COUNT_DIFFERENCE_REASON_REQUIRED");
-            }
-            const key = normalizeClientIdempotencyKey(input.idempotencyKey);
-            const { item, replayed } = await insertTpvEvent(
-                TPV_COLLECTIONS.MOVIMIENTOS_CAJA,
-                key,
-                {
-                    sessionId: session.sessionId,
-                    movementType: "ARQUEO_PARCIAL",
-                    amountMinor: countedMinor,
-                    paymentMethod: "EFECTIVO",
-                    reason,
-                    // This path passed the operational-ledger gate; synthetic
-                    // markers are reserved for isolated QA fixtures.
-                    status: "REGISTRADO",
-                    createdAt: new Date(),
-                    payload: makeTpvPayload({
-                        expectedCashMinor: expectedMinor,
-                        countedCashMinor: countedMinor,
-                        differenceMinor,
-                        actorId: operator.operatorId,
-                        traceId,
-                    }),
-                }
-            );
-            persisted = true;
-            await appendTpvAudit({
-                idempotencyKey: key + ":AUDIT",
-                action: "ARQUEO_PARCIAL",
-                actorId: operator.operatorId,
-                entityType: "ARQUEO_CAJA",
-                entityId: session.sessionId,
-                traceId,
-                payload: { sessionId: session.sessionId, expectedMinor, countedMinor, differenceMinor, reason },
-            });
-            return {
-                status: "SUCCESS",
-                data: {
-                    movementId: item._id,
-                    sessionId: session.sessionId,
-                    difference: fromMinorUnits(differenceMinor),
-                    operatorId: operator.operatorId,
-                    actorId: operator.actorId,
-                    operationalStatus: "ABIERTA",
-                    integrationStatus: "NO_ENVIADO",
-                    paymentStatus: "NOT_APPLICABLE",
-                    now: new Date().toISOString(),
-                    timeZone: SDK_CONFIG.TZ,
-                    replayed,
-                    persisted: true,
-                },
-                error: null,
-                traceId,
-            };
-            });
-        } catch (error) {
-            return errorResult(error, "TPV_PARTIAL_COUNT_FAILED", traceId, { persisted, recoverable: persisted });
-        }
-    }
-);

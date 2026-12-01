@@ -9,7 +9,7 @@
 > - Ledger de caja `TPV_PAYMENT` (`COBRO`), auditoría independiente de venta/pedido/pago y read-back `SALE_READBACK`.
 > - El stock se gestiona por el flujo nativo de Wix Orders conforme a `settings.orderApprovalStrategy`; no existe un inventario paralelo del TPV.
 > - `CASHIER_STATE` es read-only; el singleton `CajaActual` se inicializa en el comando explícito `SESSION_OPEN`.
-> - El runner E2E no cierra sesiones preexistentes y ejecuta arqueo parcial, venta/pedido, Ticket X y Ticket Z.
+> - El runner E2E no cierra sesiones preexistentes y ejecuta Ticket X de solo lectura, venta/pedido y Ticket Z.
 >
 > **Pendiente de validar o implementar antes de GO productivo:**
 > - Ejecución real en Wix Editor Preview y read-back de CMS/Orders.

@@ -11,7 +11,7 @@ async function repoFile(path) {
 test("cash opening writes an append-only APERTURA movement and returns its receipt", async () => {
     const source = await repoFile("src/backend/tpv/tpvCaja.web.js");
     const start = source.indexOf("export const abrirSesionCaja");
-    const end = source.indexOf("export const registrarArqueoParcial", start);
+    const end = source.length;
     assert.ok(start >= 0 && end > start, "abrirSesionCaja is present");
     const method = source.slice(start, end);
 

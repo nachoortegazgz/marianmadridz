@@ -698,11 +698,6 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
                 const amount = Number(record.amountMinor || 0) / 100;
                 if (type === "ENTRADA") next.cashAmount = Number(caja.cashAmount || 0) + amount;
                 if (type === "SALIDA" || type === "RETIRADA") next.cashAmount = Number(caja.cashAmount || 0) - amount;
-                if (type === "ARQUEO_PARCIAL") {
-                    next.countedCash = amount;
-                    next.difference = amount - Number(caja.cashAmount || 0);
-                    next.differenceReason = String(record.reason || "");
-                }
                 if (type === "APERTURA") {
                     next.lastOperationType = "TPV_SESSION_OPEN";
                     next.lastOperationAmount = amount;

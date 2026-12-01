@@ -14,7 +14,7 @@
 - Contacto CRM enlazado al pedido; consulta paginada de reservas Wix Bookings.
 - `SALE_READBACK` permite verificar la intención TPV y el pedido Wix.
 - `CASHIER_STATE` no escribe; `SESSION_OPEN` inicializa explícitamente `CajaActual`.
-- Runner Editor Preview no destructivo: fondo 300 €, entrada 1 €, arqueo parcial, venta/pedido, Ticket X y Ticket Z.
+- Runner Editor Preview no destructivo: fondo 300 €, entrada 1 €, Ticket X de solo lectura, venta/pedido y Ticket Z.
 
 **[CI offline — PASS]** SHA `24a5d851a0725db8713cf426cdc41300e450f2ac`: Layer 1 = 32 suites/411 tests; Layer 2 = 16 suites/263 tests; suite completa = 97 suites/864 tests; Wix SDK verifiers, ESLint y auditoría de dependencias SUCCESS.
 

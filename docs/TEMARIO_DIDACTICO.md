@@ -457,7 +457,7 @@ Reconstruir el flujo de:
 - Apertura de caja.
 - Venta.
 - Movimiento de efectivo.
-- Arqueo parcial.
+- Ticket X (consulta de control sin cierre).
 - Cierre Z.
 
 Identificar qué módulo debe ser responsable de cada validación.

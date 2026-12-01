@@ -340,7 +340,6 @@ body {
           <button id="cashIn" class="btn" data-requires-tpv-write>Entrada de efectivo</button>
           <button id="cashOut" class="btn" data-requires-tpv-write>Salida de efectivo</button>
           <button id="refund" class="btn danger">Devolución</button>
-          <button id="partialCount" class="btn" data-requires-tpv-write>Arqueo parcial</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
@@ -787,7 +786,7 @@ body {
   // se protege igual que una escritura para no ofrecer falsa funcionalidad.
   const WRITE_OPERATIONS = Object.freeze(new Set([
     "SESSION_OPEN", "SALE_REGISTER", "CASH_MOVEMENT", "REFUND",
-    "PARTIAL_CASH_COUNT", "TICKET_Z", "PAYMENT_SIMULATE"
+    "TICKET_Z", "PAYMENT_SIMULATE"
   ]));
 
   // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
@@ -824,7 +823,6 @@ body {
     cashIn: "registerCashMovement",
     cashOut: "registerCashMovement",
     refund: "requestRefund",
-    partialCount: "registerPartialCount",
     ticketX: "issueTicketX",
     ticketZ: "issueTicketZ",
     cashSummary: "readCashSummary",
@@ -838,7 +836,7 @@ body {
     printLast: "printReceipt",
   });
   const SESSION_REQUIRED_CAPABILITIES = new Set([
-    "createSale", "registerCashMovement", "requestRefund", "registerPartialCount",
+    "createSale", "registerCashMovement", "requestRefund",
     "issueTicketX", "issueTicketZ", "readCashSummary", "readAudit",
     "exportMovements", "exportAudit", "printReceipt",
   ]);
@@ -2041,32 +2039,6 @@ body {
     toast("Solicitud de devolución registrada para conciliación.");
   });
 
-  /* ---------- Arqueo parcial de caja ---------- */
-  $("partialCount").onclick = () => {
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
-    openModal("Arqueo parcial", `
-    <input id="partialCountCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 150,00)">
-    <input id="partialCountReason" class="field" maxlength="500" placeholder="Motivo si existe diferencia">
-  `, async () => {
-    const countedCashInput = $("partialCountCash").value;
-    const countedCash = num(countedCashInput);
-    if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
-    const reason = $("partialCountReason").value.trim();
-    const countResult = await keyedAction("PARTIAL_COUNT", "PARTIAL_CASH_COUNT", {
-      sessionId: state.session?.sessionId,
-      countedCash,
-      reason,
-    }, "PARTIAL_CASH_COUNT_RES");
-    if (countResult?.persisted !== true || !countResult?.movementId ||
-        countResult?.sessionId !== state.session?.sessionId ||
-        countResult?.operationalStatus !== "ABIERTA") {
-      throw new Error("TPV_PARTIAL_COUNT_NOT_CONFIRMED");
-    }
-    await refreshCashState();
-    toast("Arqueo parcial registrado; la sesión sigue abierta.");
-  });
-  };
-
   /* ---------- Resumen e historial ---------- */
   $("cashSummary").onclick = async () => {
     try {
@@ -2167,7 +2139,7 @@ body {
     return `
       <article class="ticket-receipt" id="ticketXReceipt">
         <h3>Marian Madrid</h3>
-        <p>CONTROL X · ARQUEO PARCIAL</p>
+        <p>TICKET X · CONTROL DE CAJA</p>
         <p>INFORMATIVO · NO CIERRA LA CAJA</p>
         <div class="ticket-divider"></div>
         <p>Fecha: ${esc(dateLabel)}</p>
@@ -2176,18 +2148,28 @@ body {
         <p>Emitido: ${esc(issuedLabel)}</p>
         <p>Abierta por: ${esc(ticket.openedBy || "—")}</p>
         <p>Emitido por: ${esc(ticket.issuedBy || "—")}</p>
+        <div class="ticket-row"><span>Estado operativo</span><strong>${esc(ticket.cashRegisterStatus || "DESCONOCIDO")}</strong></div>
         <div class="ticket-divider"></div>
         <div class="ticket-row"><span>Fondo inicial</span><strong>${esc(money(ticket.openingCash ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Ventas</span><strong>${esc(money(totals.totalVentas ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Efectivo</span><strong>${esc(money(breakdown.EFECTIVO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Ventas acumuladas</span><strong>${esc(money(totals.totalVentas ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Efectivo cobrado</span><strong>${esc(money(breakdown.EFECTIVO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Entradas de efectivo</span><strong>${esc(money(ticket.cashIn ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Salidas de efectivo</span><strong>${esc(money(ticket.cashOut ?? 0))}</strong></div>
         <div class="ticket-row"><span>Tarjeta</span><strong>${esc(money(breakdown.TARJETA ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Otros</span><strong>${esc(money(totals.totalOtros ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Bizum</span><strong>${esc(money(breakdown.BIZUM ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Bono</span><strong>${esc(money(breakdown.BONO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Tarjeta regalo</span><strong>${esc(money(breakdown.TARJETA_REGALO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Otros</span><strong>${esc(money(breakdown.OTROS ?? 0))}</strong></div>
         <div class="ticket-divider"></div>
         <div class="ticket-row"><span>Efectivo esperado</span><strong>${esc(money(ticket.expectedCash ?? 0))}</strong></div>
         <div class="ticket-row"><span>Total cobrado</span><strong>${esc(money(ticket.totalCollected ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Devoluciones registradas</span><strong>${esc(money(ticket.totalRefunds ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Conciliación</span><strong>${ticket.reconciliationOk === true ? "CORRECTA" : "CON INCIDENCIAS"}</strong></div>
+        <p>Ventas pendientes: ${esc(ticket.pendingSalesCount ?? 0)}</p>
+        <p>Incidencias: ${esc(Array.isArray(ticket.incidences) && ticket.incidences.length ? ticket.incidences.join(", ") : "Ninguna detectada")}</p>
         <p>Operaciones: ${esc(ticket.nOperaciones ?? 0)}</p>
         <div class="ticket-divider"></div>
-        <p>Este documento es un control parcial de consulta. No modifica saldos, no registra cobros y no cierra la sesión.</p>
+        <p>Este documento es una consulta de control. No modifica el saldo físico, no registra cobros y no cierra la sesión.</p>
       </article>
       <button id="printTicketX" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir / Guardar PDF</button>
     `;
@@ -2196,11 +2178,11 @@ body {
   $("ticketX").onclick = () => runOperation(async () => {
     const result = await call("TICKET_X", { sessionId: state.session?.sessionId }, "TICKET_X_RES");
     const ticket = result?.ticketX;
-    if (!ticket || ticket.ticketType !== "CONTROL_PARCIAL_X" ||
+    if (!ticket || ticket.ticketType !== "TICKET_X" ||
         ticket.readOnly !== true || ticket.closesSession !== false) {
       throw new Error("TPV_TICKET_X_RESULT_INCOMPLETE");
     }
-    openModal("Ticket X · Control parcial", ticketXReceiptHtml(ticket), async () => {});
+    openModal("Ticket X · Control de caja", ticketXReceiptHtml(ticket), async () => {});
     $("modalConfirm").textContent = "Cerrar";
     $("modalCancel").classList.add("hidden");
     $("printTicketX").onclick = () => window.print();
@@ -2239,7 +2221,7 @@ body {
 
   /* ---------- Impresión ---------- */
   $("printLast").onclick = () => {
-    toast("La impresión de tickets de venta no está integrada. La venta registrada permanece pendiente de pago.");
+    toast("La impresión de tickets de venta aún no está integrada. Consulta el estado de cobro y la conciliación de la venta.");
   };
 
   /* ---------- Handshake y contexto del controlador Wix ---------- */
@@ -2438,11 +2420,28 @@ body {
     updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
+      const bootstrap = context.data?.bootstrap || {};
+      state.bootstrap = bootstrap;
+      applyContextPermissions(context);
+
+      const cashier = bootstrap.cashierState;
+      if (cashier?.status === "SUCCESS" && cashier.data) {
+        renderSession(cashier.data);
+      } else {
+        refreshCashState().catch((refreshError) => error(refreshError));
+      }
+
+      const staff = bootstrap.staff;
+      if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
+        state.staff = staff.data.items;
+        renderProfessionals();
+      }
+
       updateControlAvailability();
       if (configurationUnavailable) {
         error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
       } else {
-        toast(state.permissions?.reason || "Permisos actualizados.");
+        toast(state.permissions?.reason || "Permisos, operador y estado de caja actualizados.");
       }
       return;
     }
@@ -2457,25 +2456,7 @@ body {
     }
   });
 
-  $("refreshPermissions").onclick = () => {
-    try {
-      postToParent({
-        type: "MM_READY",
-        version: BRIDGE_PROTOCOL_VERSION,
-        payload: {
-          component: "htmlTPV",
-          protocolVersion: BRIDGE_PROTOCOL_VERSION,
-          nonce: HANDSHAKE_NONCE,
-          refresh: true
-        },
-        nonce: HANDSHAKE_NONCE,
-        messageId: "tpv-refresh-" + crypto.randomUUID().replace(/-/g, ""),
-      });
-      toast("Consultando permisos actualizados…");
-    } catch (refreshError) {
-      error(refreshError);
-    }
-  };
+  $("refreshPermissions").onclick = requestContextRefresh;
 
   /* ---------- Inicialización ---------- */
   function init() {

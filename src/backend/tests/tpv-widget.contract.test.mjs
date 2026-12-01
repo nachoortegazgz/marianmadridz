@@ -214,7 +214,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
 test("TPV controller imports operational WebMethods and no longer imports the separate test runtime", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const modules = {
-        "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial"],
+        "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja"],
         "src/backend/tpv/tpvPaymentSimulation.web.js": ["simularPasarelaPago"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
         "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
@@ -246,7 +246,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     const types = [
         "CASHIER_STATE", "SESSION_OPEN", "PAYMENT_SIMULATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
         "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
-        "PARTIAL_CASH_COUNT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
+        "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
         "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT",
     ];
     for (const type of types) {
@@ -300,7 +300,6 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
     assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /registerPartialCount: true/);
     assert.match(permissions, /requestRefund: false/);
     assert.match(permissions, /issueTicketZ: true/);
     assert.match(permissions, /exportAudit: true/);
@@ -389,7 +388,13 @@ test("TPV open session revalidates CajaActual preview and generates an opening r
     assert.match(caja, /TPV_SESSION_PREVIEW_STALE/);
     assert.match(caja, /movementType: "APERTURA"/);
     assert.match(caja, /openingReceipt: \{/);
-    assert.match(cierres, /ticketType: "CONTROL_PARCIAL_X"/);
+    assert.match(cierres, /ticketType: "TICKET_X"/);
+    const ticketXMethod = cierres.slice(cierres.indexOf("export const generarTicketX"), cierres.indexOf("export const generarCierreZ"));
+    assert.doesNotMatch(ticketXMethod, /withTpvSessionLock/);
+    assert.doesNotMatch(ticketXMethod, /queryTpvRecords/);
+    assert.match(ticketXMethod, /totals\.ticketCount \+ totals\.pendingSalesCount \+ totals\.movementCount/);
+    assert.doesNotMatch(caja, /registrarArqueoParcial/);
+    assert.doesNotMatch(caja, /export const inicializarCaja = webMethod/);
     assert.match(cierres, /issuedByMemberId: operator\.operatorId/);
     assert.match(cierres, /readOnly: true,[\s\S]*?closesSession: false/);
 });
@@ -445,7 +450,6 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
     assert.match(bridge, /send\(MESSAGE_TYPES\.CONTEXT, context, message\.messageId \|\| null\)/);
     assert.match(html, /TPV_CASH_MOVEMENT_NOT_CONFIRMED/);
-    assert.match(html, /TPV_PARTIAL_COUNT_NOT_CONFIRMED/);
     assert.match(html, /ticket\.readOnly !== true \|\| ticket\.closesSession !== false/);
     assert.match(html, /TPV_TICKET_Z_CLOSE_NOT_CONFIRMED/);
     assert.match(html, /TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED/);
@@ -667,13 +671,19 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /audit: "readAudit"/);
 
     // Ticket X is a non-closing snapshot, with session, date and operator data;
-    // its audit evidence is stored in ControlOperativo, not a fictional ledger.
-    assert.match(cierres, /ticketType: "CONTROL_PARCIAL_X"/);
+    // it must not write audit or economic ledgers.
+    assert.match(cierres, /ticketType: "TICKET_X"/);
     assert.match(cierres, /sessionDate,/);
     assert.match(cierres, /openedAt: openedAt\.toISOString\(\)/);
     assert.match(cierres, /issuedByMemberId: operator\.operatorId/);
-    assert.match(cierres, /readOnly: true, closesSession: false/);
-    assert.match(cierres, /action: "TICKET_X_GENERATED"/);
+    assert.match(cierres, /readOnly: true,[\s\S]*?closesSession: false/);
+    assert.match(cierres, /cashIn: fromMinorUnits\(totals\.cashInMinor\)/);
+    assert.match(cierres, /cashOut: fromMinorUnits\(totals\.cashOutMinor\)/);
+    assert.match(cierres, /reconciliationOk: totals\.reconciliationOk === true/);
+    assert.match(cierres, /incidences:/);
+    const ticketXMethod = cierres.slice(cierres.indexOf("export const generarTicketX"), cierres.indexOf("export const generarCierreZ"));
+    assert.doesNotMatch(ticketXMethod, /appendTpvAudit|insertTpvEvent|withTpvSessionLock/);
+    assert.doesNotMatch(repository, /ARQUEO_PARCIAL|PARTIAL_CASH_COUNT|registrarArqueoParcial/);
     assert.match(html, /ticketXReceiptHtml/);
     assert.match(html, /Imprimir \/ Guardar PDF/);
     assert.match(html, /INFORMATIVO · NO CIERRA LA CAJA/);
