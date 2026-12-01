@@ -1,4 +1,4 @@
-name: Wix TPV Runtime E2E — Editor Preview / Published QA
+name: Wix TPV Runtime E2E — Editor / CLI Preview
 
 on:
   pull_request:
@@ -34,7 +34,7 @@ on:
           - YES
         default: NO
       data_isolation_confirmed:
-        description: Type YES after verifying CMS Preview isolation and reviewing any Live Wix Apps effects (Orders/Bookings)
+        description: Type YES only after verifying CMS Preview isolation and reviewing Wix Apps Live effects
         required: true
         type: choice
         options:
@@ -52,15 +52,13 @@ concurrency:
 
 jobs:
   tpv-e2e:
-    name: Execute TPV bridge and persisted E2E against Editor Preview
+    name: Execute TPV E2E against branch-specific Wix Preview
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          # Use the immutable PR head SHA; refs/pull/<n>/merge can disappear as soon as the PR is merged.
-          # workflow_dispatch uses the selected ref's commit SHA.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
@@ -69,6 +67,17 @@ jobs:
       - name: Verify Wix site binding
         run: |
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
+      - run: npm ci
+      - name: Install Wix CLI for Sites
+        run: npm install --global @wix/cli
+      - name: Authenticate Wix CLI for Sites
+        env:
+          WIX_CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$WIX_CLI_API_KEY" || { echo "::error::Missing CLI_API_KEY (Wix CLI for Sites - Git Integration permission)"; exit 1; }
+          npm run wix login -- --api-key "$WIX_CLI_API_KEY"
+          npm run wix whoami
       - name: Create branch-specific Wix CLI Preview
         id: wix_preview
         if: github.event_name == 'pull_request'
@@ -79,8 +88,8 @@ jobs:
           import { readFile, appendFile } from "node:fs/promises";
           const log = (await readFile(process.env.RUNNER_TEMP + "/wix-preview.log", "utf8"))
             .replace(/\u001b\[[0-9;]*m/g, "");
-          const matches = [...log.matchAll(/https?:\/\/(?:[a-z0-9-]+\.)?wix\.to\/[A-Za-z0-9_-]+/gi)];
-          const rawUrl = matches.at(-1)?.[0];
+          const matches = [...log.matchAll(/https?:\/\/(?:[a-z0-9-]+\.)?wix\.to\/[^\s"'<>]+/gi)];
+          const rawUrl = matches.at(-1)?.[0]?.replace(/[),.;]+$/, "");
           if (!rawUrl) throw new Error("WIX_CLI_PREVIEW_URL_NOT_FOUND");
           const url = new URL(rawUrl);
           if (!(url.hostname === "wix.to" || url.hostname.endsWith(".wix.to"))) {
@@ -88,7 +97,7 @@ jobs:
           }
           if (url.protocol === "http:") url.protocol = "https:";
           if (url.protocol !== "https:") throw new Error("WIX_CLI_PREVIEW_HTTPS_REQUIRED");
-          await appendFile(process.env.GITHUB_OUTPUT, `url=${url.toString()}\n`);
+          await appendFile(process.env.GITHUB_OUTPUT, "url=" + url.toString() + "\n");
           console.log("Created Wix CLI Preview:", url.origin + url.pathname);
           NODE
       - name: Validate Wix Runtime URL
@@ -104,28 +113,17 @@ jobs:
             host === "wix.to" || host.endsWith(".wix.to") ||
             host === "marianmadrid.es" || host === "www.marianmadrid.es";
           if (url.protocol !== "https:" || !wixHost) {
-            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid published QA URL");
+            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix CLI/Editor Preview or Marian Madrid QA URL");
           }
           NODE
       - name: Require explicit authorization for operational E2E
-        if: inputs.mode == 'e2e'
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'e2e'
         env:
           CONFIRM_WRITES: ${{ inputs.confirm_writes }}
           DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
         run: |
           test "$CONFIRM_WRITES" = "YES" || { echo "::error::E2E writes were not explicitly authorized"; exit 1; }
           test "$DATA_ISOLATION_CONFIRMED" = "YES" || { echo "::error::CMS Preview isolation and Wix Apps Live effects have not been reviewed"; exit 1; }
-      - run: npm ci
-      - name: Install Wix CLI for Sites
-        run: npm install --global @wix/cli
-      - name: Authenticate Wix CLI for Sites
-        env:
-          WIX_CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
-        run: |
-          set -euo pipefail
-          test -n "$WIX_CLI_API_KEY" || { echo "::error::Missing CLI_API_KEY (Wix CLI for Sites - Git Integration permission)"; exit 1; }
-          npm run wix login -- --api-key "$WIX_CLI_API_KEY"
-          npm run wix whoami
       - name: Decode authenticated browser state
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke')
         env:
