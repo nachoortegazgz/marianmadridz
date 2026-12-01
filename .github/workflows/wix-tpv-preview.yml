@@ -1,6 +1,10 @@
 name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/wix-tpv-preview.yml'
   workflow_dispatch:
     inputs:
       preview_url:
@@ -43,7 +47,7 @@ concurrency:
 jobs:
   tpv-e2e:
     name: Execute TPV bridge and persisted E2E against Editor Preview
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -59,7 +63,7 @@ jobs:
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
       - name: Validate Wix Runtime URL
         env:
-          WIX_PREVIEW_URL: ${{ inputs.preview_url }}
+          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es' }}
         run: |
           node --input-type=module - <<'NODE'
           const value = process.env.WIX_PREVIEW_URL || "";
@@ -112,9 +116,9 @@ jobs:
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
-          WIX_TPV_E2E_MODE: ${{ inputs.mode }}
-          WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes }}
-          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
+          WIX_TPV_E2E_MODE: ${{ inputs.mode || 'read-only' }}
+          WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes || 'NO' }}
+          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed || 'NO' }}
         run: |
           export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           node scripts/wix-preview-tpv-e2e.mjs
