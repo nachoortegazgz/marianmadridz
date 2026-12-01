@@ -6,7 +6,7 @@
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
-import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial } from "backend/tpv/tpvCaja.web";
+import { obtenerEstadoCaja, abrirSesionCaja, registrarArqueoParcial, inicializarCaja } from "backend/tpv/tpvCaja.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
 import { exportarMovimientos } from "backend/tpv/tpvExport.web";
@@ -19,6 +19,7 @@ import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 
 const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
+    "CASHIER_BOOTSTRAP",
     "SESSION_OPEN",
     "MOVEMENTS_EXPORT",
     "CATALOG_SERVICES",
@@ -42,7 +43,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
 ]);
 const activeBridges = new WeakMap();
-const CONTROLLER_BUILD = "TPV_BRIDGE_CASH_2026-12-01";
+const CONTROLLER_BUILD = "TPV_BRIDGE_BOOTSTRAP_SIM_2026-12-01";
 const MAX_KEY_LEN = 120;
 
 function optionalString(value, maxLength = MAX_KEY_LEN) {
@@ -384,6 +385,8 @@ async function dispatch(message) {
     switch (message.type) {
         case "CASHIER_STATE":
             return obtenerEstadoCaja();
+        case "CASHIER_BOOTSTRAP":
+            return inicializarCaja();
         case "SESSION_OPEN": {
             const expectedSessionId = optionalString(payload.expectedSessionId, 160);
             if (!expectedSessionId) throw new Error("TPV_SESSION_PREVIEW_REQUIRED");
