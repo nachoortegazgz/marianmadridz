@@ -1,8 +1,8 @@
 /**
- * Velo page code for the admin-only TPV QA harness (#htmlTPV).
+ * Velo page code for the TPV HTML Component (#htmlTPV).
  *
- * The HTML iframe uses the MM_READY/MM_CONTEXT/CASHIER_STATE protocol.
- * Keep protocol handling and QA backend access in the public controller.
+ * The HTML iframe uses the MM_READY/MM_CONTEXT protocol.
+ * Keep protocol handling and operational authorization in the public controller/backend.
  * This page only attaches the controller to the Wix HTML Component.
  */
 import { initializeTpvPage } from "public/tpvPageController";
