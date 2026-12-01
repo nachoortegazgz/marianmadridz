@@ -299,6 +299,27 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_REFUND_REASON_INVALID: Object.freeze({
+        message: "El motivo de la devolución supera la longitud admitida.",
+        solution: "Reduce el motivo a 200 caracteres como máximo.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_OPTIONS_FAILED: Object.freeze({
+        message: "No se han podido consultar las líneas reembolsables del pedido.",
+        solution: "Comprueba el pedido Wix y su estado de pago antes de continuar.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_REFUND_CALCULATION_FAILED: Object.freeze({
+        message: "Wix no ha podido calcular el importe de la selección.",
+        solution: "Actualiza las líneas reembolsables y vuelve a calcular.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     TPV_REFUND_AMOUNT_INVALID: Object.freeze({
         message: "El importe calculado para la devolución no es válido.",
         solution: "Vuelve a consultar y calcular las líneas en Wix.",
