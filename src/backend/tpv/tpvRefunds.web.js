@@ -186,7 +186,7 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
             await requireOpenSession(sessionId);
-            const { sale, payment } = await loadRefundableSale(saleId);
+            const { sale, payment, paymentMethod } = await loadRefundableSale(saleId);
             const options = await loadRefundOptions(sale, payment);
             return {
                 status: "SUCCESS",
@@ -194,6 +194,7 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
                     saleId,
                     sourceSessionId: sale.sessionId,
                     sessionId,
+                    paymentMethod,
                     currency: options.currency,
                     maxRefundMinor: options.maxRefundMinor,
                     maxRefund: fromMinorUnits(options.maxRefundMinor),
@@ -226,6 +227,7 @@ export const calcularDevolucionTPV = webMethod(
                 data: {
                     saleId,
                     sessionId,
+                    paymentMethod: calculated.paymentMethod || paymentMethod,
                     currency: calculated.currency,
                     amountMinor: calculated.amountMinor,
                     amount: calculated.amount,
