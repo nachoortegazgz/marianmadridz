@@ -148,3 +148,11 @@ PR #818 está fusionada en `ffa940d`. PR #816 documenta semántica Add Payments.
 - No ejecutar escrituras en el sitio Published mientras no exista aislamiento probado.
 - No registrar ni subir `STORAGE_STATE_B64`, cookies, tokens ni credenciales a artefactos, issues o commits.
 - No reintentar pagos/refunds ni modificar reservas históricas por inferencia.
+
+
+## 9. Actualización posterior de comprobaciones GitHub
+
+- **PR #819:** Backend offline quality gates SUCCESS y Secret scanning SUCCESS en commit `a971214aa37d1bb10c0641447104f1d5b07cf018`. Su workflow Runtime asociado a `pull_request` terminó FAILURE en la búsqueda del widget; en ese evento el paso `Decode authenticated browser state` figura SKIPPED (el workflow solo decodifica STORAGE_STATE_B64 en `workflow_dispatch`). Por tanto, ese run no valida el storageState autenticado. La ejecución manual #46600048745 sí decodificó el secreto, pero tampoco encontró el iframe.
+- **PR #817:** el primer Backend quality gates run #46589391009 falló en Layer 1 con 433 PASS / 1 FAIL. Causa exacta: `src/backend/tests/tpv-widget.contract.test.mjs:225` todavía esperaba `TPV_BRIDGE_NOPAY_...`, mientras que el controlador del cambio cash declara `TPV_BRIDGE_CASH_2026-12-01`. Se actualizó esa aserción en commit `f7fb25ccafb2d2ae23416cd1e5c46ad645229d00`. **No hay todavía check-run nuevo asociado a ese commit**; la corrección está aplicada en la rama de PR, pero no se declara CI PASS.
+- **PR #820:** Gitleaks y Backend quality gates estaban `in_progress` en la última lectura de checks. PR abierta, no fusionada. Esperar conclusiones definitivas antes de aceptar la documentación.
+
