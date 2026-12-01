@@ -26,6 +26,22 @@ const storageState = authRequired ? JSON.parse(await readFile(statePath, "utf8")
 if (authRequired) {
     assert.ok(Array.isArray(storageState.cookies) && Array.isArray(storageState.origins), "Invalid Playwright storageState");
 }
+const storageStateSummary = authRequired ? {
+    cookieCount: storageState.cookies.length,
+    cookieDomainCounts: Object.fromEntries(
+        [...new Set(storageState.cookies.map((cookie) => String(cookie.domain || "").replace(/^\\./, "")))]
+            .filter(Boolean)
+            .sort()
+            .map((domain) => [domain, storageState.cookies.filter((cookie) =>
+                String(cookie.domain || "").replace(/^\\./, "") === domain).length])
+    ),
+    originCount: storageState.origins.length,
+    origins: storageState.origins.map((entry) => {
+        try { return new URL(entry.origin).origin; } catch (_) { return "INVALID_ORIGIN"; }
+    }).sort(),
+    expiredCookieCount: storageState.cookies.filter((cookie) =>
+        Number(cookie.expires) > 0 && Number(cookie.expires) <= Date.now() / 1000).length,
+} : null;
 
 const require = createRequire(moduleRoot + "/@playwright/test/index.js");
 const { chromium } = require("playwright");
@@ -60,6 +76,11 @@ const report = {
     previewHost: null,
     tpvPageHost: null,
     authenticatedBrowser: false,
+    browserAuthenticationDiagnostics: {
+        storageState: storageStateSummary,
+        established: false,
+        reason: "NOT_CHECKED",
+    },
     operationalWritesAuthorized: false,
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
@@ -182,6 +203,28 @@ async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
             looksLikeNotFound: /not found|no se encuentra|página no encontrada/i.test(text),
         };
     }).catch(() => ({ textLength: 0, containsTpv: false, looksLikeNotFound: false }));
+    const browserCookies = await targetPage.context().cookies().catch(() => []);
+    const browserCookieDomains = [...new Set(browserCookies
+        .map((cookie) => String(cookie.domain || "").replace(/^\\./, ""))
+        .filter(Boolean))].sort();
+    const authenticationUi = await targetPage.locator("body").evaluate((body) => {
+        const text = body?.innerText || "";
+        return {
+            passwordInputCount: document.querySelectorAll('input[type="password"]').length,
+            loginFormCount: document.querySelectorAll('form[action*="login"], form[action*="signin"]').length,
+            loginTextDetected: /log in|sign in|iniciar sesión|acceder a tu cuenta/i.test(text),
+            bodyTextLength: text.length,
+            htmlLength: document.documentElement?.outerHTML?.length || 0,
+        };
+    }).catch(() => null);
+    report.browserAuthenticationDiagnostics = {
+        storageState: storageStateSummary,
+        runtimeCookieCount: browserCookies.length,
+        runtimeCookieDomains: browserCookieDomains,
+        authenticationUi,
+        established: false,
+        reason: "TPV_FRAME_NOT_FOUND_BEFORE_AUTHENTICATED_CONTEXT_HANDSHAKE",
+    };
     report.widgetDiscovery = {
         pageTitle: await targetPage.title().catch(() => null),
         pageUrl: safeUrl(targetPage.url()),
