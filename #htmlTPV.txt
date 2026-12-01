@@ -1398,6 +1398,7 @@ body {
         idempotencyKey: pendingKey,
       }, "SALE_READBACK_RES");
       if (readback?.found !== true || readback?.persisted !== true) throw saleError;
+      sessionStorage.removeItem("tpv_key_SALE");
       result = readback;
     }
     const saleData = result?.data ?? result;
