@@ -216,8 +216,8 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: false,
     }),
     TPV_LAST_TICKET_NOT_FOUND: Object.freeze({
-        message: "No hay un ticket de venta disponible para reimprimir en esta sesión del navegador.",
-        solution: "Registra una venta o utiliza el historial de ventas para localizar el comprobante original.",
+        message: "No hay un comprobante TPV disponible para reimprimir en esta sesión del navegador.",
+        solution: "Registra una venta o devolución en esta sesión, o consulta el historial para localizar el comprobante original.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
