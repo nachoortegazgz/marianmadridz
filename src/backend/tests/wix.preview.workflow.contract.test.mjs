@@ -114,6 +114,8 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
     assert.match(generator, /metaSiteId/);
     assert.match(generator, /new URL\("\/tpv", landingUrl\)/);
+    assert.match(generator, /waitUntil: "commit"/);
+    assert.doesNotMatch(generator, /waitUntil: "domcontentloaded"/);
     assert.match(generator, /async function inspectTpvBridge\(page/);
     assert.match(generator, /label: "NO_RENDERED"/);
     assert.match(generator, /WIX_TPV_HANDSHAKE_REQUIRED/);
