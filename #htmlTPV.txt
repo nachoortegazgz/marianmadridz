@@ -1275,7 +1275,7 @@ body {
       paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
-    } else if (!state.session?.sessionId || state.session?.status !== "OPEN") {
+    } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
       paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
@@ -1371,7 +1371,7 @@ body {
     const quote = state.saleQuote;
     if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
         quote.commercialRecordReady !== true || quote.saleReady !== true ||
-        !state.session?.sessionId || state.session?.status !== "OPEN") {
+        !state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
@@ -1411,7 +1411,7 @@ body {
       toast("El ticket está vacío.");
       return;
     }
-    if (!state.session?.sessionId || state.session.status !== "OPEN") {
+    if (!state.session?.sessionId || state.session.operationalStatus !== "ABIERTA") {
       toast("Abre una sesión de caja activa antes de registrar la venta.");
       return;
     }
