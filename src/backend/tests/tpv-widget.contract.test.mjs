@@ -267,6 +267,11 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /ACCESS_DENIED/);
     assert.match(bridge, /const fallbackContext = \{/);
     assert.match(bridge, /refreshContext\(\)/);
+    assert.match(bridge, /pendingContextMessage = null, lastReadyNonce = null/);
+    assert.match(bridge, /if \(contextInFlight\)[\s\S]*?pendingContextMessage = message/);
+    assert.match(bridge, /lastReadyNonce = typeof message\.payload\?\.nonce/);
+    assert.match(bridge, /nonce: lastReadyNonce/);
+    assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
     assert.match(html, /function safeBridgeId\(value\)/);
     assert.match(html, /data\.bridgeId !== undefined && !safeBridgeId\(data\.bridgeId\)/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
