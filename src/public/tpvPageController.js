@@ -2,7 +2,7 @@
  * TPV page controller — HTML Component bridge to canonical operational WebMethods.
  * Business authorization and persistence rules remain in backend.
  * Commercial sale persistence and cash-session state are independent of fiscal-ledger availability.
- * Cash payments require explicit cashier confirmation; card providers remain unconfigured.
+ * Cash requires physical receipt; card/Bizum require an external reference and explicit operator confirmation.
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
