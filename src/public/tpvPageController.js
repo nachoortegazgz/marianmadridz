@@ -765,14 +765,29 @@ export function initializeTpvPage(widget) {
                 reply(message.type + "_RES", errorEnvelope(error), message);
             }
         },
-        onError: (error) => {
+        onError: (error, reportedDetail) => {
+            const detail = reportedDetail && typeof reportedDetail === "object"
+                ? reportedDetail
+                : (error?.detail && typeof error.detail === "object" ? error.detail : {});
             console.error("[TPV] Widget bridge error", {
                 code: String(error?.code || "WIDGET_BRIDGE_ERROR").slice(0, 80),
+                receivedType: typeof detail.receivedType === "string" ? detail.receivedType.slice(0, 40) : null,
+                attemptedType: typeof detail.attemptedType === "string" ? detail.attemptedType.slice(0, 40) : null,
+                allowedTypes: Array.isArray(detail.allowedTypes)
+                    ? detail.allowedTypes.filter((value) => typeof value === "string").slice(0, 40)
+                    : bridge?.allowedTypes || [],
+                causeCode: typeof detail.causeCode === "string"
+                    ? detail.causeCode.slice(0, 80)
+                    : (typeof error?.cause?.code === "string" ? error.cause.code.slice(0, 80) : null),
                 controllerBuild: CONTROLLER_BUILD,
             });
         },
     });
 
+    console.debug("[TPV] Widget bridge initialized", {
+        controllerBuild: CONTROLLER_BUILD,
+        allowedTypes: bridge.allowedTypes,
+    });
     activeBridges.set(widget, bridge);
     return bridge;
 }
