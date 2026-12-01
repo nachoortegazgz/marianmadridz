@@ -1979,8 +1979,8 @@ body {
       refreshCashState().catch((e) => error(e));
     }
 
-    // Create only the zero-valued singleton projection, only for an authenticated
-    // administrator and only in the pre-2027 test window. No cash movement is fabricated.
+    // Create only the zero-valued singleton projection for an authenticated TPV operator
+    // and only in the pre-2027 test window. No cash movement is fabricated.
     const needsBootstrap = cashier?.status === "SUCCESS" &&
       cashier.data?.cajaActual?.projectionStatus === "NOT_INITIALIZED";
     if (needsBootstrap && context?.data?.capabilities?.issueTicketZ === true &&
