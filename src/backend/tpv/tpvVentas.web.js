@@ -136,8 +136,8 @@ export const validarVentaBorrador = webMethod(
     Permissions.SiteMember,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
-        await requireTpvOperator(traceId);
         try {
+            await requireTpvOperator(traceId);
             assertTpvPaymentMethodsSupported(venta?.pagos);
             const prepared = await prepareTpvSaleCatalog(venta?.lineas);
             const validated = validateSaleDraft({

@@ -20,8 +20,13 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     }
     assert.match(script, /\$\("refreshPermissions"\)\.onclick = requestContextRefresh/);
     assert.match(script, /\$\("refreshAccess"\)\.onclick = requestContextRefresh/);
+    const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
+    const messageHandlerEnd = script.indexOf('  $("refreshPermissions").onclick', messageHandlerStart);
+    const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
+    assert.match(messageHandler, /applyContextPermissions\(context\);[\s\S]*?const connected =/);
+    assert.equal((messageHandler.match(/applyContextPermissions\(context\);/g) || []).length, 1);
     const refreshBranch = script.match(/if \(connected && context\.data\?\.contextRefresh === true\) \{([\s\S]*?)\n    \}/)?.[1] || "";
-    assert.match(refreshBranch, /applyContextPermissions\(context\)/);
+    assert.doesNotMatch(refreshBranch, /applyContextPermissions\(context\)/);
     assert.match(refreshBranch, /renderSession\(cashier\.data\)/);
     assert.match(refreshBranch, /state\.staff = staff\.data\.items/);
     assert.doesNotMatch(refreshBranch, /CASHIER_BOOTSTRAP|SESSION_OPEN|SALE_REGISTER/);
@@ -142,7 +147,8 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/);
     assert.doesNotMatch(html, /state\.session\?\.status === "OPEN"/);
     assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
-    assert.match(html, /state\.permissionsStatus = context\.data\?\.permissionsStatus \|\| "UNKNOWN"/);
+    assert.match(html, /state\.permissionsStatus = data\.permissionsStatus \|\| "UNKNOWN"/);
+    assert.match(html, /state\.permissions = accessState/);
     assert.match(html, /No se han podido verificar los permisos del TPV/);
     assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
     assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
