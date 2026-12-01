@@ -271,6 +271,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
 
 test("TPV controller imports operational WebMethods and no longer imports the separate test runtime", async () => {
     const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
     const modules = {
         "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
@@ -321,9 +322,10 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /renderCatalog\(services\.data\.items\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
     assert.match(html, /contactId: state\.customerIdentityId \|\| null/);
-    assert.match(html, /capture: false/);
-    assert.match(html, /simulation\?\.realPayment !== false/);
-    assert.match(html, /SIN COBRO \/ SIN PERSISTENCIA/);
+    assert.match(html, /externalPaymentReference/);
+    assert.match(html, /externalPaymentConfirmed/);
+    assert.match(html, /externalPaymentConfirmed: true/);
+    assert.doesNotMatch(html, /simulatePayment|paymentSimulationResult|PAYMENT_SIMULATE/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
     assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
@@ -388,7 +390,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
-    assert.match(controller, /Cash payments require explicit cashier confirmation/);
+    assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
     assert.match(html, /MODO CONSULTA/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
@@ -470,7 +472,7 @@ test("TPV invalidates prepared payments after ticket edits and keeps a persisten
     assert.match(html, /function invalidatePreparedPayments\(\)[\s\S]*?state\.payments = \[\][\s\S]*?state\.paymentInvalidated = true/);
     assert.match(html, /invalidatePreparedPayments\(\);[\s\S]*?state\.items\.push/);
     assert.match(html, /if \(state\.paymentInvalidated\)[\s\S]*?pago anterior se ha invalidado/);
-    assert.match(html, /const changeMinor = tenderedMinor - totalMinor;\s*state\.paymentInvalidated = false;\s*state\.payments = \[\{/);
+    assert.match(html, /changeMinor: tenderedMinor - totalMinor/);
 });
 
 test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
