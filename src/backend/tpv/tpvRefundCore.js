@@ -7,7 +7,8 @@ function sessionOf(record) {
 
 function timestampOf(record) {
     const value = record?.recordTimestamp || record?.createdAt || record?._createdDate;
-    const timestamp = value instanceof Date ? value.getTime() : new Date(value || 0).getTime();
+    if (value === undefined || value === null || value === "") return null;
+    const timestamp = value instanceof Date ? value.getTime() : new Date(value).getTime();
     return Number.isFinite(timestamp) ? timestamp : null;
 }
 
@@ -63,6 +64,11 @@ export function findPendingTpvRefunds({
             continue;
         }
         if (confirmed.length !== 1) {
+            pending.push(confirmed[0]);
+            continue;
+        }
+        const latest = latestRecord(records);
+        if (!latest || latest !== confirmed[0]) {
             pending.push(confirmed[0]);
             continue;
         }
