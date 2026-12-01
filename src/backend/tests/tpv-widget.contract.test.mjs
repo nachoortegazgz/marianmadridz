@@ -214,7 +214,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
 test("TPV controller imports operational WebMethods and no longer imports the separate test runtime", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const modules = {
-        "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial", "inicializarCaja"],
+        "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja", "registrarArqueoParcial"],
         "src/backend/tpv/tpvPaymentSimulation.web.js": ["simularPasarelaPago"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
         "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
@@ -244,7 +244,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     const controller = await source("src/public/tpvPageController.js");
     const html = await source("#htmlTPV.txt");
     const types = [
-        "CASHIER_STATE", "CASHIER_BOOTSTRAP", "SESSION_OPEN", "PAYMENT_SIMULATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
+        "CASHIER_STATE", "SESSION_OPEN", "PAYMENT_SIMULATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
         "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
         "PARTIAL_CASH_COUNT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
         "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT",
@@ -268,7 +268,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /simulation\?\.realPayment !== false/);
     assert.match(html, /SIN COBRO \/ SIN PERSISTENCIA/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
-    assert.match(controller, /case "CASHIER_BOOTSTRAP":[\s\S]*?return inicializarCaja\(\)/);
+    assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
     assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?return simularPasarelaPago\(\{/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
@@ -347,16 +347,13 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
 });
 
 
-test("TPV reads CajaActual on startup and refreshes the projection only after completed operations", async () => {
+test("TPV reads CajaActual on startup and bootstraps only through explicit SESSION_OPEN", async () => {
     const html = await source("#htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
     assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?refreshCashState\(\)\.catch/);
     assert.match(html, /context\?\.data\?\.bootstrap/);
-    assert.match(html, /projectionStatus === "NOT_INITIALIZED"/);
-    assert.match(html, /capabilities\?\.issueTicketZ === true/);
-    assert.match(html, /new Date\(\)\.getFullYear\(\) < 2027/);
-    assert.match(html, /CASHIER_BOOTSTRAP/);
+    assert.doesNotMatch(html, /CASHIER_BOOTSTRAP|projectionStatus === "NOT_INITIALIZED"|capabilities\?\.issueTicketZ === true/);
     assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
     assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
     assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /^\s{12}sessionId:/m);
@@ -369,6 +366,7 @@ test("TPV reads CajaActual on startup and refreshes the projection only after co
     assert.match(repository, /saved = await insertItem\(BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA, ledgerItem\)/);
     assert.match(repository, /await _projectPersistedTpvEvent\([\s\S]*?collection, record, item\._id, item\.hash, key, false/);
     assert.match(repository, /await updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, next\)/);
+    assert.match(caja, /await initializeTpvCaja\(traceId\);[\s\S]*?withTpvSessionLock/);
     assert.match(caja, /const session = await latestTpvSession\(\)/);
     assert.match(caja, /await buildTpvSessionSummary\(session\)/);
 });
@@ -413,7 +411,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /allowedTypes:\s*\[MESSAGE_TYPES\.READY,\s*MESSAGE_TYPES\.CONTEXT,\s*\.\.\.REQUEST_TYPES\]/);
     assert.match(controller, /receivedType: typeof detail\.receivedType/);
     assert.match(controller, /controllerBuild: CONTROLLER_BUILD/);
-    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_BOOTSTRAP_SIM_[0-9-]+";/);
+    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_SESSION_OPEN_BOOTSTRAP_[0-9-]+";/);
     assert.ok(controller.includes("onError: (error, reportedDetail)"));
     assert.ok(controller.includes('reportedDetail && typeof reportedDetail === "object"'));
     assert.match(controller, /attemptedType: typeof detail\.attemptedType/);
