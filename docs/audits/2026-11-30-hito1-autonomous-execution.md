@@ -88,3 +88,13 @@
 
 **No se ha cambiado la página ni el sitio Wix.** La comprobación de presencia/ID del HTML Component sigue requiriendo inspección del Editor clásico; el endpoint de páginas solo confirma título, ID y ruta.
 
+## Aclaración de Runtime — página TPV admin-only (01-12-2026)
+
+- [Verificado en código de main] `src/pages/TPV.yl5th.js` corresponde al ID de página `yl5th`, documenta el harness como **admin-only** y busca `$w("#htmlTPV")`. Si el elemento falta, emite `[TPV] Missing HTML Component #htmlTPV`; si existe, llama a `initializeTpvPage(widget)`.
+- [Ejecutado en Runtime, anónimo] El bridge-smoke recibió HTTP 200 y título TPV, pero encontró cero iframes y no llegó a MM_READY/MM_CONTEXT. No invocó WebMethods ni operaciones de negocio.
+- [Interpretación] Por ser admin-only, el smoke anónimo no permite concluir que el componente falte. El resultado es inconcluso sobre la presencia del iframe para un usuario autorizado; se necesita sesión de navegador autenticada.
+- [Verificado] El secreto `STORAGE_STATE_B64` no decodifica como JSON/Base64 válido. `CLI_API_KEY` no es una sesión de navegador.
+- [Verificado en código] El generador Playwright integrado en PR #799 ya captura `storageState({indexedDB:true})` de forma independiente del handshake y no exige que `#connLabel` esté Conectado. Esto permite capturar la sesión incluso si el bridge no responde.
+
+**Siguiente paso técnico exacto:** ejecutar `scripts/generate-wix-preview-storage-state.mjs` en el equipo autenticado del propietario, guardar el JSON local en `.local/wix-preview-storage-state.json`, convertirlo a Base64 y actualizar el secreto GitHub `STORAGE_STATE_B64`. No compartir cookies, storageState ni credenciales en el chat. Después ejecutar el workflow en modo `read-only` autenticado. El bridge-smoke anónimo queda solo como diagnóstico de rutas públicas, no como aceptación de TPV.
+
