@@ -1210,8 +1210,10 @@ body {
       state.saleQuote?.commercialRecordReady === true &&
       state.saleQuote?.saleReady === true &&
       state.payments.length === 0;
+    const paymentAmountValue = num($("paymentAmount").value);
     $("paymentAmount").disabled = !canAcceptCash;
-    $("addPayment").disabled = !canAcceptCash || num($("paymentAmount").value) <= 0;
+    $("addPayment").disabled = !canAcceptCash ||
+      !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0;
     document.querySelectorAll("[data-cash]").forEach((button) => {
       button.disabled = !canAcceptCash;
     });
@@ -1325,11 +1327,19 @@ body {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
-    const tenderedMinor = Math.round(num($("paymentAmount").value) * 100);
-    const totalMinor = Math.round(Number(quote.totalVenta) * 100);
-    if (!Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
+    const tenderedValue = num($("paymentAmount").value);
+    const tenderedScaled = tenderedValue * 100;
+    const tenderedMinor = Math.round(tenderedScaled);
+    const totalValue = Number(quote.totalVenta);
+    const totalScaled = totalValue * 100;
+    const totalMinor = Math.round(totalScaled);
+    if (!Number.isFinite(tenderedScaled) ||
+        Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+        !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
+        !Number.isFinite(totalScaled) ||
+        Math.abs(totalScaled - totalMinor) > 1e-7 ||
         !Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
-      toast("Introduce un importe en efectivo válido.");
+      toast("Introduce importes válidos con un máximo de dos decimales.");
       return;
     }
     if (tenderedMinor < totalMinor) {
