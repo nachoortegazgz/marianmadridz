@@ -1336,3 +1336,53 @@ test("FISCAL-P0-POS-01 POS paid and refunded orders never reach online fiscal wr
   const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.ok(controls.some(row => row.eventType === "ECOM_NON_WEB_ORDER_FISCAL_REVIEW_REQUIRED"));
 });
+
+test("EVENT-WEBHOOK-CLAIM-01 successful no-op eCommerce delivery still writes an append-only event marker", async () => {
+  wixDataMock._reset();
+  const eventId = "evt-ecom-order-updated-noop-marker-001";
+  const orderId = "99999999-9999-4999-8999-999999999991";
+
+  const result = await events.wixEcom_onOrderUpdated({
+    metadata: { id: eventId },
+    data: {
+      order: {
+        id: orderId,
+        paymentStatus: "PAID",
+      },
+    },
+  });
+
+  assert.deepEqual(result, { status: "OK", skipped: "ORDER_NOT_REFUNDED" });
+  const rows = wixDataMock._store.get("ControlOperativo") || [];
+  const markers = rows.filter(row =>
+    row.controlType === IC.CONTROL_TYPE.WEBHOOK_EVENT &&
+    row.eventId === eventId
+  );
+  const claims = rows.filter(row =>
+    row.controlType === IC.CONTROL_TYPE.WEBHOOK_CLAIM &&
+    row.eventId === eventId
+  );
+
+  assert.equal(markers.length, 1);
+  assert.equal(markers[0].eventType, "ORDER_UPDATED");
+  assert.equal(markers[0].status, "COMPLETED");
+  assert.equal(markers[0].payload.eventType, "ORDER_UPDATED");
+  assert.equal(markers[0].payload.outcome, "OK");
+  assert.equal(markers[0].payload.reasonCode, "ORDER_NOT_REFUNDED");
+  assert.equal(markers[0].payload.orderId, orderId);
+  assert.equal(markers[0].payload.markerFallback, true);
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].status, "COMPLETED");
+
+  const replay = await events.wixEcom_onOrderUpdated({
+    metadata: { id: eventId },
+    data: { order: { id: orderId, paymentStatus: "PAID" } },
+  });
+  assert.deepEqual(replay, { status: "OK", duplicate: true });
+  assert.equal(
+    (wixDataMock._store.get("ControlOperativo") || []).filter(row =>
+      row.controlType === IC.CONTROL_TYPE.WEBHOOK_EVENT && row.eventId === eventId
+    ).length,
+    1
+  );
+});
