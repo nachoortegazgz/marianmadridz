@@ -2050,6 +2050,7 @@ body {
       ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
         state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
       : "No autorizado";
+    if (connected) updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
       updateControlAvailability();
