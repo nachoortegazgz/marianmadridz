@@ -990,6 +990,9 @@ body {
   /* ---------- Envío al controlador (postMessage) ---------- */
   const OPERATION_TIMEOUTS_MS = Object.freeze({
     SALE_REGISTER: 45000,
+    REFUND_OPTIONS: 45000,
+    REFUND_CALCULATE: 45000,
+    REFUND: 60000,
     TICKET_X: 45000,
     TICKET_Z: 55000,
     SESSION_CLOSE: 45000,
@@ -2044,7 +2047,6 @@ body {
   /* ---------- Devolución: validación backend y proveedor autorizado ---------- */
   $("refund").onclick = () => {
     assertOpenCashSession();
-    let refundOptions = null;
     let refundQuote = null;
     const refundBody = [
       "<p>Selecciona las líneas que vas a devolver. El importe lo calcula Wix a partir del pedido original.</p>",
@@ -2108,11 +2110,11 @@ body {
       button.disabled = true;
       setBusy(true);
       try {
-        refundOptions = await call("REFUND_OPTIONS", {
+        const options = await call("REFUND_OPTIONS", {
           saleId,
           sessionId: state.session?.sessionId,
         }, "REFUND_OPTIONS_RES");
-        const rows = Array.isArray(refundOptions.lineItems) ? refundOptions.lineItems : [];
+        const rows = Array.isArray(options.lineItems) ? options.lineItems : [];
         $("refundLineItems").innerHTML = rows.map((item) => {
           const lineItemId = esc(item.lineItemId);
           const name = esc(item.name || "Línea de pedido");
@@ -2126,8 +2128,8 @@ body {
         $("refundAmountPreview").textContent =
           "Máximo reembolsable: " + new Intl.NumberFormat("es-ES", {
             style: "currency",
-            currency: refundOptions.currency || "EUR"
-          }).format(Number(refundOptions.maxRefundMinor || 0) / 100);
+            currency: options.currency || "EUR"
+          }).format(Number(options.maxRefundMinor || 0) / 100);
         $("refundCalculate").disabled = rows.length === 0;
         $("refundLineItems").querySelectorAll("[data-refund-line]").forEach((checkbox) => {
           checkbox.addEventListener("change", () => {
@@ -2186,7 +2188,6 @@ body {
       $("modalConfirm").disabled = !refundQuote || $("refundCashDelivered").checked !== true;
     });
     $("refundSaleId").addEventListener("input", () => {
-      refundOptions = null;
       refundQuote = null;
       $("refundLineItems").innerHTML = "";
       $("refundCalculate").disabled = true;
