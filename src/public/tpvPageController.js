@@ -70,6 +70,7 @@ function normalizeSalePayments(value) {
         if (medioPago !== "EFECTIVO") throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
         const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
         const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
+        if (importeCambio > importe) throw new Error("TPV_INVALID_PAYMENT_CHANGE");
         return { medioPago, importe, importeCambio };
     });
 }
