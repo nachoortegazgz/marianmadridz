@@ -489,6 +489,27 @@ test('HOOK-CMS-DATETIME-06 normalizes ControlOperativo DateTime fields', () => {
   }), /DATETIME/);
 });
 
+test('HOOK-CONTROL-02 accepts live schema metadata and normalizes recordTimestamp', () => {
+  const item = {
+    controlType: 'IDEMPOTENCY',
+    dedupeKey: 'IDEMPOTENCY:live-schema-metadata',
+    traceId: 'trace-control-live-schema',
+    recordNature: 'TPV_OPERATION',
+    recordTimestamp: '2026-12-02T10:15:00.000Z',
+    payload: {},
+  };
+  assert.equal(H.ControlOperativo_beforeInsert(item), item);
+  assert.ok(item.recordTimestamp instanceof Date);
+  assert.equal(item.recordNature, 'TPV_OPERATION');
+
+  const invalidDate = {
+    ...item,
+    dedupeKey: 'IDEMPOTENCY:live-schema-metadata-invalid',
+    recordTimestamp: 'not-a-date',
+  };
+  assert.throws(() => H.ControlOperativo_beforeInsert(invalidDate), /DATETIME/);
+});
+
 test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', () => {
   const base = {
     controlType: 'IDEMPOTENCY',

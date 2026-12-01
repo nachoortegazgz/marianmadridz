@@ -150,3 +150,19 @@ Estados:
 7. Actualizar este documento y `docs/STATE-NOW.md` con SHA y artefactos Runtime. Mantener el proyecto NO-GO hasta obtener evidencia E2E.
 
 **Criterio de aceptación:** CI offline verde no equivale a Runtime PASS. La Fase 1 solo se cierra cuando los flujos críticos quedan correlacionados de extremo a extremo con evidencias de Preview autenticado y sin escrituras Live no aisladas.
+
+## Actualización 02-12-2026 — dossier local y auditoría Wix
+
+- El propietario aporta un dossier de clon local con **99 suites / 898 tests PASS**, ESLint limpio, 3 verificaciones SDK PASS y 0 imports sin resolver en `src`. Se registra como evidencia aportada, no como ejecución independiente de esta sesión.
+- PR #848 se ha integrado en main (squash `c948077df982959c01d9ed418ffc17b88caf9e31`). Ticket X expone el recuento de devoluciones pendientes y estados de conciliación/integridad sin efectos de escritura. CI de PR y post-merge SUCCESS; Wix Runtime sigue sin ejecutar.
+- La auditoría Wix confirmó que los perfiles Bookings Marian, Andrea y Alba están `DISCONNECTED`. `security.js` resuelve el operador comparando Contact ID, Member ID y perfil conectado. No se sustituye por email, nombre ni ID enviado desde cliente. Acción manual pendiente: conectar cada profesional desde Wix Bookings > Personal.
+- La colección publicada `ControlOperativo` contiene `recordNature` y `recordTimestamp`; el contrato de campos físicos del repositorio no los incluía y el hook no convertía `recordTimestamp` a Date. Se corrige en PR separada. No se han modificado datos CMS.
+- La auditoría Wix informó nueve anotaciones en `ControlOperativo` y un evento de agenda. Esto implica escrituras externas a la auditoría denominada de solo lectura; no se han podido recuperar aún los nueve registros por API en esta sesión. No borrar ni modificar esos registros sin inspección individual.
+
+### Evidencia y límites
+
+- [Verificado en código] `security.js`, `staff.js`, `tpvOperatorContext.js`: autorización TPV depende de la identidad Bookings conectada y del rol del perfil.
+- [Verificado en código] `ControlOperativo_beforeInsert` y `beforeUpdate` normalizan fechas, y `assertCanonicalControlFields` compara claves contra la allowlist física.
+- [Ejecutado en GitHub Actions] PR #848 y main post-merge con checks de calidad, contrato estático TPV y Gitleaks SUCCESS.
+- [Aportado por el propietario] 99/898 tests, ESLint, SDK checks e imports del clon local.
+- [No comprobado] Wix Preview autenticado, conexión de los tres profesionales, paridad del código desplegado con main, escritura/lectura CMS desde hooks corregidos y E2E TPV.
