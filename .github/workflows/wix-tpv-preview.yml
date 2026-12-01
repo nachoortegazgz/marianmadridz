@@ -59,7 +59,9 @@ jobs:
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          ref: ${{ github.ref }}
+          # Use the immutable PR head SHA; refs/pull/<n>/merge can disappear as soon as the PR is merged.
+          # workflow_dispatch uses the selected ref's commit SHA.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: "24.22.1"
