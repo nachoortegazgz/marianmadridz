@@ -489,6 +489,35 @@ test('HOOK-CMS-DATETIME-06 normalizes ControlOperativo DateTime fields', () => {
   }), /DATETIME/);
 });
 
+test('HOOK-CONTROL-00 accepts canonical recordTimestamp and rejects retired recordNature', () => {
+  const item = {
+    controlType: 'IDEMPOTENCY',
+    dedupeKey: 'IDEMPOTENCY:record-timestamp',
+    traceId: 'trace-control-record-timestamp',
+    recordTimestamp: '2026-12-01T20:54:54.434Z',
+    payload: {},
+  };
+  H.ControlOperativo_beforeInsert(item);
+  assert.ok(item.recordTimestamp instanceof Date);
+  assert.equal(item.recordTimestamp.toISOString(), '2026-12-01T20:54:54.434Z');
+
+  assert.throws(() => H.ControlOperativo_beforeInsert({
+    controlType: 'IDEMPOTENCY',
+    dedupeKey: 'IDEMPOTENCY:retired-record-nature',
+    traceId: 'trace-control-record-nature',
+    recordNature: 'SYNTHETIC',
+    payload: {},
+  }), /fields not allowed: recordNature/);
+
+  assert.throws(() => H.ControlOperativo_beforeInsert({
+    controlType: 'IDEMPOTENCY',
+    dedupeKey: 'IDEMPOTENCY:invalid-record-timestamp',
+    traceId: 'trace-control-record-timestamp-invalid',
+    recordTimestamp: 'invalid',
+    payload: {},
+  }), /DATETIME/);
+});
+
 test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', () => {
   const base = {
     controlType: 'IDEMPOTENCY',
