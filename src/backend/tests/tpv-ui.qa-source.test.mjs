@@ -144,6 +144,6 @@ test("cash payment controller normalizes one full cash payment and rejects unsup
     assert.deepEqual(context.normalizeSalePayments(undefined), []);
     assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_SPLIT_TENDER_UNSUPPORTED/);
-    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT_AMOUNT/);
 });
 
