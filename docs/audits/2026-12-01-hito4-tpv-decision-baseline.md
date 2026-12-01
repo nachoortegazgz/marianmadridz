@@ -282,3 +282,20 @@ https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orde
 
 **No se ha conectado/desconectado ningún proveedor, creado ningún pedido ni añadido pagos.** Hito 4 continúa EN CURSO hasta confirmar el estado SumUp de la cuenta y aprobar alcance funcional.
 
+### 5. Capacidades POS nativas adicionales verificadas
+
+La documentación de Wix Mobile POS también cubre:
+- Venta conjunta de servicios Wix Bookings y productos Wix Stores en un mismo pedido.
+- Canje de tarjetas regalo virtuales en ventas de productos Stores y servicios Bookings.
+- Venta de tarjetas regalo físicas en POS; las virtuales solo se compran online.
+- Venta presencial de planes de precios/paquetes de membresía y cobro de facturas.
+- Cargos personalizados y cobro de importes libres.
+
+Fuentes oficiales:
+- Resumen POS móvil: https://support.wix.com/es/article/pos-m%C3%B3vil-de-wix-resumen-general
+- Canje de tarjetas regalo virtuales: https://support.wix.com/es/article/pos-m%C3%B3vil-de-wix-acerca-de-las-tarjetas-de-regalo-virtuales-en-un-pos-m%C3%B3vil
+- Venta de tarjetas regalo físicas: https://support.wix.com/es/article/pos-m%C3%B3vil-de-wix-vender-tarjetas-de-regalo-f%C3%ADsicas-en-un-pos-m%C3%B3vil
+- POS Bookings: https://support.wix.com/es/article/wix-bookings-pos-selling-services-at-a-mobile-point-of-sale
+
+Estas capacidades reducen la necesidad de implementar catálogo, gift cards, paquetes y cargos personalizados en TPV custom, **si** la combinación regional de POS + proveedor está efectivamente disponible para la cuenta. La limitación regional y la advertencia de nuevas conexiones SumUp siguen prevaleciendo hasta comprobar el proveedor activo en Dashboard.
+
