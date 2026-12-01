@@ -94,12 +94,12 @@ jobs:
           npm run wix whoami
       - name: Decode authenticated browser state
         env:
-          WIX_STORAGE_STATE_B64: ${{ secrets.WIX_STORAGE_STATE_B64 }}
+          STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
         run: |
           set -euo pipefail
-          test -n "$WIX_STORAGE_STATE_B64" || { echo "::error::Missing WIX_STORAGE_STATE_B64"; exit 1; }
+          test -n "$STORAGE_STATE_B64" || { echo "::error::Missing STORAGE_STATE_B64"; exit 1; }
           mkdir -p "$RUNNER_TEMP/wix-auth"
-          printf '%s' "$WIX_STORAGE_STATE_B64" | base64 --decode > "$RUNNER_TEMP/wix-auth/storage-state.json"
+          printf '%s' "$STORAGE_STATE_B64" | base64 --decode > "$RUNNER_TEMP/wix-auth/storage-state.json"
           node -e "const s=require(process.argv[1]); if(!Array.isArray(s.cookies)||!Array.isArray(s.origins)) process.exit(1)" "$RUNNER_TEMP/wix-auth/storage-state.json"
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
       - name: Install Playwright (pinned)
