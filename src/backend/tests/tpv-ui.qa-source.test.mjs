@@ -87,6 +87,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /Confirmar cobro en efectivo/);
     assert.match(html, /payments: selectedPayments/);
     assert.match(html, /cashPaymentConfirmed/);
+    assert.match(html, /readback\?\.found !== true \|\| readback\?\.persisted !== true[\s\S]*?sessionStorage\.removeItem\("tpv_key_SALE"\)/);
     assert.match(html, /catch \(operationError\)[\s\S]*?toast\(publicErrorMessage\(operationError\)\)/);
     assert.match(html, /catch \(refreshError\)[\s\S]*?Consulta la operación antes de repetirla/);
 
