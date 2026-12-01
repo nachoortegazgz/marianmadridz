@@ -207,6 +207,7 @@ async function salePendingEnvelope(record, {
 
     return tpvPending(reason, {
         saleId: record._id,
+        sessionId: record.sessionId,
         orderId: record.orderId || null,
         idempotencyKey: record._id,
         totalVenta: record.totalVenta,
@@ -219,6 +220,15 @@ async function salePendingEnvelope(record, {
         medioPago: record.medioPago || null,
         paymentStatus,
         paymentId: payment?.paymentId || null,
+        paymentSelection: payment ? [{
+            medioPago: payment.medioPago || "EFECTIVO",
+            importe: payment.importe,
+            importeCambio: payment.importeCambio,
+            importeAplicado: payment.importeAplicado,
+            confirmed: payment.confirmed === true,
+            paymentId: payment.paymentId || null,
+            paymentStatus: payment.paymentStatus || null,
+        }] : [],
         ledgerMovementId: payment?.ledgerMovementId || null,
         orderPersisted: Boolean(record.orderId),
         paymentPersisted: payment?.confirmed === true,
@@ -248,6 +258,7 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
     const payment = record.paymentSelection[0];
     return tpvOk({
         saleId: record._id,
+        sessionId: record.sessionId,
         orderId: record.orderId,
         idempotencyKey: record._id,
         totalVenta: record.totalVenta,
@@ -260,6 +271,15 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
         medioPago: "EFECTIVO",
         paymentStatus: "PAID",
         paymentId: payment.paymentId,
+        paymentSelection: [{
+            medioPago: payment.medioPago || "EFECTIVO",
+            importe: payment.importe,
+            importeCambio: payment.importeCambio,
+            importeAplicado: payment.importeAplicado,
+            confirmed: payment.confirmed === true,
+            paymentId: payment.paymentId,
+            paymentStatus: payment.paymentStatus || "PAID",
+        }],
         ledgerMovementId: payment.ledgerMovementId,
         persisted: true,
         orderPersisted: true,
