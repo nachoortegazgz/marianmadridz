@@ -45,7 +45,7 @@ Especificación: `ESPECIFICACIÓN TÉCNICA TPV.md` (main) + matriz de botones fa
 
 ## Avance incremental adicional — Ticket X (rama de Fase 1)
 
-Se prepara una mejora de solo lectura para que Ticket X no oculte incoherencias entre el registro de devolución, los apuntes compensatorios y la salida de efectivo. El informe consulta `getPendingTpvRefunds(sessionId)` y expone `pendingRefundsCount`, `reconciliationStatus` e `integrityStatus`; si hay una devolución incompleta, añade `PENDING_REFUNDS` a incidencias. No modifica `MovimientosCaja`, `CajaActual`, auditoría ni estado de sesión. Esta mejora no implementa ni habilita devoluciones.
+Se prepara una mejora de solo lectura para que Ticket X no oculte incoherencias entre el registro de devolución, los apuntes compensatorios y la salida de efectivo. El informe consulta `getPendingTpvRefunds(sessionId)` y expone `pendingRefundsCount`, `reconciliationStatus` e `integrityStatus`; los estados `MATCHED` y `CHECKS_PASSED` se limitan a los registros cargados, y una devolución incompleta añade `PENDING_REFUNDS` a incidencias. No modifica `MovimientosCaja`, `CajaActual`, auditoría ni estado de sesión. Esta mejora no implementa ni habilita devoluciones.
 
 No se añade `truncated: false` ni un `totalOperations` inventado: el código actual no acredita que todas las fuentes del informe hayan sido consultadas exhaustivamente. Esos campos quedan pendientes hasta que la paginación devuelva metadatos de completitud verificables.
 
