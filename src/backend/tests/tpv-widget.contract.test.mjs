@@ -116,6 +116,7 @@ test("TPV bridge echoes and enforces the iframe peer bridge ID on context and re
             data: { component: "htmlTPV", protocolVersion: 1 },
         }),
         onWidgetMessage: async (message, reply) => {
+            if (message.type === MESSAGE_TYPES.READY) return;
             handled += 1;
             reply("CASHIER_STATE_RES", { status: "SUCCESS", data: { ok: true } }, message);
         },
