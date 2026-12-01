@@ -467,7 +467,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
         "cash payment controls must use the backend's ABIERTA session enum");
     assert.doesNotMatch(html, /state\.session(?:\?\.|\.)status !== "OPEN"/,
         "sale and cash controls must not compare the backend session status with OPEN");
-    assert.match(html, /if \(connected\) \{\s*initializeWidgetAfterHandshake\(context\)/);
+    assert.match(html, /if \(connected\) \{\s*if \(configurationUnavailable\) \{\s*error\(context\.data\?\.configurationError[\s\S]*?initializeWidgetAfterHandshake\(context\)/);
     assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?loadCatalog\("SERVICES"\)/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
