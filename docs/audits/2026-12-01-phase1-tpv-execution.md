@@ -20,7 +20,7 @@
 - Eliminados import, request type y dispatch del controlador.
 - `CASHIER_STATE` permanece read-only.
 - `abrirSesionCaja()` continúa ejecutando `initializeTpvCaja(traceId)` antes del lock y de la apertura de sesión.
-- El WebMethod backend `inicializarCaja` permanece exportado para mantenimiento/autorización directa, pero ya no forma parte del bridge de la TPV.
+- El WebMethod backend `inicializarCaja` permanece exportado, pero ya no tiene consumidor en el bridge TPV. Su eliminación o conservación como vía de mantenimiento queda pendiente de A06.
 
 ### PR #840 — UUID e idempotencia
 
