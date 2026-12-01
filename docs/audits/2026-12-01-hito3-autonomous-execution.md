@@ -243,3 +243,21 @@ Esta sección corrige únicamente el estado de entorno de la fotografía anterio
 
 **Hito 3 permanece PARCIAL — NO CERRADO.** La actualización del sitio a Published cambia el entorno, no la evidencia pendiente. No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
 
+### Revalidación final #261 y #520 — 01-12-2026
+
+**#261 Data Permissions — [Verificado en Wix, GET-only]**
+- `MovimientosCaja`: Read/Insert/Update/Remove = PRIVILEGED.
+- `LibroAsientosContablesDetalle`: todas las acciones PRIVILEGED.
+- `HistoricoCierresZ`: Read CMS_EDITOR; Insert/Update/Remove PRIVILEGED.
+- `RegistrosHorariosStaff`: todas las acciones PRIVILEGED.
+- En las cuatro colecciones existentes, CMS_EDITOR no tiene Insert/Update/Remove.
+- `PaquetesGestoria`: Get Permissions devuelve WDE0025 y List Data Collections no encuentra ese ID ni coincidencias de nombre; no se puede afirmar si fue eliminado o renombrado.
+- [No comprobado en Runtime] CMS_EDITOR denegado desde Content Manager y writer backend autorizado con `auth.elevate`. No se cambió ninguna permission ni se hizo write de prueba.
+
+**#520 Automation execution history — [Verificado en documentación oficial]**
+- La guía oficial Wix *Automations Activation Status* indica que `configuration.status` solo determina elegibilidad de nuevos triggers y no refleja éxito de ejecuciones pasadas: https://dev.wix.com/docs/api-reference/business-management/automations/skills/automations-activation-status
+- La API pública consultada permite Query/Get de configuración, Run Automation, Test Automation y Rerun Activation (este último requiere un activationId obtenido del run log); no expone un endpoint público de consulta del historial.
+- Por tanto, el historial y los activationId deben inspeccionarse en Wix Automations Builder autenticado. No se llamó a Run, Test ni Rerun Activation.
+
+**Conclusión Hito 3:** inventario y configuración de Automations y collection-level write permissions quedan verificados por API; la prueba de identidad CMS_EDITOR y la inspección de run logs permanecen como tareas Runtime/UI. No hay mutaciones.
+
