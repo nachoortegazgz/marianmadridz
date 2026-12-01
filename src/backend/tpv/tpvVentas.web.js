@@ -36,6 +36,21 @@ async function readExisting(idempotencyKey) {
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAILY_TPV_SESSION_ID = /^TPV-SESSION-(\d{4})(\d{2})(\d{2})$/;
+
+function isValidTpvSessionId(value) {
+    const candidate = String(value || "").trim();
+    if (GUID.test(candidate)) return true;
+    const match = DAILY_TPV_SESSION_ID.exec(candidate);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day;
+}
 
 const PREPARATION_MESSAGES = Object.freeze({
     TPV_LINES_REQUIRED_OR_LIMIT_EXCEEDED: "La venta debe contener entre 1 y 100 líneas.",
@@ -546,7 +561,7 @@ export const registrarVenta = webMethod(
             idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
-            if (!GUID.test(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
+            if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
             const pagosInput = Array.isArray(input.pagos) ? input.pagos : [];
             assertTpvPaymentMethodsSupported(pagosInput);
@@ -818,7 +833,7 @@ export const obtenerEstadoVentaTPV = webMethod(
             const idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
-            if (!GUID.test(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
+            if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
             const record = await getItem(
                 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
