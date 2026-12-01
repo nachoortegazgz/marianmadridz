@@ -859,3 +859,1092 @@ La TPV se considerará operativa cuando:
 11. Los reintentos no duplican movimientos.
 12. Las operaciones denegadas no modifican datos.
 13. El término “Arqueo parcial” ha desaparecido del widget, código y contratos.
+
+# Informe de integración TPV–colecciones Wix
+
+## 1. Colecciones principales
+
+| Colección | Función |
+|---|---|
+| `CajaActual` | Proyección de la sesión activa, saldo esperado, contadores y estado operativo. |
+| `MovimientosCaja` | Ledger principal de ventas, devoluciones, entradas, salidas, ajustes y pagos. |
+| `HistoricoCierresZ` | Histórico de cierres Z. |
+| `ControlOperativo` | Idempotencia, locks, eventos procesados y reconciliaciones. |
+| `LibroAsientosContablesDetalle` | Proyección contable derivada del ledger TPV. |
+| `MapaStaff` | Personal autorizado y configuración fiscal. |
+| `TransaccionesTPV` | Declarada en configuración, pero su uso directo no queda confirmado. |
+| `ServiciosCatalogo` | Catálogo de servicios utilizado por la TPV. |
+| `ComplementosCatalogo` | Complementos de catálogo; uso directo no confirmado. |
+
+Fuente principal: `src/backend/internalConfig.js`.
+
+---
+
+## 2. Arquitectura de datos
+
+```text
+Widget HTML
+   ↓ postMessage
+tpvPageController.js
+   ↓
+Módulos TPV *.web.js
+   ↓
+dataAccess.js / data.js
+   ↓
+Colecciones Wix
+```
+
+La colección central es:
+
+```text
+MovimientosCaja
+```
+
+`CajaActual` funciona como proyección operativa, no como ledger contable definitivo.
+
+---
+
+## 3. `CajaActual`
+
+### Uso confirmado
+
+- Estado de caja.
+- Sesión activa.
+- Operador.
+- Fondo inicial.
+- Saldo esperado.
+- Contadores.
+- Métodos de pago.
+- Referencia de última operación.
+
+### Riesgo
+
+Puede quedar temporalmente desactualizada después de un error, timeout o conflicto concurrente.
+
+### Regla recomendada
+
+Para Ticket X y Cierre Z:
+
+```text
+Fuente contable: MovimientosCaja
+Proyección rápida: CajaActual
+```
+
+Nunca se debe corregir el saldo editando `CajaActual` directamente. Debe generarse un movimiento compensatorio auditado.
+
+---
+
+## 4. `MovimientosCaja`
+
+Es el ledger principal de operaciones TPV.
+
+### Tipos de movimientos
+
+```text
+SALE
+REFUND
+CASH_IN
+CASH_OUT
+OTHER_IN
+OTHER_OUT
+TIP
+ADJUSTMENT
+```
+
+### Campos relevantes observados
+
+- `transactionId`
+- `sequenceNumber`
+- `hash`
+- `previousRecordHash`
+- `operationNature`
+- `movementType`
+- `paymentMethod`
+- `refundId`
+- `fiscalPeriod`
+- identificadores de pedido o reserva
+- operador
+- fechas de operación
+- datos de cierre
+
+### Protecciones
+
+- Append-only.
+- `transactionId` obligatorio.
+- Detección de duplicados.
+- Secuencia fiscal.
+- Cadena hash.
+- Locks durante escrituras.
+- Relectura tras respuestas inciertas.
+- Bloqueo de periodos cerrados.
+
+---
+
+## 5. Apertura de caja
+
+### Flujo
+
+```text
+Comprobar CajaActual
+→ Verificar que no existe sesión incompatible
+→ Registrar fondo inicial
+→ Crear sesión
+→ Crear movimiento inicial
+→ Actualizar proyección
+```
+
+### Colecciones implicadas
+
+```text
+CajaActual
+MovimientosCaja
+ControlOperativo
+```
+
+El widget recibe posteriormente el estado mediante `MM_CONTEXT`.
+
+---
+
+## 6. Ventas
+
+### Flujo
+
+```text
+Catálogo
+→ Ticket
+→ Cotización fiscal
+→ Pago
+→ Validación backend
+→ Movimiento SALE
+→ Actualización CajaActual
+→ Comprobante
+```
+
+### Colecciones implicadas
+
+```text
+ServiciosCatalogo
+ComplementosCatalogo
+MovimientosCaja
+CajaActual
+ControlOperativo
+```
+
+`TransaccionesTPV` está declarada, pero no se confirma que sea la colección efectiva donde se persisten todas las ventas. El código revisado demuestra principalmente el uso de `MovimientosCaja`.
+
+---
+
+## 7. Pagos
+
+Actualmente el contrato operativo está limitado principalmente a efectivo.
+
+### Validaciones
+
+- Total de pagos igual al total de venta.
+- Solo efectivo admite cambio.
+- No se permiten importes negativos.
+- No se permiten duplicados.
+- La sesión debe estar abierta.
+- El operador debe tener permisos.
+- La operación debe ser idempotente.
+
+### Colecciones implicadas
+
+```text
+MovimientosCaja
+CajaActual
+ControlOperativo
+```
+
+Los pagos con tarjeta, Bizum, bonos o tarjetas regalo requieren integración y confirmación adicional antes de habilitarse.
+
+---
+
+## 8. Entradas y salidas del cajón
+
+### Entrada de efectivo
+
+```text
+CASH_IN
+```
+
+### Salida de efectivo
+
+```text
+CASH_OUT
+```
+
+### Validaciones
+
+- Sesión abierta.
+- Importe positivo.
+- Concepto obligatorio.
+- Permiso de escritura.
+- Saldo suficiente para salidas.
+- `transactionId` único.
+- Periodo no cerrado.
+
+### Colecciones
+
+```text
+MovimientosCaja
+CajaActual
+ControlOperativo
+```
+
+---
+
+## 9. Otros cobros/pagos
+
+Se recomienda separar estos movimientos de las ventas.
+
+```text
+OTHER_IN
+OTHER_OUT
+```
+
+Cada registro debe incluir:
+
+- Dirección: `COBRO` o `PAGO`.
+- Importe.
+- Método.
+- Concepto.
+- Operador.
+- Sesión.
+- Fecha.
+- Clave de idempotencia.
+- Comprobante.
+- Auditoría.
+
+No debe convertirse automáticamente en una venta ni alterar el total de una venta existente.
+
+---
+
+## 10. Ticket X
+
+El Ticket X es una consulta de control y no modifica la caja.
+
+### Datos calculados
+
+- Ventas.
+- Devoluciones.
+- Entradas y salidas.
+- Totales por método de pago.
+- Efectivo esperado.
+- Secuencia inicial y final.
+- Operador.
+- Sesión.
+- Incidencias.
+- Estado de conciliación.
+
+### Colecciones
+
+```text
+MovimientosCaja
+CajaActual
+ControlOperativo
+```
+
+No se ha confirmado una colección independiente para guardar cada Ticket X. Parece generarse bajo demanda desde el ledger y la proyección.
+
+---
+
+## 11. Cierre Z
+
+### Flujo
+
+```text
+Bloquear nuevas operaciones
+→ Leer MovimientosCaja
+→ Calcular saldo esperado
+→ Recibir efectivo contado
+→ Calcular diferencia
+→ Exigir motivo si hay descuadre
+→ Crear cierre
+→ Marcar CajaActual como cerrada
+→ Generar comprobante
+```
+
+### Colecciones
+
+```text
+MovimientosCaja
+HistoricoCierresZ
+CajaActual
+ControlOperativo
+```
+
+### Datos del cierre
+
+- Sesión.
+- Operador.
+- Primera y última secuencia.
+- Ventas.
+- Devoluciones.
+- Entradas y salidas.
+- Saldo esperado.
+- Efectivo contado.
+- Diferencia.
+- Motivo.
+- Integridad/hash.
+- Fecha y hora.
+
+`HistoricoCierresZ` conserva el resultado consolidado, mientras que `MovimientosCaja` conserva el detalle.
+
+---
+
+## 12. Devoluciones
+
+### Flujo
+
+```text
+Buscar venta original
+→ Validar importe máximo
+→ Comprobar devoluciones previas
+→ Registrar devolución
+→ Crear movimiento REFUND
+→ Actualizar caja
+→ Generar comprobante
+```
+
+### Protecciones
+
+- No superar el importe original.
+- No duplicar `refundId`.
+- No repetir devolución con la misma clave.
+- Rechazar operaciones pendientes o desconocidas.
+- Vincular la devolución a la venta original.
+
+### Colecciones
+
+```text
+MovimientosCaja
+ControlOperativo
+CajaActual
+```
+
+`HistoricoCierresZ` solo interviene cuando la devolución afecta a un periodo o cierre ya consolidado.
+
+---
+
+## 13. `ControlOperativo`
+
+Se utiliza como colección técnica para:
+
+- Locks.
+- Claves idempotentes.
+- Eventos procesados.
+- Reclamaciones de operaciones.
+- Reconciliaciones.
+- Estados pendientes.
+- Detección de webhooks repetidos.
+
+No debe utilizarse como ledger económico principal.
+
+---
+
+## 14. `LibroAsientosContablesDetalle`
+
+Es una proyección contable derivada de `MovimientosCaja`.
+
+### Relación
+
+```text
+MovimientosCaja
+   ↓
+accountingLedger.js
+   ↓
+LibroAsientosContablesDetalle
+```
+
+Incluye:
+
+- `cashMovementId`
+- tipo de movimiento;
+- periodo fiscal;
+- asiento contable;
+- fecha;
+- descripción;
+- hashes;
+- `journalEntryId`.
+
+No debe sustituir a `MovimientosCaja` como fuente operativa principal.
+
+---
+
+## 15. `MapaStaff`
+
+Tiene dos responsabilidades confirmadas:
+
+### Personal
+
+- Operadores autorizados.
+- Profesionales.
+- Roles y permisos.
+
+### Configuración fiscal
+
+Se busca un registro singleton:
+
+```text
+recordType = CONFIG_SISTEMA
+_id = CONFIG_SISTEMA_FISCAL
+```
+
+La operación se bloquea si:
+
+- No existe.
+- Hay duplicados.
+- Falta el identificador fiscal.
+- El identificador no es válido.
+- Faltan campos fiscales obligatorios.
+
+---
+
+## 16. Eventos y reconciliación
+
+```text
+Pedido o reserva Wix
+   ↓
+events.js
+   ↓
+ControlOperativo
+   ↓
+MovimientosCaja
+   ↓
+CajaActual
+```
+
+Los eventos utilizan identificadores deterministas para evitar reprocesar:
+
+- pedidos;
+- reservas;
+- webhooks;
+- eventos de pago.
+
+Cuando una escritura termina en estado incierto, el sistema debe consultar el ledger antes de repetirla.
+
+---
+
+## 17. Acceso a datos
+
+Los módulos TPV utilizan:
+
+```text
+dataAccess.js
+data.js
+```
+
+La capa centralizada controla:
+
+- consultas;
+- inserciones;
+- actualizaciones;
+- borrados;
+- paginación;
+- límites;
+- colecciones permitidas;
+- campos permitidos;
+- políticas de escritura.
+
+Debe evitarse el uso directo de `wixData` desde módulos operativos.
+
+---
+
+## 18. Riesgos y puntos no confirmados
+
+### Confirmados
+
+1. `CajaActual` puede quedar desincronizada temporalmente.
+2. La integridad depende de `transactionId`, secuencias y hashes.
+3. La configuración fiscal ausente bloquea operaciones.
+4. Los periodos cerrados bloquean nuevas escrituras.
+5. Algunos medios de pago no están integrados.
+6. Los resultados inciertos requieren reconciliación.
+
+### No confirmados
+
+1. Uso efectivo de `TransaccionesTPV`.
+2. Existencia de una colección exclusiva para tickets impresos.
+3. Persistencia independiente de cada Ticket X.
+4. Estado real de las colecciones en producción.
+5. Correspondencia completa entre documentación y CMS desplegado.
+
+## Conclusión
+
+La integración TPV está construida principalmente alrededor de:
+
+```text
+MovimientosCaja       → ledger principal
+CajaActual            → proyección operativa
+HistoricoCierresZ     → histórico de cierres
+ControlOperativo      → locks e idempotencia
+LibroAsientos...      → proyección contable
+MapaStaff             → operadores y configuración fiscal
+```
+
+El punto prioritario de verificación es `TransaccionesTPV`: está declarada en la configuración, pero la persistencia demostrada por el código se concentra en `MovimientosCaja`.
+
+
+# Colecciones TPV organizadas por función
+
+> Propuesta basada en la arquitectura revisada. Los campos deben ajustarse a las colecciones existentes antes de crear o modificar estructuras.
+
+## 1. Configuración y acceso
+
+### `MapaStaff`
+
+**Función:** operadores, profesionales y configuración fiscal.
+
+**Datos:**
+
+- `staffId`
+- `memberId`
+- `name`
+- `role`
+- `permissions`
+- `active`
+- `professionalType`
+- `recordType`
+- `taxId`
+- `businessName`
+- `fiscalAddress`
+- `currency`
+- `createdAt`
+- `updatedAt`
+
+Debe contener un único registro de configuración fiscal:
+
+```text
+recordType = CONFIG_SISTEMA
+_id = CONFIG_SISTEMA_FISCAL
+```
+
+---
+
+## 2. Sesiones y estado de caja
+
+### `CajaActual`
+
+**Función:** estado operativo de la caja abierta.
+
+**Datos:**
+
+- `sessionId`
+- `status`: `ABIERTA` / `CERRADA`
+- `operatorMemberId`
+- `operatorName`
+- `openedAt`
+- `openingCashMinor`
+- `expectedCashMinor`
+- `cashInMinor`
+- `cashOutMinor`
+- `salesCashMinor`
+- `refundCashMinor`
+- `currentSequence`
+- `lastMovementId`
+- `lastMovementAt`
+- `projectionVersion`
+- `updatedAt`
+
+Es una **proyección**, no el ledger principal.
+
+---
+
+### `ControlOperativo`
+
+**Función:** control técnico de operaciones y concurrencia.
+
+**Datos:**
+
+- `controlId`
+- `controlType`
+- `operationId`
+- `idempotencyKey`
+- `sessionId`
+- `lockOwner`
+- `lockExpiresAt`
+- `status`
+- `attempts`
+- `reconciliationState`
+- `lastErrorCode`
+- `createdAt`
+- `updatedAt`
+
+Debe usarse para:
+
+- idempotencia;
+- locks;
+- operaciones pendientes;
+- eventos procesados;
+- reconciliaciones;
+- respuestas inciertas.
+
+No debe almacenar el saldo económico principal.
+
+---
+
+## 3. Ledger económico y fiscal
+
+### `MovimientosCaja`
+
+**Función:** fuente de verdad de todas las operaciones económicas.
+
+**Datos comunes:**
+
+- `movementId`
+- `transactionId`
+- `sessionId`
+- `sequenceNumber`
+- `movementType`
+- `operationNature`
+- `amountMinor`
+- `taxMinor`
+- `paymentMethod`
+- `currency`
+- `operatorMemberId`
+- `professionalId`
+- `customerId`
+- `orderId`
+- `bookingId`
+- `saleId`
+- `refundId`
+- `concept`
+- `occurredAt`
+- `fiscalPeriod`
+- `previousRecordHash`
+- `hash`
+- `source`
+- `status`
+- `createdAt`
+
+### Tipos recomendados
+
+```text
+SALE
+REFUND
+CASH_IN
+CASH_OUT
+OTHER_IN
+OTHER_OUT
+TIP
+ADJUSTMENT
+```
+
+Todos los importes deben guardarse en céntimos:
+
+```js
+amountMinor: 1250
+```
+
+---
+
+## 4. Ventas y tickets
+
+### `TransaccionesTPV`
+
+**Función recomendada:** cabecera comercial de la venta.
+
+Su uso directo no quedó completamente confirmado en el código, por lo que conviene decidir si será la colección oficial de ventas o si la venta se mantendrá únicamente en `MovimientosCaja`.
+
+**Datos:**
+
+- `saleId`
+- `sessionId`
+- `operatorMemberId`
+- `customerId`
+- `professionalId`
+- `lines`
+- `subtotalMinor`
+- `taxMinor`
+- `totalMinor`
+- `payments`
+- `changeMinor`
+- `status`
+- `idempotencyKey`
+- `receiptId`
+- `createdAt`
+- `updatedAt`
+
+### Estados recomendados
+
+```text
+DRAFT
+PENDING
+PAID
+PARTIALLY_REFUNDED
+REFUNDED
+CANCELLED
+OUTCOME_UNKNOWN
+```
+
+### Regla
+
+No duplicar innecesariamente la venta completa en `TransaccionesTPV` y `MovimientosCaja`.
+
+Recomendación:
+
+```text
+TransaccionesTPV → cabecera y detalle comercial
+MovimientosCaja  → impacto económico y fiscal
+```
+
+Ambas deben relacionarse mediante:
+
+```text
+saleId
+transactionId
+```
+
+---
+
+## 5. Catálogo
+
+### `ServiciosCatalogo`
+
+**Función:** servicios vendibles en la TPV.
+
+**Datos:**
+
+- `serviceId`
+- `name`
+- `description`
+- `category`
+- `priceMinor`
+- `taxCode`
+- `taxRate`
+- `duration`
+- `bookingServiceId`
+- `active`
+- `visibleInTpv`
+- `updatedAt`
+
+El precio debe validarse nuevamente en backend al registrar la venta.
+
+---
+
+### `ComplementosCatalogo`
+
+**Función:** complementos, extras o conceptos asociados a servicios.
+
+**Datos:**
+
+- `addonId`
+- `name`
+- `description`
+- `priceMinor`
+- `taxCode`
+- `taxRate`
+- `parentServiceId`
+- `active`
+- `visibleInTpv`
+- `updatedAt`
+
+---
+
+### Catálogo Wix Stores
+
+Para productos de Wix Stores, la fuente preferente debe ser el catálogo nativo V3, no una copia CMS salvo necesidad justificada.
+
+Debe conservarse como referencia:
+
+- `productId`
+- `variantId`
+- `name`
+- `sku`
+- `priceMinor`
+- `taxCode`
+- `visible`
+- `stockStatus`
+
+---
+
+## 6. Devoluciones
+
+### `TpvDevoluciones` — recomendada
+
+**Función:** cabecera y estado de devoluciones.
+
+**Datos:**
+
+- `refundId`
+- `saleId`
+- `orderId`
+- `sessionId`
+- `operatorMemberId`
+- `amountMinor`
+- `paymentMethod`
+- `reason`
+- `status`
+- `providerRefundId`
+- `idempotencyKey`
+- `reconciliationState`
+- `createdAt`
+- `updatedAt`
+
+### Estados
+
+```text
+REQUESTED
+PERSISTED
+PENDING_PROVIDER
+COMPLETED
+REJECTED
+OUTCOME_UNKNOWN
+```
+
+El impacto económico debe reflejarse también en `MovimientosCaja` como `REFUND`.
+
+---
+
+## 7. Otros cobros y pagos
+
+### `TpvOtrosCobrosPagos` — recomendada
+
+**Función:** operaciones que no son ventas ni devoluciones.
+
+**Datos:**
+
+- `operationId`
+- `sessionId`
+- `direction`
+- `amountMinor`
+- `paymentMethod`
+- `concept`
+- `notes`
+- `operatorMemberId`
+- `status`
+- `idempotencyKey`
+- `movementId`
+- `receiptId`
+- `createdAt`
+
+### Valores de `direction`
+
+```text
+COBRO
+PAGO
+```
+
+El impacto en caja debe registrarse también en `MovimientosCaja`:
+
+```text
+OTHER_IN
+OTHER_OUT
+```
+
+---
+
+## 8. Cierres
+
+### `HistoricoCierresZ`
+
+**Función:** resultado consolidado de cada Cierre Z.
+
+**Datos:**
+
+- `closingId`
+- `sessionId`
+- `operatorMemberId`
+- `openedAt`
+- `closedAt`
+- `firstSequence`
+- `lastSequence`
+- `salesTotalMinor`
+- `refundsTotalMinor`
+- `cashInTotalMinor`
+- `cashOutTotalMinor`
+- `otherPaymentsTotalMinor`
+- `expectedCashMinor`
+- `countedCashMinor`
+- `differenceMinor`
+- `differenceReason`
+- `totalsByPaymentMethod`
+- `integrityStatus`
+- `receiptId`
+- `createdAt`
+
+### Estados
+
+```text
+CLOSING
+CLOSED
+RECONCILIATION_REQUIRED
+ERROR
+```
+
+---
+
+## 9. Tickets e impresión
+
+### `TpvComprobantes` — recomendada
+
+**Función:** conservar referencias y contenido de comprobantes generados.
+
+**Datos:**
+
+- `receiptId`
+- `receiptType`
+- `operationId`
+- `saleId`
+- `refundId`
+- `sessionId`
+- `content`
+- `format`
+- `printStatus`
+- `printedAt`
+- `copyNumber`
+- `createdAt`
+
+### Tipos
+
+```text
+OPENING
+SALE
+MOVEMENT
+OTHER_PAYMENT
+REFUND
+TICKET_X
+CLOSING_Z
+```
+
+No debe marcarse un comprobante como impreso si solo se abrió el diálogo del navegador.
+
+---
+
+## 10. Ticket X
+
+No es necesario crear una colección exclusiva si se genera bajo demanda.
+
+### Datos calculados desde:
+
+```text
+MovimientosCaja
+CajaActual
+ControlOperativo
+```
+
+Si se necesita histórico, puede usarse `TpvComprobantes` con:
+
+```text
+receiptType = TICKET_X
+```
+
+Debe incluir:
+
+- sesión;
+- periodo;
+- ventas;
+- devoluciones;
+- entradas y salidas;
+- efectivo esperado;
+- métodos de pago;
+- secuencia inicial y final;
+- estado de integridad;
+- si los datos están truncados.
+
+---
+
+## 11. Contabilidad
+
+### `LibroAsientosContablesDetalle`
+
+**Función:** proyección contable derivada del ledger TPV.
+
+**Datos:**
+
+- `journalEntryId`
+- `cashMovementId`
+- `sessionId`
+- `fiscalPeriod`
+- `accountCode`
+- `debitMinor`
+- `creditMinor`
+- `description`
+- `previousEntryHash`
+- `entryHash`
+- `status`
+- `createdAt`
+
+No debe utilizarse como sustituto de `MovimientosCaja`.
+
+---
+
+## 12. Auditoría
+
+### `TpvAuditLog` — recomendada
+
+**Función:** historial legible de operaciones y decisiones.
+
+**Datos:**
+
+- `auditId`
+- `operationType`
+- `operationId`
+- `sessionId`
+- `operatorMemberId`
+- `action`
+- `result`
+- `errorCode`
+- `reason`
+- `idempotencyKey`
+- `source`
+- `createdAt`
+
+Debe registrar:
+
+- aperturas;
+- ventas;
+- movimientos;
+- devoluciones;
+- Ticket X;
+- Cierre Z;
+- intentos denegados;
+- reconciliaciones;
+- errores de integridad.
+
+---
+
+# Relación general
+
+```text
+MapaStaff
+   ├── operadores
+   └── configuración fiscal
+
+ServiciosCatalogo / Wix Stores
+   ↓
+TransaccionesTPV
+   ↓
+MovimientosCaja
+   ├── CajaActual
+   ├── HistoricoCierresZ
+   ├── LibroAsientosContablesDetalle
+   └── TpvComprobantes
+
+ControlOperativo
+   ├── idempotencia
+   ├── locks
+   └── reconciliaciones
+
+TpvDevoluciones
+   ↓
+MovimientosCaja: REFUND
+
+TpvOtrosCobrosPagos
+   ↓
+MovimientosCaja: OTHER_IN / OTHER_OUT
+```
+
+## Reglas esenciales
+
+1. `MovimientosCaja` es el ledger económico principal.
+2. `CajaActual` es una proyección reconstruible.
+3. Todos los importes se guardan en céntimos.
+4. Cada escritura tiene `transactionId` o `idempotencyKey`.
+5. Ticket X consulta, pero no modifica.
+6. Cierre Z consolida y cierra la sesión.
+7. Las devoluciones generan su propio registro y movimiento compensatorio.
+8. No deben duplicarse ventas completas en varias colecciones sin una relación explícita.
+9. Las colecciones técnicas no deben sustituir al ledger económico.
+10. Debe auditarse cualquier operación incierta o rechazada.
