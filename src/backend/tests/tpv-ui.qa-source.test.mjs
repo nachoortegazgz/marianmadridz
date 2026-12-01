@@ -259,7 +259,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
         status: "PENDING",
         data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
     }));
-    assert.equal(persistedPending.key, null);
+    assert.ok(persistedPending.key);
     assert.equal(persistedPending.error, null);
 
     const unpersistedPending = await execute(async () => ({
@@ -282,6 +282,21 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
     }));
     assert.ok(successWithoutPersistence.key);
     assert.equal(successWithoutPersistence.error, null);
+
+    const persistedSuccess = await execute(async () => ({
+        status: "SUCCESS",
+        data: { persisted: true },
+    }));
+    assert.equal(persistedSuccess.key, null);
+    assert.equal(persistedSuccess.error, null);
+
+    const persistedError = await execute(async () => {
+        const failure = new Error("projection pending");
+        failure.persisted = true;
+        throw failure;
+    });
+    assert.ok(persistedError.key);
+    assert.equal(persistedError.error?.persisted, true);
 
     const knownFailure = await execute(async () => {
         const failure = new Error("validation");
