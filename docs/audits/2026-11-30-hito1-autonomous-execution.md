@@ -39,3 +39,35 @@
 - No ejecutar modo e2e con escrituras ni marcar Hito 1 cerrado sin el read-only Runtime y la evidencia del componente efectivo.
 
 **Conclusión:** trabajo de código y CI completado hasta el límite verificable. Hito 1 continúa ABIERTO por dos evidencias Runtime ausentes: fuente efectiva del HTML Component y ejecución autenticada read-only.
+
+# Revalidación Hito 1 — 01-12-2026 (actualización posterior)
+
+**Resultado: HITO 1 SIGUE ABIERTO.** Se ha integrado la corrección del bridge y se ha recuperado CI. El primer smoke Runtime anónimo no llegó a la ruta TPV por timeout de navegación del documento raíz; por ello no acredita todavía el handshake.
+
+## Evidencia nueva
+
+- [Verificado en Wix GetSiteContext, 01-12-2026] El sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` devuelve estado **Published**, dominio `marianmadrid.es`, Editor clásico, Velo habilitado, EUR / Europe-Madrid. Esta lectura sustituye la fotografía Draft de 30-11 para el estado actual, sin borrar el historial.
+- [Verificado en GitHub] PR #799 integrada en main mediante merge commit `bef55c8e213355d9eadfd30ee4fe5a340265f3ba`.
+- [Verificado en CI, head de PR #799] 99 suites / 897 PASS / 0 FAIL; Layer 1 32 suites / 432 PASS; Layer 2 15 suites / 261 PASS; SDK checks eCommerce Cart V2, Order Transactions y TPV PASS; ESLint PASS; Gitleaks PASS.
+- [Verificado en CI] `cross-spawn` se actualizó de 7.0.6 a 7.1.0 mediante override y lockfile generado por npm. `npm audit` no reportó High/Critical; permanecen 7 Moderate. No se actualizó en bloque el SDK Wix.
+- [Verificado en código integrado] `#htmlTPV.txt` usa validación de mensajes ligada a `window.parent`, allowlist para orígenes no opacos y fallback de envío para el caso de origen opaco; el nonce MM_READY se devuelve en MM_CONTEXT desde `tpvPageController.js`.
+- [Verificado en código integrado] El workflow tiene modo `bridge-smoke` anónimo, sin storageState, sin invocación de WebMethods y sin operaciones de negocio. La captura de sesión autenticada queda separada para los modos `read-only` autenticado y `e2e`.
+- [Ejecutado en Runtime — fallo antes del widget] Run #46579905993 contra `https://www.marianmadrid.es/`: Playwright agotó 90 s esperando `domcontentloaded` durante `preview-navigation`; el informe registró recurso HTTP 400. No alcanzó `/tpv`, no encontró ni probó el HTML Component y no invocó WebMethods (businessWebMethodsInvoked=0; payments/refunds/Ticket Z=false; sessionId=null). Esto no demuestra fallo del bridge.
+- [Verificado en código, pendiente Runtime] PR #800 cambia las navegaciones Playwright a `waitUntil: "commit"` para no bloquearse en hidratación/recursos de Wix y clasifica `bridge-smoke` como read-only también en el informe. CI y nueva ejecución Runtime están pendientes.
+- [No comprobado en Runtime] No se ha recibido todavía `PASS_BRIDGE_SMOKE`, ni `PASS_READ_ONLY` autenticado, ni lectura CASHIER_STATE, ni SHA del HTML Component efectivo instalado en Wix.
+
+## Checklist vigente
+
+- [x] Simulador determinista y bridge PAYMENT_SIMULATE integrados.
+- [x] Generador Playwright de storageState independiente del handshake integrado.
+- [x] Corrección de handshake: eco de nonce y validación de parent/origen integrada.
+- [x] CI offline y Gitleaks: 99 suites / 897 PASS / 0 FAIL en PR #799.
+- [x] Corrección de dependencia crítica cross-spawn 7.1.0; sin avisos High/Critical en npm audit.
+- [ ] H1-WIX-HTML-01: leer/verificar fuente efectiva de #htmlTPV en Wix Editor y correlacionarla con el fichero GitHub.
+- [ ] H1-WIX-BRIDGE-02: ejecutar bridge-smoke hasta /tpv y verificar MM_CONTEXT/nonce.
+- [ ] H1-CI-AUTH-03: generar storageState autenticado local y cargarlo como STORAGE_STATE_B64, sin exponerlo.
+- [ ] H1-CI-READONLY-04: ejecutar read-only autenticado y obtener PASS_READ_ONLY + CASHIER_STATE.
+- [ ] H1-SHA-05: registrar SHA efectivo del widget y evidencia Runtime correlacionada.
+
+**No se han realizado** escrituras CMS, reservas, Orders, pagos, reembolsos, movimientos de caja, cierres Z ni cambios en automatizaciones. El modo bridge-smoke no está autorizado para operaciones de negocio. El NO-GO de producción permanece.
+
