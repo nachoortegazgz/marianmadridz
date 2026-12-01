@@ -102,6 +102,64 @@ test("TPV bridge executes initial handshake and explicit permission refresh with
     }
 });
 
+test("TPV bridge echoes and enforces the iframe peer bridge ID on context and requests", async () => {
+    const harness = createWidgetHarness();
+    const peerBridgeId = "tpv-bridge-peer-123456";
+    let handled = 0;
+    const bridge = createWidgetBridge(harness.widget, {
+        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, "CASHIER_STATE"],
+        transport: "wix-html-component",
+        usePeerBridgeId: true,
+        onContextReady: async (ready) => ({
+            nonce: ready.payload.nonce,
+            status: "SUCCESS",
+            data: { component: "htmlTPV", protocolVersion: 1 },
+        }),
+        onWidgetMessage: async (message, reply) => {
+            if (message.type === MESSAGE_TYPES.READY) return;
+            handled += 1;
+            reply("CASHIER_STATE_RES", { status: "SUCCESS", data: { ok: true } }, message);
+        },
+    });
+
+    try {
+        harness.emit({
+            ...readyMessage("nonce-peer", false, "ready-peer"),
+            bridgeId: peerBridgeId,
+            requestId: "ready-peer",
+        });
+        await waitFor(() => harness.posted.length === 1);
+        assert.equal(harness.posted[0].bridgeId, peerBridgeId);
+        assert.equal(harness.posted[0].requestId, harness.posted[0].messageId);
+
+        harness.emit({
+            type: "CASHIER_STATE",
+            version: 1,
+            bridgeId: "wrong-peer-id",
+            messageId: "request-wrong",
+            requestId: "request-wrong",
+            payload: {},
+        });
+        assert.equal(handled, 0, "a request from another bridge identity must be rejected");
+
+        harness.emit({
+            type: "CASHIER_STATE",
+            version: 1,
+            bridgeId: peerBridgeId,
+            messageId: "request-valid",
+            requestId: "request-valid",
+            payload: {},
+        });
+        await waitFor(() => harness.posted.length === 2);
+        assert.equal(handled, 1);
+        assert.equal(harness.posted[1].bridgeId, peerBridgeId);
+        assert.equal(harness.posted[1].messageId, "request-valid");
+        assert.equal(harness.posted[1].requestId, "request-valid");
+    } finally {
+        bridge.destroy();
+    }
+});
+
 test("TPV bridge queues a refresh received while context bootstrap is in flight", async () => {
     const harness = createWidgetHarness();
     let releaseInitial;
@@ -408,6 +466,24 @@ test("TPV HTML component JavaScript parses without syntax errors", async () => {
     }
 });
 
+test("TPV invalidates prepared payments after ticket edits and keeps a persistent warning until re-entry", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /function invalidatePreparedPayments\(\)[\s\S]*?state\.payments = \[\][\s\S]*?state\.paymentInvalidated = true/);
+    assert.match(html, /invalidatePreparedPayments\(\);[\s\S]*?state\.items\.push/);
+    assert.match(html, /if \(state\.paymentInvalidated\)[\s\S]*?pago anterior se ha invalidado/);
+    assert.match(html, /const changeMinor = tenderedMinor - totalMinor;\s*state\.paymentInvalidated = false;\s*state\.payments = \[\{/);
+});
+
+test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /function ticketZReceiptHtml\(ticket, differenceReason = ""\)/);
+    assert.match(html, /Efectivo esperado[\s\S]*?Efectivo contado[\s\S]*?Diferencia/);
+    assert.match(html, /ticket\.closed === true && ticket\.operationalStatus === "CERRADA"/);
+    assert.match(html, /ticketZReceiptHtml\(closed, differenceReason\)/);
+    assert.match(html, /\$\("printTicketZ"\)\.onclick = \(\) => window\.print\(\)/);
+    assert.match(html, /return \{ keepOpen: true \};[\s\S]*?Cierre Z registrado y comprobante generado/);
+});
+
 test("TPV bridge permits the context response and retries READY until a valid context arrives", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const bridge = await source("src/public/widgetBridge.js");
@@ -425,6 +501,20 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
+    assert.match(controller, /usePeerBridgeId: true/);
+    assert.match(bridge, /let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null/);
+    assert.match(bridge, /sourceBridgeId !== peerBridgeId/);
+    assert.match(bridge, /outboundBridgeId = usePeerBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
+    assert.match(bridge, /requestId: correlationId/);
+    assert.match(html, /message\.version !== BRIDGE_PROTOCOL_VERSION/);
+    assert.match(html, /message\.bridgeId !== BRIDGE_ID/);
+    assert.match(html, /!safeBridgeId\(message\.requestId\)/);
+    assert.doesNotMatch(html, /data\.type === "MM_ACCESS_UPDATED"/);
+    assert.match(html, /confirmButton\.disabled = true/);
+    assert.match(html, /confirmButton\.removeAttribute\("aria-busy"\)/);
+    assert.match(html, /function assertOpenCashSession\(\)/);
+    assert.match(html, /assertOpenCashSession\(\);[\s\S]*?const result = await call\("TICKET_X"/);
+
     assert.match(controller, /readContextSource\(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"\)/);
     assert.match(controller, /const contextStatus = "SUCCESS"/);
     assert.match(controller, /configurationStatus: config\.status/);
@@ -444,7 +534,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /nonce: lastReadyNonce/);
     assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
     assert.match(html, /function safeBridgeId\(value\)/);
-    assert.match(html, /data\.bridgeId !== undefined && !safeBridgeId\(data\.bridgeId\)/);
+    assert.match(html, /data\.bridgeId !== BRIDGE_ID \|\| !safeBridgeId\(data\.bridgeId\)/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
