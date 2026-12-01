@@ -133,7 +133,7 @@ function assertPending(envelope, name) {
     return envelope;
 }
 
-async function waitForTpvFrame(targetPage, timeoutMs = 90000) {
+async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         for (const candidate of targetPage.frames()) {
@@ -145,6 +145,51 @@ async function waitForTpvFrame(targetPage, timeoutMs = 90000) {
         }
         await new Promise((resolve) => setTimeout(resolve, 250));
     }
+
+    const safeUrl = (value) => {
+        try {
+            const url = new URL(value);
+            return url.origin + url.pathname;
+        } catch (_) {
+            return null;
+        }
+    };
+    const iframeSummaries = await targetPage.locator("iframe").evaluateAll((elements) =>
+        elements.map((element) => {
+            let src = null;
+            try {
+                const url = new URL(element.src);
+                src = url.origin + url.pathname;
+            } catch (_) {}
+            return {
+                title: element.title || null,
+                name: element.name || null,
+                src,
+                dataTestId: element.getAttribute("data-testid") || null,
+            };
+        })
+    ).catch(() => []);
+    const frameSummaries = await Promise.all(targetPage.frames().map(async (candidate) => ({
+        url: safeUrl(candidate.url()),
+        name: candidate.name() || null,
+        hasConnLabel: await candidate.locator("#connLabel").count().catch(() => 0) > 0,
+    })));
+    const bodyDiagnostics = await targetPage.locator("body").evaluate((body) => {
+        const text = body?.innerText || "";
+        return {
+            textLength: text.length,
+            containsTpv: /tpv/i.test(text),
+            looksLikeNotFound: /not found|no se encuentra|página no encontrada/i.test(text),
+        };
+    }).catch(() => ({ textLength: 0, containsTpv: false, looksLikeNotFound: false }));
+    report.widgetDiscovery = {
+        pageTitle: await targetPage.title().catch(() => null),
+        pageUrl: safeUrl(targetPage.url()),
+        iframeCount: iframeSummaries.length,
+        iframes: iframeSummaries,
+        frames: frameSummaries,
+        body: bodyDiagnostics,
+    };
     throw Object.assign(new Error("TPV_WIDGET_FRAME_NOT_FOUND"), { code: "TPV_WIDGET_FRAME_NOT_FOUND" });
 }
 
