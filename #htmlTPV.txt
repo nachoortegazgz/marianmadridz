@@ -747,10 +747,27 @@ body {
     }
     const fullPayload = Object.assign({}, payload, { idempotencyKey: key });
     return call(type, fullPayload, responseType).then((result) => {
-      if (result !== null && result !== undefined) {
-        sessionStorage.removeItem(storageKey);
-      }
+      const data = result?.data ?? result;
+      const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
+      const persisted = data?.persisted === true;
+      const uncertain = result?.outcomeUnknown === true ||
+        result?.operationMayContinue === true ||
+        result?.requiresReconciliation === true ||
+        data?.outcomeUnknown === true ||
+        data?.operationMayContinue === true ||
+        data?.requiresReconciliation === true;
+      const completed = result !== null && result !== undefined && !uncertain &&
+        (result?.status === "SUCCESS" ||
+          (result?.status === "PENDING" && persisted) ||
+          (!result?.status && (!hasPersisted || persisted)));
+      if (completed) sessionStorage.removeItem(storageKey);
       return result;
+    }).catch((operationError) => {
+      const outcomeUnknown = operationError?.outcomeUnknown === true ||
+        operationError?.operationMayContinue === true ||
+        operationError?.requiresReconciliation === true;
+      if (!outcomeUnknown) sessionStorage.removeItem(storageKey);
+      throw operationError;
     });
   }
 
