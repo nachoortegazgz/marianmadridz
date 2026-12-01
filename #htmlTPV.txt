@@ -2075,8 +2075,10 @@ body {
     state.operationalWritesAvailable = context.data?.canOperate === true &&
       context.data?.operationalWritesAvailable === true;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
+    const configurationUnavailable = context.data?.configurationStatus === "ERROR";
     $("connLabel").textContent = connected
-      ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
+      ? (configurationUnavailable ? "Conectado · configuración parcial" :
+        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
         state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
       : "No autorizado";
     // Apply the effective permissions even when the context arrives as a denied fallback.
@@ -2084,11 +2086,18 @@ body {
 
     if (connected && context.data?.contextRefresh === true) {
       updateControlAvailability();
-      toast(state.permissions?.reason || "Permisos actualizados.");
+      if (configurationUnavailable) {
+        error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
+      } else {
+        toast(state.permissions?.reason || "Permisos actualizados.");
+      }
       return;
     }
 
     if (connected) {
+      if (configurationUnavailable) {
+        error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
+      }
       initializeWidgetAfterHandshake(context).catch((e) => error(e));
     } else {
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
