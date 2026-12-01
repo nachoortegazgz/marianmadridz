@@ -97,7 +97,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /cashPaymentConfirmed/);
     assert.match(html, /const readbackData = readback\?\.data \?\? readback/);
     assert.match(html, /readbackData\?\.found !== true \|\| readbackData\?\.persisted !== true[\s\S]*?sessionStorage\.removeItem\("tpv_key_SALE"\)/);
-    assert.match(html, /catch \(operationError\)[\s\S]*?toast\(publicErrorMessage\(operationError\)\)/);
+    assert.match(html, /catch \(operationError\)[\s\S]*?error\(operationError\);[\s\S]*?return false;/);
     assert.match(html, /catch \(refreshError\)[\s\S]*?Consulta la operación antes de repetirla/);
 
 
@@ -180,6 +180,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
         const context = {
             sessionStorage,
             crypto: { randomUUID: () => "12345678-1234-4234-8234-123456789abc" },
+            randomToken: () => "test-token",
             call: callImpl,
         };
         new Script(`${keyedAction}\nglobalThis.keyedAction = keyedAction;`).runInNewContext(context);
