@@ -396,8 +396,7 @@ export async function initializeTpvCaja(traceId = null) {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
-            // Explicit empty-session dates: initialization is not an opening operation.
-            sessionId: null,
+            // Explicit empty-session metadata: session identity lives in the runtime envelope.
             openedAt: null,
             closedAt: null,
             openedBy: null,
@@ -469,6 +468,7 @@ export async function initializeTpvCaja(traceId = null) {
                     siteId: TPV_RUNTIME_POLICY.SITE_ID,
                     ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
                     schemaVersion: TPV_RUNTIME_POLICY.SCHEMA_VERSION,
+                    sessionId: null,
                 },
             },
             traceId: bootstrapTraceId,
