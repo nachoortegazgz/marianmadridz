@@ -105,6 +105,8 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     assert.match(generator, /waitForFunction\([\s\S]*?\^Conectado/);
     assert.match(generator, /No browser authentication state was captured/);
     assert.match(generator, /wix-preview-storage-state\.json/);
+    assert.match(generator, /store it as STORAGE_STATE_B64/);
+    assert.doesNotMatch(generator, /WIX_STORAGE_STATE_B64/);
     assert.match(generator, /chmod\(outputPath, 0o600\)/);
     assert.match(gitignore, /^\.local\/$/m);
     assert.doesNotMatch(generator, /console\.log\([^\n]*(?:cookies|storageState\.json content)/i);
