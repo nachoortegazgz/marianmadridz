@@ -16,8 +16,6 @@
           operationalWritesAvailable sea false (patch 2, con guarda de contrato).
           renderAccessState ya no fija disabled permanente (patch 3).
   [ACC-4] Allowlist de lectura/escritura alineada con los request types canonicos.
-          PAYMENT_SIMULATE
-          permanece protegido: el backend exige requireTpvOperator (patch 8 NO).
   [ACC-5] Sin reintentos ante ACCESS_DENIED/FORBIDDEN/UNAUTHORIZED/CAJERO_ROLE_REQUIRED.
   [MSG-1] messageId/requestId/version/bridgeId; pendingRequests con expiracion;
           nonce validado en isValidMessage Y en el handler (patch 6, doble capa).
@@ -657,7 +655,7 @@ body {
   const num = (v) => v === null || v === undefined || v === "" ? 0 : (parseLocalizedAmount(v) ?? Number.NaN);
   // [FIX-4] Guarda NaN: evita pintar "NaN €" si llega un importe no interpretable.
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
-  const PAYMENT_METHODS = ["EFECTIVO", "TARJETA"];
+  const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
   /* ---------- [ACC-1] Modelo de acceso cerrado ---------- */
   const ACCESS = Object.freeze({
@@ -789,12 +787,9 @@ body {
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
-  // PAYMENT_SIMULATE no persiste, pero el backend exige SiteMember +
-  // requireTpvOperator (verificado en tpvPaymentSimulation.web.js):
-  // se protege igual que una escritura para no ofrecer falsa funcionalidad.
   const WRITE_OPERATIONS = Object.freeze(new Set([
     "SESSION_OPEN", "SALE_REGISTER", "CASH_MOVEMENT", "REFUND",
-    "TICKET_Z", "PAYMENT_SIMULATE"
+    "TICKET_Z"
   ]));
 
   // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
@@ -1397,6 +1392,8 @@ body {
         method: payment.method,
         amount: payment.amountMinor / 100,
         change: payment.changeMinor / 100,
+        externalReference: payment.externalReference || null,
+        externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
       })),
     }, "SALE_VALIDATE_RES");
   }
@@ -1757,6 +1754,8 @@ body {
       method: payment.method,
       amount: payment.amountMinor / 100,
       change: payment.changeMinor / 100,
+      externalReference: payment.externalReference || null,
+      externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
     }));
     const salePayload = {
       sessionId: state.session?.sessionId,
@@ -1830,35 +1829,6 @@ body {
     state.saleQuote = null;
     renderTicket();
   }
-
-  /* ---------- Simulador PSP: autorización no persistente, sin cobro real ---------- */
-  $("simulatePayment").onclick = () => runOperation(async () => {
-    if (new Date().getFullYear() >= 2027) {
-      throw new Error("TPV_SIMULATOR_TEST_WINDOW_CLOSED");
-    }
-    const amount = Number(state.saleQuote?.totalVenta);
-    if (!Number.isFinite(amount) || amount <= 0 || state.saleQuote?.saleReady !== true) {
-      throw new Error("TPV_SIMULATOR_AMOUNT_INVALID");
-    }
-    const result = await call("PAYMENT_SIMULATE", {
-      amount,
-      currency: "EUR",
-      idempotencyKey: globalThis.crypto?.randomUUID ? crypto.randomUUID() : createMessageId("sim"),
-      outcome: "APPROVED",
-      capture: false,
-    }, "PAYMENT_SIMULATE_RES");
-    const simulation = result?.data ?? result;
-    if (simulation?.realPayment !== false || simulation?.persisted !== false ||
-        simulation?.providerCalled !== false || simulation?.authorizationStatus !== "AUTHORIZED") {
-      throw new Error("TPV_SIMULATOR_RESPONSE_INVALID");
-    }
-    $("paymentSimulationResult").textContent =
-      "AUTORIZACIÓN SIMULADA · " + simulation.status +
-      " · " + money(Number(simulation.amountMinor || 0) / 100) +
-      " · SIN COBRO / SIN PERSISTENCIA";
-    toast("Simulación completada. La venta continúa pendiente de cobro.");
-    return simulation;
-  });
 
   $("saveSale").onclick = () => {
     try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
