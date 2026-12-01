@@ -883,6 +883,7 @@ body {
   function setBusy(value) {
     state.busy = value;
     updateControlAvailability();
+    renderPaymentSummary();
   }
 
   async function runOperation(fn) {
@@ -1173,6 +1174,7 @@ body {
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
       state.quoteLoading !== true &&
+      state.busy !== true &&
       state.saleQuote?.catalogVerified === true &&
       state.saleQuote?.taxVerified === true &&
       state.saleQuote?.commercialRecordReady === true &&
