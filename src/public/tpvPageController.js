@@ -616,6 +616,7 @@ export function initializeTpvPage(widget) {
     const bridge = createWidgetBridge(widget, {
         allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, ...REQUEST_TYPES],
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
+        requireBridgeId: true,
         handshakeTimeoutMs: 65000,
         onContextReady: async (readyMessage) => {
             const readContextSource = async (operation, fallbackCode) => {
