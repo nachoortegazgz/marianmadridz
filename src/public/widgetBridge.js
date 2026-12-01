@@ -39,6 +39,7 @@ export const PROTOCOL_UI = Object.freeze({
 const RESPONSE_TYPE_SUFFIX = "_RES";
 const RESPONSE_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{0,38}_RES$/;
 const ADMIN_RESPONSE_TYPE = "MM_ADMIN_RESPONSE";
+const REFRESH_READY_FLAG = "refresh";
 const MAX_TYPE_LENGTH = 40;
 const MAX_MESSAGE_ID_LENGTH = 120;
 const MAX_MESSAGE_BYTES = 100000;
@@ -248,6 +249,20 @@ export function createWidgetBridge(widgetElement, options = {}) {
     }
     function reply(type, payload = {}, requestMessage = null) { return send(type, payload, resolveCorrelationId(requestMessage) || null); }
     function postMessage(payload = {}, type = MESSAGE_TYPES.CONTEXT) { return send(type, payload); }
+    function isPermanentContextError(error) {
+        const text = (
+            String(error?.code || "") + " " +
+            String(error?.message || "")
+        ).toUpperCase();
+        return [
+            "ACCESS_DENIED",
+            "FORBIDDEN",
+            "UNAUTHORIZED",
+            "CAJERO_ROLE_REQUIRED",
+            "CAJERO ROLE REQUIRED",
+            "TPV_CONTEXT_REQUIRED"
+        ].some((value) => text.includes(value));
+    }
     async function publishContext(message) {
         if (!onContextReady || contextInFlight || destroyed) return;
         contextInFlight = true;
@@ -271,7 +286,13 @@ export function createWidgetBridge(widgetElement, options = {}) {
                         return context;
                     } catch (cause) {
                         lastError = cause;
-                        if (attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS || destroyed) throw cause;
+                        if (
+                            isPermanentContextError(cause) ||
+                            attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS ||
+                            destroyed
+                        ) {
+                            throw cause;
+                        }
                         const delayMs = Math.min(
                             PROTOCOL_UI.RETRY_BASE_DELAY_MS * (2 ** (attempt - 1)),
                             PROTOCOL_UI.RETRY_MAX_DELAY_MS
@@ -300,6 +321,38 @@ export function createWidgetBridge(widgetElement, options = {}) {
             send(MESSAGE_TYPES.CONTEXT, context, message.messageId || null);
         } catch (cause) {
             const code = cause?.code === WIDGET_ERROR_CODE.CONTEXT_TIMEOUT ? WIDGET_ERROR_CODE.CONTEXT_TIMEOUT : WIDGET_ERROR_CODE.CONTEXT_FAILED;
+            const fallbackContext = {
+                nonce: typeof message?.payload?.nonce === "string" ? message.payload.nonce : null,
+                status: "ERROR",
+                data: {
+                    component: "htmlTPV",
+                    protocolVersion: PROTOCOL_VERSION,
+                    contextRefresh: message?.payload?.[REFRESH_READY_FLAG] === true,
+                    access: "DENIED",
+                    canRead: false,
+                    canOperate: false,
+                    permissions: {
+                        access: "DENIED",
+                        canRead: false,
+                        canOperate: false,
+                        roles: [],
+                        isCollaborator: null,
+                        reason: cause?.code || code
+                    },
+                    permissionsStatus: "ERROR",
+                    operationalWritesAvailable: false,
+                    operationalWritesUnavailableReason: cause?.code || code
+                },
+                error: {
+                    code: cause?.code || code,
+                    message: cause?.message || code
+                }
+            };
+            try {
+                send(MESSAGE_TYPES.CONTEXT, fallbackContext, message.messageId || null);
+            } catch (_) {
+                // El transporte ya está fallando; no lanzar un segundo error.
+            }
             reportError(code, {
                 causeCode: cause?.code || null,
                 causeMessage: cause?.message || String(cause),
@@ -332,15 +385,13 @@ export function createWidgetBridge(widgetElement, options = {}) {
             }
             const message = normalized.message;
             if (message.type === MESSAGE_TYPES.READY) {
-                const isRefresh = message.payload?.refresh === true;
+                const isRefresh = message.payload?.[REFRESH_READY_FLAG] === true;
                 if (handshakeCompleted && !isRefresh) return;
-                if (!handshakeCompleted) {
-                    handshakeCompleted = true;
-                    if (handshakeTimer !== null) {
-                        clearTimeout(handshakeTimer);
-                        timers.delete(handshakeTimer);
-                        handshakeTimer = null;
-                    }
+                handshakeCompleted = true;
+                if (handshakeTimer !== null) {
+                    clearTimeout(handshakeTimer);
+                    timers.delete(handshakeTimer);
+                    handshakeTimer = null;
                 }
             }
             notifyListeners(message);
@@ -362,6 +413,13 @@ export function createWidgetBridge(widgetElement, options = {}) {
         get destroyed() { return destroyed; },
         get handshakeCompleted() { return handshakeCompleted; },
         send, reply, postMessage,
+        refreshContext() {
+            return send(MESSAGE_TYPES.READY, {
+                component: "htmlTPV",
+                protocolVersion: PROTOCOL_VERSION,
+                refresh: true
+            });
+        },
         destroy() {
             if (destroyed) return;
             destroyed = true; listeners.clear(); clearAllTimers();
