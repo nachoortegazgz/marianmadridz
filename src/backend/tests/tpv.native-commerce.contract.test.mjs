@@ -42,3 +42,29 @@ test("unpaid native order cancellation restocks Wix inventory and refuses paid o
     assert.match(source, /sendOrderCanceledEmail: false/);
     assert.match(source, /TPV_WIX_ORDER_CANCEL_READBACK_FAILED/);
 });
+
+
+test("cash refund adapter checks Wix refundability, calculates amounts server-side and uses externalRefund", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    for (const expression of [
+        /auth\.elevate\(orderBilling\.getOrderRefundability\)/,
+        /auth\.elevate\(orderBilling\.calculateRefund\)/,
+        /auth\.elevate\(orderBilling\.refundPayments\)/,
+        /nativePayments\.length !== 1/,
+        /paymentMethod\(nativePayment\) !== "CASH"/,
+        /paymentState\.payment\?\.offlinePayment !== true/,
+        /paymentState\.manuallyRefundable\?\.reason !== "OFFLINE"/,
+        /calculateRefundElevated\(order\.orderId/,
+        /externalRefund: true/,
+        /TPV_WIX_REFUND_AMOUNT_MISMATCH/,
+        /refundStatus !== "SUCCEEDED"/,
+    ]) assert.match(source, expression);
+    assert.match(source, /export async function listTpvNativeOrderRefunds/);
+});
+
+test("cash refund SDK contract remains external and never triggers automatic provider refund", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    assert.match(source, /externalRefund: true/);
+    assert.doesNotMatch(source, /externalRefund: false/);
+    assert.match(source, /cash has been\s+physically returned/);
+});

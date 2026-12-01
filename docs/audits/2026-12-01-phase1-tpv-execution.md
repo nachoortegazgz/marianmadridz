@@ -186,3 +186,13 @@ Estados:
 - PR #852 (esta rama) expone `identityStatus` en la normalización interna de staff y devuelve `STAFF_IDENTITY_NOT_CONNECTED` si todos los perfiles Bookings están explícitamente desconectados. No autoriza usuarios ni acepta identidad desde cliente; el backend sigue exigiendo coincidencia de Member ID y Contact ID.
 - El mensaje de TPV indica la acción exacta: conectar Marian, Andrea y Alba desde Wix > Bookings > Personal.
 - [No comprobado] conexión manual de los perfiles, refresco de caché en Preview, autenticación de cada usuario y E2E posterior.
+
+## Actualización 02-12-2026 — adaptador nativo de reembolso manual Wix
+
+- PR #852 integrada (`90e2fdb611b58f57d66816a688d397034cfaee40`): diagnóstico `STAFF_IDENTITY_NOT_CONNECTED` sin relajar autorización.
+- PR #853 (esta rama) añade los métodos oficiales `orderBilling.getOrderRefundability`, `orderBilling.calculateRefund` y `orderBilling.refundPayments` del SDK `@wix/ecom` con `auth.elevate`.
+- La preparación de reembolso exige pago offline y `manuallyRefundable.reason === OFFLINE`, calcula el importe desde `refundItems.lineItems` mediante Wix y compara contra `paymentsSummary.monetary.maxRefund`.
+- La confirmación usa `externalRefund:true`: Wix registra el reembolso manual sin llamar al proveedor. El adapter verifica `refundId`, `paymentId`, importe, `externalRefund` y estado `SUCCEEDED` en la respuesta. Añade lectura de refund transactions para reconciliación.
+- No se activa `requestRefund`, no se conecta el dispatch `REFUND`, no se devuelve dinero ni se escriben colecciones. Falta la orquestación TPV idempotente (intent + payment compensation + cash movement + confirmation), detección de intent pendiente y reconciliación de timeout. Producto stock restock aún no se decide.
+- [Verificado en documentación oficial Wix] `@wix/ecom` Order Billing: `getOrderRefundability`, `calculateRefund`, `refundPayments`; `externalRefund:true` marca el reembolso externo sin invocar proveedor.
+- [No comprobado] comportamiento de estos métodos en el sitio Runtime y permisos/scope del sitio conectado.

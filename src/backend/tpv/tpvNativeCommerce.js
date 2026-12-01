@@ -1,5 +1,5 @@
 import { auth } from "@wix/essentials";
-import { orders, orderTransactions } from "@wix/ecom";
+import { orders, orderTransactions, orderBilling } from "@wix/ecom";
 import { buildTpvNativeOrderPayload } from "backend/tpv/tpvNativeOrderPayload";
 import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
 import { SDK_CONFIG } from "backend/internalConfig";
@@ -10,6 +10,9 @@ const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const cancelOrderElevated = auth.elevate(orders.cancelOrder);
 const addPaymentsElevated = auth.elevate(orderTransactions.addPayments);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
+const getOrderRefundabilityElevated = auth.elevate(orderBilling.getOrderRefundability);
+const calculateRefundElevated = auth.elevate(orderBilling.calculateRefund);
+const refundPaymentsElevated = auth.elevate(orderBilling.refundPayments);
 
 function fail(code, cause) {
     const error = new Error(code);
@@ -296,4 +299,163 @@ export async function cancelTpvNativeOrder(orderId) {
     const canceled = await readTpvNativeOrder(orderId);
     if (canceled.status !== "CANCELED") fail("TPV_WIX_ORDER_CANCEL_READBACK_FAILED");
     return canceled;
+}
+
+
+function normalizeRefundLineItems(lineItems, refundability) {
+    if (!Array.isArray(lineItems) || lineItems.length === 0 || lineItems.length > 300) {
+        fail("TPV_REFUND_LINE_ITEMS_INVALID");
+    }
+    const availableById = new Map(
+        (Array.isArray(refundability?.lineItems) ? refundability.lineItems : [])
+            .map((item) => [String(item.lineItemId || ""), Number(item.availableRefundQuantity)])
+    );
+    const seen = new Set();
+    return lineItems.map((item) => {
+        const lineItemId = String(item?.lineItemId || "").trim();
+        const quantity = Number(item?.quantity);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lineItemId) ||
+            !Number.isSafeInteger(quantity) || quantity < 1 || seen.has(lineItemId)) {
+            fail("TPV_REFUND_LINE_ITEMS_INVALID");
+        }
+        const availableQuantity = availableById.get(lineItemId);
+        if (!Number.isSafeInteger(availableQuantity) || availableQuantity < quantity) {
+            fail("TPV_REFUND_LINE_ITEM_NOT_REFUNDABLE");
+        }
+        seen.add(lineItemId);
+        return { lineItemId, quantity };
+    });
+}
+
+export async function getTpvNativeOrderRefundability(orderId) {
+    const normalizedOrderId = String(orderId || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(normalizedOrderId)) {
+        fail("TPV_WIX_ORDER_ID_INVALID");
+    }
+    return getOrderRefundabilityElevated(normalizedOrderId);
+}
+
+/**
+ * Calculates a partial refund from Wix order line items and current Wix tax/discount data.
+ * Client-supplied amounts are never accepted.
+ */
+export async function calculateTpvNativeCashRefund({ orderId, paymentId, lineItems } = {}) {
+    const order = await readTpvNativeOrder(orderId);
+    if (order.currency !== SDK_CONFIG.CURRENCY_CODE) fail("TPV_WIX_ORDER_CURRENCY_MISMATCH");
+
+    const paymentIdValue = String(paymentId || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(paymentIdValue)) {
+        fail("TPV_WIX_PAYMENT_ID_INVALID");
+    }
+
+    const nativePayments = await listTpvNativeOrderPayments(order.orderId);
+    if (nativePayments.length !== 1) fail("TPV_WIX_CASH_PAYMENT_COUNT_UNSUPPORTED");
+    const nativePayment = nativePayments[0];
+    const nativePaymentId = String(nativePayment?._id || nativePayment?.id || "");
+    if (nativePaymentId !== paymentIdValue ||
+        nativePayment?.regularPaymentDetails?.offlinePayment !== true ||
+        paymentMethod(nativePayment) !== "CASH") {
+        fail("TPV_WIX_CASH_PAYMENT_NOT_VERIFIED");
+    }
+
+    const refundability = await getTpvNativeOrderRefundability(order.orderId);
+    const paymentState = (Array.isArray(refundability?.payments) ? refundability.payments : [])
+        .find((entry) => String(entry?.payment?.paymentId || "") === paymentIdValue);
+    if (!paymentState || paymentState.payment?.offlinePayment !== true ||
+        paymentState.manuallyRefundable?.reason !== "OFFLINE") {
+        fail("TPV_WIX_CASH_PAYMENT_NOT_MANUALLY_REFUNDABLE");
+    }
+
+    const maxRefundMinor = toMinorUnits(
+        refundability?.paymentsSummary?.monetary?.maxRefund?.amount,
+        "TPV_WIX_MAX_REFUND"
+    );
+    if (!Number.isSafeInteger(maxRefundMinor) || maxRefundMinor <= 0) {
+        fail("TPV_WIX_REFUNDABLE_AMOUNT_UNAVAILABLE");
+    }
+
+    const normalizedLineItems = normalizeRefundLineItems(lineItems, refundability);
+    const calculated = await calculateRefundElevated(order.orderId, {
+        refundItems: { lineItems: normalizedLineItems },
+    });
+    if (calculated?.available !== true || !calculated?.summary?.total?.amount) {
+        fail("TPV_WIX_REFUND_ITEMS_NOT_AVAILABLE");
+    }
+    const amountMinor = toMinorUnits(calculated.summary.total.amount, "TPV_WIX_REFUND_AMOUNT");
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > maxRefundMinor) {
+        fail("TPV_WIX_REFUND_AMOUNT_OUT_OF_RANGE");
+    }
+
+    return {
+        orderId: order.orderId,
+        paymentId: paymentIdValue,
+        currency: order.currency,
+        amountMinor,
+        maxRefundMinor,
+        lineItems: normalizedLineItems,
+        summary: calculated.summary,
+    };
+}
+
+/**
+ * cash has been physically returned by the operator before this method is called.
+ * This only records the external refund in Wix; it does not move money or call a provider.
+ */
+export async function markTpvNativeCashRefundExternally({
+    orderId,
+    paymentId,
+    amountMinor,
+    lineItems,
+    customerReason = "",
+} = {}) {
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        fail("TPV_WIX_REFUND_AMOUNT_INVALID");
+    }
+    const calculated = await calculateTpvNativeCashRefund({ orderId, paymentId, lineItems });
+    if (calculated.amountMinor !== amountMinor) {
+        fail("TPV_WIX_REFUND_AMOUNT_MISMATCH");
+    }
+    const reason = String(customerReason || "").trim().slice(0, 200);
+    const response = await refundPaymentsElevated(calculated.orderId, {
+        paymentRefunds: [{
+            paymentId: calculated.paymentId,
+            amount: { amount: fromMinorUnits(amountMinor).toFixed(2) },
+            externalRefund: true,
+        }],
+        refundItems: { lineItems: calculated.lineItems },
+        ...(reason ? { customerReason: reason } : {}),
+    });
+    const refund = response?.refund || response?.data?.refund;
+    const refundId = String(refund?.id || refund?._id || "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(refundId)) {
+        fail("TPV_WIX_REFUND_READBACK_PENDING");
+    }
+    const transactions = Array.isArray(refund?.transactions) ? refund.transactions : [];
+    const matching = transactions.filter((transaction) =>
+        String(transaction?.paymentId || "") === calculated.paymentId &&
+        transaction?.externalRefund === true &&
+        toMinorUnits(transaction?.amount?.amount, "TPV_WIX_REFUND_TRANSACTION_AMOUNT") === amountMinor
+    );
+    if (matching.length !== 1 || matching[0]?.refundStatus !== "SUCCEEDED") {
+        fail("TPV_WIX_REFUND_READBACK_PENDING");
+    }
+    return {
+        refundId,
+        orderId: calculated.orderId,
+        paymentId: calculated.paymentId,
+        amountMinor,
+        currency: calculated.currency,
+        lineItems: calculated.lineItems,
+        status: matching[0].refundStatus,
+    };
+}
+
+export async function listTpvNativeOrderRefunds(orderId) {
+    const normalizedOrderId = String(orderId || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(normalizedOrderId)) {
+        fail("TPV_WIX_ORDER_ID_INVALID");
+    }
+    const response = await listTransactionsElevated(normalizedOrderId);
+    const transactions = response?.orderTransactions || response?.data?.orderTransactions || response?.data || response;
+    return Array.isArray(transactions?.refunds) ? transactions.refunds : [];
 }
