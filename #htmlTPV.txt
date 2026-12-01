@@ -1144,7 +1144,7 @@ body {
     renderTicket();
   };
 
-  /* ---------- Pagos (simulación local; NO se envían en SALE_REGISTER) ---------- */
+  /* ---------- Cobro manual en efectivo y resumen de pagos ---------- */
   function paymentTotals() {
     const totalsMinor = Object.fromEntries(PAYMENT_METHODS.map((method) => [method, 0]));
     state.payments.forEach((payment) => {
@@ -1184,6 +1184,22 @@ body {
     $("saveSale").textContent = state.payments.length === 1
       ? "Confirmar venta y cobro en efectivo"
       : "Registrar venta pendiente";
+    const paymentNotice = $("paymentNotice");
+    if (state.capabilities?.acceptPayment !== true) {
+      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
+    } else if (state.operationalWritesAvailable !== true) {
+      paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
+    } else if (!state.session?.sessionId) {
+      paymentNotice.textContent = "Abre una sesión de caja para habilitar el cobro en efectivo.";
+    } else if (state.quoteLoading) {
+      paymentNotice.textContent = "Calculando catálogo e impuestos antes de habilitar el cobro.";
+    } else if (!state.saleQuote?.saleReady) {
+      paymentNotice.textContent = "Añade líneas y resuelve los bloqueos de la cotización antes de cobrar.";
+    } else if (state.payments.length === 1) {
+      paymentNotice.textContent = "Cobro en efectivo preparado. Confirma únicamente si has recibido el importe y entregas el cambio indicado.";
+    } else {
+      paymentNotice.textContent = "Efectivo disponible. Introduce el importe recibido; tarjeta, Bizum, bonos y tarjetas regalo requieren otra integración.";
+    }
     $("applied").textContent = money(appliedMinor / 100);
     $("pending").textContent = pendingMinor === null ? (state.quoteLoading ? "Calculando…" : "—") : money(pendingMinor / 100);
     $("change").textContent = money(changeMinor / 100);
