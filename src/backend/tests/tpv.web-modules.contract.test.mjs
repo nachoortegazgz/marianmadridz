@@ -649,8 +649,8 @@ test("Ticket X and Z use neutral status values and explicit TPV source metadata"
     assert.match(closures, /fiscalLedgerWritten: false/);
     assert.match(closures, /data: \{ ticketX: ticketXResult/);
     const ticketX = closures.slice(closures.indexOf("export const generarTicketX"), closures.indexOf("export const generarCierreZ"));
-    assert.match(ticketX, /getPendingTpvRefunds\\(sessionId\\)/);
-    assert.match(ticketX, /pendingRefundsCount: pendingRefunds\\.length/);
+    assert.match(ticketX, /getPendingTpvRefunds\(sessionId\)/);
+    assert.match(ticketX, /pendingRefundsCount: pendingRefunds\.length/);
     assert.match(ticketX, /reconciliationStatus/);
     assert.match(ticketX, /integrityStatus/);
     assert.match(ticketX, /"PENDING_REFUNDS"/);
