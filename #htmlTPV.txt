@@ -756,10 +756,11 @@ body {
         data?.outcomeUnknown === true ||
         data?.operationMayContinue === true ||
         data?.requiresReconciliation === true;
-      const completed = result !== null && result !== undefined && !uncertain &&
-        (result?.status === "SUCCESS" ||
-          (result?.status === "PENDING" && persisted) ||
-          (!result?.status && (!hasPersisted || persisted)));
+      const completed = result !== null && result !== undefined &&
+        (persisted || (!uncertain &&
+          (result?.status === "SUCCESS" ||
+            (result?.status === "PENDING" && !hasPersisted) ||
+            (!result?.status && !hasPersisted))));
       if (completed) sessionStorage.removeItem(storageKey);
       return result;
     }).catch((operationError) => {
