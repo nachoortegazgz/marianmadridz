@@ -36,9 +36,14 @@ function extractPayments(response) {
 }
 
 function paymentMethod(payment) {
-    return payment?.regularPaymentDetails?.paymentMethodName?.userDefinedName?.predefined ||
+    const userDefinedName = payment?.regularPaymentDetails?.paymentMethodName?.userDefinedName;
+    return String(
+        userDefinedName?.predefined ||
+        userDefinedName?.custom ||
         payment?.regularPaymentDetails?.paymentMethodName?.predefined ||
-        null;
+        payment?.regularPaymentDetails?.paymentMethodName?.buyerLanguageName ||
+        ""
+    ).trim().toUpperCase();
 }
 
 function paymentAmountMinor(payment) {
@@ -189,11 +194,28 @@ export async function listTpvNativeOrderPayments(orderId) {
  * Records cash already physically received by the cashier.
  * Wix Add Payments records the tender; it does not collect the cash.
  */
-async function waitForCashPayment(orderId, amountMinor, attempts = 5) {
+const OFFLINE_PAYMENT_METHODS = Object.freeze({
+    EFECTIVO: Object.freeze({ predefined: "CASH", wixName: "CASH" }),
+    TARJETA: Object.freeze({ custom: "Tarjeta · TPV externo", wixName: "TARJETA · TPV EXTERNO" }),
+    BIZUM: Object.freeze({ custom: "Bizum · externo", wixName: "BIZUM · EXTERNO" }),
+});
+
+function offlinePaymentMatches(payment, method, amountMinor) {
+    const config = OFFLINE_PAYMENT_METHODS[method];
+    if (!config || payment?.regularPaymentDetails?.offlinePayment !== true) return false;
+    if (paymentMethod(payment) !== config.wixName) return false;
+    return paymentAmountMinor(payment) === amountMinor;
+}
+
+async function waitForOfflinePayment(orderId, amountMinor, method, attempts = 5) {
     for (let attempt = 0; attempt < attempts; attempt += 1) {
         const payments = await listTpvNativeOrderPayments(orderId);
-        const matches = payments.filter((payment) => isCashPayment(payment, amountMinor));
-        if (matches.length > 1) fail("TPV_WIX_CASH_PAYMENT_DUPLICATED");
+        const matches = payments.filter((payment) => offlinePaymentMatches(payment, method, amountMinor));
+        if (matches.length > 1) {
+            fail(method === "EFECTIVO"
+                ? "TPV_WIX_CASH_PAYMENT_DUPLICATED"
+                : "TPV_WIX_OFFLINE_PAYMENT_DUPLICATED");
+        }
         if (matches.length === 1) return matches[0];
         if (attempt + 1 < attempts) {
             await new Promise((resolve) => setTimeout(resolve, 400));
@@ -202,89 +224,121 @@ async function waitForCashPayment(orderId, amountMinor, attempts = 5) {
     return null;
 }
 
-async function waitForOrderPaymentStatus(orderId, expectedStatus, attempts = 6) {
-    let order = null;
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
-        order = await readTpvNativeOrder(orderId);
-        if (order.paymentStatus === expectedStatus) return order;
-        if (order.paymentStatus !== "NOT_PAID" && order.paymentStatus !== "PARTIALLY_PAID") {
-            fail("TPV_WIX_ORDER_PAYMENT_STATUS_UNEXPECTED");
-        }
-        if (attempt + 1 < attempts) {
-            await new Promise((resolve) => setTimeout(resolve, 400));
-        }
-    }
-    return order;
-}
-
 /**
- * Records cash already physically received by the cashier.
- * Wix Add Payments records the tender; it does not collect the cash.
- * allowCreate=false is mandatory when recovering an uncertain previous write.
+ * Records an offline payment already confirmed outside Wix.
+ * Wix Add Payments records the payment; it does not collect or authorize money.
  */
-export async function addTpvNativeCashPayment(orderId, amountMinor, { allowCreate = true } = {}) {
-    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-        fail("TPV_CASH_PAYMENT_AMOUNT_INVALID");
+export async function addTpvNativeOfflinePayment(
+    orderId,
+    amountMinor,
+    { paymentMethod: requestedMethod = "EFECTIVO", externalReference = null, allowCreate = true } = {}
+) {
+    const method = String(requestedMethod || "").trim().toUpperCase();
+    const config = OFFLINE_PAYMENT_METHODS[method];
+    if (!config) fail("TPV_PAYMENT_METHOD_UNSUPPORTED");
+    if (method !== "EFECTIVO") {
+        const reference = String(externalReference || "").trim();
+        if (reference.length < 4 || reference.length > 100) {
+            fail("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+        }
     }
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        fail(method === "EFECTIVO" ? "TPV_CASH_PAYMENT_AMOUNT_INVALID" : "TPV_OFFLINE_PAYMENT_AMOUNT_INVALID");
+    }
+    if (!UUID.test(String(orderId || ""))) fail("TPV_WIX_ORDER_ID_INVALID");
 
     const order = await readTpvNativeOrder(orderId);
+    if (!order) fail("TPV_WIX_ORDER_NOT_FOUND");
     if (order.currency !== SDK_CONFIG.CURRENCY_CODE) fail("TPV_WIX_ORDER_CURRENCY_MISMATCH");
     if (amountMinor !== order.totalMinor) fail("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH");
 
     const existing = await listTpvNativeOrderPayments(orderId);
-    const matchingExisting = existing.filter((payment) => isCashPayment(payment, amountMinor));
-    if (matchingExisting.length > 1) fail("TPV_WIX_CASH_PAYMENT_DUPLICATED");
+    const matchingExisting = existing.filter((payment) => offlinePaymentMatches(payment, method, amountMinor));
+    if (matchingExisting.length > 1) {
+        fail(method === "EFECTIVO"
+            ? "TPV_WIX_CASH_PAYMENT_DUPLICATED"
+            : "TPV_WIX_OFFLINE_PAYMENT_DUPLICATED");
+    }
 
     let payment = matchingExisting[0] || null;
     if (payment) {
-        if (payment.status !== "APPROVED") fail("TPV_WIX_CASH_PAYMENT_NOT_APPROVED");
+        if (String(payment.status || "").toUpperCase() !== "APPROVED") {
+            fail(method === "EFECTIVO"
+                ? "TPV_WIX_CASH_PAYMENT_NOT_APPROVED"
+                : "TPV_WIX_OFFLINE_PAYMENT_NOT_APPROVED");
+        }
     } else {
         if (existing.length > 0) fail("TPV_WIX_ORDER_ALREADY_HAS_PAYMENTS");
         if (order.status !== "APPROVED" || order.paymentStatus !== "NOT_PAID") {
             fail("TPV_WIX_ORDER_NOT_PAYABLE");
         }
-        if (!allowCreate) fail("TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE");
+        if (!allowCreate) {
+            fail(method === "EFECTIVO"
+                ? "TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE"
+                : "TPV_WIX_OFFLINE_PAYMENT_NOT_FOUND_AFTER_WRITE");
+        }
 
-        const amount = fromMinorUnits(amountMinor).toFixed(2);
+        const paymentMethodName = config.predefined
+            ? { userDefinedName: { predefined: config.predefined } }
+            : { userDefinedName: { custom: config.custom } };
+
         try {
             await addPaymentsElevated(orderId, [{
-                amount: { amount },
+                amount: { amount: fromMinorUnits(amountMinor).toFixed(2) },
                 refundDisabled: false,
                 status: "APPROVED",
                 regularPaymentDetails: {
                     offlinePayment: true,
-                    paymentMethodName: {
-                        userDefinedName: { predefined: "CASH" },
-                    },
+                    paymentMethodName,
                 },
             }]);
         } catch (error) {
-            payment = await waitForCashPayment(orderId, amountMinor);
-            if (!payment) fail("TPV_WIX_CASH_PAYMENT_WRITE_UNKNOWN", error);
+            payment = await waitForOfflinePayment(orderId, amountMinor, method);
+            if (!payment) {
+                fail(method === "EFECTIVO"
+                    ? "TPV_WIX_CASH_PAYMENT_WRITE_UNKNOWN"
+                    : "TPV_WIX_OFFLINE_PAYMENT_WRITE_UNKNOWN", error);
+            }
         }
 
-        if (!payment) payment = await waitForCashPayment(orderId, amountMinor);
-        if (!payment) fail("TPV_WIX_CASH_PAYMENT_READBACK_PENDING");
-        if (payment.status !== "APPROVED") fail("TPV_WIX_CASH_PAYMENT_NOT_APPROVED");
+        if (!payment) payment = await waitForOfflinePayment(orderId, amountMinor, method);
+        if (!payment) {
+            fail(method === "EFECTIVO"
+                ? "TPV_WIX_CASH_PAYMENT_READBACK_PENDING"
+                : "TPV_WIX_OFFLINE_PAYMENT_READBACK_PENDING");
+        }
+        if (String(payment.status || "").toUpperCase() !== "APPROVED") {
+            fail(method === "EFECTIVO"
+                ? "TPV_WIX_CASH_PAYMENT_NOT_APPROVED"
+                : "TPV_WIX_OFFLINE_PAYMENT_NOT_APPROVED");
+        }
     }
 
-    const paymentId = String(payment?._id || payment?.id || "");
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(paymentId)) {
-        fail("TPV_WIX_CASH_PAYMENT_ID_INVALID");
+    const paymentId = String(payment?._id || payment?.id || payment?.paymentId || "");
+    if (!UUID.test(paymentId)) {
+        fail(method === "EFECTIVO"
+            ? "TPV_WIX_CASH_PAYMENT_ID_INVALID"
+            : "TPV_WIX_OFFLINE_PAYMENT_ID_INVALID");
     }
 
     const updatedOrder = await waitForOrderPaymentStatus(orderId, "PAID");
-    if (updatedOrder?.paymentStatus !== "PAID") {
-        fail("TPV_WIX_ORDER_PAYMENT_STATUS_PENDING");
-    }
+    if (updatedOrder?.paymentStatus !== "PAID") fail("TPV_WIX_ORDER_PAYMENT_STATUS_PENDING");
 
     return {
         paymentId,
         amountMinor,
         status: payment.status,
         paymentStatus: updatedOrder.paymentStatus,
+        paymentMethod: method,
         orderId: updatedOrder.orderId,
     };
+}
+
+export async function addTpvNativeCashPayment(orderId, amountMinor, { allowCreate = true } = {}) {
+    return addTpvNativeOfflinePayment(orderId, amountMinor, {
+        paymentMethod: "EFECTIVO",
+        allowCreate,
+    });
 }
 
 export async function cancelTpvNativeOrder(orderId) {
