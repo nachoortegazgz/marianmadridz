@@ -147,7 +147,7 @@ export const generarTicketX = webMethod(
                 totals.pendingSalesCount > 0 ||
                 totals.reconciliationOk !== true
                 ? "INCOMPLETE"
-                : "CHECKS_PASSED";
+                : "NO_KNOWN_INCIDENTS";
             const operationCount = totals.ticketCount + totals.pendingSalesCount + totals.movementCount;
             const openedAt = activeSession.openedAt instanceof Date
                 ? activeSession.openedAt
@@ -210,6 +210,10 @@ export const generarTicketX = webMethod(
                     TARJETA_REGALO: fromMinorUnits(totals.giftCardMinor),
                     OTROS: fromMinorUnits(totals.otherMinor),
                 },
+                totalOperations: operationCount,
+                // queryTpvRecords exhausts every page and throws TPV_QUERY_LIMIT_EXCEEDED at its hard cap.
+                // A successful Ticket X therefore proves no truncation for the queried collections.
+                truncated: false,
                 nOperaciones: operationCount,
             };
             // Ticket X is strictly read-only: no audit append, ledger write, projection update or session lock.
