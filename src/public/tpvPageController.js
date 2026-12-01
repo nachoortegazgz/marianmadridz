@@ -68,12 +68,8 @@ function normalizeSalePayments(value) {
     return value.map((payment) => {
         const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
         if (medioPago !== "EFECTIVO") throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
-        const importe = Number(payment?.amount);
-        const importeCambio = Number(payment?.change ?? 0);
-        if (!Number.isFinite(importe) || importe <= 0 ||
-            !Number.isFinite(importeCambio) || importeCambio < 0) {
-            throw new Error("TPV_INVALID_PAYMENT");
-        }
+        const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
+        const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
         return { medioPago, importe, importeCambio };
     });
 }
