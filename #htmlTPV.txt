@@ -1660,10 +1660,12 @@ body {
 
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
     btn.onclick = () => {
-      if (btn.dataset.method !== "EFECTIVO") return;
-      $("paymentMethods").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.paymentMethod = "EFECTIVO";
+      const method = String(btn.dataset.method || "").trim().toUpperCase();
+      if (!PAYMENT_METHODS.includes(method) || state.payments.length !== 0 || state.busy) return;
+      state.paymentMethod = method;
+      $("paymentAmount").value = "";
+      $("externalPaymentReference").value = "";
+      $("externalPaymentConfirmed").checked = false;
       renderPaymentSummary();
     };
   });
@@ -1692,6 +1694,8 @@ body {
   });
 
   $("paymentAmount").addEventListener("input", renderPaymentSummary);
+  $("externalPaymentReference").addEventListener("input", renderPaymentSummary);
+  $("externalPaymentConfirmed").addEventListener("change", renderPaymentSummary);
 
   $("addPayment").onclick = () => {
     if (state.busy) return;
@@ -1700,15 +1704,11 @@ body {
       return;
     }
     if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
-      toast("No tienes permiso para registrar cobros en efectivo.");
-      return;
-    }
-    if (state.paymentMethod !== "EFECTIVO") {
-      toast("Solo está configurado el cobro en efectivo.");
+      toast("No tienes permiso para registrar cobros.");
       return;
     }
     if (state.payments.length !== 0) {
-      toast("Esta versión admite un único cobro en efectivo por venta.");
+      toast("Esta versión admite un único medio de pago por venta.");
       return;
     }
     const quote = state.saleQuote;
@@ -1718,35 +1718,62 @@ body {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
-    const tenderedValue = num($("paymentAmount").value);
-    const tenderedScaled = tenderedValue * 100;
-    const tenderedMinor = Math.round(tenderedScaled);
-    const totalValue = Number(quote.totalVenta);
-    const totalScaled = totalValue * 100;
+    const totalScaled = Number(quote.totalVenta) * 100;
     const totalMinor = Math.round(totalScaled);
-    if (!Number.isFinite(tenderedScaled) ||
-        Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
-        !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
-        !Number.isFinite(totalScaled) ||
-        Math.abs(totalScaled - totalMinor) > 1e-7 ||
+    if (!Number.isFinite(totalScaled) || Math.abs(totalScaled - totalMinor) > 1e-7 ||
         !Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
-      toast("Introduce importes válidos con un máximo de dos decimales.");
+      toast("El total de la venta no es válido.");
       return;
     }
-    if (tenderedMinor < totalMinor) {
-      toast("El efectivo recibido debe cubrir el total completo de la venta.");
+
+    if (state.paymentMethod === "EFECTIVO") {
+      const tenderedValue = num($("paymentAmount").value);
+      const tenderedScaled = tenderedValue * 100;
+      const tenderedMinor = Math.round(tenderedScaled);
+      if (!Number.isFinite(tenderedScaled) ||
+          Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+          !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0) {
+        toast("Introduce un importe en efectivo válido con un máximo de dos decimales.");
+        return;
+      }
+      if (tenderedMinor < totalMinor) {
+        toast("El efectivo recibido debe cubrir el total completo de la venta.");
+        return;
+      }
+      state.payments = [{
+        method: "EFECTIVO",
+        amountMinor: tenderedMinor,
+        changeMinor: tenderedMinor - totalMinor,
+      }];
+      toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
+    } else if (["TARJETA", "BIZUM"].includes(state.paymentMethod)) {
+      const externalReference = String($("externalPaymentReference").value || "").trim();
+      if (externalReference.length < 4 || externalReference.length > 100) {
+        toast("Introduce la referencia de la operación externa (entre 4 y 100 caracteres).");
+        return;
+      }
+      if ($("externalPaymentConfirmed").checked !== true) {
+        toast("Confirma el cobro solo después de verlo aprobado y completado en el terminal externo.");
+        return;
+      }
+      state.payments = [{
+        method: state.paymentMethod,
+        amountMinor: totalMinor,
+        changeMinor: 0,
+        externalReference,
+        externalPaymentConfirmed: true,
+      }];
+      toast("Cobro externo confirmado. El TPV registrará el pago offline en Wix; no realizará el cobro.");
+    } else {
+      toast("Medio de pago no habilitado.");
       return;
     }
-    const changeMinor = tenderedMinor - totalMinor;
+
     state.paymentInvalidated = false;
-    state.payments = [{
-      method: "EFECTIVO",
-      amountMinor: tenderedMinor,
-      changeMinor,
-    }];
     $("paymentAmount").value = "";
+    $("externalPaymentReference").value = "";
+    $("externalPaymentConfirmed").checked = false;
     refreshSaleQuote();
-    toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
   };
 
   /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
