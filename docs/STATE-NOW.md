@@ -469,3 +469,20 @@ El inventario y protocolo seguro están documentados. No se han alterado ni ejec
 Hito 3 queda **PARCIAL — NO CERRADO**. #210 sí está cerrado. #261 tiene permisos aplicados y releídos, pero falta identidad/Writer Runtime; #290 tiene implementación y cobertura offline, pero falta Runtime; #520 tiene inventario y protocolo, pero falta run log/estadísticas. No publicar el sitio, no disparar automatizaciones, no crear datos financieros de prueba ni mutar CMS para forzar un PASS. Esos pasos requieren un entorno Runtime QA controlado que actualmente no está disponible.
 
 No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
+
+
+---
+
+## Reconciliación de Hitos 1–3 — 2026-12-01, ejecución autónoma
+
+**Baseline GitHub:** `main=fce16db8a655e80f31df582e7ea716587df17e93`.  
+**Estado Wix revalidado en esta intervención:** **Published** (GetSiteContext, 2026-12-01), Editor clásico, Velo habilitado, EUR / Europe-Madrid. Esta lectura prevalece sobre los bloques históricos que indican Draft.
+
+- **Hito 1 — PARCIAL:** PR #748 y #783 integradas; simulador determinista sin persistencia ni efectos externos. Falta comparar el HTML Component efectivo, disponer de Preview autenticado, confirmar `WIX_STORAGE_STATE_B64` y ejecutar el workflow read-only hasta obtener `PASS_READ_ONLY`.
+- **Hito 2 — PARCIAL:** PR #784, #785 y #786 integradas. Pendientes #523 Runtime (events/cron/read-back), #416 (tres compensaciones sin resolver) y #188 Runtime (Writer F1/F2 y Members Area). No se mutaron reservas, pedidos, pagos ni ledgers.
+- **Hito 3 — PARCIAL:** #210 está cerrado y el ruleset activo está documentado en PR #790. #261 tiene restricción de inserción aplicada según el último read-back documentado, pero falta prueba Runtime CMS_EDITOR/writer elevado. #290 está implementado y cubierto offline, pero falta Runtime. #520 conserva siete automatizaciones PREINSTALLED ACTIVE protegidas y requiere revisión del run log en Builder.
+- **Ejecución actual:** no se ejecutó CI local, workflow manual ni Runtime/Preview; la consulta de runs para el commit documental no devolvió ejecuciones. No se reportan PASS nuevos.
+
+Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-execution.md).
+
+**Criterio:** no cerrar hitos por código integrado o documentación. Mantener los pendientes Runtime y financieros explícitos.
