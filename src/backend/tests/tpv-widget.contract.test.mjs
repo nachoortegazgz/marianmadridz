@@ -278,6 +278,12 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
     assert.match(bridge, /send\(MESSAGE_TYPES\.CONTEXT, context, message\.messageId \|\| null\)/);
+    assert.match(html, /TPV_CASH_MOVEMENT_NOT_CONFIRMED/);
+    assert.match(html, /TPV_PARTIAL_COUNT_NOT_CONFIRMED/);
+    assert.match(html, /ticket\.readOnly !== true \|\| ticket\.closesSession !== false/);
+    assert.match(html, /TPV_TICKET_Z_CLOSE_NOT_CONFIRMED/);
+    assert.match(html, /TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED/);
+    assert.match(html, /refreshed\?\.operationalStatus !== "CERRADA"/);
     assert.match(html, /const HANDSHAKE_RETRY_MS = 500/);
     assert.match(html, /const HANDSHAKE_MAX_ATTEMPTS = 120/);
     const retryIntervalMs = Number(html.match(/const HANDSHAKE_RETRY_MS = (\d+)/)?.[1]);
