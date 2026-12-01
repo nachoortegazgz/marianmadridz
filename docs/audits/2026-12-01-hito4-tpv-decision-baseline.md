@@ -229,3 +229,73 @@ No ejecutar esta recomendación como cambio de código hasta que se apruebe el a
 - No se ejecutó ninguna prueba Runtime ni se realizaron escrituras Wix en esta intervención.
 
 **Criterio de cierre Hito 4:** decisión de negocio registrada, arquitectura diferencial mínima aprobada, contratos de roles/pagos/pedidos/inventario/recibos/factura definidos y plan CI/Runtime trazable. Hasta entonces, Hito 4 permanece EN CURSO y no se retira ni habilita ninguna capacidad.
+
+## Addendum oficial: disponibilidad real de SumUp y semántica Add Payments — 01-12-2026
+
+### 1. Contradicción en documentación Wix sobre SumUp
+
+Se contrastaron dos artículos oficiales vigentes:
+
+- La guía específica **Wix Mobile POS: configurar un punto de venta con SumUp** enumera España entre los países disponibles y dirige a conectar SumUp desde Acepta pagos:
+  https://support.wix.com/es/article/integraciones-de-pos-externos-configurar-un-punto-de-venta-con-sumup
+- El artículo general **Conectar SumUp como proveedor de pagos** advierte expresamente que desde marzo de 2025 SumUp no está disponible temporalmente para nuevas conexiones; los comercios ya conectados pueden seguir procesando pagos, pero si desconectan no pueden volver a conectar:
+  https://support.wix.com/es/article/conectar-sumup-como-proveedor-de-pagos
+
+La segunda advertencia impide asumir que una nueva cuenta española pueda conectar SumUp hoy. La documentación POS puede no estar actualizada respecto al bloqueo de nuevas conexiones.
+
+**Dato de cuenta pendiente:** comprobar en Dashboard → Acepta pagos si Marian Madrid ya tiene SumUp conectado. No desconectar ni reconectar SumUp durante la comprobación.
+
+### 2. Restricción regional Wix Payments POS
+
+Wix documenta que el POS con Wix Payments como proveedor está disponible únicamente para comerciantes de EE. UU., Canadá y Reino Unido; no es la alternativa de cobro con tarjeta para un comercio español:
+https://support.wix.com/es/article/habilitar-el-punto-de-venta-pos-para-wix-payments
+
+Wix Mobile POS admite efectivo en todas las regiones. La aceptación de tarjeta en España depende de una integración externa elegible y efectivamente conectada.
+
+### 3. Semántica exacta de Add Payments
+
+La API oficial **Add Payments**:
+https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/add-payments
+
+- Añade registros de pago al pedido.
+- **No realiza el cargo real** en tarjeta ni efectivo.
+- Recalcula `paymentStatus` de forma asíncrona.
+- Rechaza la llamada completa si un external transaction ID ya existe en el pedido.
+
+Por tanto, el WebMethod Add Payments solo puede registrar un pago ya cobrado externamente o efectivo ya recibido. No es una pasarela, un terminal ni un simulador de cobro. La capability `acceptPayment` no debe interpretarse como autorización para capturar tarjeta.
+
+### 4. Efectos de Create Order
+
+La API Create Order para POS externo:
+https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order
+
+- Puede reducir inventario al crear el pedido o cuando se paga, según `orderApprovalStrategy`.
+- Enviar confirmación por email cuando el pedido se aprueba.
+- Debe revisarse el contrato de notificaciones/inventario antes de cualquier Runtime E2E.
+
+### Decisión provisional revisada
+
+- **Si SumUp ya está conectado:** Wix Mobile POS + SumUp merece una prueba aislada de compatibilidad con Bookings y Stores; no desconectar la integración.
+- **Si SumUp no está conectado:** no asumir que se podrá contratar/conectar ahora. Mantener la comparación abierta y estudiar un terminal/proveedor alternativo con API soportada, sin habilitar cobros.
+- El TPV custom puede conservar la capa diferencial de caja, arqueo, cierres X/Z, permisos por staff y auditoría; no debe duplicar catálogo, inventario ni pedidos nativos sin necesidad demostrada.
+- Efectivo offline puede registrarse con Add Payments solo después de recibir el efectivo y con idempotencia; tarjeta exige confirmación externa del terminal/proveedor y transaction ID antes de registrar el pago en Wix.
+
+**No se ha conectado/desconectado ningún proveedor, creado ningún pedido ni añadido pagos.** Hito 4 continúa EN CURSO hasta confirmar el estado SumUp de la cuenta y aprobar alcance funcional.
+
+### 5. Capacidades POS nativas adicionales verificadas
+
+La documentación de Wix Mobile POS también cubre:
+- Venta conjunta de servicios Wix Bookings y productos Wix Stores en un mismo pedido.
+- Canje de tarjetas regalo virtuales en ventas de productos Stores y servicios Bookings.
+- Venta de tarjetas regalo físicas en POS; las virtuales solo se compran online.
+- Venta presencial de planes de precios/paquetes de membresía y cobro de facturas.
+- Cargos personalizados y cobro de importes libres.
+
+Fuentes oficiales:
+- Resumen POS móvil: https://support.wix.com/es/article/pos-m%C3%B3vil-de-wix-resumen-general
+- Canje de tarjetas regalo virtuales: https://support.wix.com/es/article/pos-m%C3%B3vil-de-wix-acerca-de-las-tarjetas-de-regalo-virtuales-en-un-pos-m%C3%B3vil
+- Venta de tarjetas regalo físicas: https://support.wix.com/es/article/pos-m%C3%B3vil-de-wix-vender-tarjetas-de-regalo-f%C3%ADsicas-en-un-pos-m%C3%B3vil
+- POS Bookings: https://support.wix.com/es/article/wix-bookings-pos-selling-services-at-a-mobile-point-of-sale
+
+Estas capacidades reducen la necesidad de implementar catálogo, gift cards, paquetes y cargos personalizados en TPV custom, **si** la combinación regional de POS + proveedor está efectivamente disponible para la cuenta. La limitación regional y la advertencia de nuevas conexiones SumUp siguen prevaleciendo hasta comprobar el proveedor activo en Dashboard.
+
