@@ -763,7 +763,7 @@ export function initializeTpvPage(widget) {
                 reply(message.type + "_RES", errorEnvelope(error), message);
             }
         },
-        onError: (error, reportedDetail) => {
+        onError: (error) => {
             console.error("[TPV] Widget bridge error", {
                 code: String(error?.code || "WIDGET_BRIDGE_ERROR").slice(0, 80),
                 controllerBuild: CONTROLLER_BUILD,
@@ -772,10 +772,5 @@ export function initializeTpvPage(widget) {
     });
 
     activeBridges.set(widget, bridge);
-    console.info("[TPV] Widget bridge initialized", {
-        controllerBuild: CONTROLLER_BUILD,
-        protocolVersion: PROTOCOL_VERSION,
-        allowedTypes: bridge.allowedTypes,
-    });
     return bridge;
 }
