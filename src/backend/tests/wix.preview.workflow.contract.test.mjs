@@ -150,10 +150,10 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 
 test("WIX-PREVIEW-08 manual workflow uses explicit Preview URL without Wix CLI credentials", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /preview_url:[\\s\\S]*?required: true/);
-    assert.match(workflow, /WIX_PREVIEW_URL: \\$\\{\\{ inputs\\.preview_url \\}\\}/);
-    assert.doesNotMatch(workflow, /secrets\\.CLI_API_KEY|npm run wix login|npm run wix whoami|npm run wix preview/);
-    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
+    assert.match(workflow, /preview_url:[\s\S]*?required: true/);
+    assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \}\}/);
+    assert.doesNotMatch(workflow, /secrets\.CLI_API_KEY|npm run wix login|npm run wix whoami|npm run wix preview/);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 
 test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
