@@ -10,7 +10,8 @@
 - PR #804 integrada: test de raíz `#htmlTPV.txt` resuelto por ruta de filesystem.
 - PR #806 integrada: revalidación de Bookings Services V2.
 - PR #807 integrada: marker append-only para handlers webhook exitosos que retornan sin marker.
-- CI de PR #807: 99 suites / 898 PASS / 0 FAIL; Layer 1 432/432; Layer 2 262/262; SDK checks y ESLint PASS; Gitleaks PASS. Post-merge de main `e38cb71d3da73c44a452daa66bb077f5c17c4590`: Backend quality gates SUCCESS (run #46583303771) y Gitleaks SUCCESS (run #46583303793).
+- PR #810 integrada: generador local de storageState usa `waitUntil: "commit"` para evitar bloqueos de hidratación Wix.
+- CI de PR #807: 99 suites / 898 PASS / 0 FAIL; Layer 1 432/432; Layer 2 262/262; SDK checks y ESLint PASS; Gitleaks PASS. Post-merge de main `e38cb71d3da73c44a452daa66bb077f5c17c4590`: Backend quality gates SUCCESS y Gitleaks SUCCESS. Post-merge de `9a1db5064e0c2a240c7463f00bb7bb14d936c397`: Backend quality gates SUCCESS y Gitleaks SUCCESS.
 - `npm audit`: sin High/Critical tras `cross-spawn@7.1.0`; quedan 7 Moderate.
 - PR #808: documentación Hito 3 en revisión, aún no integrada.
 
@@ -20,7 +21,8 @@
 - [Runtime bridge-smoke anónimo ejecutado] /tpv HTTP 200 y título TPV, pero `iframeCount=0`, un único frame principal, sin `#connLabel`; no llega a MM_READY/MM_CONTEXT. Cero WebMethods, pagos, refunds, Ticket Z ni escrituras. La página se documenta como admin-only; este resultado anónimo es inconcluso respecto a la presencia del componente.
 - [Verificado en código] `src/pages/TPV.yl5th.js` corresponde al ID de página y busca `$w("#htmlTPV")`; si falta, registra `Missing HTML Component`. El propio fichero documenta la página como admin-only.
 - [No comprobado] Que el HTML Component `#htmlTPV` exista en la página publicada y contenga el contenido de `#htmlTPV.txt` de main. El bridge-smoke anónimo no puede demostrarlo por la restricción admin-only.
-- [Pendiente] Inspección en Wix Classic Editor; verificar/sincronizar el HTML Component; obtener iframe; probar nonce/bridge; generar storageState autenticado válido; ejecutar PASS_READ_ONLY y correlacionar SHA.
+- [Verificado en código] PR #810 deja el generador local con `waitUntil: "commit"` en landing, revalidación autenticada y /tpv; captura IndexedDB sin exigir bridge conectado.
+- [Pendiente] Ejecutar el generador en equipo autenticado, actualizar `STORAGE_STATE_B64`, ejecutar read-only autenticado, obtener iframe/nonce/CASHIER_STATE y correlacionar SHA.
 - El secreto `STORAGE_STATE_B64` actual es inválido para Playwright; CLI_API_KEY autentica Wix CLI, pero no sustituye sesión de navegador.
 
 ## Hito 2 — PARCIAL / NO CERRADO
