@@ -1370,6 +1370,10 @@ body {
       toast("El ticket está vacío.");
       return;
     }
+    if (!state.session?.sessionId || state.session.status !== "OPEN") {
+      toast("Abre una sesión de caja activa antes de registrar la venta.");
+      return;
+    }
     if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true ||
         state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
       toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
