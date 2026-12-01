@@ -197,11 +197,9 @@ Estados:
 - [Verificado en documentación oficial Wix] `@wix/ecom` Order Billing: `getOrderRefundability`, `calculateRefund`, `refundPayments`; `externalRefund:true` marca el reembolso externo sin invocar proveedor.
 - [No comprobado] comportamiento de estos métodos en el sitio Runtime y permisos/scope del sitio conectado.
 
-## Actualización 02-12-2026 — detección de intents de devolución
+## Actualización 02-12-2026 — proyección de pagos de devolución
 
-- PR #853 integrada en main (`4c44f9f9158dfd7768ad6258c0d138248fa39239`): adaptador Order Billing de Wix valida el pago offline, calcula el importe desde líneas Wix y marca reembolso manual con `externalRefund:true`; no invoca proveedor ni mueve dinero.
-- PR #854 se ha rebasado sobre el main actualizado para evitar conflicto documental con #853. La rama nueva (esta PR) extrae la conciliación a `tpvRefundCore.js` y modifica `getPendingTpvRefunds` para consultar todos los registros de `REEMBOLSOS`, incluidos intents `PENDIENTE`.
-- Una devolución pendiente sin eventos compensatorios bloquea Cierre Z y aparece en Ticket X. Una devolución confirmada solo se considera reconciliada cuando coinciden allocations, pagos negativos `REEMBOLSO_CONFIRMADO` y movimientos `DEVOLUCION_EFECTIVO`.
-- El orden append-only usa `sequenceNumber` cuando existe; si no, exige timestamps válidos y no ambiguos. Duplicados confirmados, allocations inválidas o importes distintos permanecen pendientes.
-- Tests offline cubren intent pendiente, rechazo, compensación completa, falta de movimiento, importe discordante, duplicados y orden temporal.
-- [No comprobado] writer real, lectura CMS runtime, integración completa con Order Billing, cierre Z Runtime.
+- PR #855 (esta rama) corrige `CajaActual.salesCount`: los eventos negativos `REEMBOLSO_CONFIRMADO` reducen el saldo del medio de pago, pero no incrementan el número de ventas. La última operación se identifica como `TPV_REFUND_PAYMENT`.
+- Sin esta corrección, una devolución registrada como pago compensatorio podía aumentar indebidamente el contador de ventas aunque redujera efectivo.
+- [Verificado en código] `buildTpvSessionSummary` ya incorpora importes negativos de pagos en los totales del medio de pago y neto de caja; el movimiento `DEVOLUCION_EFECTIVO` se conserva como evidencia correlacionada sin volver a restar el saldo.
+- [No comprobado] proyección de efectivo y conteo de ventas en Wix Runtime con una devolución real de prueba.
