@@ -1,3 +1,14 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026**
+> Main: `c948077df982959c01d9ed418ffc17b88caf9e31` (actualización posterior de esta intervención se registrará tras merge).
+> PR #848 integrada: Ticket X sigue siendo read-only y expone `pendingRefundsCount`, `reconciliationStatus`, `integrityStatus` e incidencia `PENDING_REFUNDS`. CI de PR y post-merge: Backend quality gates, contrato estático Wix TPV y Gitleaks SUCCESS.
+> **Dossier local del propietario (01-12-2026):** 99 suites / 898 tests PASS, ESLint sin errores/avisos, 3 contratos SDK PASS, 0 imports sin resolver en `src`. Estos resultados proceden del clon local indicado por el propietario; no se han vuelto a ejecutar desde esta integración.
+> **Wix Runtime:** NO EJECUTADO. El sitio está publicado; no hay evidencia de Preview autenticado, aislamiento de CMS/Apps ni E2E. No declarar producción ni MVP comercial GO.
+> **Bloqueo de identidad confirmado por auditoría Wix:** Marian, Andrea y Alba figuran como `DISCONNECTED` en Bookings. La resolución backend exige identidad Bookings conectada y coincidencia con el miembro autenticado. No se relaja esa autorización; los tres perfiles deben asociarse desde Wix Bookings > Personal.
+> **Desfase CMS confirmado:** la colección `ControlOperativo` tiene campos físicos `recordNature` y `recordTimestamp` que no estaban incluidos en la allowlist del repositorio. PR en curso añade ambos y normaliza `recordTimestamp` en hooks. No se ha escrito CMS.
+> **TPV Fase 1: PARCIAL / NO CERRADA.** La asociación de personal y Preview autenticado son dependencias externas necesarias para Runtime. Las secciones históricas inferiores se conservan como registro; este bloque prevalece.
+>
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 01-12-2026**
 > Main: `dcfd8d193f99808a5a1dcadf7d4d71b252fecd61`.
 > **PR #838, #839 y #840 integradas**: documentación V1 alineada; bootstrap de CajaActual eliminado del handshake y conservado en `SESSION_OPEN`; fallback de `randomToken()` normalizado a UUID v4 para idempotencia `SALE_REGISTER`.
