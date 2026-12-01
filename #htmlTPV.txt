@@ -2058,7 +2058,8 @@ body {
       ? (state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
         state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
       : "No autorizado";
-    if (connected) updateControlAvailability();
+    // Apply the effective permissions even when the context arrives as a denied fallback.
+    updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
       updateControlAvailability();
