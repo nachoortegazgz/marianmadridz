@@ -1,231 +1,148 @@
-name: Wix TPV Runtime E2E — Editor / CLI Preview
+name: Backend offline quality gates
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/wix-tpv-preview.yml'
-      - '#htmlTPV.txt'
-      - 'src/public/tpvPageController.js'
-      - 'src/public/widgetBridge.js'
-      - 'scripts/wix-preview-tpv-e2e.mjs'
-      - 'scripts/generate-wix-preview-storage-state.mjs'
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      preview_url:
-        description: HTTPS Wix Editor Preview URL or published Marian Madrid QA URL
-        required: true
-        type: string
-      mode:
-        description: Start with read-only smoke; E2E writes require explicit isolation confirmation
-        required: true
-        type: choice
-        options:
-          - "bridge-smoke"
-          - "read-only"
-          - "e2e"
-        default: bridge-smoke
-      confirm_writes:
-        description: Type YES only when explicitly authorizing operational test writes
-        required: true
-        type: choice
-        options:
-          - "NO"
-          - "YES"
-        default: NO
-      data_isolation_confirmed:
-        description: Type YES only after verifying CMS Preview isolation and reviewing Wix Apps Live effects
-        required: true
-        type: choice
-        options:
-          - "NO"
-          - "YES"
-        default: NO
 
 permissions:
   contents: read
 
-# Never cancel a running operational E2E: interruption after SESSION_OPEN can leave a session open.
 concurrency:
-  group: wix-tpv-editor-preview-e2e
-  cancel-in-progress: false
+  group: backend-offline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  tpv-e2e:
-    name: ${{ github.event_name == 'pull_request' && 'Wix Editor access probe (read-only; no operational E2E)' || 'TPV E2E (manual dispatch)' }}
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+  offline-quality:
+    name: Backend quality gates
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
+
     steps:
-      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "24.22.1"
           cache: npm
-      - name: Verify Wix site binding
+          cache-dependency-path: package-lock.json
+
+      - name: Verify package and lockfile synchronization
         run: |
-          node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
-      - run: npm ci
-      - name: Install Wix CLI for Sites
-        run: npm install --global @wix/cli
-      - name: Authenticate Wix CLI for Sites
-        env:
-          WIX_CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
-        run: |
-          set -euo pipefail
-          test -n "$WIX_CLI_API_KEY" || { echo "::error::Missing CLI_API_KEY (Wix CLI for Sites - Git Integration permission)"; exit 1; }
-          npm run wix login -- --api-key "$WIX_CLI_API_KEY"
-          npm run wix whoami
-      - name: Inspect Wix CLI Preview non-interactive flags
-        id: wix_preview
-        if: github.event_name == 'pull_request'
-        run: npm run wix preview -- --help
-      - name: Validate Wix Runtime URL
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          WIX_PREVIEW_URL: ${{ steps.wix_preview.outputs.url || inputs.preview_url || 'https://www.marianmadrid.es' }}
-        run: |
-          node --input-type=module - <<'NODE'
-          const value = process.env.WIX_PREVIEW_URL || "";
-          const url = new URL(value);
-          const host = url.hostname;
-          const wixHost = host === "wix.com" || host.endsWith(".wix.com") ||
-            host === "wixsite.com" || host.endsWith(".wixsite.com") ||
-            host === "wix.to" || host.endsWith(".wix.to") ||
-            host === "marianmadrid.es" || host === "www.marianmadrid.es";
-          if (url.protocol !== "https:" || !wixHost) {
-            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix CLI/Editor Preview or Marian Madrid QA URL");
-          }
-          NODE
-      - name: Require explicit authorization for operational E2E
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'e2e'
-        env:
-          CONFIRM_WRITES: ${{ inputs.confirm_writes }}
-          DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
-        run: |
-          test "$CONFIRM_WRITES" = "YES" || { echo "::error::E2E writes were not explicitly authorized"; exit 1; }
-          test "$DATA_ISOLATION_CONFIRMED" = "YES" || { echo "::error::CMS Preview isolation and Wix Apps Live effects have not been reviewed"; exit 1; }
-      - name: Decode authenticated browser state
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke')
-        env:
-          STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
-        run: |
-          set -euo pipefail
-          test -n "$STORAGE_STATE_B64" || { echo "::error::Missing STORAGE_STATE_B64"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/wix-auth"
-          node --input-type=module - <<'NODE'
-          import { writeFile } from "node:fs/promises";
-          const raw = process.env.STORAGE_STATE_B64 || "";
-          let decodedText;
-          const trimmed = raw.trim();
-          if (trimmed.startsWith("{")) {
-            decodedText = trimmed;
-          } else {
-            let encoded = trimmed.replace(/^["']|["']$/g, "")
-              .replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
-            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
-              throw new Error("STORAGE_STATE_B64 is neither JSON nor valid standard/base64url data");
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const packageLock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          const lockDependencies = packageLock.packages?.[""]?.dependencies ?? {};
+
+          const packageDependencies = packageJson.dependencies ?? {};
+          const packageDevDependencies = packageJson.devDependencies ?? {};
+          const lockDevDependencies = packageLock.packages?.[""]?.devDependencies ?? {};
+          const declarations = [
+            ...Object.entries(packageDependencies).map(([name, version]) => ({ name, version, section: "dependencies", root: lockDependencies[name] })),
+            ...Object.entries(packageDevDependencies).map(([name, version]) => ({ name, version, section: "devDependencies", root: lockDevDependencies[name] })),
+          ];
+          const mismatches = declarations.flatMap(({ name, version, section, root }) => {
+            const installed = packageLock.packages?.[`node_modules/${name}`]?.version;
+            const issues = [];
+            if (root !== version) issues.push({ name, section, expected: version, actual: root ?? "missing", kind: "root" });
+            if (installed !== version) issues.push({ name, section, expected: version, actual: installed ?? "missing", kind: "package" });
+            return issues;
+          });
+
+          if (mismatches.length) {
+            console.error("package.json/package-lock.json are out of sync:");
+            for (const name of mismatches) {
+              console.error(`- ${name.section}.${name.name} [${name.kind}]: expected=${name.expected}, actual=${name.actual}`);
             }
-            encoded = encoded.replace(/=+$/, "");
-            encoded += "=".repeat((4 - encoded.length % 4) % 4);
-            decodedText = Buffer.from(encoded, "base64").toString("utf8");
+            process.exit(1);
           }
-          let state;
-          try { state = JSON.parse(decodedText); }
-          catch { throw new Error("STORAGE_STATE_B64 does not decode to valid Playwright JSON"); }
-          if (!Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
-            throw new Error("Playwright storage state must contain cookies[] and origins[]");
-          }
-          await writeFile(process.env.RUNNER_TEMP + "/wix-auth/storage-state.json", JSON.stringify(state), { mode: 0o600 });
+
+          console.log("package.json and package-lock.json dependencies match.");
           NODE
-          chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
-      - name: Install Playwright for authenticated Wix Editor probe
-        if: github.event_name == 'pull_request'
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+
+      - name: Verify critical dependencies
         run: |
-          npm install --global playwright@1.65.1
-          playwright install --with-deps chromium
-      - name: Probe supplied Wix Editor URL (read-only)
-        if: github.event_name == 'pull_request'
-        env:
-          WIX_EDITOR_URL: https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/edit/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e
-          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
-        run: |
-          set -euo pipefail
-          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
-          node --input-type=module - <<'NODE'
-          import { createRequire } from "node:module";
-          import { writeFile } from "node:fs/promises";
-          const require = createRequire(process.env.PLAYWRIGHT_MODULE_ROOT + "/package.json");
-          const { chromium } = require("playwright");
-          const state = JSON.parse(await (await import("node:fs/promises")).readFile(process.env.WIX_STORAGE_STATE_PATH, "utf8"));
-          const browser = await chromium.launch({ headless: true });
-          const context = await browser.newContext({ storageState: state, serviceWorkers: "block" });
-          const page = await context.newPage();
-          const result = {
-            requestedUrl: new URL(process.env.WIX_EDITOR_URL).origin + new URL(process.env.WIX_EDITOR_URL).pathname,
-            httpStatus: null,
-            finalUrl: null,
-            title: null,
-            loginRequired: null,
-            editorMarkers: [],
-            navigationError: null
-          };
-          try {
-            const response = await page.goto(process.env.WIX_EDITOR_URL, { waitUntil: "domcontentloaded", timeout: 90000 });
-            result.httpStatus = response?.status() ?? null;
-            result.finalUrl = page.url();
-            result.title = await page.title();
-            const body = (await page.locator("body").innerText({ timeout: 15000 }).catch(() => "")).slice(0, 12000);
-            result.loginRequired = /log in|sign in|iniciar sesión|iniciar sesion|login/i.test(body) ||
-              /users\.wix\.com\/signin/i.test(result.finalUrl || "") ||
-              /log in|sign in/i.test(result.title || "");
-            result.editorMarkers = ["editor", "renderer", "toolbar", "canvas"].filter(marker => body.toLowerCase().includes(marker));
-          } catch (error) {
-            result.navigationError = String(error?.message || error).slice(0, 500);
-            result.finalUrl = page.url();
-          } finally {
-            await writeFile(process.env.RUNNER_TEMP + "/wix-editor-url-probe.json", JSON.stringify(result, null, 2));
-            console.log("WIX_EDITOR_URL_PROBE=" + JSON.stringify(result));
-            await context.close();
-            await browser.close();
+          node --input-type=module <<'NODE'
+          for (const packageName of ["@wix/ecom", "@wix/bookings", "@wix/crm"]) {
+            console.log(`${packageName}: ${import.meta.resolve(packageName)}`);
           }
           NODE
-          echo "PR validation scope: read-only Editor URL probe only; authenticated TPV E2E is skipped for pull_request." >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload Editor URL probe
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: wix-editor-url-probe
-          path: ${{ runner.temp }}/wix-editor-url-probe.json
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Install Playwright (pinned)
-        if: github.event_name == 'workflow_dispatch'
+          npm exec --no -- eslint --version
+
+      - name: Audit dependencies
+        id: npm-audit
         run: |
-          npm install --global @playwright/test@1.65.1
-          playwright install --with-deps chromium
-      - name: Execute authenticated TPV E2E
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          WIX_PREVIEW_URL: ${{ steps.wix_preview.outputs.url || inputs.preview_url || 'https://www.marianmadrid.es' }}
-          WIX_TPV_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'WIX_CLI_PREVIEW' || '' }}
-          WIX_TPV_DATA_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'WIX_CLI_PREVIEW_SITE_DATA_UNVERIFIED' || '' }}
-          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
-          WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
-          WIX_TPV_PAGE_PATH: /tpv
-          WIX_TPV_E2E_MODE: ${{ github.event_name == 'pull_request' && 'read-only' || inputs.mode || 'bridge-smoke' }}
-          WIX_TPV_E2E_ALLOW_WRITES: ${{ github.event_name == 'pull_request' && 'NO' || inputs.confirm_writes || 'NO' }}
-          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ github.event_name == 'pull_request' && 'NO' || inputs.data_isolation_confirmed || 'NO' }}
-        run: |
-          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
-          node scripts/wix-preview-tpv-e2e.mjs
-      - name: Upload E2E report only (never storageState)
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json"
+          exit_code=$?
+          set -e
+          echo "npm_audit_exit=$exit_code" >> "$GITHUB_OUTPUT"
+
+          node <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(
+            fs.readFileSync(process.env.RUNNER_TEMP + "/npm-audit.json", "utf8")
+          );
+          if (report.error) {
+            console.error("npm audit failed:", report.error);
+            process.exit(1);
+          }
+          const counts = report.metadata?.vulnerabilities;
+          if (!counts) {
+            console.error("npm audit returned no vulnerability metadata.");
+            process.exit(1);
+          }
+
+          fs.writeFileSync(
+            process.env.RUNNER_TEMP + "/npm-audit-summary.json",
+            JSON.stringify(counts, null, 2) + "\n"
+          );
+
+          if (counts.high > 0 || counts.critical > 0) {
+            console.error("High or critical npm advisories found.");
+            process.exit(1);
+          }
+          NODE
+
+      - name: Upload npm audit report
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: wix-tpv-editor-preview-e2e
-          path: ${{ runner.temp }}/wix-tpv-e2e.json
+          name: npm-dependency-audit
+          path: |
+            ${{ runner.temp }}/npm-audit.json
+            ${{ runner.temp }}/npm-audit-summary.json
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 30
+
+      - name: Run Layer 1
+        run: npm run test:layer1
+
+      - name: Run Layer 2
+        run: npm run test:layer2
+
+      - name: Run complete offline suite
+        run: npm test
+
+      - name: Verify Wix eCommerce cart SDK
+        run: npm run verify:wix-ecom-cart-v2
+
+      - name: Verify Wix eCommerce transactions SDK
+        run: npm run verify:wix-ecom-order-transactions
+
+      - name: Verify Wix TPV SDK
+        run: npm run verify:wix-tpv-native-sdk
+
+      - name: Run ESLint
+        run: npm run lint
