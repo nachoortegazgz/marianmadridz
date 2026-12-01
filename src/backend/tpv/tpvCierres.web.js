@@ -351,18 +351,67 @@ export const generarCierreZ = webMethod(
                     Number(prior.totals?.countedCashMinor) !== countedMinor ||
                     String(prior.totals?.differenceReason || "") !== reason
                 )) throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+
+                // A durable Z record may outlive a failed projection update. Reconcile
+                // CajaActual from the immutable close record before confirming replay.
+                const priorCountedCashMinor = Number(prior.totals?.countedCashMinor ?? countedMinor);
+                const priorExpectedCashMinor = Number(prior.totals?.expectedCashMinor ?? totals.expectedCashMinor);
+                const priorDifferenceMinor = Number(
+                    prior.totals?.differenceMinor ?? (priorCountedCashMinor - priorExpectedCashMinor)
+                );
+                if (![priorCountedCashMinor, priorExpectedCashMinor, priorDifferenceMinor]
+                    .every(Number.isSafeInteger)) {
+                    throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
+                }
+                const priorReason = String(prior.totals?.differenceReason || reason);
+                const priorClosedAt = prior.generatedAt instanceof Date
+                    ? prior.generatedAt
+                    : new Date(prior.generatedAt || prior._createdDate);
+                if (Number.isNaN(priorClosedAt.getTime())) throw new Error("TPV_CLOSE_TIMESTAMP_INVALID");
+
+                await persistTpvSessionClose({
+                    sessionId: prior.sessionId || session.sessionId,
+                    countedCashMinor: priorCountedCashMinor,
+                    expectedCashMinor: priorExpectedCashMinor,
+                    differenceMinor: priorDifferenceMinor,
+                    reason: priorReason,
+                    operatorId: String(
+                        prior.totals?.operatorId ||
+                        prior.totals?.closedByMemberId ||
+                        operator.operatorId
+                    ),
+                    closedAt: priorClosedAt,
+                    traceId,
+                });
+                await appendTpvAudit({
+                    idempotencyKey: "TICKET_Z:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + session.sessionId + ":AUDIT",
+                    action: "TICKET_Z_CLOSED",
+                    actorId: operator.operatorId,
+                    entityType: "TICKET_Z",
+                    entityId: prior.reportId,
+                    traceId,
+                    payload: { sessionId: session.sessionId, replayedClose: true },
+                });
+
                 return {
                     status: "SUCCESS",
                     data: {
                         reportId: prior.reportId,
-                        sessionId: prior.sessionId,
-                        expectedCash: fromMinorUnits(Number(prior.totals?.expectedCashMinor || 0)),
-                        countedCash: fromMinorUnits(Number(prior.totals?.countedCashMinor || 0)),
-                        difference: fromMinorUnits(Number(prior.totals?.differenceMinor || 0)),
+                        sessionId: prior.sessionId || session.sessionId,
+                        expectedCash: fromMinorUnits(priorExpectedCashMinor),
+                        countedCash: fromMinorUnits(priorCountedCashMinor),
+                        difference: fromMinorUnits(priorDifferenceMinor),
                         pendingSalesCount: Number(prior.totals?.pendingSalesCount || 0),
                         pendingSalesGross: fromMinorUnits(Number(prior.totals?.pendingSalesGrossMinor || 0)),
-                        replayed: true,
                         closed: true,
+                        operationalStatus: "CERRADA",
+                        operatorId: operator.operatorId,
+                        actorId: operator.actorId,
+                        integrationStatus: "NO_ENVIADO",
+                        paymentStatus: "NOT_APPLICABLE",
+                        now: new Date().toISOString(),
+                        timeZone: SDK_CONFIG.TZ,
+                        replayed: true,
                         fiscalLedgerWritten: false,
                     },
                     error: null,
