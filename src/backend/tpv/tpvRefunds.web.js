@@ -557,7 +557,7 @@ export const solicitarDevolucionTPV = webMethod(
                     },
                 });
 
-                await insertTpvEvent(
+                const finalRefundEvent = await insertTpvEvent(
                     TPV_COLLECTIONS.REEMBOLSOS,
                     idempotencyKey + ":CONFIRMED",
                     {
@@ -607,6 +607,9 @@ export const solicitarDevolucionTPV = webMethod(
                         amount: fromMinorUnits(amountMinor),
                         currency: calculated.currency || "EUR",
                         paymentMethod: "EFECTIVO",
+                        reason,
+                        lineItems: calculated.lineItems,
+                        createdAt: finalRefundEvent.item?.createdAt || finalRefundEvent.item?._createdDate || new Date().toISOString(),
                         persisted: true,
                         requiresReconciliation: false,
                         replayed: Boolean(existingIntent || existingFinal),
