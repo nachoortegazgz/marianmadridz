@@ -155,7 +155,7 @@ test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV r
     assert.match(runner, /WIX_TPV_DATA_ENVIRONMENT/);
 });
 
-test("WIX-PREVIEW-12 Playwright bridge resolver
+test("WIX-PREVIEW-12 Playwright bridge resolver", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /const previewFallbackOrigin = "https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com"/);
     assert.match(runner, /origins\.includes\(fallbackOrigin\) \? fallbackOrigin : null/);
