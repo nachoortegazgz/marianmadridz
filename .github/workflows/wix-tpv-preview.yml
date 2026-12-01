@@ -1,15 +1,8 @@
 name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/wix-tpv-preview.yml'
-      - '#htmlTPV.txt'
-      - 'src/public/tpvPageController.js'
-      - 'src/public/widgetBridge.js'
-      - 'scripts/wix-preview-tpv-e2e.mjs'
-      - 'scripts/generate-wix-preview-storage-state.mjs'
+  # Authenticated browser E2E is manual-only: pull_request runners have no
+  # STORAGE_STATE_B64, and testing the Published site cannot validate PR code.
   workflow_dispatch:
     inputs:
       preview_url:
@@ -53,7 +46,7 @@ concurrency:
 jobs:
   tpv-e2e:
     name: Execute TPV bridge and persisted E2E against Editor Preview
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
