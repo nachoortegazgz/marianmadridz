@@ -6,7 +6,7 @@ const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", im
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
 
-test("WIX-PREVIEW-01 PRs create a branch-specific Wix CLI Preview and manual dispatch keeps an explicit URL", async () => {
+test("WIX-PREVIEW-01 PRs run credential-free checks and manual dispatch keeps an explicit URL", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /workflow_dispatch:/);
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
@@ -23,8 +23,8 @@ test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never p
     assert.match(workflow, /WIX_PREVIEW_URL/);
     assert.match(workflow, /published Marian Madrid QA URL/);
     assert.match(workflow, /WIX_PREVIEW_URL must be an HTTPS Wix CLI\/Editor Preview or Marian Madrid QA URL/);
-    assert.match(workflow, /steps\.wix_preview\.outputs\.url/);
-    assert.match(workflow, /npm run wix preview/);
+    assert.doesNotMatch(workflow, /steps\.wix_preview\.outputs\.url/);
+    assert.doesNotMatch(workflow, /npm run wix preview/);
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 
@@ -38,7 +38,7 @@ test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /github\.event_name == 'pull_request' \|\|/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.mode != 'bridge-smoke'/);\n    assert.doesNotMatch(workflow, /github\.event_name == 'pull_request' \|\|/);
     assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
     assert.match(workflow, /base64url/);
     assert.match(workflow, /cookies\[\] and origins\[\]/);
@@ -148,16 +148,13 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 });
 
 
-test("WIX-PREVIEW-08 manual workflow authenticates Wix CLI for Sites with the restricted repository secret", async () => {
+test("WIX-PREVIEW-08 manual workflow uses explicit Preview URL without Wix CLI credentials", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /npm install --global @wix\/cli/);
-    assert.match(workflow, /secrets\.CLI_API_KEY/);
-    assert.match(workflow, /npm run wix login -- --api-key/);
-    assert.match(workflow, /npm run wix whoami/);
-    assert.match(workflow, /npm run wix preview/);
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /preview_url:[\\s\\S]*?required: true/);
+    assert.match(workflow, /WIX_PREVIEW_URL: \\$\\{\\{ inputs\\.preview_url \\}\\}/);
+    assert.doesNotMatch(workflow, /secrets\\.CLI_API_KEY|npm run wix login|npm run wix whoami|npm run wix preview/);
+    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
 });
-
 
 test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
     const runner = await readFile(runnerUrl, "utf8");
@@ -199,11 +196,12 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and runs a no-
 });
 
 
-test("Wix PR diagnostics are labeled as a read-only Editor probe, not operational TPV E2E", async () => {
+test("Wix PR validation is credential-free and authenticated Runtime is manual-only", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.ok(workflow.includes("Wix Editor access probe (read-only; no operational E2E)"));
-    assert.ok(workflow.includes("users") && workflow.includes("signin"));
-    assert.ok(workflow.includes("PR validation scope: read-only Editor URL probe only"));
+    assert.ok(workflow.includes("TPV workflow static contract (no Wix credentials)"));
+    assert.ok(workflow.includes("PR scope: workflow/script syntax only."));
     assert.ok(workflow.includes("Execute authenticated TPV E2E"));
     assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch'"));
+    assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
+    assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.mode }}"));
 });
