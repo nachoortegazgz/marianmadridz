@@ -13,7 +13,7 @@
 - [ ] #523 Runtime: confirmar registro/delivery de events.js en sitio publicado no productivo; ejecutar cron/reconciliación controlada y verificar read-back de las seis divergencias y demás proyecciones. No se ha ejecutado cron ni se han actualizado las 14 filas CitasF2.
 - [ ] #523/#416: correlacionar individualmente orders, payments, refunds y compensaciones de las dos reservas canceladas pagadas (18,15 € y 92,45 €) antes de cualquier resolución financiera. Las compensaciones siguen pendientes; no se ha creado ledger ni refund.
 - [ ] #188 Runtime: probar Writer Wix real con reserva dual F1/F2, Mis reservas, Mis pedidos, ownership por memberId, notificaciones y acciones nativas de cancelación/reprogramación. CI offline no acredita estos efectos.
-- [ ] Hito 1 dependiente: sitio Wix GetSiteContext figura Draft; falta confirmar HTML Component efectivo, sesión QA autenticada Preview y artefacto PASS_READ_ONLY. CLI_API_KEY no sustituye WIX_STORAGE_STATE_B64 ni una sesión autenticada.
+- [ ] Hito 1 dependiente: sitio Wix GetSiteContext figura Draft; falta confirmar HTML Component efectivo, sesión QA autenticada Preview y artefacto PASS_READ_ONLY. CLI_API_KEY no sustituye STORAGE_STATE_B64 ni una sesión autenticada.
 - [ ] Revalidar en Runtime con datos QA aislados y guardar IDs, trazas y artefactos. No publicar, mutar CMS/Bookings/Orders, ni emitir notificaciones/pagos para forzar tests sin entorno y autorización apropiados.
 
 **Sin mutaciones Wix en esta pasada:** no se publicaron cambios, no se ejecutó el cron, no se tocaron CitasF2, bookings, pedidos, pagos, refunds, caja o ledgers, y no se enviaron notificaciones.
@@ -27,7 +27,7 @@ Auditoría: docs/audits/2026-11-29-hito2-readiness.md.
 - [Verificado en Wix GetSiteContext] El sitio Marian Madrid figura como Draft, no Published. Prevalece esta lectura actual frente al apunte anterior que decía Published; no usar la URL pública /tpv como destino de QA sin verificar Preview.
 - PR #746 integrada: simulador determinista PAYMENT_SIMULATE, sin PSP, persistencia ni efectos externos. CI del HEAD: 98 suites / 892 PASS / 0 FAIL; secret scan SUCCESS.
 - PR #748 fusionada: generador Playwright endurecido, con comprobación del frame #connLabel en Conectado y captura IndexedDB. Merge SHA 4d49922a84585d15aabbc5bf852e2fbbd4f65337. CI y secret scan del HEAD SUCCESS.
-- Hito 1 sigue ABIERTO: falta verificar el HTML Component efectivo, observar MM_CONTEXT/CASHIER_STATE en Preview y obtener artefacto PASS_READ_ONLY. WIX_STORAGE_STATE_B64 no se puede leer desde la integración; su estado actual es desconocido.
+- Hito 1 sigue ABIERTO: falta verificar el HTML Component efectivo, observar MM_CONTEXT/CASHIER_STATE en Preview y obtener artefacto PASS_READ_ONLY. STORAGE_STATE_B64 no se puede leer desde la integración; su estado actual es desconocido.
 - No se publicó ni se escribieron CMS/Orders/caja ni se ejecutaron pagos.
 - Informe detallado: docs/audits/2026-11-30-hito1-autonomous-execution.md.
 
@@ -55,7 +55,7 @@ Auditoría: docs/audits/2026-11-29-hito2-readiness.md.
 - [x] Generador Playwright de storage state autenticado fusionado mediante PR #748; valida siteId, navega a /tpv, exige #connLabel = Conectado y captura IndexedDB. CI y secret scanning del HEAD SUCCESS.
 - [ ] Verificar el código efectivo guardado en el HTML Component #htmlTPV del Editor y correlacionarlo con el fichero #htmlTPV.txt de GitHub.
 - [ ] Ejecutar Preview autenticado y verificar MM_CONTEXT, CASHIER_STATE, origen padre real y estado Conectado.
-- [ ] Confirmar/crear el secreto GitHub Actions WIX_STORAGE_STATE_B64 mediante el generador local; su valor y su existencia actual no son legibles desde esta integración.
+- [ ] Confirmar/crear el secreto GitHub Actions STORAGE_STATE_B64 mediante el generador local; su valor y su existencia actual no son legibles desde esta integración.
 - [ ] Ejecutar wix-tpv-preview.yml en modo read-only con URL Preview auténtica; obtener y revisar el artefacto PASS_READ_ONLY.
 - [ ] Registrar SHA de main, fuente efectiva del HTML Component y evidencia Runtime correlacionada.
 
@@ -73,7 +73,7 @@ Las tareas no completadas quedan pendientes expresamente. No considerar CI offli
 
 - [ ] Aplicar y guardar en Wix Editor el contenido vigente de `#htmlTPV.txt` dentro del componente real `#htmlTPV`; verificar la fuente efectiva.
 - [ ] Verificar en Preview/Local Editor el bridge, `MM_CONTEXT` y respuesta `CASHIER_STATE`; resolver el error de origen con evidencia del origen real.
-- [ ] Crear GitHub Actions secret `WIX_STORAGE_STATE_B64`. `CLI_API_KEY` ya autentica Wix CLI; no duplicarlo.
+- [ ] Crear GitHub Actions secret `STORAGE_STATE_B64`. `CLI_API_KEY` ya autentica Wix CLI; no duplicarlo.
 - [ ] Ejecutar `wix-tpv-preview.yml` en `read-only` con URL Preview actual y obtener artefacto `PASS_READ_ONLY`.
 - [ ] Correlacionar SHA GitHub con la versión efectiva en Wix.
 - [ ] No publicar ni ejecutar writers TPV/CMS/Orders para cerrar este hito.
@@ -104,7 +104,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 - **Workflow:** [Wix TPV Editor Preview E2E — run #46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), ejecución manual #13, `workflow_dispatch`.
 - **Parámetros efectivos:** URL Preview TPV del sitio Marian Madrid; `mode=read-only`; `confirm_writes=NO`; `data_isolation_confirmed=NO`. La validación de site binding y URL pasó. El gate de escrituras quedó omitido, como corresponde.
 - **CLI_API_KEY:** [verificado en runtime de GitHub Actions]. El paso `Authenticate Wix CLI for Sites` completó; el log informa `Wix CLI is logged in to account nachoortegazgz`, y `wix whoami` se ejecutó. No se muestra ni se registra el secreto.
-- **WIX_STORAGE_STATE_B64:** [verificado ausente]. El paso `Decode authenticated browser state` terminó con error explícito `Missing WIX_STORAGE_STATE_B64`.
+- **STORAGE_STATE_B64:** [verificado ausente]. El paso `Decode authenticated browser state` terminó con error explícito `Missing STORAGE_STATE_B64`.
 - **Resultado global del workflow:** FAILURE por falta de ese secret. Playwright no se instaló, el smoke/E2E no se ejecutó y no hay resultado `PASS_READ_ONLY`. No es un fallo del TPV ni del CLI; es una dependencia de autenticación de navegador no configurada.
 - **No-mutación:** no se ejecutaron writers TPV/CMS, no se crearon pedidos, no se abrieron/cerraron cajas y no se publicó el sitio.
 - **Contexto Wix actual:** sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`, Editor clásico, Velo habilitado, Draft, EUR, Europe/Madrid.
@@ -117,7 +117,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 - [x] `CLI_API_KEY` verificada en GitHub Actions; Wix CLI autenticado con la cuenta del propietario.
 - [x] Workflow Preview despachado con parámetros estrictamente read-only.
 - [ ] Conectar sesión Wix en navegador y generar storage state de Playwright.
-- [ ] Guardar base64 del storage state como secret GitHub Actions `WIX_STORAGE_STATE_B64`.
+- [ ] Guardar base64 del storage state como secret GitHub Actions `STORAGE_STATE_B64`.
 - [ ] Repetir workflow Preview y obtener `PASS_READ_ONLY`.
 - [ ] Verificar en Wix Editor que desaparece `BAD_USER_CODE` tras sincronizar/guardar el código corregido.
 - [ ] Correlacionar SHA exacto ejecutado por Wix con el SHA de GitHub.
@@ -132,7 +132,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 
 **CI del código base `4cc43ff`:** Backend offline quality gates SUCCESS (96 suites / 879 tests / 0 fallos, run `46200989413`); secret scanning SUCCESS (run `46200989415`). PR #727 fue solo documental; no hay workflow runs asociados a su merge SHA `18b6c21`. Evidencia solo de Capa 0 offline.
 
-**Wix:** Editor clásico + Velo, sitio Draft. La URL Preview `/tpv` suministrada devuelve `404 PAGE NOT FOUND` sin sesión Wix; no se cargó el widget. En GitHub Actions existe `CLI_API_KEY`, pero falta `WIX_STORAGE_STATE_B64`; no se lanzó el workflow porque fallaría antes de Playwright. No se ha ejecutado Runtime E2E.
+**Wix:** Editor clásico + Velo, sitio Draft. La URL Preview `/tpv` suministrada devuelve `404 PAGE NOT FOUND` sin sesión Wix; no se cargó el widget. En GitHub Actions existe `CLI_API_KEY`, pero falta `STORAGE_STATE_B64`; no se lanzó el workflow porque fallaría antes de Playwright. No se ha ejecutado Runtime E2E.
 
 **CMS actual — Wix Data Items API, consistentRead:** `CajaActual=0`, `TransaccionesTPV=0`, `MovimientosCaja=0`, `CitasF2=14`, `ControlOperativo=90`, `HistoricoCierresZ=1`, `RegistroIntegracion=3`, `LibroAsientosContablesDetalle=3`, `MapaStaff=5`, `ComplementosCatalogo=36`, `ServiciosCatalogo=95`, `RegistrosHorariosStaff=0`. La lectura difiere del snapshot del 28-11; la causa no está determinada y no se atribuye a borrado ni a cambio de entorno.
 
@@ -365,14 +365,14 @@ Estas evidencias corresponden a los HEAD de las PR indicadas. No demuestran Wix 
 - `mode=e2e` requiere `confirm_writes=YES` y `data_isolation_confirmed=YES`. La segunda confirmación exige revisar destino de CMS Preview y efectos Live potenciales de Wix Apps; no es una verificación automática de aislamiento.
 - Una sesión preexistente ABIERTA no se cierra, adopta ni modifica.
 - El flujo E2E puede crear pedidos Wix y registrar Add Payments offline; no captura tarjeta ni recauda dinero físicamente. Revisar los efectos Live de Orders/Bookings antes de autorizar.
-- El workflow instala Wix CLI for Sites y ejecuta `wix login` + `wix whoami` con `CLI_API_KEY`; requiere además `WIX_STORAGE_STATE_B64` para Playwright.
+- El workflow instala Wix CLI for Sites y ejecuta `wix login` + `wix whoami` con `CLI_API_KEY`; requiere además `STORAGE_STATE_B64` para Playwright.
 - La ruta verificada de TPV es `/tpv`; no se usa `wix preview` porque el sitio está Draft/no publicado.
 - CI PR #725: 96 suites / 879 tests PASS en HEAD `d4a018ad23afba81e306934ef62e67e9a83cc097`; Secret scanning SUCCESS. No hay run post-merge del SHA `f6f469822ff6824319afcb9a709fc1d7f16ffe53`.
 - Runtime E2E no ejecutado.
 
 ### Punto exacto de reanudación
 1. Conectar GitHub en el navegador para lanzar manualmente **Wix TPV Editor Preview E2E**.
-2. Confirmar que existen los secretos `CLI_API_KEY` (Wix CLI for Sites - Git Integration) y `WIX_STORAGE_STATE_B64`; nunca mostrar sus valores.
+2. Confirmar que existen los secretos `CLI_API_KEY` (Wix CLI for Sites - Git Integration) y `STORAGE_STATE_B64`; nunca mostrar sus valores.
 3. Abrir el Preview del sitio desde Wix Editor y usar su URL en `preview_url`.
 4. Ejecutar primero `read-only` y revisar el informe JSON.
 5. Solo después de revisar CMS Preview y efectos Live de Orders/Bookings, autorizar `e2e` con ambas confirmaciones YES.
@@ -393,7 +393,7 @@ Las tareas no completadas quedan expresamente pendientes; los cambios de código
 - [ ] **#523 Runtime:** confirmar registro/delivery de `events.js`; ejecutar reconciliación controlada y read-back de las 14 proyecciones CitasF2, incluyendo las seis divergencias nativas CANCELED y el caso PENDING/CREATED.
 - [ ] **#523 / #416 financiero:** resolver las tres compensaciones PENDING_RECOVERY y correlacionar pedidos, pagos, refund, reservas y ledger. No fabricar movimientos ni asientos.
 - [ ] **#188 Runtime:** probar Writer F1/F2, Mis reservas, Mis pedidos, ownership por memberId, notificaciones y acciones nativas.
-- [ ] **Dependencia Hito 1:** verificar HTML Component efectivo, sesión QA autenticada, WIX_STORAGE_STATE_B64 y workflow PASS_READ_ONLY.
+- [ ] **Dependencia Hito 1:** verificar HTML Component efectivo, sesión QA autenticada, STORAGE_STATE_B64 y workflow PASS_READ_ONLY.
 - [ ] **Aceptación E2E:** guardar IDs, trazas y evidencias Runtime correlacionadas con el SHA exacto.
 
 **Criterio:** Hito 2 no se considera cerrado por PRs o CI offline. Sitio Draft; Runtime no acreditado.
@@ -502,8 +502,27 @@ No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos 
 **Recomendación provisional:** conservar solo la capa diferencial de caja interna si el POS nativo cubre ventas/cobros; delegar catálogo, inventario, pedidos y Gift Cards a Wix nativo. No ejecutar cambios hasta aprobación de alcance.
 
 ### Estado heredado
-- Hito 1 continúa parcial: falta evidencia del HTML Component efectivo, sesión de navegador autenticada, `WIX_STORAGE_STATE_B64` y artefacto read-only correlacionado con SHA.
+- Hito 1 continúa parcial: falta evidencia del HTML Component efectivo, sesión de navegador autenticada, `STORAGE_STATE_B64` y artefacto read-only correlacionado con SHA.
 - Hito 2 continúa parcial: #188, #523 y #416 mantienen Writer F1/F2, Members Area, reconciliación y compensaciones pendientes.
 - Hito 3 continúa parcial: #261 y #290 necesitan aceptación Runtime; #520 necesita inspección read-only del historial de automatizaciones.
 - #525 mantiene pendiente concurrencia Runtime de CajaActual; #435 mantiene pendiente prueba de aislamiento Sandbox frente a Live.
 - Ningún issue se cierra por esta auditoría. No se han ejecutado pagos, refunds, pedidos, bookings, escrituras CMS, movimientos, cierres ni notificaciones.
+
+
+---
+
+## Reconciliación de Hitos 1–3 — 2026-12-01, ejecución autónoma
+
+**Baseline GitHub:** `main=44e03ad80226159b0efb43e84954232e37891de9`.  
+**Estado Wix revalidado en esta intervención:** **Published** (GetSiteContext, 2026-12-01), Editor clásico, Velo habilitado, EUR / Europe-Madrid. Esta lectura prevalece sobre bloques históricos que indican Draft.
+
+- **Hito 1 — PARCIAL:** PR #748 y #783 integradas; simulador determinista sin persistencia ni efectos externos. Falta comparar el HTML Component efectivo, disponer de Preview autenticado, confirmar `STORAGE_STATE_B64` y ejecutar el workflow read-only hasta obtener `PASS_READ_ONLY`.
+- **Hito 2 — PARCIAL:** PR #784, #785 y #786 integradas. Pendientes #523 Runtime (events/cron/read-back), #416 (tres compensaciones sin resolver) y #188 Runtime (Writer F1/F2 y Members Area). No se mutaron reservas, pedidos, pagos ni ledgers.
+- **Hito 3 — PARCIAL:** #210 está cerrado y el ruleset activo está documentado en PR #790. #261 tiene restricción de inserción aplicada según el último read-back documentado, pero falta prueba Runtime CMS_EDITOR/writer elevado. #290 está implementado y cubierto offline, pero falta Runtime. #520 conserva siete automatizaciones PREINSTALLED ACTIVE protegidas y requiere revisión del run log en Builder.
+- **Ejecución actual:** no se ejecutó CI local, workflow manual ni Runtime/Preview; la consulta de runs para el commit documental no devolvió ejecuciones. No se reportan PASS nuevos.
+
+Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-execution.md).
+
+**Criterio:** no cerrar hitos por código integrado o documentación. Mantener los pendientes Runtime y financieros explícitos.
+
+- **Gates transversales:** #435 (aislamiento Sandbox/Live), #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos; no se sustituyen con CI offline.
