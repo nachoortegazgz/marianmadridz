@@ -219,7 +219,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
             } else if (!peerBridgeId || sourceBridgeId !== peerBridgeId) {
                 return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
             }
-        } else if (requireBridgeId && type !== MESSAGE_TYPES.READY && sourceBridgeId !== bridgeId) {
+        } else if (requireBridgeId && type !== MESSAGE_TYPES.READY && safeMessageId(source.bridgeId) !== bridgeId) {
             return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
         }
         const messageId = safeMessageId(source.messageId);
