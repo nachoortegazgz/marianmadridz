@@ -39,3 +39,52 @@
 - No ejecutar modo e2e con escrituras ni marcar Hito 1 cerrado sin el read-only Runtime y la evidencia del componente efectivo.
 
 **Conclusión:** trabajo de código y CI completado hasta el límite verificable. Hito 1 continúa ABIERTO por dos evidencias Runtime ausentes: fuente efectiva del HTML Component y ejecución autenticada read-only.
+
+# Revalidación Hito 1 — 01-12-2026 (actualización posterior)
+
+**Resultado: HITO 1 SIGUE ABIERTO.** Se ha integrado la corrección del bridge y se ha recuperado CI. El primer smoke Runtime anónimo no llegó a la ruta TPV por timeout de navegación del documento raíz; por ello no acredita todavía el handshake.
+
+## Evidencia nueva
+
+- [Verificado en Wix GetSiteContext, 01-12-2026] El sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` devuelve estado **Published**, dominio `marianmadrid.es`, Editor clásico, Velo habilitado, EUR / Europe-Madrid. Esta lectura sustituye la fotografía Draft de 30-11 para el estado actual, sin borrar el historial.
+- [Verificado en GitHub] PR #799 integrada en main mediante merge commit `bef55c8e213355d9eadfd30ee4fe5a340265f3ba`.
+- [Verificado en CI, head de PR #799] 99 suites / 897 PASS / 0 FAIL; Layer 1 32 suites / 432 PASS; Layer 2 15 suites / 261 PASS; SDK checks eCommerce Cart V2, Order Transactions y TPV PASS; ESLint PASS; Gitleaks PASS.
+- [Verificado en CI] `cross-spawn` se actualizó de 7.0.6 a 7.1.0 mediante override y lockfile generado por npm. `npm audit` no reportó High/Critical; permanecen 7 Moderate. No se actualizó en bloque el SDK Wix.
+- [Verificado en código integrado] `#htmlTPV.txt` usa validación de mensajes ligada a `window.parent`, allowlist para orígenes no opacos y fallback de envío para el caso de origen opaco; el nonce MM_READY se devuelve en MM_CONTEXT desde `tpvPageController.js`.
+- [Verificado en código integrado] El workflow tiene modo `bridge-smoke` anónimo, sin storageState, sin invocación de WebMethods y sin operaciones de negocio. La captura de sesión autenticada queda separada para los modos `read-only` autenticado y `e2e`.
+- [Ejecutado en Runtime — fallo antes del widget] Run #46579905993 contra `https://www.marianmadrid.es/`: Playwright agotó 90 s esperando `domcontentloaded` durante `preview-navigation`; el informe registró recurso HTTP 400. No alcanzó `/tpv`, no encontró ni probó el HTML Component y no invocó WebMethods (businessWebMethodsInvoked=0; payments/refunds/Ticket Z=false; sessionId=null). Esto no demuestra fallo del bridge.
+- [Verificado en código, pendiente Runtime] PR #800 cambia las navegaciones Playwright a `waitUntil: "commit"` para no bloquearse en hidratación/recursos de Wix y clasifica `bridge-smoke` como read-only también en el informe. CI y nueva ejecución Runtime están pendientes.
+- [No comprobado en Runtime] No se ha recibido todavía `PASS_BRIDGE_SMOKE`, ni `PASS_READ_ONLY` autenticado, ni lectura CASHIER_STATE, ni SHA del HTML Component efectivo instalado en Wix.
+
+## Checklist vigente
+
+- [x] Simulador determinista y bridge PAYMENT_SIMULATE integrados.
+- [x] Generador Playwright de storageState independiente del handshake integrado.
+- [x] Corrección de handshake: eco de nonce y validación de parent/origen integrada.
+- [x] CI offline y Gitleaks: 99 suites / 897 PASS / 0 FAIL en PR #799.
+- [x] Corrección de dependencia crítica cross-spawn 7.1.0; sin avisos High/Critical en npm audit.
+- [ ] H1-WIX-HTML-01: leer/verificar fuente efectiva de #htmlTPV en Wix Editor y correlacionarla con el fichero GitHub.
+- [ ] H1-WIX-BRIDGE-02: ejecutar bridge-smoke hasta /tpv y verificar MM_CONTEXT/nonce.
+- [ ] H1-CI-AUTH-03: generar storageState autenticado local y cargarlo como STORAGE_STATE_B64, sin exponerlo.
+- [ ] H1-CI-READONLY-04: ejecutar read-only autenticado y obtener PASS_READ_ONLY + CASHIER_STATE.
+- [ ] H1-SHA-05: registrar SHA efectivo del widget y evidencia Runtime correlacionada.
+
+**No se han realizado** escrituras CMS, reservas, Orders, pagos, reembolsos, movimientos de caja, cierres Z ni cambios en automatizaciones. El modo bridge-smoke no está autorizado para operaciones de negocio. El NO-GO de producción permanece.
+
+## Runtime bridge-smoke — diagnóstico de página publicada (01-12-2026)
+
+- [Verificado en Wix API, solo lectura] `List Static Pages` devuelve `published=true`, 9 páginas y una página TPV exacta: ID `yl5th`, título `TPV`, ruta `/tpv`, URL `https://www.marianmadrid.es/tpv`. La ruta del runner coincide con la estructura Wix.
+- [Ejecutado en Runtime, solo lectura] Run #46580796066 sobre la versión publicada: HTTP 200 en `/tpv`, título de documento `TPV | Marian Madrid Peluquería y Estética`.
+- [Ejecutado en Runtime] Diagnóstico de DOM: `iframeCount=0`, un único frame (documento principal), ningún frame contiene `#connLabel`, `body.textLength=0`, `containsTpv=false`, `looksLikeNotFound=false`.
+- [Ejecutado en Runtime] Resultado `TPV_WIDGET_FRAME_NOT_FOUND` tras 30 s. No llegó a MM_READY/MM_CONTEXT. El informe corregido indica `readOnly=true`, `businessWebMethodsInvoked=0`, sin pagos, reembolsos, Ticket Z, hardware ni sesión.
+- [Interpretación, no causa raíz confirmada] La ruta existe y responde, pero la página publicada no presenta ningún iframe en el DOM observado. Esto apunta a que el HTML Component no está presente/renderizado en la versión publicada o que el documento no terminó de hidratar el contenido; no demuestra cuál de las dos causas aplica. La API List Static Pages no expone el árbol de componentes.
+- [Verificado en GitHub] PR #800 contiene navegación directa a `/tpv`, `waitUntil: "commit"` y diagnóstico seguro de iframes/frames sin query strings ni texto de usuario. Pendiente CI final e integración.
+
+### Siguiente acción H1
+
+1. Verificar en Wix Editor clásico que la página TPV ID `yl5th` contiene realmente el HTML Component con ID `htmlTPV`, está visible y que su contenido coincide con `#htmlTPV.txt` de main.
+2. Si el componente falta en el sitio publicado, sincronizarlo desde Editor/flujo soportado y publicar el cambio mediante el procedimiento Wix autorizado; no intentar escribir el contenido de una página Classic mediante APIs de Headless/Apps.
+3. Repetir bridge-smoke hasta observar al menos un iframe con `#connLabel`, luego validar MM_READY → MM_CONTEXT → nonce. Después ejecutar el modo read-only autenticado para CASHIER_STATE.
+
+**No se ha cambiado la página ni el sitio Wix.** La comprobación de presencia/ID del HTML Component sigue requiriendo inspección del Editor clásico; el endpoint de páginas solo confirma título, ID y ruta.
+

@@ -52,7 +52,7 @@ const report = {
     dataEnvironment: "WIX_EDITOR_PREVIEW_SITE_DATA",
     siteHost: null,
     executionMode,
-    readOnly: executionMode === "read-only",
+    readOnly: executionMode !== "e2e",
     writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && dataIsolationConfirmed,
     syntheticByDate: Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric" }).format(new Date())) < 2027,
     previewHttpStatus: null,
@@ -133,7 +133,7 @@ function assertPending(envelope, name) {
     return envelope;
 }
 
-async function waitForTpvFrame(targetPage, timeoutMs = 90000) {
+async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         for (const candidate of targetPage.frames()) {
@@ -145,6 +145,51 @@ async function waitForTpvFrame(targetPage, timeoutMs = 90000) {
         }
         await new Promise((resolve) => setTimeout(resolve, 250));
     }
+
+    const safeUrl = (value) => {
+        try {
+            const url = new URL(value);
+            return url.origin + url.pathname;
+        } catch (_) {
+            return null;
+        }
+    };
+    const iframeSummaries = await targetPage.locator("iframe").evaluateAll((elements) =>
+        elements.map((element) => {
+            let src = null;
+            try {
+                const url = new URL(element.src);
+                src = url.origin + url.pathname;
+            } catch (_) {}
+            return {
+                title: element.title || null,
+                name: element.name || null,
+                src,
+                dataTestId: element.getAttribute("data-testid") || null,
+            };
+        })
+    ).catch(() => []);
+    const frameSummaries = await Promise.all(targetPage.frames().map(async (candidate) => ({
+        url: safeUrl(candidate.url()),
+        name: candidate.name() || null,
+        hasConnLabel: await candidate.locator("#connLabel").count().catch(() => 0) > 0,
+    })));
+    const bodyDiagnostics = await targetPage.locator("body").evaluate((body) => {
+        const text = body?.innerText || "";
+        return {
+            textLength: text.length,
+            containsTpv: /tpv/i.test(text),
+            looksLikeNotFound: /not found|no se encuentra|página no encontrada/i.test(text),
+        };
+    }).catch(() => ({ textLength: 0, containsTpv: false, looksLikeNotFound: false }));
+    report.widgetDiscovery = {
+        pageTitle: await targetPage.title().catch(() => null),
+        pageUrl: safeUrl(targetPage.url()),
+        iframeCount: iframeSummaries.length,
+        iframes: iframeSummaries,
+        frames: frameSummaries,
+        body: bodyDiagnostics,
+    };
     throw Object.assign(new Error("TPV_WIDGET_FRAME_NOT_FOUND"), { code: "TPV_WIDGET_FRAME_NOT_FOUND" });
 }
 
@@ -309,37 +354,26 @@ async function run() {
         report.consoleErrors.push(message.text().slice(0, 500));
     });
 
-    phase = "preview-navigation";
-    const previewResponse = await page.goto(previewUrl, {
-        waitUntil: "domcontentloaded",
-        timeout: 90000,
-    });
-    assert.ok(previewResponse, "Preview returned no main-document response");
-    assert.ok(previewResponse.status() >= 200 && previewResponse.status() < 400,
-        "Preview HTTP " + previewResponse.status());
-    report.previewHttpStatus = previewResponse.status();
-
-    const landingUrl = new URL(page.url());
-    assert.ok(wixHost(landingUrl.hostname), "Preview redirected outside Wix");
-    assert.notEqual(landingUrl.hostname, "wix.to", "Wix Preview short link did not resolve");
-    report.previewHost = landingUrl.hostname;
-
+    // Navigate directly to the TPV route. The published homepage can block
+    // domcontentloaded on unrelated Wix assets and is not required for this smoke.
     phase = "tpv-page-navigation";
-    const tpvUrl = new URL(tpvPagePath, landingUrl);
-    tpvUrl.search = landingUrl.search;
-    assert.equal(tpvUrl.origin, landingUrl.origin, "TPV route must remain on the Preview origin");
+    const tpvUrl = new URL(tpvPagePath, startUrl);
+    tpvUrl.search = startUrl.search;
+    assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
     const tpvResponse = await page.goto(tpvUrl.href, {
-        waitUntil: "domcontentloaded",
+        waitUntil: "commit",
         timeout: 90000,
     });
-    assert.ok(tpvResponse, "TPV Preview route returned no main-document response");
+    assert.ok(tpvResponse, "TPV route returned no main-document response");
     assert.ok(tpvResponse.status() >= 200 && tpvResponse.status() < 400,
-        "TPV Preview HTTP " + tpvResponse.status());
+        "TPV HTTP " + tpvResponse.status());
+    report.previewHttpStatus = tpvResponse.status();
     report.tpvPageHttpStatus = tpvResponse.status();
 
     const tpvFinalUrl = new URL(page.url());
     assert.ok(wixHost(tpvFinalUrl.hostname), "TPV route redirected outside Wix");
-    assert.equal(tpvFinalUrl.hostname, landingUrl.hostname, "TPV route changed Preview host");
+    assert.equal(tpvFinalUrl.hostname, startUrl.hostname, "TPV route changed configured host");
+    report.previewHost = tpvFinalUrl.hostname;
     report.tpvPageHost = tpvFinalUrl.hostname;
 
     phase = "widget-handshake";
