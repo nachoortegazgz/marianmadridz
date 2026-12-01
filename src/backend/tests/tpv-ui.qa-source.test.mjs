@@ -83,6 +83,7 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
     assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
     assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
+    assert.match(html, /Math\.abs\(tenderedScaled - tenderedMinor\) > 1e-7/);
     assert.match(html, /Confirmar cobro en efectivo/);
     assert.match(html, /payments: selectedPayments/);
     assert.match(html, /cashPaymentConfirmed/);
