@@ -70,7 +70,7 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(workflow, /default: bridge-smoke/);
     assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
-    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps effects/);
+    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps Live effects/);
     assert.match(workflow, /data_isolation_confirmed:[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
@@ -149,7 +149,7 @@ test("WIX-PREVIEW-08 manual workflow authenticates Wix CLI for Sites with the re
 test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /resolve-wix-cli-preview/);
-    assert.match(runner, /startUrl\.hostname === "wix\\.to"/);
+    assert.match(runner, /startUrl\.hostname === "wix\.to"/);
     assert.match(runner, /redirectResponse = await page\.goto\(startUrl\.href/);
     assert.match(runner, /WIX_TPV_ENVIRONMENT/);
     assert.match(runner, /WIX_TPV_DATA_ENVIRONMENT/);
