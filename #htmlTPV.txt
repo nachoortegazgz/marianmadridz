@@ -803,6 +803,7 @@ body {
     catalogKind: "SERVICES",
     items: [],
     payments: [],
+    paymentInvalidated: false,
     paymentMethod: "EFECTIVO",
     busy: false,
     lastSale: null,
@@ -1256,6 +1257,14 @@ body {
   }
 
   /* ---------- Catálogo nativo: Bookings y Stores Catalog V3 ---------- */
+  function invalidatePreparedPayments() {
+    if (!state.payments.length) return false;
+    state.payments = [];
+    state.paymentInvalidated = true;
+    toast("El ticket ha cambiado. El pago preparado se ha invalidado; vuelve a introducir el importe.");
+    return true;
+  }
+
   function addCatalogLine(item, priceMinor, varianteId = null, variantLabel = "") {
     if (!["PRODUCTO", "SERVICIO"].includes(String(item?.tipoLinea || "").toUpperCase())) {
       toast("Solo se admiten líneas del catálogo con clasificación fiscal Wix.");
@@ -1265,6 +1274,7 @@ body {
       toast("El artículo no tiene un precio válido.");
       return;
     }
+    invalidatePreparedPayments();
     state.items.push({
       id: item.itemId,
       tipoLinea: String(item.tipoLinea).toUpperCase(),
@@ -1272,7 +1282,6 @@ body {
       qty: 1,
       varianteId,
     });
-    state.payments = [];
     renderTicket();
     refreshSaleQuote();
   }
@@ -1456,12 +1465,12 @@ body {
       container.querySelectorAll("button[data-action]").forEach((btn) => {
         btn.onclick = () => {
           const idx = Number(btn.dataset.idx);
+          invalidatePreparedPayments();
           if (btn.dataset.action === "plus") state.items[idx].qty++;
           else if (btn.dataset.action === "minus") {
             state.items[idx].qty--;
             if (state.items[idx].qty <= 0) state.items.splice(idx, 1);
           }
-          state.payments = [];
           renderTicket();
           refreshSaleQuote();
         };
@@ -1497,6 +1506,9 @@ body {
     } else {
       readiness.textContent = "Añade líneas para calcular el total fiscal.";
     }
+    if (state.paymentInvalidated) {
+      readiness.textContent += " El ticket ha cambiado y el pago anterior se ha invalidado. Introduce de nuevo el importe antes de registrar la venta.";
+    }
     renderPaymentSummary();
   }
 
@@ -1506,6 +1518,7 @@ body {
     state.quoteSequence++;
     state.items = [];
     state.payments = [];
+    state.paymentInvalidated = false;
     state.saleQuote = null;
     state.quoteLoading = false;
     state.quoteError = null;
@@ -1700,6 +1713,7 @@ body {
       return;
     }
     const changeMinor = tenderedMinor - totalMinor;
+    state.paymentInvalidated = false;
     state.payments = [{
       method: "EFECTIVO",
       amountMinor: tenderedMinor,
@@ -2204,6 +2218,26 @@ body {
     $("printTicketX").onclick = () => window.print();
   }).catch((e) => error(e));
 
+  function ticketZReceiptHtml(ticket, differenceReason = "") {
+    return `
+      <article class="ticket-receipt" id="ticketZReceipt">
+        <h2>CIERRE Z · CAJA CERRADA</h2>
+        <p><strong>Comprobante:</strong> ${esc(ticket.reportId || "—")}</p>
+        <p><strong>Sesión:</strong> ${esc(ticket.sessionId || "—")}</p>
+        <p><strong>Fecha:</strong> ${esc(ticket.now || new Date().toISOString())}</p>
+        <div class="ticket-divider"></div>
+        <div class="ticket-row"><span>Efectivo esperado</span><strong>${esc(money(ticket.expectedCash ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Efectivo contado</span><strong>${esc(money(ticket.countedCash ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Diferencia</span><strong>${esc(money(ticket.difference ?? 0))}</strong></div>
+        <p><strong>Motivo:</strong> ${esc(differenceReason || "Sin diferencia")}</p>
+        <div class="ticket-divider"></div>
+        <p>Estado: ${ticket.closed === true && ticket.operationalStatus === "CERRADA" ? "CIERRE CONFIRMADO" : "VERIFICACIÓN PENDIENTE"}</p>
+        <p>Este comprobante acredita el cierre operativo de la sesión. No constituye por sí mismo una factura ni un documento fiscal firmado.</p>
+      </article>
+      <button id="printTicketZ" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir / Guardar PDF</button>
+    `;
+  }
+
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
     try {
@@ -2234,7 +2268,14 @@ body {
           refreshed?.sessionId !== closed.sessionId) {
         throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
       }
-      toast("Cierre Z registrado.");
+      $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
+      $("modalBody").innerHTML = ticketZReceiptHtml(closed, differenceReason);
+      $("modalConfirm").textContent = "Cerrar";
+      $("modalCancel").classList.add("hidden");
+      $("modalConfirm").onclick = closeModal;
+      $("printTicketZ").onclick = () => window.print();
+      toast("Cierre Z registrado y comprobante generado.");
+      return { keepOpen: true };
     });
   };
 
