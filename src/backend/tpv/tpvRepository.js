@@ -17,6 +17,7 @@ import {
     wql,
 } from "backend/dataAccess";
 import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS } from "backend/internalConfig";
+import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import {
@@ -1471,70 +1472,17 @@ export async function getTpvPayments(sessionId) {
 }
 
 export async function getPendingTpvRefunds(sessionId) {
-    const [refunds, payments, movements] = await Promise.all([
-        getTpvRefunds(sessionId),
+    const [refundRecords, payments, movements] = await Promise.all([
+        queryTpvRecords(TPV_COLLECTIONS.REEMBOLSOS, undefined),
         getTpvPayments(sessionId),
         getTpvCashMovements(sessionId),
     ]);
-
-    return refunds.filter((refund) => {
-        const allocations = Array.isArray(refund.payload?.allocations)
-            ? refund.payload.allocations
-            : [];
-        if (allocations.length === 0) return true;
-
-        const expectedByMethod = new Map();
-        for (const allocation of allocations) {
-            const method = allocation?.paymentMethod;
-            const amountMinor = Number(allocation?.amountMinor);
-            if (!Object.values(TPV_PAYMENT_METHOD).includes(method) ||
-                !Number.isSafeInteger(amountMinor) || amountMinor <= 0) return true;
-            const current = expectedByMethod.get(method) || { count: 0, amountMinor: 0 };
-            current.count += 1;
-            current.amountMinor += amountMinor;
-            expectedByMethod.set(method, current);
-        }
-
-        const refundPayments = payments.filter((payment) =>
-            payment.status === "REEMBOLSO_CONFIRMADO" &&
-            payment.payload?.refundId === refund.refundId
-        );
-        const refundCashMovements = movements.filter((movement) =>
-            movement.status === "CONFIRMADO" &&
-            movement.movementType === "DEVOLUCION_EFECTIVO" &&
-            movement.payload?.refundId === refund.refundId
-        );
-        const actualByMethod = new Map();
-        for (const payment of refundPayments) {
-            const method = payment.paymentMethod;
-            const amountMinor = Number(payment.amountMinor);
-            if (!Number.isSafeInteger(amountMinor) || amountMinor >= 0) return true;
-            const current = actualByMethod.get(method) || { count: 0, amountMinor: 0 };
-            current.count += 1;
-            current.amountMinor += Math.abs(amountMinor);
-            actualByMethod.set(method, current);
-        }
-
-        if (actualByMethod.size !== expectedByMethod.size) return true;
-        for (const [method, expected] of expectedByMethod) {
-            const actual = actualByMethod.get(method);
-            if (!actual || actual.count !== expected.count ||
-                actual.amountMinor !== expected.amountMinor) return true;
-        }
-
-        const expectedCash = expectedByMethod.get("EFECTIVO") || { count: 0, amountMinor: 0 };
-        const actualCashAmount = refundCashMovements.reduce((sum, movement) => {
-            const amountMinor = Number(movement.amountMinor);
-            return Number.isSafeInteger(amountMinor) && amountMinor > 0
-                ? sum + amountMinor
-                : Number.NaN;
-        }, 0);
-        const refundTotal = allocations.reduce((sum, allocation) => sum + Number(allocation.amountMinor), 0);
-
-        return refundPayments.length !== allocations.length ||
-            refundCashMovements.length !== expectedCash.count ||
-            actualCashAmount !== expectedCash.amountMinor ||
-            refundTotal !== Number(refund.amountMinor);
+    return findPendingTpvRefunds({
+        refundRecords,
+        payments,
+        movements,
+        sessionId,
+        paymentMethods: Object.values(TPV_PAYMENT_METHOD),
     });
 }
 
