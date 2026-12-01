@@ -489,6 +489,8 @@ test("TPV repository paginates reads and reports unpaid sales without blocking c
     assert.match(refundCore, /refundCashMovements\.length !== expectedCash\.count/);
     assert.match(refundCore, /actualCashAmount !== expectedCash\.amountMinor/);
     assert.match(refundCore, /refundTotal !== Number\(refund\.amountMinor\)/);
+    assert.match(refundCore, /latestRecord\(records\)/);
+    assert.match(refundCore, /timestamp === null/);
     assert.match(closures, /input\.sessionId && input\.sessionId !== session\.sessionId/);
     assert.doesNotMatch(closures, /TPV_PENDING_SALES_PREVENT_CLOSE/);
     assert.match(summaryCore, /getPendingTpvSales\(session\.sessionId\)/);
