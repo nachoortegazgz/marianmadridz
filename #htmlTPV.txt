@@ -1057,13 +1057,19 @@ body {
     const quoteLines = Array.isArray(state.saleQuote?.lineas) ? state.saleQuote.lineas : [];
     if (!state.items.length && state.lastSale) {
       const sale = state.lastSale;
-      const methods = (sale.pagos || []).map((payment) => payment.method).filter(Boolean).join(", ");
+      const methods = (sale.pagos || []).map((payment) => payment.method).filter(Boolean).join(", ") ||
+        sale.medioPago || sale.paymentSelection?.[0]?.medioPago || sale.paymentSelection?.[0]?.method || "—";
+      const paymentStatus = sale.paymentStatus || sale.paymentSelection?.[0]?.paymentStatus || "PENDING";
+      const paymentId = sale.paymentId || sale.paymentSelection?.[0]?.paymentId || null;
+      const saleReference = sale.saleId || sale.orderId || sale.idempotencyKey || "";
       const hasProducts = (sale.lineas || []).some((line) => line.tipoLinea === "PRODUCTO");
       container.innerHTML = `
         <div class="ticket-line"><strong>VENTA</strong></div>
-        <div class="ticket-line"><span>Referencia</span><strong>${esc(sale.saleId || "")}</strong></div>
+        <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
         <div class="ticket-line"><span>Total de venta</span><strong>${money(sale.totalVenta || 0)}</strong></div>
-        <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods || "—")}</strong></div>
+        <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
+        <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
+        ${paymentId ? `<div class="ticket-line"><span>Referencia de pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
     } else if (!state.items.length) {
