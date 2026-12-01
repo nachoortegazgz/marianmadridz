@@ -97,6 +97,13 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    STAFF_IDENTITY_NOT_CONNECTED: Object.freeze({
+        message: "Los perfiles de personal de Wix Bookings no están vinculados a cuentas de usuario.",
+        solution: "En Wix > Bookings > Personal, conecta Marian, Andrea y Alba con sus respectivas cuentas Wix. Después vuelve a cargar la TPV.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
     CAJERO_ROLE_REQUIRED: Object.freeze({
         message: "Se requiere un rol autorizado de TPV.",
         solution: "Asocia el miembro a un rol operativo de TPV.",
