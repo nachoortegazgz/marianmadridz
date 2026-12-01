@@ -11,8 +11,9 @@ test("WIX-PREVIEW-01 TPV Editor Preview E2E is manually dispatchable with an exp
     assert.match(workflow, /workflow_dispatch:/);
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
     assert.doesNotMatch(workflow, /^\s{2}push:/m);
-    assert.match(workflow, /^\s{2}pull_request:/m);
-    assert.ok(workflow.includes("paths:") && workflow.includes(".github/workflows/wix-tpv-preview.yml"));
+    assert.doesNotMatch(workflow, /^\s{2}pull_request:/m);
+    assert.match(workflow, /Authenticated browser E2E is manual-only/);
+    assert.match(workflow, /workflow_dispatch:/);
 });
 
 test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never publishes", async () => {
