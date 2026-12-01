@@ -236,26 +236,6 @@ async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
     throw Object.assign(new Error("TPV_WIDGET_FRAME_NOT_FOUND"), { code: "TPV_WIDGET_FRAME_NOT_FOUND" });
 }
 
-async function installResponseCapture(targetFrame) {
-    await targetFrame.evaluate(() => {
-        window.__tpvE2eResponses = [];
-        window.addEventListener("message", (event) => {
-            if (event.source !== window.parent) return;
-            const data = event.data || {};
-            if (data.type === "MM_CONTEXT") {
-                window.__tpvE2eContext = data.payload || {};
-                return;
-            }
-            if (typeof data.type !== "string" || !data.type.endsWith("_RES")) return;
-            window.__tpvE2eResponses.push({
-                type: data.type,
-                messageId: data.messageId || null,
-                payload: data.payload || {},
-            });
-        });
-    });
-}
-
 async function clearCapturedResponses(targetFrame) {
     await targetFrame.evaluate(() => { window.__tpvE2eResponses = []; });
 }
@@ -387,6 +367,27 @@ async function run() {
 
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ ...(storageState ? { storageState } : {}), serviceWorkers: "block" });
+    // Capture the first MM_CONTEXT from document start: Wix can complete the
+    // READY handshake before Playwright discovers the HTML Component frame.
+    await context.addInitScript(() => {
+        if (window.__tpvE2eCaptureInstalled) return;
+        window.__tpvE2eCaptureInstalled = true;
+        window.__tpvE2eResponses = [];
+        window.addEventListener("message", (event) => {
+            if (event.source !== window.parent) return;
+            const data = event.data || {};
+            if (data.type === "MM_CONTEXT") {
+                window.__tpvE2eContext = data.payload || {};
+                return;
+            }
+            if (typeof data.type !== "string" || !data.type.endsWith("_RES")) return;
+            window.__tpvE2eResponses.push({
+                type: data.type,
+                messageId: data.messageId || null,
+                payload: data.payload || {},
+            });
+        });
+    });
     page = await context.newPage();
 
     page.on("pageerror", (error) => {
@@ -440,7 +441,11 @@ async function run() {
     phase = "widget-handshake";
     await page.locator("body").waitFor({ state: "visible", timeout: 30000 });
     frame = await waitForTpvFrame(page);
-    await installResponseCapture(frame);
+    assert.equal(
+        await frame.evaluate(() => window.__tpvE2eCaptureInstalled === true),
+        true,
+        "TPV_E2E_EARLY_MESSAGE_CAPTURE_NOT_INSTALLED"
+    );
     if (executionMode === "bridge-smoke") {
         await frame.waitForFunction(
             () => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object",
