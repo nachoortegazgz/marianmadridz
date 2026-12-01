@@ -82,8 +82,13 @@ test("ledger sequence orders same-timestamp append-only refund events", () => {
 });
 
 test("missing append-only timestamps never make an intent look safely rejected", () => {
-    const rejectedWithoutTimestamp = { ...intent("RECHAZADO"), recordTimestamp: undefined };
-    assert.equal(reconcile([intent(), rejectedWithoutTimestamp]).length, 1);
+    const pendingWithoutSequence = { ...intent(), sequenceNumber: undefined };
+    const rejectedWithoutTimestamp = {
+        ...intent("RECHAZADO"),
+        sequenceNumber: undefined,
+        recordTimestamp: undefined,
+    };
+    assert.equal(reconcile([pendingWithoutSequence, rejectedWithoutTimestamp]).length, 1);
 });
 
 test("a later unknown event after confirmation keeps the refund pending", () => {
