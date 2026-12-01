@@ -222,7 +222,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /allowedTypes:\s*\[MESSAGE_TYPES\.READY,\s*MESSAGE_TYPES\.CONTEXT,\s*\.\.\.REQUEST_TYPES\]/);
     assert.match(controller, /receivedType: typeof detail\.receivedType/);
     assert.match(controller, /controllerBuild: CONTROLLER_BUILD/);
-    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_NOPAY_[0-9-]+";/);
+    assert.match(controller, /const CONTROLLER_BUILD = "TPV_BRIDGE_CASH_[0-9-]+";/);
     assert.ok(controller.includes("onError: (error, reportedDetail)"));
     assert.ok(controller.includes('reportedDetail && typeof reportedDetail === "object"'));
     assert.match(controller, /attemptedType: typeof detail\.attemptedType/);
