@@ -384,7 +384,7 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
 
         for (const methodName of policy.guarded || []) {
             const block = getWebMethodSource(source, methodName);
-            const authorization = block.search(/await require(?:Admin|Cajero|TpvOperator)\(|await getMyCajeroContext\(/);
+            const authorization = block.search(/await require(?:Admin|Cajero|TpvOperator)\(|await getMyCajeroContext\(|await getTpvOperatorContext\(/);
             assert.notEqual(authorization, -1, methodName + " must authorize on the backend");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || authorization < firstWrite, methodName + " must authorize before writes");
