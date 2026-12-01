@@ -1290,17 +1290,22 @@ body {
     toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
   };
 
-  /* ---------- Guardar venta (SIN medioPago, SIN payments reales) ---------- */
-  $("saveSale").onclick = () => runOperation(async () => {
+  /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
+  async function persistSale() {
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
     }
-    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true || state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
+    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true ||
+        state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
       toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
       return;
     }
-    // [DIFF 6] Sin medioPago ni pagos: la venta se persiste como pendiente de cobro.
+    const selectedPayments = state.payments.map((payment) => ({
+      method: payment.method,
+      amount: payment.amountMinor / 100,
+      change: payment.changeMinor / 100,
+    }));
     const salePayload = {
       sessionId: state.session?.sessionId,
       lineItems: state.items.map((item) => ({
@@ -1310,7 +1315,7 @@ body {
         cantidad: item.qty,
         profesionalId: state.profesionalId,
       })),
-      payments: [],
+      payments: selectedPayments,
     };
     let result;
     try {
@@ -1326,16 +1331,39 @@ body {
       if (readback?.found !== true || readback?.persisted !== true) throw saleError;
       result = readback;
     }
-    // [DIFF 7] Soportar respuesta directa o envoltura PENDING.
     const saleData = result?.data ?? result;
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     state.lastSale = saleData;
-    toast("Venta registrada como pendiente de cobro.");
+    const cashPaymentConfirmed = saleData.paymentStatus === "PAID" &&
+      saleData.paymentPersisted === true &&
+      saleData.ledgerPersisted === true &&
+      saleData.requiresReconciliation !== true;
+    if (selectedPayments.length === 1 && cashPaymentConfirmed) {
+      toast("Venta registrada y cobrada en efectivo.");
+    } else if (selectedPayments.length === 1) {
+      toast("Venta registrada, pero el cobro no está confirmado. No repitas el cobro; revisa la conciliación.");
+    } else {
+      toast("Venta registrada como pendiente de cobro.");
+    }
     state.items = [];
     state.payments = [];
     state.saleQuote = null;
     renderTicket();
-  });
+  }
+
+  $("saveSale").onclick = () => {
+    if (state.payments.length === 1) {
+      const payment = state.payments[0];
+      openModal("Confirmar cobro en efectivo", `
+        <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
+        <p>Importe de la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+        <p>Cambio a entregar: <strong>${money(payment.changeMinor / 100)}</strong>.</p>
+        <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
+      `, () => runOperation(persistSale));
+      return;
+    }
+    return runOperation(persistSale);
+  };
 
   /* ---------- Apertura de caja: sesión, movimiento, recibo y continuidad ---------- */
   function openingReceiptHtml(receipt) {
