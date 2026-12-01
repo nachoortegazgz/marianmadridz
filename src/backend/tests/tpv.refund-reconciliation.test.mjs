@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { findPendingTpvRefunds } from "../tpv/tpvRefundCore.js";
+
+const sessionId = "TPV-SESSION-20261202";
+const refundId = "11111111-1111-4111-8111-111111111111";
+const paymentMethods = ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"];
+
+function intent(status = "PENDIENTE") {
+    return {
+        _id: "refund-intent",
+        refundId,
+        status,
+        amountMinor: 1250,
+        recordTimestamp: new Date("2026-12-02T10:00:00.000Z"),
+        payload: {
+            sessionId,
+            saleId: "22222222-2222-4222-8222-222222222222",
+            allocations: [{ paymentMethod: "EFECTIVO", amountMinor: 1250 }],
+        },
+    };
+}
+
+function confirmed() {
+    return { ...intent("CONFIRMADO"), _id: "refund-confirmed" };
+}
+
+function payment() {
+    return {
+        status: "REEMBOLSO_CONFIRMADO",
+        paymentMethod: "EFECTIVO",
+        amountMinor: -1250,
+        payload: { sessionId, refundId },
+    };
+}
+
+function movement() {
+    return {
+        status: "CONFIRMADO",
+        movementType: "DEVOLUCION_EFECTIVO",
+        amountMinor: 1250,
+        payload: { sessionId, refundId },
+    };
+}
+
+function reconcile(refundRecords, payments = [], movements = []) {
+    return findPendingTpvRefunds({ refundRecords, payments, movements, sessionId, paymentMethods });
+}
+
+test("pending refund intent blocks Z before compensating events are written", () => {
+    assert.equal(reconcile([intent()]).length, 1);
+});
+
+test("rejected refund intent is terminal only when it is the latest append-only event", () => {
+    const rejected = {
+        ...intent("RECHAZADO"),
+        recordTimestamp: new Date("2026-12-02T10:01:00.000Z"),
+    };
+    assert.equal(reconcile([intent(), rejected]).length, 0);
+});
+
+test("confirmed cash refund is reconciled only with matching negative payment and cash movement", () => {
+    assert.equal(reconcile([confirmed()], [payment()], [movement()]).length, 0);
+    assert.equal(reconcile([confirmed()], [payment()], []).length, 1);
+});
+
+test("refund with missing or mismatched compensation remains pending", () => {
+    const wrongPayment = { ...payment(), amountMinor: -1249 };
+    assert.equal(reconcile([confirmed()], [wrongPayment], [movement()]).length, 1);
+});
+
+test("duplicate confirmed refund intents are reported as inconsistent", () => {
+    assert.equal(reconcile([confirmed(), { ...confirmed(), _id: "refund-confirmed-duplicate" }], [payment()], [movement()]).length, 1);
+});
+
+test("refund with no allocations or unsupported payment method remains pending", () => {
+    const noAllocations = { ...confirmed(), payload: { sessionId } };
+    const unsupported = {
+        ...confirmed(),
+        payload: { sessionId, allocations: [{ paymentMethod: "CRYPTO", amountMinor: 1250 }] },
+    };
+    assert.equal(reconcile([noAllocations]).length, 1);
+    assert.equal(reconcile([unsupported]).length, 1);
+});
