@@ -374,13 +374,15 @@ function cashTotalFromMovements(items) {
 }
 
 async function run() {
-    const startUrl = new URL(previewUrl);
+    let startUrl = new URL(previewUrl);
     assert.equal(startUrl.protocol, "https:", "Wix runtime URL must use HTTPS");
     assert.ok(wixHost(startUrl.hostname), "URL is not an allowed Wix or Marian Madrid host");
     const isPublishedQa = startUrl.hostname === "marianmadrid.es" ||
         startUrl.hostname === "www.marianmadrid.es";
-    report.environment = isPublishedQa ? "WIX_PUBLISHED_QA" : "WIX_EDITOR_PREVIEW";
-    report.dataEnvironment = isPublishedQa ? "WIX_PUBLISHED_QA_SITE_DATA" : "WIX_EDITOR_PREVIEW_SITE_DATA";
+    report.environment = process.env.WIX_TPV_ENVIRONMENT ||
+        (isPublishedQa ? "WIX_PUBLISHED_QA" : "WIX_EDITOR_PREVIEW");
+    report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
+        (isPublishedQa ? "WIX_PUBLISHED_QA_SITE_DATA" : "WIX_EDITOR_PREVIEW_SITE_DATA");
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({ headless: true });
@@ -396,6 +398,22 @@ async function run() {
         report.consoleErrors = report.consoleErrors || [];
         report.consoleErrors.push(message.text().slice(0, 500));
     });
+
+    // Wix CLI Preview returns a short wix.to URL. Resolve it once, then navigate
+    // directly to /tpv on the resolved preview host. No business WebMethods run here.
+    if (startUrl.hostname === "wix.to" || startUrl.hostname.endsWith(".wix.to")) {
+        phase = "resolve-wix-cli-preview";
+        report.previewShortLink = startUrl.origin + startUrl.pathname;
+        const redirectResponse = await page.goto(startUrl.href, {
+            waitUntil: "commit",
+            timeout: 90000,
+        });
+        assert.ok(redirectResponse, "Wix CLI Preview short link returned no response");
+        startUrl = new URL(page.url());
+        assert.equal(startUrl.protocol, "https:", "Resolved Wix Preview URL must use HTTPS");
+        assert.ok(wixHost(startUrl.hostname), "Wix CLI Preview redirected outside Wix");
+        report.siteHost = startUrl.hostname;
+    }
 
     // Navigate directly to the TPV route. The published homepage can block
     // domcontentloaded on unrelated Wix assets and is not required for this smoke.
