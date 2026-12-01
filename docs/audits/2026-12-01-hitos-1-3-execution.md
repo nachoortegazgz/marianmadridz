@@ -2,8 +2,8 @@
 
 **Fecha:** 2026-12-01 (Europe/Madrid)  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Main inspeccionado:** `fce16db8a655e80f31df582e7ea716587df17e93`  
-**Rama de este informe:** `ops/hitos-1-3-execution-status-2026-12-01`  
+**Main inspeccionado:** `44e03ad80226159b0efb43e84954232e37891de9`  
+**Rama de este informe:** `ops/hitos-1-3-execution-status-2026-12-01-v2`  
 **Resultado global:** implementación de código y gobierno mayoritariamente integrada; los tres hitos NO pueden declararse cerrados porque faltan ejecuciones Wix Runtime/Preview y evidencias operativas.
 
 ## 1. Estado de entorno confirmado en esta ejecución
