@@ -49,7 +49,8 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(directory, /profesionalId: resourceId/);
     assert.match(catalog, /items: await listAuthorizedProfessionals\(\)/);
     assert.match(directory, /filter: wql\.eq\("recordType", RECORD_TYPE\.STAFF\)/);
-    assert.match(operatorContext, /operatorResourceId: String\(staff\?\.resourceId/);
+    assert.match(operatorContext, /const operatorResourceId = String\(operator\?\.operatorResourceId/);
+    assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*operatorResourceId,/);
 
     // The UI selects the MapaStaff/Wix Bookings resourceId. The backend actor
     // context is independently resolved from the authenticated Wix member.
