@@ -83,6 +83,8 @@ test("TPV fiscal quotes expose readiness blockers and enable only backend-author
     assert.match(html, /sale\.requiresReconciliation === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
     assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.match(html, /state\.permissionsStatus = context\.data\?\.permissionsStatus \|\| "UNKNOWN"/);
+    assert.match(html, /No se han podido verificar los permisos del TPV/);
     assert.match(html, /button\.dataset\.method !== "EFECTIVO"/);
     assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
     assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
