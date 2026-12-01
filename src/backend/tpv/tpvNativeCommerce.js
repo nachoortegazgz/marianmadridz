@@ -348,6 +348,16 @@ export async function calculateTpvNativeCashRefund({ orderId, paymentId, lineIte
         fail("TPV_WIX_PAYMENT_ID_INVALID");
     }
 
+    const nativePayments = await listTpvNativeOrderPayments(order.orderId);
+    if (nativePayments.length !== 1) fail("TPV_WIX_CASH_PAYMENT_COUNT_UNSUPPORTED");
+    const nativePayment = nativePayments[0];
+    const nativePaymentId = String(nativePayment?._id || nativePayment?.id || "");
+    if (nativePaymentId !== paymentIdValue ||
+        nativePayment?.regularPaymentDetails?.offlinePayment !== true ||
+        paymentMethod(nativePayment) !== "CASH") {
+        fail("TPV_WIX_CASH_PAYMENT_NOT_VERIFIED");
+    }
+
     const refundability = await getTpvNativeOrderRefundability(order.orderId);
     const paymentState = (Array.isArray(refundability?.payments) ? refundability.payments : [])
         .find((entry) => String(entry?.payment?.paymentId || "") === paymentIdValue);
