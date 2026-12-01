@@ -594,14 +594,23 @@ async function dispatch(message) {
 
 export function initializeTpvPage(widget) {
     const previous = activeBridges.get(widget);
-    if (previous) previous.destroy();
+    if (previous) {
+        previous.destroy();
+    }
+
+    const BRIDGE_TYPES = Object.freeze([
+        "MM_READY",
+        "MM_CONTEXT",
+        ...REQUEST_TYPES,
+    ]);
 
     const bridge = createWidgetBridge(widget, {
-        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, ...REQUEST_TYPES],
-        transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
+        allowedTypes: BRIDGE_TYPES,
+        transport: "wix-html-component",
         handshakeTimeoutMs: 65000,
+
         onContextReady: async (readyMessage) => {
-            const readContextSource = async (operation, fallbackCode) => {
+            const read = async (operation, fallbackCode) => {
                 try {
                     return envelope(await operation());
                 } catch (error) {
@@ -609,12 +618,17 @@ export function initializeTpvPage(widget) {
                         status: "ERROR",
                         data: null,
                         error: {
-                            code: String(error?.code || error?.message || fallbackCode),
+                            code: String(
+                                error?.code ||
+                                error?.message ||
+                                fallbackCode
+                            ),
                             message: fallbackCode,
                         },
                     };
                 }
             };
+
             const [
                 configResult,
                 permissionsResult,
@@ -623,42 +637,100 @@ export function initializeTpvPage(widget) {
                 productsResult,
                 staffResult,
             ] = await Promise.all([
-                obtenerConfiguracionTPV(),
-                // UI-only capability display; backend WebMethods independently authorize each operation.
-                readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
-                // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
-                readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
-                readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
-                readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
+                read(
+                    obtenerConfiguracionTPV,
+                    "TPV_CONFIG_UNAVAILABLE"
+                ),
+                read(
+                    obtenerPermisosTPV,
+                    "TPV_PERMISSIONS_UNAVAILABLE"
+                ),
+                read(
+                    obtenerEstadoCaja,
+                    "TPV_CASHIER_STATE_UNAVAILABLE"
+                ),
+                read(
+                    () => obtenerServicios({
+                        limit: 100,
+                        offset: 0,
+                    }),
+                    "TPV_SERVICES_READ_FAILED"
+                ),
+                read(
+                    () => obtenerProductos({
+                        limit: 100,
+                    }),
+                    "TPV_PRODUCTS_READ_FAILED"
+                ),
+                read(
+                    obtenerStaff,
+                    "TPV_STAFF_READ_FAILED"
+                ),
             ]);
+
             const config = envelope(configResult);
             const permissions = envelope(permissionsResult);
-            const permissionsReady = permissions.status === "SUCCESS";
-            const capabilities = permissionsReady &&
+
+            const permissionsReady =
+                permissions.status === "SUCCESS";
+
+            const capabilities =
+                permissionsReady &&
                 permissions.data?.capabilities &&
                 typeof permissions.data.capabilities === "object"
-                ? permissions.data.capabilities
-                : {};
-            const contextStatus = config.status === "SUCCESS" && permissionsReady
-                ? "SUCCESS"
-                : "ERROR";
+                    ? permissions.data.capabilities
+                    : {};
+
+            const contextStatus =
+                permissionsReady
+                    ? "SUCCESS"
+                    : "ERROR";
+
+            const receivedNonce =
+                readyMessage?.payload?.nonce ||
+                readyMessage?.nonce ||
+                readyMessage?.data?.nonce ||
+                null;
+
             return {
-                // Echo the HTML Component nonce inside MM_CONTEXT payload for Preview handshake correlation.
-                nonce: typeof readyMessage?.payload?.nonce === "string" ? readyMessage.payload.nonce : null,
                 status: contextStatus,
+                nonce: typeof receivedNonce === "string"
+                    ? receivedNonce
+                    : null,
+
                 data: {
                     component: "htmlTPV",
-                    protocolVersion: PROTOCOL_VERSION,
-                    currency: config.status === "SUCCESS" ? config.data?.currency : null,
-                    timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
-                    role: permissionsReady ? (permissions.data?.role || "UNKNOWN") : "UNKNOWN",
+                    protocolVersion: 1,
+
+                    currency:
+                        config.status === "SUCCESS"
+                            ? config.data?.currency || "EUR"
+                            : "EUR",
+
+                    timeZone:
+                        config.status === "SUCCESS"
+                            ? config.data?.timeZone || "Europe/Madrid"
+                            : "Europe/Madrid",
+
+                    role:
+                        permissions.data?.role ||
+                        "UNKNOWN",
+
                     capabilities,
-                    permissionsStatus: permissions.status,
-                    operationalWritesAvailable: permissionsReady && permissions.data?.operationalWritesAvailable === true,
-                    operationalWritesUnavailableReason: permissionsReady
-                        ? (permissions.data?.operationalWritesUnavailableReason || null)
-                        : (permissions.error?.code || "TPV_PERMISSIONS_UNAVAILABLE"),
+
+                    permissionsStatus:
+                        permissions.status,
+
+                    operationalWritesAvailable:
+                        permissionsReady &&
+                        permissions.data?.operationalWritesAvailable === true,
+
+                    operationalWritesUnavailableReason:
+                        permissionsReady
+                            ? permissions.data?.operationalWritesUnavailableReason || null
+                            : permissions.error?.code ||
+                              "TPV_PERMISSIONS_UNAVAILABLE",
+
                     bootstrap: {
                         cashierState: cashierStateResult,
                         services: servicesResult,
@@ -666,44 +738,87 @@ export function initializeTpvPage(widget) {
                         staff: staffResult,
                     },
                 },
-                error: config.error || permissions.error || null,
+
+                error:
+                    permissions.error ||
+                    config.error ||
+                    null,
             };
         },
+
         onWidgetMessage: async (message, reply) => {
-            if (message.type === MESSAGE_TYPES.READY) return;
+            if (!message || message.type === "MM_READY") {
+                return;
+            }
+
             try {
-                const result = envelope(await dispatch(message));
-                reply(message.type + "_RES", result, message);
+                const result = envelope(
+                    await dispatch(message)
+                );
+
+                reply(
+                    `${message.type}_RES`,
+                    result,
+                    message
+                );
             } catch (error) {
-                reply(message.type + "_RES", errorEnvelope(error), message);
+                reply(
+                    `${message.type}_RES`,
+                    errorEnvelope(error),
+                    message
+                );
             }
         },
+
         onError: (error, reportedDetail) => {
-            const detail = error?.detail && typeof error.detail === "object"
-                ? error.detail
-                : (reportedDetail && typeof reportedDetail === "object" ? reportedDetail : {});
-            const allowedTypes = Array.isArray(detail.allowedTypes)
-                ? detail.allowedTypes.slice(0, 40).map((type) => String(type).slice(0, 40))
-                : [];
+            const detail =
+                error?.detail &&
+                typeof error.detail === "object"
+                    ? error.detail
+                    : reportedDetail || {};
+
             console.error("[TPV] Widget bridge error", {
-                code: String(error?.code || "WIDGET_BRIDGE_ERROR").slice(0, 80),
+                code: String(
+                    error?.code ||
+                    "WIDGET_BRIDGE_ERROR"
+                ),
+
                 controllerBuild: CONTROLLER_BUILD,
-                bridgeId: String(error?.bridgeId || "").slice(0, 80),
-                receivedType: typeof detail.receivedType === "string" ? detail.receivedType.slice(0, 40) : null,
-                receivedVersion: detail.receivedVersion ?? null,
-                attemptedType: typeof detail.attemptedType === "string" ? detail.attemptedType.slice(0, 40) : null,
-                allowedTypes,
-                causeCode: typeof detail.causeCode === "string" ? detail.causeCode.slice(0, 80) : null,
-                causeDetailCode: typeof detail.causeDetail?.code === "string" ? detail.causeDetail.code.slice(0, 80) : null,
+
+                bridgeId:
+                    error?.bridgeId || null,
+
+                receivedType:
+                    detail.receivedType || null,
+
+                receivedVersion:
+                    detail.receivedVersion || null,
+
+                attemptedType:
+                    detail.attemptedType || null,
+
+                allowedTypes:
+                    Array.isArray(detail.allowedTypes)
+                        ? detail.allowedTypes
+                        : BRIDGE_TYPES,
+
+                causeCode:
+                    detail.causeCode || null,
+
+                causeDetailCode:
+                    detail.causeDetail?.code || null,
             });
         },
     });
 
     activeBridges.set(widget, bridge);
+
     console.info("[TPV] Widget bridge initialized", {
         controllerBuild: CONTROLLER_BUILD,
-        protocolVersion: PROTOCOL_VERSION,
-        allowedTypes: bridge.allowedTypes,
+        protocolVersion: 1,
+        transport: "wix-html-component",
+        allowedTypes: BRIDGE_TYPES,
     });
+
     return bridge;
 }
