@@ -18,7 +18,8 @@ export const obtenerPermisosTPV = webMethod(
                 canRead: true,
                 canOperate: true,
                 roles: [staff.rolWebsite],
-                isCollaborator: false,
+                // getMyCajeroContext validates SiteMember identity, not Wix collaborator status.
+                isCollaborator: null,
                 reason: null,
                 capabilities: {
                     read: true,
