@@ -156,6 +156,7 @@ export const CONTROL_OPERATIVO_NON_CANONICAL_FIELDS = Object.freeze([
   "leaseExpiresAt",
   "leasesExpireAt",
   "ownerToken",
+  "recordNature",
   "retryAfter",
   "nextRetryAt",
   "createdAt",
