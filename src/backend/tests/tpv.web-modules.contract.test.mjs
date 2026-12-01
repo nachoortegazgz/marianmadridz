@@ -676,6 +676,21 @@ test("Ticket Z is the sole idempotent physical session close route", async () =>
     assert.match(repository, /cashRegisterStatus: "CERRADA"/);
 });
  
+test("TPV Z idempotent replay repairs the cash projection and returns the canonical closed status", async () => {
+    const closures = await source("tpv/tpvCierres.web.js");
+    const start = closures.indexOf("export const generarCierreZ");
+    const replayStart = closures.indexOf("const existing = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z", start);
+    const replayEnd = closures.indexOf("const idempotencyKey = " + '"TICKET_Z:"', replayStart);
+    assert.ok(start >= 0 && replayStart > start && replayEnd > replayStart);
+    const replay = closures.slice(replayStart, replayEnd);
+    assert.match(replay, /await persistTpvSessionClose\(\{/);
+    assert.match(replay, /await appendTpvAudit\(\{/);
+    assert.match(replay, /operationalStatus: "CERRADA"/);
+    assert.match(replay, /closed: true/);
+    assert.match(replay, /replayed: true/);
+    assert.match(replay, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
+});
+
 test("TPV export is ADMIN-only, paginated and excludes fiscal payload fields", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
