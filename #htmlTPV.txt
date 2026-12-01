@@ -1330,7 +1330,7 @@ body {
     const quote = state.saleQuote;
     if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
         quote.commercialRecordReady !== true || quote.saleReady !== true ||
-        !state.session?.sessionId) {
+        !state.session?.sessionId || state.session?.status !== "OPEN") {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
