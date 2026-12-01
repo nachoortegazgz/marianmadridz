@@ -78,8 +78,8 @@ jobs:
           node --input-type=module - <<'NODE'
           import { readFile, appendFile } from "node:fs/promises";
           const log = (await readFile(process.env.RUNNER_TEMP + "/wix-preview.log", "utf8"))
-            .replace(/\\u001b\\[[0-9;]*m/g, "");
-          const matches = [...log.matchAll(/https?:\\/\\/(?:[a-z0-9-]+\\.)?wix\\.to\\/[A-Za-z0-9_-]+/gi)];
+            .replace(/\u001b\[[0-9;]*m/g, "");
+          const matches = [...log.matchAll(/https?:\/\/(?:[a-z0-9-]+\.)?wix\.to\/[A-Za-z0-9_-]+/gi)];
           const rawUrl = matches.at(-1)?.[0];
           if (!rawUrl) throw new Error("WIX_CLI_PREVIEW_URL_NOT_FOUND");
           const url = new URL(rawUrl);
@@ -88,7 +88,7 @@ jobs:
           }
           if (url.protocol === "http:") url.protocol = "https:";
           if (url.protocol !== "https:") throw new Error("WIX_CLI_PREVIEW_HTTPS_REQUIRED");
-          await appendFile(process.env.GITHUB_OUTPUT, `url=${url.toString()}\\n`);
+          await appendFile(process.env.GITHUB_OUTPUT, `url=${url.toString()}\n`);
           console.log("Created Wix CLI Preview:", url.origin + url.pathname);
           NODE
       - name: Validate Wix Runtime URL
