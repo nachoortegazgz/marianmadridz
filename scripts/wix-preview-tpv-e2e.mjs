@@ -52,7 +52,7 @@ const report = {
     dataEnvironment: "WIX_EDITOR_PREVIEW_SITE_DATA",
     siteHost: null,
     executionMode,
-    readOnly: executionMode === "read-only",
+    readOnly: executionMode !== "e2e",
     writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && dataIsolationConfirmed,
     syntheticByDate: Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric" }).format(new Date())) < 2027,
     previewHttpStatus: null,
