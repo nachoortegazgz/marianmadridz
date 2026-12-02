@@ -116,7 +116,8 @@ Test añadido: `src/backend/tests/tpv.transacciones.schema.contract.test.mjs`.
 
 ## 6. Cambios en repositorio
 
-Rama: `fix/tpv-cms-contracts-2026-12-02`
+Rama: `fix/tpv-cms-contracts-2026-12-02`  
+PR #878 merged by squash into `main` as `dfbf6a4101cf1f7306bd95f191716d04ac9a6801`.
 
 - `src/backend/tpv/tpvRepository.js`: completa los defaults del singleton y escribe `fiscalPeriod` local en movimientos físicos.
 - `src/backend/validation.js`: endurece contratos de locks TPV y exige periodo válido en movimientos físicos.
