@@ -136,7 +136,8 @@ export const validarVentaBorrador = webMethod(
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvPaymentMethodsSupported(venta?.pagos);
             const prepared = await prepareTpvSaleCatalog(venta?.lineas);
             const validated = validateSaleDraft({
@@ -897,7 +898,8 @@ export const obtenerEstadoVentaTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
