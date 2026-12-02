@@ -190,40 +190,25 @@ test("TPV cash tender subtracts change before reconciling amount applied", () =>
     );
 });
 
-test("TPV mixed tender breakdown reconciles commercial totals separately from physical cash", () => {
-    const result = validateSaleDraft({
+test("TPV sale draft rejects split tender before it can reach an operational writer", () => {
+    assert.throws(() => validateSaleDraft({
         lineas: [{
             tipoLinea: "SERVICIO",
             itemId: "a0a75e2a-e194-437b-b8b3-64225a29b6c3",
             appId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
             currency: "EUR",
             taxIncludedInPrice: false,
-            concepto: "Venta mixta",
+            concepto: "Venta dividida",
             cantidad: 1,
             precioUnitario: 100,
             descuentoImporte: 0,
             impuestosImporte: 0,
         }],
         pagos: [
-            { medioPago: "EFECTIVO", importe: 45, importeCambio: 5 },
-            { medioPago: "TARJETA", importe: 35, externalReference: "TPV-84721", externalPaymentConfirmed: true },
-            { medioPago: "BIZUM", importe: 25, externalReference: "BIZUM-84721", externalPaymentConfirmed: true },
+            { medioPago: "EFECTIVO", importe: 40 },
+            { medioPago: "TARJETA", importe: 60, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ],
-    });
-
-    assert.equal(result.importeAsignado, 100);
-    assert.equal(result.desgloseMediosSeleccionados.EFECTIVO, 40);
-    assert.equal(result.desgloseMediosSeleccionados.TARJETA, 35);
-    assert.equal(result.desgloseMediosSeleccionados.BIZUM, 25);
-    assert.equal(result.desgloseMediosSeleccionados.OTROS, 0);
-    assert.equal(result.efectivoDeclarado, 45);
-    assert.equal(result.cambioDeclarado, 5);
-    assert.equal(result.efectivoAsignado, 40);
-    assert.equal(result.importePendienteAsignacion, 0);
-    assert.equal(result.estadoVenta, "PENDIENTE_CONFIRMACION");
-    assert.equal(result.estadoPago, "NO_VERIFICADO");
-    assert.equal(result.paymentVerified, false);
-    assert.equal(result.realPayment, undefined);
+    }), /TPV_SPLIT_TENDER_UNSUPPORTED/);
 });
 
 test("TPV sale draft rejects invalid tax, overpayment, unknown methods and sub-cent arithmetic", () => {
