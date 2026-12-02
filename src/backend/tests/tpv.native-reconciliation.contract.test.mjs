@@ -268,7 +268,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.doesNotMatch(cash, /registrarArqueoParcial/);
     assert.match(controller, /const sessionId = optionalString\(payload\.sessionId, 160\)/);
     assert.match(controller, /if \(!sessionId\) \{\s*throw new Error\("TPV_SESSION_REQUIRED"\);\s*\}/);
-    assert.match(controller, /Cash requires physical receipt; card\\/Bizum require an external reference and explicit operator confirmation/);
+    assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.match(widget, /new Intl\.DateTimeFormat\("es-ES",[\s\S]*?timeZone/);
     assert.match(widget, /operatorLabel/);
     assert.match(widget, /operationalStatus === "CERRADA"/);
