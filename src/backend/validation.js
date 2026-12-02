@@ -276,6 +276,9 @@ export function assertMovimientosCajaRequiredFields(item) {
         if (!(item.recordTimestamp instanceof Date) || Number.isNaN(item.recordTimestamp.getTime())) {
             throw new Error("SCHEMA_VIOLATION: TPV physical recordTimestamp must be DATETIME");
         }
+        if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(item.fiscalPeriod || ""))) {
+            throw new Error("SCHEMA_VIOLATION: TPV physical fiscalPeriod must be YYYY-MM");
+        }
         if (!/^[a-f0-9]{64}$/i.test(String(item.hash || "")) ||
             !/^[a-f0-9]{64}$/i.test(String(item.previousRecordHash || ""))) {
             throw new Error("SCHEMA_VIOLATION: TPV physical SHA-256 chain invalid");
