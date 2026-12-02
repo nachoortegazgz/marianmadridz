@@ -453,7 +453,7 @@ export async function rateLimiter(
  * Applies the shared distributed write budget to authenticated TPV operators.
  * The operator identifier is hashed by rateLimiter before persistence.
  */
-export async function enforceTpvRateLimit(operatorId, traceId = null) {
+export async function enforceTpvRateLimit(operatorId, traceId = null, surface = "TPV_WRITE") {
     const normalizedOperatorId = _safeString(operatorId);
     if (!normalizedOperatorId) {
         const error = new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
@@ -461,7 +461,14 @@ export async function enforceTpvRateLimit(operatorId, traceId = null) {
         error.traceId = traceId;
         throw error;
     }
-    const result = await rateLimiter({ surface: "TPV_WRITE", key: normalizedOperatorId });
+    const normalizedSurface = String(surface || "").trim().toUpperCase();
+    if (!["TPV_WRITE", "TPV_READ"].includes(normalizedSurface)) {
+        const error = new Error("TPV_RATE_LIMIT_SURFACE_INVALID");
+        error.code = "TPV_RATE_LIMIT_SURFACE_INVALID";
+        error.traceId = traceId;
+        throw error;
+    }
+    const result = await rateLimiter({ surface: normalizedSurface, key: normalizedOperatorId });
     if (result?.allowed !== true) {
         const error = new Error("RATE_LIMITED");
         error.code = "RATE_LIMITED";
