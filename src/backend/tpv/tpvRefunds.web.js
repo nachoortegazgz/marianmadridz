@@ -1,7 +1,7 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
-import { TPV_COLLECTIONS } from "backend/internalConfig";
+import { TPV_COLLECTIONS, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import {
     appendTpvAudit,
     assertTpvLedgerTypeSupported,
