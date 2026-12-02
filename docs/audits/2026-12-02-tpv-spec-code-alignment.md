@@ -52,8 +52,9 @@ La especificación declara alineación con `4aaf317` y `4993c36`; esa declaraci�
 - [x] Resolver colaboradores Wix USER con comportamiento ADMIN histórico. **IMPLEMENTADO-CÓDIGO**.
 - [x] Resolver miembros MEMBER mediante MapaStaff y validar unicidad/rol/resourceId. **IMPLEMENTADO-CÓDIGO**.
 - [ ] Confirmar en CMS los registros reales de MapaStaff y la asociación de Marian, Alba y Andrea. **NO-VERIFICADO / RUNTIME-PENDIENTE**.
-- [ ] Aplicar capacidades diferenciadas por operación para ADMIN/GESTION/ESTILISTA. **PENDIENTE**: el contrato descrito en la especificación entrega capacidades comunes a operadores autorizados.
-- [ ] Incorporar perfil auditor de solo lectura si se mantiene como requisito. **PENDIENTE**.
+- [x] Acceso funcional completo e idéntico para los tres roles asignados: `ROL ADMIN` (`ADMIN`), `ROL GESTION` (`GESTION`) y `ROL ESTILISTA` (`ESTILISTA`). **IMPLEMENTADO-CÓDIGO**: `getMyCajeroContext()` acepta los tres valores canónicos; todos los WebMethods TPV revisados usan el contexto común y no aplican una matriz de capacidades por rol.
+- [x] No existe perfil `AUDITOR` independiente en el alcance aprobado. Las funciones de consulta, auditoría y exportación TPV también forman parte del acceso común de los tres roles.
+- [ ] Verificar en Runtime autenticado que un miembro de cada uno de los tres roles puede ejecutar todas las operaciones TPV. **RUNTIME-PENDIENTE**.
 - [x] Rate limiting distribuido GCRA en las cinco escrituras financieras críticas (SESSION_OPEN, SALE_REGISTER, CASH_MOVEMENT, TICKET_Z y REFUND), por operador autenticado, 20 solicitudes/5 segundos. **IMPLEMENTADO-CÓDIGO — PR #882**.
 - [x] Rate limiting distribuido GCRA en lecturas, catálogo, consultas, permisos, auditoría y exportaciones TPV, por operador autenticado, 60 solicitudes/5 segundos. **IMPLEMENTADO-CÓDIGO — PR #883**. El presupuesto absorbe las lecturas CASHIER_STATE previas/posteriores de la sincronización central.
 - [ ] Verificar configuración de permisos CMS y MFA/sesión Wix. **NO-VERIFICADO**.
@@ -154,7 +155,7 @@ Cada bloque se cierra únicamente con cambios revisados, tests ejecutados y evid
 | Orden | Bloque | Criterio de cierre | Estado inicial |
 |---|---|---|---|
 | 0 | Documentación y matriz de aceptación | Esta auditoría versionada y referencias a cambios posteriores | En curso |
-| 1 | Seguridad de operadores | Rate limiting de lectura/escritura implementado; matriz de capacidades por rol pendiente de definición funcional | Parcial |
+| 1 | Seguridad de operadores | Identidad backend, roles canónicos, acceso funcional común y rate limiting; Runtime autenticado con los tres roles | Código implementado; Runtime pendiente |
 | 2 | Caja Runtime | Apertura, movimientos, X/Z y read-back E2E en Preview aislado | Pendiente |
 | 3 | Ventas Runtime | Pedido/pago/ledger/read-back/conciliación | Pendiente |
 | 4 | Devoluciones Runtime | Devolución y compensación completas, sin estados huérfanos | Pendiente |
@@ -187,3 +188,40 @@ La TPV solo puede declararse **GO** cuando:
 - 2026-12-02: PR #882 integrada (`0b0d40cc2af439a89bca11e086bad2630cad1212`): limitador GCRA distribuido por operador para cinco escrituras financieras.
 - 2026-12-02: PR #883 integrada (`57ed08fecb2126783cc1a78d5d8a8de0ec74579f`): limitador GCRA de lectura para estado de caja, ventas, movimientos, Ticket X, catálogo, CRM, reservas, devoluciones, permisos, auditoría, configuración y exportaciones. `TPV_WRITE=20/5s`; `TPV_READ=60/5s`.
 - CI PR #883: Layer 1 37 suites / 473 PASS / 0 FAIL; Layer 2 17 / 277 / 0; suite completa 105 / 954 / 0. SDK checks, ESLint, contrato estático TPV y Gitleaks SUCCESS. Runtime autenticado sigue pendiente.
+
+
+---
+
+## 9. Alineación de acceso TPV por rol — decisión funcional 2026-12-02
+
+**Decisión del propietario del proyecto:** todo miembro con uno de los tres roles asignados tiene acceso a todas las funciones del TPV, sin diferencias de capacidades entre roles.
+
+| Nombre funcional del rol | Valor canónico de `MapaStaff.rolWebsite` / `ROL_WEBSITE` | Acceso TPV |
+|---|---|---|
+| `ROL ADMIN` | `ADMIN` | Todas las funciones TPV |
+| `ROL GESTION` | `GESTION` | Todas las funciones TPV |
+| `ROL ESTILISTA` | `ESTILISTA` | Todas las funciones TPV |
+
+Los prefijos `ROL ` identifican los nombres funcionales. El código consultado mantiene como valores de persistencia los literales `ADMIN`, `GESTION` y `ESTILISTA`; no se deben cambiar los valores almacenados en CMS sin una migración deliberada.
+
+### Evidencia de código revisada
+
+- `src/backend/internalConfig.js`: `ROL_WEBSITE.ADMIN/GESTION/ESTILISTA` tienen valores `ADMIN/GESTION/ESTILISTA`.
+- `src/backend/security.js::getMyCajeroContext`: exige identidad Wix activa `USER` o `MEMBER`; para `MEMBER`, exige exactamente un registro `MapaStaff`, `resourceId` GUID y rol incluido en `TPV_OPERATOR_ROLES`, que contiene los tres roles.
+- Los colaboradores Wix `USER` mantienen el tratamiento histórico `ADMIN`; no se les atribuye un rol CMS no demostrado.
+- Los WebMethods TPV revisados (`tpvCaja`, `tpvVentas`, `tpvMovimientos`, `tpvCierres`, `tpvRefunds`, `tpvCatalogo`, `tpvPermisos`, `tpvAuditoria`, `tpvExport` y `tpvUtils`) resuelven el operador en backend mediante `resolveTpvContext`, `getMyCajeroContext` o `getTpvOperatorContext`. No se identificó una matriz de capacidades diferenciada por rol en esos puntos de entrada.
+- `tpvPermisos.web.js::obtenerPermisosTPV` entrega el mismo conjunto de capacidades a cualquier operador autorizado; los únicos flags variables observados corresponden a banderas globales de notificaciones y hardware, no al rol.
+
+### Checklist de aceptación
+
+- [x] Nombres funcionales y valores canónicos documentados.
+- [x] Los tres roles están incluidos en el allowlist común de operadores TPV.
+- [x] Los WebMethods TPV revisados comparten el mismo mecanismo de resolución/autorización.
+- [x] Las capacidades declaradas por `obtenerPermisosTPV` no se segmentan por rol.
+- [ ] Tests contractuales explícitos para cada rol y para acceso equivalente a las operaciones de caja, ventas, movimientos, X/Z, devoluciones, auditoría y exportación.
+- [ ] Runtime autenticado con una cuenta real de cada rol y evidencia de read-back.
+- [ ] Confirmar que los registros reales de `MapaStaff` tienen exactamente un vínculo por `memberId`, un `resourceId` GUID y uno de los tres valores canónicos.
+
+**Límite:** este cambio alinea la política de autorización. No convierte en disponibles funciones que siguen fuera de alcance o no implementadas (p. ej. cobro integrado PSP, split tender, emisión fiscal/Veri*Factu, impresión térmica o hardware). La disponibilidad real de cada función se mantiene en su fila funcional del checklist.
+
+**Estado:** política y alineación estática **IMPLEMENTADAS EN CÓDIGO**; tests específicos de equivalencia entre roles y Runtime autenticado **PENDIENTES**. No se realizaron escrituras CMS ni operaciones financieras.
