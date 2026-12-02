@@ -198,11 +198,13 @@ La TPV solo puede declararse **GO** cuando:
 
 | Nombre funcional del rol | Valor canónico de `MapaStaff.rolWebsite` / `ROL_WEBSITE` | Acceso TPV |
 |---|---|---|
-| `ROL ADMIN` | `ADMIN` | **No verificado en CMS** |
-| `ROL GESTION` | `GESTION` | **No verificado en CMS** |
-| `ROL ESTILISTA` | `ESTILISTA` | **No verificado en CMS** |
+| Nombre funcional | Valores aceptados por el resolver TPV | Evidencia CMS read-only |
+|---|---|---|
+| `ROL ADMIN` | `ADMIN`, `ROL ADMIN`, `ADMIN ROL` | CMS actual contiene `ADMIN ROL` |
+| `ROL GESTION` | `GESTION`, `ROL GESTION`, `GESTION ROL` | No hay miembro STAFF con este rol asignado en la consulta actual |
+| `ROL ESTILISTA` | `ESTILISTA`, `ROL ESTILISTA`, `ESTILISTA ROL` | CMS actual contiene `ESTILISTA ROL` |
 
-El usuario confirma los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`. El código actual compara `MapaStaff.rolWebsite` con los literales `ADMIN`, `GESTION` y `ESTILISTA`. No se ha leído el valor real almacenado en CMS. Si el campo contiene literalmente `ROL ADMIN`, `ROL GESTION` o `ROL ESTILISTA`, el resolver actual los rechazará porque no normaliza el prefijo `ROL `. La correspondencia debe verificarse en lectura CMS antes de declarar cerrada la autorización; no se cambiarán datos ni enums por inferencia.
+La consulta read-only a `MapaStaff` devolvió 5 items: 3 registros `STAFF`, 1 `GESTORIA` y 1 `TERCERO`. Los registros STAFF actuales usan `ADMIN ROL` y `ESTILISTA ROL`; el código anterior solo aceptaba `ADMIN`, `GESTION` y `ESTILISTA`, por lo que denegaba los dos valores realmente asignados. Se corrigió `getMyCajeroContext()` con normalización explícita de los tres nombres funcionales y sus variantes históricas de CMS. No se modificó ningún registro CMS.
 
 ### Evidencia de código revisada
 
@@ -215,8 +217,8 @@ El usuario confirma los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ES
 ### Checklist de aceptación
 
 - [x] Nombres funcionales confirmados por el propietario del proyecto.
-- [ ] Verificar mediante lectura CMS si `MapaStaff.rolWebsite` guarda `ADMIN`/`GESTION`/`ESTILISTA` o los literales completos `ROL ADMIN`/`ROL GESTION`/`ROL ESTILISTA`.
-- [x] Los tres roles están incluidos en el allowlist común de operadores TPV.
+- [x] Leer `MapaStaff` en Wix CMS: 5 items; 3 STAFF; valores observados `ADMIN ROL` y `ESTILISTA ROL`; ningún miembro STAFF con GESTION asignado en la consulta actual.
+- [x] Los tres roles funcionales están admitidos por el resolver TPV mediante aliases explícitos; el test cubre variantes actuales e históricas de CMS.
 - [x] Los WebMethods TPV revisados comparten el mismo mecanismo de resolución/autorización.
 - [x] Las capacidades declaradas por `obtenerPermisosTPV` no se segmentan por rol.
 - [x] Test contractual de identidad para `ADMIN`, `GESTION` y `ESTILISTA` en `staff.identity.contract.test.mjs` (GESTION añadido en esta intervención).
@@ -226,4 +228,4 @@ El usuario confirma los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ES
 
 **Límite:** este cambio alinea la política de autorización. No convierte en disponibles funciones que siguen fuera de alcance o no implementadas (p. ej. cobro integrado PSP, split tender, emisión fiscal/Veri*Factu, impresión térmica o hardware). La disponibilidad real de cada función se mantiene en su fila funcional del checklist.
 
-**Estado:** política y alineación estática **IMPLEMENTADAS EN CÓDIGO**; tests específicos de equivalencia entre roles y Runtime autenticado **PENDIENTES**. No se realizaron escrituras CMS ni operaciones financieras.
+**Estado:** normalización de roles implementada en la rama y test contractual ampliado; tests/CI no ejecutados. Runtime autenticado y paridad por operación siguen pendientes. CMS se consultó solo en lectura; no se modificaron datos ni se ejecutaron operaciones financieras.
