@@ -54,7 +54,8 @@ La especificación declara alineación con `4aaf317` y `4993c36`; esa declaraci�
 - [ ] Confirmar en CMS los registros reales de MapaStaff y la asociación de Marian, Alba y Andrea. **NO-VERIFICADO / RUNTIME-PENDIENTE**.
 - [ ] Aplicar capacidades diferenciadas por operación para ADMIN/GESTION/ESTILISTA. **PENDIENTE**: el contrato descrito en la especificación entrega capacidades comunes a operadores autorizados.
 - [ ] Incorporar perfil auditor de solo lectura si se mantiene como requisito. **PENDIENTE**.
-- [ ] Acreditar rate limiting específico en todos los WebMethods TPV. **PENDIENTE**: la especificación indica que el rate limiter existente no está aplicado a los módulos TPV.
+- [x] Rate limiting distribuido GCRA en las cinco escrituras financieras críticas (SESSION_OPEN, SALE_REGISTER, CASH_MOVEMENT, TICKET_Z y REFUND), por operador autenticado, 20 solicitudes/5 segundos. **IMPLEMENTADO-CÓDIGO — PR #882**.
+- [ ] Extender rate limiting a lecturas, catálogo, consultas y exportaciones TPV. **PENDIENTE**.
 - [ ] Verificar configuración de permisos CMS y MFA/sesión Wix. **NO-VERIFICADO**.
 
 ### 3.3 Caja y sesión
@@ -129,7 +130,8 @@ La especificación declara alineación con `4aaf317` y `4993c36`; esa declaraci�
 - [x] Idempotencia, locks, ledger append-only y auditoría de escrituras. **IMPLEMENTADO-CÓDIGO**.
 - [x] Apertura con read-back completo. **IMPLEMENTADO-CÓDIGO**.
 - [x] Operaciones sincronizadas del widget con refresco previo/posterior. **IMPLEMENTADO-CÓDIGO**.
-- [ ] Rate limiting en WebMethods TPV. **PENDIENTE**.
+- [x] Rate limiting GCRA en cinco escritores financieros. **IMPLEMENTADO-CÓDIGO — PR #882**.
+- [ ] Rate limiting en lecturas, catálogo y exportaciones TPV. **PENDIENTE**.
 - [ ] CSRF explícito, si la evaluación de amenazas del transporte Wix lo exige. **PENDIENTE DE DISEÑO**; no introducir un token improvisado sin definir origen, amenaza y contrato.
 - [ ] Recuperación automática/cola de operaciones inciertas. **PARCIAL**: hay estados de conciliación, pero no queda acreditada una cola de reintentos completa.
 - [ ] Probar liberación de locks y recuperación ante fallos reales. **RUNTIME-PENDIENTE**.
@@ -152,7 +154,7 @@ Cada bloque se cierra únicamente con cambios revisados, tests ejecutados y evid
 | Orden | Bloque | Criterio de cierre | Estado inicial |
 |---|---|---|---|
 | 0 | Documentación y matriz de aceptación | Esta auditoría versionada y referencias a cambios posteriores | En curso |
-| 1 | Seguridad de operadores | Rate limiting TPV consistente, matriz de capacidades y tests por rol | Pendiente |
+| 1 | Seguridad de operadores | Rate limiting en escritores implementado; falta cobertura de lecturas/exportaciones y matriz de capacidades por rol | Parcial |
 | 2 | Caja Runtime | Apertura, movimientos, X/Z y read-back E2E en Preview aislado | Pendiente |
 | 3 | Ventas Runtime | Pedido/pago/ledger/read-back/conciliación | Pendiente |
 | 4 | Devoluciones Runtime | Devolución y compensación completas, sin estados huérfanos | Pendiente |
@@ -182,3 +184,4 @@ La TPV solo puede declararse **GO** cuando:
 ## 8. Historial
 
 - 2026-12-02: primera auditoría de alineación basada en `main` `22beb203c4c024a3d954bfeda7d2ef082a71c7c9`.
+- 2026-12-02: PR #882 integrada (`0b0d40cc2af439a89bca11e086bad2630cad1212`): limitador GCRA distribuido por operador para cinco escrituras financieras. CI: Layer 1 37/471 PASS, Layer 2 17/277 PASS, suite completa 105/952 PASS; 0 FAIL. Runtime autenticado sigue pendiente.
