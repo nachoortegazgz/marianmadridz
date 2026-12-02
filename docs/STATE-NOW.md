@@ -1,4 +1,37 @@
-# Estado vigente — TPV CMS y preparación de caja (2026-12-02)
+# Estado vigente — TPV SESSION_OPEN (2026-12-02, actualización posterior a PR #880)
+
+**Main HEAD:** `ce47710bf1b1a7433a9fd06c9c0f9b758e400d7a` (squash de PR #880).
+**PR #880:** MERGED.
+**Rama:** `fix/tpv-session-open-readback-2026-12-02`.
+
+## SESSION_OPEN — cambio integrado
+
+- [Verificado en código] `abrirSesionCaja()` inicializa la caja únicamente como efecto explícito de SESSION_OPEN, bajo los locks existentes, y antes de responder SUCCESS relee sesión, movimiento físico, auditoría y snapshot de caja.
+- [Verificado en código] La sesión virtual se valida por `sessionId`, estado e importe; los movimientos por `idempotencyKey`; auditoría por `dedupeKey`; la proyección exige `projectionStatus=CANONICAL`, estado `ABIERTA` y el mismo `sessionId`.
+- [Verificado en código] Si cualquier read-back falta, responde `TPV_SESSION_OPEN_READBACK_INCOMPLETE`, con resultado incierto y necesidad de conciliación. No informa éxito con persistencia incompleta.
+- [Verificado en código] La identidad Wix `USER` ADMIN puede operar sin resource Bookings; un `MEMBER` requiere mapeo único válido en `MapaStaff`. Bookings V2 DISCONNECTED no bloquea por sí solo al colaborador USER ADMIN. La identidad concreta debe verificarse en Runtime.
+
+## Verificación GitHub Actions — HEAD de PR #880
+
+- [Ejecutado en GitHub Actions] Backend offline quality gates SUCCESS: Layer 1 = 36 suites / 470 PASS / 0 FAIL; Layer 2 = 17 suites / 277 PASS / 0 FAIL; suite completa = 104 suites / 951 PASS / 0 FAIL; SDK checks y ESLint SUCCESS; npm audit step SUCCESS.
+- [Ejecutado en GitHub Actions] Wix TPV workflow static contract SUCCESS. Los pasos de URL Runtime, autorización E2E, decode de storage state y ejecución autenticada fueron SKIPPED por ser una ejecución PR sin credenciales.
+- [Ejecutado en GitHub Actions] Gitleaks full-history scan SUCCESS.
+- [Ejecutado en GitHub] PR #880 fusionada por squash: `ce47710bf1b1a7433a9fd06c9c0f9b758e400d7a`.
+- [No comprobado] CI post-merge disparada por evento push: no se observó workflow run para el SHA de merge en la consulta realizada. Los gates completos anteriores corresponden al HEAD exacto de la PR, que fue el commit fusionado.
+- [No comprobado] Wix Preview/Runtime autenticado, WebMethod real, read-back real en CMS y apertura efectiva de sesión. No se ha ejecutado SESSION_OPEN ni se ha escrito ningún registro durante esta intervención.
+
+## Bloqueos restantes para aceptación Runtime / comercial
+
+1. Ejecutar el workflow autenticado `wix-tpv-preview.yml` con URL Preview y `STORAGE_STATE_B64` válido. Esta integración no dispone de acción para despachar `workflow_dispatch` ni invocar directamente WebMethods Velo autenticados.
+2. Confirmar que Preview usa aislamiento real de CMS y de efectos Wix Apps antes de autorizar pruebas con escrituras.
+3. Ejecutar primero read-only autenticado; validar identidad USER/MEMBER y bridge real.
+4. Solo tras demostrar aislamiento, ejecutar E2E de apertura, lectura de sesión, movimientos, auditoría y proyección. No abrir caja en el sitio Published como sustituto de Preview.
+5. Mantener las tres compensaciones `PENDING_RECOVERY` sin reintento hasta conciliación fiscal/manual y conservar los ledgers append-only.
+
+**Estado:** PR integrada y CI offline PASS. SESSION_OPEN está reforzado en código, pero Runtime autenticado y E2E con persistencia siguen **NO EJECUTADOS**. La aceptación comercial/operativa TPV permanece **NO-GO**.
+
+---
+
 
 **Rama de intervención:** `fix/tpv-cms-contracts-2026-12-02`  
 **PR #878:** merged (squash).  
