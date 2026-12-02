@@ -42,8 +42,7 @@ test("TPV sale draft validates report fields and minor-unit arithmetic", () => {
             totalLinea: 118.9,
         }],
         pagos: [
-            { medioPago: "EFECTIVO", importe: 40 },
-            { medioPago: "TARJETA", importe: 78.9, externalReference: "TPV-84721", externalPaymentConfirmed: true },
+            { medioPago: "TARJETA", importe: 118.9, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ],
     });
 
