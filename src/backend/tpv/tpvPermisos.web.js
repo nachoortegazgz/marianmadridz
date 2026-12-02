@@ -1,5 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
+import { enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -30,6 +31,7 @@ export const obtenerPermisosTPV = webMethod(
         const traceId = makeTraceId("tpv-permissions");
         try {
             const staff = await getTpvOperatorContext(traceId);
+            await enforceTpvRateLimit(staff.operatorId, traceId, "TPV_READ");
             const capabilities = {
                 read: true,
                 readCatalog: true,
