@@ -3,18 +3,18 @@
 **Purpose:** punto único de entrada para asistentes IA, agentes de desarrollo y revisores técnicos.  
 **Repository:** `nachoortegazgz/marianmadridz` · **Default branch:** `main`  
 **Platform:** Wix Editor clásico + Velo · **Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
-**Last audit baseline inspected:** 2026-12-01 · **main HEAD:** `c30fd8503f7c00d5344b58ca0f8c449653859b74`  
+**Last audit baseline inspected:** 2026-12-02 · **main HEAD:** `50b10a6585b8faf1316113330f985138da1b4b24`  
 **Release:** NO-GO comercial; Runtime actual no acreditado en la auditoría.  
 **Status:** ACTIVE. This document is an index and operating guide, not a substitute for contracts or evidence.
 
-> **Continuity override 2026-12-01:** leer primero [NEXT-SESSION](NEXT-SESSION-2026-12-01.md), [STATE-NOW addendum](STATE-NOW-ADDENDUM-2026-12-01.md) y [auditoría global](audits/2026-12-01-global-audit-and-handoff.md). Las cabeceras históricas de este documento y de snapshots anteriores no prevalecen sobre esas referencias fechadas. Consultar GitHub antes de actuar porque main/PR pueden haber avanzado.
+> **Continuity override 2026-12-02:** leer primero [NEXT-SESSION 2026-12-02](NEXT-SESSION-2026-12-02.md) y el bloque autoritativo superior de [STATE-NOW](STATE-NOW.md). El [addendum 2026-12-01](STATE-NOW-ADDENDUM-2026-12-01.md) y la [auditoría global 2026-12-01](audits/2026-12-01-global-audit-and-handoff.md) quedan como contexto histórico. Las cabeceras de snapshots anteriores no prevalecen sobre esas referencias. Consultar GitHub antes de actuar porque main/PR pueden haber avanzado.
 
 ## 1. Start here — mandatory reading order
 
-1. [NEXT-SESSION](NEXT-SESSION-2026-12-01.md) — acciones concretas para reanudar el trabajo.
-2. [STATE-NOW addendum](STATE-NOW-ADDENDUM-2026-12-01.md) — fotografía y evidencia más reciente incorporada por este handoff.
-3. [STATE-NOW](STATE-NOW.md) — historial operativo y observaciones Wix fechadas; no asumir que sus bloques anteriores son actuales.
-4. [Auditoría global 2026-12-01](audits/2026-12-01-global-audit-and-handoff.md) — estado técnico, limitaciones, riesgos y hoja de ruta.
+1. [NEXT-SESSION 2026-12-02](NEXT-SESSION-2026-12-02.md) — acciones concretas para reanudar el trabajo.
+2. [STATE-NOW](STATE-NOW.md) — bloque autoritativo más reciente; el resto es historial.
+3. [STATE-NOW addendum 2026-12-01](STATE-NOW-ADDENDUM-2026-12-01.md) — snapshot histórico, no estado live.
+4. [Auditoría global 2026-12-01](audits/2026-12-01-global-audit-and-handoff.md) — contexto técnico y hoja de ruta.
 5. [PROJECT-CANON](PROJECT-CANON.md) — arquitectura, autoridad e invariantes.
 6. [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — contrato funcional TPV.
 7. [RELEASE-READINESS](RELEASE-READINESS.md) — gates de aceptación y release.
@@ -71,21 +71,23 @@ Wix Apps govern native domains. Wix CMS is SSOT for custom project entities. Git
 
 CI PASS is not Runtime PASS. Runtime PASS is not production verification. Site Context read-back is not proof of Git-to-Wix code synchronization. Always report commit, environment, scope and evidence.
 
-## 6. Baseline known at 2026-12-01
+## 6. Baseline known at 2026-12-02
 
-- Main HEAD inspected: `c30fd8503f7c00d5344b58ca0f8c449653859b74`.
-- PR #834 and #835 were open at audit time; verify their current state before acting.
-- CI run `46673291137`: Layer 1 442/442 PASS; Layer 2 273/273 PASS; full suite 919 PASS / 4 FAIL / 100 suites. The failed suite was `wix.preview.workflow.contract.test.mjs`. Full CI was FAIL, not PASS.
-- Latest detailed Runtime H1 evidence consulted: run `46600048745`, with `authenticatedBrowser=false`, `iframeCount=0`, `TPV_WIDGET_FRAME_NOT_FOUND`; no business WebMethods were invoked.
-- A code/documentation discrepancy exists between automatic `CASHIER_BOOTSTRAP` during widget initialization and the Runtime plan's explicit `SESSION_OPEN` contract. Inspect and resolve before E2E.
-- Cash flow is integrated in code but not accepted in Runtime. Card provider, native refund, integrated receipt printing and hardware are not accredited.
+- Main HEAD inspected: `50b10a6585b8faf1316113330f985138da1b4b24`.
+- PR #866 (`477f636`), #865 (`57fc696`) and #867 (`50b10a6`) are merged. #867 aligned `ESPECIFICACIÓN TÉCNICA TPV.md` with real code nomenclature.
+- CI post-merge in `50b10a6`: Backend offline quality gates SUCCESS (run `46907130430`) and Secret scanning SUCCESS (run `46907130908`).
+- The older CI run `46673291137` (2026-12-01) failed four workflow contracts and is superseded.
+- Latest Runtime H1 evidence remains historical: run `46600048745` with `authenticatedBrowser=false`, `iframeCount=0`, `TPV_WIDGET_FRAME_NOT_FOUND`; no business WebMethods were invoked. No newer authenticated run exists.
+- Verified in code: `CASHIER_STATE` never creates `CajaActual`; bootstrap is explicit in `SESSION_OPEN`; the widget does not emit `CASHIER_BOOTSTRAP`. Runtime confirmation is still pending.
+- Cash flow is integrated in code but not accepted in Runtime. Card/Bizum are manual registration only; native refund, integrated receipt printing and hardware are not accredited.
+- Bookings profiles Marian/Andrea/Alba remain `DISCONNECTED` (inherited, not re-audited in this session).
 - Bookings/CitasF2 discrepancies, financial compensations and SharePoint transport are historical pending items; revalidate live before any mutation.
-- Wix Site Context was not queried in this audit. A prior 08:48 document says Published; do not treat that as a current live read-back.
+- Wix Site Context was not queried in this session.
 - Commercial release remains NO-GO.
 
 ## 7. How to work a task
 
-1. Read NEXT-SESSION and STATE-NOW addendum; query current GitHub HEAD, PRs and checks.
+1. Read NEXT-SESSION 2026-12-02 and the top authoritative block of STATE-NOW; query current GitHub HEAD, PRs and checks.
 2. Read the relevant specialist contract and inspect code, tests, imports/exports and consumers.
 3. Check current official Wix/provider docs for relevant APIs.
 4. Classify findings: confirmed bug, contract mismatch, risk, duplication, historical note or unproven suspicion.
