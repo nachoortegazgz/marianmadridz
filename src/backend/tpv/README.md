@@ -41,3 +41,12 @@
 - Los tests offline acreditan su nivel concreto; no sustituyen aceptación Runtime ni requieren habilitar producción.
 
 La autoridad de flujo es [docs/TPV-UNIFIED-FLOW.md](../../../docs/TPV-UNIFIED-FLOW.md); el estado de aceptación es [docs/STATE-NOW.md](../../../docs/STATE-NOW.md).
+
+
+## Acceso de operadores
+
+`getMyCajeroContext()` valida la identidad Wix en backend. Para `MEMBER`, exige un único registro `MapaStaff`, `resourceId` GUID y `rolWebsite` canónico autorizado (ADMIN, GESTION o ESTILISTA). El rol procede del registro CMS, no de una lista fija de IDs de recursos, por lo que la asignación de un nuevo profesional no requiere editar código.
+
+Los sujetos Wix `USER` mantienen el comportamiento histórico ADMIN. `auth.getTokenInfo()` no diferencia OWNER/CO-OWNER de otros colaboradores; no se atribuye esa granularidad sin una fuente de roles de sitio verificable. Visitantes, miembros sin mapeo único y roles inválidos se deniegan. La autorización efectiva sigue en cada WebMethod; la visibilidad de la página o del widget no es un control de seguridad.
+
+La cobertura offline no sustituye la prueba con cada tipo de identidad en Wix Preview/Runtime.
