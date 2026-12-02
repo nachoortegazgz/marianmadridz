@@ -116,3 +116,13 @@ Las operaciones sincronizadas se serializan en el cliente para evitar lecturas/e
 El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. La autorización y la idempotencia siguen perteneciendo al backend.
 
 **Verificación:** sincronización central y contratos incorporados en main mediante PR #875; fallback de bootstrap y documentación mediante PR #876. No hay evidencia de ejecución CI para estos commits. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes.
+
+## 9. Inicialización de caja y contratos CMS — 2026-12-02
+
+- `initializeTpvCaja(traceId)` es el único inicializador del singleton `CajaActual`. Se ejecuta explícitamente desde `SESSION_OPEN`, bajo `withCajaActualProjectionLock`, con lectura posterior del singleton fijo; no debe ejecutarse desde `CASHIER_STATE` ni mediante inserción REST directa.
+- El bootstrap deja la caja `CERRADA`, importes y contadores en cero, estructuras `OBJECT` vacías, arrays vacíos y metadatos de sesión/ticket/fiscalidad sin valor. Incluye todos los campos de negocio de la revisión física actual de `CajaActual`; los campos de sistema los genera Wix.
+- `SESSION_OPEN` valida primero el operador mediante `resolveTpvContext`, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
+- Los movimientos físicos TPV mantienen `fiscalPeriod` como clave obligatoria `YYYY-MM`, calculada desde `recordTimestamp` en `Europe/Madrid`. No rellenan `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` ni `tipoImpositivo` cuando no existe factura. Esos campos quedan opcionales en el esquema físico; el validador del flujo fiscal no TPV continúa exigiéndolos.
+- `ControlOperativo` exige siempre `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los locks TPV además validan estado `ACTIVE|RELEASED`, versión NUMBER no negativa, `expiresAt` DATETIME, identificador de ámbito dentro de `payload`, `sourceType` y `siteId` canónicos y formato de clave determinista.
+- Los campos raíz legacy `ownerToken` y `recordNature` siguen rechazados en nuevas escrituras. Los registros históricos que los contienen se conservan; no se migran ni se borran automáticamente.
+- Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
