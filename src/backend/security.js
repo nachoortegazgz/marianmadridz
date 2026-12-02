@@ -24,7 +24,6 @@ import {
     RATE_LIMITS,
     RECORD_TYPE,
     ROL_WEBSITE,
-    STAFF,
 } from "backend/internalConfig";
 
 import {
@@ -609,8 +608,10 @@ export async function getMyCajeroContext(traceId = null) {
 
     const staff = mappings[0];
     const resourceId = _safeString(staff.resourceId);
-    const role = STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || "";
-    if (!resourceId || !TPV_OPERATOR_ROLES.includes(role)) {
+    const role = _safeString(staff.rolWebsite).toUpperCase();
+    if (!_isValidGuid(resourceId) ||
+        !Object.values(ROL_WEBSITE).includes(role) ||
+        !TPV_OPERATOR_ROLES.includes(role)) {
         throw _createAccessDeniedError("TPV_OPERATOR");
     }
 

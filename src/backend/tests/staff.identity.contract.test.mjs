@@ -349,22 +349,37 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members through canoni
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
   const operator = await security.getMyCajeroContext('tpv-member-staff');
   assert.equal(operator.isCollaborator, false);
-  assert.equal(operator.rolWebsite, 'ESTILISTA');
+  assert.equal(operator.rolWebsite, 'ADMIN');
   assert.equal(operator.operatorResourceId, stylistResourceId);
   assert.equal(operator.profesionalId, stylistResourceId);
   assert.equal(operator.operatorId, memberId);
 
   mocks.wixData._reset();
+  const nonStaffResourceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   mocks.wixData._seed('MapaStaff', [{
     _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     recordType: 'STAFF',
     staffMemberId,
-    resourceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    resourceId: nonStaffResourceId,
     scheduleId,
     memberId,
-    rolWebsite: 'ADMIN',
+    rolWebsite: 'ESTILISTA',
   }]);
-  await assert.rejects(security.getMyCajeroContext('tpv-member-unmapped-resource'), { code: 'ACCESS_DENIED' });
+  const stylist = await security.getMyCajeroContext('tpv-member-stylist');
+  assert.equal(stylist.rolWebsite, 'ESTILISTA');
+  assert.equal(stylist.operatorResourceId, nonStaffResourceId);
+
+  mocks.wixData._reset();
+  mocks.wixData._seed('MapaStaff', [{
+    _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: nonStaffResourceId,
+    scheduleId,
+    memberId,
+    rolWebsite: 'CLIENTE',
+  }]);
+  await assert.rejects(security.getMyCajeroContext('tpv-member-invalid-role'), { code: 'ACCESS_DENIED' });
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'VISITOR', subjectId: userId };
   await assert.rejects(security.getMyCajeroContext('tpv-visitor'), { code: 'ACCESS_DENIED' });

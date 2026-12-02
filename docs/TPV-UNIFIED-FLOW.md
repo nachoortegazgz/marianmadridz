@@ -84,3 +84,16 @@ Contrato de pagos V1 (PR #864):
 ## 8. Evidencia
 
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
+
+
+## Autorización de acceso TPV por rol — 2026-12-02
+
+La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
+
+- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y su campo canónico `rolWebsite` coincide con un rol autorizado en `ROL_WEBSITE` y `TPV_OPERATOR_ROLES` (ADMIN, GESTION o ESTILISTA).
+- La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; nuevos profesionales con rol ADMIN o ESTILISTA no necesitan incorporarse a una allowlist de IDs en código.
+- Identidades Wix `USER` (colaboradores de sitio) conservan el tratamiento previo como ADMIN. El token consultado solo distingue `USER` de `MEMBER`; no aporta evidencia suficiente para diferenciar OWNER, CO-OWNER y otros colaboradores. Esta distinción no se puede afirmar ni restringir con el contrato actual y queda pendiente de una fuente de roles de sitio verificable.
+- Visitantes, identidades inactivas, miembros sin mapeo único, resourceId inválido y roles no autorizados se rechazan.
+- No se amplían los guards genéricos `requireAdmin` / `requireCajero` ni los permisos de otros módulos. Cada WebMethod TPV conserva su guard de dominio y sus capacidades específicas.
+
+**Validación:** tests de contrato offline añadidos/actualizados. La autorización contra identidades Wix reales y el acceso desde Preview/Runtime siguen pendientes; CI offline no acredita el comportamiento en el sitio.
