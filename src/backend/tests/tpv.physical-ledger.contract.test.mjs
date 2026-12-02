@@ -18,6 +18,8 @@ function physicalMovement(overrides = {}) {
         staffResourceId: "staff-resource-001",
         amount: 0,
         totalAmount: 0,
+        taxBase: 0,
+        taxAmount: 0,
         sequenceNumber: 1,
         recordTimestamp: new Date("2026-12-02T18:00:00.000Z"),
         fiscalPeriod: "2026-12",
