@@ -126,3 +126,6 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - `ControlOperativo` exige siempre `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los locks TPV además validan estado `ACTIVE|RELEASED`, versión NUMBER no negativa, `expiresAt` DATETIME, identificador de ámbito dentro de `payload`, `sourceType` y `siteId` canónicos y formato de clave determinista.
 - Los campos raíz legacy `ownerToken` y `recordNature` siguen rechazados en nuevas escrituras. Los registros históricos que los contienen se conservan; no se migran ni se borran automáticamente.
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
+
+- `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
+- `operatorResourceId` puede ser null para identidad Wix `USER` ADMIN sin recurso Bookings; `operatorId` sigue siendo obligatorio y la autorización continúa resolviéndose en backend. El esquema CMS refleja esa distinción.
