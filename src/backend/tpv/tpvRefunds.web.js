@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getMyCajeroContext } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_COLLECTIONS, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import {
@@ -258,6 +258,7 @@ export const solicitarDevolucionTPV = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             saleId = normalizeSaleId(input.saleId);
             sessionId = normalizeSessionId(input.sessionId);
             const idempotencyKey = String(input.idempotencyKey || "").trim();
