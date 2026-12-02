@@ -1,6 +1,6 @@
 # Índice documental
 
-**Vigencia:** 2026-11-28.  
+**Vigencia:** 2026-12-02.  
 **Entrada IA:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md) · [AI-INDEX](AI-INDEX.md).
 
 ## Documentos rectores
@@ -27,6 +27,7 @@
 
 - [Remediación bootstrap singleton TPV — 28-11-2026](audits/2026-11-28-tpv-caja-singleton-bootstrap.md).
 - [TPV offline: resultados pendientes y capacidad Ticket Z — 28-11-2026](audits/2026-11-28-tpv-offline-capability-remediation.md).
+- [Alineación especificación TPV ↔ código — 02-12-2026](audits/2026-12-02-tpv-spec-code-alignment.md): matriz requisito/implementación, cambios PR #874–#883, pruebas CI y gaps Runtime/fiscalidad.
 
 - [Auditoría de persistencia operativa — 28-11-2026](audits/2026-11-28-operational-persistence-audit.md): lectura Wix de colecciones propias, conciliación Bookings/eCommerce y brechas de persistencia por dominio.
 - [Remediación P0 TPV ledger / cierre Z — 28-11-2026](audits/2026-11-28-p0-tpv-ledger-zclosing-remediation.md): aislamiento de lectores fiscales, conservación de contadores compartidos y estado del cierre Z.
