@@ -14,6 +14,8 @@ const getOrderRefundabilityElevated = auth.elevate(orderBilling.getOrderRefundab
 const calculateRefundElevated = auth.elevate(orderBilling.calculateRefund);
 const refundPaymentsElevated = auth.elevate(orderBilling.refundPayments);
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function fail(code, cause) {
     const error = new Error(code);
     error.code = code;
@@ -224,6 +226,21 @@ async function waitForOfflinePayment(orderId, amountMinor, method, attempts = 5)
     return null;
 }
 
+async function waitForOrderPaymentStatus(orderId, expectedStatus, attempts = 6) {
+    let order = null;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+        order = await readTpvNativeOrder(orderId);
+        if (order.paymentStatus === expectedStatus) return order;
+        if (order.paymentStatus !== "NOT_PAID" && order.paymentStatus !== "PARTIALLY_PAID") {
+            fail("TPV_WIX_ORDER_PAYMENT_STATUS_UNEXPECTED");
+        }
+        if (attempt + 1 < attempts) {
+            await new Promise((resolve) => setTimeout(resolve, 400));
+        }
+    }
+    return order;
+}
+
 /**
  * Records an offline payment already confirmed outside Wix.
  * Wix Add Payments records the payment; it does not collect or authorize money.
@@ -411,8 +428,9 @@ export async function calculateTpvNativeOfflineRefund({ orderId, paymentId, line
     );
     if (nativePaymentId !== paymentIdValue ||
         nativePayment?.regularPaymentDetails?.offlinePayment !== true ||
-        !method) {
-        fail("TPV_WIX_OFFLINE_PAYMENT_NOT_VERIFIED");
+        paymentMethod(nativePayment) !== "CASH" ||
+        !method || method !== "EFECTIVO") {
+        fail("TPV_WIX_CASH_PAYMENT_NOT_VERIFIED");
     }
 
     const refundability = await getTpvNativeOrderRefundability(order.orderId);
@@ -521,6 +539,10 @@ export async function markTpvNativeOfflineRefundExternally(args = {}) {
     return markTpvNativeOfflineRefund(args);
 }
 
+/**
+ * The operator has physically returned the cash before this record is written.
+ * Wix records the external refund; it does not move cash or call a provider.
+ */
 export async function markTpvNativeCashRefundExternally(args = {}) {
     return markTpvNativeOfflineRefund({ ...args, expectedMethod: "EFECTIVO" });
 }
