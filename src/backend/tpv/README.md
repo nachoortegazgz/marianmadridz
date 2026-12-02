@@ -50,3 +50,12 @@ La autoridad de flujo es [docs/TPV-UNIFIED-FLOW.md](../../../docs/TPV-UNIFIED-FL
 Los sujetos Wix `USER` mantienen el comportamiento histórico ADMIN. `auth.getTokenInfo()` no diferencia OWNER/CO-OWNER de otros colaboradores; no se atribuye esa granularidad sin una fuente de roles de sitio verificable. Visitantes, miembros sin mapeo único y roles inválidos se deniegan. La autorización efectiva sigue en cada WebMethod; la visibilidad de la página o del widget no es un control de seguridad.
 
 La cobertura offline no sustituye la prueba con cada tipo de identidad en Wix Preview/Runtime.
+
+ 
+## Sincronización automática de la interfaz
+
+El HTML Component aplica el bootstrap recibido al conectar y al refrescar el contexto: caja, catálogo activo (servicios o productos) y personal. Las operaciones operativas pasan por un ciclo de lectura de CASHIER_STATE antes y después de su WebMethod. La lectura posterior se intenta también cuando el WebMethod falla o el resultado queda incierto.
+
+El ciclo incluye apertura, ventas, movimientos, devoluciones, Ticket X/Z, resumen, auditoría y exportaciones. Se serializa en el cliente para evitar operaciones concurrentes sobre la misma proyección visual. Un fallo de lectura previa impide enviar la operación. Un fallo de lectura posterior a una escritura no se presenta como éxito confirmado: conserva la idempotencia y exige conciliación antes de repetir.
+
+Este refresco es read-only. No abre caja, no crea movimientos y no sustituye los guards ni la idempotencia del backend. La aceptación en Wix Preview/Runtime continúa pendiente.

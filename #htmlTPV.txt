@@ -2880,6 +2880,11 @@ body {
       if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
         state.staff = staff.data.items;
         renderProfessionals();
+      } else {
+        callRaw("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
+          state.staff = data.items || [];
+          renderProfessionals();
+        }).catch((staffError) => error(staffError));
       }
 
       updateControlAvailability();
