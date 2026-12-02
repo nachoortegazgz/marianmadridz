@@ -714,8 +714,9 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 
 ## Sincronización automática TPV — 2026-12-02
 
-**Rama:** fix/tpv-auto-state-sync-2026-12-02  
-**Estado:** implementado en rama; pendiente CI y Preview/Runtime.
+**Integración:** PR #875 (sincronización central) y PR #876 (fallback de personal y documentación) fusionadas en main.  
+**HEAD main:** 44b6ac543f71da57d75ec0cde458986ea0768519.  
+**Estado:** integrado en main; pendiente verificación CI/offline y Preview/Runtime.
 
 - #htmlTPV.txt: las operaciones operativas consultan CASHIER_STATE antes y después del WebMethod. La lectura posterior se intenta incluso si la operación devuelve error.
 - Las llamadas sincronizadas se serializan en el cliente para evitar solapamientos. Un fallo de lectura previa impide enviar la operación.
@@ -726,4 +727,4 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 
 **Seguridad/efectos:** el refresco usa exclusivamente CASHIER_STATE read-only. No se añade bootstrap de escritura, no se abre caja automáticamente y no se repiten ventas ni movimientos.
 
-**Verificación:** [Verificado en código] cambios preparados en esta rama. [No comprobado] tests/CI sobre esta rama, Wix Preview/Runtime, lecturas reales de CMS y actualización visual en sesión autenticada. El estado operativo/comercial NO-GO no cambia hasta completar Runtime E2E.
+**Verificación:** [Verificado en código] sincronización central en #htmlTPV.txt y fallback de bootstrap integrados en main. [No comprobado] ejecución de tests/CI para estos commits, Wix Preview/Runtime, lecturas reales de CMS y actualización visual en sesión autenticada. El estado operativo/comercial NO-GO no cambia hasta completar Runtime E2E.
