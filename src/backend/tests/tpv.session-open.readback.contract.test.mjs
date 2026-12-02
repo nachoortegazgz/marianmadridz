@@ -15,6 +15,9 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.SESIONES_CAJA, wql\.eq\("sessionId", sessionId\)\)/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.MOVIMIENTOS_CAJA, wql\.eq\("sessionId", sessionId\)\)/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.AUDITORIA, wql\.eq\("entityId", sessionId\)\)/);
+    assert.match(block, /readTpvCajaSnapshot\(\)/);
+    assert.match(block, /cashierSnapshot\?\.projectionStatus === "CANONICAL"/);
+    assert.match(block, /cashierSnapshot\?\.cashRegisterStatus === OPERATIONAL_CASH_STATUS\.OPEN/);
     assert.match(block, /TPV_SESSION_OPEN_READBACK_INCOMPLETE/);
     assert.match(block, /!persistedSession \|\| !persistedMovement \|\| !persistedAudit/);
 });
