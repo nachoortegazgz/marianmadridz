@@ -97,3 +97,22 @@ La autorización de operador se resuelve exclusivamente en backend mediante `aut
 - No se amplían los guards genéricos `requireAdmin` / `requireCajero` ni los permisos de otros módulos. Cada WebMethod TPV conserva su guard de dominio y sus capacidades específicas.
 
 **Validación:** tests de contrato offline añadidos/actualizados. La autorización contra identidades Wix reales y el acceso desde Preview/Runtime siguen pendientes; CI offline no acredita el comportamiento en el sitio.
+
+ 
+## Sincronización automática del estado TPV — 2026-12-02
+
+El HTML Component recibe en MM_CONTEXT el bootstrap de caja, servicios, productos y personal. En la conexión inicial y en cada re-handshake de actualización se aplica el catálogo correspondiente a la pestaña activa, el personal y el estado de caja; si una lectura del bootstrap no está disponible, se solicita de nuevo mediante su WebMethod read-only.
+
+Las operaciones operativas se ejecutan mediante un ciclo único en #htmlTPV.txt:
+1. Lectura fresca CASHIER_STATE antes de enviar la operación.
+2. Ejecución del WebMethod solicitado, conservando su clave de idempotencia.
+3. Nueva lectura CASHIER_STATE después de la respuesta, tanto si termina correctamente como si devuelve error.
+4. Actualización de la proyección visual de sesión y controles desde la respuesta del backend.
+
+El ciclo se aplica a apertura, venta, movimientos de caja, devolución, consultas de devolución, Ticket X, Cierre Z, resumen, auditoría y exportaciones. Las consultas de catálogo, búsqueda de clientes y validación de borrador conservan sus lecturas específicas y no disparan consultas de caja innecesarias.
+
+Las operaciones sincronizadas se serializan en el cliente para evitar lecturas/escrituras solapadas sobre la misma vista. Si falla la lectura previa, la operación no se envía. Si falla la lectura posterior a una escritura ya enviada, se devuelve un error de resultado incierto con requiresReconciliation; se conserva la clave idempotente y se indica que no debe repetirse con una clave nueva. No se convierte una respuesta de sincronización fallida en una falsa confirmación.
+
+El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. La autorización y la idempotencia siguen perteneciendo al backend.
+
+**Verificación:** cambios y contratos offline incorporados en la rama. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes de ejecución.
