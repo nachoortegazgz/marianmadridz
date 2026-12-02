@@ -132,7 +132,7 @@ function buildSaleReadiness(prepared, validated) {
  * calculation. Client-supplied prices, taxes and totals are deliberately ignored.
  */
 export const validarVentaBorrador = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
@@ -269,7 +269,7 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
         lineas: Array.isArray(record.lineas) ? record.lineas : [],
         createdAt: record.createdAt || record._createdDate || null,
         currency: record.currency || "EUR",
-        medioPago: "EFECTIVO",
+        medioPago: payment.medioPago || "EFECTIVO",
         paymentStatus: "PAID",
         paymentId: payment.paymentId,
         paymentSelection: [{
@@ -615,14 +615,13 @@ async function appendSalePaymentAudit(record, traceId) {
 }
 
 export const registrarVenta = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-register");
         let idempotencyKey = "";
         let requestFingerprint = null;
         let customerContactId = null;
         try {
-            await requireTpvOperator(traceId);
             const operator = await getMyCajeroContext(traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
@@ -891,7 +890,7 @@ export const registrarVenta = webMethod(
 
 
 export const obtenerEstadoVentaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {

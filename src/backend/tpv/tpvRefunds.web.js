@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { requireTpvOperator, getMyCajeroContext } from "backend/security";
+import { getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_COLLECTIONS } from "backend/internalConfig";
 import {
@@ -178,11 +178,10 @@ async function calculateRefund(sale, payment, lineItems) {
 }
 
 export const obtenerOpcionesDevolucionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-options");
         try {
-            await requireTpvOperator(traceId);
             await getMyCajeroContext(traceId);
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
@@ -211,11 +210,10 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
 );
 
 export const calcularDevolucionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-calculate");
         try {
-            await requireTpvOperator(traceId);
             await getMyCajeroContext(traceId);
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
@@ -245,7 +243,7 @@ export const calcularDevolucionTPV = webMethod(
 );
 
 export const solicitarDevolucionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-register");
         let persisted = false;
@@ -258,7 +256,6 @@ export const solicitarDevolucionTPV = webMethod(
         let externalRefundConfirmed = false;
         let outcomeUnknown = false;
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await getMyCajeroContext(traceId);
             saleId = normalizeSaleId(input.saleId);

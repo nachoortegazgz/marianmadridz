@@ -22,7 +22,7 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(controller, /obtenerProductos\(\{ limit: 100 \}\)/);
     assert.match(controller, /readContextSource\(obtenerStaff, "TPV_STAFF_READ_FAILED"\)/);
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult,[\s\S]*staff: staffResult/);
-    assert.match(security, /TPV_OPERATOR_ROLES = Object\.freeze\(\[[\s\S]*ROL_WEBSITE\.ADMIN,[\s\S]*ROL_WEBSITE\.GESTION,[\s\S]*ROL_WEBSITE\.ESTILISTA/);
+    assert.match(security, /TPV_OPERATOR_ROLES = Object\.freeze\([\s\S]*ROL_WEBSITE\.ADMIN,[\s\S]*ROL_WEBSITE\.GESTION,[\s\S]*ROL_WEBSITE\.ESTILISTA/);
     assert.match(permissions, /role: staff\.rolWebsite/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);

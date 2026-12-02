@@ -4,32 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!--
-  DEPURACION FINAL (verificada contra main c1486992 y 107 asserts del contrato):
-  [FIX-1] isSessionOpen(): backend devuelve "ABIERTA", no "OPEN" (4 puntos).
-  [FIX-2] runOperation sin toast duplicado. [FIX-3] permissionsStatus inicial.
-  [FIX-4] money() guarda NaN.
-  [ACC-1] Acceso cerrado UNKNOWN/ALLOWED/READ_ONLY/DENIED derivado del MM_CONTEXT
-          real; acepta context.payload || context.data || context (patch 1).
-  [ACC-2] La interfaz nunca se oculta; banner #tpvAccessMessage con motivo.
-  [ACC-3] Read-only REAL: los botones de consulta se reactivan con canRead aunque
-          operationalWritesAvailable sea false (patch 2, con guarda de contrato).
-          renderAccessState ya no fija disabled permanente (patch 3).
-  [ACC-4] Allowlist de lectura/escritura alineada con los request types canonicos.
-  [ACC-5] Sin reintentos ante ACCESS_DENIED/FORBIDDEN/UNAUTHORIZED/CAJERO_ROLE_REQUIRED.
-  [MSG-1] messageId/requestId/version/bridgeId; pendingRequests con expiracion;
-          nonce validado en isValidMessage Y en el handler (patch 6, doble capa).
-  [MSG-2] randomToken(): randomUUID -> getRandomValues -> fallback combinado.
-  [MSG-3] postMessage en try/catch. [MSG-4] Cero console.log de datos sensibles.
-  [UX-1]  Boton "Actualizar permisos" (re-handshake local); MM_ACCESS_UPDATED.
-  [UX-2]  clearTicket ignorado durante operaciones (patch 11).
-  [TXT]   "el mensaje" corregido (patch 10).
-  NO aplicados por evidencia: patch 4 (contrato exige literales exactos y el
-  controlador los emite), patch 5 (sendHandshake ya existe y se invoca),
-  patch 13 (simulationAvailable no existe en backend; ventana 2027 exigida
-  por contrato y por el simulador backend).
-  El HTML NO concede permisos: el backend sigue siendo la autoridad final.
--->
+<!-- El backend es la autoridad final de permisos y operaciones TPV. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -599,7 +574,7 @@ body {
       (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
-  // [MSG-1][PATCH-6] Validacion de version, bridgeId y nonce del MM_CONTEXT.
+  // Validacion de version, bridgeId y nonce del MM_CONTEXT.
   // El controlador actual ecoha el nonce (verificado en tpvPageController.js);
   // se aceptan las tres ubicaciones observadas: data.nonce, payload.nonce,
   // payload.data.nonce. Doble capa: aqui y en el handler de MM_CONTEXT.
@@ -682,7 +657,7 @@ body {
   // Deriva el acceso del MM_CONTEXT REAL del controlador. Si el backend
   // incorpora un bloque permissions (access/canRead/canOperate/roles/
   // isCollaborator), se normaliza y se usa; nunca se concede nada localmente.
-  // [PATCH-1] Tolerancia de envoltura: payload || data || contexto plano.
+  //  Tolerancia de envoltura: payload || data || contexto plano.
   function deriveAccessFromContext(context) {
     const data = context?.payload || context?.data || context || {};
     const explicit = data.permissions && typeof data.permissions === "object" ? data.permissions : null;
@@ -767,7 +742,7 @@ body {
     return "Comprobando permisos…";
   }
 
-  // [ACC-2][PATCH-3] La interfaz nunca se oculta. Este render NO fija disabled
+  // La interfaz nunca se oculta. Este render NO fija disabled
   // permanente: updateControlAvailability() es la fuente unica de verdad y
   // reactiva los controles cuando los permisos mejoran tras un refresh.
   function renderAccessState() {
@@ -1181,13 +1156,7 @@ body {
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
-      // Literal exigido por el contrato de tests (base fail-closed):
-      element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy || !state.operationalWritesAvailable ||
-        state.capabilities[capability] !== true || (requiresSession && !isOpen);
-      // [PATCH-2] Reactivacion por modelo de acceso: en READ_ONLY los botones de
-      // consulta vuelven a habilitarse (canRead) aunque las escrituras esten
-      // desautorizadas; los de escritura exigen accessCanOperate(). Esta linea
-      // es la fuente de verdad final y permite reactivar tras un refresh.
+      // La autorización final distingue escrituras de consultas y se aplica una sola vez.
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
         (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
         state.capabilities[capability] !== true || (requiresSession && !isOpen);
@@ -1525,7 +1494,7 @@ body {
     renderPaymentSummary();
   }
 
-  // [PATCH-11] Vaciar el ticket es local y reversible, pero no durante una operacion.
+  //  Vaciar el ticket es local y reversible, pero no durante una operacion.
   $("clearTicket").onclick = () => {
     if (state.busy) return;
     state.quoteSequence++;

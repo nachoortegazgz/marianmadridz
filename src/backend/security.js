@@ -1,26 +1,30 @@
 /*
 MODULE: backend/security.js
-RESPONSIBILITY: resolve authenticated Wix Members identity against the
-Bookings Staff API and enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional bulk patches.
+RESPONSIBILITY: resolve authenticated Wix TPV operators from Essentials token
+identity and canonical staff-role configuration; enforce a distributed GCRA
+rate limiter backed by atomic Wix Data conditional bulk patches.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
 using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
 */
 
 /*
-P2 OFFICIAL REFERENCE: dev.wix.com — Bookings Staff Member Object.
-A connected status is not proof of the current session identity: resolve by
-resourceId and require associatedWixIdentity.identificationData.memberId to
-equal members.getCurrentMember()._id.
+Legacy website-role checks still resolve Bookings staff identity through
+Wix Members and the native Staff API. TPV authorization uses the active
+Essentials token subject and the MapaStaff memberId/resourceId mapping.
 */
 
 import { members } from "@wix/members";
+import { auth } from "@wix/essentials";
 
 import {
+    BUSINESS_COLLECTIONS,
     CONTROL_STATUS,
     CONTROL_TYPE,
     OPERATIONAL_COLLECTIONS,
     RATE_LIMITS,
+    RECORD_TYPE,
     ROL_WEBSITE,
+    STAFF,
 } from "backend/internalConfig";
 
 import {
@@ -35,6 +39,8 @@ import {
     getItem,
     insertItem,
     bulkPatchItems,
+    queryItems,
+    wql,
 } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
 import { logger } from "backend/logger";
@@ -552,31 +558,74 @@ export async function requireAdmin(traceId = null) {
 }
 
 export async function getMyCajeroContext(traceId = null) {
-    const memberInfo = await _getCurrentMemberInfo(traceId);
-    if (!memberInfo?.contactId) {
-        await _throwIfAllStaffIdentitiesDisconnected(traceId);
-        throw _createAccessDeniedError("CAJERO");
-    }
-    const staff = await _resolveStaffByIdentity(memberInfo, traceId);
-    const role = _readStaffRole(staff);
-    if (!TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("CAJERO");
-    }
-    const memberId = String(memberInfo.memberId || "").trim();
-    const resourceId = String(staff?.resourceId || "").trim();
-    if (!memberId || !resourceId) {
-        const error = new Error("TPV_OPERATOR_CONTEXT_INCOMPLETE");
-        error.code = "TPV_OPERATOR_CONTEXT_INCOMPLETE";
-        error.traceId = traceId;
+    let tokenInfo;
+    try {
+        tokenInfo = await auth.getTokenInfo();
+    } catch (cause) {
+        const error = new Error("TPV_IDENTITY_PROVIDER_UNAVAILABLE");
+        error.code = "TPV_IDENTITY_PROVIDER_UNAVAILABLE";
+        error.traceId = traceId || null;
+        error.cause = cause;
         throw error;
     }
+    const subjectType = String(tokenInfo?.subjectType || "UNKNOWN").toUpperCase();
+    const subjectId = _safeString(tokenInfo?.subjectId);
+
+    if (tokenInfo?.active !== true ||
+        !subjectId ||
+        !_isValidGuid(subjectId) ||
+        !["USER", "MEMBER"].includes(subjectType)) {
+        throw _createAccessDeniedError("TPV_OPERATOR");
+    }
+
+    if (subjectType === "USER") {
+        const operatorId = `wix-user:${subjectId}`;
+        return Object.freeze({
+            actorId: operatorId,
+            operatorId,
+            operatorResourceId: null,
+            profesionalId: null,
+            operatorDisplayName: "Administrador Wix",
+            rolWebsite: "ADMIN",
+            contactId: null,
+            memberId: null,
+            staffRecordId: null,
+            isCollaborator: true,
+            identityResolved: true,
+        });
+    }
+
+    const mappingResult = await queryItems({
+        dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
+        filter: wql.and(
+            wql.eq("recordType", RECORD_TYPE.STAFF),
+            wql.eq("memberId", subjectId)
+        ),
+        limit: 2,
+        consistency: CONSISTENCY.STRONG,
+    });
+    const mappings = mappingResult.items || [];
+    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR");
+
+    const staff = mappings[0];
+    const resourceId = _safeString(staff.resourceId);
+    const role = STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || "";
+    if (!resourceId || !TPV_OPERATOR_ROLES.includes(role)) {
+        throw _createAccessDeniedError("TPV_OPERATOR");
+    }
+
     return Object.freeze({
-        actorId: memberId,
-        operatorId: memberId,
-        operatorResourceId: resourceId,
+        actorId: subjectId,
+        operatorId: subjectId,
+        operatorResourceId: _isValidGuid(resourceId) ? resourceId : null,
+        profesionalId: _isValidGuid(resourceId) ? resourceId : null,
+        operatorDisplayName: _safeString(staff.displayName) || null,
         rolWebsite: role,
-        operatorDisplayName: String(staff?.displayName || "").trim() || null,
-        contactId: String(staff?.contactId || memberInfo.contactId || "").trim() || null,
+        contactId: null,
+        memberId: subjectId,
+        staffRecordId: _safeString(staff._id) || null,
+        isCollaborator: false,
+        identityResolved: true,
     });
 }
 

@@ -73,13 +73,12 @@ function exportFailure(error, fallback, traceId) {
 }
 
 export const registrarMovimientoCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-cash-movement");
 
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const movementType = String(input.movementType || "").trim().toUpperCase();
@@ -160,7 +159,7 @@ export const registrarMovimientoCaja = webMethod(
 
 
 export const obtenerMovimientosCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-cash-movements-read");
 
@@ -212,12 +211,11 @@ export const obtenerMovimientosCaja = webMethod(
 
 
 export const exportarMovimientosCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
 
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const sessionId = sessionIdFromInput(input);
@@ -267,12 +265,11 @@ export const exportarMovimientosCaja = webMethod(
 );
 
 export const exportarAuditoriaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-audit-export");
 
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("audit");
             const operator = await resolveTpvContext(traceId);
             const sessionId = sessionIdFromInput(input);

@@ -294,8 +294,8 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.SiteMember/);
-    assert.match(joined, /requireCajero/);
+    assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
+    assert.match(joined, /requireTpvOperator/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
     const cashierModule = await source("tpv/tpvCaja.web.js");
@@ -359,14 +359,14 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(controller, /environment:|previewOnly:|syntheticOnly:|realPaymentsEnabled:|fiscalWritesEnabled:/);
     assert.doesNotMatch(config, /LEGACY_RUN_ID|TPVSANDBOX-DEV-/);
     assert.match(config, /TPV_EVENT_MOVEMENT_TYPES/);
-    assert.match(closures, /export const generarTicketX[\s\S]*?requireTpvOperator\(traceId\)/);
-    assert.match(closures, /export const generarCierreZ[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(closures, /export const generarTicketX[\s\S]*?resolveTpvContext\(traceId\)/);
+    assert.match(closures, /export const generarCierreZ[\s\S]*?resolveTpvContext\(traceId\)/);
     const movementWriter = movements.slice(
         movements.indexOf("export const registrarMovimientoCaja"),
         movements.indexOf("export const obtenerMovimientosCaja")
     );
-    assert.match(movementWriter, /requireTpvOperator\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
+    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
     assert.match(sales, /requireTpvOperator/);
 });
 
@@ -688,7 +688,7 @@ test("Ticket Z is the sole idempotent physical session close route", async () =>
         source("tpv/tpvRepository.js"),
     ]);
     assert.doesNotMatch(cash, /cerrarSesionCaja|closeTpvCajaSessionProjection/);
-    assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
+    assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     assert.match(closures, /async function persistTpvSessionClose\(/);
     assert.match(closures, /movementType: "CIERRE"/);
     assert.match(closures, /sessionId \+ "-CIERRE"/);
@@ -1073,7 +1073,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
         assert.ok(start >= 0, method + " is exported");
         const next = refunds.indexOf("export const ", start + 1);
         const block = refunds.slice(start, next < 0 ? refunds.length : next);
-        assert.ok(block.indexOf("try {") < block.indexOf("await requireTpvOperator(traceId)"),
+        assert.ok(block.indexOf("try {") < block.indexOf("await getMyCajeroContext(traceId)"),
             method + " authorization is inside its response boundary");
         assert.match(block, /errorResult\(/);
     }
@@ -1128,4 +1128,39 @@ test("TPV keyed actions retain idempotency keys for persisted pending and uncert
     assert.match(block, /!uncertain && !persistenceKnownFalse/);
     assert.match(block, /operationError\?\.persisted === true/);
     assert.match(block, /operationError\?\.requiresReconciliation === true/);
+});
+
+
+test("TPV handshake and widget controls stay aligned with deterministic authorization and validation", async () => {
+    const [controller, widget] = await Promise.all([
+        readFile(new URL("src/public/tpvPageController.js", repoRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+
+    assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
+    assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
+    assert.match(controller, /permissions: \{[\s\S]*?access: effectiveAccess,[\s\S]*?canRead,[\s\S]*?canOperate/);
+    assert.match(controller, /operationalWritesAvailable: canOperate/);
+    assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
+
+    assert.match(widget, /applyContextPermissions\(context\);/);
+    assert.ok(widget.includes('$("refreshPermissions").onclick = requestContextRefresh;'));
+    assert.match(widget, /id="refund" class="btn danger" data-requires-tpv-write/);
+    assert.match(widget, /width:80mm/);
+    assert.doesNotMatch(widget, /CASHIER_BOOTSTRAP|id="simulatePayment"/);
+
+    const availability = widget.match(/function updateControlAvailability\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.equal((availability.match(/element\.disabled\s*=/g) || []).length, 1);
+});
+
+
+test("TPV product visibility and native staff reconciliation fail closed only on selected resources", async () => {
+    const [salePreparation, directory] = await Promise.all([
+        source("tpv/tpvSalePreparation.js"),
+        source("tpv/tpvNativeDirectory.js"),
+    ]);
+    assert.match(salePreparation, /product\.visibleInPos === false/);
+    assert.doesNotMatch(salePreparation, /product\.visibleInPos !== true/);
+    assert.match(directory, /TPV MapaStaff mapping omitted because no native Bookings provider exists/);
+    assert.match(directory, /logger\.warn\(/);
 });

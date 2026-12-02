@@ -36,20 +36,20 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
 
     assert.match(security, /members\.getCurrentMember\(\)/);
     assert.match(security, /findStaffByContactId\(contactId/);
-    assert.match(security, /staff\.roleWebsite/);
+    assert.match(security, /STAFF\.WEBSITE_ROLE_BY_RESOURCE_ID\[resourceId\]/);
     assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
-    assert.match(operatorContext, /const actorId = String\(operator\?\.actorId/);
-    assert.match(operatorContext, /const operatorId = String\(operator\?\.operatorId/);
-    assert.match(operatorContext, /const operatorResourceId = String\(operator\?\.operatorResourceId/);
+    assert.match(operatorContext, /const actorId = String\(staff\?\.actorId/);
+    assert.match(operatorContext, /const operatorId = String\(staff\?\.operatorId/);
+    assert.match(operatorContext, /const operatorResourceId = String\(staff\?\.profesionalId/);
     assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*actorId,[\s\S]*operatorId,[\s\S]*operatorResourceId,/);
-    assert.match(operatorContext, /rolWebsite: operator\.rolWebsite/);
+    assert.match(operatorContext, /rolWebsite: staff\.rolWebsite/);
     assert.doesNotMatch(operatorContext, /getMyStaffContext/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
     assert.doesNotMatch(operatorContext, /input\.operatorId|payload\.operatorId/);
     assert.match(directory, /profesionalId: resourceId/);
     assert.match(catalog, /items: await listAuthorizedProfessionals\(\)/);
     assert.match(directory, /filter: wql\.eq\("recordType", RECORD_TYPE\.STAFF\)/);
-    assert.match(operatorContext, /const operatorResourceId = String\(operator\?\.operatorResourceId/);
+    assert.match(operatorContext, /const operatorResourceId = String\(staff\?\.profesionalId/);
     assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*operatorResourceId,/);
 
     // The UI selects the MapaStaff/Wix Bookings resourceId. The backend actor
@@ -92,7 +92,7 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
 
     assert.match(security, /TPV_OPERATOR_ROLES/);
     assert.match(security, /ROL_WEBSITE\.ESTILISTA/);
-    assert.match(security, /const TPV_OPERATOR_ROLES = Object\.freeze\(\[[\s\S]*?ROL_WEBSITE\.ADMIN,[\s\S]*?ROL_WEBSITE\.GESTION,[\s\S]*?ROL_WEBSITE\.ESTILISTA/);
+    assert.match(security, /TPV_OPERATOR_ROLES = Object\.freeze\([\s\S]*ROL_WEBSITE\.ADMIN,[\s\S]*ROL_WEBSITE\.GESTION,[\s\S]*ROL_WEBSITE\.ESTILISTA/);
     assert.match(security, /export async function requireTpvOperator/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
@@ -104,21 +104,19 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
     assert.match(permissions, /operationalWritesAvailable: true/);
     assert.match(permissions, /getTpvOperatorContext\(traceId\)/);
     assert.match(permissions, /normalizeTpvError\(error, "TPV_PERMISSION_READ_FAILED"\)/);
-    assert.match(permissions, /isCollaborator: null/);
-    assert.match(permissions, /capabilities: \{/);
+    assert.match(permissions, /isCollaborator: staff.isCollaborator === true/);
+    assert.match(permissions, /const capabilities = \{/);
 
     for (const writer of [cash, closures]) {
-        assert.match(writer, /Permissions\.SiteMember/);
-        assert.match(writer, /requireTpvOperator\(traceId\)/);
+        assert.match(writer, /Permissions\.Anyone/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(
         movements.indexOf("export const registrarMovimientoCaja"),
         movements.indexOf("export const obtenerMovimientosCaja")
     );
-    assert.match(movementWriter, /requireTpvOperator\(traceId\)/);
     assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
 
     assert.match(cash, /openedAt: new Date\(\)/);
     assert.match(cash, /openingCashMinor/);
@@ -192,7 +190,7 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(repository, /controlType: CONTROL_TYPE.TPV_AUDIT_EVENT/);
     assert.match(repository, /action: String\(action \|\| "UNKNOWN"\)/);
     assert.match(repository, /actorId: String\(actorId \|\| "UNKNOWN"\)/);
-    assert.match(audit, /await requireCajero\(traceId\)/);
+    assert.match(audit, /await requireTpvOperator\(traceId\)/);
     assert.match(audit, /export const obtenerAuditoriaTPV = webMethod/);
     assert.match(audit, /TPV_COLLECTIONS\.AUDITORIA/);
     assert.match(audit, /record\.payload\?\.sessionId/);
@@ -235,10 +233,13 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(repository, /export async function latestOpenTpvSession/);
     assert.match(cash, /OPERATIONAL_CASH_STATUS = Object\.freeze/);
     assert.match(cash, /operationalStatus: OPERATIONAL_CASH_STATUS\.NONE/);
-    assert.match(cash, /const canOpenSession = cajaActual\.canStartSession === true/);
+    assert.match(cash, /const canOpenSession = cajaActual\.projectionStatus === "NOT_INITIALIZED"/);
     assert.match(cash, /operationalWritesAvailable: false/);
     assert.match(cash, /operationalWritesAvailable: status === OPERATIONAL_CASH_STATUS\.OPEN/);
+    assert.match(cash, /cajaActual\.cashRegisterStatus === OPERATIONAL_CASH_STATUS\.CLOSED/);
     assert.match(cash, /session\.sessionId !== "TPV-SESSION-" \+ dayKey/);
+    assert.match(cash, /errorResult\("TPV_PREVIOUS_SESSION_NOT_CLOSED", "TPV_PREVIOUS_SESSION_NOT_CLOSED", traceId\)/);
+    assert.match(cash, /errorResult\("TPV_SESSION_ALREADY_CLOSED_TODAY", "TPV_SESSION_ALREADY_CLOSED_TODAY", traceId\)/);
     assert.match(cash, /operatorId: session\.operatorId/);
     assert.match(cash, /actorId: session\.actorId/);
     assert.match(cash, /operatorResourceId: session\.operatorResourceId/);
@@ -285,3 +286,14 @@ test.todo("Wix Preview: generate X without closing, then Z once; verify lock, re
 test.todo("Wix Preview: verify the wired dedicated audit-event reader against persisted session events and distinguish it from ledger movement history");
 test.todo("Wix Preview: verify audit coverage for writes, reads, exports, printing and denied permission attempts, including sessionId");
 test.todo("Published negative test: native payments, fiscal writes and VeriFactu QR remain unavailable until their release gates are approved");
+
+
+test("TPV sale success reports the verified cash, card or Bizum method", async () => {
+    const [sales, nativeCommerce] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvNativeCommerce.js"),
+    ]);
+    assert.match(sales, /medioPago: payment\.medioPago \|\| "EFECTIVO"/);
+    assert.match(sales, /paymentMethod !== TPV_PAYMENT_METHOD\.EFECTIVO/);
+    assert.match(nativeCommerce, /amountMinor !== order\.totalMinor/);
+});

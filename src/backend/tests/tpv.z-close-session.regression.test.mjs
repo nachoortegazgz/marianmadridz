@@ -44,7 +44,7 @@ test("authorized TPV roles can bootstrap the singleton and open a session", asyn
     const openEnd = caja.length;
     const openBlock = caja.slice(openStart, openEnd);
     assert.doesNotMatch(caja, /export const inicializarCaja = webMethod/);
-    assert.match(openBlock, /await requireTpvOperator\(traceId\)/);
+    assert.match(openBlock, /await resolveTpvContext\(traceId\)/);
     assert.doesNotMatch(openBlock, /await requireAdmin\(traceId\)/);
     assert.match(openBlock, /await initializeTpvCaja\(traceId\)[\s\S]*?withTpvSessionLock/);
     assert.match(permissions, /openSession: true/);
