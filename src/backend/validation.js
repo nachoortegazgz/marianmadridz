@@ -685,6 +685,44 @@ export function assertControlOperativo(item) {
         }
     }
 
+    const tpvLockContracts = {
+        [CONTROL_TYPE.TPV_REFUND_LOCK]: {
+            scopeField: "saleId",
+            dedupePrefix: "TPV_REFUND:",
+        },
+        [CONTROL_TYPE.TPV_SESSION_LOCK]: {
+            scopeField: "sessionId",
+            dedupePrefix: "TPV_SESSION:",
+        },
+    };
+    const tpvLockContract = tpvLockContracts[item.controlType];
+    if (tpvLockContract) {
+        if (!["ACTIVE", "RELEASED"].includes(item.status)) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock status must be ACTIVE or RELEASED");
+        }
+        if (typeof item.version !== "number" || !Number.isSafeInteger(item.version) || item.version < 0) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock version must be a non-negative NUMBER");
+        }
+        if (!(item.expiresAt instanceof Date) || Number.isNaN(item.expiresAt.getTime())) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock expiresAt must be a DATETIME");
+        }
+        const scopeId = item.payload?.[tpvLockContract.scopeField];
+        if (typeof scopeId !== "string" || !scopeId.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock payload requires " + tpvLockContract.scopeField);
+        }
+        if (item.payload?.sourceType !== TPV_RUNTIME_POLICY.SOURCE_TYPE ||
+            item.payload?.siteId !== TPV_RUNTIME_POLICY.SITE_ID) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock payload sourceType/siteId mismatch");
+        }
+        const expectedDedupeKey = new RegExp(
+            "^" + tpvLockContract.dedupePrefix + "[a-f0-9]{32}$",
+            "i"
+        );
+        if (!expectedDedupeKey.test(String(item.dedupeKey || ""))) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock dedupeKey format invalid");
+        }
+    }
+
     return true;
 }
 
