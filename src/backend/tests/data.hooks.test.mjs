@@ -494,13 +494,11 @@ test('HOOK-CONTROL-02 accepts live schema metadata and normalizes recordTimestam
     controlType: 'IDEMPOTENCY',
     dedupeKey: 'IDEMPOTENCY:live-schema-metadata',
     traceId: 'trace-control-live-schema',
-    recordNature: 'TPV_OPERATION',
     recordTimestamp: '2026-12-02T10:15:00.000Z',
     payload: {},
   };
   assert.equal(H.ControlOperativo_beforeInsert(item), item);
   assert.ok(item.recordTimestamp instanceof Date);
-  assert.equal(item.recordNature, 'TPV_OPERATION');
 
   const invalidDate = {
     ...item,
@@ -521,7 +519,7 @@ test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', ()
   };
   for (const field of [
     'payloadJson', 'attempt', 'leaseExpiresAt', 'leasesExpireAt',
-    'createdAt', 'updatedAt',
+    'createdAt', 'updatedAt', 'recordNature',
   ]) {
     assert.throws(
       () => H.ControlOperativo_beforeInsert({ ...base, [field]: 'retired-value' }),

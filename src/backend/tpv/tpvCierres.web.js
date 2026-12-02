@@ -70,7 +70,7 @@ async function persistTpvSessionClose({
 }
 
 export const obtenerResumenCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-session-summary");
 
@@ -119,12 +119,11 @@ export const obtenerResumenCaja = webMethod(
 );
 
 export const generarTicketX = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-ticket-x");
 
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const sessionId = String(input.sessionId || "").trim();
@@ -239,13 +238,12 @@ export const generarTicketX = webMethod(
 );
 
 export const generarCierreZ = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-ticket-z");
 
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const clientIdempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);

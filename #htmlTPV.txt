@@ -4,34 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!--
-  DEPURACION FINAL (verificada contra main c1486992 y 107 asserts del contrato):
-  [FIX-1] isSessionOpen(): backend devuelve "ABIERTA", no "OPEN" (4 puntos).
-  [FIX-2] runOperation sin toast duplicado. [FIX-3] permissionsStatus inicial.
-  [FIX-4] money() guarda NaN.
-  [ACC-1] Acceso cerrado UNKNOWN/ALLOWED/READ_ONLY/DENIED derivado del MM_CONTEXT
-          real; acepta context.payload || context.data || context (patch 1).
-  [ACC-2] La interfaz nunca se oculta; banner #tpvAccessMessage con motivo.
-  [ACC-3] Read-only REAL: los botones de consulta se reactivan con canRead aunque
-          operationalWritesAvailable sea false (patch 2, con guarda de contrato).
-          renderAccessState ya no fija disabled permanente (patch 3).
-  [ACC-4] Allowlist de lectura/escritura alineada con los request types canonicos.
-          PAYMENT_SIMULATE
-          permanece protegido: el backend exige requireTpvOperator (patch 8 NO).
-  [ACC-5] Sin reintentos ante ACCESS_DENIED/FORBIDDEN/UNAUTHORIZED/CAJERO_ROLE_REQUIRED.
-  [MSG-1] messageId/requestId/version/bridgeId; pendingRequests con expiracion;
-          nonce validado en isValidMessage Y en el handler (patch 6, doble capa).
-  [MSG-2] randomToken(): randomUUID -> getRandomValues -> fallback combinado.
-  [MSG-3] postMessage en try/catch. [MSG-4] Cero console.log de datos sensibles.
-  [UX-1]  Boton "Actualizar permisos" (re-handshake local); MM_ACCESS_UPDATED.
-  [UX-2]  clearTicket ignorado durante operaciones (patch 11).
-  [TXT]   "el mensaje" corregido (patch 10).
-  NO aplicados por evidencia: patch 4 (contrato exige literales exactos y el
-  controlador los emite), patch 5 (sendHandshake ya existe y se invoca),
-  patch 13 (simulationAvailable no existe en backend; ventana 2027 exigida
-  por contrato y por el simulador backend).
-  El HTML NO concede permisos: el backend sigue siendo la autoridad final.
--->
+<!-- El backend es la autoridad final de permisos y operaciones TPV. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -378,13 +351,11 @@ body {
       <section class="panel">
         <h2>Pago presencial</h2>
 
-        <p id="paymentNotice" class="status">El efectivo solo se registra después de recibirlo y confirmar el cobro. Tarjeta, Bizum, bonos y tarjetas regalo requieren una integración adicional.</p>
-        <button id="simulatePayment" class="btn" type="button" disabled>Simular autorización (sin cobro)</button>
-        <p id="paymentSimulationResult" class="status" role="status" aria-live="polite">Simulador disponible en entorno de pruebas.</p>
+        <p id="paymentNotice" class="status">Efectivo, tarjeta con datáfono externo o Bizum. Los pagos externos solo se registran después de confirmarlos fuera del TPV.</p>
         <div class="payment-methods" id="paymentMethods">
           <button class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
-          <button class="btn" data-method="TARJETA" disabled>Tarjeta (no habilitada)</button>
-          <button class="btn" data-method="BIZUM" disabled title="Pendiente de verificar la configuración PAYMENTS">Bizum (no verificado)</button>
+          <button class="btn" data-method="TARJETA" disabled>Tarjeta · datáfono externo</button>
+          <button class="btn" data-method="BIZUM" disabled>Bizum · externo</button>
           <button class="btn" data-method="BONO" disabled title="Saldo no verificable en esta versión">Bono (no verificado)</button>
           <button class="btn" data-method="TARJETA_REGALO" disabled title="Saldo no verificable en esta versión">Tarjeta regalo (no verificada)</button>
           <button class="btn" data-method="OTROS" disabled title="Medio no incluido en el contrato de escritura V1">Otros (no habilitado)</button>
@@ -393,6 +364,14 @@ body {
         <div class="payment-input">
           <input id="paymentAmount" class="field" type="text" inputmode="decimal" placeholder="Importe recibido (ej. 12,50)" disabled>
           <button id="addPayment" class="btn" disabled>Añadir pago</button>
+        </div>
+        <div id="externalPaymentDetails" style="display:none;margin-top:10px;">
+          <input id="externalPaymentReference" class="field" type="text" maxlength="100" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;">
+            <input id="externalPaymentConfirmed" type="checkbox" disabled>
+            <span>Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
+          </label>
+          <small class="status">Introduce solo la referencia de operación. No introduzcas número de tarjeta, caducidad ni CVV.</small>
         </div>
 
         <div class="quick-cash" id="quickCash">
@@ -595,7 +574,7 @@ body {
       (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
-  // [MSG-1][PATCH-6] Validacion de version, bridgeId y nonce del MM_CONTEXT.
+  // Validacion de version, bridgeId y nonce del MM_CONTEXT.
   // El controlador actual ecoha el nonce (verificado en tpvPageController.js);
   // se aceptan las tres ubicaciones observadas: data.nonce, payload.nonce,
   // payload.data.nonce. Doble capa: aqui y en el handler de MM_CONTEXT.
@@ -651,7 +630,7 @@ body {
   const num = (v) => v === null || v === undefined || v === "" ? 0 : (parseLocalizedAmount(v) ?? Number.NaN);
   // [FIX-4] Guarda NaN: evita pintar "NaN €" si llega un importe no interpretable.
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
-  const PAYMENT_METHODS = ["EFECTIVO", "TARJETA"];
+  const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
   /* ---------- [ACC-1] Modelo de acceso cerrado ---------- */
   const ACCESS = Object.freeze({
@@ -678,7 +657,7 @@ body {
   // Deriva el acceso del MM_CONTEXT REAL del controlador. Si el backend
   // incorpora un bloque permissions (access/canRead/canOperate/roles/
   // isCollaborator), se normaliza y se usa; nunca se concede nada localmente.
-  // [PATCH-1] Tolerancia de envoltura: payload || data || contexto plano.
+  //  Tolerancia de envoltura: payload || data || contexto plano.
   function deriveAccessFromContext(context) {
     const data = context?.payload || context?.data || context || {};
     const explicit = data.permissions && typeof data.permissions === "object" ? data.permissions : null;
@@ -763,7 +742,7 @@ body {
     return "Comprobando permisos…";
   }
 
-  // [ACC-2][PATCH-3] La interfaz nunca se oculta. Este render NO fija disabled
+  // La interfaz nunca se oculta. Este render NO fija disabled
   // permanente: updateControlAvailability() es la fuente unica de verdad y
   // reactiva los controles cuando los permisos mejoran tras un refresh.
   function renderAccessState() {
@@ -783,12 +762,9 @@ body {
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
-  // PAYMENT_SIMULATE no persiste, pero el backend exige SiteMember +
-  // requireTpvOperator (verificado en tpvPaymentSimulation.web.js):
-  // se protege igual que una escritura para no ofrecer falsa funcionalidad.
   const WRITE_OPERATIONS = Object.freeze(new Set([
     "SESSION_OPEN", "SALE_REGISTER", "CASH_MOVEMENT", "REFUND",
-    "TICKET_Z", "PAYMENT_SIMULATE"
+    "TICKET_Z"
   ]));
 
   // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
@@ -1180,13 +1156,7 @@ body {
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
-      // Literal exigido por el contrato de tests (base fail-closed):
-      element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy || !state.operationalWritesAvailable ||
-        state.capabilities[capability] !== true || (requiresSession && !isOpen);
-      // [PATCH-2] Reactivacion por modelo de acceso: en READ_ONLY los botones de
-      // consulta vuelven a habilitarse (canRead) aunque las escrituras esten
-      // desautorizadas; los de escritura exigen accessCanOperate(). Esta linea
-      // es la fuente de verdad final y permite reactivar tras un refresh.
+      // La autorización final distingue escrituras de consultas y se aplica una sola vez.
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
         (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
         state.capabilities[capability] !== true || (requiresSession && !isOpen);
@@ -1391,6 +1361,8 @@ body {
         method: payment.method,
         amount: payment.amountMinor / 100,
         change: payment.changeMinor / 100,
+        externalReference: payment.externalReference || null,
+        externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
       })),
     }, "SALE_VALIDATE_RES");
   }
@@ -1501,6 +1473,9 @@ body {
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_REQUIRED")) messages.push("Añade un medio de pago.");
       if (blockers.includes("TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED")) messages.push("La escritura V1 admite un único medio de pago por venta.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED")) messages.push("El medio de pago no está habilitado en el contrato V1.");
+      if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_REFERENCE_REQUIRED")) messages.push("Introduce la referencia externa del datáfono o Bizum.");
+      if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED")) messages.push("Confirma que el cobro externo está aprobado y completado.");
+      if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED")) messages.push("No se admite cambio en pagos externos; el importe debe coincidir con el total.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH")) messages.push("El importe aplicado del pago no coincide con el total de la venta.");
       if (blockers.includes("CONSUMER_PRICE_PRESENTATION_UNVERIFIED")) messages.push("Presentación del precio final al consumidor pendiente de validación.");
       readiness.textContent = quote.commercialRecordReady === true && state.operationalWritesAvailable === true
@@ -1519,7 +1494,7 @@ body {
     renderPaymentSummary();
   }
 
-  // [PATCH-11] Vaciar el ticket es local y reversible, pero no durante una operacion.
+  //  Vaciar el ticket es local y reversible, pero no durante una operacion.
   $("clearTicket").onclick = () => {
     if (state.busy) return;
     state.quoteSequence++;
@@ -1544,14 +1519,6 @@ body {
   }
 
   function renderPaymentSummary() {
-    const simulateButton = $("simulatePayment");
-    if (simulateButton) {
-      simulateButton.disabled = state.busy || !accessCanOperate() || !state.saleQuote ||
-        state.saleQuote.saleReady !== true ||
-        !Number.isFinite(Number(state.saleQuote.totalVenta)) ||
-        Number(state.saleQuote.totalVenta) <= 0 ||
-        new Date().getFullYear() >= 2027;
-    }
     const totalMinor = state.saleQuote && Number.isFinite(Number(state.saleQuote.totalVenta))
       ? Math.round(Number(state.saleQuote.totalVenta) * 100)
       : null;
@@ -1559,7 +1526,9 @@ body {
       sum + payment.amountMinor - payment.changeMinor, 0);
     const pendingMinor = totalMinor === null ? null : Math.max(0, totalMinor - appliedMinor);
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
-    const canAcceptCash = accessCanOperate() &&
+    const isCash = state.paymentMethod === "EFECTIVO";
+    const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
+    const canPreparePayment = accessCanOperate() &&
       state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
@@ -1572,19 +1541,29 @@ body {
       state.saleQuote?.saleReady === true &&
       state.payments.length === 0;
     const paymentAmountValue = num($("paymentAmount").value);
-    $("paymentAmount").disabled = !canAcceptCash;
-    $("addPayment").disabled = !canAcceptCash ||
-      !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0;
+    const externalReference = String($("externalPaymentReference").value || "").trim();
+    const externalConfirmed = $("externalPaymentConfirmed").checked === true;
+
+    $("paymentAmount").style.display = isCash ? "" : "none";
+    $("paymentAmount").disabled = !canPreparePayment || !isCash;
+    $("externalPaymentDetails").style.display = isExternal ? "" : "none";
+    $("externalPaymentReference").disabled = !canPreparePayment || !isExternal;
+    $("externalPaymentConfirmed").disabled = !canPreparePayment || !isExternal;
+    $("addPayment").disabled = !canPreparePayment || (isCash
+      ? !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0
+      : !isExternal || externalReference.length < 4 || externalReference.length > 100 || !externalConfirmed);
+    $("quickCash").style.display = isCash ? "" : "none";
     document.querySelectorAll("[data-cash]").forEach((button) => {
-      button.disabled = !canAcceptCash;
+      button.disabled = !canPreparePayment || !isCash;
     });
     $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
-      button.disabled = !canAcceptCash || button.dataset.method !== "EFECTIVO";
+      button.disabled = !canPreparePayment || !["EFECTIVO", "TARJETA", "BIZUM"].includes(button.dataset.method);
       button.classList.toggle("active", button.dataset.method === state.paymentMethod);
     });
     $("saveSale").textContent = state.payments.length === 1
-      ? "Confirmar venta y cobro en efectivo"
+      ? "Confirmar venta y cobro"
       : "Registrar venta pendiente";
+
     const paymentNotice = $("paymentNotice");
     if (state.permissionsStatus !== "SUCCESS") {
       paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
@@ -1593,11 +1572,11 @@ body {
         ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
         : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
     } else if (state.capabilities?.acceptPayment !== true) {
-      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros en efectivo.";
+      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
     } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
-      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro en efectivo.";
+      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
     } else if (state.quoteLoading) {
@@ -1607,29 +1586,39 @@ body {
     } else if (!state.saleQuote?.saleReady) {
       paymentNotice.textContent = "Añade líneas y resuelve los bloqueos de la cotización antes de cobrar.";
     } else if (state.payments.length === 1) {
-      paymentNotice.textContent = "Cobro en efectivo preparado. Confirma únicamente si has recibido el importe y entregas el cambio indicado.";
+      const payment = state.payments[0];
+      paymentNotice.textContent = payment.method === "EFECTIVO"
+        ? "Cobro en efectivo preparado. Confirma la recepción física y entrega el cambio indicado."
+        : "Cobro " + payment.method + " preparado. La TPV registrará el pago offline en Wix; no autoriza ni ejecuta el cobro externo.";
+    } else if (isCash) {
+      paymentNotice.textContent = "Introduce el efectivo recibido. El cambio se calcula automáticamente.";
+    } else if (state.paymentMethod === "TARJETA") {
+      paymentNotice.textContent = "Cobra primero en el datáfono externo. Introduce su referencia y confirma solo cuando la operación aparezca aprobada y completada.";
     } else {
-      paymentNotice.textContent = "Efectivo disponible. Introduce el importe recibido; tarjeta, Bizum, bonos y tarjetas regalo requieren otra integración.";
+      paymentNotice.textContent = "Completa Bizum fuera del TPV. Introduce la referencia y confirma solo cuando el pago esté completado.";
     }
+
     $("applied").textContent = money(appliedMinor / 100);
     $("pending").textContent = pendingMinor === null ? (state.quoteLoading ? "Calculando…" : "—") : money(pendingMinor / 100);
     $("change").textContent = money(changeMinor / 100);
 
     const totals = paymentTotals();
-    const rows = state.payments.map((payment, index) => `
-      <div class="payment-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;">
-        <span style="flex:1;">${esc(payment.method)}</span>
-        <strong>${money(payment.amountMinor / 100)}</strong>
-        <small>Aplicado: ${money((payment.amountMinor - payment.changeMinor) / 100)}${payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : ""}</small>
-        <button type="button" class="btn danger" data-remove-payment="${index}">Quitar</button>
-      </div>
-    `).join("");
+    const rows = state.payments.map((payment, index) => {
+      const externalLabel = payment.externalReference ? " · Ref.: " + esc(payment.externalReference) : "";
+      const changeLabel = payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : "";
+      return '<div class="payment-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;">' +
+        '<span style="flex:1;">' + esc(payment.method) + '</span>' +
+        '<strong>' + money(payment.amountMinor / 100) + '</strong>' +
+        '<small>Aplicado: ' + money((payment.amountMinor - payment.changeMinor) / 100) + changeLabel + externalLabel + '</small>' +
+        '<button type="button" class="btn danger" data-remove-payment="' + index + '">Quitar</button>' +
+        '</div>';
+    }).join("");
     const breakdown = Object.entries(totals)
       .filter(([, amount]) => amount > 0)
-      .map(([method, amount]) => `<div>${esc(method)}: ${money(amount)}</div>`)
+      .map(([method, amount]) => '<div>' + esc(method) + ': ' + money(amount) + '</div>')
       .join("");
     $("paymentList").innerHTML = rows
-      ? rows + (breakdown ? `<hr><strong>Desglose aplicado:</strong>${breakdown}` : "")
+      ? rows + (breakdown ? '<hr><strong>Desglose aplicado:</strong>' + breakdown : "")
       : "Sin pagos añadidos.";
     $("paymentList").querySelectorAll("[data-remove-payment]").forEach((button) => {
       button.onclick = () => {
@@ -1640,12 +1629,15 @@ body {
     updateControlAvailability();
   }
 
+
   $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
     btn.onclick = () => {
-      if (btn.dataset.method !== "EFECTIVO") return;
-      $("paymentMethods").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.paymentMethod = "EFECTIVO";
+      const method = String(btn.dataset.method || "").trim().toUpperCase();
+      if (!PAYMENT_METHODS.includes(method) || state.payments.length !== 0 || state.busy) return;
+      state.paymentMethod = method;
+      $("paymentAmount").value = "";
+      $("externalPaymentReference").value = "";
+      $("externalPaymentConfirmed").checked = false;
       renderPaymentSummary();
     };
   });
@@ -1674,6 +1666,8 @@ body {
   });
 
   $("paymentAmount").addEventListener("input", renderPaymentSummary);
+  $("externalPaymentReference").addEventListener("input", renderPaymentSummary);
+  $("externalPaymentConfirmed").addEventListener("change", renderPaymentSummary);
 
   $("addPayment").onclick = () => {
     if (state.busy) return;
@@ -1682,15 +1676,11 @@ body {
       return;
     }
     if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
-      toast("No tienes permiso para registrar cobros en efectivo.");
-      return;
-    }
-    if (state.paymentMethod !== "EFECTIVO") {
-      toast("Solo está configurado el cobro en efectivo.");
+      toast("No tienes permiso para registrar cobros.");
       return;
     }
     if (state.payments.length !== 0) {
-      toast("Esta versión admite un único cobro en efectivo por venta.");
+      toast("Esta versión admite un único medio de pago por venta.");
       return;
     }
     const quote = state.saleQuote;
@@ -1700,35 +1690,62 @@ body {
       toast("La venta no tiene una cotización fiscal válida para cobrar.");
       return;
     }
-    const tenderedValue = num($("paymentAmount").value);
-    const tenderedScaled = tenderedValue * 100;
-    const tenderedMinor = Math.round(tenderedScaled);
-    const totalValue = Number(quote.totalVenta);
-    const totalScaled = totalValue * 100;
+    const totalScaled = Number(quote.totalVenta) * 100;
     const totalMinor = Math.round(totalScaled);
-    if (!Number.isFinite(tenderedScaled) ||
-        Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
-        !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
-        !Number.isFinite(totalScaled) ||
-        Math.abs(totalScaled - totalMinor) > 1e-7 ||
+    if (!Number.isFinite(totalScaled) || Math.abs(totalScaled - totalMinor) > 1e-7 ||
         !Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
-      toast("Introduce importes válidos con un máximo de dos decimales.");
+      toast("El total de la venta no es válido.");
       return;
     }
-    if (tenderedMinor < totalMinor) {
-      toast("El efectivo recibido debe cubrir el total completo de la venta.");
+
+    if (state.paymentMethod === "EFECTIVO") {
+      const tenderedValue = num($("paymentAmount").value);
+      const tenderedScaled = tenderedValue * 100;
+      const tenderedMinor = Math.round(tenderedScaled);
+      if (!Number.isFinite(tenderedScaled) ||
+          Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+          !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0) {
+        toast("Introduce un importe en efectivo válido con un máximo de dos decimales.");
+        return;
+      }
+      if (tenderedMinor < totalMinor) {
+        toast("El efectivo recibido debe cubrir el total completo de la venta.");
+        return;
+      }
+      state.payments = [{
+        method: "EFECTIVO",
+        amountMinor: tenderedMinor,
+        changeMinor: tenderedMinor - totalMinor,
+      }];
+      toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
+    } else if (["TARJETA", "BIZUM"].includes(state.paymentMethod)) {
+      const externalReference = String($("externalPaymentReference").value || "").trim();
+      if (externalReference.length < 4 || externalReference.length > 100) {
+        toast("Introduce la referencia de la operación externa (entre 4 y 100 caracteres).");
+        return;
+      }
+      if ($("externalPaymentConfirmed").checked !== true) {
+        toast("Confirma el cobro solo después de verlo aprobado y completado en el terminal externo.");
+        return;
+      }
+      state.payments = [{
+        method: state.paymentMethod,
+        amountMinor: totalMinor,
+        changeMinor: 0,
+        externalReference,
+        externalPaymentConfirmed: true,
+      }];
+      toast("Cobro externo confirmado. El TPV registrará el pago offline en Wix; no realizará el cobro.");
+    } else {
+      toast("Medio de pago no habilitado.");
       return;
     }
-    const changeMinor = tenderedMinor - totalMinor;
+
     state.paymentInvalidated = false;
-    state.payments = [{
-      method: "EFECTIVO",
-      amountMinor: tenderedMinor,
-      changeMinor,
-    }];
     $("paymentAmount").value = "";
+    $("externalPaymentReference").value = "";
+    $("externalPaymentConfirmed").checked = false;
     refreshSaleQuote();
-    toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
   };
 
   /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
@@ -1751,6 +1768,8 @@ body {
       method: payment.method,
       amount: payment.amountMinor / 100,
       change: payment.changeMinor / 100,
+      externalReference: payment.externalReference || null,
+      externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
     }));
     const salePayload = {
       sessionId: state.session?.sessionId,
@@ -1808,12 +1827,12 @@ body {
     } catch (storageError) {
       toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
     }
-    const cashPaymentConfirmed = saleData.paymentStatus === "PAID" &&
+    const paymentConfirmed = saleData.paymentStatus === "PAID" &&
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
       saleData.requiresReconciliation !== true;
-    if (selectedPayments.length === 1 && cashPaymentConfirmed) {
-      toast("Venta registrada y cobrada en efectivo.");
+    if (selectedPayments.length === 1 && paymentConfirmed) {
+      toast("Venta registrada y cobrada por " + selectedPayments[0].method + ".");
     } else if (selectedPayments.length === 1) {
       toast("Venta registrada, pero el cobro no está confirmado. No repitas el cobro; revisa la conciliación.");
     } else {
@@ -1825,45 +1844,25 @@ body {
     renderTicket();
   }
 
-  /* ---------- Simulador PSP: autorización no persistente, sin cobro real ---------- */
-  $("simulatePayment").onclick = () => runOperation(async () => {
-    if (new Date().getFullYear() >= 2027) {
-      throw new Error("TPV_SIMULATOR_TEST_WINDOW_CLOSED");
-    }
-    const amount = Number(state.saleQuote?.totalVenta);
-    if (!Number.isFinite(amount) || amount <= 0 || state.saleQuote?.saleReady !== true) {
-      throw new Error("TPV_SIMULATOR_AMOUNT_INVALID");
-    }
-    const result = await call("PAYMENT_SIMULATE", {
-      amount,
-      currency: "EUR",
-      idempotencyKey: globalThis.crypto?.randomUUID ? crypto.randomUUID() : createMessageId("sim"),
-      outcome: "APPROVED",
-      capture: false,
-    }, "PAYMENT_SIMULATE_RES");
-    const simulation = result?.data ?? result;
-    if (simulation?.realPayment !== false || simulation?.persisted !== false ||
-        simulation?.providerCalled !== false || simulation?.authorizationStatus !== "AUTHORIZED") {
-      throw new Error("TPV_SIMULATOR_RESPONSE_INVALID");
-    }
-    $("paymentSimulationResult").textContent =
-      "AUTORIZACIÓN SIMULADA · " + simulation.status +
-      " · " + money(Number(simulation.amountMinor || 0) / 100) +
-      " · SIN COBRO / SIN PERSISTENCIA";
-    toast("Simulación completada. La venta continúa pendiente de cobro.");
-    return simulation;
-  });
-
   $("saveSale").onclick = () => {
     try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     if (state.payments.length === 1) {
       const payment = state.payments[0];
-      openModal("Confirmar cobro en efectivo", `
-        <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
-        <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
-        <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
-        <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
-      `, () => runOperation(persistSale));
+      if (payment.method === "EFECTIVO") {
+        openModal("Confirmar cobro en efectivo", `
+          <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
+          <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+          <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
+          <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
+        `, () => runOperation(persistSale));
+      } else {
+        openModal("Confirmar cobro externo", `
+          <p>Confirma que la operación <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong> aparece aprobada y completada en el terminal externo.</p>
+          <p>Referencia externa: <strong>${esc(payment.externalReference)}</strong></p>
+          <p>El TPV registrará un pago offline en Wix. No autoriza ni ejecuta el cobro externo.</p>
+          <p>Si el resultado queda pendiente de conciliación, no repitas el cobro en el terminal.</p>
+        `, () => runOperation(persistSale));
+      }
       return;
     }
     return runOperation(persistSale);
@@ -2377,6 +2376,7 @@ body {
       (payment.confirmed === true ? "PAID" : "PENDING");
     const paymentStatusLabel = paymentStatus === "PAID" ? "COBRADA" : "PENDIENTE";
     const paymentId = sale.paymentId || payment.paymentId || "—";
+    const externalReference = sale.externalReference || payment.externalReference || null;
     const saleId = sale.saleId || sale.idempotencyKey || "—";
     const orderReference = sale.order?.orderNumber || sale.orderNumber || sale.orderId || "—";
     const total = sale.totalVenta ??
@@ -2405,7 +2405,8 @@ body {
       '<div class="ticket-row"><span>Medio de pago</span><strong>' + esc(paymentMethod) + "</strong></div>",
       '<div class="ticket-row"><span>Estado del cobro</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
       '<div class="ticket-row"><span>Estado TPV</span><strong>' + esc(reconciliationLabel) + "</strong></div>",
-      "<p>Referencia de pago: " + esc(paymentId) + "</p>",
+      "<p>Referencia de pago Wix: " + esc(paymentId) + "</p>",
+      externalReference ? "<p>Referencia externa: " + esc(externalReference) + "</p>" : "",
       "<p>Conserve este comprobante para consultas o devoluciones.</p>",
       "</article>",
     ].join("");

@@ -2,6 +2,8 @@ import { toMinorUnits } from "backend/tpv/tpvUtils";
 
 const SUPPORTED_WRITE_V1_PAYMENT_METHODS = new Set([
     "EFECTIVO",
+    "TARJETA",
+    "BIZUM",
 ]);
 
 function normalizeRate(value) {
@@ -53,6 +55,18 @@ export function getTpvWriteV1Blockers({ lineas, pagos, totalVenta } = {}) {
         const method = String(payment?.medioPago || "").trim().toUpperCase();
         if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.has(method)) {
             blockers.push("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED");
+        }
+        if (["TARJETA", "BIZUM"].includes(method)) {
+            const externalReference = String(payment?.externalReference || "").trim();
+            if (externalReference.length < 4 || externalReference.length > 100) {
+                blockers.push("TPV_WRITE_V1_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+            }
+            if (payment?.externalPaymentConfirmed !== true) {
+                blockers.push("TPV_WRITE_V1_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+            }
+            if (Number(payment?.importeCambio || 0) !== 0) {
+                blockers.push("TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED");
+            }
         }
 
         try {

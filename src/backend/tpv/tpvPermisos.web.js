@@ -4,14 +4,51 @@ import { makeTraceId } from "public/mmUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
+const DENIED_CAPABILITIES = Object.freeze({
+    read: false,
+    readCatalog: false,
+    searchCustomers: false,
+    readCashSummary: false,
+    readAudit: false,
+    createSale: false,
+    acceptPayment: false,
+    printReceipt: false,
+    openSession: false,
+    registerCashMovement: false,
+    requestRefund: false,
+    issueTicketX: false,
+    issueTicketZ: false,
+    exportMovements: false,
+    exportAudit: false,
+    customerNotifications: false,
+    physicalHardware: false,
+});
+
 export const obtenerPermisosTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("tpv-permissions");
         try {
             const staff = await getTpvOperatorContext(traceId);
-
-            // Capability flags describe the writers available to the authenticated operator.
+            const capabilities = {
+                read: true,
+                readCatalog: true,
+                searchCustomers: true,
+                readCashSummary: true,
+                readAudit: true,
+                createSale: true,
+                acceptPayment: true,
+                printReceipt: true,
+                openSession: true,
+                registerCashMovement: true,
+                requestRefund: true,
+                issueTicketX: true,
+                issueTicketZ: true,
+                exportMovements: true,
+                exportAudit: true,
+                customerNotifications: TPV_RUNTIME_POLICY.CUSTOMER_NOTIFICATIONS_ENABLED,
+                physicalHardware: TPV_RUNTIME_POLICY.HARDWARE_ENABLED,
+            };
             return {
                 status: "SUCCESS",
                 data: {
@@ -20,28 +57,10 @@ export const obtenerPermisosTPV = webMethod(
                     canRead: true,
                     canOperate: true,
                     roles: [staff.rolWebsite],
-                    // Wix site collaborators browsing the live site use a member identity; the backend still requires the explicit Bookings identity link and TPV role. The current member API does not expose a server-verifiable collaborator flag.
-                    isCollaborator: null,
+                    isCollaborator: staff.isCollaborator === true,
                     reason: null,
-                    capabilities: {
-                        read: true,
-                        readCatalog: true,
-                        searchCustomers: true,
-                        readCashSummary: true,
-                        readAudit: true,
-                        createSale: true,
-                        acceptPayment: true,
-                        printReceipt: true,
-                        openSession: true,
-                        registerCashMovement: true,
-                        requestRefund: true,
-                        issueTicketX: true,
-                        issueTicketZ: true,
-                        exportMovements: true,
-                        exportAudit: true,
-                        customerNotifications: TPV_RUNTIME_POLICY.CUSTOMER_NOTIFICATIONS_ENABLED,
-                        physicalHardware: TPV_RUNTIME_POLICY.HARDWARE_ENABLED,
-                    },
+                    capabilities,
+                    permissions: capabilities,
                     operationalWritesAvailable: true,
                     operationalWritesUnavailableReason: null,
                 },
@@ -49,10 +68,23 @@ export const obtenerPermisosTPV = webMethod(
                 traceId,
             };
         } catch (error) {
+            const normalizedError = normalizeTpvError(error, "TPV_PERMISSION_READ_FAILED");
             return {
                 status: "ERROR",
-                data: null,
-                error: normalizeTpvError(error, "TPV_PERMISSION_READ_FAILED"),
+                data: {
+                    role: "UNKNOWN",
+                    access: "DENIED",
+                    canRead: false,
+                    canOperate: false,
+                    roles: [],
+                    isCollaborator: false,
+                    reason: normalizedError.code,
+                    capabilities: DENIED_CAPABILITIES,
+                    permissions: DENIED_CAPABILITIES,
+                    operationalWritesAvailable: false,
+                    operationalWritesUnavailableReason: "TPV_OPERATOR_REQUIRED",
+                },
+                error: normalizedError,
                 traceId,
             };
         }

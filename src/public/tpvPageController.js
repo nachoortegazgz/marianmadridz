@@ -2,7 +2,7 @@
  * TPV page controller — HTML Component bridge to canonical operational WebMethods.
  * Business authorization and persistence rules remain in backend.
  * Commercial sale persistence and cash-session state are independent of fiscal-ledger availability.
- * Cash payments require explicit cashier confirmation; card providers remain unconfigured.
+ * Cash requires physical receipt; card/Bizum require an external reference and explicit operator confirmation.
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
@@ -13,7 +13,6 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
-import { simularPasarelaPago } from "backend/tpv/tpvPaymentSimulation.web";
 import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
@@ -29,7 +28,6 @@ const REQUEST_TYPES = Object.freeze([
     "SALE_VALIDATE",
     "SALE_REGISTER",
     "SALE_READBACK",
-    "PAYMENT_SIMULATE",
     "CASH_MOVEMENT",
     "REFUND",
     "REFUND_OPTIONS",
@@ -67,11 +65,28 @@ function normalizeSalePayments(value) {
     if (value.length > 1) throw new Error("TPV_SPLIT_TENDER_UNSUPPORTED");
     return value.map((payment) => {
         const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
-        if (medioPago !== "EFECTIVO") throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+        if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(medioPago)) {
+            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+        }
         const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
         const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
         if (importeCambio > importe) throw new Error("TPV_INVALID_PAYMENT_CHANGE");
-        return { medioPago, importe, importeCambio };
+        if (medioPago === "EFECTIVO") return { medioPago, importe, importeCambio };
+        const externalReference = optionalString(payment?.externalReference, 100);
+        if (!externalReference || externalReference.length < 4) {
+            throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+        }
+        if (payment?.externalPaymentConfirmed !== true) {
+            throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+        }
+        if (importeCambio !== 0) throw new Error("TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED");
+        return {
+            medioPago,
+            importe,
+            importeCambio: 0,
+            externalReference,
+            externalPaymentConfirmed: true,
+        };
     });
 }
 
@@ -109,7 +124,64 @@ function envelope(result) {
     };
 }
 
+const SIMPLE_VALIDATION_ERROR = Object.freeze({
+    message: "Los datos de la operación no son válidos o la caja no está en el estado requerido.",
+    solution: "Corrige los datos, comprueba el estado de la sesión y vuelve a intentarlo. No se ha detectado un resultado de pago incierto.",
+    recoverable: true,
+    retryable: false,
+    requiresReconciliation: false,
+});
+
 const ERROR_CATALOG = Object.freeze({
+    TPV_INVALID_LINE_TYPE: SIMPLE_VALIDATION_ERROR,
+    TPV_CATALOG_ITEM_ID_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_TAX_CATALOG_APP_NOT_ALLOWED: SIMPLE_VALIDATION_ERROR,
+    TPV_CATALOG_CURRENCY_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_TAX_SETTINGS_UNAVAILABLE: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_LINE_AMOUNT: SIMPLE_VALIDATION_ERROR,
+    TPV_DISCOUNT_NOT_CONFIGURED: SIMPLE_VALIDATION_ERROR,
+    TPV_LINE_SUBTOTAL_REQUIRED_FOR_TAX_INCLUDED: SIMPLE_VALIDATION_ERROR,
+    TPV_LINE_TOTAL_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_LINE_SUBTOTAL_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_VARIANT_ONLY_FOR_PRODUCTS: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_VARIANT_ID: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_CONCEPT: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_PAYMENTS: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR,
+    TPV_CHANGE_REQUIRES_CASH: SIMPLE_VALIDATION_ERROR,
+    TPV_CHANGE_EXCEEDS_CASH_RECEIVED: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_APPLIED_PAYMENT_AMOUNT: SIMPLE_VALIDATION_ERROR,
+    TPV_OVERPAYMENT: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_SALE: SIMPLE_VALIDATION_ERROR,
+    TPV_SALE_SUBTOTAL_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_SALE_TAX_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_SALE_TOTAL_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_PREVIEW_REQUIRED: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_PREVIEW_STALE: SIMPLE_VALIDATION_ERROR,
+    TPV_PREVIOUS_SESSION_NOT_CLOSED: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_OPENED_AT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_OPERATOR_CONTEXT_UNAVAILABLE: SIMPLE_VALIDATION_ERROR,
+    TPV_IDEMPOTENCY_KEY_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_ID_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_CUSTOMER_CONTACT_ID_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_CUSTOMER_CONTACT_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_SALE_NOT_FOUND: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_CATALOG_PAGING: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_PRODUCT_PAGING: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_PRODUCT_ID: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_MOVEMENT_DUPLICATE: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_MISMATCH: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_TIMESTAMP_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_CLOSED: SIMPLE_VALIDATION_ERROR,
+    TPV_PENDING_REFUNDS_PREVENT_CLOSE: SIMPLE_VALIDATION_ERROR,
+    TPV_COUNT_DIFFERENCE_REASON_REQUIRED: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_RECORD_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_CASH_MOVEMENT_REQUIRES_CASH: SIMPLE_VALIDATION_ERROR,
+    TPV_CASH_MOVEMENT_AMOUNT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_REASON_REQUIRED: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_MOVEMENTS_LIMIT: SIMPLE_VALIDATION_ERROR,
+    TPV_PAYMENT_LEDGER_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     ACCESS_DENIED: Object.freeze({
         message: "El usuario no tiene permisos para esta operación.",
         solution: "Solicita un rol autorizado para el TPV.",
@@ -202,15 +274,190 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: false,
     }),
     TPV_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
-        message: "Este TPV solo admite cobros en efectivo; no hay pasarela de tarjeta conectada.",
-        solution: "Registra el pago en efectivo solo después de recibirlo. Para tarjeta, utiliza un terminal externo confirmado y no registres un cobro ficticio.",
+        message: "El medio de pago no está habilitado en el contrato de escritura V1.",
+        solution: "Utiliza efectivo, tarjeta con cobro confirmado en datáfono externo o Bizum externo; bonos y tarjetas regalo siguen fuera de alcance.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED: Object.freeze({
+        message: "Falta la referencia de la operación externa.",
+        solution: "Introduce la referencia del datáfono o Bizum; no introduzcas número de tarjeta, caducidad ni CVV.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED: Object.freeze({
+        message: "El cobro externo no está confirmado.",
+        solution: "Confirma únicamente después de que el datáfono o Bizum muestre la operación aprobada y completada.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED: Object.freeze({
+        message: "No se admite cambio en pagos con tarjeta o Bizum.",
+        solution: "El importe externo debe coincidir exactamente con el total de la venta.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_OFFLINE_PAYMENT_AMOUNT_INVALID: Object.freeze({
+        message: "El importe del cobro externo no es válido.",
+        solution: "El importe debe coincidir con el total exacto de la venta.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_OFFLINE_PAYMENT_RECONCILIATION_REQUIRED: Object.freeze({
+        message: "El pago Wix está pendiente de conciliación.",
+        solution: "No repitas el cobro externo. Comprueba el pedido Wix y la referencia del datáfono/Bizum antes de continuar.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_OFFLINE_PAYMENT_READBACK_MISMATCH: Object.freeze({
+        message: "El pedido Wix no confirma el mismo medio de pago que el TPV.",
+        solution: "No repitas el cobro externo. Revisa el pedido y concilia la operación antes de cerrar caja.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_OFFLINE_PAYMENT_DUPLICATED: Object.freeze({
+        message: "Wix devuelve más de un pago externo coincidente para el pedido.",
+        solution: "No vuelvas a cobrar. Revisa el pedido y concilia los pagos duplicados.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_OFFLINE_PAYMENT_NOT_APPROVED: Object.freeze({
+        message: "El registro de pago externo en Wix no está aprobado.",
+        solution: "Comprueba el estado del pedido y la confirmación del terminal externo antes de continuar.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_OFFLINE_PAYMENT_NOT_FOUND_AFTER_WRITE: Object.freeze({
+        message: "No se ha encontrado el pago externo tras el intento de registro.",
+        solution: "No repitas el cobro en el terminal. Comprueba el pedido Wix y utiliza la misma operación para recuperar el resultado.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_OFFLINE_PAYMENT_WRITE_UNKNOWN: Object.freeze({
+        message: "El resultado del registro de pago externo en Wix es incierto.",
+        solution: "No repitas el cobro. Comprueba el pedido y concilia la operación antes de crear otro pago.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_OFFLINE_PAYMENT_READBACK_PENDING: Object.freeze({
+        message: "Wix todavía no confirma el pago externo.",
+        solution: "Espera a que se actualice el pedido y no repitas el cobro en el terminal.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_OFFLINE_PAYMENT_ID_INVALID: Object.freeze({
+        message: "Wix no ha devuelto una referencia de pago válida.",
+        solution: "Revisa el pedido y concilia el registro antes de cerrar caja.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_PAYMENT_AMOUNT_INVALID: Object.freeze({
+        message: "El importe en efectivo no es válido.",
+        solution: "Comprueba el importe recibido y vuelve a preparar el cobro.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_WIX_CASH_PAYMENT_DUPLICATED: Object.freeze({
+        message: "Wix devuelve varios pagos en efectivo coincidentes.",
+        solution: "No repitas el cobro. Revisa el pedido y concilia los registros duplicados.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_CASH_PAYMENT_NOT_APPROVED: Object.freeze({
+        message: "El pago en efectivo no está aprobado en Wix.",
+        solution: "Revisa el estado del pedido antes de continuar.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE: Object.freeze({
+        message: "No se ha encontrado el pago en efectivo tras el intento de registro.",
+        solution: "No repitas la operación. Comprueba el pedido Wix y recupera el resultado con la misma venta.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_CASH_PAYMENT_WRITE_UNKNOWN: Object.freeze({
+        message: "El resultado del registro del pago en efectivo es incierto.",
+        solution: "No repitas el cobro. Comprueba el pedido y concilia la operación.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_CASH_PAYMENT_READBACK_PENDING: Object.freeze({
+        message: "Wix todavía no confirma el pago en efectivo.",
+        solution: "Espera a que se actualice el pedido y recupera la misma venta; no crees otro pago.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_CASH_PAYMENT_ID_INVALID: Object.freeze({
+        message: "Wix no ha devuelto una referencia válida del pago en efectivo.",
+        solution: "Revisa el pedido y concilia el registro antes de cerrar caja.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_ID_INVALID: Object.freeze({
+        message: "La referencia del pedido Wix no es válida.",
+        solution: "Recupera la venta por su identificador TPV; no crees un segundo pedido.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_NOT_FOUND: Object.freeze({
+        message: "No se encuentra el pedido Wix asociado a la venta.",
+        solution: "Comprueba el pedido por su referencia externa y recupera la misma venta.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_CURRENCY_MISMATCH: Object.freeze({
+        message: "La moneda del pedido Wix no coincide con la moneda del TPV.",
+        solution: "No registres el pago. Revisa el pedido y la configuración de moneda.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_ALREADY_HAS_PAYMENTS: Object.freeze({
+        message: "El pedido Wix ya contiene otro pago.",
+        solution: "No añadas un segundo pago. Revisa el pedido y concilia el medio registrado.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_NOT_PAYABLE: Object.freeze({
+        message: "El pedido Wix no está en un estado que permita registrar el pago.",
+        solution: "Comprueba el estado del pedido y recupera la misma venta antes de continuar.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_PAYMENT_STATUS_PENDING: Object.freeze({
+        message: "Wix todavía no refleja el pedido como pagado.",
+        solution: "No repitas el cobro. Espera la actualización de Wix y recupera la misma venta.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
     TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        message: "La venta admite un único cobro en efectivo.",
-        solution: "Introduce el importe total recibido en efectivo y confirma el cambio; no dividas el cobro en varios medios.",
+        message: "La venta admite un único medio de pago.",
+        solution: "Selecciona efectivo, tarjeta o Bizum para cubrir el total completo; el pago dividido queda fuera de esta versión.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
@@ -709,6 +956,14 @@ async function dispatch(message) {
                 contactId: optionalString(payload.contactId, 64) || null,
             });
         }
+        case "SALE_READBACK": {
+            const sessionId = optionalString(payload.sessionId, 160);
+            if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
+            return obtenerEstadoVentaTPV({
+                sessionId,
+                idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
+            });
+        }
         case "CASH_MOVEMENT": {
             const sessionId = optionalString(payload.sessionId, 160);
 
@@ -736,32 +991,6 @@ async function dispatch(message) {
                 }),
                 reason: optionalString(payload.reason, 500) || "",
                 profesionalId: optionalString(payload.profesionalId, 160),
-            });
-        }
-        case "PAYMENT_SIMULATE": {
-            const idempotencyKey = optionalString(payload.idempotencyKey, 120);
-            if (!idempotencyKey) throw new Error("TPV_SIMULATOR_IDEMPOTENCY_REQUIRED");
-            if (typeof payload.capture !== "boolean") {
-                throw new Error("TPV_SIMULATOR_CAPTURE_FLAG_REQUIRED");
-            }
-            return simularPasarelaPago({
-                amount: numeric(payload.amount, "SIMULATED_PAYMENT"),
-                currency: optionalString(payload.currency, 3) || "EUR",
-                idempotencyKey,
-                outcome: optionalString(payload.outcome, 32) || "APPROVED",
-                capture: payload.capture,
-            });
-        }
-        case "SALE_READBACK": {
-            const sessionId = optionalString(payload.sessionId, 160);
-
-            if (!sessionId) {
-                throw new Error("TPV_SESSION_REQUIRED");
-            }
-
-            return obtenerEstadoVentaTPV({
-                sessionId,
-                idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
             });
         }
         case "REFUND_OPTIONS":
@@ -974,10 +1203,6 @@ export function initializeTpvPage(widget) {
         },
     });
 
-    console.debug("[TPV] Widget bridge initialized", {
-        controllerBuild: CONTROLLER_BUILD,
-        allowedTypes: bridge.allowedTypes,
-    });
     activeBridges.set(widget, bridge);
     return bridge;
 }

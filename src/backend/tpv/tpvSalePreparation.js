@@ -74,7 +74,7 @@ async function resolveProducts(requests) {
             fields: ["CURRENCY", "VARIANT_OPTION_CHOICE_NAMES"],
         });
         if (!product || getEntityId(product) !== productId ||
-            product.visible !== true || product.visibleInPos !== true) {
+            product.visible !== true || product.visibleInPos === false) {
             return { productId, product: null };
         }
         return { productId, product };

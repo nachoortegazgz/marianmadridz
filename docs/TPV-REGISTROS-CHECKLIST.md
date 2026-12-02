@@ -10,7 +10,7 @@
 - [ ] Cero doble escritura/cobro: idempotencia y conciliación probadas con reintentos, timeout y concurrencia.
 - [ ] Venta → pago → ledger → Ticket X → Cierre Z → exportación: mismo contrato y mismos importes en todos los módulos.
 - [ ] Cada operación fiscal se calcula en céntimos y con clasificación/IVA obtenidos de fuente autorizada.
-- [ ] El TPV no declara cobrado un pago manual/offline hasta que el operador confirme la recepción física y la escritura nativa se haya leído de vuelta.
+- [ ] Efectivo: el operador confirma la recepción física; tarjeta/Bizum: confirma el cobro completado en el terminal/app externa y aporta referencia. En los tres casos, el TPV solo marca pagado tras Add Payments offline y readback Wix. Add Payments no ejecuta el cobro.
 - [ ] Los permisos se validan en backend; UI solo refleja capabilities efectivas.
 - [ ] Los eventos cerrados y auditoría son append-only; no se editan ni eliminan para corregir estados.
 - [ ] Preview E2E ejecutado con evidencias de CMS, Wix Orders y caja; CI offline no sustituye Runtime.
@@ -23,32 +23,32 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 - [x] Pedido nativo Wix Orders: creación, correlación por `channelInfo.externalOrderId`, lectura posterior y verificación de total/estado — **código + CI offline indicados en fuente**.
 - [x] Venta TPV persistida antes del pedido Wix, con recuperación por clave idempotente — **código + CI offline indicados en fuente**.
-- [x] Pago en efectivo vía `orderTransactions.addPayments` como pago offline; sin simular pasarela de tarjeta — **código + CI offline indicados en fuente**.
+- [x] Efectivo, tarjeta con datáfono externo y Bizum externo se registran como pagos offline mediante `orderTransactions.addPayments`, después de confirmación del operador; sin cobro ni autorización bancaria por Wix — **código + CI offline indicados en PR #864; Runtime pendiente**.
 - [x] Ledger `TPV_PAYMENT`, auditoría independiente y read-back `SALE_READBACK` — **código + CI offline indicados en fuente**.
 - [x] Stock gestionado por Wix Orders; sin inventario paralelo del TPV — **código + CI offline indicados en fuente**.
 - [x] `CASHIER_STATE` read-only; singleton `CajaActual` inicializado en `SESSION_OPEN` — **código + CI offline indicados en fuente**.
 - [x] Runner E2E no cierra sesiones preexistentes y ejecuta movimientos, Ticket X de solo lectura, venta/pedido y Ticket Z — **código + CI offline indicados en fuente**.
 - [ ] Ejecutar Wix Editor Preview real y verificar CMS/Orders por read-back.
 - [ ] Ejecutar cobro efectivo completo en Runtime, confirmar efectivo físico y conciliar caja.
-- [ ] Integrar terminal/proveedor de tarjeta; no habilitar tarjeta con `addPayments` offline.
-- [ ] Implementar devoluciones/reembolsos nativos, cancelación de pedidos pagados y recibo/factura según alcance legal.
+- [ ] Integrar terminal/proveedor de tarjeta si se requiere automatizar autorización/cobro. El flujo actual de tarjeta/Bizum es manual: `addPayments` solo registra el pago offline y no sustituye al proveedor.
+- [ ] Completar Runtime y conciliación de devoluciones: el código admite la ruta de devolución en efectivo con confirmación física; devoluciones de tarjeta/Bizum externas siguen fuera de alcance. Cancelación de pedidos pagados y recibo/factura requieren validación específica.
 - [ ] Probar permisos con miembros/cajeros reales; Preview Admin no acredita roles productivos.
 
 ## 1. Matriz original de 40 bloqueos
 
 - [x] **TPV-1 — Modo consulta global (`operationalWritesAvailable`)** (Seguridad / Integridad). Writes se habilitan con sesión abierta; en caja cerrada el modo consulta es intencional. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
-- [x] **TPV-2 — Cobros deshabilitados (`data-method disabled`)** (Fricción temporal (V1)). Efectivo está habilitado. Tarjeta, Bizum, bono, gift card y otros siguen deshabilitados explícitamente hasta integrar proveedor/saldo. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-2 — Cobros deshabilitados (`data-method disabled`)** (Fricción temporal (V1)). Efectivo habilitado; tarjeta con datáfono externo y Bizum externo habilitados como confirmación manual seguida de registro offline Wix. No se afirma integración de proveedor. Bono, tarjeta regalo y otros siguen deshabilitados. Código + CI offline en PR #864; Runtime pendiente.
 - [x] **TPV-3 — Ventas sin pagos (`SALE_REGISTER`)** (Desalineado / Bug). La venta sin cobro se persiste como PENDING y la UI maneja la respuesta sin error de transporte. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-4 — `TPV_PENDING_SALE_PAYMENTS_NOT_ALLOWED`** (Desalineado (Obsoleto)). No aplica según contraste del documento fuente: el supuesto bloqueo no existe en el código auditado; mantener prueba de no regresión.
 - [x] **TPV-5 — `medioPago` omitido en `registrarVenta()`** (Desalineado (Obsoleto)). No aplica según contraste del documento fuente: el supuesto bloqueo no existe en el código auditado; mantener prueba de no regresión.
-- [ ] **TPV-6 — Devoluciones bloqueadas (`case "REFUND"`)** (Fricción temporal (V1)).
-- [ ] **TPV-7 — Botón `#refund` bloqueado** (Fricción temporal (V1)).
+- [x] **TPV-6 — Devoluciones bloqueadas (`case "REFUND"`)**. Ruta de devolución en efectivo implementada: valida pago offline, refundability `OFFLINE`, máximo reembolsable, líneas y readback `SUCCEEDED`; exige confirmación de devolución física. Devoluciones externas de tarjeta/Bizum siguen pendientes. Runtime pendiente.
+- [x] **TPV-7 — Botón `#refund` bloqueado**. Botón conectado a `REFUND_OPTIONS` → `REFUND_CALCULATE` → `REFUND`; solo efectivo, requiere confirmación de entrega física y permiso backend `requestRefund`. Devoluciones de tarjeta/Bizum externas siguen bloqueadas. Código + CI offline; Runtime pendiente.
 - [ ] **TPV-8 — Tarifa personalizada (`#tabPersonalizada`)** (Fricción temporal (V1)).
-- [ ] **TPV-9 — Bizum bloqueado** (Fricción temporal (V1)).
+- [x] **TPV-9 — Bizum bloqueado**. Bizum externo habilitado con referencia y confirmación explícita del operador; Wix solo registra el pago offline, no procesa ni verifica el cobro bancario. Runtime pendiente.
 - [ ] **TPV-10 — Bono bloqueado** (Fricción temporal (V1)).
 - [ ] **TPV-11 — Tarjeta regalo bloqueada** (Fricción temporal (V1)).
 - [ ] **TPV-12 — Otros medios bloqueados** (Fricción temporal (V1)).
-- [ ] **TPV-13 — Pago dividido bloqueado (`payments.length >= 1`)** (Fricción temporal (V1)).
+- [x] **TPV-13 — Pago dividido bloqueado** (decisión V1). Un único medio de pago por venta; validado en widget, controlador y backend. El backend rechaza arrays con más de un pago mediante `TPV_SPLIT_TENDER_UNSUPPORTED`.
 - [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio se calcula solo para EFECTIVO; los demás medios no están habilitados. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-15 — Ticket vacío bloqueado** (Integridad). Se rechazan tickets vacíos antes de persistir. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-16 — Registro sin sesión bloqueado** (Seguridad / Integridad). Los WebMethods de escritura exigen sesión de caja abierta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
@@ -85,7 +85,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **B4 — B4. Inconsistencia de estados `"CONFIRMED"` vs `"CONFIRMADA"` en ventas**. Unificar enum de estados de venta en repositorio, proyección, exportación y auditoría. Lectores y exportación aceptan el estado canónico `CONFIRMADA` y el legado `CONFIRMED`; el writer persiste importes fiscales en céntimos. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B5 — B5. `registrarVenta` bloquea cualquier venta que incluya productos**. Permitir productos si variante, stock/política y pedido Wix están confirmados; no bloquear por bandera fija. Catálogo Stores valida variante/precio y Wix Orders gestiona la línea/stock; no existe bloqueo global de PRODUCTO. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B6 — B6. El cliente seleccionado en el TPV se descarta al guardar la venta**. Propagar customerIdentityId por widget, controller y registrarVenta; revalidar contacto en servidor. `contactId` llega al WebMethod, se valida con `resolveTpvContact`, entra en el fingerprint y se asocia al pedido Wix; no se duplica PII en el ledger TPV. Código + CI offline PASS (PR #718); Runtime pendiente.
-- [x] **B7 — B7. `obtenerPermisosTPV` deshabilita funciones que el backend ya implementa**. Derivar capabilities de rol/permisos reales y habilitar solo endpoints operativos existentes. `issueTicketZ` y `exportAudit` están habilitados para ADMIN. Devolución e impresión siguen deshabilitadas porque proveedor/hardware no están integrados. Código + CI offline PASS (PR #718); Runtime pendiente.
+- [x] **B7 — B7. `obtenerPermisosTPV` deshabilita funciones que el backend ya implementa**. Capabilities derivadas de rol/permisos reales. `issueTicketZ`, exportación y ruta de devolución en efectivo disponibles según rol; devolución externa de tarjeta/Bizum e impresión física siguen pendientes de integración/validación. Código + CI offline; Runtime pendiente.
 - [x] **B8 — B8. Dos flujos incompatibles para cerrar la caja (`SESSION_CLOSE` vs `TICKET_Z`)**. Consolidar SESSION_CLOSE y TICKET_Z en una única transacción de cierre idempotente. Retirado el endpoint duplicado `cerrarSesionCaja`, el mensaje `SESSION_CLOSE` y la capability `closeSession`; Ticket Z es el único cierre físico y crea movimiento CIERRE + proyección CajaActual. Código + CI offline PASS en SHA `6e94e5415f241622b5fcc7584698e2b0358289a6`; Runtime pendiente.
 - [x] **B9 — B9. `buildTpvSessionSummary` consulta `VENTA_LINEAS` de forma insegura**. Filtrar líneas por sesión/venta y verificar totales de cierre. El resumen toma `lineas` del snapshot `TransaccionesTPV`, valida `totalMinor` y filtra pagos por `sessionId` raíz/payload; no escanea una colección histórica de líneas. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B10 — B10. `obtenerEstadoCaja` carece de `try/catch`**. Normalizar errores de lectura de caja y devolver error accionable. `obtenerEstadoCaja` ya encapsula lectura de proyección y resumen en try/catch y devuelve error estructurado con traceId. Código + CI offline PASS (PR #718); Runtime pendiente.
@@ -141,7 +141,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] Capa 0: suites offline completas en el HEAD exacto que se propone integrar; registrar SHA, suites, tests y resultado.
 - [ ] Capa 1: análisis estático, lint, import graph y búsqueda de referencias a endpoints retirados.
 - [ ] Capa 2: contratos UI ↔ controller ↔ WebMethods ↔ DAL ↔ CMS.
-- [ ] Capa 3: Runtime Preview E2E con usuario Admin y cajero; apertura, venta, pago, reintento, devolución, X, Z y exportación.
+- [ ] Capa 3: Runtime Preview E2E aislado con usuario Admin y cajero; apertura, venta con efectivo/tarjeta externa/Bizum, reintento, devolución en efectivo, X, Z y exportación. No ejecutar devolución externa de tarjeta/Bizum hasta implementar su flujo.
 - [ ] Capa 4: conciliación de registros, SharePoint upload/read-back y recuperación tras timeout.
 - [ ] Pruebas de concurrencia: doble clic, doble cajero, reintento de la misma clave, mismo ID con payload distinto y timeout tras escritura.
 - [ ] Pruebas negativas: sin sesión, sin permiso, producto/variante inválidos, IVA no resuelto, origen no permitido y proveedor ausente.

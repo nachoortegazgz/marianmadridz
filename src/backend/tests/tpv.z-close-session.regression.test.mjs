@@ -21,7 +21,7 @@ test("Ticket Z closes the physical cash projection and writes one CIERRE movemen
     assert.match(summaryCore, /pendingSalesGrossMinor/);
     assert.match(cierres, /pendingSalesCount: Number\(totals\.pendingSalesCount \|\| 0\)/);
     assert.match(cierres, /pendingSalesGross: fromMinorUnits\(Number\(totals\.pendingSalesGrossMinor \|\| 0\)\)/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum\. Los pagos externos solo se registran después de confirmarlos fuera del TPV/);
 });
 
 test("Ticket Z retry repairs a missing physical closure without duplicating it", async () => {
@@ -44,7 +44,7 @@ test("authorized TPV roles can bootstrap the singleton and open a session", asyn
     const openEnd = caja.length;
     const openBlock = caja.slice(openStart, openEnd);
     assert.doesNotMatch(caja, /export const inicializarCaja = webMethod/);
-    assert.match(openBlock, /await requireTpvOperator\(traceId\)/);
+    assert.match(openBlock, /await resolveTpvContext\(traceId\)/);
     assert.doesNotMatch(openBlock, /await requireAdmin\(traceId\)/);
     assert.match(openBlock, /await initializeTpvCaja\(traceId\)[\s\S]*?withTpvSessionLock/);
     assert.match(permissions, /openSession: true/);

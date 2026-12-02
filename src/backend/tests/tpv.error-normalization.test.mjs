@@ -29,6 +29,15 @@ test("actionable TPV errors expose public guidance but not technical detail", ()
     assert.doesNotMatch(JSON.stringify(normalized), /super-secret|private key/);
 });
 
+test("offline payment validation errors expose actionable guidance", () => {
+    const normalized = normalizeTpvError(
+        Object.assign(new Error("TPV_SPLIT_TENDER_UNSUPPORTED"), { code: "TPV_SPLIT_TENDER_UNSUPPORTED" })
+    );
+    assert.equal(normalized.userMessage, "Esta versión admite un único medio de pago por venta.");
+    assert.match(normalized.remediation.join(" "), /efectivo, tarjeta externa o Bizum/i);
+    assert.equal(normalized.technicalDetail, "TPV_SPLIT_TENDER_UNSUPPORTED");
+});
+
 test("untrusted error strings cannot become public error codes", () => {
     const normalized = normalizeTpvError("password=secret-value", "TPV_OPERATION_FAILED");
     assert.equal(normalized.code, "TPV_OPERATION_FAILED");

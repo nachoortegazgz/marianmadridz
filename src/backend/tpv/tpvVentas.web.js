@@ -6,7 +6,7 @@ import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/t
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
 import { getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
-import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
@@ -16,7 +16,7 @@ import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { resolveTpvContact } from "backend/tpv/tpvNativeDirectory";
 import {
-    addTpvNativeCashPayment,
+    addTpvNativeOfflinePayment,
     createTpvNativeOrder,
     findTpvNativeOrderByExternalId,
     readTpvNativeOrder,
@@ -69,7 +69,6 @@ const PREPARATION_MESSAGES = Object.freeze({
     TPV_SERVICE_CATALOG_PAGE_INCOMPLETE: "No se ha podido consultar el catálogo completo de servicios.",
     TPV_STAFF_NOT_ALLOWED: "El profesional seleccionado no está vinculado a un miembro autorizado de Bookings.",
     TPV_PAYMENT_METHOD_NOT_VERIFIED: "Los bonos y tarjetas regalo requieren consultar y validar su saldo antes de aceptarse como pago.",
-    TPV_PAYMENT_PROVIDER_NOT_CONFIGURED: "Actualmente solo se admite efectivo. El terminal de tarjeta aún no está integrado.",
     TPV_CATALOG_PRICE_UNAVAILABLE: "Wix no ha devuelto un precio actual verificable para esta línea.",
     TPV_CATALOG_CURRENCY_MISMATCH: "El producto o servicio no está configurado en euros.",
     TPV_TAX_CALCULATION_FAILED: "Wix no ha podido calcular los impuestos de la venta.",
@@ -133,7 +132,7 @@ function buildSaleReadiness(prepared, validated) {
  * calculation. Client-supplied prices, taxes and totals are deliberately ignored.
  */
 export const validarVentaBorrador = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
@@ -222,6 +221,8 @@ async function salePendingEnvelope(record, {
         paymentId: payment?.paymentId || null,
         paymentSelection: payment ? [{
             medioPago: payment.medioPago || "EFECTIVO",
+            externalReference: payment.externalReference || null,
+            externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
             importe: payment.importe,
             importeCambio: payment.importeCambio,
             importeAplicado: payment.importeAplicado,
@@ -246,7 +247,7 @@ async function salePendingEnvelope(record, {
             { step: "operator-authorization", status: "VERIFIED" },
             { step: "catalog-and-tax-recalculation", status: "VERIFIED" },
             { step: "native-wix-order", status: record.orderId ? "PERSISTED" : "PENDING", reason: record.draftOrderReason || null },
-            { step: "cash-payment", status: !payment ? "NOT_APPLICABLE" : payment.confirmed ? "PERSISTED" : "PENDING" },
+            { step: "offline-payment", status: !payment ? "NOT_APPLICABLE" : payment.confirmed ? "PERSISTED" : "PENDING" },
             { step: "cash-ledger", status: !payment ? "NOT_APPLICABLE" : payment.ledgerMovementId ? "PERSISTED" : "PENDING" },
             { step: "operational-audit", status: auditPersisted ? "PERSISTED" : "PENDING", ...(auditErrorCode ? { errorCode: auditErrorCode } : {}) },
         ],
@@ -268,11 +269,13 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
         lineas: Array.isArray(record.lineas) ? record.lineas : [],
         createdAt: record.createdAt || record._createdDate || null,
         currency: record.currency || "EUR",
-        medioPago: "EFECTIVO",
+        medioPago: payment.medioPago || "EFECTIVO",
         paymentStatus: "PAID",
         paymentId: payment.paymentId,
         paymentSelection: [{
             medioPago: payment.medioPago || "EFECTIVO",
+            externalReference: payment.externalReference || null,
+            externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
             importe: payment.importe,
             importeCambio: payment.importeCambio,
             importeAplicado: payment.importeAplicado,
@@ -292,10 +295,27 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
     }, { traceId });
 }
 
-async function persistSaleCashPayment(record, traceId) {
+async function persistSaleOfflinePayment(record, traceId) {
     let current = record;
     const originalPayment = current.paymentSelection?.[0];
     if (!originalPayment) return { record: current, errorCode: null };
+
+    const paymentMethod = String(originalPayment.medioPago || "").trim().toUpperCase();
+    if (![TPV_PAYMENT_METHOD.EFECTIVO, TPV_PAYMENT_METHOD.TARJETA, TPV_PAYMENT_METHOD.BIZUM].includes(paymentMethod)) {
+        return { record: current, errorCode: "TPV_PAYMENT_METHOD_UNSUPPORTED" };
+    }
+    const externalReference = String(originalPayment.externalReference || "").trim();
+    if (paymentMethod !== TPV_PAYMENT_METHOD.EFECTIVO) {
+        if (originalPayment.externalPaymentConfirmed !== true) {
+            return { record: current, errorCode: "TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED" };
+        }
+        if (externalReference.length < 4 || externalReference.length > 100) {
+            return { record: current, errorCode: "TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED" };
+        }
+        if (Number(originalPayment.importeCambio || 0) !== 0) {
+            return { record: current, errorCode: "TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED" };
+        }
+    }
 
     const writeStatus = originalPayment.writeStatus ||
         (originalPayment.confirmed === true ? "CONFIRMED" : "NOT_STARTED");
@@ -309,14 +329,20 @@ async function persistSaleCashPayment(record, traceId) {
                     writeStatus: "STARTED",
                 }],
                 requiresReconciliation: true,
-                draftOrderReason: "CASH_PAYMENT_WRITE_STARTED",
+                draftOrderReason: "OFFLINE_PAYMENT_WRITE_STARTED",
             }, { consistency: CONSISTENCY.STRONG });
         }
 
-        const amountMinor = toMinorUnits(originalPayment.importeAplicado, "TPV_CASH_PAYMENT_AMOUNT");
-        const payment = await addTpvNativeCashPayment(current.orderId, amountMinor, {
+        const amountMinor = toMinorUnits(originalPayment.importeAplicado, "PAYMENT_APPLIED");
+        const payment = await addTpvNativeOfflinePayment(current.orderId, amountMinor, {
+            paymentMethod,
+            externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalReference,
             allowCreate: writeStatus === "NOT_STARTED",
         });
+        if (payment.paymentMethod !== paymentMethod || payment.paymentStatus !== "PAID") {
+            throw new Error("TPV_OFFLINE_PAYMENT_READBACK_MISMATCH");
+        }
+
         current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
             ...current,
             paymentSelection: [{
@@ -333,15 +359,19 @@ async function persistSaleCashPayment(record, traceId) {
 
         const ledger = await insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
-            current._id + ":PAYMENT:EFECTIVO",
+            current._id + ":PAYMENT:" + paymentMethod,
             {
                 sessionId: current.sessionId,
                 saleId: current._id,
                 orderId: current.orderId,
                 paymentId: payment.paymentId,
-                paymentMethod: "EFECTIVO",
+                paymentMethod,
+                externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalReference,
+                externalPaymentConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO
+                    ? null
+                    : originalPayment.externalPaymentConfirmed === true,
                 amountMinor,
-                concept: "Cobro TPV " + current._id,
+                concept: "Cobro TPV " + paymentMethod + " " + current._id,
                 operatorResourceId: current.operatorResourceId || null,
                 operatorId: current.operatorId || null,
                 traceId: current.traceId || traceId,
@@ -359,10 +389,14 @@ async function persistSaleCashPayment(record, traceId) {
             ledgerMovementId,
             amountMinor,
             paymentStatus: payment.paymentStatus,
+            externalReference: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO ? null : externalReference,
+            externalPaymentConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO
+                ? null
+                : originalPayment.externalPaymentConfirmed === true,
         };
         current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
             ...current,
-            medioPago: "EFECTIVO",
+            medioPago: paymentMethod,
             paymentSelection: [confirmedPayment],
             status: "CONFIRMADA",
             requiresReconciliation: false,
@@ -370,7 +404,7 @@ async function persistSaleCashPayment(record, traceId) {
         }, { consistency: CONSISTENCY.STRONG });
         return { record: current, errorCode: null };
     } catch (error) {
-        const code = _safeTpvErrorCode(error, "TPV_CASH_PAYMENT_RECONCILIATION_REQUIRED");
+        const code = _safeTpvErrorCode(error, "TPV_OFFLINE_PAYMENT_RECONCILIATION_REQUIRED");
         try {
             current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
                 ...current,
@@ -412,7 +446,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
                     ...current,
                     orderId: recovered.orderId,
                     requiresReconciliation: (current.paymentSelection || []).length > 0,
-                    draftOrderReason: (current.paymentSelection || []).length > 0 ? "CASH_PAYMENT_PENDING" : null,
+                    draftOrderReason: (current.paymentSelection || []).length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
                 }, { consistency: CONSISTENCY.STRONG });
             }
         } catch (error) {
@@ -435,7 +469,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
 
     let paymentErrorCode = null;
     if (current.orderId && Array.isArray(current.paymentSelection) && current.paymentSelection.length === 1) {
-        const result = await persistSaleCashPayment(current, traceId);
+        const result = await persistSaleOfflinePayment(current, traceId);
         current = result.record;
         paymentErrorCode = result.errorCode;
     }
@@ -581,14 +615,13 @@ async function appendSalePaymentAudit(record, traceId) {
 }
 
 export const registrarVenta = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-register");
         let idempotencyKey = "";
         let requestFingerprint = null;
         let customerContactId = null;
         try {
-            await requireTpvOperator(traceId);
             const operator = await getMyCajeroContext(traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
@@ -723,7 +756,7 @@ export const registrarVenta = webMethod(
                             ...saved,
                             orderId: nativeOrder.orderId,
                             requiresReconciliation: paymentSelection.length > 0,
-                            draftOrderReason: paymentSelection.length > 0 ? "CASH_PAYMENT_PENDING" : null,
+                            draftOrderReason: paymentSelection.length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
                         },
                         { consistency: CONSISTENCY.STRONG }
                     );
@@ -750,7 +783,7 @@ export const registrarVenta = webMethod(
 
                 let paymentErrorCode = null;
                 if (saved.orderId && saved.paymentSelection?.length === 1) {
-                    const paymentResult = await persistSaleCashPayment(saved, traceId);
+                    const paymentResult = await persistSaleOfflinePayment(saved, traceId);
                     saved = paymentResult.record;
                     paymentErrorCode = paymentResult.errorCode;
                 }
@@ -857,7 +890,7 @@ export const registrarVenta = webMethod(
 
 
 export const obtenerEstadoVentaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
@@ -921,6 +954,8 @@ export const obtenerEstadoVentaTPV = webMethod(
                     importe: payment.importe,
                     importeCambio: payment.importeCambio,
                     importeAplicado: payment.importeAplicado,
+                    externalReference: payment.externalReference || null,
+                    externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
                     confirmed: payment.confirmed === true,
                     writeStatus: payment.writeStatus || null,
                     paymentId: payment.paymentId || null,

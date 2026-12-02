@@ -42,8 +42,7 @@ test("TPV sale draft validates report fields and minor-unit arithmetic", () => {
             totalLinea: 118.9,
         }],
         pagos: [
-            { medioPago: "EFECTIVO", importe: 40 },
-            { medioPago: "TARJETA", importe: 78.9 },
+            { medioPago: "TARJETA", importe: 118.9, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ],
     });
 
@@ -184,46 +183,31 @@ test("TPV cash tender subtracts change before reconciling amount applied", () =>
                 precioUnitario: 40,
                 impuestosImporte: 0,
             }],
-            pagos: [{ medioPago: "TARJETA", importe: 50, importeCambio: 10 }],
+            pagos: [{ medioPago: "TARJETA", importe: 50, importeCambio: 10, externalReference: "TPV-84721", externalPaymentConfirmed: true }],
         }),
         /TPV_CHANGE_REQUIRES_CASH/
     );
 });
 
-test("TPV mixed tender breakdown reconciles commercial totals separately from physical cash", () => {
-    const result = validateSaleDraft({
+test("TPV sale draft rejects split tender before it can reach an operational writer", () => {
+    assert.throws(() => validateSaleDraft({
         lineas: [{
             tipoLinea: "SERVICIO",
             itemId: "a0a75e2a-e194-437b-b8b3-64225a29b6c3",
             appId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
             currency: "EUR",
             taxIncludedInPrice: false,
-            concepto: "Venta mixta",
+            concepto: "Venta dividida",
             cantidad: 1,
             precioUnitario: 100,
             descuentoImporte: 0,
             impuestosImporte: 0,
         }],
         pagos: [
-            { medioPago: "EFECTIVO", importe: 45, importeCambio: 5 },
-            { medioPago: "TARJETA", importe: 35 },
-            { medioPago: "BIZUM", importe: 25 },
+            { medioPago: "EFECTIVO", importe: 40 },
+            { medioPago: "TARJETA", importe: 60, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ],
-    });
-
-    assert.equal(result.importeAsignado, 100);
-    assert.equal(result.desgloseMediosSeleccionados.EFECTIVO, 40);
-    assert.equal(result.desgloseMediosSeleccionados.TARJETA, 35);
-    assert.equal(result.desgloseMediosSeleccionados.BIZUM, 25);
-    assert.equal(result.desgloseMediosSeleccionados.OTROS, 0);
-    assert.equal(result.efectivoDeclarado, 45);
-    assert.equal(result.cambioDeclarado, 5);
-    assert.equal(result.efectivoAsignado, 40);
-    assert.equal(result.importePendienteAsignacion, 0);
-    assert.equal(result.estadoVenta, "PENDIENTE_CONFIRMACION");
-    assert.equal(result.estadoPago, "NO_VERIFICADO");
-    assert.equal(result.paymentVerified, false);
-    assert.equal(result.realPayment, undefined);
+    }), /TPV_SPLIT_TENDER_UNSUPPORTED/);
 });
 
 test("TPV sale draft rejects invalid tax, overpayment, unknown methods and sub-cent arithmetic", () => {
@@ -310,8 +294,8 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.SiteMember/);
-    assert.match(joined, /requireCajero/);
+    assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
+    assert.match(joined, /requireTpvOperator/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
     const cashierModule = await source("tpv/tpvCaja.web.js");
@@ -375,14 +359,14 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(controller, /environment:|previewOnly:|syntheticOnly:|realPaymentsEnabled:|fiscalWritesEnabled:/);
     assert.doesNotMatch(config, /LEGACY_RUN_ID|TPVSANDBOX-DEV-/);
     assert.match(config, /TPV_EVENT_MOVEMENT_TYPES/);
-    assert.match(closures, /export const generarTicketX[\s\S]*?requireTpvOperator\(traceId\)/);
-    assert.match(closures, /export const generarCierreZ[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(closures, /export const generarTicketX[\s\S]*?resolveTpvContext\(traceId\)/);
+    assert.match(closures, /export const generarCierreZ[\s\S]*?resolveTpvContext\(traceId\)/);
     const movementWriter = movements.slice(
         movements.indexOf("export const registrarMovimientoCaja"),
         movements.indexOf("export const obtenerMovimientosCaja")
     );
-    assert.match(movementWriter, /requireTpvOperator\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?requireTpvOperator\(traceId\)/);
+    assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
+    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
     assert.match(sales, /requireTpvOperator/);
 });
 
@@ -619,7 +603,7 @@ test("registrarVenta reports every unavailable Catalog V3 product ID", async () 
     assert.match(sales, /invalidProductIds\.join\(", "\)/);
 });
 
-test("registrarVenta persists intent before native Wix order and cash-payment side effects", async () => {
+test("registrarVenta persists intent before native Wix order and offline payment side effects", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
     assert.doesNotMatch(sales, /draftOrders|createDraftOrder|auth\.elevate/);
     assert.doesNotMatch(sales, /QA_EXTERNAL_SIDE_EFFECTS_DISABLED|SANDBOX|SIMULATION/);
@@ -630,25 +614,25 @@ test("registrarVenta persists intent before native Wix order and cash-payment si
     assert.match(sales, /TPV_SALE_NOT_READY/);
     assert.match(sales, /saleReadinessBlockers/);
     assert.match(sales, /createTpvNativeOrder/);
-    assert.match(sales, /addTpvNativeCashPayment/);
+    assert.match(sales, /addTpvNativeOfflinePayment/);
+    assert.match(sales, /persistSaleOfflinePayment/);
     assert.match(sales, /insertTpvEvent/);
     assert.match(sales, /TPV_COLLECTIONS\.PAGOS/);
     assert.match(sales, /findTpvNativeOrderByExternalId/);
     assert.match(sales, /obtenerEstadoVentaTPV/);
     assert.match(sales, /appendSaleOrderAudit/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(sales, /TPV_PAYMENT_PROVIDER_NOT_CONFIGURED/);
     assert.doesNotMatch(sales, /wixPay|checkout\.create|createPayment|capturePayment/);
     assert.ok(sales.indexOf("insertItem(") < sales.indexOf("createTpvNativeOrder("),
         "The durable TPV intent must exist before the native Wix order is created");
 });
 
-test("TPV sale persists pending commercial intent and refund stays explicitly unavailable", async () => {
+test("TPV sale persists offline payment intent and cash refunds use Wix plus append-only ledger", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
     const controller = await source("../public/tpvPageController.js");
     assert.match(sales, /PENDING_PAYMENT/);
-    assert.match(sales, /TPV_PAYMENT_PROVIDER_NOT_CONFIGURED/);
     assert.match(sales, /requiresReconciliation/);
+    assert.match(sales, /TPV_OFFLINE_PAYMENT_RECONCILIATION_REQUIRED/);
     assert.match(sales, /createTpvNativeOrder/);
     assert.match(sales, /appendSalePaymentAudit/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
@@ -656,6 +640,9 @@ test("TPV sale persists pending commercial intent and refund stays explicitly un
     assert.match(controller, /case "REFUND_CALCULATE"/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /idempotencyKey: key/);
+    const refunds = await source("tpv/tpvRefunds.web.js");
+    assert.match(refunds, /calculateTpvNativeCashRefund/);
+    assert.match(refunds, /markTpvNativeCashRefundExternally/);
     await assert.rejects(source("tpv/tpvDevoluciones.web.js"), { code: "ENOENT" });
     await assert.rejects(source("tpv/tpvPagos.web.js"), { code: "ENOENT" });
 });
@@ -701,7 +688,7 @@ test("Ticket Z is the sole idempotent physical session close route", async () =>
         source("tpv/tpvRepository.js"),
     ]);
     assert.doesNotMatch(cash, /cerrarSesionCaja|closeTpvCajaSessionProjection/);
-    assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
+    assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     assert.match(closures, /async function persistTpvSessionClose\(/);
     assert.match(closures, /movementType: "CIERRE"/);
     assert.match(closures, /sessionId \+ "-CIERRE"/);
@@ -736,6 +723,9 @@ test("TPV legacy export remains isolated while active operational exports are av
     assert.match(exportModule, /nextCursor:/);
     assert.match(exportModule, /data: resultData/);
     assert.match(exportModule, /recordSource/);
+    assert.match(exportModule, /envelope\.ledgerRecord/);
+    assert.match(exportModule, /externalReference/);
+    assert.match(exportModule, /externalPaymentConfirmed/);
     assert.ok(exportModule.includes("TPV_EVENT_MOVEMENT_TYPES[TPV_COLLECTIONS.MOVIMIENTOS_CAJA]"));
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
     assert.match(permissions, /issueTicketX: true/);
@@ -1083,7 +1073,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
         assert.ok(start >= 0, method + " is exported");
         const next = refunds.indexOf("export const ", start + 1);
         const block = refunds.slice(start, next < 0 ? refunds.length : next);
-        assert.ok(block.indexOf("try {") < block.indexOf("await requireTpvOperator(traceId)"),
+        assert.ok(block.indexOf("try {") < block.indexOf("await getMyCajeroContext(traceId)"),
             method + " authorization is inside its response boundary");
         assert.match(block, /errorResult\(/);
     }
@@ -1138,4 +1128,39 @@ test("TPV keyed actions retain idempotency keys for persisted pending and uncert
     assert.match(block, /!uncertain && !persistenceKnownFalse/);
     assert.match(block, /operationError\?\.persisted === true/);
     assert.match(block, /operationError\?\.requiresReconciliation === true/);
+});
+
+
+test("TPV handshake and widget controls stay aligned with deterministic authorization and validation", async () => {
+    const [controller, widget] = await Promise.all([
+        readFile(new URL("src/public/tpvPageController.js", repoRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+
+    assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
+    assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
+    assert.match(controller, /permissions: \{[\s\S]*?access: effectiveAccess,[\s\S]*?canRead,[\s\S]*?canOperate/);
+    assert.match(controller, /operationalWritesAvailable: canOperate/);
+    assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
+
+    assert.match(widget, /applyContextPermissions\(context\);/);
+    assert.ok(widget.includes('$("refreshPermissions").onclick = requestContextRefresh;'));
+    assert.match(widget, /id="refund" class="btn danger" data-requires-tpv-write/);
+    assert.match(widget, /width:80mm/);
+    assert.doesNotMatch(widget, /CASHIER_BOOTSTRAP|id="simulatePayment"/);
+
+    const availability = widget.match(/function updateControlAvailability\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.equal((availability.match(/element\.disabled\s*=/g) || []).length, 1);
+});
+
+
+test("TPV product visibility and native staff reconciliation fail closed only on selected resources", async () => {
+    const [salePreparation, directory] = await Promise.all([
+        source("tpv/tpvSalePreparation.js"),
+        source("tpv/tpvNativeDirectory.js"),
+    ]);
+    assert.match(salePreparation, /product\.visibleInPos === false/);
+    assert.doesNotMatch(salePreparation, /product\.visibleInPos !== true/);
+    assert.match(directory, /TPV MapaStaff mapping omitted because no native Bookings provider exists/);
+    assert.match(directory, /logger\.warn\(/);
 });

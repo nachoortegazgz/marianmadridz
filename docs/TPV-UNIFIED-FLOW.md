@@ -1,6 +1,6 @@
 # TPV — contrato único, bloqueos y errores
 
-**Vigencia:** 2026-11-28. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-02. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## 1. Runtime único
 
@@ -70,6 +70,16 @@ El frontend muestra mensaje y remediation, conserva código/`traceId` para sopor
 ## 7. Venta y medios
 
 El backend vuelve a resolver catálogo, precio e impuestos; el navegador no es autoridad. Intención comercial, pago verificado, movimiento físico y registro fiscal son etapas separadas. Medios no soportados por el contrato V1 se rechazan explícitamente.
+
+Contrato de pagos V1 (PR #864):
+- Un único medio de pago por venta. El controlador y los WebMethods backend rechazan split tender con `TPV_SPLIT_TENDER_UNSUPPORTED`.
+- Efectivo: el operador confirma la recepción física antes de registrar el pago offline en Wix.
+- Tarjeta: el cliente paga en un datáfono externo; el operador introduce una referencia y confirma explícitamente que el terminal muestra el cobro aprobado y completado.
+- Bizum: el cliente completa el pago fuera del TPV; el operador registra la referencia y confirma la operación completada.
+- Los tres medios se anotan en Wix mediante `orderTransactions.addPayments` con `offlinePayment: true`, estado/readback nativo y ledger `PAGOS`. La referencia externa y la confirmación del operador se conservan en `TransaccionesTPV` y `PAGOS`.
+- **Límite esencial:** Wix `Add Payments` añade un registro de pago al pedido; no ejecuta un cargo, no autoriza la tarjeta ni verifica por sí mismo el datáfono/Bizum. La confirmación externa es una atestación del operador, no una autorización bancaria emitida por Wix. No se almacenan PAN, caducidad ni CVV.
+- Las devoluciones TPV de esta fase se limitan a efectivo y requieren confirmación explícita de que el efectivo se ha devuelto físicamente. Devoluciones externas de tarjeta/Bizum quedan pendientes de un flujo específico.
+- El cierre físico suma solo efectivo; tarjeta y Bizum se desglosan como medios no monetarios. No habilitar split tender, gift cards, bonos ni otros medios sin su contrato completo.
 
 ## 8. Evidencia
 

@@ -12,6 +12,11 @@ const EXPORT_FIELDS = Object.freeze([
     "sessionId",
     "movementType",
     "paymentMethod",
+    "externalReference",
+    "externalPaymentConfirmed",
+    "paymentId",
+    "saleId",
+    "orderId",
     "totalAmount",
     "operationDescription",
     "staffResourceId",
@@ -39,12 +44,20 @@ function projectRecord(item) {
     const envelope = item.payloadFiscal && typeof item.payloadFiscal === "object"
         ? item.payloadFiscal
         : {};
+    const event = envelope.ledgerRecord && typeof envelope.ledgerRecord === "object"
+        ? envelope.ledgerRecord
+        : {};
     const record = {
         _id: item._id,
         recordTimestamp: item.recordTimestamp || null,
         sessionId: envelope.sessionId || null,
         movementType: item.movementType || null,
-        paymentMethod: item.paymentMethod || null,
+        paymentMethod: item.paymentMethod || event.paymentMethod || null,
+        externalReference: event.externalReference || null,
+        externalPaymentConfirmed: event.externalPaymentConfirmed ?? null,
+        paymentId: event.paymentId || null,
+        saleId: event.saleId || null,
+        orderId: event.orderId || null,
         totalAmount: item.totalAmount ?? null,
         operationDescription: item.operationDescription || null,
         staffResourceId: item.staffResourceId || null,
@@ -63,7 +76,7 @@ function toCsv(records) {
 }
 
 export const exportarMovimientos = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {
