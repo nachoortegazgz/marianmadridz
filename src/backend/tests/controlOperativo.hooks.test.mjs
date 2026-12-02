@@ -216,9 +216,14 @@ describe("ControlOperativo hooks", () => {
     const original = {
       _id: "tpv-refund-lock-1",
       ...base(CONTROL_TYPE.TPV_REFUND_LOCK),
+      dedupeKey: "TPV_REFUND:" + "a".repeat(32),
       version: 0,
       expiresAt: new Date(Date.now() + 60000),
-      payload: { sourceType: "SYNTHETIC", siteId: "188bed94-177c-4bc9-a9f0-35080d874f3e" },
+      payload: {
+        saleId: "sale-test-001",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
     };
     assert.deepEqual(ControlOperativo_beforeInsert(original), original);
     seed(original);
@@ -236,9 +241,14 @@ describe("ControlOperativo hooks", () => {
     const original = {
       _id: "tpv-session-lock-1",
       ...base(CONTROL_TYPE.TPV_SESSION_LOCK),
+      dedupeKey: "TPV_SESSION:" + "b".repeat(32),
       version: 0,
       expiresAt: new Date(Date.now() + 60000),
-      payload: { sessionId: "TPV-SESSION-20261116", sourceType: "SYNTHETIC", siteId: "188bed94-177c-4bc9-a9f0-35080d874f3e" },
+      payload: {
+        sessionId: "TPV-SESSION-20261202",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
     };
     assert.deepEqual(ControlOperativo_beforeInsert(original), original);
     seed(original);
