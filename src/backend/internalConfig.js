@@ -323,8 +323,8 @@ export const DISPLAY_TOKEN_CONFIG = Object.freeze({
   MAX_ATTEMPTS: 5,
 });
 
-// Rate limiting GCRA por superficie. Valores vigentes en security.js
-// (incluye la superficie publica y la emision de credenciales de display).
+// Rate limiting GCRA por superficie; security.js consume estas políticas.
+// TPV_READ reserva margen para las lecturas CASHIER_STATE previas/posteriores a escrituras.
 export const RATE_LIMITS = Object.freeze({
   DEFAULT: Object.freeze({ MAX_REQUESTS: 20, WINDOW_MS: 5000 }),
   PUBLIC_BOOKING: Object.freeze({ MAX_REQUESTS: 5, WINDOW_MS: 10000 }),
