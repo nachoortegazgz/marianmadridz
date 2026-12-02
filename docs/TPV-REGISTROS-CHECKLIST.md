@@ -42,7 +42,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **TPV-4 — `TPV_PENDING_SALE_PAYMENTS_NOT_ALLOWED`** (Desalineado (Obsoleto)). No aplica según contraste del documento fuente: el supuesto bloqueo no existe en el código auditado; mantener prueba de no regresión.
 - [x] **TPV-5 — `medioPago` omitido en `registrarVenta()`** (Desalineado (Obsoleto)). No aplica según contraste del documento fuente: el supuesto bloqueo no existe en el código auditado; mantener prueba de no regresión.
 - [x] **TPV-6 — Devoluciones bloqueadas (`case "REFUND"`)**. Ruta de devolución en efectivo implementada: valida pago offline, refundability `OFFLINE`, máximo reembolsable, líneas y readback `SUCCEEDED`; exige confirmación de devolución física. Devoluciones externas de tarjeta/Bizum siguen pendientes. Runtime pendiente.
-- [ ] **TPV-7 — Botón `#refund` bloqueado** (Fricción temporal (V1)).
+- [x] **TPV-7 — Botón `#refund` bloqueado**. Botón conectado a `REFUND_OPTIONS` → `REFUND_CALCULATE` → `REFUND`; solo efectivo, requiere confirmación de entrega física y permiso backend `requestRefund`. Devoluciones de tarjeta/Bizum externas siguen bloqueadas. Código + CI offline; Runtime pendiente.
 - [ ] **TPV-8 — Tarifa personalizada (`#tabPersonalizada`)** (Fricción temporal (V1)).
 - [x] **TPV-9 — Bizum bloqueado**. Bizum externo habilitado con referencia y confirmación explícita del operador; Wix solo registra el pago offline, no procesa ni verifica el cobro bancario. Runtime pendiente.
 - [ ] **TPV-10 — Bono bloqueado** (Fricción temporal (V1)).
