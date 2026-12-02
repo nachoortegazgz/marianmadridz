@@ -13,7 +13,7 @@ test("TransaccionesTPV writer supplies every required CMS business field", async
     const block = source.slice(recordIndex, endIndex);
 
     const keys = new Set(
-        [...block.matchAll(/^\s{20}([A-Za-z_$][\w$]*)\s*:/gm)].map((entry) => entry[1])
+        [...block.matchAll(/^\s{20}([A-Za-z_$][\w$]*)(?:\s*:|,)/gm)].map((entry) => entry[1])
     );
     const requiredFields = [
         "sessionId", "lineas", "subtotalNeto", "subtotalNetoMinor",
