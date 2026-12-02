@@ -1,3 +1,7 @@
+> **Nota de vigencia (2026-12-02):** este documento conserva la especificación funcional y los contratos de referencia; sus snapshots de código anteriores a PR #874–#883 no deben utilizarse como descripción autónoma del HEAD actual. La matriz vigente de alineación requisito ↔ código, los cambios integrados y los gaps pendientes se mantienen en [Auditoría de alineación TPV ↔ código](docs/audits/2026-12-02-tpv-spec-code-alignment.md).  
+> **Cambios de seguridad integrados:** autorización USER/MEMBER (PR #874), sincronización central del estado (PR #875–#877), contratos CMS (PR #878), read-back de SESSION_OPEN (PR #880) y rate limiting GCRA por operador en escrituras y lecturas TPV (PR #882–#883).  
+> **Estado de release:** NO-GO hasta completar Runtime autenticado, conciliación E2E y los requisitos fiscales/operativos pendientes.
+>
 # Especificación técnica de la TPV personalizada
 
 **Estado del documento:** alineado con el código de `main` (`4aaf317`, código; `4993c36`, documentación; 2026-12-02).
