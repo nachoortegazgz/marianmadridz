@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getMyCajeroContext, requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext, requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { validateSaleDraft } from "backend/tpv/tpvValidation";
 import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/tpv/tpvEnvelope";
@@ -623,6 +623,7 @@ export const registrarVenta = webMethod(
         let customerContactId = null;
         try {
             const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
