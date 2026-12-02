@@ -1,3 +1,23 @@
+# Estado vigente — TPV CMS y preparación de caja (2026-12-02)
+
+**Rama:** `fix/tpv-cms-contracts-2026-12-02`  
+**PR:** [#878](https://github.com/nachoortegazgz/marianmadridz/pull/878) — pendiente de CI/revisión/merge.  
+**Main base:** `29ec65c6e8a0215dd2ecd8e17152e277740c096a`.
+
+- Wix CMS consultado en sitio publicado. Conteos: `CajaActual=0`, `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=1`, `ControlOperativo=104`.
+- El cierre Z QA y los históricos ControlOperativo se conservan; no se borró ni reescribió ningún item.
+- `CajaActual`: bootstrap ampliado a los 79 campos de negocio con defaults tipados. Inicialización Runtime todavía NO ejecutada.
+- `ControlOperativo`: los 104 items tienen `controlType`, `dedupeKey`, `traceId` y `payload` válidos. Nueve items mantienen campos raíz legacy (`ownerToken`/ `recordNature`); son seis claims completados y tres evidencias QA, conservadas. Tres compensaciones siguen `PENDING_RECOVERY`.
+- Los contratos nuevos de `TPV_SESSION_LOCK` y `TPV_REFUND_LOCK` se validan estrictamente; no hay locks TPV activos registrados.
+- `MovimientosCaja`: flags CMS `required=false` para `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura`, `tipoImpositivo`; revisión 114. `fiscalPeriod` sigue obligatorio. Los writers TPV generan `YYYY-MM` en `Europe/Madrid`; el flujo fiscal mantiene su validación propia.
+- Bookings V2 devuelve Marian, Andrea y Alba como `DISCONNECTED`. `abrirSesionCaja` resuelve operador antes de `initializeTpvCaja`; SESSION_OPEN se bloquea antes del bootstrap hasta conectar las identidades.
+- La integración Wix no puede invocar el WebMethod backend; no se ha usado REST para insertar el singleton. No se ha abierto sesión ni generado movimiento/factura/cierre.
+- Tests offline y CI: no ejecutados; la consulta de GitHub Actions para el commit de PR no devolvió runs.
+
+Auditoría detallada: `docs/audits/2026-12-02-tpv-cms-contracts.md`.
+
+---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (conexión repo↔sitio verificada y preview ejecutado)**
 > Main: `4aaf317b49c2ef4590daaa7cfe2c63e085c29c38` (squash de PR #871, sobre `28d4e3d`). PR #871 corrige un `no-undef` real que bloqueaba el build de Wix: `src/backend/tpv/tpvRefunds.web.js` usaba `TPV_PAYMENT_METHOD` sin importarlo. Una línea; sin cambio de lógica ni contrato.
 > **PREVIEW ejecutado; Runtime no.** `wix preview --source local` PASS (`https://wix.to/pdQaRwo`). Tras el merge, `wix preview --source remote` PASS (`https://wix.to/vxIHCBL`, revisión 2, `branchId=cdc0faca-…`); el preview carga la home con título correcto. No se ha publicado ni se ha escrito CMS, Bookings u Orders.
