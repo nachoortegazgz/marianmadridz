@@ -13,7 +13,7 @@
 - `TransaccionesTPV`: revisión CMS 8; `operatorResourceId` pasa a opcional para Wix `USER` ADMIN sin resource Bookings. El writer incorpora `createdAt` y `subtotalNetoMinor`, que faltaban pese a ser obligatorios en CMS. No se han insertado ventas.
 - Bookings V2 devuelve Marian, Andrea y Alba como `DISCONNECTED`. `abrirSesionCaja` resuelve operador antes de `initializeTpvCaja`; SESSION_OPEN se bloquea antes del bootstrap hasta conectar las identidades.
 - La integración Wix no puede invocar el WebMethod backend; no se ha usado REST para insertar el singleton. No se ha abierto sesión ni generado movimiento/factura/cierre.
-- Tests: se actualizó el fixture físico con `fiscalPeriod` y se añadieron las suites contractuales nuevas a los runners Layer 1/2. La ejecución anterior de Layer 2 falló únicamente por ese fixture incompleto; nueva ejecución pendiente.
+- CI [Ejecutado en GitHub Actions] en `7285da2aec44347d384bef9e88bbdada9466a2cd`: Layer 1 35 suites/469 PASS/0 FAIL; Layer 2 17 suites/277 PASS/0 FAIL; suite completa 103 suites/950 PASS/0 FAIL; ESLint SUCCESS. TPV static contract y secret scanning SUCCESS. Wix Runtime autenticado no ejecutado.
 - Compensaciones: los pedidos nativos #10033 (18,15 €) y #10032 (92,45 €) indican `channelInfo.type=POS`; el primero está `FULLY_REFUNDED` con refund `SUCCEEDED`, el segundo `PAID/APPROVED`. La cola #10033 no guarda `sourceChannelType=WEB` y el refund no tiene payload rectificativo; #10032 es mixto y MANUAL. `MapaStaff` no contiene `CONFIG_SISTEMA_FISCAL`. No reintentar ni marcar ejecutado hasta conciliación fiscal manual.
 
 Auditoría detallada: `docs/audits/2026-12-02-tpv-cms-contracts.md`.
