@@ -319,7 +319,8 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /staff: staffResult/);
     assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
-    assert.match(html, /renderCatalog\(services\.data\.items\)/);
+    assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)/);
+    assert.match(html, /loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
     assert.match(html, /contactId: state\.customerIdentityId \|\| null/);
     assert.match(html, /externalPaymentReference/);
@@ -416,7 +417,8 @@ test("TPV reads CajaActual on startup and bootstraps only through explicit SESSI
     assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
     assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /^\s{12}sessionId:/m);
     assert.match(repository, /salesCount: 0/);
-    assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
+    assert.match(html, /async function executeSynchronizedCall\(type, payload, responseType\)[\s\S]*?await refreshCashState\(\);[\s\S]*?result = await callRaw\(type, payload, responseType\);[\s\S]*?await refreshCashState\(\)/);
+    assert.match(html, /async function runOperation\(fn\)[\s\S]*?return await fn\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
     assert.match(html, /id="refreshCatalog"/);
     assert.match(html, /\$\("refreshCatalog"\)\.onclick = \(\) => loadCatalog/);
@@ -562,7 +564,8 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.doesNotMatch(html, /state\.session(?:\?\.|\.)status !== "OPEN"/,
         "sale and cash controls must not compare the backend session status with OPEN");
     assert.match(html, /if \(connected\) \{\s*if \(configurationUnavailable\) \{\s*error\(context\.data\?\.configurationError[\s\S]*?initializeWidgetAfterHandshake\(context\)/);
-    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?loadCatalog\("SERVICES"\)/);
+    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?applyCatalogBootstrap\(bootstrap\)/);
+    assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)[\s\S]*?loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
 

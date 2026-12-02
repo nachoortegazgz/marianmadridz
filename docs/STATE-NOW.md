@@ -1,3 +1,25 @@
+# Estado vigente — TPV CMS y preparación de caja (2026-12-02)
+
+**Rama:** `fix/tpv-cms-contracts-2026-12-02`  
+**PR:** [#878](https://github.com/nachoortegazgz/marianmadridz/pull/878) — pendiente de CI/revisión/merge.  
+**Main base:** `29ec65c6e8a0215dd2ecd8e17152e277740c096a`.
+
+- Wix CMS consultado en sitio publicado. Conteos: `CajaActual=0`, `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=1`, `ControlOperativo=104`.
+- El cierre Z QA y los históricos ControlOperativo se conservan; no se borró ni reescribió ningún item.
+- `CajaActual`: bootstrap ampliado a los 79 campos de negocio con defaults tipados. Inicialización Runtime todavía NO ejecutada.
+- `ControlOperativo`: los 104 items tienen `controlType`, `dedupeKey`, `traceId` y `payload` válidos. Nueve items mantienen campos raíz legacy (`ownerToken`/ `recordNature`); son seis claims completados y tres evidencias QA, conservadas. Tres compensaciones siguen `PENDING_RECOVERY`.
+- Los contratos nuevos de `TPV_SESSION_LOCK` y `TPV_REFUND_LOCK` se validan estrictamente; no hay locks TPV activos registrados.
+- `MovimientosCaja`: flags CMS `required=false` para `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura`, `tipoImpositivo`; revisión 114. `fiscalPeriod` sigue obligatorio. Los writers TPV generan `YYYY-MM` en `Europe/Madrid`; el flujo fiscal mantiene su validación propia.
+- `TransaccionesTPV`: revisión CMS 8; `operatorResourceId` pasa a opcional para Wix `USER` ADMIN sin resource Bookings. El writer incorpora `createdAt` y `subtotalNetoMinor`, que faltaban pese a ser obligatorios en CMS. No se han insertado ventas.
+- Bookings V2 devuelve Marian, Andrea y Alba como `DISCONNECTED`. `abrirSesionCaja` resuelve operador antes de `initializeTpvCaja`; SESSION_OPEN se bloquea antes del bootstrap hasta conectar las identidades.
+- La integración Wix no puede invocar el WebMethod backend; no se ha usado REST para insertar el singleton. No se ha abierto sesión ni generado movimiento/factura/cierre.
+- CI [Ejecutado en GitHub Actions] en `7285da2aec44347d384bef9e88bbdada9466a2cd`: Layer 1 35 suites/469 PASS/0 FAIL; Layer 2 17 suites/277 PASS/0 FAIL; suite completa 103 suites/950 PASS/0 FAIL; ESLint SUCCESS. TPV static contract y secret scanning SUCCESS. Wix Runtime autenticado no ejecutado.
+- Compensaciones: los pedidos nativos #10033 (18,15 €) y #10032 (92,45 €) indican `channelInfo.type=POS`; el primero está `FULLY_REFUNDED` con refund `SUCCEEDED`, el segundo `PAID/APPROVED`. La cola #10033 no guarda `sourceChannelType=WEB` y el refund no tiene payload rectificativo; #10032 es mixto y MANUAL. `MapaStaff` no contiene `CONFIG_SISTEMA_FISCAL`. No reintentar ni marcar ejecutado hasta conciliación fiscal manual.
+
+Auditoría detallada: `docs/audits/2026-12-02-tpv-cms-contracts.md`.
+
+---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (conexión repo↔sitio verificada y preview ejecutado)**
 > Main: `4aaf317b49c2ef4590daaa7cfe2c63e085c29c38` (squash de PR #871, sobre `28d4e3d`). PR #871 corrige un `no-undef` real que bloqueaba el build de Wix: `src/backend/tpv/tpvRefunds.web.js` usaba `TPV_PAYMENT_METHOD` sin importarlo. Una línea; sin cambio de lógica ni contrato.
 > **PREVIEW ejecutado; Runtime no.** `wix preview --source local` PASS (`https://wix.to/pdQaRwo`). Tras el merge, `wix preview --source remote` PASS (`https://wix.to/vxIHCBL`, revisión 2, `branchId=cdc0faca-…`); el preview carga la home con título correcto. No se ha publicado ni se ha escrito CMS, Bookings u Orders.

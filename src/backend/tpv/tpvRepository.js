@@ -16,7 +16,7 @@ import {
     queryItems,
     wql,
 } from "backend/dataAccess";
-import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS } from "backend/internalConfig";
+import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
@@ -395,11 +395,14 @@ export async function initializeTpvCaja(traceId = null) {
         const now = new Date();
         const bootstrap = {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+            recordNature: null,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
             // Explicit empty-session metadata: session identity lives in the runtime envelope.
             openedAt: null,
             closedAt: null,
+            closedBy: null,
+            cierreZReference: null,
             openedBy: null,
             openingCashAmount: 0,
             openingCardAmount: 0,
@@ -412,6 +415,7 @@ export async function initializeTpvCaja(traceId = null) {
             expectedCash: 0,
             countedCash: 0,
             difference: 0,
+            differenceReason: null,
             salesCount: 0,
             cashMovementId: null,
             lastMovementAt: null,
@@ -451,6 +455,10 @@ export async function initializeTpvCaja(traceId = null) {
             appliedTax: 0,
             taxTotal: 0,
             ticketTotal: 0,
+            fiscalText: null,
+            verifactuReference: null,
+            verificationQr: null,
+            ticketXControlReference: null,
             orderId: null,
             checkoutId: null,
             paymentId: null,
@@ -460,6 +468,7 @@ export async function initializeTpvCaja(traceId = null) {
             catalogItemId: null,
             serviceId: null,
             bookingId: null,
+            snapshotUpdatedAt: [],
             sequenceCounters: {},
             ticketSequence: 0,
             snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
@@ -949,6 +958,15 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
     const now = record.recordTimestamp || record.createdAt || record.generatedAt || record.occurredAt || new Date();
     const timestamp = now instanceof Date ? now : new Date(now);
     if (Number.isNaN(timestamp.getTime())) throw new Error("TPV_RECORD_TIMESTAMP_INVALID");
+    const periodParts = new Intl.DateTimeFormat("en", {
+        timeZone: SDK_CONFIG.TZ,
+        year: "numeric",
+        month: "2-digit",
+    }).formatToParts(timestamp);
+    const periodYear = periodParts.find((part) => part.type === "year")?.value;
+    const periodMonth = periodParts.find((part) => part.type === "month")?.value;
+    if (!periodYear || !periodMonth) throw new Error("TPV_FISCAL_PERIOD_INVALID");
+    const fiscalPeriod = periodYear + "-" + periodMonth;
     const transactionId = _testTransactionId(collection, key);
     const amount = _eventAmount(record);
     const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
@@ -992,6 +1010,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         transactionId,
         previousRecordHash,
         recordTimestamp: timestamp,
+        fiscalPeriod,
         schemaVersion: String(TPV_RUNTIME_POLICY.SCHEMA_VERSION),
         traceId,
         movementType,
