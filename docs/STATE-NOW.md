@@ -690,3 +690,21 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 
 ### Estado de aceptación
 **NO-GO comercial/operativo se mantiene.** El siguiente paso técnicamente válido es Runtime autenticado read-only; después, y solo con aislamiento Sandbox demostrado, E2E sintético de caja/ventas/X/Z. Las tres compensaciones y las reservas históricas no se reintentan ni rectifican automáticamente.
+
+
+---
+
+## Cambio de autorización TPV — 2026-12-02 (rama de propuesta)
+
+**Rama:** `fix/tpv-role-access-2026-12-02`  
+**Estado:** implementado en rama; pendiente CI y merge a `main`.
+
+- `src/backend/security.js`: para identidades `MEMBER`, el rol se obtiene del campo `MapaStaff.rolWebsite` del único registro vinculado al `memberId` autenticado. Se valida GUID de `resourceId` y pertenencia a los roles canónicos permitidos. Se elimina la dependencia de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` en la autorización TPV.
+- `USER`: mantiene el comportamiento histórico ADMIN para colaboradores Wix.
+- `src/backend/tests/staff.identity.contract.test.mjs`: cubre ADMIN y ESTILISTA asociados a recursos no incluidos en la lista fija, y deniega rol CLIENTE.
+- `src/backend/tests/tpv.native-reconciliation.contract.test.mjs`: actualiza el contrato estático para exigir la lectura del rol CMS.
+- Documentación actualizada en `docs/TPV-UNIFIED-FLOW.md` y `src/backend/tpv/README.md`.
+
+**Límite de identidad:** el contrato observado de `auth.getTokenInfo()` diferencia `USER` y `MEMBER`, pero no acredita por sí solo si un colaborador USER es OWNER, CO-OWNER u otro rol. Por ello, no se afirma una validación específica de OWNER/CO-OWNER: el tratamiento ADMIN histórico de USER se conserva hasta disponer de una fuente oficial verificable de roles de sitio. No se han ampliado los guards genéricos ni las capacidades por rol.
+
+**Verificación:** [Verificado en código] cambios preparados en rama. [No comprobado] ejecución de tests/CI, identidad Wix real, Preview/Runtime, despliegue y acceso efectivo. No se realizaron escrituras CMS ni operaciones TPV.
