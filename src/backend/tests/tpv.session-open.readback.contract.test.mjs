@@ -18,6 +18,12 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
     assert.match(block, /readTpvCajaSnapshot\(\)/);
     assert.match(block, /cashierSnapshot\?\.projectionStatus === "CANONICAL"/);
     assert.match(block, /cashierSnapshot\?\.cashRegisterStatus === OPERATIONAL_CASH_STATUS\.OPEN/);
+    assert.match(block, /record\?\.status === "ABIERTA"/);
+    assert.match(block, /record\?\.idempotencyKey === idempotencyKey \+ ":MOVEMENT"/);
+    assert.match(block, /record\?\.dedupeKey === idempotencyKey \+ ":AUDIT"/);
+    assert.doesNotMatch(block, /record\?\._id === idempotencyKey/);
+    assert.doesNotMatch(block, /record\?\._id === idempotencyKey \+ ":MOVEMENT"/);
+    assert.doesNotMatch(block, /record\?\._id === idempotencyKey \+ ":AUDIT"/);
     assert.match(block, /TPV_SESSION_OPEN_READBACK_INCOMPLETE/);
     assert.match(block, /!persistedSession \|\| !persistedMovement \|\| !persistedAudit/);
 });
