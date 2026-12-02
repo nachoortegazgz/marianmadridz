@@ -54,10 +54,23 @@ export function normalizeTpvSaleLineRequests(lines) {
 export function assertTpvPaymentMethodsSupported(payments) {
     if (payments === undefined || payments === null) return true;
     if (!Array.isArray(payments)) fail("TPV_INVALID_PAYMENTS");
-    if (payments.some((payment) =>
-        String(payment?.medioPago || "").trim().toUpperCase() !== "EFECTIVO"
-    )) {
-        fail("TPV_PAYMENT_PROVIDER_NOT_CONFIGURED");
+    if (payments.length > 1) fail("TPV_SPLIT_TENDER_UNSUPPORTED");
+    for (const payment of payments) {
+        const method = String(payment?.medioPago || "").trim().toUpperCase();
+        if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(method)) {
+            fail("TPV_PAYMENT_METHOD_UNSUPPORTED");
+        }
+        if (method === "EFECTIVO") continue;
+        const externalReference = String(payment?.externalReference || "").trim();
+        if (externalReference.length < 4 || externalReference.length > 100) {
+            fail("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+        }
+        if (payment?.externalPaymentConfirmed !== true) {
+            fail("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+        }
+        if (Number(payment?.importeCambio || 0) !== 0) {
+            fail("TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED");
+        }
     }
     return true;
 }

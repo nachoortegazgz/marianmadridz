@@ -24,15 +24,19 @@ test("uncertain Create Order is recovered by externalOrderId, never blindly retr
     assert.doesNotMatch(source, /createOrderElevated\([^\n]*\)\s*;\s*createOrderElevated/);
 });
 
-test("cash payments are recorded only after cashier receipt and read back from Wix", async () => {
+test("offline cash, card and Bizum payments are recorded in Wix and read back", async () => {
     const source = await readFile(adapterUrl, "utf8");
     assert.match(source, /offlinePayment: true/);
     assert.match(source, /predefined: "CASH"/);
+    assert.match(source, /custom: "Tarjeta · TPV externo"/);
+    assert.match(source, /custom: "Bizum · externo"/);
+    assert.match(source, /export async function addTpvNativeOfflinePayment/);
+    assert.match(source, /reference.length < 4/);
     assert.match(source, /status: "APPROVED"/);
     assert.match(source, /listTpvNativeOrderPayments/);
     assert.match(source, /waitForOrderPaymentStatus\(orderId, "PAID"\)/);
     assert.match(source, /allowCreate = true/);
-    assert.match(source, /if \(!allowCreate\) fail\("TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE"\)/);
+    assert.match(source, /if \(!allowCreate\)[\s\S]*?TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE/);
 });
 
 test("unpaid native order cancellation restocks Wix inventory and refuses paid orders", async () => {

@@ -6,8 +6,8 @@
 
 - `tpvRecordNature.js`: compatibilidad de nombre; únicamente genera `recordTimestamp` UTC. No lee corte de activación ni clasifica registros.
 - `tpvSalePreparation.js` / `tpvSalePreparationCore.js`: resolución de catálogo, normalización, importes e impuestos.
-- `tpvWriteV1Contract.js`: elegibilidad de preescritura V1. Requiere líneas con desglose fiscal verificable y una única tasa de IVA; admite como único medio de cobro `EFECTIVO`. Una lista de pagos vacía representa intención comercial no cobrada. No confirma pago ni persistencia.
-- `tpvVentas.web.js`: WebMethods de preparación y registro de intención comercial; no aplica bloqueos globales fiscales/contables. Mantiene requisitos de catálogo, pago, inventario, presentación al consumidor y contrato de datos.
+- `tpvWriteV1Contract.js`: elegibilidad de preescritura V1. Requiere líneas con desglose fiscal verificable y una única tasa de IVA; admite un único medio entre `EFECTIVO`, `TARJETA` y `BIZUM`. Tarjeta/Bizum exigen referencia externa y confirmación explícita; split tender se rechaza. Una lista vacía representa intención comercial no cobrada. No autoriza ni verifica el cobro externo.
+- `tpvVentas.web.js`: WebMethods de preparación, creación del pedido Wix, anotación de pago offline, readback, ledger `PAGOS`, reconciliación e idempotencia. Efectivo requiere recepción física confirmada; tarjeta/Bizum requieren confirmación del terminal/app externa y referencia. No ejecuta cobros de tarjeta ni sustituye al proveedor.
 - `tpvRepository.js`: persistencia de eventos físicos, proyección de sesión, idempotencia, lock y auditoría.
 - `tpvCaja.web.js`, `tpvMovimientos.web.js`, `tpvCierres.web.js`, `tpvExport.web.js`: operaciones de caja/movimientos/cierres/exportación según contratos individuales.
 - `tpvPermisos.web.js` / `tpvOperatorContext.js`: contexto de operador y permisos; autorización siempre backend.
@@ -15,7 +15,7 @@
 
 ## Colecciones
 
-- `TransaccionesTPV`: intención comercial pendiente/no contable.
+- `TransaccionesTPV`: intención comercial, estado de venta/pago, referencia externa y resultado de conciliación; no sustituye al ledger físico de caja.
 - `MovimientosCaja`: ledger físico canónico; no se borra. Las operaciones contabilizadas se corrigen mediante eventos compensatorios trazables.
 - `CajaActual`: proyección de sesión.
 - `ControlOperativo`: locks, deduplicación y auditoría técnica.
@@ -29,8 +29,8 @@
 - Los fixtures sintéticos se identifican mediante metadatos; los adaptadores simulados sustituyen solo infraestructura, no la lógica de negocio.
 - Los tests deben cubrir explícitamente configuración ausente/inválida y recorrido válido con fixture. No fabricar configuración fiscal real para conseguir un PASS.
 - `registrarVenta` no crea intención nueva cuando `saleReady=false` para la operación evaluada; los replays idempotentes se resuelven antes del gate.
-- El código incorpora la creación/lectura de pedidos Wix y la anotación de cobro offline de efectivo; su ejecución en Wix Runtime aún no está acreditada. Tarjeta y reembolsos siguen pendientes de proveedor y conciliación.
-- La batería Preview puede crear pedidos Wix App Live y anotar pagos offline. Ejecutarla solo tras revisar el alcance de datos y autorizar expresamente las escrituras; nunca equivale a capturar una tarjeta ni a recaudar dinero.
+- El código incorpora creación/lectura de pedidos Wix y pagos offline de efectivo, tarjeta externa y Bizum; Wix no ejecuta el cobro. El código de devolución se limita a efectivo y registra el reembolso externo en Wix tras confirmación física. Ejecución en Wix Runtime aún no acreditada; devoluciones de tarjeta/Bizum y automatización del proveedor siguen pendientes.
+- La batería Preview puede crear pedidos Wix App Live y anotar pagos offline de efectivo/tarjeta/Bizum; también puede registrar una devolución externa de efectivo. Ejecutarla solo tras revisar el alcance de datos y autorizar expresamente las escrituras; nunca equivale a capturar una tarjeta ni a recaudar dinero.
 - No mutar ni reutilizar `CajaActual` ABIERTA ni ledgers históricos compartidos para pruebas persistentes. Para pruebas Wix con escritura, usar ámbito aislado y writer canónico; en unitarias/contrato usar repositorios simulados.
 
 ## Validación
