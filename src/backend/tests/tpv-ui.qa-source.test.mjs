@@ -160,7 +160,14 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(html, /const readbackData = readback\?\.data \?\? readback/);
     assert.match(html, /readbackData\?\.found !== true \|\| readbackData\?\.persisted !== true[\s\S]*?sessionStorage\.removeItem\("tpv_key_SALE"\)/);
     assert.match(html, /catch \(operationError\)[\s\S]*?error\(operationError\);[\s\S]*?return false;/);
-    assert.match(html, /catch \(refreshError\)[\s\S]*?Consulta la operación antes de repetirla/);
+    assert.match(html, /const STATE_SYNCHRONIZED_OPERATIONS = new Set\(/);
+    assert.match(html, /async function executeSynchronizedCall\([\s\S]*?await refreshCashState\(\);[\s\S]*?callRaw\(type, payload, responseType\)[\s\S]*?await refreshCashState\(\)/);
+    assert.match(html, /TPV_POST_OPERATION_REFRESH_FAILED/);
+    assert.match(html, /state\.cashStateSyncStatus = "SYNCED"/);
+    assert.match(html, /function call\(type, payload, responseType\)[\s\S]*?stateSyncQueue\.then/);
+    assert.match(html, /function runOperation\(fn\)[\s\S]*?return await fn\(\)/);
+    assert.match(html, /function applyCatalogBootstrap\(bootstrap\)/);
+    assert.match(html, /applyCatalogBootstrap\(bootstrap\)/);
 
 
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|TPV_TEST_/);
