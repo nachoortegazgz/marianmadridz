@@ -90,7 +90,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
 
-- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y su campo canónico `rolWebsite` coincide con uno de los valores autorizados: `ADMIN`, `GESTION` o `ESTILISTA`. Sus nombres funcionales son `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`.
+- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y `rolWebsite` coincide con uno de los literales que acepta el código: `ADMIN`, `GESTION` o `ESTILISTA`. Los nombres funcionales confirmados son `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`; la correspondencia literal con los valores actualmente almacenados en CMS sigue sin comprobarse. Si CMS guarda el prefijo `ROL `, el resolver actual no lo acepta.
 - La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; el rol se obtiene del registro único de `MapaStaff` asociado al `memberId`.
 - Identidades Wix `USER` (colaboradores de sitio) conservan el tratamiento previo como ADMIN. El token consultado solo distingue `USER` de `MEMBER`; no aporta evidencia suficiente para diferenciar OWNER, CO-OWNER y otros colaboradores. Esta distinción no se puede afirmar ni restringir con el contrato actual y queda pendiente de una fuente de roles de sitio verificable.
 - Visitantes, identidades inactivas, miembros sin mapeo único, resourceId inválido y roles no autorizados se rechazan.
