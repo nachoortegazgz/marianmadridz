@@ -198,11 +198,11 @@ La TPV solo puede declararse **GO** cuando:
 
 | Nombre funcional del rol | Valor canónico de `MapaStaff.rolWebsite` / `ROL_WEBSITE` | Acceso TPV |
 |---|---|---|
-| `ROL ADMIN` | `ADMIN` | Todas las funciones TPV |
-| `ROL GESTION` | `GESTION` | Todas las funciones TPV |
-| `ROL ESTILISTA` | `ESTILISTA` | Todas las funciones TPV |
+| `ROL ADMIN` | `ADMIN` | **No verificado en CMS** |
+| `ROL GESTION` | `GESTION` | **No verificado en CMS** |
+| `ROL ESTILISTA` | `ESTILISTA` | **No verificado en CMS** |
 
-Los prefijos `ROL ` identifican los nombres funcionales. El código consultado mantiene como valores de persistencia los literales `ADMIN`, `GESTION` y `ESTILISTA`; no se deben cambiar los valores almacenados en CMS sin una migración deliberada.
+El usuario confirma los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`. El código actual compara `MapaStaff.rolWebsite` con los literales `ADMIN`, `GESTION` y `ESTILISTA`. No se ha leído el valor real almacenado en CMS. Si el campo contiene literalmente `ROL ADMIN`, `ROL GESTION` o `ROL ESTILISTA`, el resolver actual los rechazará porque no normaliza el prefijo `ROL `. La correspondencia debe verificarse en lectura CMS antes de declarar cerrada la autorización; no se cambiarán datos ni enums por inferencia.
 
 ### Evidencia de código revisada
 
@@ -214,7 +214,8 @@ Los prefijos `ROL ` identifican los nombres funcionales. El código consultado m
 
 ### Checklist de aceptación
 
-- [x] Nombres funcionales y valores canónicos documentados.
+- [x] Nombres funcionales confirmados por el propietario del proyecto.
+- [ ] Verificar mediante lectura CMS si `MapaStaff.rolWebsite` guarda `ADMIN`/`GESTION`/`ESTILISTA` o los literales completos `ROL ADMIN`/`ROL GESTION`/`ROL ESTILISTA`.
 - [x] Los tres roles están incluidos en el allowlist común de operadores TPV.
 - [x] Los WebMethods TPV revisados comparten el mismo mecanismo de resolución/autorización.
 - [x] Las capacidades declaradas por `obtenerPermisosTPV` no se segmentan por rol.
