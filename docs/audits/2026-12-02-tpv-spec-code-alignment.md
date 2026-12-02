@@ -1,0 +1,184 @@
+# Auditoría de alineación: especificaciones TPV frente al código
+
+**Proyecto:** Marian Madrid — TPV personalizada  
+**Fecha de corte:** 2026-12-02  
+**Rama base revisada:** `main`  
+**HEAD de referencia:** `22beb203c4c024a3d954bfeda7d2ef082a71c7c9`  
+**Especificación de referencia:** `ESPECIFICACIÓN TÉCNICA TPV.md` (blob `d681816b66ef617689e224d040cff964bfa14d48`)
+
+## 1. Objetivo y reglas de evidencia
+
+Este documento contrasta los requisitos de la especificación con la implementación que existe en el repositorio. No convierte la presencia de una función, pantalla o test contractual en prueba de funcionamiento real.
+
+Estados:
+- **IMPLEMENTADO-CÓDIGO:** existe implementación identificada en el código consultado.
+- **PARCIAL:** existe una parte del requisito, pero falta cobertura, persistencia, integración o recuperación.
+- **PENDIENTE:** no existe implementación suficiente o la función está explícitamente fuera de alcance.
+- **RUNTIME-PENDIENTE:** el código puede existir, pero falta demostrarlo en Wix Preview autenticado y con datos aislados.
+- **NO-VERIFICADO:** depende de configuración Wix/CMS/Apps no acreditada en el repositorio.
+
+Evidencia:
+- **[Verificado en código]** lectura de archivos de la rama indicada.
+- **[CI offline]** solo resultados de workflows CI identificados; no demuestra Runtime.
+- **[Runtime]** únicamente se marcará cuando exista ejecución autenticada observada y evidencia de read-back.
+- **[No comprobado]** no se dispone de prueba suficiente.
+
+## 2. Cambios posteriores a la especificación que deben prevalecer
+
+La especificación declara alineación con `4aaf317` y `4993c36`; esa declaración no refleja los cambios integrados después. En el corte actual deben incorporarse estas modificaciones:
+
+| Cambio | Estado / alcance |
+|---|---|
+| PR #874 — autorización de TPV | Integrada en main. `USER` conserva el comportamiento ADMIN histórico; `MEMBER` resuelve identidad mediante `MapaStaff`, vínculo `memberId`, registro único, `resourceId` GUID y rol canónico ADMIN/GESTION/ESTILISTA. La asociación real de personal sigue requiriendo comprobación del CMS/Runtime. |
+| PR #875–#877 — sincronización central del widget | Integradas. `callRaw`, `STATE_SYNCHRONIZED_OPERATIONS`, `stateSyncQueue` y `executeSynchronizedCall()` leen `CASHIER_STATE` antes y después de operaciones sincronizadas. Si falla la lectura previa no se envía la escritura; si falla la lectura posterior se devuelve resultado incierto y se conserva la clave idempotente. |
+| PR #878 — contratos CMS | Integrada. Defaults tipados de `CajaActual`, validación de locks, `fiscalPeriod` en movimientos y `createdAt`/`subtotalNetoMinor` en transacciones. `operatorResourceId` es opcional para el operador USER ADMIN sin recurso Bookings. |
+| PR #880 — read-back SESSION_OPEN | Integrada. Tras apertura se releen sesión, movimiento, auditoría y snapshot canónico; falta cualquiera de ellos y se devuelve `TPV_SESSION_OPEN_READBACK_INCOMPLETE`, `outcomeUnknown` y `requiresReconciliation`. |
+| Documentación de autorización | La afirmación histórica de que Bookings DISCONNECTED bloquea por sí solo SESSION_OPEN es incorrecta. USER ADMIN puede operar sin recurso Bookings; MEMBER requiere asociación válida en MapaStaff. |
+
+## 3. Checklist de alineación por dominio
+
+### 3.1 Arquitectura y transporte
+
+- [x] Widget HTML separado del controlador y backend. **IMPLEMENTADO-CÓDIGO**.
+- [x] Controlador público enruta mensajes a WebMethods. **IMPLEMENTADO-CÓDIGO**.
+- [x] Protocolo con versión, correlación, bridgeId, nonce, límites y timeouts. **IMPLEMENTADO-CÓDIGO**.
+- [x] Allowlist de tipos de mensaje y separación de lecturas/escrituras. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Verificar el origen real y el handshake en el HTML Component del Preview autenticado. **RUNTIME-PENDIENTE**.
+- [ ] Verificar recuperación tras timeout, recarga y pérdida de conexión del iframe. **RUNTIME-PENDIENTE**.
+
+### 3.2 Identidad, autorización y perfiles
+
+- [x] Guard de autorización en backend; la UI no es autoridad. **IMPLEMENTADO-CÓDIGO**.
+- [x] Resolver colaboradores Wix USER con comportamiento ADMIN histórico. **IMPLEMENTADO-CÓDIGO**.
+- [x] Resolver miembros MEMBER mediante MapaStaff y validar unicidad/rol/resourceId. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Confirmar en CMS los registros reales de MapaStaff y la asociación de Marian, Alba y Andrea. **NO-VERIFICADO / RUNTIME-PENDIENTE**.
+- [ ] Aplicar capacidades diferenciadas por operación para ADMIN/GESTION/ESTILISTA. **PENDIENTE**: el contrato descrito en la especificación entrega capacidades comunes a operadores autorizados.
+- [ ] Incorporar perfil auditor de solo lectura si se mantiene como requisito. **PENDIENTE**.
+- [ ] Acreditar rate limiting específico en todos los WebMethods TPV. **PENDIENTE**: la especificación indica que el rate limiter existente no está aplicado a los módulos TPV.
+- [ ] Verificar configuración de permisos CMS y MFA/sesión Wix. **NO-VERIFICADO**.
+
+### 3.3 Caja y sesión
+
+- [x] Singleton de caja e inicialización protegida por lock. **IMPLEMENTADO-CÓDIGO**.
+- [x] Apertura con sesión, movimiento físico y auditoría. **IMPLEMENTADO-CÓDIGO**.
+- [x] Read-back de sesión, movimiento, auditoría y proyección canónica tras SESSION_OPEN. **IMPLEMENTADO-CÓDIGO — PR #880**.
+- [ ] Ejecutar apertura autenticada en Preview aislado y comprobar cuatro lecturas. **RUNTIME-PENDIENTE**.
+- [ ] Probar doble apertura, concurrencia, timeout y fallo parcial en Runtime. **RUNTIME-PENDIENTE**.
+- [ ] Persistir histórico independiente de sesiones si es requisito. **PENDIENTE**: CajaActual es proyección singleton.
+
+### 3.4 Ventas y pagos
+
+- [x] Validación de borrador, catálogo nativo y preparación de líneas en backend. **IMPLEMENTADO-CÓDIGO**.
+- [x] Persistencia de intención comercial y estado PENDING_PAYMENT/CONFIRMADA. **IMPLEMENTADO-CÓDIGO**.
+- [x] Idempotencia y lectura de estado de venta. **IMPLEMENTADO-CÓDIGO**.
+- [x] Sincronización de estado de caja antes/después de operaciones sincronizadas del widget. **IMPLEMENTADO-CÓDIGO — PR #875–#877**.
+- [ ] Verificar pedido Wix, pago offline, TransaccionesTPV y MovimientosCaja en una venta E2E autenticada. **RUNTIME-PENDIENTE**.
+- [ ] Split tender/pago mixto. **PENDIENTE**: contrato V1 lo rechaza explícitamente.
+- [ ] Cobro real integrado con tarjeta/Bizum/PSP. **PENDIENTE**: el registro de referencia externa no equivale a ejecutar el cobro.
+- [ ] Bonos, tarjetas regalo y otros medios. **PENDIENTE** salvo que se excluyan formalmente del alcance.
+
+### 3.5 Movimientos, Ticket X y Cierre Z
+
+- [x] Entradas, salidas y retiradas de efectivo con ledger. **IMPLEMENTADO-CÓDIGO**.
+- [x] Ticket X como lectura no destructiva. **IMPLEMENTADO-CÓDIGO**.
+- [x] Cierre Z con conteo, diferencia y bloqueo de pendientes. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Histórico persistido e independiente de Ticket X. **PENDIENTE**.
+- [ ] Verificar read-back y reconstrucción del cierre Z desde el ledger en Runtime. **RUNTIME-PENDIENTE**.
+- [ ] Conciliación de caja persistida y exportación documental de cierre. **PARCIAL/PENDIENTE**.
+- [ ] Multi-caja y multi-terminal real. **PENDIENTE**: CajaActual es singleton CAJA_PRINCIPAL; terminalId es etiqueta.
+
+### 3.6 Devoluciones
+
+- [x] Opciones y cálculo de devolución. **IMPLEMENTADO-CÓDIGO**.
+- [x] Validación de venta original, estado y límites de devolución. **IMPLEMENTADO-CÓDIGO**.
+- [x] Flujo de devolución manual en efectivo y controles de idempotencia/read-back. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Ejecutar devolución real de prueba aislada y conciliar pedido, pago, movimiento y auditoría. **RUNTIME-PENDIENTE**.
+- [ ] Devolución integrada a PSP/tarjeta/Bizum. **PENDIENTE**.
+- [ ] Documento rectificativo y ledger fiscal asociado. **PENDIENTE**.
+- [ ] Resolver las tres compensaciones históricas pendientes documentadas en STATE-NOW sin borrarlas ni marcarlas completadas por suposición. **PENDIENTE**.
+
+### 3.7 Fiscalidad, facturación y contabilidad
+
+- [x] Cálculo de base, impuestos y desglose de líneas en preparación de venta. **IMPLEMENTADO-CÓDIGO**.
+- [x] Persistencia de importes monetarios en céntimos en campos de contrato. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Ledger fiscal alimentado por ventas y devoluciones. **PENDIENTE**.
+- [ ] Factura simplificada, factura completa y rectificativa desde TPV. **PENDIENTE**.
+- [ ] Integración de Wix Invoices en el flujo de venta. **PENDIENTE**.
+- [ ] Conciliación contable persistida y reconstruible. **PENDIENTE**.
+- [ ] Integración Veri*Factu y validación normativa. **PENDIENTE**.
+- [ ] No considerar Cierre Z como cierre fiscal: el contrato devuelve `fiscalLedgerWritten: false`.
+
+### 3.8 Catálogo, CRM, reservas e inventario
+
+- [x] Catálogo de servicios, staff, clientes y reservas en lectura mediante adaptadores nativos. **IMPLEMENTADO-CÓDIGO**.
+- [x] Productos y variantes desde Wix Stores V3. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Crear reserva Bookings desde una venta de servicio. **PENDIENTE**: no hay selección de slot/consentimiento en este flujo.
+- [ ] Verificar stock antes y después de venta de producto. **PARCIAL/RUNTIME-PENDIENTE**.
+- [ ] Conciliar devolución de producto con ajuste de inventario. **PENDIENTE**.
+
+### 3.9 Impresión y hardware
+
+- [x] Vista de impresión local del navegador y reimpresión local limitada. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Mensaje/API backend PRINT_RECEIPT. **PENDIENTE**.
+- [ ] Impresora térmica integrada, cajón, datáfono y lector de códigos. **PENDIENTE**.
+- [ ] Prueba con hardware final en el puesto de caja. **RUNTIME-PENDIENTE**.
+
+### 3.10 Seguridad, recuperación y auditoría
+
+- [x] Backend como autoridad económica y guards de WebMethods. **IMPLEMENTADO-CÓDIGO**.
+- [x] Idempotencia, locks, ledger append-only y auditoría de escrituras. **IMPLEMENTADO-CÓDIGO**.
+- [x] Apertura con read-back completo. **IMPLEMENTADO-CÓDIGO**.
+- [x] Operaciones sincronizadas del widget con refresco previo/posterior. **IMPLEMENTADO-CÓDIGO**.
+- [ ] Rate limiting en WebMethods TPV. **PENDIENTE**.
+- [ ] CSRF explícito, si la evaluación de amenazas del transporte Wix lo exige. **PENDIENTE DE DISEÑO**; no introducir un token improvisado sin definir origen, amenaza y contrato.
+- [ ] Recuperación automática/cola de operaciones inciertas. **PARCIAL**: hay estados de conciliación, pero no queda acreditada una cola de reintentos completa.
+- [ ] Probar liberación de locks y recuperación ante fallos reales. **RUNTIME-PENDIENTE**.
+- [ ] Confirmar permisos CMS y políticas append-only del sitio. **NO-VERIFICADO**.
+
+## 4. Bloqueos conocidos que no deben ocultarse
+
+1. **Runtime autenticado no ejecutado.** Los tests offline no prueban la operación real en Wix.
+2. **Configuración de personal.** Los registros reales de MapaStaff/Bookings requieren comprobación.
+3. **Compensaciones históricas.** Permanecen tres operaciones PENDING_RECOVERY; no deben reintentarse, eliminarse ni cerrarse sin reconciliación específica.
+4. **Fiscalidad.** No existe ledger fiscal TPV, emisión fiscal ni Veri*Factu.
+5. **Pagos.** No existe split tender ni cobro integrado por PSP.
+6. **Hardware e impresión térmica.** No están integrados.
+7. **Inventario y reservas.** La actualización/conciliación de stock y la creación de reservas desde venta no están cerradas.
+
+## 5. Secuencia de bloques de alineación
+
+Cada bloque se cierra únicamente con cambios revisados, tests ejecutados y evidencia asociada. No se marcará un bloque como cumplido por crear esta lista.
+
+| Orden | Bloque | Criterio de cierre | Estado inicial |
+|---|---|---|---|
+| 0 | Documentación y matriz de aceptación | Esta auditoría versionada y referencias a cambios posteriores | En curso |
+| 1 | Seguridad de operadores | Rate limiting TPV consistente, matriz de capacidades y tests por rol | Pendiente |
+| 2 | Caja Runtime | Apertura, movimientos, X/Z y read-back E2E en Preview aislado | Pendiente |
+| 3 | Ventas Runtime | Pedido/pago/ledger/read-back/conciliación | Pendiente |
+| 4 | Devoluciones Runtime | Devolución y compensación completas, sin estados huérfanos | Pendiente |
+| 5 | Inventario y reservas | Integraciones nativas verificadas | Pendiente |
+| 6 | Fiscalidad y facturación | Ledger, facturas, rectificativas y Veri*Factu | Pendiente |
+| 7 | Hardware y operación | Impresión térmica, periféricos y aceptación en puesto | Pendiente |
+
+## 6. Criterio de release
+
+La TPV solo puede declararse **GO** cuando:
+- Los bloques obligatorios para el alcance comercial estén cerrados.
+- Todas las operaciones de escritura tengan idempotencia, autorización backend, trazabilidad y recuperación de resultado incierto.
+- Ventas, pedidos, pagos, movimientos y devoluciones se concilien sin registros huérfanos.
+- El Cierre Z sea reconstruible desde el ledger y los informes coincidan con caja/contabilidad.
+- La fiscalidad y facturación aplicables estén implementadas y validadas por normativa vigente.
+- Las pruebas E2E autenticadas se ejecuten en entorno aislado con read-back real.
+- Hardware y configuración de personal estén aceptados en el puesto de trabajo.
+
+**Estado al corte:** **NO-GO**. Esta auditoría es documental y de código; no acredita Runtime ni autoriza escrituras en el sitio publicado.
+
+## 7. Evidencia CI conocida (no equivale a Runtime)
+
+- PR #880: 36 suites Layer 1 / 470 PASS / 0 FAIL; 17 suites Layer 2 / 277 PASS / 0 FAIL; suite completa 104 suites / 951 PASS / 0 FAIL en el HEAD de PR. ESLint, SDK checks, npm audit, static contract y Gitleaks indicados como SUCCESS.
+- Los pasos de Runtime autenticado fueron SKIPPED por ausencia de credenciales de navegador/entorno Preview en aquella ejecución.
+- No se ha observado aquí una nueva ejecución CI sobre el SHA squash post-merge ni una ejecución Runtime autenticada.
+
+## 8. Historial
+
+- 2026-12-02: primera auditoría de alineación basada en `main` `22beb203c4c024a3d954bfeda7d2ef082a71c7c9`.
