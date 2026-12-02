@@ -271,9 +271,9 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
 
 test("TPV controller imports operational WebMethods and no longer imports the separate test runtime", async () => {
     const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
     const modules = {
         "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja"],
-        "src/backend/tpv/tpvPaymentSimulation.web.js": ["simularPasarelaPago"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
         "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
         "src/backend/tpv/tpvCierres.web.js": ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
@@ -292,17 +292,18 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         }
     }
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba|testRuntimeAvailable/);
-    const simulationWeb = await source("src/backend/tpv/tpvPaymentSimulation.web.js");
-    assert.match(simulationWeb, /timeZone: SDK_CONFIG\.TZ/);
-    assert.match(simulationWeb, /localYear >= 2027/);
-    assert.match(simulationWeb, /TPV_SIMULATOR_TEST_WINDOW_CLOSED/);
+    const nativeCommerce = await source("src/backend/tpv/tpvNativeCommerce.js");
+    assert.doesNotMatch(controller, /PAYMENT_SIMULATE|tpvPaymentSimulation/);
+    assert.doesNotMatch(html, /simulatePayment|paymentSimulationResult|PAYMENT_SIMULATE/);
+    assert.match(nativeCommerce, /addTpvNativeOfflinePayment/);
+    assert.match(nativeCommerce, /offlinePayment: true/);
 });
 
 test("TPV controller dispatches widget requests to canonical backend methods", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const html = await source("#htmlTPV.txt");
     const types = [
-        "CASHIER_STATE", "SESSION_OPEN", "PAYMENT_SIMULATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
+        "CASHIER_STATE", "SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
         "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
         "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
         "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT",
@@ -321,17 +322,16 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /renderCatalog\(services\.data\.items\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
     assert.match(html, /contactId: state\.customerIdentityId \|\| null/);
-    assert.match(html, /id="simulatePayment"/);
-    assert.match(html, /capture: false/);
-    assert.match(html, /simulation\?\.realPayment !== false/);
-    assert.match(html, /SIN COBRO \/ SIN PERSISTENCIA/);
+    assert.match(html, /externalPaymentReference/);
+    assert.match(html, /externalPaymentConfirmed/);
+    assert.match(html, /externalPaymentConfirmed: true/);
+    assert.doesNotMatch(html, /simulatePayment|paymentSimulationResult|PAYMENT_SIMULATE/);
     assert.match(controller, /case "CASHIER_STATE":[\s\S]*?return obtenerEstadoCaja\(\)/);
     assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
-    assert.match(controller, /case "PAYMENT_SIMULATE":[\s\S]*?return simularPasarelaPago\(\{/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /case "SALE_REGISTER":[\s\S]*?return registrarVenta\(\{/);
     assert.match(controller, /case "AUDIT_LIST":[\s\S]*?return obtenerAuditoriaTPVLista\(/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
+    assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.doesNotMatch(controller, /registrarDevolucion/);
     assert.match(controller, /reply\(message\.type \+ "_RES", result, message\)/);
     assert.match(controller, /idempotencyKey\(message, payload\)/);
@@ -340,7 +340,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
@@ -358,7 +358,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
     assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /requestRefund: false/);
+    assert.match(permissions, /requestRefund: true/);
     assert.match(permissions, /issueTicketZ: true/);
     assert.match(permissions, /exportAudit: true/);
     assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
@@ -366,8 +366,9 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
-    assert.match(html, /\$\("refund"\)\.onclick = \(\) => openModal\("Devolución"/);
-    assert.match(controller, /case "REFUND":[\s\S]*?throw new Error\("TPV_REFUND_PROVIDER_NOT_CONFIGURED"\)/);
+    assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
+    assert.match(html, /Devolución en efectivo/);
+    assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function updateControlAvailability\(\)/);
@@ -376,7 +377,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
-    assert.match(html, /await keyedAction\("REFUND", "REFUND"/);
+    assert.match(html, /await keyedAction\("REFUND_" \+ saleId, "REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /saleData\?\.persisted !== true/);
     assert.match(html, /function openModal\(title, bodyHtml, onConfirm\)/);
@@ -388,8 +389,8 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /if \(!saleError\?\.outcomeUnknown && !saleError\?\.operationMayContinue && !saleError\?\.requiresReconciliation && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
     assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
-    assert.match(controller, /Cash payments require explicit cashier confirmation/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
+    assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
     assert.match(html, /MODO CONSULTA/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
@@ -471,7 +472,7 @@ test("TPV invalidates prepared payments after ticket edits and keeps a persisten
     assert.match(html, /function invalidatePreparedPayments\(\)[\s\S]*?state\.payments = \[\][\s\S]*?state\.paymentInvalidated = true/);
     assert.match(html, /invalidatePreparedPayments\(\);[\s\S]*?state\.items\.push/);
     assert.match(html, /if \(state\.paymentInvalidated\)[\s\S]*?pago anterior se ha invalidado/);
-    assert.match(html, /const changeMinor = tenderedMinor - totalMinor;\s*state\.paymentInvalidated = false;\s*state\.payments = \[\{/);
+    assert.match(html, /changeMinor: tenderedMinor - totalMinor/);
 });
 
 test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
@@ -751,11 +752,14 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /readCashSummary: true/);
     assert.match(permissions, /readAudit: true/);
     assert.match(permissions, /acceptPayment: true/);
-    assert.match(permissions, /printReceipt: false/);
+    assert.match(permissions, /printReceipt: true/);
     assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
     assert.match(html, /printLast: "printReceipt"/);
-    assert.match(permissions, /printReceipt: false/);
+    assert.match(permissions, /printReceipt: true/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
+    assert.match(html, /TICKET DE VENTA · COPIA/);
+    assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);
+    assert.match(html, /tpv_last_receipt/);
     assert.match(html, /ticketX: "issueTicketX"/);
     assert.match(html, /cashSummary: "readCashSummary"/);
     assert.match(html, /audit: "readAudit"/);
@@ -792,13 +796,30 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(repository, /OPERATIONAL_COLLECTIONS\.CONTROL_OPERATIVO/);
 
-    // Unsupported methods remain disabled; cash is enabled only with the backend capability and a valid quote.
+    // Bonus and gift-card methods remain disabled; cash/card/Bizum are enabled only with the backend capability and a valid quote.
     assert.match(html, /data-method="EFECTIVO" disabled/);
     assert.match(html, /data-method="TARJETA" disabled/);
     assert.match(html, /data-method="BIZUM" disabled/);
     assert.match(html, /data-method="BONO" disabled/);
     assert.match(html, /data-method="TARJETA_REGALO" disabled/);
     assert.match(html, /data-method="OTROS" disabled/);
-    assert.match(html, /El efectivo solo se registra después de recibirlo y confirmar el cobro/);
-    assert.match(html, /button\.disabled = !canAcceptCash \|\| button\.dataset\.method !== "EFECTIVO"/);
+    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
+    assert.match(html, /button\.disabled = !canPreparePayment \|\| !\["EFECTIVO", "TARJETA", "BIZUM"\]\.includes\(button\.dataset\.method\)/);
+});
+
+
+test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
+    const html = await source("#htmlTPV.txt");
+    const handlerStart = html.indexOf('window.addEventListener("message", (event)');
+    const handlerEnd = html.indexOf('  $("refreshPermissions").onclick', handlerStart);
+    assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
+    const handler = html.slice(handlerStart, handlerEnd);
+    const applyIndex = handler.indexOf("applyContextPermissions(context);");
+    const connectedIndex = handler.indexOf("const connected =");
+    assert.ok(applyIndex >= 0 && connectedIndex > applyIndex,
+        "initial context permissions are applied before connected/refresh branching");
+    assert.equal((handler.match(/applyContextPermissions\(context\);/g) || []).length, 1,
+        "permissions are applied once for each accepted MM_CONTEXT");
+    assert.match(html, /state\.permissions = accessState;/);
+    assert.match(html, /accessCanOperate\(\) && data\.operationalWritesAvailable === true/);
 });

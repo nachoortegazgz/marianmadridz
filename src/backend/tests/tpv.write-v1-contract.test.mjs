@@ -42,12 +42,33 @@ test("allows an unpaid commercial intent without confirming a payment", () => {
     }), []);
 });
 
-test("rejects card tender until a terminal provider is connected", () => {
+test("accepts card and Bizum only with external reference and operator confirmation", () => {
+    for (const medioPago of ["TARJETA", "BIZUM"]) {
+        assert.deepEqual(getTpvWriteV1Blockers({
+            lineas: [validLine()],
+            pagos: [{
+                ...validPayment(medioPago),
+                externalReference: medioPago + "-84721",
+                externalPaymentConfirmed: true,
+            }],
+            totalVenta: 121,
+        }), []);
+    }
     assert.deepEqual(getTpvWriteV1Blockers({
         lineas: [validLine()],
         pagos: [validPayment("TARJETA")],
         totalVenta: 121,
-    }), ["TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED"]);
+    }), ["TPV_WRITE_V1_EXTERNAL_PAYMENT_REFERENCE_REQUIRED", "TPV_WRITE_V1_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED"]);
+    assert.deepEqual(getTpvWriteV1Blockers({
+        lineas: [validLine()],
+        pagos: [{
+            ...validPayment("BIZUM"),
+            externalReference: "BIZUM-84721",
+            externalPaymentConfirmed: true,
+            importeCambio: 1,
+        }],
+        totalVenta: 121,
+    }), ["TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED"]);
 });
 
 test("rejects split tender until a multi-payment writer exists", () => {
@@ -58,13 +79,7 @@ test("rejects split tender until a multi-payment writer exists", () => {
     }), ["TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED"]);
 });
 
-test("blocks Bizum until PAYMENTS configuration is verified", () => {
-    assert.deepEqual(getTpvWriteV1Blockers({
-        lineas: [validLine()],
-        pagos: [validPayment("BIZUM", 121)],
-        totalVenta: 121,
-    }), ["TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED"]);
-});
+
 
 test("blocks unverified voucher, gift-card and other tenders", () => {
     for (const method of ["BONO", "TARJETA_REGALO", "OTROS"]) {

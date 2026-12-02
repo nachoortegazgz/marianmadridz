@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { findPendingTpvRefunds } from "../tpv/tpvRefundCore.js";
+
+const sessionId = "TPV-SESSION-20261202";
+const refundId = "11111111-1111-4111-8111-111111111111";
+const paymentMethods = ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"];
+
+function intent(status = "PENDIENTE") {
+    return {
+        _id: "refund-intent",
+        refundId,
+        status,
+        amountMinor: 1250,
+        sequenceNumber: status === "CONFIRMADO" ? 2 : 1,
+        recordTimestamp: new Date("2026-12-02T10:00:00.000Z"),
+        payload: {
+            sessionId,
+            saleId: "22222222-2222-4222-8222-222222222222",
+            allocations: [{ paymentMethod: "EFECTIVO", amountMinor: 1250 }],
+        },
+    };
+}
+
+function confirmed() {
+    return { ...intent("CONFIRMADO"), _id: "refund-confirmed" };
+}
+
+function payment() {
+    return {
+        status: "REEMBOLSO_CONFIRMADO",
+        paymentMethod: "EFECTIVO",
+        amountMinor: -1250,
+        payload: { sessionId, refundId },
+    };
+}
+
+function movement() {
+    return {
+        status: "CONFIRMADO",
+        movementType: "DEVOLUCION_EFECTIVO",
+        amountMinor: 1250,
+        payload: { sessionId, refundId },
+    };
+}
+
+function reconcile(refundRecords, payments = [], movements = []) {
+    return findPendingTpvRefunds({ refundRecords, payments, movements, sessionId, paymentMethods });
+}
+
+test("pending refund intent blocks Z before compensating events are written", () => {
+    assert.equal(reconcile([intent()]).length, 1);
+});
+
+test("Wix refund start and provider confirmation remain pending until TPV compensation is complete", () => {
+    assert.equal(reconcile([intent("WIX_REFUND_STARTING")]).length, 1);
+    assert.equal(reconcile([intent("WIX_REFUND_CONFIRMED")]).length, 1);
+});
+
+test("rejected refund intent is terminal only when it is the latest append-only event", () => {
+    const rejected = {
+        ...intent("RECHAZADO"),
+        sequenceNumber: 2,
+        recordTimestamp: new Date("2026-12-02T10:01:00.000Z"),
+    };
+    assert.equal(reconcile([intent(), rejected]).length, 0);
+});
+
+test("confirmed cash refund is reconciled only with matching negative payment and cash movement", () => {
+    assert.equal(reconcile([confirmed()], [payment()], [movement()]).length, 0);
+    assert.equal(reconcile([confirmed()], [payment()], []).length, 1);
+});
+
+test("refund with missing or mismatched compensation remains pending", () => {
+    const wrongPayment = { ...payment(), amountMinor: -1249 };
+    assert.equal(reconcile([confirmed()], [wrongPayment], [movement()]).length, 1);
+});
+
+test("ledger sequence orders same-timestamp append-only refund events", () => {
+    const intentRecord = { ...intent(), sequenceNumber: 1 };
+    const rejected = {
+        ...intent("RECHAZADO"),
+        sequenceNumber: 2,
+        recordTimestamp: intentRecord.recordTimestamp,
+    };
+    assert.equal(reconcile([intentRecord, rejected]).length, 0);
+});
+
+test("missing append-only timestamps never make an intent look safely rejected", () => {
+    const pendingWithoutSequence = { ...intent(), sequenceNumber: undefined };
+    const rejectedWithoutTimestamp = {
+        ...intent("RECHAZADO"),
+        sequenceNumber: undefined,
+        recordTimestamp: undefined,
+    };
+    assert.equal(reconcile([pendingWithoutSequence, rejectedWithoutTimestamp]).length, 1);
+});
+
+test("a later unknown event after confirmation keeps the refund pending", () => {
+    const unknown = {
+        ...intent("PENDIENTE_RECONCILIATION"),
+        sequenceNumber: 3,
+        _id: "refund-unknown-later",
+        recordTimestamp: new Date("2026-12-02T10:02:00.000Z"),
+    };
+    assert.equal(reconcile([confirmed(), unknown], [payment()], [movement()]).length, 1);
+});
+
+test("duplicate confirmed refund intents are reported as inconsistent", () => {
+    assert.equal(reconcile([confirmed(), { ...confirmed(), _id: "refund-confirmed-duplicate" }], [payment()], [movement()]).length, 1);
+});
+
+test("refund with no allocations or unsupported payment method remains pending", () => {
+    const noAllocations = { ...confirmed(), payload: { sessionId } };
+    const unsupported = {
+        ...confirmed(),
+        payload: { sessionId, allocations: [{ paymentMethod: "CRYPTO", amountMinor: 1250 }] },
+    };
+    assert.equal(reconcile([noAllocations]).length, 1);
+    assert.equal(reconcile([unsupported]).length, 1);
+});

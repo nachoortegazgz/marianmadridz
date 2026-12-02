@@ -67,14 +67,39 @@ test("rejects client-originated discounts until a backend discount contract exis
     );
 });
 
-test("accepts cash and rejects card, vouchers and gift cards until their native integrations exist", () => {
+test("accepts each supported offline tender independently and rejects split tender", () => {
     assert.equal(assertTpvPaymentMethodsSupported([
-        { medioPago: "EFECTIVO", importe: 10 },
+        { medioPago: "EFECTIVO", importe: 10, importeCambio: 0 },
     ]), true);
-    for (const medioPago of ["TARJETA", "TARJETA_REGALO", "BONO", "BIZUM", "OTROS"]) {
+    assert.equal(assertTpvPaymentMethodsSupported([
+        { medioPago: "TARJETA", importe: 10, importeCambio: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true },
+    ]), true);
+    assert.equal(assertTpvPaymentMethodsSupported([
+        { medioPago: "BIZUM", importe: 10, importeCambio: 0, externalReference: "BIZUM-84721", externalPaymentConfirmed: true },
+    ]), true);
+    assert.throws(
+        () => assertTpvPaymentMethodsSupported([
+            { medioPago: "EFECTIVO", importe: 5, importeCambio: 0 },
+            { medioPago: "TARJETA", importe: 5, importeCambio: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true },
+        ]),
+        { code: "TPV_SPLIT_TENDER_UNSUPPORTED" },
+    );
+    assert.throws(
+        () => assertTpvPaymentMethodsSupported([{ medioPago: "TARJETA", importe: 10, importeCambio: 0 }]),
+        { code: "TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED" },
+    );
+    assert.throws(
+        () => assertTpvPaymentMethodsSupported([{ medioPago: "BIZUM", importe: 10, importeCambio: 0, externalReference: "BIZUM-84721" }]),
+        { code: "TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED" },
+    );
+    assert.throws(
+        () => assertTpvPaymentMethodsSupported([{ medioPago: "TARJETA", importe: 10, importeCambio: 1, externalReference: "TPV-84721", externalPaymentConfirmed: true }]),
+        { code: "TPV_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED" },
+    );
+    for (const medioPago of ["TARJETA_REGALO", "BONO", "OTROS"]) {
         assert.throws(
             () => assertTpvPaymentMethodsSupported([{ medioPago, importe: 10 }]),
-            { code: "TPV_PAYMENT_PROVIDER_NOT_CONFIGURED" },
+            { code: "TPV_PAYMENT_METHOD_UNSUPPORTED" },
             medioPago
         );
     }
