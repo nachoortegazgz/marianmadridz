@@ -1,6 +1,4 @@
-import { defineConfig } from '@playwright/test';
-
-export default defineConfig({
+export default {
   testDir: './tests',
   testMatch: '**/*.spec.js',
   fullyParallel: false,
@@ -16,4 +14,4 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-});
+};
