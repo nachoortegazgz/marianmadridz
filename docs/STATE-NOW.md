@@ -1,9 +1,10 @@
 # Estado vigente — alineación TPV (2026-12-02, PR #882)
 
-**Main HEAD actual:** `7bd6300cda5802aac5bff66ab42426aa34acafd7`.
+**Main HEAD actual:** `24642ada2a808d14fbccd9a04c92a400c189b814`.
 **PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
 **PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
 **PR #883:** limitador GCRA distribuido de lecturas TPV fusionado: `57ed08fecb2126783cc1a78d5d8a8de0ec74579f`.
+**Especificación:** `ESPECIFICACIÓN TÉCNICA TPV.md` enlaza ahora esta auditoría vigente; `docs/INDEX.md` incluye la entrada documental.
 
 ## Alineación de seguridad TPV — PR #882
 
