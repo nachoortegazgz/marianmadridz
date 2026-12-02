@@ -55,7 +55,7 @@ La especificación declara alineación con `4aaf317` y `4993c36`; esa declaraci�
 - [ ] Aplicar capacidades diferenciadas por operación para ADMIN/GESTION/ESTILISTA. **PENDIENTE**: el contrato descrito en la especificación entrega capacidades comunes a operadores autorizados.
 - [ ] Incorporar perfil auditor de solo lectura si se mantiene como requisito. **PENDIENTE**.
 - [x] Rate limiting distribuido GCRA en las cinco escrituras financieras críticas (SESSION_OPEN, SALE_REGISTER, CASH_MOVEMENT, TICKET_Z y REFUND), por operador autenticado, 20 solicitudes/5 segundos. **IMPLEMENTADO-CÓDIGO — PR #882**.
-- [ ] Extender rate limiting a lecturas, catálogo, consultas y exportaciones TPV. **PENDIENTE**.
+- [x] Rate limiting distribuido GCRA en lecturas, catálogo, consultas, permisos, auditoría y exportaciones TPV, por operador autenticado, 60 solicitudes/5 segundos. **IMPLEMENTADO-CÓDIGO — PR #883**. El presupuesto absorbe las lecturas CASHIER_STATE previas/posteriores de la sincronización central.
 - [ ] Verificar configuración de permisos CMS y MFA/sesión Wix. **NO-VERIFICADO**.
 
 ### 3.3 Caja y sesión
@@ -131,7 +131,7 @@ La especificación declara alineación con `4aaf317` y `4993c36`; esa declaraci�
 - [x] Apertura con read-back completo. **IMPLEMENTADO-CÓDIGO**.
 - [x] Operaciones sincronizadas del widget con refresco previo/posterior. **IMPLEMENTADO-CÓDIGO**.
 - [x] Rate limiting GCRA en cinco escritores financieros. **IMPLEMENTADO-CÓDIGO — PR #882**.
-- [ ] Rate limiting en lecturas, catálogo y exportaciones TPV. **PENDIENTE**.
+- [x] Rate limiting en lecturas, catálogo, consultas, permisos, auditoría y exportaciones TPV. **IMPLEMENTADO-CÓDIGO — PR #883**.
 - [ ] CSRF explícito, si la evaluación de amenazas del transporte Wix lo exige. **PENDIENTE DE DISEÑO**; no introducir un token improvisado sin definir origen, amenaza y contrato.
 - [ ] Recuperación automática/cola de operaciones inciertas. **PARCIAL**: hay estados de conciliación, pero no queda acreditada una cola de reintentos completa.
 - [ ] Probar liberación de locks y recuperación ante fallos reales. **RUNTIME-PENDIENTE**.
@@ -154,7 +154,7 @@ Cada bloque se cierra únicamente con cambios revisados, tests ejecutados y evid
 | Orden | Bloque | Criterio de cierre | Estado inicial |
 |---|---|---|---|
 | 0 | Documentación y matriz de aceptación | Esta auditoría versionada y referencias a cambios posteriores | En curso |
-| 1 | Seguridad de operadores | Rate limiting en escritores implementado; falta cobertura de lecturas/exportaciones y matriz de capacidades por rol | Parcial |
+| 1 | Seguridad de operadores | Rate limiting de lectura/escritura implementado; matriz de capacidades por rol pendiente de definición funcional | Parcial |
 | 2 | Caja Runtime | Apertura, movimientos, X/Z y read-back E2E en Preview aislado | Pendiente |
 | 3 | Ventas Runtime | Pedido/pago/ledger/read-back/conciliación | Pendiente |
 | 4 | Devoluciones Runtime | Devolución y compensación completas, sin estados huérfanos | Pendiente |
@@ -184,4 +184,6 @@ La TPV solo puede declararse **GO** cuando:
 ## 8. Historial
 
 - 2026-12-02: primera auditoría de alineación basada en `main` `22beb203c4c024a3d954bfeda7d2ef082a71c7c9`.
-- 2026-12-02: PR #882 integrada (`0b0d40cc2af439a89bca11e086bad2630cad1212`): limitador GCRA distribuido por operador para cinco escrituras financieras. CI: Layer 1 37/471 PASS, Layer 2 17/277 PASS, suite completa 105/952 PASS; 0 FAIL. Runtime autenticado sigue pendiente.
+- 2026-12-02: PR #882 integrada (`0b0d40cc2af439a89bca11e086bad2630cad1212`): limitador GCRA distribuido por operador para cinco escrituras financieras.
+- 2026-12-02: PR #883 integrada (`57ed08fecb2126783cc1a78d5d8a8de0ec74579f`): limitador GCRA de lectura para estado de caja, ventas, movimientos, Ticket X, catálogo, CRM, reservas, devoluciones, permisos, auditoría, configuración y exportaciones. `TPV_WRITE=20/5s`; `TPV_READ=60/5s`.
+- CI PR #883: Layer 1 37 suites / 473 PASS / 0 FAIL; Layer 2 17 / 277 / 0; suite completa 105 / 954 / 0. SDK checks, ESLint, contrato estático TPV y Gitleaks SUCCESS. Runtime autenticado sigue pendiente.
