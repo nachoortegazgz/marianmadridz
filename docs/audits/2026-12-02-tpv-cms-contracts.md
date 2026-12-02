@@ -1,0 +1,106 @@
+# Auditoría TPV — inicialización y contratos CMS
+
+**Fecha:** 2026-12-02  
+**Sitio:** Marian Madrid Peluquería y Estética  
+**Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
+**Estado Wix:** Published · Editor clásico · Velo habilitado · Europe/Madrid · EUR
+
+## 1. Estado real de colecciones
+
+Lectura Wix REST con `consistentRead=true`; no se han insertado, actualizado ni eliminado items.
+
+| Colección | Items | Revisión CMS | Estado |
+|---|---:|---:|---|
+| `CajaActual` | 0 | 20 | Singleton aún no inicializado |
+| `MovimientosCaja` | 0 | 114 | Ledger vacío |
+| `TransaccionesTPV` | 0 | 7 | Sin intents TPV |
+| `HistoricoCierresZ` | 1 | 47 | Un cierre QA simulado conservado |
+| `ControlOperativo` | 104 | 95 | Controles, evidencias y compensaciones |
+
+El cierre conservado tiene `closingStatus=SIMULATED`, `closingType=Z_SIMULATED` y `recordDomain=TPV_CUSTOM_QA`. No se ha modificado.
+
+## 2. CajaActual: inicializador
+
+[Verificado en código] `initializeTpvCaja()` adquiere `withCajaActualProjectionLock`, consulta el singleton fijo, inserta solo si no existe y realiza read-back antes de devolver éxito. La caja queda `CERRADA`, importes/contadores en cero, objetos vacíos, array vacío y campos operativos/fiscales no aplicables a null.
+
+La auditoría de campos detectó nueve campos de negocio ausentes del bootstrap anterior: `recordNature`, `closedBy`, `cierreZReference`, `differenceReason`, `fiscalText`, `verifactuReference`, `verificationQr`, `ticketXControlReference` y `snapshotUpdatedAt`. El bootstrap ahora los incluye con defaults tipados. El contrato de test compara los 79 campos de negocio de la colección; los cuatro campos de sistema los gestiona Wix.
+
+[No comprobado] El inicializador no se ha ejecutado en Runtime: la integración Wix REST no puede invocar el WebMethod backend y no se ha insertado el singleton directamente por REST.
+
+## 3. SESSION_OPEN: bloqueo real
+
+[Verificado en código] `abrirSesionCaja` ejecuta `resolveTpvContext(traceId)` antes de `initializeTpvCaja(traceId)`. También exige `expectedSessionId` de la previsualización y `openingCash` válido. Después inicializa, adquiere lock de sesión y registra sesión, movimiento físico y auditoría.
+
+[Ejecutado en Wix REST] Query Staff Members V2 con `ASSOCIATED_IDENTITY_STATUS` devuelve:
+
+| Profesional | Estado de identidad Bookings |
+|---|---|
+| Marian Madrid | DISCONNECTED |
+| Andrea Staff | DISCONNECTED |
+| Alba Staff | DISCONNECTED |
+
+Por tanto, el flujo real se detendría en `resolveTpvContext` antes de llegar al inicializador. No se debe simular un operador ni saltarse este guard. Es necesario conectar el personal en Wix Bookings > Personal y volver a verificar la asociación.
+
+## 4. ControlOperativo: datos y contratos
+
+[Ejecutado en Wix REST] Los 104 registros cumplen los cuatro campos obligatorios de colección: `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los DATETIME REST se devuelven como `{"$date":"..."}`; el análisis de fechas los interpreta correctamente.
+
+Distribución observada:
+
+| controlType | Registros |
+|---|---:|
+| TPV_TEST_RUN | 13 |
+| WEBHOOK_EVENT | 19 |
+| WEBHOOK_CLAIM | 37 |
+| DAYS_CACHE | 7 |
+| RATE_LIMIT | 5 |
+| SLOT_LOCK | 9 |
+| IDEMPOTENCY | 6 |
+| TPV_FUNCTIONAL_TEST | 5 |
+| COMPENSATION | 3 |
+
+Nueve filas contienen campos raíz retirados:
+- Seis `WEBHOOK_CLAIM` terminales `COMPLETED` mantienen `ownerToken` y aliases legacy en payload.
+- Tres `TPV_TEST_RUN` de evidencia QA mantienen `recordNature`; uno es un hallazgo QA abierto y dos son evidencias completadas.
+
+Se conservan sin migración ni borrado. Los writers actuales usan `traceId` como fencing token y no emiten `ownerToken` ni `recordNature` en raíz.
+
+Los 3 registros `COMPENSATION` están en `PENDING_RECOVERY`, con importes numéricos, `traceId`, `dedupeKey` y `payload` objeto. Se conservan; no son basura sintética descartable. Requieren conciliación con los pedidos/devoluciones de origen antes de resolverlos.
+
+No existen actualmente filas `TPV_SESSION_LOCK` ni `TPV_REFUND_LOCK` en CMS. El backend ahora valida en futuras inserciones/actualizaciones:
+- `status` ∈ `ACTIVE|RELEASED`.
+- `version` NUMBER entero seguro no negativo.
+- `expiresAt` DATETIME.
+- `payload.sessionId` o `payload.saleId` no vacío.
+- `payload.sourceType=TPV` y `payload.siteId` igual al site ID canónico.
+- `dedupeKey` con prefijo de tipo y hash hexadecimal de 32 caracteres.
+
+## 5. MovimientosCaja: contrato físico frente a factura
+
+El writer TPV genera movimientos físicos de caja, no facturas. El esquema anterior marcaba como obligatorios `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` y `tipoImpositivo`, aunque el validador backend tiene un branch explícito `recordSource=TPV_LEDGER` que no exige esos datos fiscales. Rellenarlos con valores inventados contaminaría el ledger.
+
+[Ejecutado en Wix REST] Se actualizaron exclusivamente esos cuatro flags `required` a `false` mediante Update Data Collection Field, conservando claves, nombres, tipos, cifrado y plugins. Read-back correcto; revisión de `MovimientosCaja` pasó de 110 a 114. No se modificaron items. `fiscalPeriod` permanece obligatorio.
+
+[Verificado en código] El writer TPV ahora calcula `fiscalPeriod=YYYY-MM` a partir de `recordTimestamp` usando `SDK_CONFIG.TZ` (`Europe/Madrid`). El validador TPV exige ese formato. El branch fiscal no TPV continúa exigiendo los campos de factura, fecha e IVA que corresponden a su operación.
+
+## 6. Cambios en repositorio
+
+Rama: `fix/tpv-cms-contracts-2026-12-02`
+
+- `src/backend/tpv/tpvRepository.js`: completa los defaults del singleton y escribe `fiscalPeriod` local en movimientos físicos.
+- `src/backend/validation.js`: endurece contratos de locks TPV y exige periodo válido en movimientos físicos.
+- `src/backend/tests/controlOperativo.hooks.test.mjs`: cubre locks TPV completos y rechaza payload/versión/estado/clave/sitio inválidos.
+- `src/backend/tests/tpv.initializer.schema.contract.test.mjs`: cubre los 79 campos de negocio de `CajaActual`.
+- `src/backend/tests/tpv.physical-ledger.contract.test.mjs`: cubre `fiscalPeriod` y ausencia de placeholders de factura.
+- Documentación actualizada en `docs/TPV-UNIFIED-FLOW.md` y `src/backend/tpv/README.md`.
+
+## 7. Verificación y límites
+
+- [Ejecutado en Wix REST] Lectura de colecciones, recuentos, esquema y estados de staff.
+- [Ejecutado en Wix REST] Cambio de cuatro propiedades `required` con read-back individual; no se modificaron registros.
+- [Verificado en código] Los writers actuales de webhook claim usan `traceId`; los legacy `ownerToken` quedan fuera de nuevas escrituras.
+- [No comprobado] Tests offline, lint y CI de la rama; pendientes de ejecución por GitHub Actions.
+- [No comprobado] Wix Preview/Runtime de `initializeTpvCaja` y `SESSION_OPEN`.
+- [No comprobado] Resolución de las tres compensaciones.
+
+**Estado:** preparado a nivel de contrato y CMS, pero caja no inicializada y E2E no autorizado/ejecutable hasta conectar la identidad Bookings y resolver compensaciones. Release TPV permanece **NO-GO**.
