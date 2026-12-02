@@ -113,6 +113,7 @@ function normalizePayments(pagos, totalMinor) {
     if (!Array.isArray(pagos)) {
         throw new Error("TPV_INVALID_PAYMENTS");
     }
+    if (pagos.length > 1) throw new Error("TPV_SPLIT_TENDER_UNSUPPORTED");
 
     let importePagadoMinor = 0;
     let efectivoRecibidoMinor = 0;
