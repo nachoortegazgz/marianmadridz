@@ -97,7 +97,7 @@ const TPV_ROLE_ALIASES = Object.freeze({
 });
 
 function _normalizeTpvOperatorRole(value) {
-    const normalized = _safeString(value).toUpperCase().replace(/\\s+/g, " ");
+    const normalized = _safeString(value).toUpperCase().replace(/\s+/g, " ");
     for (const [canonicalRole, aliases] of Object.entries(TPV_ROLE_ALIASES)) {
         if (aliases.includes(normalized)) {
             return canonicalRole;
