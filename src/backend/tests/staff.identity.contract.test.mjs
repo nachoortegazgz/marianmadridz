@@ -355,6 +355,22 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members through canoni
   assert.equal(operator.operatorId, memberId);
 
   mocks.wixData._reset();
+  const gestionResourceId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  mocks.wixData._seed('MapaStaff', [{
+    _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: gestionResourceId,
+    scheduleId,
+    memberId,
+    rolWebsite: 'GESTION',
+  }]);
+  const gestion = await security.getMyCajeroContext('tpv-member-gestion');
+  assert.equal(gestion.rolWebsite, 'GESTION');
+  assert.equal(gestion.operatorResourceId, gestionResourceId);
+  assert.equal(gestion.operatorId, memberId);
+
+  mocks.wixData._reset();
   const nonStaffResourceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   mocks.wixData._seed('MapaStaff', [{
     _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
