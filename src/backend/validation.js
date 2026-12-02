@@ -496,7 +496,7 @@ const CONTROL_OPERATIVO_PHYSICAL_FIELDS = new Set([
     "eventId", "expiresAt", "bookingId", "resourceId", "serviceId",
     "dateYmd", "attempts", "surface", "requesterKey", "requestCount",
     "windowStart", "payload", "version", "heartbeatAt", "ownerToken",
-    "recordNature", "recordTimestamp",
+    "recordTimestamp",
     "transactionId", "orderId", "refundId", "kind", "processedAt",
     "operationDescription", "lastError", "totalAmount",
     // Present in the live ControlOperativo collection (CMS revision 95).
