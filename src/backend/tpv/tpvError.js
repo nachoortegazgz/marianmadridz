@@ -30,6 +30,14 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         userMessage: "Esta versión solo permite registrar devoluciones de ventas pagadas en efectivo.",
         remediation: ["Las devoluciones de tarjeta y Bizum deben realizarse fuera del TPV hasta que se integre su flujo específico."],
     }),
+    TPV_REFUND_CASH_CONFIRMATION_REQUIRED: Object.freeze({
+        userMessage: "Confirma la devolución solo después de entregar físicamente el efectivo al cliente.",
+        remediation: ["Comprueba el importe y entrega el efectivo antes de confirmar la operación en el TPV."],
+    }),
+    TPV_WIX_REFUND_READBACK_PENDING: Object.freeze({
+        userMessage: "Wix no ha confirmado todavía el registro de la devolución.",
+        remediation: ["No repitas la entrega de efectivo. Consulta la operación y su traceId antes de reintentar."],
+    }),
 });
 
 export function normalizeTpvError(
