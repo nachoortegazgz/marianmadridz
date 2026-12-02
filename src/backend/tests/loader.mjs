@@ -355,6 +355,10 @@ export const mocks = {
     if (!globalThis.__mmMembersState) globalThis.__mmMembersState = { _current: null };
     return globalThis.__mmMembersState;
   },
+  get auth() {
+    if (!globalThis.__mmAuthState) globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: "UNKNOWN", subjectId: "" } };
+    return globalThis.__mmAuthState;
+  },
   logger: {
     info: () => {}, warn: () => {}, error: () => {}, debug: () => {},
     _calls: [],
@@ -436,8 +440,12 @@ export const secrets = {
     return { value: secretsState._map[name] !== undefined ? secretsState._map[name] : secretsState._default };
   },
 };
-// auth.elevate (@wix/essentials): identidad, igual que elevate (ver abajo).
-export const auth = { elevate: (fn) => fn };
+// Shared @wix/essentials auth mock for token identity and elevation.
+const authMockState = globalThis.__mmAuthState || (globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: 'UNKNOWN', subjectId: '' } });
+export const auth = {
+  elevate: (fn) => fn,
+  getTokenInfo: async () => authMockState._tokenInfo,
+};
 // Named SDK exports imported by backend code (offline stubs):
 // LH-10 (fix derivado de tests 2026-10-14, RES-DUAL/RSF/BAL/DAYS): los
 // namespaces SDK importados como 'import { availabilityTimeSlots } from
@@ -1151,7 +1159,7 @@ export default fetch;
     // el disco, lo que provocaria autoimport recursiva y un grafo de modulos
     // bifurcado (dos wixDataMock). elevate es pure passthrough: self-contained.
     if (url === 'mock:@wix/essentials') {
-      return { format: 'module', source: 'export const auth = { elevate: (fn) => fn };\nexport default { auth };\n', shortCircuit: true };
+      return { format: 'module', source: 'const state = globalThis.__mmAuthState || (globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: \'UNKNOWN\', subjectId: \'\' } });\nexport const auth = { elevate: (fn) => fn, getTokenInfo: async () => state._tokenInfo };\nexport default { auth };\n', shortCircuit: true };
     }
     return { format: 'module', source: WIX_DATA_SOURCE, shortCircuit: true };
   }

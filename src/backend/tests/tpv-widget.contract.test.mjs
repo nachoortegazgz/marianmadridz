@@ -361,7 +361,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /requestRefund: true/);
     assert.match(permissions, /issueTicketZ: true/);
     assert.match(permissions, /exportAudit: true/);
-    assert.doesNotMatch(controller, /SESSION_CLOSE|cerrarSesionCaja/);
+    assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": true"));
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.match(html, /!state\.operationalWritesAvailable/);
@@ -372,7 +372,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
     assert.match(html, /state\.capabilities\[capability\] !== true/);
     assert.match(html, /function updateControlAvailability\(\)/);
-    assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\| !state\.operationalWritesAvailable/);
+    assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\|[\s\S]*requiresWrite \? !accessCanOperate\(\) : !accessState\.canRead/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
@@ -498,8 +498,8 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.ok(controller.includes('reportedDetail && typeof reportedDetail === "object"'));
     assert.match(controller, /attemptedType: typeof detail\.attemptedType/);
     assert.match(controller, /allowedTypes,/);
-    assert.match(controller, /Widget bridge initialized/);
-    assert.ok(controller.includes("allowedTypes: bridge.allowedTypes"));
+    assert.match(controller, /activeBridges\.set\(widget, bridge\)/);
+    assert.match(controller, /return bridge;/);
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
     assert.match(controller, /usePeerBridgeId: true/);

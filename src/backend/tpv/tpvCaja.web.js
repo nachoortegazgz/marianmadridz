@@ -1,6 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -46,11 +45,10 @@ function madridDayKey(date = new Date()) {
 }
 
 export const obtenerEstadoCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("tpv-session-read");
         try {
-            await requireTpvOperator(traceId);
             const operator = await resolveTpvContext(traceId);
             const session = await latestTpvSession();
             let cajaActual;
@@ -79,7 +77,9 @@ export const obtenerEstadoCaja = webMethod(
                 preparedAt: new Date().toISOString(),
             };
             if (!session) {
-                const canOpenSession = cajaActual.canStartSession === true;
+                const canOpenSession = cajaActual.projectionStatus === "NOT_INITIALIZED" ||
+                    cajaActual.cashRegisterStatus === OPERATIONAL_CASH_STATUS.CLOSED ||
+                    cajaActual.canStartSession === true;
                 return {
                     status: "SUCCESS",
                     data: {
@@ -109,8 +109,10 @@ export const obtenerEstadoCaja = webMethod(
             const summary = status === OPERATIONAL_CASH_STATUS.OPEN
                 ? await buildTpvSessionSummary(session)
                 : null;
-            const canOpenSession = status === OPERATIONAL_CASH_STATUS.CLOSED &&
-                session.sessionId !== "TPV-SESSION-" + dayKey;
+            const canOpenSession = (
+                cajaActual.projectionStatus === "NOT_INITIALIZED" ||
+                cajaActual.cashRegisterStatus === OPERATIONAL_CASH_STATUS.CLOSED
+            ) && session.sessionId !== "TPV-SESSION-" + dayKey;
             return {
                 status: "SUCCESS",
                 data: {
@@ -151,13 +153,12 @@ export const obtenerEstadoCaja = webMethod(
     }
 );
 export const abrirSesionCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-session-open");
 
         try {
-            await requireTpvOperator(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             const openingCashMinor = toMinorUnits(input.openingCash, "OPENING_CASH");
@@ -174,9 +175,9 @@ export const abrirSesionCaja = webMethod(
             return await withTpvSessionLock(sessionId, traceId, async () => {
                 const idempotencyKey = "SESSION_OPEN:" + dayKey;
                 const current = await latestOpenTpvSession();
-                if (current && current.sessionId !== sessionId) return errorResult("TPV_PREVIOUS_SESSION_NOT_CLOSED");
+                if (current && current.sessionId !== sessionId) return errorResult("TPV_PREVIOUS_SESSION_NOT_CLOSED", "TPV_PREVIOUS_SESSION_NOT_CLOSED", traceId);
                 const alreadyClosed = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, wql.eq("sessionId", sessionId));
-                if (alreadyClosed.some((item) => item.closed === true)) return errorResult("TPV_SESSION_ALREADY_CLOSED_TODAY");
+                if (alreadyClosed.some((item) => item.closed === true)) return errorResult("TPV_SESSION_ALREADY_CLOSED_TODAY", "TPV_SESSION_ALREADY_CLOSED_TODAY", traceId);
                 const { item, replayed } = await insertTpvEvent(
                     TPV_COLLECTIONS.SESIONES_CAJA,
                     idempotencyKey,

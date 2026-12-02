@@ -130,3 +130,25 @@ test("TPV-NATIVE-DIRECTORY-06 re-resolves a selected native Contact before a sal
     });
     assert.equal(await resolveTpvContact("99999999-9999-4999-8999-999999999999"), null);
 });
+
+
+test("TPV-NATIVE-DIRECTORY-07 omits stale MapaStaff mappings and keeps valid providers", async () => {
+    mocks.wixData._seed("MapaStaff", [{
+        _id: "mapa-staff-1",
+        recordType: "STAFF",
+        staffMemberId: STAFF_MEMBER_ID,
+        resourceId: RESOURCE_ID,
+        scheduleId: SCHEDULE_ID,
+        displayName: "Marian",
+    }, {
+        _id: "mapa-staff-stale",
+        recordType: "STAFF",
+        staffMemberId: STALE_MAPPED_STAFF_MEMBER_ID,
+        resourceId: "99999999-9999-4999-8999-999999999999",
+        scheduleId: SCHEDULE_ID,
+        displayName: "Profesional desactualizado",
+    }]);
+
+    const professionals = await listAuthorizedProfessionals();
+    assert.deepEqual(professionals.map((person) => person.resourceId), [RESOURCE_ID]);
+});

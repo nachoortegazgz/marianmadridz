@@ -76,7 +76,7 @@ function toCsv(records) {
 }
 
 export const exportarMovimientos = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {

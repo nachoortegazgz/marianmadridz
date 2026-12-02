@@ -1,17 +1,17 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { requireCajero } from "backend/security";
+import { requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { queryTpvRecords } from "backend/tpv/tpvRepository";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 export const obtenerAuditoriaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-audit-read");
 
         try {
-            await requireCajero(traceId);
+            await requireTpvOperator(traceId);
             const limit = Number(input.limit ?? 50);
             if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
                 throw new Error("TPV_INVALID_AUDIT_LIMIT");

@@ -3,6 +3,7 @@ import { contactsV5 } from "@wix/crm";
 import { staffMembers, extendedBookings } from "@wix/bookings";
 import { BUSINESS_COLLECTIONS, RECORD_TYPE } from "backend/internalConfig";
 import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
+import { logger } from "backend/logger";
 
 const queryStaffMembersElevated = auth.elevate(staffMembers.queryStaffMembers);
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
@@ -216,7 +217,14 @@ export async function listAuthorizedProfessionals() {
     for (const mapping of mappingResult.items || []) {
         const resourceId = _cleanText(mapping?.resourceId, 64);
         const native = nativeByResourceId.get(resourceId);
-        if (!native) continue;
+        if (!native) {
+            logger.warn("TPV MapaStaff mapping omitted because no native Bookings provider exists", {
+                staffRecordId: _cleanText(mapping?._id, 64) || null,
+                resourceId: resourceId || null,
+                staffMemberId: _cleanText(mapping?.staffMemberId, 64) || null,
+            });
+            continue;
+        }
         if (!GUID_RE.test(resourceId) || mappingsByResourceId.has(resourceId)) {
             throw new Error("TPV_STAFF_MAPPING_AMBIGUOUS");
         }
