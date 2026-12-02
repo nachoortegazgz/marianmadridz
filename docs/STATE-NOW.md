@@ -10,6 +10,7 @@
 - `ControlOperativo`: los 104 items tienen `controlType`, `dedupeKey`, `traceId` y `payload` válidos. Nueve items mantienen campos raíz legacy (`ownerToken`/ `recordNature`); son seis claims completados y tres evidencias QA, conservadas. Tres compensaciones siguen `PENDING_RECOVERY`.
 - Los contratos nuevos de `TPV_SESSION_LOCK` y `TPV_REFUND_LOCK` se validan estrictamente; no hay locks TPV activos registrados.
 - `MovimientosCaja`: flags CMS `required=false` para `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura`, `tipoImpositivo`; revisión 114. `fiscalPeriod` sigue obligatorio. Los writers TPV generan `YYYY-MM` en `Europe/Madrid`; el flujo fiscal mantiene su validación propia.
+- `TransaccionesTPV`: revisión CMS 8; `operatorResourceId` pasa a opcional para Wix `USER` ADMIN sin resource Bookings. El writer incorpora `createdAt` y `subtotalNetoMinor`, que faltaban pese a ser obligatorios en CMS. No se han insertado ventas.
 - Bookings V2 devuelve Marian, Andrea y Alba como `DISCONNECTED`. `abrirSesionCaja` resuelve operador antes de `initializeTpvCaja`; SESSION_OPEN se bloquea antes del bootstrap hasta conectar las identidades.
 - La integración Wix no puede invocar el WebMethod backend; no se ha usado REST para insertar el singleton. No se ha abierto sesión ni generado movimiento/factura/cierre.
 - Tests offline y CI: no ejecutados; la consulta de GitHub Actions para el commit de PR no devolvió runs.
