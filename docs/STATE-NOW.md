@@ -1,8 +1,8 @@
 # Estado vigente — TPV CMS y preparación de caja (2026-12-02)
 
-**Rama:** `fix/tpv-cms-contracts-2026-12-02`  
-**PR:** [#878](https://github.com/nachoortegazgz/marianmadridz/pull/878) — pendiente de CI/revisión/merge.  
-**Main base:** `29ec65c6e8a0215dd2ecd8e17152e277740c096a`.
+**Rama de intervención:** `fix/tpv-cms-contracts-2026-12-02`  
+**PR #878:** merged (squash).  
+**Main HEAD:** `dfbf6a4101cf1f7306bd95f191716d04ac9a6801`.
 
 - Wix CMS consultado en sitio publicado. Conteos: `CajaActual=0`, `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=1`, `ControlOperativo=104`.
 - El cierre Z QA y los históricos ControlOperativo se conservan; no se borró ni reescribió ningún item.
@@ -20,7 +20,7 @@ Auditoría detallada: `docs/audits/2026-12-02-tpv-cms-contracts.md`.
 
 ---
 
-> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (conexión repo↔sitio verificada y preview ejecutado)**
+> **ANTECEDENTE — 02-12-2026 (estado anterior a PR #878; sustituido por el bloque vigente superior)**
 > Main: `4aaf317b49c2ef4590daaa7cfe2c63e085c29c38` (squash de PR #871, sobre `28d4e3d`). PR #871 corrige un `no-undef` real que bloqueaba el build de Wix: `src/backend/tpv/tpvRefunds.web.js` usaba `TPV_PAYMENT_METHOD` sin importarlo. Una línea; sin cambio de lógica ni contrato.
 > **PREVIEW ejecutado; Runtime no.** `wix preview --source local` PASS (`https://wix.to/pdQaRwo`). Tras el merge, `wix preview --source remote` PASS (`https://wix.to/vxIHCBL`, revisión 2, `branchId=cdc0faca-…`); el preview carga la home con título correcto. No se ha publicado ni se ha escrito CMS, Bookings u Orders.
 > **Read-back de conexión:** antes del fix, el build remoto falló en `backend/tpv/tpvRefunds.web.js` líneas 306/307/308/341/342/343/356/357…, idénticas a `main@4223013`. El código remoto del sitio era, por tanto, el de `main`. Tras el merge, el build remoto compila.
