@@ -1,7 +1,9 @@
 # Próxima sesión — Marian Madrid — 2026-12-01
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline auditado:** `main` = `c30fd8503f7c00d5344b58ca0f8c449653859b74`  
+**Baseline auditado:** `main` = `c30fd8503f7c00d5344b58ca0f8c449653859b74`
+
+> **Superado por:** [NEXT-SESSION 2026-12-02](NEXT-SESSION-2026-12-02.md). Se conserva como registro histórico.  
 **Auditoría:** [Dossier global 2026-12-01](audits/2026-12-01-global-audit-and-handoff.md)
 
 ## Orden de inicio

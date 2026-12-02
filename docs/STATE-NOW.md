@@ -1,3 +1,12 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (cierre de sesión; especificación alineada con el código)**
+> Main: `50b10a6585b8faf1316113330f985138da1b4b24` (squash de PR #867). Historial inmediato: `57fc696` (PR #865) y `477f636` (PR #866).
+> CI post-merge en `50b10a6`: Backend offline quality gates SUCCESS (run `46907130430`) y Secret scanning SUCCESS (run `46907130908`).
+> `ESPECIFICACIÓN TÉCNICA TPV.md` queda alineada con la nomenclatura real: correspondencia de módulos y mensajes, WebMethods exportados, mapeo `TPV_LOGICAL_*` → `TransaccionesTPV` / `MovimientosCaja` / `CajaActual` / `ControlOperativo`, sobre `{type,payload,messageId,requestId,version,bridgeId}` y respuestas `<TYPE>_RES`, estados, importes, idempotencia, auditoría, errores y capacidades reales. Marca como NO IMPLEMENTADO `PAYMENT_SIMULATE`, `OTHER_PAYMENT_REGISTER`, `PRINT_RECEIPT` y la reserva Bookings en ventas `SERVICIO`; aclara que `HistoricoCierresZ` y `LibroAsientosContablesDetalle` no son destino del Cierre Z TPV v3.
+> Evidencia de esta sesión: `STATIC` + `CI offline PASS`. Wix Preview y Runtime **NO EJECUTADOS**; sin `storageState` autenticado no hay E2E. Perfiles Bookings Marian/Andrea/Alba siguen `DISCONNECTED` (dato heredado, no revalidado ahora). Release: **NO-GO**.
+> Handoff vigente: [NEXT-SESSION 2026-12-02](NEXT-SESSION-2026-12-02.md).
+>
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (reconciliación de devoluciones)**
 > Main anterior a esta PR: `4c44f9f9158dfd7768ad6258c0d138248fa39239`. PR #848/#850/#851/#852 integradas; PR #853 integrada (`4c44f9f`) con adaptador Wix de devolución manual. PR #855 corrige el contador de ventas de la proyección y está pendiente de CI.
 > Esta PR detecta intents de devolución `PENDIENTE` en el ledger, no solo registros `CONFIRMADO`. Cierre Z y Ticket X pueden identificar una operación incompleta desde el primer evento.
