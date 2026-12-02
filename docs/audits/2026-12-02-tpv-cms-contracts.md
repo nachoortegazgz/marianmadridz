@@ -130,7 +130,8 @@ Rama: `fix/tpv-cms-contracts-2026-12-02`
 - [Ejecutado en Wix REST] Lectura de colecciones, recuentos, esquema y estados de staff.
 - [Ejecutado en Wix REST] Cambio de cuatro propiedades `required` con read-back individual; no se modificaron registros.
 - [Verificado en código] Los writers actuales de webhook claim usan `traceId`; los legacy `ownerToken` quedan fuera de nuevas escrituras.
-- [No comprobado] Tests offline, lint y CI de la rama; pendientes de ejecución por GitHub Actions.
+- [Ejecutado en GitHub Actions] Backend offline quality gates SUCCESS en commit `7285da2aec44347d384bef9e88bbdada9466a2cd`: Layer 1 = 35 suites / 469 PASS / 0 FAIL; Layer 2 = 17 suites / 277 PASS / 0 FAIL; suite completa = 103 suites / 950 PASS / 0 FAIL; ESLint SUCCESS.
+- [Ejecutado en GitHub Actions] TPV workflow static contract SUCCESS; secret scanning SUCCESS. El flujo autenticado de Wix Runtime no se ejecutó en este job.
 - [No comprobado] Wix Preview/Runtime de `initializeTpvCaja` y `SESSION_OPEN`.
 - [No comprobado] Resolución de las tres compensaciones.
 
