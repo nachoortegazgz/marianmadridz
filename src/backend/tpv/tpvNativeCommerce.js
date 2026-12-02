@@ -410,7 +410,7 @@ export async function getTpvNativeOrderRefundability(orderId) {
  * Calculates a partial refund from Wix order line items and current Wix tax/discount data.
  * Client-supplied amounts are never accepted.
  */
-export async function calculateTpvNativeOfflineRefund({ orderId, paymentId, lineItems } = {}) {
+async function calculateTpvNativeCashRefundCore({ orderId, paymentId, lineItems } = {}) {
     const order = await readTpvNativeOrder(orderId);
     if (!order) fail("TPV_WIX_ORDER_NOT_FOUND");
     if (order.currency !== SDK_CONFIG.CURRENCY_CODE) fail("TPV_WIX_ORDER_CURRENCY_MISMATCH");
@@ -474,7 +474,7 @@ export async function calculateTpvNativeOfflineRefund({ orderId, paymentId, line
 }
 
 export async function calculateTpvNativeCashRefund(args = {}) {
-    const calculated = await calculateTpvNativeOfflineRefund(args);
+    const calculated = await calculateTpvNativeCashRefundCore(args);
     if (calculated.paymentMethod !== "EFECTIVO") fail("TPV_WIX_CASH_PAYMENT_NOT_VERIFIED");
     return calculated;
 }
@@ -490,7 +490,7 @@ async function markTpvNativeOfflineRefund({
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
         fail("TPV_WIX_REFUND_AMOUNT_INVALID");
     }
-    const calculated = await calculateTpvNativeOfflineRefund({ orderId, paymentId, lineItems });
+    const calculated = await calculateTpvNativeCashRefundCore({ orderId, paymentId, lineItems });
     if (expectedMethod && calculated.paymentMethod !== expectedMethod) {
         fail("TPV_WIX_CASH_PAYMENT_NOT_VERIFIED");
     }
@@ -529,14 +529,6 @@ async function markTpvNativeOfflineRefund({
         lineItems: calculated.lineItems,
         status: matching[0].refundStatus,
     };
-}
-
-/**
- * The operator has completed the refund outside Wix (cash, card terminal or Bizum).
- * This records the external refund in Wix; it does not move money or call a provider.
- */
-export async function markTpvNativeOfflineRefundExternally(args = {}) {
-    return markTpvNativeOfflineRefund(args);
 }
 
 /**
