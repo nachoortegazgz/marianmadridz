@@ -540,7 +540,7 @@ export async function markTpvNativeOfflineRefundExternally(args = {}) {
 }
 
 /**
- * The operator has physically returned the cash before this record is written.
+ * The cash has been physically returned before this record is written.
  * Wix records the external refund; it does not move cash or call a provider.
  */
 export async function markTpvNativeCashRefundExternally(args = {}) {
