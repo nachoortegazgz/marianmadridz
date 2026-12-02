@@ -253,21 +253,25 @@ export const abrirSesionCaja = webMethod(
                     queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, wql.eq("entityId", sessionId)),
                     readTpvCajaSnapshot(),
                 ]);
+                // Sessions are a projection of the CajaActual singleton; their _id
+                // is the singleton ID, not the SESSION_OPEN idempotency key.
                 const persistedSession = sessionReadback.find((record) =>
-                    record?._id === idempotencyKey &&
                     record?.status === "ABIERTA" &&
                     record?.sessionId === sessionId &&
                     Number(record?.openingCashMinor) === openingCashMinor
                 );
+                // Physical ledger IDs are deterministic hashes. Match their exposed
+                // logical idempotency key instead of comparing _id to the caller key.
                 const persistedMovement = movementReadback.find((record) =>
-                    record?._id === idempotencyKey + ":MOVEMENT" &&
+                    record?.idempotencyKey === idempotencyKey + ":MOVEMENT" &&
                     record?.movementType === "APERTURA" &&
                     record?.sessionId === sessionId &&
                     Number(record?.amountMinor) === openingCashMinor &&
                     record?.paymentMethod === "EFECTIVO"
                 );
+                // Audit IDs are SHA-256-derived; dedupeKey is the logical key.
                 const persistedAudit = auditReadback.find((record) =>
-                    record?._id === idempotencyKey + ":AUDIT" &&
+                    record?.dedupeKey === idempotencyKey + ":AUDIT" &&
                     record?.action === "APERTURA_CAJA" &&
                     record?.entityId === sessionId &&
                     record?.payload?.movementId === openingMovement.item._id
