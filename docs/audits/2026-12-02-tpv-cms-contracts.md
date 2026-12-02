@@ -27,19 +27,21 @@ La auditoría de campos detectó nueve campos de negocio ausentes del bootstrap 
 
 [No comprobado] El inicializador no se ha ejecutado en Runtime: la integración Wix REST no puede invocar el WebMethod backend y no se ha insertado el singleton directamente por REST.
 
-## 3. SESSION_OPEN: bloqueo real
+## 3. SESSION_OPEN: autorización y persistencia
 
 [Verificado en código] `abrirSesionCaja` ejecuta `resolveTpvContext(traceId)` antes de `initializeTpvCaja(traceId)`. También exige `expectedSessionId` de la previsualización y `openingCash` válido. Después inicializa, adquiere lock de sesión y registra sesión, movimiento físico y auditoría.
 
-[Ejecutado en Wix REST] Query Staff Members V2 con `ASSOCIATED_IDENTITY_STATUS` devuelve:
+**Corrección del diagnóstico de identidad:** el estado Bookings V2 `DISCONNECTED` no bloquea por sí solo a un colaborador Wix `USER` con rol ADMIN; el contexto backend admite esa identidad sin resource Bookings. Una identidad Wix `MEMBER` sí requiere un único vínculo válido en `MapaStaff`, con `memberId`, `resourceId` GUID y rol canónico autorizado. La identidad efectiva no se puede inferir de los estados de los perfiles de personal: debe comprobarse en Runtime autenticado. No simular operadores ni relajar guards.
 
-| Profesional | Estado de identidad Bookings |
-|---|---|
-| Marian Madrid | DISCONNECTED |
-| Andrea Staff | DISCONNECTED |
-| Alba Staff | DISCONNECTED |
+[Verificado en código, PR #880 integrada] Antes de devolver SUCCESS, `abrirSesionCaja` relee:
+- Sesión virtual por `sessionId`, estado `ABIERTA` e importe en céntimos.
+- Movimiento físico por `idempotencyKey`, tipo `APERTURA`, sesión, importe y método `EFECTIVO`.
+- Auditoría por `dedupeKey`, acción `APERTURA_CAJA`, entidad y `movementId`.
+- Snapshot canónico por `projectionStatus=CANONICAL`, `cashRegisterStatus=ABIERTA` y `sessionId`.
 
-Por tanto, el flujo real se detendría en `resolveTpvContext` antes de llegar al inicializador. No se debe simular un operador ni saltarse este guard. Es necesario conectar el personal en Wix Bookings > Personal y volver a verificar la asociación.
+Si cualquiera de esas comprobaciones falla, devuelve `TPV_SESSION_OPEN_READBACK_INCOMPLETE`, con `outcomeUnknown` y `requiresReconciliation`; no informa SUCCESS.
+
+[No comprobado] La ejecución Runtime autenticada no se ha realizado. No se ha inicializado la caja ni abierto una sesión.
 
 ## 4. ControlOperativo: datos y contratos
 
@@ -137,3 +139,19 @@ PR #878 merged by squash into `main` as `dfbf6a4101cf1f7306bd95f191716d04ac9a680
 - [No comprobado] Resolución de las tres compensaciones.
 
 **Estado:** preparado a nivel de contrato y CMS, pero caja no inicializada y E2E no autorizado/ejecutable hasta conectar la identidad Bookings y resolver compensaciones. Release TPV permanece **NO-GO**.
+
+
+## 8. PR #880 — read-back de SESSION_OPEN y verificación (2026-12-02)
+
+PR #880 integrada por squash en `main`: `ce47710bf1b1a7433a9fd06c9c0f9b758e400d7a`.
+
+[Ejecutado en GitHub Actions sobre el HEAD de PR]
+- Layer 1: 36 suites / 470 PASS / 0 FAIL.
+- Layer 2: 17 suites / 277 PASS / 0 FAIL.
+- Suite completa: 104 suites / 951 PASS / 0 FAIL.
+- SDK checks, ESLint, npm audit step y Gitleaks: SUCCESS.
+- Wix TPV workflow static contract: SUCCESS. URL Runtime, autorización operativa, decode de storage state y E2E autenticado: SKIPPED por ejecución PR sin credenciales.
+
+[No comprobado] No hay evidencia de workflow CI post-merge para el SHA squash en la consulta realizada. Tampoco hay ejecución Wix Preview/Runtime autenticada, WebMethod `abrirSesionCaja`, read-back CMS real ni escritura de caja.
+
+**Criterio de aceptación Runtime pendiente:** Preview autenticado con `STORAGE_STATE_B64` válido; comprobar identidad; demostrar aislamiento CMS/Wix Apps; ejecutar primero lectura autenticada y después E2E con escrituras solo en ese entorno aislado. No ejecutar SESSION_OPEN en el sitio Published. Las tres compensaciones fiscales pendientes permanecen sin reintento.
