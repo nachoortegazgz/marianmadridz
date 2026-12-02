@@ -120,7 +120,7 @@ async function loadRefundableSale(saleId) {
     if (payments.length !== 1) throw new Error("TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED");
     const payment = payments[0];
     const paymentMethod = String(payment.medioPago || payment.paymentMethod || sale.medioPago || "").trim().toUpperCase();
-    if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(paymentMethod) ||
+    if (paymentMethod !== "EFECTIVO" ||
         payment.confirmed !== true || !UUID.test(String(payment.paymentId || ""))) {
         throw new Error("TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED");
     }
@@ -146,7 +146,7 @@ async function loadRefundOptions(sale, payment) {
         lineItemId: item.lineItemId,
         quantity: item.availableRefundQuantity,
     }));
-    const maximum = await calculateTpvNativeOfflineRefund({
+    const maximum = await calculateTpvNativeCashRefund({
         orderId: sale.orderId,
         paymentId: payment.paymentId,
         lineItems: allAvailable,
@@ -160,7 +160,7 @@ async function loadRefundOptions(sale, payment) {
 }
 
 async function calculateRefund(sale, payment, lineItems) {
-    const calculated = await calculateTpvNativeOfflineRefund({
+    const calculated = await calculateTpvNativeCashRefund({
         orderId: sale.orderId,
         paymentId: payment.paymentId,
         lineItems,
@@ -282,15 +282,7 @@ export const solicitarDevolucionTPV = webMethod(
                 paymentMethod = saleContext.paymentMethod;
                 externalRefundReference = String(input.externalRefundReference || "").trim();
                 externalRefundConfirmed = input.externalRefundConfirmed === true;
-                const cashReturnedConfirmed = input.cashReturnedConfirmed === true;
-                if (paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO) {
-                    if (!cashReturnedConfirmed) throw new Error("TPV_REFUND_CASH_CONFIRMATION_REQUIRED");
-                } else {
-                    if (!externalRefundConfirmed) throw new Error("TPV_REFUND_EXTERNAL_CONFIRMATION_REQUIRED");
-                    if (externalRefundReference.length < 4 || externalRefundReference.length > 100) {
-                        throw new Error("TPV_REFUND_EXTERNAL_REFERENCE_REQUIRED");
-                    }
-                }
+                if (input.cashReturnedConfirmed !== true) throw new Error("TPV_REFUND_CASH_CONFIRMATION_REQUIRED");
                 const records = await queryTpvRecords(
                     TPV_COLLECTIONS.REEMBOLSOS,
                     wql.eq("sessionId", sessionId)
@@ -472,7 +464,7 @@ export const solicitarDevolucionTPV = webMethod(
                     }
 
                     outcomeUnknown = true;
-                    const wixRefund = await markTpvNativeOfflineRefundExternally({
+                    const wixRefund = await markTpvNativeCashRefundExternally({
                         orderId: sale.orderId,
                         paymentId: payment.paymentId,
                         amountMinor,
