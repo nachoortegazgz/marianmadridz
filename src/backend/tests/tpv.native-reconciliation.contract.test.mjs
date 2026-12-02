@@ -36,7 +36,11 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
 
     assert.match(security, /members\.getCurrentMember\(\)/);
     assert.match(security, /findStaffByContactId\(contactId/);
-    assert.match(security, /const role = _safeString\(staff\.rolWebsite\)\.toUpperCase\(\)/);
+    assert.match(security, /function _normalizeTpvOperatorRole\(value\)/);
+    assert.match(security, /ADMIN: Object\.freeze\(\[\"ADMIN\", \"ROL ADMIN\", \"ADMIN ROL\"\]\)/);
+    assert.match(security, /GESTION: Object\.freeze\(\[\"GESTION\", \"ROL GESTION\", \"GESTION ROL\"\]\)/);
+    assert.match(security, /ESTILISTA: Object\.freeze\(\[\"ESTILISTA\", \"ROL ESTILISTA\", \"ESTILISTA ROL\"\]\)/);
+    assert.match(security, /const role = _normalizeTpvOperatorRole\(staff\.rolWebsite\)/);
     assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = String\(staff\?\.actorId/);
     assert.match(operatorContext, /const operatorId = String\(staff\?\.operatorId/);
