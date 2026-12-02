@@ -115,4 +115,4 @@ Las operaciones sincronizadas se serializan en el cliente para evitar lecturas/e
 
 El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. La autorización y la idempotencia siguen perteneciendo al backend.
 
-**Verificación:** cambios y contratos offline incorporados en la rama. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes de ejecución.
+**Verificación:** sincronización central y contratos incorporados en main mediante PR #875; fallback de bootstrap y documentación mediante PR #876. No hay evidencia de ejecución CI para estos commits. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes.
