@@ -83,6 +83,24 @@ El writer TPV genera movimientos físicos de caja, no facturas. El esquema anter
 
 [Verificado en código] El writer TPV ahora calcula `fiscalPeriod=YYYY-MM` a partir de `recordTimestamp` usando `SDK_CONFIG.TZ` (`Europe/Madrid`). El validador TPV exige ese formato. El branch fiscal no TPV continúa exigiendo los campos de factura, fecha e IVA que corresponden a su operación.
 
+
+## 5.1 Reconciliación de las tres compensaciones
+
+Se inspeccionaron los pedidos y transacciones nativas Wix, sin ejecutar el cron ni mutar la cola:
+
+| Pedido | Total | Estado nativo | Canal nativo | Evidencia |
+|---|---:|---|---|---|
+| #10033 | 18,15 € | `FULLY_REFUNDED` | `POS` | Pago `REFUNDED`; refund `SUCCEEDED`, 18,15 €, `pending=false` |
+| #10032 | 92,45 € | `PAID` | `POS` | Pago `APPROVED`, método `Cash`; sin refunds |
+
+Hallazgos de contrato:
+- La compensación de venta de #10033 guarda `channelType=ONLINE` pero no `sourceChannelType`; el pedido nativo informa `channelInfo.type=POS`. El cron `EVENT_LOG_ORDER` exige `sourceChannelType=WEB`, por lo que bloquea correctamente el replay. No se debe inferir WEB desde la etiqueta ONLINE.
+- La compensación del reembolso de #10033 no contiene `fiscalPayload` rectificativo y espera el ledger original (`WAIT_FOR_ORIGINAL_ORDER_LEDGER`). El refund nativo sí está completado, pero eso no crea el asiento fiscal original ni la rectificación.
+- #10032 es un pedido POS mixto (dos productos físicos y un servicio); su cola está marcada `UNSUPPORTED_ORDER_COMPOSITION / MANUAL`. No es elegible para el replay automático de reservas online.
+- La consulta de `MapaStaff` no encuentra `CONFIG_SISTEMA_FISCAL`. El motor fiscal no puede validar/registrar un movimiento hasta que exista configuración aprobada y verificada por el responsable legal.
+
+**Conclusión:** las tres compensaciones no son recuperables automáticamente con los datos actuales. No se han marcado como ejecutadas, no se ha creado un ledger ni se ha reintentado ningún pago/reembolso. Requieren conciliación fiscal manual del origen y del canal POS; la configuración fiscal debe completarse con datos oficiales, no inventados.
+
 ## 6. Cambios en repositorio
 
 Rama: `fix/tpv-cms-contracts-2026-12-02`
