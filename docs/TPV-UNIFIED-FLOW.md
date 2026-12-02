@@ -90,11 +90,11 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
 
-- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y su campo canónico `rolWebsite` coincide con un rol autorizado en `ROL_WEBSITE` y `TPV_OPERATOR_ROLES` (ADMIN, GESTION o ESTILISTA).
-- La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; nuevos profesionales con rol ADMIN o ESTILISTA no necesitan incorporarse a una allowlist de IDs en código.
+- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y su campo canónico `rolWebsite` coincide con uno de los valores autorizados: `ADMIN`, `GESTION` o `ESTILISTA`. Sus nombres funcionales son `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`.
+- La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; el rol se obtiene del registro único de `MapaStaff` asociado al `memberId`.
 - Identidades Wix `USER` (colaboradores de sitio) conservan el tratamiento previo como ADMIN. El token consultado solo distingue `USER` de `MEMBER`; no aporta evidencia suficiente para diferenciar OWNER, CO-OWNER y otros colaboradores. Esta distinción no se puede afirmar ni restringir con el contrato actual y queda pendiente de una fuente de roles de sitio verificable.
 - Visitantes, identidades inactivas, miembros sin mapeo único, resourceId inválido y roles no autorizados se rechazan.
-- No se amplían los guards genéricos `requireAdmin` / `requireCajero` ni los permisos de otros módulos. Cada WebMethod TPV conserva su guard de dominio y sus capacidades específicas.
+- Los tres roles autorizados tienen acceso completo e idéntico a todas las funciones TPV implementadas, incluidas ventas, caja, movimientos, Ticket X/Z, devoluciones, auditoría y exportaciones. No hay matriz de capacidades por rol ni perfil `AUDITOR` independiente. Esta política se limita a TPV y no amplía los guards de otros módulos.
 
 **Validación:** tests de contrato offline añadidos/actualizados. La autorización contra identidades Wix reales y el acceso desde Preview/Runtime siguen pendientes; CI offline no acredita el comportamiento en el sitio.
 
