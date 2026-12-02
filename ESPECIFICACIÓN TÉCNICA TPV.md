@@ -1379,3 +1379,1258 @@ Release:       NO-GO
 ```
 
 Este documento describe el contrato actual del código; no autoriza escrituras reales, cobros reales ni un GO de producción.
+
+#ANEXO PENDIENTE DE ALINEAR CON PROYECTO PERSONAL
+
+## Matriz de dependencias del TPV
+
+| Proceso del TPV | Proceso nativo Wix | App Wix integrada | Colección CMS propia | Dependencia |
+|---|---|---|---|---|
+| Identificar cajero | Members / colaboradores | Wix Members Area | `UsuariosTPV` o `SesionesTPV` | Alta |
+| Validar permisos | Roles de colaboradores | Wix Members Area | `PermisosTPV` | Alta |
+| Abrir caja | No existe caja TPV general | Velo/backend propio | `Cajas` | Alta |
+| Cerrar sesión | Sesión propia | Velo/backend | `SesionesTPV` | Alta |
+| Obtener servicios | Bookings Services | Wix Bookings | Opcional: `CatalogoTPV` | Alta |
+| Obtener productos | Catalog V3 | Wix Stores | Opcional: `CatalogoTPV` | Alta |
+| Obtener variantes | Catalog V3 | Wix Stores | Opcional: `VariantesTPV` | Alta |
+| Consultar stock | Inventory | Wix Stores | Opcional: `StockTPV` | Alta |
+| Buscar cliente | Contacts | Wix CRM | Opcional: `ClientesTPV` | Alta |
+| Consultar reservas | Bookings | Wix Bookings | `ReservasTPV` solo como relación | Alta |
+| Crear ticket | Cart / Order | Wix eCommerce | `TicketsTPV` | Crítica |
+| Añadir líneas | Cart line items | Wix eCommerce | `LineasTicketTPV` | Crítica |
+| Calcular subtotal | Pricing del carrito | Wix eCommerce | `TicketsTPV` | Alta |
+| Calcular IVA incluido | Tax settings / factura | Wix Stores / Invoices V1 | `DesgloseFiscalTPV` | Crítica |
+| Asociar cliente | Contact ID | Wix CRM | `TicketsTPV` | Alta |
+| Confirmar venta | Orders | Wix eCommerce | `VentasTPV` | Crítica |
+| Actualizar stock | Inventory adjustment | Wix Stores | `MovimientosStockTPV` | Crítica |
+| Pago con tarjeta | Checkout / Payments | Wix Payments | `PagosTPV` | Crítica |
+| Pago manual | Offline payment | Wix Payments / Offline | `PagosTPV` | Alta |
+| Pago mixto | No estándar | Velo/backend propio | `PagosTPV` | Alta |
+| Reembolso | Refund | Wix eCommerce / Wix Payments | `DevolucionesTPV` | Crítica |
+| Emitir factura | Invoices V1 | Wix Invoices V1 | `FacturasTPV` como referencia | Crítica |
+| Numerar operaciones | Parcialmente nativo en facturas | Wix Invoices V1 | `SecuenciasTPV` | Crítica |
+| Registrar entrada/salida de caja | No existe proceso general | Velo/backend propio | `MovimientosCaja` | Alta |
+| Arqueo parcial | No existe proceso general | Velo/backend propio | `ArqueosTPV` | Crítica |
+| Arqueo final | No existe proceso general | Velo/backend propio | `ArqueosTPV` | Crítica |
+| Cierre Z | No existe cierre TPV nativo confirmado | Velo/backend propio | `CierresTPV` | Crítica |
+| Libro fiscal | No confirmado como proceso nativo del TPV | Wix Invoices + integración fiscal pendiente | `LibroFiscalTPV` | Crítica |
+| Veri*Factu | No confirmado | Integración específica pendiente | `EventosFiscalTPV` | Crítica |
+| Anulación | Order/invoice según documento | Wix eCommerce / Invoices | `AnulacionesTPV` | Crítica |
+| Recuperación de errores | Lectura del estado del pedido/pago | APIs Wix + backend | `OperacionesTPV` | Crítica |
+| Idempotencia | No nativa para el TPV personalizado | Velo/backend propio | `IdempotenciaTPV` | Crítica |
+| Auditoría | Registros Wix + backend | Velo/backend propio | `AuditoriaTPV` | Crítica |
+| Conciliación de pagos | Orders / Payments | Wix Payments | `ConciliacionTPV` | Alta |
+| Conciliación de caja | No existe proceso general | Velo/backend propio | `ConciliacionCaja` | Alta |
+
+## Dependencias por aplicación Wix
+
+| App o servicio | Funciones que proporciona | Funciones que no proporciona por sí solo |
+|---|---|---|
+| Wix Members Area | Identidad y miembros | Caja, arqueos y permisos operativos detallados |
+| Wix Bookings | Servicios, disponibilidad y reservas | Ticket TPV completo y cierre de caja |
+| Wix Stores V3 | Productos, variantes, precios y stock | Arqueo y cierre Z |
+| Wix eCommerce | Carrito, checkout, pedidos y devoluciones | Libro fiscal propio del TPV |
+| Wix Payments | Cobros y reembolsos compatibles | Integración automática con cualquier TPV personalizado |
+| Wix Invoices V1 | Facturas y documentos de facturación | Garantía de cumplimiento Veri*Factu del TPV |
+| Wix CRM Contacts | Clientes y contactos | Historial TPV completo sin relación propia |
+| CMS / Wix Data | Persistencia de datos propios | Cálculos fiscales o control normativo automático |
+| Velo/backend | Orquestación y reglas del TPV | Sustitución de una integración de pagos real |
+
+## Colecciones CMS recomendadas
+
+| Colección | Finalidad | Datos principales |
+|---|---|---|
+| `SesionesTPV` | Sesiones de cajero | usuario, rol, apertura, cierre, estado |
+| `Cajas` | Estado de cada caja | fondo inicial, saldo esperado, estado |
+| `TicketsTPV` | Tickets en curso | líneas, cliente, subtotal, IVA, total |
+| `VentasTPV` | Ventas confirmadas | pedido Wix, usuario, fecha, importes |
+| `LineasTicketTPV` | Detalle de productos y servicios | referencia, cantidad, precio, IVA |
+| `PagosTPV` | Pagos y métodos | importe, método, estado, referencia |
+| `MovimientosCaja` | Entradas y salidas | tipo, importe, motivo, usuario |
+| `ArqueosTPV` | Conteos parciales y finales | esperado, contado, diferencia |
+| `CierresTPV` | Cierre diario/Z | resumen, secuencia, estado |
+| `FacturasTPV` | Relación con facturas Wix | factura, venta, serie, numeración |
+| `DesgloseFiscalTPV` | Base e IVA | tipo, base, cuota, total |
+| `AnulacionesTPV` | Anulaciones y devoluciones | venta, motivo, autorización |
+| `OperacionesTPV` | Idempotencia y recuperación | clave, estado, reintentos |
+| `AuditoriaTPV` | Trazabilidad | acción, usuario, fecha, datos anteriores/nuevos |
+| `ConciliacionTPV` | Comparación entre sistemas | venta, pago, caja, diferencia |
+
+## Dependencias críticas
+
+1. **Venta:** Bookings/Stores → ticket propio → eCommerce → pago → stock → factura.
+2. **Fiscalidad:** ticket propio → desglose IVA → factura → registro fiscal.
+3. **Caja:** pagos confirmados → movimientos de caja → arqueo → cierre.
+4. **Seguridad:** Members/roles → autorización → auditoría.
+5. **Recuperación:** operación propia → estado de Wix → reintento idempotente.
+6. **Veri*Factu:** venta/factura → registro fiscal inalterable → integración normativa específica.
+
+**Conclusión:** Wix proporciona los procesos comerciales principales; las colecciones CMS deben cubrir caja, arqueos, cierres, trazabilidad, idempotencia y conciliación. Esos procesos no deben considerarse nativos de Wix hasta comprobar su implementación real.
+
+
+## Diagrama de arquitectura del TPV
+
+```mermaid
+flowchart TD
+    A[Cajero / TPV personal] --> B[Autenticación y permisos]
+    B --> C[Backend Velo]
+    C --> D[Sesiones y trazabilidad]
+
+    C --> E[Wix Bookings]
+    C --> F[Wix Stores Catalog V3]
+    C --> G[Wix CRM Contacts]
+
+    E --> H[Servicios y reservas]
+    F --> I[Productos, variantes y stock]
+    G --> J[Clientes]
+
+    H --> K[Ticket TPV]
+    I --> K
+    J --> K
+
+    K --> L[Cálculo de subtotal, IVA 21% y total]
+    L --> M[Idempotencia y validaciones]
+    M --> N{Método de pago}
+
+    N -->|Tarjeta| O[Wix Checkout]
+    O --> P[Wix Payments]
+    P --> Q[Estado del pago]
+
+    N -->|Efectivo| R[Pagos manuales / Offline]
+    R --> Q
+
+    Q --> S[Wix eCommerce Orders]
+    S --> T[Actualización de inventario]
+    S --> U[Wix Invoices V1]
+    S --> V[Registro de venta]
+
+    V --> W[PagosTPV]
+    V --> X[DesgloseFiscalTPV]
+    V --> Y[AuditoriaTPV]
+
+    R --> Z[MovimientosCaja]
+    W --> Z
+    Z --> AA[ArqueosTPV]
+    AA --> AB[CierresTPV]
+
+    AB --> AC[ConciliaciónTPV]
+    S --> AC
+    P --> AC
+
+    AB --> AD[LibroFiscalTPV]
+    AD --> AE[Integración Veri*Factu pendiente]
+
+    V --> AF[Devoluciones y anulaciones]
+    AF --> P
+    AF --> S
+    AF --> AG[DevolucionesTPV]
+```
+
+## Flujo de datos paso a paso
+
+1. **El cajero accede al TPV**
+   - Wix Members y roles de colaboradores validan la identidad.
+   - Velo registra la sesión y genera trazabilidad.
+
+2. **El TPV carga información**
+   - Wix Bookings aporta servicios y reservas.
+   - Wix Stores Catalog V3 aporta productos, variantes, precios y stock.
+   - Wix CRM aporta los datos del cliente.
+
+3. **Se crea el ticket**
+   - El backend combina servicios, productos y cliente.
+   - Calcula subtotal, base imponible, IVA del 21 % incluido y total.
+   - Guarda el ticket temporalmente en `TicketsTPV`.
+
+4. **Se valida la operación**
+   - `OperacionesTPV` controla idempotencia.
+   - Se evita crear ventas duplicadas por reintentos o errores de red.
+
+5. **Se procesa el pago**
+   - Tarjeta: Checkout → Wix Payments.
+   - Efectivo: método Offline → registro propio de caja.
+   - El resultado se almacena en `PagosTPV`.
+
+6. **Se confirma la venta**
+   - Se crea o actualiza el pedido en Wix eCommerce.
+   - Se actualiza el stock en Wix Stores.
+   - Se registra la venta en `VentasTPV`.
+
+7. **Se genera el documento**
+   - Wix Invoices V1 emite la factura o recibo si corresponde.
+   - `FacturasTPV` relaciona el documento con la venta.
+   - `DesgloseFiscalTPV` conserva base, tipo de IVA y cuota.
+
+8. **Se actualiza la caja**
+   - Los pagos generan movimientos en `MovimientosCaja`.
+   - El cajero realiza arqueos parciales o finales.
+   - `ArqueosTPV` compara saldo esperado y efectivo contado.
+
+9. **Se ejecuta el cierre**
+   - `CierresTPV` agrupa ventas, pagos, devoluciones y movimientos.
+   - El cierre queda auditado y no debe modificarse sin autorización.
+
+10. **Se concilian los sistemas**
+    - Se comparan ventas del TPV con pedidos de Wix.
+    - Se comparan pagos con Wix Payments.
+    - Se comparan efectivo, arqueos y cierres.
+
+11. **Se registra la parte fiscal**
+    - El cierre alimenta `LibroFiscalTPV`.
+    - La integración Veri*Factu permanece pendiente hasta validar su conexión efectiva.
+
+## Separación de responsabilidades
+
+- **Wix nativo:** clientes, reservas, catálogo, stock, checkout, pagos, pedidos y facturas.
+- **Backend TPV:** orquestación, permisos operativos, caja, arqueos, cierres, idempotencia y conciliación.
+- **CMS:** persistencia de operaciones propias y referencias a los registros nativos de Wix.
+- **Fiscalidad:** cálculo y trazabilidad del IVA; Veri*Factu requiere validación específica.
+
+## Arquitectura detallada del TPV
+
+```mermaid
+flowchart TB
+
+%% =========================
+%% ACTOR Y CLIENTE
+%% =========================
+subgraph CLIENTE["Capa de usuario"]
+    Cajero["Cajero / colaborador"]
+    TPV["Interfaz TPV personalizada"]
+end
+
+Cajero --> TPV
+
+%% =========================
+%% WIX
+%% =========================
+subgraph WIX["LÍMITE WIX — servicios nativos y apps"]
+    
+    subgraph IDENTIDAD["Identidad y acceso"]
+        Members["Wix Members Area"]
+        Roles["Roles y permisos de colaboradores"]
+    end
+
+    subgraph BOOKINGS["Wix Bookings"]
+        Services["Servicios"]
+        Reservations["Reservas"]
+        Availability["Disponibilidad"]
+    end
+
+    subgraph STORES["Wix Stores — Catalog V3"]
+        Products["Productos"]
+        Variants["Variantes"]
+        Inventory["Inventario"]
+    end
+
+    subgraph CRM["Wix CRM"]
+        Contacts["Contactos y clientes"]
+    end
+
+    subgraph ECOMMERCE["Wix eCommerce"]
+        Cart["Carrito / checkout"]
+        Orders["Pedidos"]
+        Refunds["Devoluciones"]
+    end
+
+    subgraph PAYMENTS["Wix Payments / proveedor conectado"]
+        PaymentMethods["Métodos de pago"]
+        PaymentStatus["Estado del pago"]
+    end
+
+    subgraph INVOICES["Wix Invoices V1"]
+        Invoice["Factura o recibo"]
+    end
+end
+
+%% =========================
+%% VELO
+%% =========================
+subgraph VELO["LÍMITE VELO — lógica y backend del TPV"]
+    
+    Frontend["Página TPV"]
+    Auth["Validación de sesión y permisos"]
+    Orchestrator["Orquestador de operaciones"]
+    CatalogService["Servicio de catálogo"]
+    BookingService["Servicio de reservas"]
+    CustomerService["Servicio de clientes"]
+    Pricing["Cálculo de precios e IVA incluido"]
+    PaymentService["Servicio de cobros"]
+    StockService["Servicio de inventario"]
+    FiscalService["Servicio fiscal"]
+    CashService["Servicio de caja"]
+    Reconciliation["Servicio de conciliación"]
+    Idempotency["Control de idempotencia"]
+    AuditService["Auditoría y trazabilidad"]
+    ErrorHandler["Recuperación y gestión de errores"]
+end
+
+%% =========================
+%% CMS
+%% =========================
+subgraph CMS["LÍMITE CMS — persistencia propia del TPV"]
+    
+    Sessions[("SesionesTPV")]
+    StaffMap[("MapaStaff")]
+    Tickets[("TicketsTPV")]
+    TicketLines[("LineasTicketTPV")]
+    Sales[("VentasTPV")]
+    Payments[("PagosTPV")]
+    CashMovements[("MovimientosCaja")]
+    CashCounts[("ArqueosTPV")]
+    Closures[("CierresTPV")]
+    FiscalLedger[("LibroFiscalTPV")]
+    TaxBreakdown[("DesgloseFiscalTPV")]
+    Invoices[("FacturasTPV")]
+    RefundLog[("DevolucionesTPV")]
+    Operations[("OperacionesTPV")]
+    Audit[("AuditoriaTPV")]
+    ReconciliationData[("ConciliacionTPV")]
+end
+
+%% =========================
+%% FLUJO DE ACCESO
+%% =========================
+TPV --> Frontend
+Frontend --> Auth
+Auth --> Members
+Members --> Roles
+Auth --> Sessions
+Auth --> StaffMap
+
+%% =========================
+%% CONSULTA DE DATOS WIX
+%% =========================
+Orchestrator --> CatalogService
+Orchestrator --> BookingService
+Orchestrator --> CustomerService
+
+CatalogService --> Products
+CatalogService --> Variants
+CatalogService --> Inventory
+
+BookingService --> Services
+BookingService --> Reservations
+BookingService --> Availability
+
+CustomerService --> Contacts
+
+%% =========================
+%% CREACIÓN DEL TICKET
+%% =========================
+Frontend --> Orchestrator
+Orchestrator --> Tickets
+Orchestrator --> TicketLines
+
+Orchestrator --> Pricing
+Pricing --> TaxBreakdown
+Pricing --> Tickets
+
+%% =========================
+%% VALIDACIÓN Y PAGO
+%% =========================
+Orchestrator --> Idempotency
+Idempotency --> Operations
+
+Orchestrator --> PaymentService
+PaymentService --> Cart
+Cart --> PaymentMethods
+PaymentMethods --> PaymentStatus
+PaymentStatus --> Payments
+
+%% =========================
+%% CONFIRMACIÓN DE VENTA
+%% =========================
+PaymentStatus --> Orders
+Orders --> Sales
+
+Sales --> StockService
+StockService --> Inventory
+
+Sales --> FiscalService
+FiscalService --> Invoice
+FiscalService --> Invoices
+FiscalService --> FiscalLedger
+
+%% =========================
+%% CAJA
+%% =========================
+PaymentStatus --> CashService
+CashService --> CashMovements
+CashService --> CashCounts
+CashService --> Closures
+
+%% =========================
+%% DEVOLUCIONES
+%% =========================
+Orders --> Refunds
+Refunds --> RefundLog
+Refunds --> PaymentStatus
+Refunds --> CashMovements
+
+%% =========================
+%% AUDITORÍA Y CONCILIACIÓN
+%% =========================
+Orchestrator --> AuditService
+PaymentService --> AuditService
+CashService --> AuditService
+FiscalService --> AuditService
+
+AuditService --> Audit
+
+Reconciliation --> Orders
+Reconciliation --> Payments
+Reconciliation --> CashMovements
+Reconciliation --> Closures
+Reconciliation --> ReconciliationData
+
+ErrorHandler --> Operations
+ErrorHandler --> Audit
+```
+
+## Límites de responsabilidad
+
+### Wix
+
+Wix conserva la responsabilidad sobre:
+
+- Identidad y colaboradores.
+- Servicios, reservas y disponibilidad de Bookings.
+- Productos, variantes y stock de Stores.
+- Contactos del CRM.
+- Carrito, checkout y pedidos.
+- Estado real de los pagos.
+- Facturas gestionadas por Wix Invoices V1.
+- Devoluciones procesadas por el sistema de pagos o eCommerce.
+
+### Velo
+
+Velo actúa como capa de coordinación:
+
+- Controla el flujo del TPV.
+- Valida permisos operativos.
+- Consulta servicios, reservas, productos y clientes.
+- Calcula el IVA del 21 % incluido.
+- Crea y confirma tickets.
+- Coordina pagos, pedidos, stock y facturación.
+- Gestiona idempotencia, errores y reintentos.
+- Ejecuta arqueos y cierres.
+- Registra auditoría.
+
+### CMS
+
+CMS almacena únicamente la información específica del TPV:
+
+- Sesiones de caja.
+- Tickets y líneas.
+- Relación con ventas y pedidos de Wix.
+- Pagos y movimientos de caja.
+- Arqueos y cierres.
+- Desglose fiscal.
+- Libro fiscal interno.
+- Auditoría e idempotencia.
+- Conciliación.
+
+## Flujo principal de datos
+
+```mermaid
+sequenceDiagram
+    participant U as Cajero
+    participant V as Velo
+    participant W as Wix
+    participant C as CMS
+
+    U->>V: Inicia sesión TPV
+    V->>W: Valida identidad y permisos
+    V->>C: Guarda SesionesTPV
+
+    U->>V: Selecciona servicio/producto
+    V->>W: Consulta Bookings, Stores y CRM
+    V->>C: Guarda Ticket y líneas
+
+    V->>V: Calcula IVA incluido del 21 %
+    V->>C: Guarda desglose fiscal
+    V->>C: Registra clave de idempotencia
+
+    U->>V: Confirma pago
+    V->>W: Inicia checkout o pago manual
+    W-->>V: Devuelve estado del pago
+    V->>C: Guarda PagosTPV
+
+    V->>W: Crea pedido
+    W-->>V: Devuelve pedido confirmado
+    V->>C: Guarda VentasTPV
+
+    V->>W: Actualiza inventario
+    V->>W: Genera factura o recibo
+    V->>C: Registra factura y libro fiscal
+
+    V->>C: Registra movimiento de caja
+    U->>V: Ejecuta arqueo
+    V->>C: Guarda arqueo y cierre
+
+    V->>V: Concilia pedido, pago y caja
+    V->>C: Guarda resultado y auditoría
+```
+
+**Nota:** esta arquitectura representa el diseño propuesto del TPV. No confirma por sí sola que todas las colecciones, procesos fiscales o integraciones estén implementados actualmente en el sitio.
+
+
+## Diagrama con seguridad y permisos
+
+```mermaid
+flowchart TB
+
+subgraph USER["Usuario"]
+    Cajero["Cajero / colaborador"]
+    TPV["Interfaz TPV"]
+end
+
+subgraph SECURITY["LÍMITE DE SEGURIDAD"]
+    Auth["Autenticación Wix Members"]
+    RBAC["Roles y permisos"]
+    Session["Sesión TPV segura"]
+    CSRF["Protección CSRF"]
+    RateLimit["Límite de solicitudes"]
+    Audit["Auditoría y trazabilidad"]
+end
+
+subgraph VELO["LÍMITE VELO — backend autorizado"]
+    Frontend["Página TPV"]
+    Authz["Autorización en backend"]
+    Validate["Validación de entrada"]
+    Orchestrator["Orquestador TPV"]
+    Idempotency["Idempotencia"]
+    Secrets["Secretos y credenciales"]
+    Errors["Errores sin datos sensibles"]
+end
+
+subgraph WIX["LÍMITE WIX — servicios nativos"]
+    Bookings["Wix Bookings"]
+    Stores["Wix Stores Catalog V3"]
+    CRM["Wix CRM"]
+    Checkout["Wix Checkout"]
+    Payments["Wix Payments / proveedor"]
+    Orders["Wix eCommerce Orders"]
+    Invoices["Wix Invoices V1"]
+end
+
+subgraph CMS["LÍMITE CMS — datos propios del TPV"]
+    CMSAuth["Permisos de colección"]
+    Sessions[("SesionesTPV")]
+    Staff[("MapaStaff")]
+    Tickets[("TicketsTPV")]
+    Sales[("VentasTPV")]
+    Cash[("MovimientosCaja")]
+    Closures[("Arqueos y Cierres")]
+    Fiscal[("LibroFiscalTPV")]
+    AuditData[("AuditoriaTPV")]
+end
+
+Cajero --> TPV
+TPV --> Auth
+Auth --> RBAC
+RBAC --> Session
+Session --> Frontend
+
+Frontend --> CSRF
+Frontend --> RateLimit
+Frontend --> Authz
+
+Authz -->|Solo operaciones permitidas| Validate
+Validate -->|Campos, importes, IVA y referencias| Orchestrator
+Orchestrator --> Idempotency
+Orchestrator --> Secrets
+Orchestrator --> Errors
+Orchestrator --> Audit
+
+Authz --> CMSAuth
+CMSAuth --> Sessions
+CMSAuth --> Staff
+CMSAuth --> Tickets
+CMSAuth --> Sales
+CMSAuth --> Cash
+CMSAuth --> Closures
+CMSAuth --> Fiscal
+CMSAuth --> AuditData
+
+Orchestrator --> Bookings
+Orchestrator --> Stores
+Orchestrator --> CRM
+Orchestrator --> Checkout
+
+Checkout --> Payments
+Payments --> Orders
+Orders --> Stores
+Orders --> Invoices
+
+Bookings --> Orchestrator
+Stores --> Orchestrator
+CRM --> Orchestrator
+
+Payments --> Sales
+Orders --> Sales
+Sales --> Cash
+Sales --> Fiscal
+Sales --> AuditData
+Closures --> AuditData
+
+subgraph DATA_PROTECTION["Protección de datos"]
+    MinData["Minimización de datos"]
+    PII["Protección de datos personales"]
+    NoSecrets["No guardar tarjetas ni credenciales"]
+    Retention["Conservación y eliminación controlada"]
+end
+
+CRM --> PII
+Tickets --> MinData
+Sales --> MinData
+Payments --> NoSecrets
+AuditData --> Retention
+```
+
+## Controles añadidos
+
+### Acceso y permisos
+
+- Autenticación mediante Wix Members.
+- Autorización en backend, nunca solo en la interfaz.
+- Roles separados para:
+  - Cajero.
+  - Encargado.
+  - Administrador.
+  - Auditor.
+- Permisos diferenciados para cobrar, devolver, abrir caja, cerrar caja y consultar fiscalidad.
+- Revalidación del rol en cada operación sensible.
+- Prohibición de que un colaborador eleve sus propios permisos.
+
+### Seguridad del backend
+
+- Validación de todos los importes, productos, servicios, impuestos e identificadores.
+- Protección contra duplicados mediante idempotencia.
+- Protección CSRF en operaciones con cambios.
+- Límites de frecuencia para evitar abusos.
+- No exponer claves ni credenciales en el frontend.
+- No registrar datos completos de tarjetas.
+- Mensajes de error sin información interna.
+- Registro de usuario, fecha, operación y resultado.
+
+### Protección del CMS
+
+- Permisos de lectura y escritura por colección.
+- El frontend no debe escribir directamente en colecciones sensibles.
+- Las escrituras pasan por funciones backend autorizadas.
+- Separación entre datos operativos, fiscales y auditoría.
+- No permitir que el cajero modifique cierres ya confirmados.
+- No permitir borrar ventas, pagos, arqueos o registros fiscales: deben anularse mediante una operación trazable.
+
+### Protección de datos
+
+- Guardar únicamente los datos personales necesarios.
+- Separar datos de clientes, pagos y fiscalidad.
+- No almacenar números completos de tarjeta, CVV ni credenciales.
+- Limitar el acceso a datos de clientes según el rol.
+- Definir conservación y eliminación conforme a la política aplicable.
+- Registrar accesos y modificaciones sobre datos sensibles.
+
+### Límites críticos
+
+- **Wix Payments** mantiene los datos y el estado real del pago.
+- **Velo** coordina la operación, pero no debe simular un pago confirmado.
+- **CMS** conserva trazabilidad del TPV, pero no sustituye al registro oficial de Wix.
+- Un pedido solo debe confirmarse después de recibir un estado de pago válido.
+- Los permisos deben comprobarse en backend antes de cobros, devoluciones, arqueos y cierres.
+
+> Estos controles están incorporados como arquitectura recomendada; el diagrama no confirma todavía que todos estén implementados en el código actual.
+
+
+```mermaid
+flowchart TB
+
+%% =========================
+%% USUARIOS
+%% =========================
+subgraph USUARIOS["Usuarios"]
+    Cajero["Cajero"]
+    Encargado["Encargado"]
+    Admin["Administrador"]
+    Auditor["Auditor"]
+end
+
+%% =========================
+%% CAPA DE PRESENTACIÓN
+%% =========================
+subgraph FRONTEND["LÍMITE FRONTEND — TPV"]
+    TPV["Interfaz TPV"]
+    SessionClient["Estado de sesión"]
+    InputClient["Validaciones visuales"]
+end
+
+%% =========================
+%% SEGURIDAD
+%% =========================
+subgraph SECURITY["LÍMITE DE SEGURIDAD"]
+    Authentication["Autenticación Wix Members"]
+    MFA["MFA si está disponible"]
+    SessionControl["Sesión segura y expiración"]
+    Authorization["Autorización por rol"]
+    PermissionMatrix["Matriz de permisos"]
+    CSRF["Protección CSRF"]
+    RateLimit["Límite de solicitudes"]
+    InputValidation["Validación de entradas"]
+end
+
+%% =========================
+%% VELO
+%% =========================
+subgraph VELO["LÍMITE VELO — lógica backend"]
+    Backend["Backend Velo"]
+    Guard["Guardas de seguridad"]
+    RoleCheck["Comprobación de rol en backend"]
+    OperationRules["Reglas de operación"]
+    Idempotency["Idempotencia"]
+    FiscalCalc["Cálculo IVA incluido"]
+    PaymentFlow["Flujo de pago"]
+    CashFlow["Flujo de caja"]
+    Reconciliation["Conciliación"]
+    ErrorControl["Errores controlados"]
+    SecretManager["Secretos y credenciales protegidos"]
+end
+
+%% =========================
+%% WIX
+%% =========================
+subgraph WIX["LÍMITE WIX — servicios nativos"]
+    Members["Wix Members"]
+    Collaborators["Colaboradores y roles Wix"]
+    Bookings["Wix Bookings"]
+    Stores["Wix Stores Catalog V3"]
+    CRM["Wix CRM"]
+    Checkout["Wix Checkout"]
+    Payments["Wix Payments / proveedor"]
+    Orders["Wix eCommerce Orders"]
+    Invoices["Wix Invoices V1"]
+end
+
+%% =========================
+%% CMS
+%% =========================
+subgraph CMS["LÍMITE CMS — persistencia del TPV"]
+    CollectionPermissions["Permisos de colecciones"]
+    Sessions[("SesionesTPV")]
+    Staff[("MapaStaff")]
+    Tickets[("TicketsTPV")]
+    TicketLines[("LineasTicketTPV")]
+    Sales[("VentasTPV")]
+    Payments[("PagosTPV")]
+    CashMovements[("MovimientosCaja")]
+    CashCounts[("ArqueosTPV")]
+    Closures[("CierresTPV")]
+    FiscalLedger[("LibroFiscalTPV")]
+    AuditLog[("AuditoriaTPV")]
+    Operations[("OperacionesTPV")]
+end
+
+%% =========================
+%% PROTECCIÓN DE DATOS
+%% =========================
+subgraph DATA_PROTECTION["Protección de datos"]
+    DataMinimization["Minimización de datos"]
+    PIIProtection["Protección de datos personales"]
+    PaymentData["No almacenar tarjetas ni CVV"]
+    Encryption["Cifrado en tránsito"]
+    Retention["Conservación controlada"]
+    Deletion["Eliminación o anonimización controlada"]
+end
+
+%% =========================
+%% FLUJO DE IDENTIDAD
+%% =========================
+Cajero --> TPV
+Encargado --> TPV
+Admin --> TPV
+Auditor --> TPV
+
+TPV --> SessionClient
+SessionClient --> Authentication
+Authentication --> MFA
+Authentication --> SessionControl
+Authentication --> Members
+
+Members --> Collaborators
+Collaborators --> Authorization
+Authorization --> PermissionMatrix
+PermissionMatrix --> RoleCheck
+
+%% =========================
+%% CONTROLES FRONTEND
+%% =========================
+TPV --> InputClient
+TPV --> CSRF
+TPV --> RateLimit
+InputClient --> InputValidation
+
+%% =========================
+%% ACCESO A VELO
+%% =========================
+SessionControl --> Backend
+Authorization --> Guard
+CSRF --> Guard
+RateLimit --> Guard
+InputValidation --> Guard
+
+Guard --> RoleCheck
+RoleCheck --> OperationRules
+OperationRules --> Idempotency
+
+%% =========================
+%% OPERACIONES AUTORIZADAS
+%% =========================
+Backend --> Bookings
+Backend --> Stores
+Backend --> CRM
+Backend --> Checkout
+
+Bookings --> Backend
+Stores --> Backend
+CRM --> Backend
+
+%% =========================
+%% PAGOS Y PEDIDOS
+%% =========================
+Backend --> PaymentFlow
+PaymentFlow --> Checkout
+Checkout --> Payments
+Payments --> Orders
+Orders --> Stores
+Orders --> Invoices
+
+%% =========================
+%% FISCALIDAD Y CAJA
+%% =========================
+Backend --> FiscalCalc
+FiscalCalc --> FiscalLedger
+
+Orders --> Sales
+Sales --> CashFlow
+CashFlow --> CashMovements
+CashFlow --> CashCounts
+CashCounts --> Closures
+
+%% =========================
+%% CONCILIACIÓN
+%% =========================
+Payments --> Reconciliation
+Orders --> Reconciliation
+CashMovements --> Reconciliation
+Closures --> Reconciliation
+Reconciliation --> Operations
+
+%% =========================
+%% PERMISOS CMS
+%% =========================
+Guard --> CollectionPermissions
+
+CollectionPermissions --> Sessions
+CollectionPermissions --> Staff
+CollectionPermissions --> Tickets
+CollectionPermissions --> TicketLines
+CollectionPermissions --> Sales
+CollectionPermissions --> Payments
+CollectionPermissions --> CashMovements
+CollectionPermissions --> CashCounts
+CollectionPermissions --> Closures
+CollectionPermissions --> FiscalLedger
+CollectionPermissions --> AuditLog
+CollectionPermissions --> Operations
+
+%% =========================
+%% AUDITORÍA
+%% =========================
+Backend --> AuditLog
+PaymentFlow --> AuditLog
+CashFlow --> AuditLog
+FiscalCalc --> AuditLog
+Reconciliation --> AuditLog
+ErrorControl --> AuditLog
+
+AuditLog --> Operations
+
+%% =========================
+%% PROTECCIÓN DE DATOS
+%% =========================
+CRM --> PIIProtection
+Tickets --> DataMinimization
+TicketLines --> DataMinimization
+Sales --> DataMinimization
+Payments --> PaymentData
+Backend --> Encryption
+AuditLog --> Retention
+Retention --> Deletion
+
+%% =========================
+%% SECRETOS Y ERRORES
+%% =========================
+SecretManager --> PaymentFlow
+SecretManager --> Backend
+Backend --> ErrorControl
+ErrorControl --> AuditLog
+```
+
+### Controles representados
+
+- **Autenticación:** Wix Members, MFA cuando esté disponible y expiración de sesión.
+- **Autorización:** roles de cajero, encargado, administrador y auditor.
+- **Backend:** comprobación de permisos en cada operación sensible.
+- **CMS:** permisos de colección y bloqueo de escrituras directas desde el frontend.
+- **Protección de datos:** minimización, cifrado en tránsito, conservación controlada y anonimización o eliminación.
+- **Pagos:** prohibición de almacenar tarjetas, CVV o credenciales.
+- **Auditoría:** registro de usuario, rol, operación, fecha, resultado, errores e identificadores de correlación.
+- **Integridad:** idempotencia, conciliación entre pago, pedido, caja y cierre.
+- **Errores:** mensajes seguros sin exponer secretos, tokens, datos internos o información personal.
+
+
+He revisado el diagrama. La sintaxis era prácticamente válida; he corregido las construcciones más sensibles, especialmente nodos con formas anidadas y etiquetas complejas.
+
+```mermaid
+flowchart TB
+
+subgraph USUARIOS["Usuarios"]
+    Cajero["Cajero"]
+    Encargado["Encargado"]
+    Admin["Administrador"]
+    Auditor["Auditor"]
+end
+
+subgraph FRONTEND["Límite frontend - TPV"]
+    TPV["Interfaz TPV"]
+    SessionClient["Estado de sesión"]
+    InputClient["Validaciones visuales"]
+end
+
+subgraph SECURITY["Límite de seguridad"]
+    Authentication["Autenticación Wix Members"]
+    MFA["MFA si está disponible"]
+    SessionControl["Sesión segura y expiración"]
+    Authorization["Autorización por rol"]
+    PermissionMatrix["Matriz de permisos"]
+    CSRF["Protección CSRF"]
+    RateLimit["Límite de solicitudes"]
+    InputValidation["Validación de entradas"]
+end
+
+subgraph VELO["Límite Velo - lógica backend"]
+    Backend["Backend Velo"]
+    Guard["Guardas de seguridad"]
+    RoleCheck["Comprobación de rol en backend"]
+    OperationRules["Reglas de operación"]
+    Idempotency["Idempotencia"]
+    FiscalCalc["Cálculo IVA incluido"]
+    PaymentFlow["Flujo de pago"]
+    CashFlow["Flujo de caja"]
+    Reconciliation["Conciliación"]
+    ErrorControl["Errores controlados"]
+    SecretManager["Secretos y credenciales protegidos"]
+end
+
+subgraph WIX["Límite Wix - servicios nativos"]
+    Members["Wix Members"]
+    Collaborators["Colaboradores y roles Wix"]
+    Bookings["Wix Bookings"]
+    Stores["Wix Stores Catalog V3"]
+    CRM["Wix CRM"]
+    Checkout["Wix Checkout"]
+    Payments["Wix Payments o proveedor"]
+    Orders["Wix eCommerce Orders"]
+    Invoices["Wix Invoices V1"]
+end
+
+subgraph CMS["Límite CMS - persistencia del TPV"]
+    CollectionPermissions["Permisos de colecciones"]
+    Sessions[("SesionesTPV")]
+    Staff[("MapaStaff")]
+    Tickets[("TicketsTPV")]
+    TicketLines[("LineasTicketTPV")]
+    Sales[("VentasTPV")]
+    PaymentsCMS[("PagosTPV")]
+    CashMovements[("MovimientosCaja")]
+    CashCounts[("ArqueosTPV")]
+    Closures[("CierresTPV")]
+    FiscalLedger[("LibroFiscalTPV")]
+    AuditLog[("AuditoriaTPV")]
+    Operations[("OperacionesTPV")]
+end
+
+subgraph DATA_PROTECTION["Protección de datos"]
+    DataMinimization["Minimización de datos"]
+    PIIProtection["Protección de datos personales"]
+    PaymentData["No almacenar tarjetas ni CVV"]
+    Encryption["Cifrado en tránsito"]
+    Retention["Conservación controlada"]
+    Deletion["Eliminación o anonimización controlada"]
+end
+
+Cajero --> TPV
+Encargado --> TPV
+Admin --> TPV
+Auditor --> TPV
+
+TPV --> SessionClient
+SessionClient --> Authentication
+Authentication --> MFA
+Authentication --> SessionControl
+Authentication --> Members
+
+Members --> Collaborators
+Collaborators --> Authorization
+Authorization --> PermissionMatrix
+PermissionMatrix --> RoleCheck
+
+TPV --> InputClient
+TPV --> CSRF
+TPV --> RateLimit
+InputClient --> InputValidation
+
+SessionControl --> Backend
+Authorization --> Guard
+CSRF --> Guard
+RateLimit --> Guard
+InputValidation --> Guard
+
+Guard --> RoleCheck
+RoleCheck --> OperationRules
+OperationRules --> Idempotency
+
+Backend --> Bookings
+Backend --> Stores
+Backend --> CRM
+Backend --> Checkout
+
+Bookings --> Backend
+Stores --> Backend
+CRM --> Backend
+
+Backend --> PaymentFlow
+PaymentFlow --> Checkout
+Checkout --> Payments
+Payments --> Orders
+Orders --> Stores
+Orders --> Invoices
+
+Backend --> FiscalCalc
+FiscalCalc --> FiscalLedger
+
+Orders --> Sales
+Sales --> CashFlow
+CashFlow --> CashMovements
+CashFlow --> CashCounts
+CashCounts --> Closures
+
+Payments --> Reconciliation
+Orders --> Reconciliation
+CashMovements --> Reconciliation
+Closures --> Reconciliation
+Reconciliation --> Operations
+
+Guard --> CollectionPermissions
+
+CollectionPermissions --> Sessions
+CollectionPermissions --> Staff
+CollectionPermissions --> Tickets
+CollectionPermissions --> TicketLines
+CollectionPermissions --> Sales
+CollectionPermissions --> PaymentsCMS
+CollectionPermissions --> CashMovements
+CollectionPermissions --> CashCounts
+CollectionPermissions --> Closures
+CollectionPermissions --> FiscalLedger
+CollectionPermissions --> AuditLog
+CollectionPermissions --> Operations
+
+Backend --> AuditLog
+PaymentFlow --> AuditLog
+CashFlow --> AuditLog
+FiscalCalc --> AuditLog
+Reconciliation --> AuditLog
+ErrorControl --> AuditLog
+
+AuditLog --> Operations
+
+CRM --> PIIProtection
+Tickets --> DataMinimization
+TicketLines --> DataMinimization
+Sales --> DataMinimization
+PaymentsCMS --> PaymentData
+Backend --> Encryption
+AuditLog --> Retention
+Retention --> Deletion
+
+SecretManager --> PaymentFlow
+SecretManager --> Backend
+Backend --> ErrorControl
+ErrorControl --> AuditLog
+```
+
+También renombré `PaymentsCMS` para evitar confusión entre los pagos de Wix y la colección `PagosTPV` del CMS.
+
+
+Apliqué estas correcciones al diagrama:
+
+1. **Eliminé caracteres potencialmente conflictivos**
+   - Sustituí guiones largos `—` por guiones simples `-` en los nombres de los límites.
+   - Evité símbolos innecesarios dentro de las etiquetas.
+
+2. **Resolví la colisión del identificador `Payments`**
+   - `Payments` queda reservado para Wix Payments/proveedor.
+   - La colección CMS pasó a llamarse `PaymentsCMS`, representada como `PagosTPV`.
+
+3. **Mantuve identificadores Mermaid simples**
+   - Los identificadores internos no contienen espacios, tildes ni caracteres especiales.
+   - Las tildes se conservan únicamente en el texto visible de las etiquetas.
+
+4. **Conservé las formas de los nodos CMS**
+   - Las colecciones siguen usando la sintaxis:
+   ```mermaid
+   Sessions[("SesionesTPV")]
+   ```
+
+5. **Verifiqué los subdiagramas**
+   - Cada `subgraph` tiene su cierre correspondiente con `end`.
+   - No quedan conexiones hacia identificadores inexistentes.
+
+6. **Separé claramente los límites**
+   - Frontend.
+   - Seguridad.
+   - Velo/backend.
+   - Servicios nativos de Wix.
+   - CMS.
+   - Protección de datos.
+
+7. **No cambié la arquitectura funcional**
+   - No añadí integraciones nuevas.
+   - No eliminé controles de seguridad.
+   - No confirmé que esos controles estén implementados en el código real; la corrección fue únicamente del diagrama y su sintaxis.
+  
+# CORRECCIONES IMPORTANTES AL ANEXO:
+
+Sí. Además de la sintaxis, detecto estos posibles errores lógicos:
+
+1. **Mezcla de usuarios y colaboradores**
+   - `Wix Members` representa usuarios del sitio.
+   - Los colaboradores del dashboard pertenecen a la gestión del sitio.
+   - No debería asumirse que ambos sistemas proporcionan los mismos roles o permisos.
+
+2. **MFA presentado como obligatorio**
+   - El diagrama muestra `MFA` dentro del flujo normal.
+   - Debería aparecer como control condicional: “si está habilitado/disponible”, no como requisito garantizado por Velo.
+
+3. **CSRF probablemente mal ubicado**
+   - `CSRF` se representa como control general del frontend.
+   - En Wix, la protección efectiva debe depender del mecanismo de sesión, permisos y validaciones del backend. No debe darse por implementada solo por incluirla en el diagrama.
+
+4. **Autorización duplicada**
+   - Aparecen `Authorization`, `PermissionMatrix`, `Guard` y `RoleCheck`, pero no se distingue cuál decide realmente.
+   - Conviene establecer una única decisión final en backend:
+   `sesión válida → rol resuelto → permiso comprobado → operación autorizada`.
+
+5. **Permisos CMS insuficientemente definidos**
+   - `CollectionPermissions` aparece después de `Guard`, pero no se especifica si el acceso al CMS es:
+     - directo desde el frontend,
+     - mediante backend,
+     - o mediante permisos propios de la colección.
+   - Para datos sensibles, el flujo debería impedir escrituras directas desde el frontend.
+
+6. **Lectura y escritura del CMS están mezcladas**
+   - El mismo nodo `CollectionPermissions` parece controlar todas las operaciones.
+   - Deben diferenciarse permisos de lectura, creación, modificación y anulación.
+
+7. **El pago no debería crear automáticamente un pedido**
+   - El diagrama muestra:
+     `Payments → Orders`.
+   - Solo debería crearse o confirmarse el pedido cuando el estado del pago sea válido y confirmado, no simplemente iniciado o pendiente.
+
+8. **El inventario aparece vinculado a cualquier pedido**
+   - `Orders → Stores` puede provocar una interpretación de actualización automática del stock.
+   - Debe aclararse que el inventario se actualiza únicamente según el estado de pedido y las reglas de Wix.
+
+9. **La factura no debe darse por garantizada**
+   - `Orders → Invoices` sugiere que todo pedido genera automáticamente una factura.
+   - En realidad, depende de la configuración, del proceso de facturación y de la integración concreta de Wix Invoices.
+
+10. **El cálculo fiscal está demasiado aislado**
+    - `FiscalCalc → FiscalLedger` no demuestra que el importe calculado coincida con:
+      - precio bruto,
+      - base imponible,
+      - IVA incluido,
+      - descuentos,
+      - redondeos,
+      - devoluciones.
+    - Debería conectarse también con la venta, sus líneas y el desglose fiscal.
+
+11. **El libro fiscal del CMS no equivale a un registro fiscal oficial**
+    - `FiscalLedger` puede ser un registro interno del TPV.
+    - No debe presentarse como sustituto de una factura válida, del sistema de facturación aplicable o de Veri*Factu.
+
+12. **Arqueo y cierre aparecen como pasos lineales**
+    - `CashCounts → Closures` no muestra:
+      - diferencias,
+      - aprobación,
+      - reapertura,
+      - cierre parcial,
+      - cierre definitivo.
+    - También falta impedir que se modifique un cierre confirmado.
+
+13. **La conciliación está demasiado simplificada**
+    - `Payments`, `Orders`, `CashMovements` y `Closures` no siempre tienen correspondencia uno a uno.
+    - Puede haber pagos pendientes, parciales, devoluciones, anulaciones o pagos manuales.
+
+14. **Las devoluciones no están representadas**
+    - Falta un flujo específico:
+      `solicitud de devolución → autorización → devolución real → ajuste de pedido → ajuste de caja → auditoría`.
+    - Una devolución no debería modificar directamente el estado del pago desde el TPV.
+
+15. **La auditoría se muestra como almacenamiento, pero no como control de integridad**
+    - Faltan:
+      - identificador de operación,
+      - usuario ejecutor,
+      - fecha,
+      - estado anterior y nuevo,
+      - motivo,
+      - resultado,
+      - relación con ticket, pedido y pago.
+    - También debería indicarse que los registros no se eliminan ni sobrescriben.
+
+16. **El gestor de secretos está conectado al backend de forma demasiado amplia**
+    - `SecretManager → Backend` puede interpretarse como acceso general a secretos.
+    - Debería limitarse a las operaciones que realmente necesitan credenciales y nunca exponerlas al frontend o a los registros.
+
+17. **“Cifrado en tránsito” no representa protección completa**
+    - Falta distinguir:
+      - cifrado en tránsito,
+      - protección de datos almacenados,
+      - control de acceso,
+      - minimización,
+      - retención.
+    - No debe afirmarse cifrado en reposo si no está confirmado.
+
+18. **El control de errores solo registra, pero no revierte**
+    - `ErrorControl → AuditLog` es insuficiente.
+    - En operaciones compuestas deben aparecer compensaciones o estados pendientes para evitar:
+      - pago sin pedido,
+      - pedido sin venta,
+      - venta sin movimiento de caja,
+      - stock actualizado sin pago confirmado.
+
+19. **La idempotencia está demasiado pronto en el flujo**
+    - Debe aplicarse a las operaciones críticas y conservarse con una clave única.
+    - No basta con pasar por `Idempotency` antes del orquestador.
+
+20. **El diagrama mezcla diseño propuesto con comportamiento confirmado**
+    - El esquema presenta pagos, facturación, auditoría y conciliación como si ya funcionaran.
+    - Debería marcarse cada componente como:
+      - implementado,
+      - pendiente de verificar,
+      - recomendado,
+      - o no disponible.
+
+La corrección principal sería separar claramente los estados de **solicitud**, **autorización**, **pago**, **pedido**, **venta**, **facturación**, **caja**, **cierre** y **auditoría**, en lugar de representarlos como una cadena lineal.
