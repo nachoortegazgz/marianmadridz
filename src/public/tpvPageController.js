@@ -899,6 +899,14 @@ async function dispatch(message) {
                 contactId: optionalString(payload.contactId, 64) || null,
             });
         }
+        case "SALE_READBACK": {
+            const sessionId = optionalString(payload.sessionId, 160);
+            if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
+            return obtenerEstadoVentaTPV({
+                sessionId,
+                idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
+            });
+        }
         case "CASH_MOVEMENT": {
             const sessionId = optionalString(payload.sessionId, 160);
 
