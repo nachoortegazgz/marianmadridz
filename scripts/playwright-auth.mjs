@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createInterface } from "node:readline/promises";
 import { chmod, mkdir, writeFile } from "node:fs/promises";
-import { homedir, platform, stdin, stdout, env, argv } from "node:process";
+import { platform, stdin, stdout, env, argv } from "node:process";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 function readOption(name) {
@@ -51,7 +52,7 @@ assert.ok(targetUrl.protocol === "https:" || targetUrl.hostname === "localhost" 
 assert.ok(moduleRoot, "Set PLAYWRIGHT_MODULE_ROOT or pass --module-root (usually: npm root -g).");
 
 const require = createRequire(join(resolve(moduleRoot), "__playwright_auth_loader__.cjs"));
-const { chromium } = require("playwright");
+const { chromium } = require(resolve(moduleRoot, "playwright"));
 assert.ok(chromium, "Playwright Chromium is unavailable.");
 const statePath = join(authDir, profile + ".json");
 
