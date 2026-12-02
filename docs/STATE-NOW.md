@@ -1,4 +1,35 @@
-# Estado vigente — TPV SESSION_OPEN (2026-12-02, actualización posterior a PR #880)
+# Estado vigente — alineación TPV (2026-12-02, PR #882)
+
+**Main HEAD actual:** `dfb1df9bf7cbfc54e8dca8e0b38d1b1dc2352f3d`.
+**PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
+**PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
+
+## Alineación de seguridad TPV — PR #882
+
+- [Verificado en código] Se añade `RATE_LIMITS.TPV_WRITE`: 20 solicitudes por operador autenticado cada 5.000 ms.
+- [Verificado en código] `enforceTpvRateLimit(operatorId, traceId)` usa el rate limiter GCRA persistente existente; el identificador de operador se somete al mismo proceso de hash antes de persistir el estado.
+- [Verificado en código] Se aplica antes de las escrituras financieras: `abrirSesionCaja`, `registrarVenta`, `registrarMovimientoCaja`, `generarCierreZ` y `solicitarDevolucionTPV`.
+- [Verificado en código] La denegación devuelve `RATE_LIMITED`; fallos de almacenamiento del rate limiter no se interpretan como permiso.
+- [Verificado en código] Se incorpora `tpv.write-rate-limit.contract.test.mjs` en Layer 1 y se actualiza el contrato SSOT de `RATE_LIMITS`.
+- [No implementado en este bloque] Lecturas, catálogo, consultas, Ticket X, auditoría y exportaciones TPV todavía no aplican esta política.
+- [No comprobado] El límite no ha sido probado en Wix Runtime autenticado; no se ha invocado ningún WebMethod TPV ni se han generado registros RATE_LIMIT desde esta intervención.
+
+## Verificación GitHub Actions — HEAD PR #882
+
+- [Ejecutado en GitHub Actions] Backend quality gates SUCCESS: Layer 1 = 37 suites / 471 PASS / 0 FAIL; Layer 2 = 17 suites / 277 PASS / 0 FAIL; suite completa = 105 suites / 952 PASS / 0 FAIL.
+- [Ejecutado en GitHub Actions] Verificaciones SDK cart, transactions y TPV: SUCCESS; ESLint: SUCCESS; publicación del estado requerido: SUCCESS.
+- [Ejecutado en GitHub Actions] TPV workflow static contract: SUCCESS. La ejecución autenticada y sus pasos dependientes de sesión de navegador fueron SKIPPED.
+- [Ejecutado en GitHub Actions] Gitleaks full-history scan: SUCCESS.
+- [Ejecutado en GitHub] PR #882 fusionada por squash: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
+- [No comprobado] Wix Preview/Runtime autenticado y comportamiento real de la persistencia GCRA en CMS.
+
+## Estado de aceptación
+
+**TPV: NO-GO operativo/comercial.** El rate limiting de las cinco escrituras financieras está implementado y CI offline aprobado, pero faltan Runtime autenticado, permisos diferenciados por rol, rate limiting del resto de endpoints, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes.
+
+---
+
+## Estado histórico — PR #880 SESSION_OPEN (2026-12-02)
 
 **Main HEAD:** `ce47710bf1b1a7433a9fd06c9c0f9b758e400d7a` (squash de PR #880).
 **PR #880:** MERGED.
