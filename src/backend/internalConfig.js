@@ -331,6 +331,7 @@ export const RATE_LIMITS = Object.freeze({
   RESERVAS: Object.freeze({ MAX_REQUESTS: 20, WINDOW_MS: 5000 }),
   AVAILABILITY: Object.freeze({ MAX_REQUESTS: 12, WINDOW_MS: 5000 }),
   DISPLAY_TOKEN: Object.freeze({ MAX_REQUESTS: 5, WINDOW_MS: 60000 }),
+  TPV_WRITE: Object.freeze({ MAX_REQUESTS: 20, WINDOW_MS: 5000 }),
 });
 
 // Parametros de concurrencia/transaccion (bookingCore.js BCORE-*, crons.js).
