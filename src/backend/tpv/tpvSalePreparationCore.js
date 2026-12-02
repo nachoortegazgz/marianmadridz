@@ -54,6 +54,7 @@ export function normalizeTpvSaleLineRequests(lines) {
 export function assertTpvPaymentMethodsSupported(payments) {
     if (payments === undefined || payments === null) return true;
     if (!Array.isArray(payments)) fail("TPV_INVALID_PAYMENTS");
+    if (payments.length > 1) fail("TPV_SPLIT_TENDER_UNSUPPORTED");
     for (const payment of payments) {
         const method = String(payment?.medioPago || "").trim().toUpperCase();
         if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(method)) {
