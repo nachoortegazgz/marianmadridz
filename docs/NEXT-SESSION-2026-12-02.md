@@ -1,7 +1,7 @@
 # Próxima sesión — Marian Madrid — 2026-12-02
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline de cierre:** `main` = `50b10a6585b8faf1316113330f985138da1b4b24`  
+**Baseline de cierre:** `main` = `4aaf317b49c2ef4590daaa7cfe2c63e085c29c38` (actualizado tras PR #871 y preview)  
 **Handoff anterior:** [NEXT-SESSION 2026-12-01](NEXT-SESSION-2026-12-01.md) (histórico)  
 **Estado de release:** **NO-GO**
 
@@ -21,12 +21,12 @@ La especificación ya describe módulos, WebMethods, mensajes, colecciones, camp
 | Nivel | Estado |
 |---|---|
 | `STATIC` | Verificado por lectura de código |
-| `CI` | PASS en `50b10a6` |
-| `PREVIEW` | **NO ACREDITADO** |
+| `CI` | PASS en `4aaf317` |
+| `PREVIEW` | **PARCIAL**: preview anónimo del sitio PASS (`https://wix.to/vxIHCBL`); `/tpv` autenticado no verificado |
 | `RUNTIME` | **NO EJECUTADO** |
 | `PRODUCTION` | **NO-GO** |
 
-Un PASS de CI offline no acredita Preview, Runtime ni producción.
+Un PASS de CI offline no acredita Preview, Runtime ni producción. El preview anónimo acredita que el sitio compila y sirve el código de `main`, no el bridge ni las escrituras.
 
 ## 3. Orden de inicio de la próxima sesión
 

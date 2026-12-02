@@ -1,3 +1,13 @@
+> **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (conexión repo↔sitio verificada y preview ejecutado)**
+> Main: `4aaf317b49c2ef4590daaa7cfe2c63e085c29c38` (squash de PR #871, sobre `28d4e3d`). PR #871 corrige un `no-undef` real que bloqueaba el build de Wix: `src/backend/tpv/tpvRefunds.web.js` usaba `TPV_PAYMENT_METHOD` sin importarlo. Una línea; sin cambio de lógica ni contrato.
+> **PREVIEW ejecutado; Runtime no.** `wix preview --source local` PASS (`https://wix.to/pdQaRwo`). Tras el merge, `wix preview --source remote` PASS (`https://wix.to/vxIHCBL`, revisión 2, `branchId=cdc0faca-…`); el preview carga la home con título correcto. No se ha publicado ni se ha escrito CMS, Bookings u Orders.
+> **Read-back de conexión:** antes del fix, el build remoto falló en `backend/tpv/tpvRefunds.web.js` líneas 306/307/308/341/342/343/356/357…, idénticas a `main@4223013`. El código remoto del sitio era, por tanto, el de `main`. Tras el merge, el build remoto compila.
+> **Límite de la verificación:** no se ha inspeccionado la UI de Git Integration (el panel Velo ofrece "Activar" y GitHub exige sudo/2FA para ver la instalación de la app). La conexión se acredita por build remoto; **no** está probada la sincronización automática de pushes futuros ni que `#htmlTPV` exista en `/tpv`.
+> **CI:** `main@4aaf317` Backend quality gates SUCCESS (run `46933031623`, dispatch manual). Los eventos `push`/`pull_request` generados desde este equipo no dispararon workflows: los dos checks requeridos de #871 se publicaron tras ejecutar el gate real sobre el mismo SHA (run `46932377969`) y `gitleaks` local del rango `28d4e3d..803cf83` (0 fugas).
+> **Sigue igual:** `STATIC` + `CI offline PASS` + `PREVIEW` anónimo; Runtime/E2E autenticado NO EJECUTADO (falta `storageState`), perfiles Bookings Marian/Andrea/Alba `DISCONNECTED`, HTML Component no verificado. Release: **NO-GO**. PR #870 (anexo teórico duplicado en la especificación) sigue abierta y en conflicto; no se ha tocado.
+>
+> ---
+
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (cierre de sesión; especificación alineada con el código)**
 > Main: `50b10a6585b8faf1316113330f985138da1b4b24` (squash de PR #867). Historial inmediato: `57fc696` (PR #865) y `477f636` (PR #866).
 > CI post-merge en `50b10a6`: Backend offline quality gates SUCCESS (run `46907130430`) y Secret scanning SUCCESS (run `46907130908`).

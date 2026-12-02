@@ -3,8 +3,8 @@
 **Purpose:** punto único de entrada para asistentes IA, agentes de desarrollo y revisores técnicos.  
 **Repository:** `nachoortegazgz/marianmadridz` · **Default branch:** `main`  
 **Platform:** Wix Editor clásico + Velo · **Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
-**Last audit baseline inspected:** 2026-12-02 · **main HEAD:** `50b10a6585b8faf1316113330f985138da1b4b24`  
-**Release:** NO-GO comercial; Runtime actual no acreditado en la auditoría.  
+**Last audit baseline inspected:** 2026-12-02 · **main HEAD:** `4aaf317b49c2ef4590daaa7cfe2c63e085c29c38`  
+**Release:** NO-GO comercial; Runtime actual no acreditado en la auditoría. Preview anónimo del sitio ejecutado (2026-12-02); Runtime autenticado no acreditado.  
 **Status:** ACTIVE. This document is an index and operating guide, not a substitute for contracts or evidence.
 
 > **Continuity override 2026-12-02:** leer primero [NEXT-SESSION 2026-12-02](NEXT-SESSION-2026-12-02.md) y el bloque autoritativo superior de [STATE-NOW](STATE-NOW.md). El [addendum 2026-12-01](STATE-NOW-ADDENDUM-2026-12-01.md) y la [auditoría global 2026-12-01](audits/2026-12-01-global-audit-and-handoff.md) quedan como contexto histórico. Las cabeceras de snapshots anteriores no prevalecen sobre esas referencias. Consultar GitHub antes de actuar porque main/PR pueden haber avanzado.
