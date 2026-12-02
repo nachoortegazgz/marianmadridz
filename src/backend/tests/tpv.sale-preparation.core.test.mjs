@@ -67,12 +67,23 @@ test("rejects client-originated discounts until a backend discount contract exis
     );
 });
 
-test("accepts cash and externally confirmed card/Bizum while rejecting unsupported tenders", () => {
+test("accepts each supported offline tender independently and rejects split tender", () => {
     assert.equal(assertTpvPaymentMethodsSupported([
         { medioPago: "EFECTIVO", importe: 10, importeCambio: 0 },
+    ]), true);
+    assert.equal(assertTpvPaymentMethodsSupported([
         { medioPago: "TARJETA", importe: 10, importeCambio: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true },
+    ]), true);
+    assert.equal(assertTpvPaymentMethodsSupported([
         { medioPago: "BIZUM", importe: 10, importeCambio: 0, externalReference: "BIZUM-84721", externalPaymentConfirmed: true },
     ]), true);
+    assert.throws(
+        () => assertTpvPaymentMethodsSupported([
+            { medioPago: "EFECTIVO", importe: 5, importeCambio: 0 },
+            { medioPago: "TARJETA", importe: 5, importeCambio: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true },
+        ]),
+        { code: "TPV_SPLIT_TENDER_UNSUPPORTED" },
+    );
     assert.throws(
         () => assertTpvPaymentMethodsSupported([{ medioPago: "TARJETA", importe: 10, importeCambio: 0 }]),
         { code: "TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED" },
