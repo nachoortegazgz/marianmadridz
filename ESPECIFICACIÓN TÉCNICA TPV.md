@@ -252,7 +252,7 @@ Reglas de `tpvRepository.js`:
 
 ## 4.2 `CajaActual` — proyección de sesión
 
-Singleton `singletonKey = CAJA_PRINCIPAL`. Campos reales escritos por `_sessionCajaPatch` / `initializeTpvCaja`:
+Singleton `singletonKey = CAJA_PRINCIPAL`. Campos reales escritos por `_sessionCajaPatch`, `initializeTpvCaja` y `_writeCajaProjection`:
 
 ```js
 {
@@ -260,17 +260,32 @@ Singleton `singletonKey = CAJA_PRINCIPAL`. Campos reales escritos por `_sessionC
   singletonKey,
   cashRegisterStatus,        // "ABIERTA" | "CERRADA" | "DESCONOCIDO"
   snapshotSource,            // "TPV_LEDGER"
-  sessionId,                 // "TPV-SESSION-YYYYMMDD"
+  operationDateHour,
   openedAt,
   openedBy,
   closedAt,
   closedBy,
-  openingCash,
-  expectedCash,
-  countedCash,
-  difference,
+  openingCashAmount,         // euros
+  openingCardAmount,
+  openingBizumAmount,
+  openingOtherAmount,
+  cashAmount,                // euros
+  cardAmount,
+  bizumAmount,
+  otherAmount,
+  expectedCash,              // euros
+  countedCash,               // euros
+  difference,                // euros
+  differenceReason,
+  salesCount,
+  cashMovementId,
+  lastMovementAt,
+  ticketSequence,
+  sequenceCounters,
   lastOperationId,
-  lastOperationType,         // p.ej. "TPV_SESSION_CLOSE"
+  lastOperationType,         // p.ej. "TPV_SESSION_OPEN" | "TPV_SESSION_CLOSE"
+  lastOperationAmount,
+  lastOperationPaymentMethod,
   lastOperationAt,
   lastOperationStatus,       // "REGISTRADO"
   traceId,
@@ -283,12 +298,16 @@ Singleton `singletonKey = CAJA_PRINCIPAL`. Campos reales escritos por `_sessionC
       schemaVersion,         // 3
       sessionId,
       eventHash,
+      appliedMovementIds,
+      lastProjectedAt,
       closedAt,
       closedBy
     }
   }
 }
 ```
+
+La sesión no se guarda en un campo `sessionId` de nivel superior: se lee de `conceptOperations.tpvRuntime.sessionId`.
 
 `readTpvCajaSnapshot()` devuelve:
 
