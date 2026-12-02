@@ -449,6 +449,29 @@ export async function rateLimiter(
     }
 }
 
+/**
+ * Applies the shared distributed write budget to authenticated TPV operators.
+ * The operator identifier is hashed by rateLimiter before persistence.
+ */
+export async function enforceTpvRateLimit(operatorId, traceId = null) {
+    const normalizedOperatorId = _safeString(operatorId);
+    if (!normalizedOperatorId) {
+        const error = new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
+        error.code = "TPV_OPERATOR_CONTEXT_UNAVAILABLE";
+        error.traceId = traceId;
+        throw error;
+    }
+    const result = await rateLimiter({ surface: "TPV_WRITE", key: normalizedOperatorId });
+    if (result?.allowed !== true) {
+        const error = new Error("RATE_LIMITED");
+        error.code = "RATE_LIMITED";
+        error.retryAfter = Number.isSafeInteger(result?.retryAfter) ? result.retryAfter : 1;
+        error.traceId = traceId;
+        throw error;
+    }
+    return true;
+}
+
 // =============================================================================
 // BLOQUE 4 - IDENTIDAD DEL MIEMBRO (ALN-05: @wix/members, sin suppressAuth)
 // =============================================================================
