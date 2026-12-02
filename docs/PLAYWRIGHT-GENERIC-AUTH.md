@@ -12,19 +12,24 @@ Utilidad genérica para iniciar sesión manualmente en sitios web mediante Playw
 
 ## Configuración en PowerShell
 
-Desde cualquier repositorio que contenga este script:
+El script está versionado en Marian Madrid, pero puede invocarse desde cualquier carpeta o repositorio usando su ruta absoluta. En este equipo:
 
 ```powershell
+$AUTH_SCRIPT = "$HOME\\marianmadridz\\scripts\\playwright-auth.mjs"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root -g).Trim()
 $env:PLAYWRIGHT_CHANNEL = "msedge"
+$env:PLAYWRIGHT_AUTH_DIR = "$HOME\\.playwright-auth"
 ```
+
+En otro equipo, cambia únicamente `$AUTH_SCRIPT` por la ruta donde hayas guardado el script.
 
 Si Playwright está instalado en otra ubicación, configura `PLAYWRIGHT_MODULE_ROOT` con el directorio que contiene el paquete `playwright`.
 
 ## 1. Crear una sesión para ChatGPT
 
 ```powershell
-node scripts/playwright-auth.mjs login --profile chatgpt --url https://chatgpt.com
+$nodeCommand = "node"
+& $nodeCommand $AUTH_SCRIPT login --profile chatgpt --url https://chatgpt.com
 ```
 
 Edge se abre de forma visible. Inicia sesión tú mismo, completa MFA/CAPTCHA si el proveedor lo solicita y vuelve a PowerShell para pulsar Enter.
@@ -32,7 +37,7 @@ Edge se abre de forma visible. Inicia sesión tú mismo, completa MFA/CAPTCHA si
 ## 2. Reutilizar la sesión
 
 ```powershell
-node scripts/playwright-auth.mjs open --profile chatgpt --url https://chatgpt.com
+& node $AUTH_SCRIPT open --profile chatgpt --url https://chatgpt.com
 ```
 
 ## 3. Crear perfiles para otros servicios
@@ -40,9 +45,9 @@ node scripts/playwright-auth.mjs open --profile chatgpt --url https://chatgpt.co
 Cada cuenta o servicio necesita su propio perfil:
 
 ```powershell
-node scripts/playwright-auth.mjs login --profile github --url https://github.com
-node scripts/playwright-auth.mjs login --profile wix --url https://manage.wix.com
-node scripts/playwright-auth.mjs login --profile otro-servicio --url https://ejemplo.com
+& node $AUTH_SCRIPT login --profile github --url https://github.com
+& node $AUTH_SCRIPT login --profile wix --url https://manage.wix.com
+& node $AUTH_SCRIPT login --profile otro-servicio --url https://ejemplo.com
 ```
 
 Después se reutilizan con `open --profile github`, `open --profile wix`, etc. No mezcles perfiles entre cuentas.
