@@ -11,6 +11,7 @@ export default defineConfig({
   outputDir: 'test-results/playwright',
   use: {
     browserName: 'chromium',
+    channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
