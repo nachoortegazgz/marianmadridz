@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, requireTpvOperator } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -246,6 +246,7 @@ export const generarCierreZ = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             const clientIdempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
             const requestedSessionId = String(input.sessionId || "").trim();
             if (!requestedSessionId) throw new Error("TPV_SESSION_REQUIRED");
