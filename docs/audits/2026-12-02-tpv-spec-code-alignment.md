@@ -218,7 +218,8 @@ Los prefijos `ROL ` identifican los nombres funcionales. El código consultado m
 - [x] Los tres roles están incluidos en el allowlist común de operadores TPV.
 - [x] Los WebMethods TPV revisados comparten el mismo mecanismo de resolución/autorización.
 - [x] Las capacidades declaradas por `obtenerPermisosTPV` no se segmentan por rol.
-- [ ] Tests contractuales explícitos para cada rol y para acceso equivalente a las operaciones de caja, ventas, movimientos, X/Z, devoluciones, auditoría y exportación.
+- [x] Test contractual de identidad para `ADMIN`, `GESTION` y `ESTILISTA` en `staff.identity.contract.test.mjs` (GESTION añadido en esta intervención).
+- [ ] Tests contractuales de paridad de acceso de los tres roles a cada operación TPV: caja, ventas, movimientos, X/Z, devoluciones, auditoría y exportación.
 - [ ] Runtime autenticado con una cuenta real de cada rol y evidencia de read-back.
 - [ ] Confirmar que los registros reales de `MapaStaff` tienen exactamente un vínculo por `memberId`, un `resourceId` GUID y uno de los tres valores canónicos.
 
