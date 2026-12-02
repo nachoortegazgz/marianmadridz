@@ -28,7 +28,7 @@ test("TPV GCRA policies and helper fail closed for unknown surfaces", async () =
         read("../security.js"),
     ]);
     assert.match(config, /TPV_WRITE:\s*Object\.freeze\(\{\s*MAX_REQUESTS:\s*20,\s*WINDOW_MS:\s*5000\s*\}\)/);
-    assert.match(config, /TPV_READ:\s*Object\.freeze\(\{\s*MAX_REQUESTS:\s*20,\s*WINDOW_MS:\s*5000\s*\}\)/);
+    assert.match(config, /TPV_READ:\s*Object\.freeze\(\{\s*MAX_REQUESTS:\s*60,\s*WINDOW_MS:\s*5000\s*\}\)/);
     assert.match(security, /export async function enforceTpvRateLimit\(operatorId, traceId = null, surface = "TPV_WRITE"\)/);
     assert.match(security, /rateLimiter\(\{\s*surface:\s*normalizedSurface,\s*key:\s*normalizedOperatorId\s*\}\)/);
     assert.match(security, /\["TPV_WRITE", "TPV_READ"\]\.includes\(normalizedSurface\)/);
