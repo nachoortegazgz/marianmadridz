@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { enforceTpvRateLimit, requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -75,7 +75,8 @@ export const obtenerResumenCaja = webMethod(
         const traceId = makeTraceId("tpv-session-summary");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const requestedSessionId = String(input.sessionId || "").trim();
             if (!requestedSessionId) throw new Error("TPV_SESSION_REQUIRED");
             const session = await latestOpenTpvSession();
@@ -126,6 +127,7 @@ export const generarTicketX = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const sessionId = String(input.sessionId || "").trim();
             if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
             const activeSession = await latestOpenTpvSession();

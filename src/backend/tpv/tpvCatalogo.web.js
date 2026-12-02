@@ -8,7 +8,7 @@ import {
     listAuthorizedProfessionals,
     listCustomerBookings,
 } from "backend/tpv/tpvNativeDirectory";
-import { requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { toMinorUnits as toMinorUnitsStrict } from "backend/tpv/tpvUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -109,7 +109,8 @@ export const buscarClientesTPV = webMethod(
         const traceId = makeTraceId("tpv-customer-search");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const result = await searchTpvContacts(input.search);
 
             return {
@@ -138,7 +139,8 @@ export const obtenerReservasClienteTPV = webMethod(
         const traceId = makeTraceId("tpv-customer-bookings");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const contactId = String(
                 input.identityId || ""
             ).trim();
@@ -190,7 +192,8 @@ export const obtenerServicios = webMethod(
         const traceId = makeTraceId("tpv-services-read");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const paging = normalizePage(input);
 
             const result = await queryServicesElevated(
@@ -262,7 +265,8 @@ export const obtenerStaff = webMethod(
         const traceId = makeTraceId("tpv-staff-read");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             return {
                 status: "SUCCESS",
                 data: {
@@ -292,7 +296,8 @@ export const obtenerProductos = webMethod(
         const traceId = makeTraceId("tpv-products-read");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const version = await getStoresCatalogVersion();
 
             if (version === "STORES_NOT_INSTALLED") {
@@ -398,7 +403,8 @@ export const obtenerVariantesProducto = webMethod(
         );
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const productId = String(
                 input.productId || ""
             ).trim();

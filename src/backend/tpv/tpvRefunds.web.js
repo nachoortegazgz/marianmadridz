@@ -182,7 +182,8 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-options");
         try {
-            await getMyCajeroContext(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
             await requireOpenSession(sessionId);
@@ -214,7 +215,8 @@ export const calcularDevolucionTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-calculate");
         try {
-            await getMyCajeroContext(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
             await requireOpenSession(sessionId);

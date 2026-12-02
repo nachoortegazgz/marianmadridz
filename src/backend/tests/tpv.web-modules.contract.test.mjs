@@ -295,7 +295,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
     assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
-    assert.match(joined, /requireTpvOperator/);
+    assert.match(joined, /enforceTpvRateLimit/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
     const cashierModule = await source("tpv/tpvCaja.web.js");
@@ -367,7 +367,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     );
     assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
     assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
-    assert.match(sales, /requireTpvOperator/);
+    assert.match(sales, /getMyCajeroContext/);
 });
 
 test("TPV catalog uses native Wix Contacts and Bookings staff with MapaStaff resource mapping", async () => {
@@ -717,7 +717,8 @@ test("TPV Z idempotent replay repairs the cash projection and returns the canoni
 test("TPV legacy export remains isolated while active operational exports are available to TPV operators", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
-    assert.match(exportModule, /await requireTpvOperator\(traceId\)/);
+    assert.match(exportModule, /await getMyCajeroContext\(traceId\)/);
+    assert.match(exportModule, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.match(exportModule, /limit: PAGE_SIZE/);
     assert.match(exportModule, /offset: rawCursor/);
     assert.match(exportModule, /nextCursor:/);
@@ -1034,9 +1035,10 @@ test("TPV catalog, sale preparation and configuration authorization failures are
         assert.ok(start >= 0, method + " exists");
         const next = catalog.indexOf("export const ", start + 1);
         const block = catalog.slice(start, next < 0 ? catalog.length : next);
-        const guard = block.indexOf("await requireTpvOperator(traceId)");
+        const guard = block.indexOf("await getMyCajeroContext(traceId)");
+        const rateLimit = block.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")');
         const handlerTry = block.indexOf("try {");
-        assert.ok(handlerTry >= 0 && guard > handlerTry,
+        assert.ok(handlerTry >= 0 && guard > handlerTry && rateLimit > guard,
             method + " authorization is inside its normalized error boundary");
         assert.match(block, /normalizeTpvError\(/);
     }
@@ -1044,12 +1046,14 @@ test("TPV catalog, sale preparation and configuration authorization failures are
     const saleStart = sales.indexOf("export const validarVentaBorrador = webMethod(");
     const saleEnd = sales.indexOf("async function salePendingEnvelope", saleStart);
     const saleBlock = sales.slice(saleStart, saleEnd);
-    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await requireTpvOperator(traceId)"));
+    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await getMyCajeroContext(traceId)"));
+    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("await getMyCajeroContext(traceId)"));
     assert.match(saleBlock, /preparationFailure\(error, traceId\)/);
 
     const configStart = config.indexOf("export const obtenerConfiguracionTPV = webMethod(");
     const configBlock = config.slice(configStart);
-    assert.ok(configBlock.indexOf("try {") < configBlock.indexOf("await requireTpvOperator(traceId)"));
+    assert.ok(configBlock.indexOf("try {") < configBlock.indexOf("await getMyCajeroContext(traceId)"));
+    assert.ok(configBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > configBlock.indexOf("await getMyCajeroContext(traceId)"));
     assert.match(configBlock, /normalizeTpvError\(error, "TPV_CONFIG_READ_FAILED"\)/);
 });
 

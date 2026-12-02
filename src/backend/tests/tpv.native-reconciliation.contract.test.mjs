@@ -190,7 +190,8 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(repository, /controlType: CONTROL_TYPE.TPV_AUDIT_EVENT/);
     assert.match(repository, /action: String\(action \|\| "UNKNOWN"\)/);
     assert.match(repository, /actorId: String\(actorId \|\| "UNKNOWN"\)/);
-    assert.match(audit, /await requireTpvOperator\(traceId\)/);
+    assert.match(audit, /await getMyCajeroContext\(traceId\)/);
+    assert.match(audit, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.match(audit, /export const obtenerAuditoriaTPV = webMethod/);
     assert.match(audit, /TPV_COLLECTIONS\.AUDITORIA/);
     assert.match(audit, /record\.payload\?\.sessionId/);

@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
@@ -8,7 +8,8 @@ export const obtenerConfiguracionTPV = webMethod(
     async () => {
         const traceId = makeTraceId("tpv-config");
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             return {
                 status: "SUCCESS",
                 data: {

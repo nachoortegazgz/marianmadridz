@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { enforceTpvRateLimit, requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvOperationalLedgerRecords, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -165,7 +165,8 @@ export const obtenerMovimientosCaja = webMethod(
         const traceId = makeTraceId("tpv-cash-movements-read");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const limit = Number(input.limit ?? 50);
             if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
                 throw new Error("TPV_INVALID_MOVEMENTS_LIMIT");
@@ -219,6 +220,7 @@ export const exportarMovimientosCaja = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const sessionId = sessionIdFromInput(input);
             const idempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
             const collections = [
@@ -273,6 +275,7 @@ export const exportarAuditoriaTPV = webMethod(
         try {
             assertTpvLedgerTypeSupported("audit");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const sessionId = sessionIdFromInput(input);
             const idempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
             const [auditRecords, sales, movements, refunds, ticketsX, ticketsZ] = await Promise.all([

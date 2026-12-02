@@ -51,6 +51,7 @@ export const obtenerEstadoCaja = webMethod(
         const traceId = makeTraceId("tpv-session-read");
         try {
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const session = await latestTpvSession();
             let cajaActual;
             try {
