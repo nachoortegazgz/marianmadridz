@@ -1,8 +1,9 @@
 # Estado vigente — alineación TPV (2026-12-02, PR #882)
 
-**Main HEAD actual:** `dfb1df9bf7cbfc54e8dca8e0b38d1b1dc2352f3d`.
+**Main HEAD actual:** `7bd6300cda5802aac5bff66ab42426aa34acafd7`.
 **PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
 **PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
+**PR #883:** limitador GCRA distribuido de lecturas TPV fusionado: `57ed08fecb2126783cc1a78d5d8a8de0ec74579f`.
 
 ## Alineación de seguridad TPV — PR #882
 
@@ -11,7 +12,7 @@
 - [Verificado en código] Se aplica antes de las escrituras financieras: `abrirSesionCaja`, `registrarVenta`, `registrarMovimientoCaja`, `generarCierreZ` y `solicitarDevolucionTPV`.
 - [Verificado en código] La denegación devuelve `RATE_LIMITED`; fallos de almacenamiento del rate limiter no se interpretan como permiso.
 - [Verificado en código] Se incorpora `tpv.write-rate-limit.contract.test.mjs` en Layer 1 y se actualiza el contrato SSOT de `RATE_LIMITS`.
-- [No implementado en este bloque] Lecturas, catálogo, consultas, Ticket X, auditoría y exportaciones TPV todavía no aplican esta política.
+- [Verificado en código — PR #883] Las lecturas, catálogo, consultas, Ticket X, auditoría y exportaciones TPV aplican la superficie `TPV_READ` (60 solicitudes/5 segundos por operador). Se cubren `CASHIER_STATE`, preparación/lectura de ventas, movimientos, resumen, Ticket X, catálogo, CRM, reservas, opciones/cálculo de devolución, permisos, auditoría, configuración y exportaciones.
 - [No comprobado] El límite no ha sido probado en Wix Runtime autenticado; no se ha invocado ningún WebMethod TPV ni se han generado registros RATE_LIMIT desde esta intervención.
 
 ## Verificación GitHub Actions — HEAD PR #882
@@ -23,9 +24,17 @@
 - [Ejecutado en GitHub] PR #882 fusionada por squash: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
 - [No comprobado] Wix Preview/Runtime autenticado y comportamiento real de la persistencia GCRA en CMS.
 
+## Verificación GitHub Actions — HEAD PR #883
+
+- [Ejecutado en GitHub Actions] Backend quality gates SUCCESS: Layer 1 = 37 suites / 473 PASS / 0 FAIL; Layer 2 = 17 suites / 277 PASS / 0 FAIL; suite completa = 105 suites / 954 PASS / 0 FAIL.
+- [Ejecutado en GitHub Actions] SDK checks, ESLint y contrato estático TPV: SUCCESS.
+- [Ejecutado en GitHub Actions] Gitleaks full-history scan: SUCCESS.
+- [Ejecutado en GitHub] PR #883 fusionada por squash: `57ed08fecb2126783cc1a78d5d8a8de0ec74579f`.
+- [No comprobado] Wix Preview/Runtime autenticado; los pasos E2E autenticados no se ejecutaron.
+
 ## Estado de aceptación
 
-**TPV: NO-GO operativo/comercial.** El rate limiting de las cinco escrituras financieras está implementado y CI offline aprobado, pero faltan Runtime autenticado, permisos diferenciados por rol, rate limiting del resto de endpoints, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes.
+**TPV: NO-GO operativo/comercial.** El rate limiting de lecturas y escrituras está implementado y CI offline aprobado. Siguen pendientes Runtime autenticado, matriz de capacidades diferenciadas por rol, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes.
 
 ---
 
