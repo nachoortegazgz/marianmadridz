@@ -795,6 +795,8 @@ body {
     quoteLoading: false,
     quoteError: null,
     quoteSequence: 0,
+    cashStateSyncStatus: "UNKNOWN",
+    cashStateSyncError: null,
   };
 
   const BUTTON_CAPABILITIES = Object.freeze({
@@ -978,7 +980,7 @@ body {
   function operationTimeoutMs(type) {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
   }
-  function call(type, payload, responseType) {
+  function callRaw(type, payload, responseType) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
@@ -1199,10 +1201,78 @@ body {
     }
   }
 
+  const STATE_SYNCHRONIZED_OPERATIONS = new Set([
+    "SESSION_OPEN",
+    "SALE_REGISTER",
+    "CASH_MOVEMENT",
+    "REFUND",
+    "REFUND_OPTIONS",
+    "REFUND_CALCULATE",
+    "TICKET_X",
+    "TICKET_Z",
+    "SESSION_SUMMARY",
+    "AUDIT_LIST",
+    "CASH_MOVEMENTS_EXPORT",
+    "AUDIT_EXPORT",
+  ]);
+  let stateSyncQueue = Promise.resolve();
+
   async function refreshCashState() {
-    const session = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
-    renderSession(session);
-    return session;
+    try {
+      const session = await callRaw("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      renderSession(session);
+      state.cashStateSyncStatus = "SYNCED";
+      state.cashStateSyncError = null;
+      return session;
+    } catch (syncError) {
+      state.cashStateSyncStatus = "STALE";
+      state.cashStateSyncError = normalizeError(syncError);
+      throw syncError;
+    }
+  }
+
+  async function executeSynchronizedCall(type, payload, responseType) {
+    // A write is never sent using a stale local cash/session snapshot.
+    await refreshCashState();
+
+    let result;
+    let operationError = null;
+    try {
+      result = await callRaw(type, payload, responseType);
+    } catch (caughtError) {
+      operationError = caughtError;
+    }
+
+    try {
+      // Read-after-write is mandatory, including after a rejected or uncertain result.
+      await refreshCashState();
+    } catch (syncError) {
+      toast("No se pudo actualizar el estado de caja. La vista puede estar desactualizada; consulta la operación antes de repetirla.");
+      if (!operationError && WRITE_OPERATIONS.has(type)) {
+        const uncertainError = new Error("La operación fue enviada, pero no se pudo confirmar la actualización del estado de caja.");
+        uncertainError.code = "TPV_POST_OPERATION_REFRESH_FAILED";
+        uncertainError.outcomeUnknown = true;
+        uncertainError.operationMayContinue = true;
+        uncertainError.requiresReconciliation = true;
+        uncertainError.refreshError = normalizeError(syncError);
+        throw uncertainError;
+      }
+    }
+
+    if (operationError) throw operationError;
+    return result;
+  }
+
+  function call(type, payload, responseType) {
+    if (!STATE_SYNCHRONIZED_OPERATIONS.has(type)) {
+      return callRaw(type, payload, responseType);
+    }
+
+    const execution = stateSyncQueue.then(
+      () => executeSynchronizedCall(type, payload, responseType)
+    );
+    stateSyncQueue = execution.then(() => undefined, () => undefined);
+    return execution;
   }
 
   /* ---------- Bloqueo de operaciones ---------- */
@@ -1216,16 +1286,9 @@ body {
     if (state.busy) return false;
     setBusy(true);
     try {
-      const result = await fn();
-      try {
-        await refreshCashState();
-      } catch (refreshError) {
-        error(refreshError);
-        toast("La operación terminó, pero no se pudo actualizar el estado de caja. Consulta la operación antes de repetirla.");
-      }
-      return result;
+      // call() sincroniza automáticamente las operaciones operativas antes y después.
+      return await fn();
     } catch (operationError) {
-      // [FIX-2] error() ya muestra el mensaje con remediacion; no pisarlo con un toast duplicado.
       error(operationError);
       return false;
     } finally {
@@ -1970,8 +2033,9 @@ body {
           openedSessionId = opened?.sessionId;
           if (!openedSessionId) throw new Error("TPV_SESSION_OPEN_NOT_CONFIRMED");
 
-          confirmed = await refreshCashState();
-          if (confirmed?.operationalStatus !== "ABIERTA" ||
+          confirmed = state.session;
+          if (state.cashStateSyncStatus !== "SYNCED" ||
+              confirmed?.operationalStatus !== "ABIERTA" ||
               confirmed?.sessionId !== openedSessionId ||
               confirmed?.authenticatedOperatorId !== authenticatedOperatorId ||
               Math.round(Number(confirmed?.expectedCash || 0) * 100) !== Math.round(openingCash * 100)) {
@@ -2060,7 +2124,9 @@ body {
             movement?.operationalStatus !== "ABIERTA") {
           throw new Error("TPV_CASH_MOVEMENT_NOT_CONFIRMED");
         }
-        await refreshCashState();
+        if (state.cashStateSyncStatus !== "SYNCED") {
+          throw new Error("TPV_CASH_MOVEMENT_STATE_NOT_CONFIRMED");
+        }
         toast(type === "ENTRADA" ? "Entrada registrada." : "Salida registrada.");
       }
     );
@@ -2117,10 +2183,8 @@ body {
         toast("Devolución pendiente de conciliación. No repitas la operación.");
         return { keepOpen: true };
       }
-      try {
-        await refreshCashState();
-      } catch (refreshError) {
-        error(refreshError);
+      if (state.cashStateSyncStatus !== "SYNCED") {
+        throw new Error("TPV_REFUND_STATE_NOT_CONFIRMED");
       }
       const refundData = result?.data ?? result;
       const selectedLines = Array.isArray(refundData.lineItems) ? refundData.lineItems : refundQuote.lineItems;
@@ -2564,8 +2628,9 @@ body {
           closed?.sessionId !== state.session?.sessionId) {
         throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
       }
-      const refreshed = await refreshCashState();
-      if (refreshed?.operationalStatus !== "CERRADA" ||
+      const refreshed = state.session;
+      if (state.cashStateSyncStatus !== "SYNCED" ||
+          refreshed?.operationalStatus !== "CERRADA" ||
           refreshed?.sessionId !== closed.sessionId) {
         throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
       }
@@ -2620,6 +2685,17 @@ body {
   let handshakeTimer = null;
   let widgetInitialized = false;
 
+  function applyCatalogBootstrap(bootstrap) {
+    const catalogResult = state.catalogKind === "PRODUCTS"
+      ? bootstrap?.products
+      : bootstrap?.services;
+    if (catalogResult?.status === "SUCCESS" && Array.isArray(catalogResult.data?.items)) {
+      renderCatalog(catalogResult.data.items);
+      return;
+    }
+    loadCatalog(state.catalogKind || "SERVICES").catch((catalogError) => error(catalogError));
+  }
+
   async function initializeWidgetAfterHandshake(context) {
     if (widgetInitialized) return;
     widgetInitialized = true;
@@ -2630,15 +2706,9 @@ body {
 
     const bootstrap = context?.data?.bootstrap || {};
     const cashier = bootstrap.cashierState;
-    const services = bootstrap.services;
     const staff = bootstrap.staff;
     state.bootstrap = bootstrap;
-
-    if (services?.status === "SUCCESS" && Array.isArray(services.data?.items)) {
-      renderCatalog(services.data.items);
-    } else {
-      loadCatalog("SERVICES").catch((e) => error(e));
-    }
+    applyCatalogBootstrap(bootstrap);
 
     if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
       state.staff = staff.data.items;
@@ -2797,6 +2867,7 @@ body {
     if (connected && context.data?.contextRefresh === true) {
       const bootstrap = context.data?.bootstrap || {};
       state.bootstrap = bootstrap;
+      applyCatalogBootstrap(bootstrap);
 
       const cashier = bootstrap.cashierState;
       if (cashier?.status === "SUCCESS" && cashier.data) {
