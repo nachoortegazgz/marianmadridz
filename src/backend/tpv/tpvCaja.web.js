@@ -247,10 +247,11 @@ export const abrirSesionCaja = webMethod(
 
                 // A successful insert response is not enough to confirm an opening.
                 // Read back all three append-only records before reporting SUCCESS.
-                const [sessionReadback, movementReadback, auditReadback] = await Promise.all([
+                const [sessionReadback, movementReadback, auditReadback, cashierSnapshot] = await Promise.all([
                     queryTpvRecords(TPV_COLLECTIONS.SESIONES_CAJA, wql.eq("sessionId", sessionId)),
                     queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, wql.eq("sessionId", sessionId)),
                     queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, wql.eq("entityId", sessionId)),
+                    readTpvCajaSnapshot(),
                 ]);
                 const persistedSession = sessionReadback.find((record) =>
                     record?._id === idempotencyKey &&
@@ -271,7 +272,10 @@ export const abrirSesionCaja = webMethod(
                     record?.entityId === sessionId &&
                     record?.payload?.movementId === openingMovement.item._id
                 );
-                if (!persistedSession || !persistedMovement || !persistedAudit) {
+                const persistedProjection = cashierSnapshot?.projectionStatus === "CANONICAL" &&
+                    cashierSnapshot?.cashRegisterStatus === OPERATIONAL_CASH_STATUS.OPEN &&
+                    cashierSnapshot?.sessionId === sessionId;
+                if (!persistedSession || !persistedMovement || !persistedAudit || !persistedProjection) {
                     const readbackError = new Error("TPV_SESSION_OPEN_READBACK_INCOMPLETE");
                     readbackError.code = "TPV_SESSION_OPEN_READBACK_INCOMPLETE";
                     readbackError.outcomeUnknown = true;
