@@ -253,7 +253,7 @@ export const abrirSesionCaja = webMethod(
                     queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, wql.eq("entityId", sessionId)),
                     readTpvCajaSnapshot(),
                 ]);
-                // Sessions are a projection of the CajaActual singleton; their _id
+                // Sessions are a projection of the fixed cash-register singleton; their _id
                 // is the singleton ID, not the SESSION_OPEN idempotency key.
                 const persistedSession = sessionReadback.find((record) =>
                     record?.status === "ABIERTA" &&
