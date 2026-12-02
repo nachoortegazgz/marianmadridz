@@ -69,3 +69,5 @@ La apertura efectiva sigue siendo `abrirSesionCaja` (`SESSION_OPEN`): resuelve p
 Los movimientos físicos TPV incluyen `fiscalPeriod` `YYYY-MM` calculado en `SDK_CONFIG.TZ`. No fabrican campos de factura. En CMS, `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` y `tipoImpositivo` son opcionales para permitir movimientos físicos no fiscales; la validación del writer fiscal conserva la obligatoriedad condicional. `fiscalPeriod` sigue siendo obligatorio.
 
 Los locks `TPV_SESSION_LOCK` y `TPV_REFUND_LOCK` deben incluir versión numérica, expiración DATETIME, ámbito (`sessionId` o `saleId`) en `payload`, `sourceType`/ `siteId` canónicos y clave de deduplicación determinista. `ownerToken` y `recordNature` son campos legacy rechazados en nuevas escrituras; sus filas históricas no se reescriben.
+
+El writer `registrarVenta` de `TransaccionesTPV` debe persistir `createdAt` (igual al `recordTimestamp`) y los tres importes minor en céntimos, incluido `subtotalNetoMinor`. `operatorResourceId` es opcional para identidades Wix `USER` ADMIN sin recurso Bookings; `operatorId` permanece obligatorio y la autorización no se relaja.
