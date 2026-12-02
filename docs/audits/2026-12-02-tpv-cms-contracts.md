@@ -101,6 +101,19 @@ Hallazgos de contrato:
 
 **Conclusión:** las tres compensaciones no son recuperables automáticamente con los datos actuales. No se han marcado como ejecutadas, no se ha creado un ledger ni se ha reintentado ningún pago/reembolso. Requieren conciliación fiscal manual del origen y del canal POS; la configuración fiscal debe completarse con datos oficiales, no inventados.
 
+
+## 5.2 TransaccionesTPV: campos requeridos y operador ADMIN
+
+La colección estaba en revisión 7, vacía. La inspección del writer `registrarVenta` detectó dos campos marcados obligatorios que no se escribían:
+- `createdAt`: `createTpvRecordMetadata()` solo genera `recordTimestamp`; el objeto de venta no incluía `createdAt`.
+- `subtotalNetoMinor`: se escribían `subtotalNeto`, `impuestosTotalMinor` y `totalVentaMinor`, pero faltaba el subtotal en céntimos.
+
+[Verificado en código] El writer ahora asigna `createdAt=recordMetadata.recordTimestamp` y calcula `subtotalNetoMinor` con `toMinorUnits`.
+
+También se detectó una incompatibilidad de esquema: `getMyCajeroContext()` permite identidad Wix `USER` ADMIN y devuelve legítimamente `operatorResourceId=null`, mientras CMS lo marcaba obligatorio. El registro conserva `operatorId=wix-user:<id>` y el backend mantiene la autorización; no se inventa un resourceId. [Ejecutado en Wix REST] `operatorResourceId.required` se cambió a `false`, conservando tipo TEXT y nombre de campo; read-back correcto, revisión 8. La colección sigue vacía.
+
+Test añadido: `src/backend/tests/tpv.transacciones.schema.contract.test.mjs`.
+
 ## 6. Cambios en repositorio
 
 Rama: `fix/tpv-cms-contracts-2026-12-02`
