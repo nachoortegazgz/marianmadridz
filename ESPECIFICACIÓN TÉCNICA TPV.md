@@ -1232,13 +1232,13 @@ Capacidades reales de `obtenerPermisosTPV`:
 Roles:
 
 ```text
-ADMIN | GESTION | ESTILISTA
+ROL ADMIN | ROL GESTION | ROL ESTILISTA
 ```
 
 Resolución:
 
 - `USER` activo → colaborador (`ADMIN`).
-- `MEMBER` activo → resuelto por `MapaStaff.memberId`; rol desde el campo `MapaStaff.rolWebsite`, validado contra `ROL_WEBSITE` y `TPV_OPERATOR_ROLES`.
+- `MEMBER` activo → resuelto por `MapaStaff.memberId`; el código actual valida `MapaStaff.rolWebsite` contra los literales `ADMIN`, `GESTION` y `ESTILISTA`. La correspondencia entre esos valores y los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA` debe confirmarse mediante lectura CMS.
 - `VISITOR`, inactivo, sin GUID o mapeo ambiguo → `ACCESS_DENIED`.
 
 > **Límite real:** `obtenerPermisosTPV` devuelve el mismo conjunto completo de capacidades a cualquier operador autorizado. El rol decide el acceso (operador / no operador), no qué operaciones puede ejecutar. No existe un rol auditor ni una matriz de capacidades por rol.
@@ -1431,7 +1431,7 @@ Este documento describe el contrato actual del código; no autoriza escrituras r
 | Proceso del TPV | Proceso nativo Wix / app | Persistencia o API real | Estado |
 |---|---|---|---|
 | Identificar cajero | Wix Members + `MapaStaff` | `getMyCajeroContext` (sin colección propia) | Implementado |
-| Validar permisos | `MapaStaff.rolWebsite` + `auth.getTokenInfo()` | `getMyCajeroContext` + `tpvPermisos.web.js` | Implementado en código: `ROL ADMIN` (`ADMIN`), `ROL GESTION` (`GESTION`) y `ROL ESTILISTA` (`ESTILISTA`) comparten todas las capacidades TPV |
+| Validar permisos | `MapaStaff.rolWebsite` + `auth.getTokenInfo()` | `getMyCajeroContext` + `tpvPermisos.web.js` | Código permite los literales `ADMIN`, `GESTION`, `ESTILISTA` con capacidades comunes; correspondencia con los nombres funcionales `ROL ADMIN`, `ROL GESTION`, `ROL ESTILISTA` no verificada en CMS |
 | Abrir caja | No nativo | `CajaActual` + `MovimientosCaja` (`APERTURA`) | Implementado |
 | Cerrar sesión | No nativo | `CajaActual` + `MovimientosCaja` (`TPV_TICKET_Z`) | Implementado |
 | Obtener servicios | Wix Bookings Services | API nativa (`obtenerServicios`) | Implementado |
