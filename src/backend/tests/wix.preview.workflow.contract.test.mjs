@@ -126,7 +126,10 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     const gitignore = await readFile(new URL("../../../.gitignore", import.meta.url), "utf8");
     assert.match(generator, /WIX_PREVIEW_URL/);
     assert.match(generator, /PLAYWRIGHT_MODULE_ROOT/);
-    assert.match(generator, /chromium\.launch\(\{ headless: false \}\)/);
+    assert.match(generator, /browserChannel = String\(env\.PLAYWRIGHT_CHANNEL \|\| "msedge"\)/);
+    assert.match(generator, /chromium\.launch\(\{ channel: browserChannel, headless: false \}\)/);
+    const playwrightConfig = await readFile(new URL("../../../playwright.config.js", import.meta.url), "utf8");
+    assert.match(playwrightConfig, /channel: process\.env\.PLAYWRIGHT_CHANNEL \|\| 'msedge'/);
     assert.match(generator, /context\.storageState\(\{ indexedDB: true \}\)/);
     assert.match(generator, /origin\.indexedDB\?\.length/);
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
