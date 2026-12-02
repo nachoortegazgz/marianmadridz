@@ -13,7 +13,7 @@ Lectura Wix REST con `consistentRead=true`; no se han insertado, actualizado ni 
 |---|---:|---:|---|
 | `CajaActual` | 0 | 20 | Singleton aún no inicializado |
 | `MovimientosCaja` | 0 | 114 | Ledger vacío |
-| `TransaccionesTPV` | 0 | 7 | Sin intents TPV |
+| `TransaccionesTPV` | 0 | 8 | Sin intents TPV; `operatorResourceId` opcional para Wix USER |
 | `HistoricoCierresZ` | 1 | 47 | Un cierre QA simulado conservado |
 | `ControlOperativo` | 104 | 95 | Controles, evidencias y compensaciones |
 
