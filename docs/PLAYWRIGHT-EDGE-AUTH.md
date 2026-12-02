@@ -48,7 +48,7 @@ El runner usa el storage state y ejecuta en modo `read-only`; no abre caja, regi
 
 ```powershell
 $env:PLAYWRIGHT_CHANNEL = "msedge"
-npx playwright test
+playwright test
 ```
 
 `playwright.config.js` usa Edge por defecto y permite cambiar el canal mediante `PLAYWRIGHT_CHANNEL`.
