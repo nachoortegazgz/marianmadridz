@@ -618,7 +618,7 @@ No existe `TPV_REQUEST` ni `requestType`.
         access: "ALLOWED",
         canRead: true,
         canOperate: true,
-        roles: ["ADMIN"],
+        roles: [operator.rolWebsite], // ADMIN para USER; ADMIN/GESTION/ESTILISTA para MEMBER
         isCollaborator: true,
         reason: null
       },
@@ -1238,7 +1238,7 @@ ADMIN | GESTION | ESTILISTA
 Resolución:
 
 - `USER` activo → colaborador (`ADMIN`).
-- `MEMBER` activo → resuelto por `MapaStaff.memberId`; rol desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`.
+- `MEMBER` activo → resuelto por `MapaStaff.memberId`; rol desde el campo `MapaStaff.rolWebsite`, validado contra `ROL_WEBSITE` y `TPV_OPERATOR_ROLES`.
 - `VISITOR`, inactivo, sin GUID o mapeo ambiguo → `ACCESS_DENIED`.
 
 > **Límite real:** `obtenerPermisosTPV` devuelve el mismo conjunto completo de capacidades a cualquier operador autorizado. El rol decide el acceso (operador / no operador), no qué operaciones puede ejecutar. No existe un rol auditor ni una matriz de capacidades por rol.
@@ -1431,7 +1431,7 @@ Este documento describe el contrato actual del código; no autoriza escrituras r
 | Proceso del TPV | Proceso nativo Wix / app | Persistencia o API real | Estado |
 |---|---|---|---|
 | Identificar cajero | Wix Members + `MapaStaff` | `getMyCajeroContext` (sin colección propia) | Implementado |
-| Validar permisos | Roles de colaborador (`rolWebsite`) | `tpvPermisos.web.js` devuelve capacidades | Parcial: el rol solo decide si se es operador; no hay capacidades distintas por rol ni rol auditor |
+| Validar permisos | `MapaStaff.rolWebsite` + `auth.getTokenInfo()` | `getMyCajeroContext` + `tpvPermisos.web.js` | Implementado en código: `ROL ADMIN` (`ADMIN`), `ROL GESTION` (`GESTION`) y `ROL ESTILISTA` (`ESTILISTA`) comparten todas las capacidades TPV |
 | Abrir caja | No nativo | `CajaActual` + `MovimientosCaja` (`APERTURA`) | Implementado |
 | Cerrar sesión | No nativo | `CajaActual` + `MovimientosCaja` (`TPV_TICKET_Z`) | Implementado |
 | Obtener servicios | Wix Bookings Services | API nativa (`obtenerServicios`) | Implementado |
@@ -1633,8 +1633,8 @@ Regla de oro: `CajaActual` no se corrige editando el saldo; se corrige con un mo
 |---|---|---|
 | Autenticación con Wix Members | Implementado | `resolveTpvContext`, `getMyCajeroContext` |
 | Autorización en backend por WebMethod | Implementado | `requireTpvOperator` en los módulos TPV |
-| Roles cajero / encargado / administrador / auditor | Parcial | Solo `ADMIN`, `GESTION`, `ESTILISTA`; no hay rol auditor ni capacidades distintas por rol |
-| Permisos diferenciados por operación sensible | No implementado | `obtenerPermisosTPV` devuelve **todas** las capacidades a cualquier operador autorizado; solo distingue operador / no operador |
+| Roles TPV | Implementado | Los tres roles funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA` tienen acceso completo e idéntico. No existe rol auditor independiente. |
+| Permisos diferenciados por operación sensible | No aplica al alcance aprobado | Los tres roles autorizados reciben las mismas capacidades; la autorización distingue operador válido / no autorizado. |
 | Revalidación del rol en cada operación | Implementado | Cada WebMethod vuelve a resolver contexto |
 | Prohibición de autoelevación de permisos | No verificado | Los roles vienen de `MapaStaff`; la configuración del sitio no está versionada |
 | MFA en el acceso | No verificado | No hay control propio; depende de la configuración de Wix Members |
