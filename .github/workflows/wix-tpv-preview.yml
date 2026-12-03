@@ -12,6 +12,7 @@ on:
       - 'src/backend/tpv/**'
       - 'scripts/wix-preview-tpv-e2e.mjs'
       - 'scripts/generate-wix-preview-storage-state.mjs'
+      - 'src/backend/tests/wix.preview.workflow.contract.test.mjs'
   workflow_dispatch:
     inputs:
       preview_url:
@@ -19,7 +20,7 @@ on:
         required: true
         type: string
       mode:
-        description: Start with read-only smoke; E2E writes require explicit isolation confirmation
+        description: Start read-only; E2E writes require explicit QA and external-effects confirmations
         required: true
         type: choice
         options:
@@ -35,8 +36,16 @@ on:
           - NO
           - YES
         default: NO
-      data_isolation_confirmed:
-        description: Type YES only after verifying CMS Preview isolation and reviewing Wix Apps Live effects
+      qa_site_confirmed:
+        description: Type YES only after confirming this is the owner-designated QA site and all test data are synthetic
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+        default: NO
+      external_effects_guarded:
+        description: Type YES only after ensuring no real charges, customer messages, AEAT submissions or uncontrolled Wix automations can be triggered
         required: true
         type: choice
         options:
@@ -91,10 +100,12 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'e2e'
         env:
           CONFIRM_WRITES: ${{ inputs.confirm_writes }}
-          DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
+          QA_SITE_CONFIRMED: ${{ inputs.qa_site_confirmed }}
+          EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
         run: |
           test "$CONFIRM_WRITES" = "YES" || { echo "::error::E2E writes were not explicitly authorized"; exit 1; }
-          test "$DATA_ISOLATION_CONFIRMED" = "YES" || { echo "::error::CMS Preview isolation and Wix Apps Live effects have not been reviewed"; exit 1; }
+          test "$QA_SITE_CONFIRMED" = "YES" || { echo "::error::Owner-designated QA site and synthetic test data have not been confirmed"; exit 1; }
+          test "$EXTERNAL_EFFECTS_GUARDED" = "YES" || { echo "::error::External payment, notification, AEAT and Wix automation effects have not been guarded"; exit 1; }
       - name: Decode authenticated browser state
         if: github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke'
         env:
@@ -150,7 +161,8 @@ jobs:
           WIX_TPV_PAGE_PATH: /tpv
           WIX_TPV_E2E_MODE: ${{ inputs.mode }}
           WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes }}
-          WIX_TPV_DATA_ISOLATION_CONFIRMED: ${{ inputs.data_isolation_confirmed }}
+          WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.qa_site_confirmed }}
+          WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
         run: |
           export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           node scripts/wix-preview-tpv-e2e.mjs
