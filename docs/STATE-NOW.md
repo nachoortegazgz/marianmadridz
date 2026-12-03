@@ -1,5 +1,8 @@
 # Estado vigente — alineación TPV (2026-12-03)
 
+> **Política QA prioritaria (03-12-2026):** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) sustituye las restricciones históricas de Sandbox obligatorio, clientes sintéticos alternativos, prohibición general de escrituras QA y notificaciones completamente bloqueadas cuando contradigan la autorización del propietario. El sitio designado es `www.marianmadrid.es` Published. Las pruebas deben usar el contacto único guardado en secretos, trazabilidad estructurada, control de automatizaciones y ciclo completo X/Z. La existencia de esta política no acredita adaptación del runner ni ejecución Runtime.
+
+
 Lista consolidada de pendientes de despliegue: [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). El checklist específico de TPV mantiene la matriz detallada.
 
 ## Actualización de bridge, UX y comprobación online — 2026-12-03
@@ -436,7 +439,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 
 
 
-**Datos sensibles y pruebas:** utilizar placeholders realistas para datos sensibles. Excepción acotada autorizada por el propietario: Nacho Ortega es cliente de prueba; `nachoortegazgz@gmail.com` y `666724634` son contactos seguros para ese fixture. No ampliar esta excepción a otros datos ni registrar payloads completos; ver PROJECT-CANON.
+**Datos sensibles y pruebas:** la identidad única de cliente de pruebas y sus secretos se rigen por [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No publicar valores de contacto. Usar secretos de entorno y minimizar PII en logs/evidencias.
 
 Métrica exigida: 100 % de condiciones bloqueantes/early return observables con error y log correlacionados; 100 % de datos esperados aplicables contabilizados como persistidos, rechazados con causa o pendientes explícitos. Esta directriz no elimina validaciones justificadas ni autoriza datos ficticios.
 
