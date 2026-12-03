@@ -218,6 +218,8 @@ test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox
     assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
     assert.match(runner, /const qaSiteConfirmed = process\.env\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
     assert.match(runner, /const externalEffectsGuarded = process\.env\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
+    assert.match(runner, /qaEnvironmentClassification: "OWNER_DESIGNATED_QA_SITE"/);
+    assert.match(runner, /cmsDataPlane: "UNVERIFIED_BY_RUNNER"/);
     assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
     assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
     assert.doesNotMatch(workflow + runner, /data_isolation_confirmed|WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
