@@ -143,7 +143,7 @@ export function calculateTpvSessionSummary({
             { allowNegative: true }
         );
         const isRefund = payment.status === "REEMBOLSO_CONFIRMADO";
-        if ((isRefund && amount > 0) || (!isRefund && amount < 0)) {
+        if ((isRefund && amount >= 0) || (!isRefund && amount < 0)) {
             throw new Error("TPV_PAYMENT_SIGN_INVALID");
         }
 
