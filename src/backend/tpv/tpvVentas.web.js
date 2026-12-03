@@ -608,7 +608,7 @@ async function appendSalePaymentAudit(record, traceId) {
             amountTenderedMinor: toMinorUnits(payment.importe ?? payment.importeAplicado),
             changeMinor: toMinorUnits(payment.importeCambio || 0),
             amountAppliedMinor: payment.amountMinor,
-            paymentMethod: "EFECTIVO",
+            paymentMethod: payment.medioPago || payment.paymentMethod || record.medioPago || null,
             paymentStatus: payment.paymentStatus,
             currency: record.currency,
         },
