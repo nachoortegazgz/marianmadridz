@@ -184,3 +184,45 @@ test("session summary rejects unsupported tender methods and integer overflow", 
         /TPV_SALE_TOTAL_OVERFLOW/
     );
 });
+
+
+test("session summary rejects zero-value confirmed refunds", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: 0, status: "REEMBOLSO_CONFIRMADO" }],
+        }),
+        /TPV_PAYMENT_SIGN_INVALID/
+    );
+});
+
+test("session summary rejects invalid opening cash and unsupported sale line types", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session: { ...session, openingCashMinor: 1.25 },
+        }),
+        /TPV_OPENING_CASH_AMOUNT_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [{ totalMinor: 100, lineas: [{ tipoLinea: "DESCONOCIDO", totalMinor: 100 }] }],
+        }),
+        /TPV_SALE_LINE_TYPE_INVALID/
+    );
+});
+
+test("confirmed cash outflows affect expected cash; pending outflows do not", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(1000)],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 1000 }],
+        movements: [
+            { status: "CONFIRMADO", movementType: "RETIRADA", amountMinor: 300 },
+            { status: "PENDIENTE", movementType: "SALIDA", amountMinor: 700 },
+        ],
+    });
+
+    assert.equal(summary.cashOutMinor, 300);
+    assert.equal(summary.expectedCashMinor, 30700);
+});
