@@ -1,6 +1,7 @@
 # Estado vigente — alineación TPV (2026-12-03)
 
 > **Política QA prioritaria (03-12-2026):** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) sustituye las restricciones históricas de Sandbox obligatorio, clientes sintéticos alternativos, prohibición general de escrituras QA y notificaciones completamente bloqueadas cuando contradigan la autorización del propietario. El sitio designado es `www.marianmadrid.es` Published. Las pruebas deben usar el contacto único guardado en secretos, trazabilidad estructurada, control de automatizaciones y ciclo completo X/Z. La existencia de esta política no acredita adaptación del runner ni ejecución Runtime.
+> Las entradas posteriores que describen gates `data_isolation_confirmed`, Sandbox obligatorio, clientes sintéticos alternativos o bloqueo total de notificaciones son snapshots históricos de sus ejecuciones/PR y no directrices actuales. Para nuevas pruebas prevalece exclusivamente QA-TESTING-POLICY y el workflow vigente `wix-tpv-preview.yml` (gates `confirm_writes`, `qa_site_confirmed`, `external_effects_guarded`).
 
 
 Lista consolidada de pendientes de despliegue: [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). El checklist específico de TPV mantiene la matriz detallada.
