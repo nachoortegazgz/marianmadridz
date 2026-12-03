@@ -53,6 +53,7 @@ test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uplo
 test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order, Ticket X and Ticket Z", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /PREEXISTING_OPEN_SESSION_NOT_TOUCHED/);
+    assert.match(runner, /process\.env\.PLAYWRIGHT_CHANNEL \? \{ channel: process\.env\.PLAYWRIGHT_CHANNEL \} : \{\}/);
     assert.doesNotMatch(runner, /invokeWidget\(frame,\s*"SESSION_CLOSE"/);
     assert.doesNotMatch(runner, /PARTIAL_CASH_COUNT|partialCountMovementId|partialCountMinor/);
     assert.match(runner, /SALE_READBACK/);
@@ -126,7 +127,10 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     const gitignore = await readFile(new URL("../../../.gitignore", import.meta.url), "utf8");
     assert.match(generator, /WIX_PREVIEW_URL/);
     assert.match(generator, /PLAYWRIGHT_MODULE_ROOT/);
-    assert.match(generator, /chromium\.launch\(\{ headless: false \}\)/);
+    assert.match(generator, /browserChannel = String\(env\.PLAYWRIGHT_CHANNEL \|\| "msedge"\)/);
+    assert.match(generator, /chromium\.launch\(\{ channel: browserChannel, headless: false \}\)/);
+    const playwrightConfig = await readFile(new URL("../../../playwright.config.js", import.meta.url), "utf8");
+    assert.match(playwrightConfig, /channel: process\.env\.PLAYWRIGHT_CHANNEL \|\| 'msedge'/);
     assert.match(generator, /context\.storageState\(\{ indexedDB: true \}\)/);
     assert.match(generator, /origin\.indexedDB\?\.length/);
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
