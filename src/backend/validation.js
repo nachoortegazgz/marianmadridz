@@ -606,6 +606,22 @@ export function assertControlOperativo(item) {
         throw new Error("SCHEMA_VIOLATION: ControlOperativo requires payload OBJECT");
     }
 
+    if (item.controlType === CONTROL_TYPE.TPV_TEST_RUN) {
+        const { testRunId, commitSha, environment, fixtureId } = item.payload;
+        if (typeof testRunId !== "string" || !testRunId.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires testRunId");
+        }
+        if (typeof commitSha !== "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha.trim())) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires a full commitSha");
+        }
+        if (typeof environment !== "string" || !environment.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires environment");
+        }
+        if (typeof fixtureId !== "string" || !fixtureId.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires fixtureId");
+        }
+    }
+
     // WEBHOOK_EVENT: eventType y processedAt también se duplican en campos CMS indexables.
     if (item.controlType === CONTROL_TYPE.WEBHOOK_EVENT) {
         if (!item.eventId || !String(item.eventId).trim()) {
