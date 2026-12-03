@@ -19,7 +19,7 @@ test("simulates Wix Payments card approval without contacting or persisting a pa
 
     assert.equal(result.paymentMethod, "TARJETA");
     assert.equal(result.productionProvider, "WIX_PAYMENTS");
-    assert.equal(result.productionAvailability, "WIX_PAYMENTS");
+    assert.equal(result.productionAvailability, "INTEGRATION_PENDING");
     assert.equal(result.status, "CAPTURED");
     assert.equal(result.amountMinor, 2490);
     assert.match(result.externalReference, /^PRUEBA-WIXP-[a-f0-9]{32}$/);
@@ -38,7 +38,7 @@ test("Bizum is accepted by the simulator and explicitly remains QA-only", () => 
 
     assert.equal(result.paymentMethod, "BIZUM");
     assert.equal(result.productionProvider, null);
-    assert.equal(result.productionAvailability, "QA_ONLY_NOT_SUPPORTED_BY_WIX_PAYMENTS");
+    assert.equal(result.productionAvailability, "NOT_SUPPORTED_BY_WIX_PAYMENTS");
     assert.equal(result.status, "CAPTURED");
     assert.match(result.externalReference, /^PRUEBA-BIZUM-[a-f0-9]{32}$/);
     assert.equal(result.providerCalled, false);
