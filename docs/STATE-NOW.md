@@ -1,5 +1,7 @@
 # Estado vigente — alineación TPV (2026-12-03)
 
+> **Lectura documental:** los bloques fechados anteriores son snapshots de auditorías y ejecuciones pasadas. Cualquier frase histórica del tipo «no mutar», «no ejecutar escrituras», «solo read-only», «Sandbox obligatorio» o «no notificaciones» describe exclusivamente aquella intervención y no constituye una orden actual. Para la ejecución nueva rige QA-TESTING-POLICY y los gates vigentes del workflow. Las prohibiciones de efectos externos no autorizados siguen activas.
+
 > **Política QA prioritaria (03-12-2026):** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) sustituye las restricciones históricas de Sandbox obligatorio, clientes sintéticos alternativos, prohibición general de escrituras QA y notificaciones completamente bloqueadas cuando contradigan la autorización del propietario. El sitio designado es `www.marianmadrid.es` Published. Las pruebas deben usar el contacto único guardado en secretos, trazabilidad estructurada, control de automatizaciones y ciclo completo X/Z. La existencia de esta política no acredita adaptación del runner ni ejecución Runtime.
 > Las entradas posteriores que describen gates `data_isolation_confirmed`, Sandbox obligatorio, clientes sintéticos alternativos o bloqueo total de notificaciones son snapshots históricos de sus ejecuciones/PR y no directrices actuales. Para nuevas pruebas prevalece exclusivamente QA-TESTING-POLICY y el workflow vigente `wix-tpv-preview.yml` (gates `confirm_writes`, `qa_site_confirmed`, `external_effects_guarded`).
 
@@ -134,7 +136,7 @@ Ver decisión detallada en [baseline Hito 4 — actualización 03-12](audits/202
 ## Bloqueos restantes para aceptación Runtime / comercial
 
 1. Ejecutar el workflow autenticado `wix-tpv-preview.yml` con URL Preview y `STORAGE_STATE_B64` válido. Esta integración no dispone de acción para despachar `workflow_dispatch` ni invocar directamente WebMethods Velo autenticados.
-2. Confirmar que Preview usa aislamiento real de CMS y de efectos Wix Apps antes de autorizar pruebas con escrituras.
+2. Confirmar el sitio QA designado y el alcance de escrituras autorizado. Registrar LIVE/SANDBOX cuando pueda verificarse, sin exigir Sandbox. Auditar por separado efectos de Wix Apps y automatizaciones antes de cada caso.
 3. Ejecutar primero read-only autenticado; validar identidad USER/MEMBER y bridge real.
 4. Solo tras demostrar aislamiento, ejecutar E2E de apertura, lectura de sesión, movimientos, auditoría y proyección. No abrir caja en el sitio Published como sustituto de Preview.
 5. Mantener las tres compensaciones `PENDING_RECOVERY` sin reintento hasta conciliación fiscal/manual y conservar los ledgers append-only.
@@ -771,7 +773,7 @@ No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos 
 - Aplicaciones instaladas: Wix Bookings, Wix Stores Catalog V3, Wix Gift Cards, Wix Invoices V1, Wix Payments, Wix Members Area, Wix Forms & Payments, Wix Blog y Promote SEO.
 - Esta lectura actual sustituye las anotaciones anteriores de estado Draft. No se publicó ni modificó el sitio en esta intervención.
 - No se ha comprobado el estado de activación/verificación de Wix Payments ni la disponibilidad real de POS/SumUp en esta cuenta.
-- Cualquier prueba que cree Orders, Bookings, pagos o dispare automatizaciones puede tener efectos en el sitio publicado. Mantener escrituras E2E pendientes hasta comprobar aislamiento y destino de notificaciones.
+- [Regla vigente] Las escrituras E2E en el sitio QA designado están autorizadas por el propietario mediante writers canónicos. Antes de cada caso, confirmar modo test de pagos y auditar/neutralizar los efectos concretos de Wix Apps y automatizaciones; no exigir aislamiento CMS Sandbox. Si un destinatario o efecto no puede controlarse, omitir solo ese caso.
 
 ### Hito 4 — INICIADO / EN CURSO
 - [x] Issue #791 creada: decisión de alcance y simplificación del TPV.
@@ -791,7 +793,7 @@ No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos 
 - Hito 1 continúa parcial: falta evidencia del HTML Component efectivo, sesión de navegador autenticada, `STORAGE_STATE_B64` y artefacto read-only correlacionado con SHA.
 - Hito 2 continúa parcial: #188, #523 y #416 mantienen Writer F1/F2, Members Area, reconciliación y compensaciones pendientes.
 - Hito 3 continúa parcial: #261 y #290 necesitan aceptación Runtime; #520 necesita inspección read-only del historial de automatizaciones.
-- #525 mantiene pendiente concurrencia Runtime de CajaActual; #435 mantiene pendiente prueba de aislamiento Sandbox frente a Live.
+- #525 mantiene pendiente concurrencia Runtime de CajaActual. #435 queda como auditoría técnica del comportamiento Preview/Sandbox/Live, no como gate que impida escrituras en el sitio QA designado.
 - Ningún issue se cierra por esta auditoría. No se han ejecutado pagos, refunds, pedidos, bookings, escrituras CMS, movimientos, cierres ni notificaciones.
 
 
@@ -811,7 +813,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 
 **Criterio:** no cerrar hitos por código integrado o documentación. Mantener los pendientes Runtime y financieros explícitos.
 
-- **Gates transversales:** #435 (aislamiento Sandbox/Live), #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos; no se sustituyen con CI offline.
+- **Gates transversales:** #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos. #435 conserva valor de documentación técnica de data plane, pero no bloquea QA por exigir Sandbox. CI offline no sustituye Runtime.
 
 
 ## Snapshot autoritativo Wix Runtime — 01-12-2026 05:52 Europe/Madrid
@@ -858,7 +860,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - El sitio está Published. Cualquier E2E con escrituras, notificaciones o triggers debe esperar a un aislamiento QA demostrado; no usar la URL pública como sustituto de Preview.
 
 ### Estado de aceptación
-**NO-GO comercial/operativo se mantiene.** El siguiente paso técnicamente válido es Runtime autenticado read-only; después, y solo con aislamiento Sandbox demostrado, E2E sintético de caja/ventas/X/Z. Las tres compensaciones y las reservas históricas no se reintentan ni rectifican automáticamente.
+**NO-GO comercial/operativo se mantiene.** El siguiente paso es Runtime autenticado: primero preflight read-only y, tras confirmar sitio QA, modo test y efectos externos controlados, E2E con escrituras canónicas autorizadas. No se exige demostrar aislamiento Sandbox. Las tres compensaciones y las reservas históricas no se reintentan ni rectifican automáticamente.
 
 
 ---
