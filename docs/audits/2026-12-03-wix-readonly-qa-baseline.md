@@ -26,6 +26,8 @@ La consulta oficial `Get Site Data Usage` con `consistentRead=true` devolvió HT
 
 Límite independiente: Wix Apps y automatizaciones pueden producir efectos dentro del propio sitio QA y no heredan automáticamente el aislamiento de CMS Sandbox. Antes de ejecutar triggers o flujos nativos deben comprobarse sus destinatarios/acciones y la desconexión de pagos.
 
+**No confundir con el Test Purchase Flow nativo de Wix:** `testMode` convierte determinados checkouts eCommerce en pedidos demo sin mover dinero, pero esos pedidos aún pueden reducir inventario, pasar por fulfillment, crear/actualizar contactos y enviar emails transaccionales; además, no admiten artículos Bookings. Por tanto, ese modo no equivale al QA integral del proyecto ni sirve como aislamiento de reservas/TPV.
+
 ## 2. CMS y permisos efectivos observados
 
 El inventario devolvió **42 colecciones**.
@@ -197,6 +199,8 @@ El catálogo dual está correctamente correlacionado (24/24), pero esto no elimi
 - [List Transactions For Single Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/list-transactions-for-single-order)
 - [Query Automations](https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/query-automations)
 - [Get Automation](https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/get-automation)
+- [Get Site Data Usage](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage)
+- [Wix Test Orders / Test Purchase Flow](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders)
 
 ## Conclusión
 
