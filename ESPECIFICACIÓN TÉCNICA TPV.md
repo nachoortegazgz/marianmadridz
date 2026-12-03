@@ -4,7 +4,7 @@
 >
 # Especificación técnica de la TPV personalizada
 
-**Estado del documento:** alineado con el código de `main` (`4aaf317`, código; `4993c36`, documentación; 2026-12-02).
+**Estado del documento:** baseline histórico `4aaf317` / `4993c36`; vigencia reconciliada contra `main@17e83569e78b33df3662b99826758be056ca7369`. La normalización de roles de esta revisión está propuesta en PR #884 y no forma parte de `main` hasta su merge.
 **Nivel de evidencia:** `STATIC` (lectura de código) + `CI offline PASS` + `PREVIEW` anónimo PASS. Runtime autenticado **no acreditado**. Release **NO-GO**.
 **Regla de precedencia:** el código es la fuente de verdad. Este documento describe lo que el código hace y marca explícitamente lo que aún no existe.
 
