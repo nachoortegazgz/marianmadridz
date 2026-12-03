@@ -8,6 +8,8 @@ export function withPruebaPrefix(value, timestamp = new Date(), fallback = "OPER
     }
 
     const raw = String(value ?? "").trim().replace(/^PRUEBA-/i, "").trim();
+    if (!raw && date.getTime() >= QA_TEST_CUTOFF_MS) return "";
+
     const label = (raw || String(fallback || "OPERACION").trim()).slice(0, 190);
     if (!label) throw new Error("QA_RECORD_CONCEPT_REQUIRED");
 
