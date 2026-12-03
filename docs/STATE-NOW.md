@@ -1,5 +1,21 @@
 # Estado vigente — alineación TPV (2026-12-02, PR #882)
 
+## Actualización de alineación individual TPV — 2026-12-03
+
+- [Verificado en código] Se ha creado `docs/audits/2026-12-03-tpv-40-point-checklist-alignment.md`, que alinea individualmente los 40 puntos de `bugstpv.md` y cruza los hallazgos B1–B11 con los módulos vigentes.
+- [Verificado en código] `bugstpv.md` queda marcado como histórico y enlaza la matriz vigente; no se han borrado sus diagnósticos originales.
+- [Verificado en código] El Test Mode del checkout Wix no convierte en `demo=true` los pedidos POS creados por `orders.createOrder()`. El writer TPV usa Create Order + Add Payments offline; los pedidos pueden tener efectos de inventario y automatizaciones. Payload solicita desactivar notificaciones nativas de comprador/negocio.
+- [Verificado en código] El cálculo fiscal exige `detail.taxGroupId` GUID en `mapTpvTaxCalculation()` antes de persistir la venta; la sospecha inicial de clasificación fiscal tardía queda descartada.
+- [Verificado en código] Se confirma bug #29: una venta pendiente sin pago se registra, el widget vacía el carrito, pero `keyedAction()` conserva `tpv_key_SALE` porque la respuesta es PENDING. La siguiente venta puede reutilizar la clave con otro fingerprint y fallar con `TPV_IDEMPOTENCY_CONFLICT`.
+- [Verificado en código] El export conectado al controlador consulta colecciones hasta 10.000 registros; no genera CSV parcial silencioso, pero puede fallar por límite y realiza lecturas amplias. `tpvExport.web.js` no es la ruta conectada desde `tpvPageController.js`.
+- [Verificado en código] `exportarAuditoriaTPV()` ya usa `resolveTpvContext()`; el crash histórico por `requireCajero` está corregido. Falta que la UI exponga específicamente un fallo de persistencia de auditoría.
+- [Verificado en código] Ticket X es de solo lectura y no se persiste como histórico. Ticket Z sí persiste registro, movimiento CIERRE y proyección de CajaActual; no es un cierre fiscal (`fiscalLedgerWritten: false`).
+- [No comprobado] No se ejecutó Preview/Runtime ni se crearon pedidos, pagos, devoluciones, movimientos o cierres. No se consultaron automatizaciones ni stock actual. El modo test se registra como comunicado por el propietario; no se volvió a leer Checkout Settings.
+- [No comprobado] No hay nueva ejecución GitHub Actions asociada al HEAD documental de esta actualización; CI no debe marcarse PASS por esta revisión.
+
+**Prioridades vigentes:** P0 corregir ciclo de vida de `tpv_key_SALE`; P1 exponer errores de auditoría; P1 paginar/filtrar exportaciones; decisión funcional del propietario sobre permitir Cierre Z con ventas pendientes no pagadas. TPV permanece **NO-GO** hasta corrección y Runtime aislado.
+
+
 **Main HEAD verificado por comparación GitHub:** `17e83569e78b33df3662b99826758be056ca7369`. La referencia anterior `24642ada2a808d14fbccd9a04c92a400c189b814` está un commit por detrás.
 **PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
 **PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
