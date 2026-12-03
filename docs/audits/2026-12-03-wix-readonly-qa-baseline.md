@@ -209,3 +209,25 @@ El catálogo dual está correctamente correlacionado (24/24), pero esto no elimi
 Persisten seis proyecciones de reservas divergentes, tres compensaciones fiscales pendientes y una discrepancia entre el medio de pago fiscal almacenado y el medio nativo de Wix. `CajaActual` y `MovimientosCaja` están vacías. Antes de E2E nativo se deben verificar las automatizaciones y los efectos externos. La aceptación Runtime autenticada de los writers y el SHA realmente sincronizado con Wix siguen pendientes.
 
 Esta auditoría no modificó Wix, CMS, reservas, pedidos, pagos, stock, automatizaciones, cierres, facturas ni issues de GitHub.
+
+## Addendum — autorización de escrituras sintéticas QA (2026-12-03)
+
+El propietario confirma expresamente que el inventario y las cantidades en caja son ficticios, creados para pruebas funcionales. El sitio actual es el QA único del proyecto y no registra actividad comercial real. La autorización comprende pruebas realistas con altas y modificaciones de agenda, escrituras/lecturas de colecciones CMS, movimientos de inventario, ventas y pagos simulados, devoluciones de prueba, conteos y cierres X/Z. Se permite persistencia en CMS LIVE del sitio QA; LIVE identifica el almacén técnico de Wix, no una actividad comercial real.
+
+La auditoría descrita en este documento fue estrictamente read-only y no ejecutó writers. Esta directriz posterior modifica el alcance de las siguientes intervenciones, no los resultados históricos de aquella consulta.
+
+### Condiciones técnicas de ejecución
+
+- Usar los WebMethods y writers canónicos del proyecto. No escribir por CMS Management REST para evitar validaciones, permisos, locks, idempotencia o auditoría.
+- Registrar SHA sincronizado, identidad/rol, `testRunId`, `traceId`, IDs de fixture y timestamps.
+- Capturar estado inicial, ejecutar una operación por caso, hacer read-back de cada colección/entidad implicada y comparar el estado final.
+- Probar reintentos, concurrencia, idempotencia y recuperación parcial con datos sintéticos.
+- No borrar directamente ledgers append-only. La limpieza de fixtures debe realizarse mediante un procedimiento de reset controlado, verificable y limitado a datos identificados como sintéticos.
+
+### Efectos que siguen excluidos
+
+No realizar cargos bancarios reales, enviar emails/SMS a clientes, disparar automatizaciones con destinatarios no controlados, remitir información a AEAT, activar firma fiscal productiva ni hardware. Los pagos offline/manuales simulados sí están autorizados. Las ocho automatizaciones ACTIVE descritas en esta auditoría deben mantenerse fuera de los casos que puedan dispararlas hasta verificar su acción, destinatarios e historial.
+
+### Interpretación del CMS
+
+El snapshot `LIVE=268 elementos / 328.444 bytes; SANDBOX=0/0` describe el uso de los almacenes en el momento de la auditoría. No clasifica el sitio como producción ni invalida la autorización de QA. La selección de data plane de una invocación Preview se debe registrar como evidencia técnica, pero no es una condición genérica para bloquear pruebas en el sitio QA designado.

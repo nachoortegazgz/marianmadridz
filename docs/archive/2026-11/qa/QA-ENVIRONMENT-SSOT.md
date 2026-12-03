@@ -263,3 +263,17 @@ Main HEAD 7461dd5998c87379680128117194b0cb40dc6c79.
 - #416 sigue sin escrituras correctivas.
 ### HEAD definitivo — 2026-11-22
 main HEAD 544f3a5a984b79a6cf7c25208722136c7bd99111 (docs-only). Código funcional P0 en 7461dd5998c87379680128117194b0cb40dc6c79. CI post-merge en el HEAD actual: backend offline SUCCESS 45021632161 y secret scanning SUCCESS 45021632072. No afirmar sincronización o ejecución Runtime.
+
+## Directriz operativa vigente del propietario — 2026-12-03
+
+Esta sección es la declaración operativa más reciente y prevalece sobre cualquier addendum anterior de este documento que condicione genéricamente las pruebas funcionales a usar CMS SANDBOX, que impida escrituras en LIVE o que exija un segundo sitio. Los addenda previos se conservan como snapshots históricos y no deben aplicarse como restricciones actuales.
+
+- El sitio `www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único entorno QA del proyecto. Su estado Wix Published no lo convierte en producción comercial.
+- El inventario y las cantidades en caja son ficticios, creados para pruebas funcionales. No representan existencias ni efectivo comercial.
+- Se autorizan pruebas funcionales realistas con escrituras/lecturas CMS, agenda y reservas, inventario, ventas simuladas, pagos offline/manuales, devoluciones de prueba, movimientos, conteos y cierres X/Z. Se permite persistencia en CMS LIVE del sitio QA.
+- No es necesario crear un segundo sitio ni habilitar CMS SANDBOX como condición para ejecutar pruebas en el sitio designado. La distinción LIVE/SANDBOX es técnica y debe registrarse cuando se pruebe Preview, pero no cambia la clasificación funcional QA.
+- Todas las pruebas persistentes deben usar WebMethods y writers canónicos, autorización backend, locks, idempotencia y auditoría. Asociar SHA, identidad/rol, `testRunId`, `traceId`, fixture y read-back. Prohibidas escrituras directas por CMS REST que eludan el dominio.
+- No borrar directamente ledgers append-only. La limpieza/reset previo a producción debe ser un proceso controlado, verificable, limitado a registros sintéticos y aprobado por el propietario.
+- Siguen excluidos los cargos bancarios reales, emails/SMS a clientes, triggers de automatización con efectos no controlados, remisiones AEAT, firma fiscal productiva y hardware.
+
+Esta directriz actualiza el alcance permitido para las pruebas siguientes; no altera los resultados de las auditorías read-only históricas ni afirma que se haya ejecutado ya una prueba Runtime.
