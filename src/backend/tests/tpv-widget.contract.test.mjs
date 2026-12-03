@@ -251,10 +251,11 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     assert.match(html, /TRUSTED_WIX_PARENT_SUFFIXES/);
     assert.match(html, /parsed\.protocol !== "https:"/);
     assert.match(originResolver, /ancestorOrigins\?\.\[0\], document\.referrer/);
-    assert.match(originResolver, /return "\*";/);
+    assert.match(originResolver, /return null;/);
     assert.match(html, /function isParentMessageAllowed\(event\)/);
     assert.match(html, /event\?\.source !== window\.parent/);
     assert.match(html, /origin === "null"/);
+    assert.match(html, /if \(!origin \|\| origin === "null"\) return false/);
     assert.doesNotMatch(originResolver, /PREVIEW_FALLBACK_ORIGIN|PARENT_ORIGIN_CANDIDATES/);
     assert.doesNotMatch(html, /nachoortegazgz-marianmadrid\.editor\.wix\.com/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
