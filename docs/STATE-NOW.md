@@ -962,3 +962,14 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - No GO comercial/fiscal hasta completar gates legales, fiscales, de seguridad y aceptación profesional.
 
 **Fuente de estado actual:** este bloque y `DEPLOYMENT-PENDING-CHECKLIST.md` prevalecen sobre los snapshots históricos anteriores del mismo documento. Los informes antiguos se conservan para trazabilidad, no como instrucciones operativas vigentes.
+
+## Actualización del gate Runtime E2E — 2026-12-03
+
+- [PR #896 abierta] Se elimina el requisito obsoleto `data_isolation_confirmed=YES`, que mezclaba el aislamiento CMS Preview/SANDBOX con la clasificación funcional QA.
+- El workflow propuesto usa tres gates explícitos: `confirm_writes=YES`, `qa_site_confirmed=YES` (sitio QA designado y datos sintéticos) y `external_effects_guarded=YES` (sin cargos reales, comunicaciones, AEAT, hardware ni automatizaciones no controladas).
+- El runner separa `qaEnvironmentClassification=OWNER_DESIGNATED_QA_SITE` de `cmsDataPlane=UNVERIFIED_BY_RUNNER`; no presume que Preview escriba en LIVE ni SANDBOX.
+- `bridge-smoke` sigue siendo el modo por defecto; `read-only` no ejecuta writers. `e2e` requiere workflow_dispatch, URL, `STORAGE_STATE_B64` y las tres confirmaciones.
+- [No comprobado] PR #896 aún no tiene CI final para su HEAD; tampoco se ha ejecutado workflow_dispatch autenticado. Las ocho automatizaciones Wix previamente observadas siguen requiriendo control de efectos para cualquier flujo que pueda dispararlas.
+- Documento: [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md).
+
+**Orden de integración documental:** PR #895 (contrato conciliación), PR #896 (gate Runtime) y después PR #894 (documentación y enlaces). No fusionar #894 antes de sus dependencias.
