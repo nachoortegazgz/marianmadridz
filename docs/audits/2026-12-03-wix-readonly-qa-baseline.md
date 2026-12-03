@@ -53,6 +53,8 @@ Roles CMS observados:
 
 La correspondencia estructural entre CMS y Bookings es correcta. No se ha autenticado una sesión individual de cada colaborador ni comparado el `subjectId` real de `auth.getTokenInfo()` con el `memberId` almacenado. Por tanto, la autorización efectiva para identidades Wix `USER` y `MEMBER` sigue **pendiente de Runtime por rol**.
 
+**Modelo fiscal de MapaStaff (#415):** los cinco registros se distribuyen en `GESTORIA=1`, `TERCERO=1` y `STAFF=3`; no hay registros `CONFIG_SISTEMA` ni `CONFIG_SISTEMA_FISCAL`. El esquema actual contiene `taxId`, `legalName`, `address`, `contactAddress`, `phoneFiscal`, `emailFiscal`, `fiscalIdType`, `fiscalCountry`, `taxRegime` y `legalEntityType`, pero no define `nifEmisor`, `issuerLegalName`, `taxAddress` ni `fiscalAddress`. Se verificó presencia de `taxId` y `legalName` en los cinco registros, sin leer sus valores. Esto no acredita una configuración fiscal canónica del emisor.
+
 ## 4. Catálogo de servicios y fases duales
 
 `ServiciosCatalogo` contiene 95 registros: 94 servicios y un plan de precios. Los 94 servicios están presentes en Wix Bookings.
