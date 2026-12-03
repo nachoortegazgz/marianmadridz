@@ -311,3 +311,24 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 | B10 — Errores de estado de caja | PASS offline contractual | Errores normalizados con traceId y metadata accionable. |
 | B11 — Doble envío de Z | PARCIAL | Hay guard de UI e idempotencia backend; falta test de interacción concurrente real en Preview. |
 
+
+
+## Actualización — conciliación de sesión y devoluciones (2026-12-03)
+
+- [Verificado en código, PR #890 integrada] El cálculo de resumen de sesión está separado de las lecturas del repositorio mediante `calculateTpvSessionSummary()`; `buildTpvSessionSummary()` conserva las consultas canónicas de ventas, pendientes, pagos, devoluciones y movimientos.
+- [En revisión, PR #891] Se refuerza la validación de importes en céntimos enteros seguros, signo de pagos/reembolsos, importes de ventas/devoluciones/movimientos, métodos de pago y overflow.
+- Regla de devolución: un reembolso confirmado se refleja como un apunte negativo en el medio de pago original y un registro de devolución positivo. El movimiento `DEVOLUCION_EFECTIVO` es evidencia correlacionada y no debe descontarse por segunda vez del efectivo esperado.
+- Solo movimientos físicos confirmados `ENTRADA`, `SALIDA` y `RETIRADA` alteran el efectivo esperado. Los movimientos pendientes no participan.
+- Las ventas pendientes se muestran separadas y bloquean Ticket Z. Los reembolsos pendientes/no conciliados también bloquean el cierre por el control `getPendingTpvRefunds()` de `tpvCierres.web.js`.
+- [No comprobado] Las pruebas de función pura no acreditan el formato real de los registros devueltos por Wix CMS, la coherencia de las cinco lecturas ni el cierre Z en Runtime. Ejecutar E2E con fixture sintético, `testRunId`, identidad, before/after y read-back.
+- [No ejecutado] No se ha hecho aún un cierre Z Runtime ni se han creado movimientos en el sitio Wix como parte de esta actualización.
+
+Detalle: [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-session-reconciliation-contract.md).
+
+## Gate de escrituras Runtime E2E — 2026-12-03
+
+- [PR #896 pendiente] Se sustituye el gate obsoleto `data_isolation_confirmed=YES` por `qa_site_confirmed=YES` y `external_effects_guarded=YES`, manteniendo `confirm_writes=YES`.
+- La clasificación funcional QA no se infiere del almacén CMS. El runner declara `OWNER_DESIGNATED_QA_SITE` y `cmsDataPlane=UNVERIFIED_BY_RUNNER`.
+- Las escrituras E2E siguen requiriendo autenticación, URL, storage state, fixture, SHA, identidad/rol, `testRunId`, `traceId` y read-back.
+- No ejecutar un flujo que pueda disparar cargos, notificaciones, emails/SMS, remisiones AEAT o hardware sin neutralizar previamente esos efectos.
+- [No ejecutado] No se ha despachado `workflow_dispatch` ni se ha completado un E2E autenticado por esta intervención.
