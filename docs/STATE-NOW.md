@@ -2,6 +2,18 @@
 
 Lista consolidada de pendientes de despliegue: [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). El checklist específico de TPV mantiene la matriz detallada.
 
+## Revalidación de backlog y seguridad del calendario — 2026-12-03
+
+- [Verificado en GitHub] `main` está en `4a72c2cc5293376d0bd761de656ff5bfea18c07d`; PR #898–#902 están fusionadas. #791 ya estaba cerrada.
+- [CI GitHub — SHA `4a72c2cc`] Backend offline quality gates SUCCESS ([run 47203703742](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703742)); Secret scanning SUCCESS ([run 47203703557](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703557)).
+- [Inventario GitHub — 2026-12-03 21:15 UTC] 22 issues abiertas y 0 PR abiertas. No se cerró ninguna: las candidatas con código corregido aún tienen criterios pendientes de Wix Runtime, conciliación o integración externa. Se actualizó #442 con el resultado y #173 con evidencia de implementación Capa 3 existente y sus gates externos pendientes.
+- [Verificado en código] `#html1.txt` valida ahora los mensajes entrantes contra el único `parentOrigin` HTTPS resuelto; si no puede resolverlo, rechaza tanto mensajes entrantes como envíos. No acepta una allowlist de orígenes como fallback entrante.
+- [Verificado por test de contrato offline] `widget.handshake.contract.test.mjs` cubre que la validación entrante falla cerrada cuando falta `parentOrigin`. Esto no acredita navegador Wix ni Runtime autenticado.
+- [Publicación CLI Wix, SHA `4a72c2cc`] La publicación terminó correctamente; Wix advirtió de cambios de diseño más recientes en Editor. No se confirmó que esos cambios de Editor/widget estén sincronizados ni se ejecutó Preview/Runtime.
+- [No ejecutado] No se llamó a Microsoft Graph, no se escribieron datos Wix y no se realizaron reservas, pagos ni movimientos.
+
+**Estado:** repositorio/CI actualizado en GitHub; Runtime, sincronización del widget en Editor y entrega real SharePoint siguen sin acreditarse. El estado operativo/comercial continúa **NO-GO**.
+
 ## Actualización de bridge, UX y comprobación online — 2026-12-03
 
 - [Verificado en código] El widget TPV y el controlador comparten ahora la allowlist de operaciones; `CUSTOMER_BOOKINGS` queda habilitada como lectura y `SESSION_CLOSE` sale de la tabla de timeouts porque no es una operación del contrato actual.

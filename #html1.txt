@@ -107,14 +107,13 @@ function hostMatchesSuffix(host,suffix){
 }
 function isTrustedOrigin(origin){
   const v=text(origin).toLowerCase();
-  if(!v||v==="null")return false;
+  if(!parentOrigin||!v||v==="null")return false;
   if(v.startsWith("blob:")||v.startsWith("data:")||v.startsWith("filesystem:"))return false;
   let url;
   try{url=new URL(v)}catch(_){return false}
   if(url.protocol!=="https:"||url.username||url.password)return false;
   const normalizedOrigin=url.origin.toLowerCase();
-  if(parentOrigin)return normalizedOrigin===parentOrigin.toLowerCase();
-  return CONFIG.allowedOriginSuffixes.some(s=>hostMatchesSuffix(url.hostname.toLowerCase(),s))
+  return normalizedOrigin===parentOrigin.toLowerCase()
 }
 
 /* post(): usa únicamente el targetOrigin HTTPS previamente validado. */

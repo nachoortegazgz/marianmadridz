@@ -19,6 +19,18 @@ test("widget postMessage uses an explicit parent origin and fails closed when un
   assert.ok(calendar.includes("if(m.bridgeId)state.bridgeId=text(m.bridgeId);"));
 });
 
+test("calendar rejects inbound messages when the parent origin cannot be resolved", () => {
+  const start = calendar.indexOf("function isTrustedOrigin(origin){");
+  const end = calendar.indexOf("\n\n/* post():", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+
+  const validator = calendar.slice(start, end);
+  assert.match(validator, /if\(!parentOrigin\|\|!v\|\|v==="null"\)return false/);
+  assert.match(validator, /return normalizedOrigin===parentOrigin\.toLowerCase\(\)/);
+  assert.doesNotMatch(validator, /allowedOriginSuffixes\.some/);
+});
+
 test("bridge allowlist includes the canonical custom domain and member profile response", () => {
   assert.ok(bridge.includes('".marianmadrid.es"'));
   assert.ok(bridge.includes('PROFILE: "MM_PROFILE"'));

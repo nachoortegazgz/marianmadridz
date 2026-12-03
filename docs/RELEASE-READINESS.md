@@ -2,6 +2,13 @@
 
 **Estado global: NO-GO para MVP operativo/comercial.** Las correcciones TPV de bridge/UX están publicadas en GitHub `main` mediante `f226dabf`; Backend offline quality gates y Secret scanning SUCCESS en ese SHA. El lint global local fue interrumpido, pero el paso ESLint de CI sobre el commit publicado pasó. No hay aceptación Wix Preview autenticada, Runtime E2E ni producción acreditada. El historial de CI y de Wix a 2026-11-28 que sigue más abajo es evidencia histórica, no una verificación del estado actual del sitio.
 
+## Revalidación — 2026-12-03, 21:15 UTC
+
+- `main` avanzó a `4a72c2cc5293376d0bd761de656ff5bfea18c07d` con PR #898–#902; Backend offline quality gates y Secret scanning SUCCESS en ese SHA.
+- `wix publish` terminó para el código en `4a72c2cc`. Wix avisó que Editor contiene cambios de diseño más recientes: el resultado acredita la publicación CLI de ese SHA, no la sincronización de los cambios visuales ni aceptación Runtime.
+- El cambio de seguridad entrante de `#html1.txt` de este update es posterior a `4a72c2cc`; hasta una publicación posterior solo tiene evidencia de código y pruebas offline.
+- El inventario de GitHub registra 22 issues abiertas y 0 PR abiertas; no se cerraron issues que aún tienen aceptación Runtime, conciliación o integración externa pendiente.
+
 El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STATE-NOW](STATE-NOW.md). Este documento define gates y criterios de aceptación; no duplica el historial de CI.
 
 ## Gates por contexto
