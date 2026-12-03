@@ -67,7 +67,9 @@ const allowedParentOrigins = [
 const report = {
     result: "FAIL",
     environment: "WIX_EDITOR_PREVIEW",
+    qaEnvironmentClassification: "OWNER_DESIGNATED_QA_SITE",
     dataEnvironment: "WIX_EDITOR_PREVIEW_SITE_DATA",
+    cmsDataPlane: "UNVERIFIED_BY_RUNNER",
     siteHost: null,
     executionMode,
     readOnly: executionMode !== "e2e",
