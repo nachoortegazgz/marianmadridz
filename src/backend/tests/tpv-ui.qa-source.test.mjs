@@ -270,7 +270,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
         status: "PENDING",
         data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
     }));
-    assert.ok(persistedPending.key);
+    assert.equal(persistedPending.key, null, "known persisted PENDING releases the UI key for the next ticket");
     assert.equal(persistedPending.error, null);
 
     const unpersistedPending = await execute(async () => ({
