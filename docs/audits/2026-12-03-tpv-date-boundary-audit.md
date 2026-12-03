@@ -6,7 +6,7 @@
 
 ## 1. Resultado
 
-<badge>GAP P0 antes de producción 2027</badge>
+**Prioridad: P0 — requisito previo a producción 2027.**
 
 **[Verificado en código]** La implementación TPV persiste timestamps y un origen técnico de ledger, pero no aplica de forma transversal la frontera temporal 2027. La búsqueda de código fuente no encontró el literal `2027-01-01` en los módulos runtime; solo aparece en un test de exportación fiscal como `periodEndExclusive`.
 
