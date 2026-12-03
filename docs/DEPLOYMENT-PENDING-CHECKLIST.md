@@ -189,3 +189,16 @@ El propietario confirma que el inventario y las cantidades de caja del sitio son
 **Efectos externos que siguen deshabilitados:** cargos bancarios reales, correos/SMS a clientes, triggers de automatización que puedan notificar, remisiones AEAT, firma fiscal productiva y hardware. Pagos manuales/offline simulados, devoluciones de prueba, inventario ficticio, conteos y cierres X/Z sí forman parte de QA.
 
 Esta directriz actualiza la regla documental anterior que condicionaba de forma genérica las escrituras sintéticas a demostrar separación CMS LIVE/SANDBOX. La separación del data plane de Preview se registra para trazabilidad, pero no se utiliza para bloquear las pruebas en el sitio QA autorizado.
+
+
+### Gate vigente del runner Runtime E2E — PR #896
+
+El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Preview/SANDBOX queda supersedido por la clasificación funcional QA confirmada por el propietario. La propuesta actual separa:
+
+- `confirm_writes=YES`: autorización de esta ejecución para persistir datos sintéticos.
+- `qa_site_confirmed=YES`: destino es el sitio QA designado y todos los datos/identidades son ficticios.
+- `external_effects_guarded=YES`: el caso no puede generar cargos reales, emails/SMS, notificaciones no controladas, remisiones AEAT, firma fiscal productiva ni hardware.
+
+El runner informa por separado la clasificación QA del sitio y el data plane CMS; este último queda `UNVERIFIED_BY_RUNNER` y no se presume LIVE/SANDBOX. Si no se puede neutralizar un efecto externo concreto, ese flujo se omite aunque el sitio sea QA. `bridge-smoke` sigue siendo el default y `read-only` termina antes de writers. `e2e` requiere workflow_dispatch autenticado y storage state válido.
+
+Referencia: [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md).
