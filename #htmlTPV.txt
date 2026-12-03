@@ -2668,9 +2668,37 @@ body {
   async function exportData(operationType, filename, columns) {
     const sessionId = state.session?.sessionId;
     if (!sessionId) throw new Error("No hay una sesión de caja seleccionada.");
-    const result = await call(operationType, { sessionId }, operationType + "_RES");
-    if (result?.truncated === true) throw new Error("La exportación está incompleta; no se ha generado el CSV.");
-    const rows = Array.isArray(result?.items) ? result.items : [];
+    const exportRunId = randomToken();
+    const seenCursors = new Set();
+    const rows = [];
+    let cursor = null;
+    while (true) {
+      const result = await call(
+        operationType,
+        { sessionId, exportRunId, cursor },
+        operationType + "_RES"
+      );
+      if (!Array.isArray(result?.items) || result.truncated === true) {
+        throw new Error("La exportación está incompleta; no se ha generado el CSV.");
+      }
+      rows.push(...result.items);
+      if (result.hasMore !== true) {
+        if (result.nextCursor) throw new Error("La exportación devolvió un cursor inesperado.");
+        break;
+      }
+      const nextCursor = result.nextCursor;
+      if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) {
+        throw new Error("La exportación devolvió un cursor inválido; no se ha generado el CSV.");
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+    rows.sort((a, b) => {
+      const timeA = new Date(a.createdAt || 0).getTime();
+      const timeB = new Date(b.createdAt || 0).getTime();
+      if (timeA !== timeB) return timeA - timeB;
+      return String(a.movementId || a.auditId || "").localeCompare(String(b.movementId || b.auditId || ""));
+    });
     if (!rows.length) {
       toast("No hay datos para exportar.");
       return;

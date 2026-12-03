@@ -276,7 +276,8 @@ test("TPV controller imports operational WebMethods and no longer imports the se
     const modules = {
         "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
-        "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
+        "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja"],
+        "src/backend/tpv/tpvExport.web.js": ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
         "src/backend/tpv/tpvCierres.web.js": ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
         "src/backend/tpv/tpvAuditoria.web.js": ["obtenerAuditoriaTPV"],
         "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerStaff", "obtenerVariantesProducto", "buscarClientesTPV"],

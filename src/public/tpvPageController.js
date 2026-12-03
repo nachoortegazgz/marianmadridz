@@ -14,7 +14,8 @@ import {
     cancelarVentaPendienteTPV,
     obtenerEstadoVentaTPV,
 } from "backend/tpv/tpvVentas.web";
-import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
+import { registrarMovimientoCaja } from "backend/tpv/tpvMovimientos.web";
+import { exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvExport.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
@@ -1103,12 +1104,14 @@ async function dispatch(message) {
         case "CASH_MOVEMENTS_EXPORT":
             return exportarMovimientosCaja({
                 sessionId: optionalString(payload.sessionId, 160) || "",
-                idempotencyKey: key,
+                exportRunId: optionalString(payload.exportRunId, 32) || "",
+                cursor: optionalString(payload.cursor, 2048),
             });
         case "AUDIT_EXPORT":
             return exportarAuditoriaTPV({
                 sessionId: optionalString(payload.sessionId, 160) || "",
-                idempotencyKey: key,
+                exportRunId: optionalString(payload.exportRunId, 32) || "",
+                cursor: optionalString(payload.cursor, 2048),
             });
         default:
             throw new Error("UNKNOWN_MESSAGE");

@@ -175,7 +175,8 @@ Página Wix TPV
 |---|---|---|
 | `tpvCaja.web.js` | `obtenerEstadoCaja`, `abrirSesionCaja` | Estado de caja y apertura de sesión |
 | `tpvVentas.web.js` | `validarVentaBorrador`, `registrarVenta`, `obtenerEstadoVentaTPV` | Validación, pedido nativo, pago offline, ledger, readback |
-| `tpvMovimientos.web.js` | `registrarMovimientoCaja`, `obtenerMovimientosCaja`, `exportarMovimientosCaja`, `exportarAuditoriaTPV` | Entradas/salidas de efectivo y exportaciones |
+| `tpvMovimientos.web.js` | `registrarMovimientoCaja`, `obtenerMovimientosCaja` | Entradas/salidas de efectivo y lectura de movimientos |
+| `tpvExport.web.js` | `exportarMovimientosCaja`, `exportarAuditoriaTPV`, `exportarMovimientos` | Exportaciones CSV/JSON paginadas |
 | `tpvCierres.web.js` | `obtenerResumenCaja`, `generarTicketX`, `generarCierreZ` | Resumen, Ticket X y Cierre Z |
 | `tpvCatalogo.web.js` | `buscarClientesTPV`, `obtenerReservasClienteTPV`, `obtenerServicios`, `obtenerStaff`, `obtenerProductos`, `obtenerVariantesProducto` | Catálogo, clientes y staff |
 | `tpvRefunds.web.js` | `obtenerOpcionesDevolucionTPV`, `calcularDevolucionTPV`, `solicitarDevolucionTPV` | Opciones, cálculo y registro de devolución |

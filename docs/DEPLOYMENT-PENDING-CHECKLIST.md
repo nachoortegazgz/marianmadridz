@@ -49,7 +49,7 @@
 ## P1 — TPV, alcance y calidad
 
 - [x] **Decisión de plataforma (#791) registrada y cerrada:** mantener TPV propio; cobrar en datáfono externo; Wix Add Payments registra el importe ya recibido. Esto no implica cobro/captura por el terminal desde Wix ni cierra la capability `acceptPayment`, la matriz funcional o Runtime.
-- [ ] **TPV-31:** conectar las exportaciones activas al endpoint paginado y probar recorrido completo, límites y errores; no consultar colecciones completas con `maxRecords: 10000`.
+- [x] **TPV-31 — código + CI offline:** exportaciones activas conectadas a `tpvExport.web.js`, páginas keyset de 250 registros y widget recorriendo todas las páginas; se retiraron las rutas antiguas con lecturas de hasta 10.000. Pendiente validar límites/tiempos en Wix Preview/Runtime con volumen real.
 - [ ] **TPV-34:** documentar y mitigar el límite de `event.origin` en el transporte Wix que no expone un origen autenticable; no afirmar validación estricta donde no existe.
 - [ ] **TPV-38:** añadir prueba de comportamiento de auditoría para EFECTIVO/TARJETA/BIZUM y verificar medio persistido/error visible. El método real ya se toma del pago en código; falta esta evidencia.
 - [ ] **`controlType`:** validar el tipo almacenado antes de `removeById`. Issue [#291](https://github.com/nachoortegazgz/marianmadridz/issues/291).

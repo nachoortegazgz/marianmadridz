@@ -366,7 +366,6 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
     assert.match(sales, /getMyCajeroContext/);
 });
 
@@ -975,7 +974,7 @@ test("TPV error normalization preserves actionable metadata and legacy error cod
 test("TPV operational ledger assertions and operator resolution are inside WebMethod try blocks", async () => {
     const cases = [
         ["tpv/tpvCaja.web.js", ["abrirSesionCaja"]],
-        ["tpv/tpvMovimientos.web.js", ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"]],
+        ["tpv/tpvMovimientos.web.js", ["registrarMovimientoCaja"]],
         ["tpv/tpvCierres.web.js", ["generarTicketX", "generarCierreZ"]],
     ];
     for (const [path, methods] of cases) {

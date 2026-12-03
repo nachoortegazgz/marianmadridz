@@ -18,9 +18,36 @@ test("TPV exposes one canonical cash-movement export request across HTML and con
     assert.match(controller, /"CASH_MOVEMENTS_EXPORT"/);
     assert.match(controller, /case "CASH_MOVEMENTS_EXPORT":[\s\S]*?exportarMovimientosCaja/);
     assert.doesNotMatch(controller, /"MOVEMENTS_EXPORT"|case "MOVEMENTS_EXPORT"/);
-    assert.doesNotMatch(controller, /backend\/tpv\/tpvExport\.web/);
+    assert.match(controller, /from "backend\/tpv\/tpvExport\.web"/);
+    assert.match(controller, /case "AUDIT_EXPORT":[\s\S]*?exportarAuditoriaTPV/);
     assert.match(html, /CASH_MOVEMENTS_EXPORT/);
     assert.doesNotMatch(html, /\bMOVEMENTS_EXPORT\b/);
+});
+
+test("active TPV exports use bounded cursor pages and the widget consumes every page", async () => {
+    const [exportModule, controller, html] = await Promise.all([
+        source("tpv/tpvExport.web.js"),
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+    assert.match(exportModule, /const ACTIVE_EXPORT_PAGE_SIZE = 250/);
+    for (const method of ["exportarMovimientosCaja", "exportarAuditoriaTPV"]) {
+        const start = exportModule.indexOf("export const " + method + " = webMethod(");
+        assert.notEqual(start, -1, method + " must be exposed");
+        const block = exportModule.slice(start);
+        assert.match(block, /await getMyCajeroContext\(traceId\)/);
+        assert.match(block, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
+    }
+    assert.match(exportModule, /queryTpvExportRecordsPage\(/);
+    assert.match(exportModule, /limit: ACTIVE_EXPORT_PAGE_SIZE/);
+    assert.match(exportModule, /record\.payload\?\.action/);
+    assert.match(exportModule, /record\.payload\?\.actorId/);
+    assert.doesNotMatch(exportModule.slice(exportModule.indexOf("export const exportarMovimientosCaja = webMethod(")),
+        /maxRecords:\s*10000/);
+    assert.match(controller, /from "backend\/tpv\/tpvExport\.web"/);
+    assert.match(controller, /exportRunId: optionalString\(payload\.exportRunId, 32\)/);
+    assert.match(controller, /cursor: optionalString\(payload\.cursor, 2048\)/);
+    assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
 test("TPV identity is resolved from the authenticated Wix member, not client-supplied actor IDs", async () => {
@@ -121,7 +148,6 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
 
     assert.match(cash, /openedAt: new Date\(\)/);
     assert.match(cash, /openingCashMinor/);

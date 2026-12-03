@@ -1287,6 +1287,77 @@ export async function queryTpvRecords(collection, filter, options = {}) {
     return records.slice(0, maxRecords);
 }
 
+export async function queryTpvExportRecordsPage(collection, sessionId, after = null, limit = 250) {
+    _assertLogicalCollection(collection);
+    const safeSessionId = String(sessionId || "").trim();
+    const pageLimit = Number(limit);
+    if (!safeSessionId || safeSessionId.length > 128) throw new Error("TPV_SESSION_REQUIRED");
+    if (!Number.isSafeInteger(pageLimit) || pageLimit < 1 || pageLimit > 1000) {
+        throw new Error("TPV_EXPORT_PAGE_SIZE_INVALID");
+    }
+
+    const isSaleCollection = collection === TPV_COLLECTIONS.VENTAS;
+    const movementType = TPV_EVENT_MOVEMENT_TYPES[collection];
+    if (!isSaleCollection && !movementType) throw new Error("TPV_EXPORT_COLLECTION_NOT_ALLOWED");
+    const timestampField = isSaleCollection ? "createdAt" : "recordTimestamp";
+    let afterFilter = null;
+    if (after !== null) {
+        const afterId = String(after?.id || "").trim();
+        const afterTimestamp = new Date(after?.timestamp);
+        if (!afterId || afterId.length > 160 || Number.isNaN(afterTimestamp.getTime())) {
+            throw new Error("TPV_EXPORT_CURSOR_INVALID");
+        }
+        afterFilter = wql.or(
+            wql.gt(timestampField, afterTimestamp),
+            wql.and(
+                wql.eq(timestampField, afterTimestamp),
+                wql.gt("_id", afterId)
+            )
+        );
+    }
+
+    const sessionFilter = isSaleCollection
+        ? wql.eq("sessionId", safeSessionId)
+        : wql.eq("movementType", movementType);
+    const page = await queryItems({
+        dataCollectionId: isSaleCollection
+            ? BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
+            : BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+        filter: afterFilter ? wql.and(sessionFilter, afterFilter) : sessionFilter,
+        sort: [timestampField + " ASC", "_id ASC"],
+        limit: pageLimit,
+        consistency: CONSISTENCY.STRONG,
+    });
+
+    const records = isSaleCollection
+        ? page.items.map((item) => ({
+            ...item,
+            saleId: item._id,
+            totalMinor: item.totalVentaMinor,
+            amountMinor: item.totalVentaMinor,
+            taxMinor: item.impuestosTotalMinor,
+            discountMinor: 0,
+            paymentMethod: item.medioPago,
+            cmsMovementType: "TPV_SALE",
+            operationDescription: "Venta TPV",
+            createdAt: item.createdAt,
+        }))
+        : page.items
+            .filter(_isTpvLedgerItem)
+            .map(_virtualRecord)
+            .filter((record) =>
+                String(record.payloadFiscal?.sessionId || record.sessionId || record.payload?.sessionId || "") === safeSessionId
+            );
+    const lastItem = page.items[page.items.length - 1];
+    const lastTimestamp = lastItem?.[timestampField];
+    const nextPosition = page.hasNext && lastItem?._id && lastTimestamp
+        ? { timestamp: new Date(lastTimestamp).toISOString(), id: String(lastItem._id) }
+        : null;
+    if (page.hasNext && !nextPosition) throw new Error("TPV_EXPORT_CURSOR_RECORD_INVALID");
+
+    return { records, nextPosition, hasNext: page.hasNext };
+}
+
 /**
  * Operational reader: returns only records written under the canonical TPV contract.
  * Historical rows are deliberately excluded from all normal business queries.
