@@ -135,7 +135,20 @@ No existe evidencia de apertura real, movimiento económico real, cierre Z real 
 
 La consulta devolvió 160 automatizaciones API-visibles: 8 ACTIVE y 152 INACTIVE. Se llamó a Get Automation para las ocho ACTIVE y todas confirmaron `origin=PREINSTALLED` y `status=ACTIVE`.
 
-Las ocho son automatizaciones nativas/preinstaladas de notificación de tarjeta guardada, tarea/Aria, confirmación de email de miembros, suscripciones, aviso de límite CMS y restablecimiento de contraseña. No se disparó ningún trigger.
+Las ocho son automatizaciones nativas/preinstaladas. La inspección individual de Get Automation confirmó estos triggers y acciones:
+
+| Automatización | Trigger | Acción configurada |
+|---|---|---|
+| Notify customer when you save their card details | `wix_cashier-customers_card_saved` | `triggered-emails` |
+| Send an email to proceed with a task | `agent_maker-custom_agent_notification` | `triggered-emails` |
+| Aria Assistant send wix notification | `aria_assistant_need_to_send_a_notification` | `ping_platform-send_a_notification` |
+| Send email confirmation to site members | `member_email_confirmation_required` | `triggered-emails` |
+| Send subscription confirmation email | `subscription_confirmation_request` | `triggered-emails` |
+| cms items limit warning email | `cms_items_limit_approaching` | `triggered-emails` |
+| Get notified when a subscription is updated | `subscription_contract_updated_issued_to_merchant` | `triggered-emails` |
+| Send site members a reset password email | `member_reset_password` | `triggered-emails` |
+
+Siete de las ocho contienen acción de email transaccional; una genera notificación de plataforma. La API devolvió las claves de mapping de destinatario/contacto, pero esta auditoría no resolvió destinatarios finales ni inspeccionó el historial de ejecuciones. No se disparó ningún trigger. Antes de probar altas/login, tarjeta guardada, suscripciones o cambios CMS que puedan disparar alertas, revisar destinatarios y el comportamiento en Automations Builder. La clasificación QA del sitio no neutraliza estas automatizaciones.
 
 **Actualización de #520:** el estado actual consultado es ocho preinstaladas ACTIVE; no se observó ninguna automatización APPLICATION activa en este inventario. Antes de E2E debe revisarse en Automations Builder el historial, destinatarios y efectos de cada trigger. No intentar desactivar automatizaciones bloqueadas por Wix ni provocar eventos reales para probarlas.
 
