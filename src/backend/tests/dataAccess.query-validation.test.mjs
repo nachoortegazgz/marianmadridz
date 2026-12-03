@@ -25,6 +25,7 @@ test("DATA-QUERY-03 array membership is explicit and unsupported contains helper
     assert.equal(typeof query("TestCollection").hasSome, "function");
     assert.equal(typeof query("TestCollection").hasAll, "function");
     assert.equal(query("TestCollection").contains, undefined);
+    assert.equal(query("TestCollection").remove, undefined);
     assert.equal(wql.hasSome("resourceIds", ["resource-1"]).resourceIds.$hasSome[0], "resource-1");
     assert.equal(wql.hasAll("resourceIds", ["resource-1", "resource-2"]).resourceIds.$hasAll.length, 2);
     assert.equal(wql.contains, undefined);

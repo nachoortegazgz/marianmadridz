@@ -612,7 +612,6 @@ class QueryBuilder {
     insert(item) { return insertItem(this._collection, item); }
     update(item) { return updateItem(this._collection, item); }
     save(item) { return saveItem(this._collection, item); }
-    remove(idOrItem) { return removeById(this._collection, idOrItem); }
 
     find(options = {}) {
         const consistency = options.consistentRead === true
