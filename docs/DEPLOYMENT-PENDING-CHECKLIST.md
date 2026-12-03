@@ -138,3 +138,20 @@ Cadencia: tras cada PR funcional, al cierre de cada fase y antes de cada release
 ## Regla de seguridad QA
 
 La autorización para operar en QA permite ejecutar pruebas controladas. No autoriza por sí sola cobros reales, envíos a clientes, remisiones AEAT, cambios de políticas de negocio, alteración de ledgers históricos o publicación. Si un test puede afectar datos/usuarios reales, primero se debe identificar el data plane y el efecto; si no puede aislarse, se mantiene como no ejecutado.
+
+## Revalidación Wix read-only — 03-12-2026
+
+Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio Published. No se ha ejecutado ningún writer, cron, pago, reserva ni trigger.
+
+- [x] Catálogo: 94 servicios correlacionados con Bookings; 24/24 relaciones duales/F2 existen, están ocultas y tienen duración consistente.
+- [x] Permisos: las diez colecciones financieras/operativas revisadas devuelven escrituras PRIVILEGED; falta probar el rechazo real desde CMS_EDITOR.
+- [x] Identidad: los tres registros STAFF de MapaStaff corresponden a los tres Staff de Bookings; falta autenticar cada rol y verificar subjectId.
+- [ ] Reservas: 6 de 17 proyecciones CitasF2 no reflejan Bookings nativo CANCELED; 2 son pagadas y requieren conciliación financiera.
+- [ ] Compensaciones: 3 FISCAL_LEDGER/PENDING_RECOVERY con attempts=0; se detecta discordancia entre paymentMethod fiscal WIX_PAYMENTS y método nativo Cash/Other Payment Method.
+- [ ] TPV: CajaActual y MovimientosCaja están vacías; solo existe 1 cierre simulado y 3 registros contables SIMULATED_ONLY.
+- [ ] Automatizaciones: 8 ACTIVE confirmadas como PREINSTALLED; revisar historial y efectos antes de E2E.
+- [ ] QA: 13 registros TPV_TEST_RUN, pero solo uno tiene testRunId y ninguno SHA, fixture o entorno. No acreditan aislamiento ni una campaña reproducible.
+
+**Informe detallado:** [Auditoría Wix Runtime de solo lectura — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md).
+
+**Decisión operativa:** mantener el sitio Published en solo lectura hasta demostrar aislamiento de CMS, Bookings, Orders y Payments. No ejecutar `runPendingCompensationsJob` ni `reconcileMissingConfirmedBookingProjections` en el sitio publicado para corregir datos históricos. La aceptación QA debe repetirse en un entorno aislado con SHA, identidad, fixture, `testRunId`, before/after y read-back.
