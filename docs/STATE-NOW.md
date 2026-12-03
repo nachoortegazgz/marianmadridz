@@ -939,8 +939,8 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 ### Estado de GitHub
 - [Verificado en GitHub] PR #889 fusionada en `main`, merge SHA `6e6afec161380926daa648c496b585c2a785d798`. Incorpora checklist por fases, auditoría de 22 issues, baseline Wix read-only y auditoría de frontera temporal 2027.
 - [Verificado en GitHub] PR #890 fusionada en `main`, merge SHA `b31b32c26ce3c698d86b662b7d9b48d8e33354a5`. Extrajo el cálculo de resumen de sesión TPV a una función pura e incorporó seis pruebas iniciales.
-- [En revisión] PR #891: endurece validación monetaria y signos de pagos/devoluciones, amplía pruebas y documenta el contrato de conciliación. CI de este HEAD aún pendiente de confirmar.
-- [En preparación] PR #892: actualiza la política operativa QA, corrige el estado de #435 y alinea checklist, SSOT, baseline Wix e índice documental con la autorización del propietario.
+- [En revisión] PR #893: endurece validación monetaria y signos de pagos/devoluciones, amplía pruebas y documenta el contrato de conciliación. CI de este HEAD aún pendiente de confirmar.
+- [En preparación] PR #894: actualiza la política operativa QA, corrige el estado de #435 y alinea checklist, SSOT, baseline Wix e índice documental con la autorización del propietario.
 
 ### Corrección de la clasificación QA
 - [Decisión expresa del propietario] `www.marianmadrid.es` es el QA único del proyecto. Inventario y cantidades en caja son ficticios y están autorizados para pruebas funcionales realistas, incluidas escrituras y lecturas CMS LIVE del sitio designado.
