@@ -1,66 +1,180 @@
-# Checklist de tareas pendientes para despliegue
+# Plan de despliegue y checklist de aceptación
 
-**Corte:** 2026-12-03.
-**Estado:** MVP operativo/comercial **NO-GO**. La CI offline no acredita ejecución en Wix Preview/Runtime.
-**Uso:** resumen accionable; el detalle TPV se mantiene en [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md) y la evidencia fechada en [STATE-NOW](STATE-NOW.md).
+**Corte:** 2026-12-03 · **Rama base:** `main` · **SHA auditado:** `34053155d35466bcc535d7d3ce08b436b8693381`
+**Estado:** CI offline verde; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
+**Auditoría de issues:** [2026-12-03 — revisión individual de las 22 issues abiertas](audits/2026-12-03-open-issues-deployment-audit.md).
 
-## P0 — Bloqueos de aceptación y operación
+## Resumen ejecutivo
 
-- [ ] **Desbloquear Preview autenticado:** obtener URL de Preview y renovar `STORAGE_STATE_B64`; configurar ambos como secretos del workflow sin exponer valores.
-- [ ] **Acreditar aislamiento Sandbox/Live** para CMS, Orders y Bookings antes de cualquier escritura de QA. Issue [#435](https://github.com/nachoortegazgz/marianmadridz/issues/435).
-- [ ] Incorporar el informe Wix predespliegue y convertir cada hallazgo vigente en un gate/issue con evidencia y responsable. Issue [#434](https://github.com/nachoortegazgz/marianmadridz/issues/434).
-- [ ] **Auditar las automatizaciones Wix desde Automations Builder:** confirmar inventario vigente, historial, destinatarios/efectos y contención reversible antes de E2E. No disparar ni modificar automatizaciones a ciegas. Issue [#520](https://github.com/nachoortegazgz/marianmadridz/issues/520).
-- [ ] Ejecutar workflow **read-only** y conservar artefacto `PASS_READ_ONLY`; revisar el resultado antes de autorizar pruebas de escritura.
-- [ ] Solo con aislamiento confirmado y autorización expresa, ejecutar E2E en tenant/datos QA: reservas, venta, pago ya recibido en datáfono externo, cancelación sin pago, stock, movimientos, Ticket X/Z y read-backs. Sin pagos, notificaciones ni efectos externos reales.
-- [ ] Ejecutar campaña controlada Bookings + Wix Payments + agentes externos, con datos/identidades QA y revisión de automatizaciones previa. Issue [#211](https://github.com/nachoortegazgz/marianmadridz/issues/211).
-- [ ] **Unificar serialización/CAS de todos los escritores de `CajaActual`** y probar concurrencia/reintentos. Issue [#525](https://github.com/nachoortegazgz/marianmadridz/issues/525).
-- [ ] **Resolver y conciliar ventas TPV pendientes** en Preview aislado: read-back del pedido/pago Wix, cobro registrado tras confirmación externa o cancelación válida con stock/auditoría; demostrar que Ticket Z permanece bloqueado ante divergencias. TPV-3 sigue parcial.
-- [ ] **Webhook de pedidos POS:** completar recuperación histórica y verificar guard/idempotencia en Runtime antes de cerrar. Issue [#441](https://github.com/nachoortegazgz/marianmadridz/issues/441).
-- [ ] **Claims de webhooks:** validar en Runtime insert/CAS/fencing y la relación claim-marker; documentar conciliación de inconsistencias históricas sin replay/backfill no autorizado. Issue [#290](https://github.com/nachoortegazgz/marianmadridz/issues/290).
+- CI del SHA auditado: Backend offline quality gates SUCCESS; Secret scanning SUCCESS.
+- Suite offline: 107 suites, 967 PASS, 0 FAIL, según workflow del SHA auditado.
+- Pull requests abiertas: 0.
+- Issues abiertas: 22. Ninguna se cierra, edita, etiqueta ni reprioriza como parte de esta auditoría.
+- TPV-31: paginación de movimientos/auditoría conectada en código y cubierta por CI offline; Runtime pendiente.
+- TPV-3: el ciclo de venta pendiente ha avanzado en código; la aceptación de read-back, pago/cancelación, inventario y auditoría en Runtime sigue pendiente.
+- El lock común de CajaActual (#525) está integrado mediante PR #528; falta concurrencia Wix Runtime.
+- El guard POS del webhook (#441) está integrado mediante PR #445; falta E2E y recuperación histórica.
+- #523 tiene reconciliación de proyecciones canceladas en código actual; la recuperación financiera de cancelaciones pagadas y la entrega real de eventos siguen pendientes.
+- El principal bloqueo transversal es ejecutar QA controlado sin confundir permiso para probar con aislamiento demostrado.
 
-## P1 — Reservas y experiencia de cliente
+## Plan de acción por fases
 
-- [ ] **Reconciliar CitasF2 con Bookings V2:** acreditar delivery del evento/cron y read-back de las proyecciones divergentes; conciliar primero reservas pagadas y sus compensaciones. Issue [#523](https://github.com/nachoortegazgz/marianmadridz/issues/523).
-- [ ] **Hacer recuperable la reprogramación dual tras expirar el lock**, incluyendo recuperación/reintento seguro de F1/F2. Issue [#162](https://github.com/nachoortegazgz/marianmadridz/issues/162).
-- [ ] **Acreditar en Runtime la frontera del widget de calendario:** el código comprueba `MessageEvent.source`, valida origen y ahora falla cerrado sin un target HTTPS permitido; falta comprobarlo en Wix Preview/Runtime. Issue [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164).
-- [ ] **QA del área de cliente:** Mis reservas, Mis pedidos, ownership por `memberId`, reservas duales, cancelar y reprogramar. Issue [#188](https://github.com/nachoortegazgz/marianmadridz/issues/188).
-- [ ] **Corregir emisión concurrente/idempotente del token de display anónimo.** Issue [#159](https://github.com/nachoortegazgz/marianmadridz/issues/159).
+### Fase 0 — Higiene del repositorio y control del backlog
 
-## P0 — Fiscal y conciliación financiera
+**Objetivo:** que GitHub y la documentación describan el estado real de `main`.
 
-- [ ] **Cerrar #209:** formalizar la modalidad SIF propia con Velo/Veri*Factu solicitada por el propietario; implementar y validar QR/URL/`ValidarQR`, clasificación de facturas y trazabilidad conforme a fuentes oficiales. No declarar SIF acreditado por documentación o tests offline. Issue [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209).
-- [ ] **Reconciliar MapaStaff y DatosFiscales** antes de operaciones fiscales productivas; no inventar datos del emisor. Issue [#415](https://github.com/nachoortegazgz/marianmadridz/issues/415).
-- [ ] **Resolver las compensaciones fiscales pendientes y la caja singleton abierta** mediante conciliación financiera trazable, sin fabricar movimientos ni asientos. Issue [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
-- [ ] Corregir el manejo de errores de secreto en `events.js::_getEmisorFiscal`: un fallo no debe terminar en NIF vacío.
-- [ ] Verificar el IVA realmente aplicado por el checkout/catálogo; separar justificante de pago, proforma y recibo de factura simplificada/ticket-factura; cerrar los hallazgos de `tipoFactura` y poblaciones distintas en resumen/detalle.
-- [ ] Validar el mapping entre hash interno y huella/hash AEAT contra especificación oficial; mantenerlos diferenciados si sus contratos no son equivalentes.
-- [ ] Persistir snapshot exacto antes de envíos mensuales/trimestrales a gestoría. Issue [#223](https://github.com/nachoortegazgz/marianmadridz/issues/223).
+- [x] Obtener inventario de las 22 issues abiertas.
+- [x] Consultar el estado de las PR abiertas: 0.
+- [x] Contrastar el contenido y criterios de aceptación de las 22 issues con su historial disponible, commits/PR citados y estado de CI.
+- [x] Registrar una auditoría individual con estado, evidencia, riesgo y siguiente acción por issue.
+- [x] Diferenciar implementación integrada, validación offline y aceptación Wix Runtime.
+- [ ] En una intervención posterior y con evidencia por issue, actualizar comentarios, etiquetas, prioridades o estados. Esta auditoría no altera ninguna issue.
+- [ ] Mantener revisión incremental tras cada hito y revisión global antes de release.
 
-## P1 — Laboral, contabilidad, privacidad y Capa 3
+**Criterio de salida:** inventario de 22 issues documentado; ninguna issue modificada; tareas de implementación separadas de aceptación Runtime; inconsistencias de PR y referencias antiguas identificadas.
 
-- [ ] **Permisos de ledgers:** probar que CMS_EDITOR no inserta/modifica registros restringidos y que el writer backend autorizado sí puede operar; resolver discrepancias de permisos documentadas. Issue [#261](https://github.com/nachoortegazgz/marianmadridz/issues/261).
-- [ ] Confirmar cobertura de identidad/roles de personal frente a Wix Staff Members y documentar procedimiento de inspección laboral (exportación, formato y conservación).
-- [ ] Reconciliar el contrato `sourceType` de `TransaccionesTPV` entre esquema, writers, readers y validadores antes de ampliarlo.
-- [ ] Validar cuentas y nomenclatura PGC con revisión profesional; probar exportación CSV/Excel real para gestoría (`;`, decimal `,`, UTF-8 BOM).
-- [ ] Verificar pipeline Capa 3 contra tenant SharePoint aislado: permisos mínimos, carga, read-back, checksum y conciliación. Issue [#173](https://github.com/nachoortegazgz/marianmadridz/issues/173).
-- [ ] Verificar consentimiento de cookies (rechazar/aceptar al mismo nivel y bloqueo previo de Analytics/Pixel), derechos de acceso/rectificación/supresión y textos legales/consumo, incluido desistimiento y sus excepciones aplicables.
-- [ ] Confirmar si existe `ClientHealthAndConsent`; si no forma parte del producto, retirar esa referencia de documentación viva.
+### Fase 1 — Preparación y control del entorno QA Wix
 
-## P1 — TPV, alcance y calidad
+**Objetivo:** ejecutar pruebas autorizadas con datos identificables como QA y evitar efectos externos no deseados.
 
-- [x] **Decisión de plataforma (#791) registrada y cerrada:** mantener TPV propio; cobrar en datáfono externo; Wix Add Payments registra el importe ya recibido. Esto no implica cobro/captura por el terminal desde Wix ni cierra la capability `acceptPayment`, la matriz funcional o Runtime.
-- [x] **TPV-31 — código + CI offline:** exportaciones activas conectadas a `tpvExport.web.js`, páginas keyset de 250 registros y widget recorriendo todas las páginas; se retiraron las rutas antiguas con lecturas de hasta 10.000. Pendiente validar límites/tiempos en Wix Preview/Runtime con volumen real.
-- [ ] **TPV-34:** documentar y mitigar el límite de `event.origin` en el transporte Wix que no expone un origen autenticable; no afirmar validación estricta donde no existe.
-- [ ] **TPV-38:** añadir prueba de comportamiento de auditoría para EFECTIVO/TARJETA/BIZUM y verificar medio persistido/error visible. El método real ya se toma del pago en código; falta esta evidencia.
-- [ ] **`controlType`:** validar el tipo almacenado antes de `removeById`. Issue [#291](https://github.com/nachoortegazgz/marianmadridz/issues/291).
-- [ ] Decidir e implementar la retirada del inventario personalizado en favor de Wix Stores, si se confirma que no aporta reglas propias. Issue [#237](https://github.com/nachoortegazgz/marianmadridz/issues/237).
-- [ ] Investigar y resolver el escaneo de accesibilidad de las páginas Wix afectadas. Issue [#521](https://github.com/nachoortegazgz/marianmadridz/issues/521).
-- [ ] Auditar y actualizar el backlog GitHub para que los puntos cerrados tengan evidencia/issue actualizada y los pendientes tengan issue trazable. Issue [#442](https://github.com/nachoortegazgz/marianmadridz/issues/442).
+- [ ] Confirmar el SHA exacto desplegado en Wix Editor/Preview frente al SHA candidato de GitHub.
+- [ ] Verificar el estado actual del sitio y la vía real de ejecución: Preview, Local Editor o sitio publicado.
+- [x] Confirmar la clasificación funcional del sitio: QA único por SSOT del propietario; no se necesita segundo sitio.
+- [x] Consultar Site Data Usage: 13 colecciones nativas, LIVE 268 elementos / 328.444 bytes, SANDBOX 0 elementos / 0 bytes (03-12-2026, `consistentRead=true`). LIVE identifica el almacén CMS del sitio QA, no producción comercial.
+- [ ] Para Preview, confirmar por operación qué data plane utiliza cada writer. El recuento 0 SANDBOX no demuestra el estado del selector ni dónde se ejecuta una invocación concreta.
+- [ ] Acordar un prefijo/fixture y `testRunId` para cada prueba, con identidad QA y correlación de registros.
+- [ ] Antes de cada caso, identificar efectos secundarios: emails/SMS, automatizaciones, Bookings, Orders, Payments, inventario, caja, facturación, AEAT y hardware.
+- [ ] Ejecutar primero pruebas read-only y comprobar read-back.
+- [ ] Ejecutar escrituras sintéticas solo cuando la operación esté aislada o cuando el propietario haya autorizado expresamente ese efecto concreto y exista recuperación controlada.
+- [ ] No realizar cobros reales, remisiones AEAT, envíos a clientes, ni mutaciones de ledgers históricos durante QA.
+- [ ] Conservar evidencia antes/después, IDs, SHA, identidad/rol, timestamps, `traceId` y `testRunId`.
+- [ ] No borrar registros append-only; la limpieza de fixtures solo podrá realizarse sobre datos identificados y bajo un contrato reversible.
 
-## Cierre
+**Issues:** #435, #520, #434, #211.
 
-- [ ] Ejecutar suites offline y lint en el SHA candidato; conservar resultado vinculado al commit.
-- [ ] Completar los gates Runtime aplicables con SHA, entorno, identidad/rol, fixture aislado, trazas, read-back y efectos externos registrados.
-- [ ] No declarar **GO** hasta cerrar los P0, aprobar las excepciones no aplicables y obtener aceptación expresa del propietario.
+**Criterio de salida:** cada caso de prueba tiene entorno, identidad, datos, efectos permitidos, rollback y read-back documentados. La clasificación QA del sitio está autorizada por el propietario; los efectos de Wix Apps, automatizaciones y proveedores externos deben comprobarse por separado.
 
-**No reabrir como bugs offline ya corregidos:** liberación de `tpv_key_SALE` tras una venta pendiente persistida, método de pago tomado de la selección real y read-back TPV que marca divergencia entre Wix y CMS. Sus tareas restantes son aceptación Runtime y pruebas de comportamiento donde se indica.
+### Fase 2 — Integridad financiera y TPV
+
+**Orden de validación:**
+
+1. [ ] Verificar lock común de `CajaActual`: dos writers concurrentes, idempotencia, fallo entre insert/proyección, timeout, expiración y recuperación. PR #528 está integrada; no reimplementar sin evidencia de defecto.
+2. [ ] Validar venta pendiente: read-back del pedido Wix, confirmación externa del pago ya recibido, cancelación sin pago, inventario, auditoría e idempotencia.
+3. [ ] Verificar que Ticket X/Z y conciliación reflejan el ledger y bloquean divergencias.
+4. [ ] Probar auditoría de EFECTIVO, TARJETA y BIZUM, incluyendo resultado persistido/error visible.
+5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
+6. [ ] Verificar devolución, reimpresión y conciliación del pedido sin duplicar movimientos.
+7. [ ] Validar roles ADMIN/GESTION/ESTILISTA y errores estructurados con `traceId`.
+8. [ ] Implementar la clasificación temporal única del propietario: `< 2027-01-01` = TEST y `>= 2027-01-01` = REAL, derivada server-side del timestamp de cada evento en Europe/Madrid. Aplicarla a ventas, pagos, movimientos, devoluciones, cancelaciones, arqueos, cierres, lectores, agregadores y exportaciones sin crear rutas paralelas ni confiar en flags del cliente.
+
+**Issues:** #525, #416, #435, #441. Checklist funcional TPV: [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md).
+
+**Criterio de salida:** cada movimiento económico se registra una sola vez, es trazable, conciliable y recuperable. La frontera temporal 2027 se aplica de forma uniforme a cada evento y consumidor. Las pruebas no modifican históricos ni activan escritores fiscales.
+
+### Fase 3 — Reservas y sincronización Wix
+
+- [ ] Comparar Bookings V2 nativo con `CitasF2`, incluyendo cancelaciones, reservas no proyectadas y parejas duales.
+- [ ] Verificar el cron de reconciliación en Runtime, sin reinyectar eventos históricos ni recrear/cancelar reservas para forzar consistencia.
+- [ ] Separar la actualización de proyección de la recuperación financiera de reservas pagadas canceladas.
+- [ ] Probar reservas simples/duales, cancelación, reprogramación, expiración del lock y recuperación de journal.
+- [ ] Verificar Members Area, Mis reservas, Mis pedidos y ownership por `memberId`.
+- [ ] Probar claims de webhooks: concurrencia, lease, fencing, replay, fallo recuperable y marcador final.
+- [ ] Validar el bridge de calendario en navegador Wix y su frontera de mensajes.
+
+**Issues:** #523, #162, #164, #188, #290, #159.
+
+**Criterio de salida:** Bookings nativo es la fuente de verdad; las proyecciones convergen sin mutaciones especulativas; eventos y claims son idempotentes; el ownership de cliente está probado.
+
+### Fase 4 — Fiscalidad, contabilidad, permisos y Capa 3
+
+- [ ] Resolver compensaciones pendientes y caja singleton mediante evidencia de origen; no fabricar movimientos ni cerrar caja para cuadrar importes.
+- [ ] Aprobar el modelo canónico de emisor/terceros/gestoría entre `MapaStaff` y el esquema fiscal; no crear colecciones ni datos legales por inferencia.
+- [ ] Completar SIF/VERI*FACTU con requisitos oficiales AEAT, vectores, cadena, firma, remisión, respuesta y recuperación. No activar remisión real durante QA.
+- [ ] Revisar permisos CMS de ledgers y comprobar desde Content Manager y writers backend autorizados.
+- [ ] Persistir snapshots exactos de gestoría antes de cualquier envío; probar identidad mensual/trimestral, reintentos y fallo de proveedor.
+- [ ] Confirmar si Capa 3 SharePoint/Power Automate está implementada, configurada y probada; no afirmar automatización sin evidencia.
+- [ ] Validar inventario nativo Wix Stores y retirar el personalizado solo tras inventario completo de consumidores y regresión.
+- [ ] Repetir auditoría de accesibilidad por método soportado; el scan fallido no equivale a cero findings.
+- [ ] Revisión profesional de fiscalidad, privacidad, laboral y legal antes de apertura.
+
+**Issues:** #416, #415, #209, #261, #223, #173, #237, #521.
+
+**Criterio de salida:** integridad de datos y trazabilidad acreditadas; obligaciones fiscales y legales aprobadas; sin writers fiscales productivos habilitados por el mero éxito de pruebas técnicas.
+
+### Fase 5 — Release candidate y despliegue
+
+- [ ] Congelar SHA candidato y asociar artefactos CI.
+- [ ] CI offline completa, lint, contratos SDK y secret scanning verdes en ese SHA.
+- [ ] Completar E2E Runtime aplicable con evidencia por rol y operación.
+- [ ] Verificar CMS, Bookings, Orders, pagos, stock y proyecciones con read-back.
+- [ ] Revisar automatizaciones y destinatarios/efectos externos.
+- [ ] Confirmar conciliación financiera/fiscal y aprobación profesional donde corresponda.
+- [ ] Revisar issues abiertas: cada una debe ser bloqueo, excepción aprobada o trabajo posterior claramente fuera del alcance.
+- [ ] Revisar diff final, plan de rollback y recuperación.
+- [ ] Obtener autorización expresa del propietario para publicar.
+
+**Criterio GO:** solo se despliegan los módulos cuyo SHA, CI, Runtime, integridad de datos, controles de seguridad y aceptación legal/fiscal estén demostrados. No se infiere que todo el sitio esté listo por tener CI verde.
+
+## Gobierno permanente de issues
+
+Formato mínimo de seguimiento por issue:
+
+- Estado: vigente / corregida en código / pendiente Runtime / bloqueada / obsoleta / duplicada / necesita redefinición.
+- SHA de referencia y rutas/símbolos.
+- Tests/CI aplicables y evidencia Runtime.
+- Riesgo y alcance.
+- Siguiente acción y dependencia.
+- Criterio observable de cierre.
+
+Cadencia: tras cada PR funcional, al cierre de cada fase y antes de cada release. No cerrar por commit o CI si el criterio requiere Runtime, validación fiscal o aprobación externa.
+
+## Evidencia del corte
+
+- HEAD: `34053155d35466bcc535d7d3ce08b436b8693381`.
+- [Backend offline quality gates — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47042372723).
+- [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47042372666).
+- Resultado de CI reportado: 107 suites / 967 PASS / 0 FAIL.
+- PR abiertas: 0.
+- Issues abiertas: 22.
+- Sitio Wix Published, pero clasificado como QA único por SSOT del propietario; no existe un segundo sitio QA designado.
+- Site Data Usage 03-12-2026: 13 colecciones nativas, LIVE 268 elementos / 328.444 bytes, SANDBOX 0 elementos / 0 bytes. No confundir almacén LIVE del sitio QA con producción comercial.
+
+## Regla de seguridad QA
+
+La autorización para operar en QA permite ejecutar pruebas controladas. No autoriza por sí sola cobros reales, envíos a clientes, remisiones AEAT, cambios de políticas de negocio, alteración de ledgers históricos o publicación. Si un test puede afectar datos/usuarios reales, primero se debe identificar el data plane y el efecto; si no puede aislarse, se mantiene como no ejecutado.
+
+## Revalidación Wix read-only — 03-12-2026
+
+Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio QA único del proyecto (Wix lo muestra Published). No se ha ejecutado ningún writer, cron, pago, reserva ni trigger.
+
+- [x] Catálogo: 94 servicios correlacionados con Bookings; 24/24 relaciones duales/F2 existen, están ocultas y tienen duración consistente.
+- [x] Permisos: las diez colecciones financieras/operativas revisadas devuelven escrituras PRIVILEGED; falta probar el rechazo real desde CMS_EDITOR.
+- [x] Identidad: los tres registros STAFF de MapaStaff corresponden a los tres Staff de Bookings; falta autenticar cada rol y verificar subjectId.
+- [ ] Reservas: 6 de 17 proyecciones CitasF2 no reflejan Bookings nativo CANCELED; 2 son pagadas y requieren conciliación financiera.
+- [ ] Compensaciones: 3 FISCAL_LEDGER/PENDING_RECOVERY con attempts=0; se detecta discordancia entre paymentMethod fiscal WIX_PAYMENTS y método nativo Cash/Other Payment Method.
+- [ ] TPV: CajaActual y MovimientosCaja están vacías; solo existe 1 cierre simulado y 3 registros contables SIMULATED_ONLY.
+- [ ] Automatizaciones: 8 ACTIVE confirmadas como PREINSTALLED; revisar historial y efectos antes de E2E.
+- [ ] QA: 13 registros TPV_TEST_RUN, pero solo uno tiene testRunId y ninguno SHA, fixture o entorno. No acreditan una campaña reproducible.
+- [x] Clasificación QA: confirmada por SSOT del propietario; el almacén CMS consultado es LIVE del sitio QA (268 items), Sandbox está vacío (0 items).
+
+**Informe detallado:** [Auditoría Wix Runtime de solo lectura — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md).
+
+**Decisión operativa:** continuar QA en el sitio actual; no crear un segundo sitio. Antes de E2E, revisar las ocho automatizaciones PREINSTALLED y comprobar efectos externos. Ejecutar writers TPV solo con contrato y fixtures sintéticos, `testRunId`, SHA, identidad, before/after y read-back. No ejecutar `runPendingCompensationsJob` sobre las tres compensaciones históricas ni reconciliar reservas pagadas automáticamente. La aceptación Runtime requiere probar el código realmente sincronizado con Wix.
+
+
+## Corrección de clasificación del entorno — 2026-12-03
+
+La auditoría inicial interpretó el estado Wix Published como motivo para tratar el sitio como producción y exigir otro QA. Esa conclusión queda corregida por la SSOT del proyecto y la directriz expresa del propietario: este Site ID es el QA único, sin actividad comercial real y con datos sintéticos. Published no cambia esa clasificación. El informe de auditoría Wix read-only y la matriz de issues se han alineado con esta decisión.
+
+**Distinción técnica:** la lectura oficial de Site Data Usage devuelve 268 elementos LIVE y 0 SANDBOX. Son los almacenes CMS del propio sitio QA. Esto no demuestra dónde aterriza una invocación desde Preview; tampoco impide realizar pruebas en el sitio QA actual. Las colecciones de Wix Apps y automatizaciones deben evaluarse por separado, ya que pueden producir efectos que CMS Sandbox no aísla.
+
+Fuente: [Wix Site Data Usage API](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage) y [SSOT QA del proyecto](archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md).
+
+
+## Bloqueo transversal P0 — clasificación temporal 2027
+
+La regla del propietario exige un único código y clasificación por fecha de operación: anterior al 01-01-2027 = pruebas; desde el 01-01-2027 = real. La auditoría estática del 03-12 detecta que el TPV actual persiste `recordTimestamp`, `fiscalPeriod` y `recordSource=TPV_LEDGER`, pero no deriva ni propaga la clasificación temporal de forma transversal. El origen TPV no equivale a sintético/real.
+
+**Informe:** [Auditoría de frontera temporal TPV — 03-12-2026](audits/2026-12-03-tpv-date-boundary-audit.md).
+
+No habilitar producción 2027 hasta aprobar e implementar un helper común de fecha en Europe/Madrid, aplicarlo a cada evento y lector, y cubrir los casos frontera y operaciones que cruzan el año.
