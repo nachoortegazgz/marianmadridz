@@ -19,7 +19,7 @@ function sale(totalMinor, lineType = "SERVICIO") {
     };
 }
 
-test("session summary reconciles cash/card tender and physical cash movements in integer cents", () => {
+test("session summary reconciles cash/card tender and confirmed physical cash movements", () => {
     const summary = calculateTpvSessionSummary({
         session,
         sales: [sale(15000)],
@@ -44,7 +44,7 @@ test("session summary reconciles cash/card tender and physical cash movements in
     assert.equal(summary.reconciliationOk, true);
 });
 
-test("cash refund reduces cash and net collections once; refund movement is corroborating evidence", () => {
+test("confirmed cash refund reduces tender and expected cash exactly once", () => {
     const summary = calculateTpvSessionSummary({
         session,
         sales: [sale(15000)],
@@ -68,7 +68,7 @@ test("cash refund reduces cash and net collections once; refund movement is corr
     assert.equal(summary.reconciliationOk, true);
 });
 
-test("pending sale is disclosed but never counted as collected or committed sales", () => {
+test("pending sale is disclosed and blocks close without being counted as collected", () => {
     const summary = calculateTpvSessionSummary({
         session,
         sales: [sale(10000)],
@@ -85,7 +85,7 @@ test("pending sale is disclosed but never counted as collected or committed sale
     assert.throws(() => assertNoPendingTpvSales(summary), /TPV_PENDING_SALES_PREVENT_CLOSE/);
 });
 
-test("unpaid cash movement and non-cash movements do not change expected physical cash", () => {
+test("unconfirmed and refund-corroboration movements do not change expected cash twice", () => {
     const summary = calculateTpvSessionSummary({
         session,
         sales: [sale(1000)],
@@ -102,7 +102,28 @@ test("unpaid cash movement and non-cash movements do not change expected physica
     assert.equal(summary.expectedCashMinor, 31200);
 });
 
-test("session summary rejects malformed collections and sale-line totals", () => {
+test("service and product lines are accumulated independently", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [{
+            totalMinor: 3000,
+            discountMinor: 200,
+            taxMinor: 500,
+            lineas: [
+                { tipoLinea: "SERVICIO", totalMinor: 2000 },
+                { tipoLinea: "PRODUCTO", totalMinor: 1000 },
+            ],
+        }],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 3000 }],
+    });
+
+    assert.equal(summary.serviceSalesMinor, 2000);
+    assert.equal(summary.productSalesMinor, 1000);
+    assert.equal(summary.discountsMinor, 200);
+    assert.equal(summary.taxMinor, 500);
+});
+
+test("session summary rejects malformed collections and fractional monetary amounts", () => {
     assert.throws(
         () => calculateTpvSessionSummary({ session, sales: {} }),
         /TPV_SESSION_SUMMARY_INPUT_INVALID/
@@ -114,14 +135,52 @@ test("session summary rejects malformed collections and sale-line totals", () =>
         }),
         /TPV_SALE_LINE_AMOUNT_INVALID/
     );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [{ totalMinor: 10.5, lineas: [] }],
+        }),
+        /TPV_SALE_AMOUNT_INVALID/
+    );
 });
 
-test("session summary rejects unsupported tender methods", () => {
+test("session summary rejects invalid refund signs and negative non-refund payments", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: 100, status: "REEMBOLSO_CONFIRMADO" }],
+        }),
+        /TPV_PAYMENT_SIGN_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: -100, status: "PENDIENTE" }],
+        }),
+        /TPV_PAYMENT_SIGN_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            refunds: [{ amountMinor: -100 }],
+        }),
+        /TPV_REFUND_AMOUNT_INVALID/
+    );
+});
+
+test("session summary rejects unsupported tender methods and integer overflow", () => {
     assert.throws(
         () => calculateTpvSessionSummary({
             session,
             payments: [{ paymentMethod: "CRIPTO", amountMinor: 1000 }],
         }),
         /TPV_PAYMENT_METHOD_CORRUPTED/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [sale(Number.MAX_SAFE_INTEGER), sale(1)],
+        }),
+        /TPV_SALE_TOTAL_OVERFLOW/
     );
 });
