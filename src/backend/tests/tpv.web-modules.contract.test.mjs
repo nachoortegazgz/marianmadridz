@@ -1037,7 +1037,8 @@ test("TPV sale readback returns the reconciliation fields consumed by the widget
     assert.match(readback, /found: true/);
     assert.match(readback, /persisted: true/);
     assert.match(readback, /recordPersisted: true/);
-    assert.match(readback, /paymentStatus: payment\?\.paymentStatus \|\| \(payment\?\.confirmed === true \? "PAID" : "PENDING"\)/);
+    assert.match(readback, /const paymentStatus = order\?\.paymentStatus \|\| payment\?\.paymentStatus/);
+    assert.match(readback, /nativeStateRequiresReconciliation = record\.status === "PENDING_PAYMENT"/);
     assert.match(readback, /paymentPersisted: payment\?\.confirmed === true/);
     assert.match(readback, /ledgerPersisted: Boolean\(payment\?\.ledgerMovementId\)/);
 });

@@ -1494,7 +1494,7 @@ body {
       const hasPaymentIntent = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
       const canCancelPending = sale.status === "PENDING_PAYMENT" &&
         sale.orderPersisted === true && !hasPaymentIntent &&
-        paymentStatus !== "PAID" &&
+        (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
         state.session?.operationalStatus === "ABIERTA" &&
         accessCanOperate() && state.operationalWritesAvailable === true;

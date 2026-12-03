@@ -1293,6 +1293,10 @@ export const obtenerEstadoVentaTPV = webMethod(
             }
 
             const payment = record.paymentSelection?.[0] || null;
+            const paymentStatus = order?.paymentStatus || payment?.paymentStatus ||
+                (payment?.confirmed === true ? "PAID" : "PENDING");
+            const nativeStateRequiresReconciliation = record.status === "PENDING_PAYMENT" &&
+                (order?.status === "CANCELED" || paymentStatus === "PAID");
             return tpvOk({
                 saleId: record._id,
                 idempotencyKey,
@@ -1308,7 +1312,8 @@ export const obtenerEstadoVentaTPV = webMethod(
                 auditPersisted: record.status === "CANCELADA" &&
                     record.requiresReconciliation !== true ? true : null,
                 cancelledAt: record.cancelledAt || null,
-                requiresReconciliation: record.requiresReconciliation === true,
+                requiresReconciliation: record.requiresReconciliation === true ||
+                    nativeStateRequiresReconciliation,
                 totalVenta: record.totalVenta,
                 totalVentaMinor: record.totalVentaMinor,
                 subtotalNeto: record.subtotalNeto,
@@ -1317,7 +1322,7 @@ export const obtenerEstadoVentaTPV = webMethod(
                 createdAt: record.createdAt || record._createdDate || null,
                 currency: record.currency || "EUR",
                 medioPago: record.medioPago || null,
-                paymentStatus: payment?.paymentStatus || (payment?.confirmed === true ? "PAID" : "PENDING"),
+                paymentStatus,
                 paymentId: payment?.paymentId || null,
                 paymentPersisted: payment?.confirmed === true,
                 ledgerMovementId: payment?.ledgerMovementId || null,
