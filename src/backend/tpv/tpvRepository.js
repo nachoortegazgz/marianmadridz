@@ -989,7 +989,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         requestFingerprint: fingerprint,
         ledgerRecord: record,
     };
-    const hashPayload = stableSerialize({
+    const internalLedgerHashPayload = stableSerialize({
         sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
         siteId: TPV_RUNTIME_POLICY.SITE_ID,
         ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
@@ -1002,10 +1002,13 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         previousRecordHash,
         record,
     });
-    const hash = createHash("sha256").update(hashPayload).digest("hex");
+    // This is the TPV internal ledger-chain digest, not the AEAT Huella.
+    const internalLedgerHash = createHash("sha256")
+        .update(internalLedgerHashPayload)
+        .digest("hex");
     return {
         _id: transactionId,
-        hash,
+        hash: internalLedgerHash,
         sequenceNumber,
         transactionId,
         previousRecordHash,
