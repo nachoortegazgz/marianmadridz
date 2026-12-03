@@ -230,3 +230,49 @@ La consulta read-only a `MapaStaff` devolvió 5 items: 3 registros `STAFF`, 1 `G
 **Límite:** este cambio alinea la política de autorización. No convierte en disponibles funciones que siguen fuera de alcance o no implementadas (p. ej. cobro integrado PSP, split tender, emisión fiscal/Veri*Factu, impresión térmica o hardware). La disponibilidad real de cada función se mantiene en su fila funcional del checklist.
 
 **Estado:** normalización de roles implementada en la rama y test contractual ampliado; tests/CI no ejecutados. Runtime autenticado y paridad por operación siguen pendientes. CMS se consultó solo en lectura; no se modificaron datos ni se ejecutaron operaciones financieras.
+
+
+---
+
+## 10. Alineación adicional: Wix Test Mode frente al writer TPV — 2026-12-03
+
+**Configuración comunicada por el propietario:** Wix Test Mode está activo para propietario/colaboradores. Esta condición se registra como dato aportado por el usuario; no se ha consultado Checkout Settings en esta intervención.
+
+### 10.1 Hallazgo determinante
+
+El flujo de venta TPV no utiliza el checkout estándar de Wix ni el Test Purchase Flow. El camino de escritura es:
+
+1. `tpvVentas.web.js::registrarVenta()` crea primero la intención comercial en `TransaccionesTPV`.
+2. `tpvNativeOrderPayload.js::buildTpvNativeOrderPayload()` construye un pedido POS con `channelInfo.type = POS`, `externalOrderId` determinista, `status = APPROVED` y `paymentStatus = NOT_PAID`.
+3. `tpvNativeCommerce.js::createTpvNativeOrder()` llama a `orders.createOrder()`.
+4. `tpvNativeCommerce.js::addTpvNativeOfflinePayment()` llama a `orderTransactions.addPayments()` con `offlinePayment: true` después de la confirmación física/externa del operador.
+
+La documentación oficial Wix indica que Test Mode convierte en test order el pedido generado por el checkout, con `demo=true`; el campo se fija al crear el pedido y no se puede cambiar. Wix indica expresamente que no se puede crear un test order mediante Create Order: intentar enviar `demo=true` falla por permisos. Por tanto, **el Test Mode activo no convierte automáticamente en test orders las ventas generadas por el writer TPV actual**. No debe suponerse que estos pedidos quedan excluidos de analíticas ni que se benefician de las excepciones de eventos de los test orders.
+
+### 10.2 Efectos secundarios contrastados
+
+| Efecto | Evidencia del código TPV | Resultado de alineación |
+|---|---|---|
+| Cargo de tarjeta real | El writer TPV registra pagos offline; no invoca checkout, startPayment, capture ni una pasarela PSP. | **No hay cargo PSP en este flujo**; no equivale a probar una pasarela real. |
+| Pedido de prueba `demo=true` | `orders.createOrder()` recibe pedido manual POS; no se establece `demo`. Wix no permite crear test orders mediante Create Order. | **No se genera pedido test** por activar Test Mode. |
+| Email de confirmación Wix | `tpvNativeOrderPayload.js` envía `settings.notifications.sendNotificationToBuyer=false` y `sendNotificationsToBusiness=false`. | **Código solicita suprimir estas notificaciones** para este Create Order. No prueba que otras automatizaciones no envíen emails. |
+| Automatizaciones/eventos | Pedido nativo creado vía Orders API; el código TPV no contiene un aislamiento universal de automatizaciones. | **Riesgo externo no aislado**; inventariar triggers y destinos antes de E2E con pedido real. |
+| Inventario | `orderApprovalStrategy: DEFAULT`; el writer no hace decremento CMS paralelo. Wix documenta reducción automática de inventario al colocar el pedido o al pagarlo, según estrategia/configuración. | **Delegado a Wix, con efecto potencial real**. Falta read-back de stock y comprobación de la estrategia global efectiva. |
+| Contacto cliente | El pedido puede incluir `buyerInfo.contactId`; Wix documenta que los test orders pueden crear/actualizar el contacto. El pedido TPV no es test order. | **Posible efecto real**; usar contacto sintético autorizado para QA. |
+| Analíticas | El pedido creado por TPV no tiene `demo=true`. | **No excluir de analíticas por Test Mode**; confirmar tratamiento en dashboard con pedido de QA controlado. |
+
+### 10.3 Corrección de la checklist
+
+- [x] Confirmar que el writer TPV utiliza Create Order + Add Payments offline, no el checkout estándar. **IMPLEMENTADO-CÓDIGO**.
+- [x] Confirmar que las notificaciones nativas de comprador y negocio se solicitan desactivadas en Create Order. **IMPLEMENTADO-CÓDIGO**.
+- [x] Confirmar que el flujo no puede etiquetar el pedido como `demo=true` mediante Create Order. **RESTRICCIÓN DOCUMENTADA POR WIX**.
+- [ ] Verificar el valor efectivo de Checkout Settings Test Mode en Wix. **NO-VERIFICADO EN ESTA INTERVENCIÓN**; se conserva como dato comunicado por el propietario.
+- [ ] Verificar la estrategia global de inventario y leer stock antes/después de un pedido TPV controlado. **RUNTIME-PENDIENTE**.
+- [ ] Revisar automatizaciones activas y sus triggers de pedido/pago para excluir emails, facturas, fulfillment, notificaciones o integraciones reales durante QA. **NO-VERIFICADO**.
+- [ ] Probar pedido TPV con datos sintéticos, confirmar `demo`, estado, emails, eventos y stock, y revertir únicamente efectos reversibles con operaciones nativas trazables. **RUNTIME-PENDIENTE**.
+
+**Decisión de seguridad QA:** Wix Test Mode, por sí solo, no constituye aislamiento suficiente para ejecutar `registrarVenta()` en el sitio publicado. Se puede validar sin cargo PSP, pero el Create Order TPV puede producir un pedido normal, consumir inventario y disparar procesos externos. No ejecutar todavía escrituras de venta en Runtime hasta disponer de productos/contactos de QA y revisar los triggers activos. No introducir un bloqueo general de ventas ni modificar la lógica de negocio: el requisito pendiente es el aislamiento del destino y de los efectos externos.
+
+**Fuentes oficiales Wix:** [Test Orders](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders) (Test Mode, campo `demo`, limitación de Create Order y efectos de los test orders); [Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order) (pedidos POS/manuales, Add Payments, inventario y notificaciones).
+
+**Estado:** análisis de código y documentación oficial completado. No se ejecutó venta, checkout, Add Payments, devolución, automatización ni escritura CMS en Wix.
