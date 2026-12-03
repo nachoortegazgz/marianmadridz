@@ -384,7 +384,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 
 - **main probado:** `41bd4401fd08b4b6e3d61aedaccf49b3bc8af4a6`.
 - **Workflow:** [Wix TPV Editor Preview E2E — run #46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), ejecución manual #13, `workflow_dispatch`.
-- **Parámetros efectivos:** URL Preview TPV del sitio Marian Madrid; `mode=read-only`; `confirm_writes=NO`; `data_isolation_confirmed=NO`. La validación de site binding y URL pasó. El gate de escrituras quedó omitido, como corresponde.
+- **Parámetros efectivos:** URL Preview TPV del sitio Marian Madrid; `mode=read-only`; `confirm_writes=NO`; `data_isolation_confirmed=NO` (parámetros históricos de esa ejecución). La validación de site binding y URL pasó. El gate de escrituras quedó omitido, como corresponde; no representa la política QA aprobada el 03-12.
 - **CLI_API_KEY:** [verificado en runtime de GitHub Actions]. El paso `Authenticate Wix CLI for Sites` completó; el log informa `Wix CLI is logged in to account nachoortegazgz`, y `wix whoami` se ejecutó. No se muestra ni se registra el secreto.
 - **STORAGE_STATE_B64:** [verificado ausente]. El paso `Decode authenticated browser state` terminó con error explícito `Missing STORAGE_STATE_B64`.
 - **Resultado global del workflow:** FAILURE por falta de ese secret. Playwright no se instaló, el smoke/E2E no se ejecutó y no hay resultado `PASS_READ_ONLY`. No es un fallo del TPV ni del CLI; es una dependencia de autenticación de navegador no configurada.
@@ -647,7 +647,7 @@ Estas evidencias corresponden a los HEAD de las PR indicadas. No demuestran Wix 
 - Workflow canónico: `.github/workflows/wix-tpv-preview.yml`; runner: `scripts/wix-preview-tpv-e2e.mjs`.
 - Lanzamiento manual desde GitHub Actions con URL HTTPS de Wix Editor Preview.
 - `mode=read-only` predeterminado: handshake, estado, permisos/capacidades y lecturas de ledger/auditoría; termina antes de cualquier WebMethod de escritura.
-- `mode=e2e` requiere `confirm_writes=YES` y `data_isolation_confirmed=YES`. La segunda confirmación exige revisar destino de CMS Preview y efectos Live potenciales de Wix Apps; no es una verificación automática de aislamiento.
+- [Histórico del workflow en esa ejecución] `mode=e2e` requería `confirm_writes=YES` y `data_isolation_confirmed=YES`. Ese gate queda supersedido por la política QA vigente y por la propuesta #896; no utilizarlo como requisito actual de Sandbox.
 - Una sesión preexistente ABIERTA no se cierra, adopta ni modifica.
 - El flujo E2E puede crear pedidos Wix y registrar Add Payments offline; no captura tarjeta ni recauda dinero físicamente. Revisar los efectos Live de Orders/Bookings antes de autorizar.
 - El workflow instala Wix CLI for Sites y ejecuta `wix login` + `wix whoami` con `CLI_API_KEY`; requiere además `STORAGE_STATE_B64` para Playwright.
