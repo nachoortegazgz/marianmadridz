@@ -89,7 +89,9 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(runner, /timeoutMs = 30000/);
     assert.match(runner, /executionMode === "e2e"/);
     assert.match(runner, /WIX_TPV_E2E_ALLOW_WRITES=YES/);
-    assert.match(runner, /WIX_TPV_DATA_ISOLATION_CONFIRMED=YES/);
+    assert.match(runner, /WIX_TPV_QA_SITE_CONFIRMED=YES/);
+    assert.match(runner, /WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
+    assert.doesNotMatch(runner, /WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
     assert.ok(
         runner.indexOf('if (executionMode === "read-only")') <
         runner.indexOf('phase = "session-open"'),
@@ -204,4 +206,19 @@ test("Wix PR validation is credential-free and authenticated Runtime is manual-o
     assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch'"));
     assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.mode }}"));
+});
+
+
+test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox selection", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const runner = await readFile(runnerUrl, "utf8");
+    assert.match(workflow, /qa_site_confirmed:[\\s\\S]*?owner-designated QA site/);
+    assert.match(workflow, /external_effects_guarded:[\\s\\S]*?no real charges/);
+    assert.match(workflow, /QA_SITE_CONFIRMED: \\${\\{ inputs\\.qa_site_confirmed \\}\\}/);
+    assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \\${\\{ inputs\\.external_effects_guarded \\}\\}/);
+    assert.match(runner, /const qaSiteConfirmed = process\\.env\\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
+    assert.match(runner, /const externalEffectsGuarded = process\\.env\\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
+    assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
+    assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
+    assert.doesNotMatch(workflow + runner, /data_isolation_confirmed|WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
 });
