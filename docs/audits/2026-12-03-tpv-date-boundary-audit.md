@@ -137,3 +137,23 @@ The shared classifier, when implemented, must be a pure derivation from a valida
 - **[No comprobado]** No production consumer currently applies the 2027 cutoff consistently.
 - **[No comprobado]** Accounting, booking/eCommerce, gestoría and SharePoint consumer paths have not yet been exhaustively mapped.
 - **[No comprobado]** No Runtime/Preview test has crossed the 2027 boundary; no CMS writer or external integration was executed in this audit.
+
+
+### 8.7 Wix Bookings/eCommerce and the non-TPV fiscal ledger
+
+| Flow | Verified source behavior | Temporal implication |
+|---|---|---|
+| Wix Bookings webhook | events.js receives platform events, uses webhook claims, and projects booking state through bookingCore into CitasF2. CitasF2 is a mutable booking projection, not the fiscal movement ledger. | Do not classify a financial event from the appointment slot date. A cancellation/refund correction is a new economic event and needs its own server timestamp. |
+| eCommerce payment/refund | events.js resolves native Orders/Transactions and calls registrarEventoEconomico for fiscal effects. | Each payment/refund event must use the timestamp of its own accepted event, not the original order creation date. |
+| Fiscal writer | eventLog.js::registrarEventoEconomico creates ts = new Date() on the server, then persists recordTimestamp = new Date(ts). | The current writer already has a server-authoritative event timestamp. The 2027 classifier can derive from that instant without trusting webhook payload dates. |
+| Fiscal chain head | eventLog.js::_getLastCashEvent selects the highest sequenceNumber greater than zero, excluding TPV_LEDGER only. It has no temporal boundary. | A 2026 TEST entry can remain the predecessor/head when the first 2027 REAL fiscal event is appended. Filtering it out naively can break sequence/hash continuity. This requires an explicit chain-generation or genesis decision before implementation. |
+| Quarterly fiscal aggregation | fiscalAggregator.web.js::_fetchQuarterMovements filters by fiscalPeriod, positive sequence and recordSource != TPV_LEDGER. It does not filter by recordTimestamp cutoff. | fiscalPeriod alone is not proof that the operation was created in the REAL period. The aggregate needs a reviewed policy for TEST rows, corrections and historical issue dates. |
+
+**Critical design decision still open:** the owner’s date rule determines TEST/REAL for each event, but the existing fiscal ledger is append-only and uses a single sequence/hash chain. Before changing its head query or quarterly aggregation, decide how the 2027 REAL chain begins without rewriting 2026 TEST rows and without linking the first REAL fiscal record to a TEST predecessor. Do not solve this by deleting historical records, changing old timestamps, or silently skipping a hash predecessor.
+
+The writer currently creates the fiscal event timestamp on the server. It does not prove that the entire chain is partitioned by temporal class. A safe implementation must preserve append-only evidence and define a separate chain namespace/sequence only if the physical schema and approved fiscal contract support it. That schema/contract has not yet been verified.
+
+- **[Verificado en código]** eventLog.js generates the fiscal event timestamp server-side and persists it as a CMS DATETIME.
+- **[Verificado en código]** the fiscal head query has no 2027 cutoff and excludes TPV only by technical source.
+- **[Verificado en código]** quarterly fiscal aggregation filters fiscalPeriod and TPV source, not the event timestamp boundary.
+- **[No comprobado]** no 2027 fiscal chain generation/partition exists or has been validated.
