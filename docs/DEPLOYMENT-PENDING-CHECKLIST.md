@@ -1,7 +1,7 @@
 # Plan de despliegue y checklist de aceptación
 
 **Corte:** 2026-12-03 · **Rama base:** `main` · **SHA auditado:** `34053155d35466bcc535d7d3ce08b436b8693381`
-**Estado:** CI offline verde; **NO-GO para despliegue comercial**. La autorización del propietario para tratar la ejecución como QA habilita pruebas controladas, pero no demuestra por sí misma aislamiento Sandbox ni convierte el sitio publicado en un tenant de pruebas.
+**Estado:** CI offline verde; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
 **Auditoría de issues:** [2026-12-03 — revisión individual de las 22 issues abiertas](audits/2026-12-03-open-issues-deployment-audit.md).
 
 ## Resumen ejecutivo
@@ -39,7 +39,9 @@
 
 - [ ] Confirmar el SHA exacto desplegado en Wix Editor/Preview frente al SHA candidato de GitHub.
 - [ ] Verificar el estado actual del sitio y la vía real de ejecución: Preview, Local Editor o sitio publicado.
-- [ ] Identificar qué data plane utiliza cada API/operación: Sandbox o Live. No inferirlo por recuentos, etiquetas ni por la autorización del propietario.
+- [x] Confirmar la clasificación funcional del sitio: QA único por SSOT del propietario; no se necesita segundo sitio.
+- [x] Consultar Site Data Usage: 13 colecciones nativas, LIVE 268 elementos / 328.444 bytes, SANDBOX 0 elementos / 0 bytes (03-12-2026, `consistentRead=true`). LIVE identifica el almacén CMS del sitio QA, no producción comercial.
+- [ ] Para Preview, confirmar por operación qué data plane utiliza cada writer. El recuento 0 SANDBOX no demuestra el estado del selector ni dónde se ejecuta una invocación concreta.
 - [ ] Acordar un prefijo/fixture y `testRunId` para cada prueba, con identidad QA y correlación de registros.
 - [ ] Antes de cada caso, identificar efectos secundarios: emails/SMS, automatizaciones, Bookings, Orders, Payments, inventario, caja, facturación, AEAT y hardware.
 - [ ] Ejecutar primero pruebas read-only y comprobar read-back.
@@ -50,7 +52,7 @@
 
 **Issues:** #435, #520, #434, #211.
 
-**Criterio de salida:** cada caso de prueba tiene entorno, identidad, datos, efectos permitidos, rollback y read-back documentados. No basta con que el usuario autorice QA: el aislamiento debe comprobarse por operación.
+**Criterio de salida:** cada caso de prueba tiene entorno, identidad, datos, efectos permitidos, rollback y read-back documentados. La clasificación QA del sitio está autorizada por el propietario; los efectos de Wix Apps, automatizaciones y proveedores externos deben comprobarse por separado.
 
 ### Fase 2 — Integridad financiera y TPV
 
@@ -133,7 +135,8 @@ Cadencia: tras cada PR funcional, al cierre de cada fase y antes de cada release
 - Resultado de CI reportado: 107 suites / 967 PASS / 0 FAIL.
 - PR abiertas: 0.
 - Issues abiertas: 22.
-- Sitio Wix reportado Published en la evidencia de #211; una autorización de QA no cambia este estado ni acredita Sandbox.
+- Sitio Wix Published, pero clasificado como QA único por SSOT del propietario; no existe un segundo sitio QA designado.
+- Site Data Usage 03-12-2026: 13 colecciones nativas, LIVE 268 elementos / 328.444 bytes, SANDBOX 0 elementos / 0 bytes. No confundir almacén LIVE del sitio QA con producción comercial.
 
 ## Regla de seguridad QA
 
@@ -141,7 +144,7 @@ La autorización para operar en QA permite ejecutar pruebas controladas. No auto
 
 ## Revalidación Wix read-only — 03-12-2026
 
-Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio Published. No se ha ejecutado ningún writer, cron, pago, reserva ni trigger.
+Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio QA único del proyecto (Wix lo muestra Published). No se ha ejecutado ningún writer, cron, pago, reserva ni trigger.
 
 - [x] Catálogo: 94 servicios correlacionados con Bookings; 24/24 relaciones duales/F2 existen, están ocultas y tienen duración consistente.
 - [x] Permisos: las diez colecciones financieras/operativas revisadas devuelven escrituras PRIVILEGED; falta probar el rechazo real desde CMS_EDITOR.
@@ -150,8 +153,18 @@ Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio
 - [ ] Compensaciones: 3 FISCAL_LEDGER/PENDING_RECOVERY con attempts=0; se detecta discordancia entre paymentMethod fiscal WIX_PAYMENTS y método nativo Cash/Other Payment Method.
 - [ ] TPV: CajaActual y MovimientosCaja están vacías; solo existe 1 cierre simulado y 3 registros contables SIMULATED_ONLY.
 - [ ] Automatizaciones: 8 ACTIVE confirmadas como PREINSTALLED; revisar historial y efectos antes de E2E.
-- [ ] QA: 13 registros TPV_TEST_RUN, pero solo uno tiene testRunId y ninguno SHA, fixture o entorno. No acreditan aislamiento ni una campaña reproducible.
+- [ ] QA: 13 registros TPV_TEST_RUN, pero solo uno tiene testRunId y ninguno SHA, fixture o entorno. No acreditan una campaña reproducible.
+- [x] Clasificación QA: confirmada por SSOT del propietario; el almacén CMS consultado es LIVE del sitio QA (268 items), Sandbox está vacío (0 items).
 
 **Informe detallado:** [Auditoría Wix Runtime de solo lectura — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md).
 
-**Decisión operativa:** mantener el sitio Published en solo lectura hasta demostrar aislamiento de CMS, Bookings, Orders y Payments. No ejecutar `runPendingCompensationsJob` ni `reconcileMissingConfirmedBookingProjections` en el sitio publicado para corregir datos históricos. La aceptación QA debe repetirse en un entorno aislado con SHA, identidad, fixture, `testRunId`, before/after y read-back.
+**Decisión operativa:** continuar QA en el sitio actual; no crear un segundo sitio. Antes de E2E, revisar las ocho automatizaciones PREINSTALLED y comprobar efectos externos. Ejecutar writers TPV solo con contrato y fixtures sintéticos, `testRunId`, SHA, identidad, before/after y read-back. No ejecutar `runPendingCompensationsJob` sobre las tres compensaciones históricas ni reconciliar reservas pagadas automáticamente. La aceptación Runtime requiere probar el código realmente sincronizado con Wix.
+
+
+## Corrección de clasificación del entorno — 2026-12-03
+
+La auditoría inicial interpretó el estado Wix Published como motivo para tratar el sitio como producción y exigir otro QA. Esa conclusión queda corregida por la SSOT del proyecto y la directriz expresa del propietario: este Site ID es el QA único, sin actividad comercial real y con datos sintéticos. Published no cambia esa clasificación. El informe de auditoría Wix read-only y la matriz de issues se han alineado con esta decisión.
+
+**Distinción técnica:** la lectura oficial de Site Data Usage devuelve 268 elementos LIVE y 0 SANDBOX. Son los almacenes CMS del propio sitio QA. Esto no demuestra dónde aterriza una invocación desde Preview; tampoco impide realizar pruebas en el sitio QA actual. Las colecciones de Wix Apps y automatizaciones deben evaluarse por separado, ya que pueden producir efectos que CMS Sandbox no aísla.
+
+Fuente: [Wix Site Data Usage API](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage) y [SSOT QA del proyecto](archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md).
