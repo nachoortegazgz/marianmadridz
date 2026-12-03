@@ -116,6 +116,8 @@ Cada caso debe identificarse como uno de estos niveles, sin extrapolación:
 
 Un caso solo obtiene PASS Runtime cuando se ejecuta en Wix Runtime con identidad autorizada, se verifica el ciclo completo, el read-back coincide y no aparecen efectos externos no autorizados.
 
+La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`](../tests/runtime/QA-EXECUTION-MATRIX.md). Es el checklist de casos y criterios de aceptación; este documento sigue siendo la autoridad de las condiciones generales de QA.
+
 ## 11. Documentos y código que deben alinearse
 
 Esta política es la referencia operativa única de QA. Deben consultarse y mantenerse alineados:
