@@ -60,7 +60,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 7. Webhooks, jobs, writers y reintentos son idempotentes y trazables. No asumir transacciones multi-documento de Wix Data; definir recuperación ante fallos parciales.
 8. No confiar en identidad, rol, propiedad, precios, impuestos, totales o permisos aportados por navegador.
 9. No clasificar negocio por entorno ni por etiquetas cliente-controladas. Los marcadores explícitos de smoke/fixture solo identifican pruebas cuando el contrato lo requiere; no acreditan operaciones reales.
-10. No habilitar pagos reales, AEAT, notificaciones ni servicios externos en pruebas; interceptarlos mediante adaptadores simulados.
+10. No habilitar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni efectos externos no autorizados en pruebas. Las notificaciones Wix solo pueden dirigirse al cliente QA autorizado y después de verificar cada automatización/destinatario; cuando ese control no esté acreditado, neutralizar el efecto o no ejecutar el caso.
 11. `transactionId` es obligatorio y estable en los writers de transacciones económicas que lo requieren; usarlo para deduplicación y recuperación. No sustituirlo por secuencia, traceId o sessionId.
 12. No modificar, reclasificar ni recalcular históricos durante QA. Los datos anteriores al despliegue oficial de producción de 2027 son sintéticos según la regla del proyecto, pero eso no autoriza su borrado ni mutación destructiva.
 
