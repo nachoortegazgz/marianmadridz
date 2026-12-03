@@ -155,6 +155,7 @@ Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio
 - [ ] TPV: CajaActual y MovimientosCaja están vacías; solo existe 1 cierre simulado y 3 registros contables SIMULATED_ONLY.
 - [ ] Automatizaciones: 8 ACTIVE confirmadas como PREINSTALLED; revisar historial y efectos antes de E2E.
 - [ ] QA: 13 registros TPV_TEST_RUN, pero solo uno tiene testRunId y ninguno SHA, fixture o entorno. No acreditan una campaña reproducible.
+- Las nuevas inserciones TPV_TEST_RUN requieren payload.testRunId, commitSha completo, environment y fixtureId; esta validación no corrige registros históricos ni habilita escritores QA.
 - [x] Clasificación QA: confirmada por SSOT del propietario; el almacén CMS consultado es LIVE del sitio QA (268 items), Sandbox está vacío (0 items).
 
 **Informe detallado:** [Auditoría Wix Runtime de solo lectura — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md).
