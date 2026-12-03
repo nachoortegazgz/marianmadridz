@@ -67,3 +67,18 @@ Las prioridades que aparecen a continuación son las registradas en el contenido
 - No se ejecutaron writers Wix, reservas, pagos, refunds, cierres, remisiones fiscales ni cambios de stock en esta intervención.
 - No se declara Sandbox acreditado.
 - No se declara GO de producción.
+
+
+## Addendum de evidencia Wix — 2026-12-03
+
+La revalidación autenticada de solo lectura está desarrollada en [Auditoría Wix Runtime de solo lectura](2026-12-03-wix-readonly-qa-baseline.md). Esta evidencia posterior actualiza los estados descritos en la matriz inicial:
+
+- **#435 — QA:** el sitio está Published y no se ha demostrado Sandbox. Hay 13 registros TPV_TEST_RUN (9 OPEN, 3 COMPLETED, 1 READY); solo uno tiene testRunId y ninguno contiene SHA, fixture o entorno. No se encontró TpvSandboxIdentities entre las 42 colecciones.
+- **#416 — compensaciones:** existen tres FISCAL_LEDGER/PENDING_RECOVERY con attempts=0. Los pedidos #10032 y #10033 son POS; uno está PAID y el otro FULLY_REFUNDED. Los payloads históricos declaran ONLINE/WIX_PAYMENTS y carecen de sourceChannelType=WEB. No son aptos para replay automático; #10032 está marcado MANUAL/UNSUPPORTED_ORDER_COMPOSITION.
+- **#523 — reservas:** 17 CitasF2 se correlacionan con 17 Bookings nativos; seis proyecciones no reflejan CANCELED (cinco CONFIRMED y una PENDING). Dos están pagadas y cuatro no pagadas. Todos los serviceId coinciden.
+- **#520 — automatizaciones:** Query Automations devuelve 160 registros API-visibles: ocho ACTIVE y 152 INACTIVE. Get Automation confirmó las ocho activas como PREINSTALLED. No se dispararon triggers ni se comprobó historial.
+- **#261 — permisos:** las diez colecciones financieras/operativas revisadas devuelven PRIVILEGED para insert/update/remove. HistoricoCierresZ permite CMS_EDITOR solo para lectura. Falta la prueba real con identidad CMS_EDITOR.
+- **#415 — modelo fiscal/identidad:** el código activo no declara DATOS_FISCALES/DatosFiscales; la colección física no existe. MapaStaff contiene GESTORIA=1, TERCERO=1 y STAFF=3, pero no CONFIG_SISTEMA_FISCAL. Su esquema carece de nifEmisor, issuerLegalName, taxAddress y fiscalAddress. Dos de los tres STAFF tienen identityStatus=N/A.
+- **TPV:** CajaActual=0 y MovimientosCaja=0. HistoricoCierresZ contiene un Z_SIMULATED y LibroAsientosContablesDetalle tres registros SIMULATED_ONLY.
+
+Esta lectura no cierra ni modifica ninguna issue. No se ejecutaron writers, cron jobs, pagos, reservas, triggers, cierres ni remisiones fiscales. Los estados de la matriz inicial deben leerse junto con esta actualización, que prevalece para los datos consultados el 03/12/2026.
