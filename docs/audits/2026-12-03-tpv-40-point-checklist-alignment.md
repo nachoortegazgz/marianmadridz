@@ -44,7 +44,7 @@ Ninguna fila se considera probada en Wix Runtime por el mero hecho de estar impl
 | 22 | Diferencia de efectivo sin motivo | `generarCierreZ()` exige motivo de al menos 3 caracteres cuando diferencia no es cero. | **ALINEADO-CÓDIGO**. |
 | 23 | Producto sin variante válida | Preparación/catálogo resuelven variantes; controlador valida GUID y solo admite variante para PRODUCTO. | **PARCIAL**. Falta demostrar con catálogo real que todo producto con variantes obliga a seleccionar una, y que el ID se corresponde con la variante nativa. |
 | 24 | Servicio sin precio fijo | `tpvSalePreparation.js` resuelve servicios nativos y rechaza precio no fijo/no disponible mediante códigos de catálogo. | **ALINEADO-CÓDIGO**. Runtime pendiente con Bookings real. |
-| 25 | Línea sin clasificación fiscal | `tpvSalePreparationCore.js::buildTpvTaxCalculationLines()` acepta `taxGroupId` ausente; en cambio `tpvNativeOrderPayload.js::buildTpvNativeOrderPayload()` exige GUID `taxGroupId` para crear el pedido. | **BUG / DESALINEACIÓN DE VALIDACIÓN**. La validación/cotización debe rechazar taxGroupId ausente antes de insertar `TransaccionesTPV`; ahora el fallo puede aparecer tarde al crear el pedido y dejar una intención pendiente que requiere conciliación. |
+| 25 | Línea sin clasificación fiscal | `buildTpvTaxCalculationLines()` permite que el catálogo no aporte `taxGroupId` inicialmente, pero `mapTpvTaxCalculation()` exige que Wix devuelva `detail.taxGroupId` GUID válido y lo incorpora a la línea preparada; `tpvNativeOrderPayload.js` vuelve a exigirlo antes de crear el pedido. | **ALINEADO-CÓDIGO**. La clasificación fiscal queda verificada antes de persistir la venta; Runtime pendiente para comprobar respuestas reales de Wix. |
 | 26 | Cálculo fiscal incompleto | `tpvSalePreparation.js` usa `taxSettings.getTaxSettings()` y `taxCalculation.calculateTax()`; `tpvSalePreparationCore.js::mapTpvTaxCalculation()` verifica moneda, líneas, bases, impuestos y redondeos. | **ALINEADO-CÓDIGO** con Wix como motor de cálculo. Runtime y configuración fiscal real pendientes. |
 | 27 | Moneda distinta de EUR | `tpvValidation.js`, `tpvSalePreparationCore.js` y payload nativo validan EUR. | **ALINEADO-CÓDIGO**. |
 | 28 | Descuentos bloqueados | `tpvValidation.js` y `tpvSalePreparationCore.js` rechazan descuento distinto de cero; tarifa personalizada está deshabilitada. | **NO IMPLEMENTADO V1**. Es una fricción deliberada, no un bug de cobro. |
@@ -92,8 +92,7 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 ## Prioridad de corrección derivada de la alineación
 
 1. **P0 — Bug #29:** corregir el ciclo de vida de `tpv_key_SALE` para una venta pendiente registrada correctamente, sin romper recuperación de resultados inciertos.
-2. **P0 — Bug #25:** exigir `taxGroupId` válido antes de persistir la intención comercial y crear pedido Wix.
-3. **P1 — Auditoría #38:** hacer visible y accionable el fallo de auditoría en el widget; no presentar el caso como simple venta pendiente de cobro.
+2. **P1 — Auditoría #38:** hacer visible y accionable el fallo de auditoría en el widget; no presentar el caso como simple venta pendiente de cobro.
 4. **P1 — Exportaciones #31:** conectar consulta filtrada/paginada al WebMethod realmente usado por el controlador y evitar full scans.
 5. **P1 — Política #20:** decidir si Cierre Z admite pedidos no pagados; documentar efecto de inventario/órdenes abiertas.
 6. **Runtime:** probar identidad, apertura, venta pendiente, venta con pago offline, devolución en efectivo, movimientos, X, Z, auditoría y exportación con datos de QA y read-back CMS/Orders. Wix Test Mode no basta como sandbox de este writer.
@@ -106,4 +105,4 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - **[No comprobado]** no se consultó inventario actual ni automatizaciones activas.
 - CI no se ha vuelto a ejecutar para los commits documentales de esta revisión. La ausencia de ejecuciones asociadas al HEAD documental no equivale a fallo de CI.
 
-**Estado global:** la checklist histórica está mayoritariamente obsoleta como diagnóstico de bugs, pero permanecen discrepancias reales en la clave idempotente de venta pendiente, clasificación fiscal previa a persistencia, visibilidad de fallos de auditoría y estrategia de exportación. La TPV sigue **NO-GO** hasta cerrar esos puntos y ejecutar Runtime aislado.
+**Estado global:** la checklist histórica está mayoritariamente obsoleta como diagnóstico de bugs. El bug más claro pendiente en esta pasada es la retención de `tpv_key_SALE` tras una venta pendiente ya registrada; además quedan mejoras de visibilidad de auditoría, rendimiento de exportaciones y decisión operativa sobre Cierre Z con pedidos no pagados. La clasificación fiscal sí se valida antes de persistir mediante el resultado de Wix. La TPV sigue **NO-GO** hasta cerrar los puntos pendientes y ejecutar Runtime aislado.
