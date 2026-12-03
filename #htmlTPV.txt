@@ -222,9 +222,16 @@ body {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   background: var(--ink); color: #fff; padding: 12px 20px;
   border-radius: 8px; font-size: 13px; z-index: 200;
+  display: flex; align-items: flex-start; gap: 12px;
+  max-width: min(90vw, 720px);
   opacity: 0; transition: opacity .25s; pointer-events: none;
 }
- .toast.show { opacity: 1; }
+.toast.show { opacity: 1; pointer-events: auto; }
+.toast-dismiss {
+  flex: none; border: 0; padding: 0; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.toast-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .ticket-receipt {
     width: 100%; max-width: 430px; margin: 0 auto; padding: 18px;
     border: 1px dashed var(--line); color: var(--ink);
@@ -421,7 +428,10 @@ body {
 </div>
 
 <!-- Toast -->
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+  <span id="toastMessage"></span>
+  <button id="toastDismiss" class="toast-dismiss" type="button" aria-label="Cerrar aviso" hidden>Cerrar</button>
+</div>
 
 <script>
 /* ============================================================
@@ -753,7 +763,7 @@ body {
   /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
+    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
     "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
@@ -807,13 +817,29 @@ body {
 
   /* ---------- Toast ---------- */
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, options = {}) {
     const el = $("toast");
-    el.textContent = msg;
+    const persistent = options?.persistent === true;
+    if (el.dataset.persistent === "true" && !persistent) return;
+    $("toastMessage").textContent = msg;
+    el.setAttribute("role", persistent ? "alert" : "status");
+    el.setAttribute("aria-live", persistent ? "assertive" : "polite");
+    el.dataset.persistent = persistent ? "true" : "false";
+    $("toastDismiss").hidden = !persistent;
     el.classList.add("show");
     clearTimeout(toastTimer);
+    toastTimer = null;
+    if (persistent) return;
     toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
   }
+  $("toastDismiss").onclick = () => {
+    const el = $("toast");
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    el.dataset.persistent = "false";
+    el.classList.remove("show");
+    $("toastDismiss").hidden = true;
+  };
   function publicErrorMessage(sourceError) {
     const e = sourceError && typeof sourceError === "object" ? sourceError : { code: sourceError };
     if (e.userMessage) return e.userMessage;
@@ -873,6 +899,7 @@ body {
       TPV_CASH_REGISTER_INTEGRITY_FAILED: "La integridad de la sesión de caja no se puede verificar. La operación se ha bloqueado para proteger los datos; facilita este código a soporte.",
       TPV_CONTEXT_REQUIRED: "No se ha podido identificar de forma segura al operador o al sitio. Cierra sesión y vuelve a entrar; si continúa, contacta con soporte.",
       TPV_TIMEOUT: "La operación ha tardado demasiado y su resultado podría estar pendiente. No la repitas hasta actualizar el estado de caja.",
+      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga de permisos y datos no terminó. Actualiza la página antes de operar.",
       TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
       TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
       TPV_OPERATION_NOT_ALLOWED: "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.",
@@ -912,9 +939,11 @@ body {
   function error(sourceError) {
     const e = normalizeError(sourceError);
     let message = publicErrorMessage(e);
-    if (e.status === "PENDING" || e.outcomeUnknown || e.operationMayContinue) message += " El resultado puede estar pendiente. Consulta el estado antes de repetirla.";
+    const requiresAttention = e.status === "PENDING" || e.outcomeUnknown ||
+      e.operationMayContinue || e.requiresReconciliation;
+    if (requiresAttention) message += " El resultado puede estar pendiente. Consulta el estado antes de repetirla.";
     if (e.remediation.length) message += " " + e.remediation.join(" ");
-    toast(message);
+    toast(message, { persistent: requiresAttention });
   }
 
   /* ---------- Modales ---------- */
@@ -954,7 +983,6 @@ body {
     REFUND: 60000,
     TICKET_X: 45000,
     TICKET_Z: 55000,
-    SESSION_CLOSE: 45000,
     CASH_MOVEMENTS_EXPORT: 45000,
     AUDIT_EXPORT: 45000,
   });
@@ -2660,8 +2688,10 @@ body {
   // Retry for 60 s; keep a 5 s margin before the 65 s Velo watchdog.
   // Un unico reloj de handshake: 120 intentos x 500 ms = 60 s de presupuesto total.
   const HANDSHAKE_MAX_ATTEMPTS = 120;
+  const CONTEXT_WAIT_MARGIN_MS = 5000;
   let handshakeAttempts = 0;
   let handshakeTimer = null;
+  let contextWaitTimer = null;
   let widgetInitialized = false;
 
   function applyCatalogBootstrap(bootstrap) {
@@ -2681,6 +2711,10 @@ body {
     if (handshakeTimer) {
       clearTimeout(handshakeTimer);
       handshakeTimer = null;
+    }
+    if (contextWaitTimer) {
+      clearTimeout(contextWaitTimer);
+      contextWaitTimer = null;
     }
 
     const bootstrap = context?.data?.bootstrap || {};
@@ -2785,6 +2819,32 @@ body {
       $("connLabel").textContent = "Nonce de handshake inválido";
       error({ code: "TPV_HANDSHAKE_NONCE_INVALID" });
       return;
+    }
+
+    if (context.status === "PENDING" &&
+        context.data?.component === "htmlTPV" &&
+        context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION) {
+      if (!contextWaitTimer) {
+        $("connStatus").className = "dot";
+        $("connLabel").textContent = "Cargando permisos y datos…";
+        const contextTimeoutMs = Number(context.data?.contextTimeoutMs);
+        const waitTimeoutMs = (Number.isFinite(contextTimeoutMs) && contextTimeoutMs > 0
+          ? contextTimeoutMs
+          : 120000) + CONTEXT_WAIT_MARGIN_MS;
+        contextWaitTimer = setTimeout(() => {
+          contextWaitTimer = null;
+          if (widgetInitialized) return;
+          $("connStatus").className = "dot error";
+          $("connLabel").textContent = "No se pudo cargar el contexto del TPV";
+          error({ code: "TPV_CONTEXT_LOAD_TIMEOUT" });
+        }, waitTimeoutMs);
+      }
+      return;
+    }
+
+    if (contextWaitTimer) {
+      clearTimeout(contextWaitTimer);
+      contextWaitTimer = null;
     }
 
     // Apply permissions for the initial handshake and refresh alike. The

@@ -1,6 +1,6 @@
-# Release readiness — 2026-11-28
+# Release readiness — 2026-12-03
 
-**Estado global: NO-GO para MVP operativo/comercial.** El sitio permanece Draft/no publicado. CI offline PASS en el HEAD validado de PR #725 (`d4a018ad23afba81e306934ef62e67e9a83cc097`): 96 suites / 879 tests, 0 fallos; Secret scanning SUCCESS. El merge commit de `main` (`f6f469822ff6824319afcb9a709fc1d7f16ffe53`) no tiene run post-merge asociado. No hay aceptación Wix Local Editor/Preview E2E, Wix Runtime ni producción acreditada.
+**Estado global: NO-GO para MVP operativo/comercial.** Las correcciones TPV de bridge/UX del 03-12 están en el worktree local sobre `main` (`40ea3c54`), sin publicar ni verificar en Wix. Las suites focalizadas locales pasan; `npm run lint` global fue interrumpido y no se marca como PASS. No hay aceptación Wix Preview autenticada, Runtime E2E ni producción acreditada. El historial de CI y de Wix a 2026-11-28 que sigue más abajo es evidencia histórica, no una verificación del HEAD ni del estado actual del sitio.
 
 El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STATE-NOW](STATE-NOW.md). Este documento define gates y criterios de aceptación; no duplica el historial de CI.
 
@@ -17,9 +17,17 @@ El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STAT
 | Wix Runtime | No requerido para unitarias/contrato | Requerido para aceptación Runtime | Evidencia posterior al despliegue |
 | Datos históricos/append-only | No alterar | No alterar; pruebas append-only aisladas | Rectificaciones trazables, nunca sobrescritura destructiva |
 
-## Evidencia vigente conocida
+## Evidencia vigente y límites — 2026-12-03
 
-Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado. A 2026-11-28:
+Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado y [la actualización TPV del 03-12](audits/2026-12-03-tpv-runtime-and-widget-update.md) para la evidencia de esta intervención.
+
+- Cambios locales de bridge/UX: suites focalizadas PASS (TPV 24/24, handshake 4/4, SDK_CONFIG 1/1); ESLint dirigido a los JS modificados y `git diff --check` PASS.
+- HTTP público read-only: el catálogo devuelve servicios; la extracción de calendario no mostró contenido utilizable y `/tpv` solo expuso una imagen. Estas observaciones no prueban comportamiento en navegador ni sustituyen Preview.
+- No se ejecutó Wix Preview/Runtime autenticado. `WIX_PREVIEW_URL` y `WIX_STORAGE_STATE_B64` no están presentes en este entorno; no se invocaron WebMethods ni se escribieron datos Wix.
+- Los cambios del worktree no están desplegados/sincronizados a Wix. No se puede atribuirles comportamiento Runtime.
+- El estado de aislamiento de CMS Sandbox/Live, Wix Orders/Bookings y automatizaciones externas continúa sin acreditarse.
+
+## Evidencia histórica conocida — corte 2026-11-28
 
 - PR #719 integrada: runner Wix Preview read-only-first; modo E2E exige autorización explícita y no altera sesiones abiertas.
 - PR #725 integrada: retirada de `tpvPagos.web.js` y `tpvDevoluciones.web.js` por falta de consumidores runtime; contratos actualizados; Wix CLI for Sites autenticado en el workflow manual.

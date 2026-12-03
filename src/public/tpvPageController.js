@@ -5,7 +5,7 @@
  * Cash requires physical receipt; card/Bizum require an external reference and explicit operator confirmation.
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
-import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_VERSION } from "public/widgetBridge";
+import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_UI, PROTOCOL_VERSION } from "public/widgetBridge";
 import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web";
 import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
@@ -1059,6 +1059,8 @@ export function initializeTpvPage(widget) {
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
         usePeerBridgeId: true,
         handshakeTimeoutMs: 65000,
+        contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
+        contextAttemptTimeoutMs: PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS,
         onContextReady: async (readyMessage) => {
             const readContextSource = async (operation, fallbackCode) => {
                 try {
@@ -1175,7 +1177,19 @@ export function initializeTpvPage(widget) {
             };
         },
         onWidgetMessage: async (message, reply) => {
-            if (message.type === MESSAGE_TYPES.READY) return;
+            if (message.type === MESSAGE_TYPES.READY) {
+                reply(MESSAGE_TYPES.CONTEXT, {
+                    nonce: typeof message.payload?.nonce === "string" ? message.payload.nonce : null,
+                    status: "PENDING",
+                    data: {
+                        component: "htmlTPV",
+                        protocolVersion: PROTOCOL_VERSION,
+                        contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
+                    },
+                    error: null,
+                }, message);
+                return;
+            }
             try {
                 const result = envelope(await dispatch(message));
                 reply(message.type + "_RES", result, message);

@@ -1,4 +1,18 @@
-# Estado vigente — alineación TPV (2026-12-02, PR #882)
+# Estado vigente — alineación TPV (2026-12-03)
+
+## Actualización de bridge, UX y comprobación online — 2026-12-03
+
+- [Verificado en código] El widget TPV y el controlador comparten ahora la allowlist de operaciones; `CUSTOMER_BOOKINGS` queda habilitada como lectura y `SESSION_CLOSE` sale de la tabla de timeouts porque no es una operación del contrato actual.
+- [Verificado en código] `MM_READY` recibe un `MM_CONTEXT` de acuse `PENDING` con nonce, protocolo y correlación; no concede permisos. El contexto final conserva el nonce y es el único que aplica permisos e inicializa el widget.
+- [Verificado en código] El controlador usa los límites de contexto de `PROTOCOL_UI`; el widget muestra estado de carga y espera ese límite más un margen antes de anunciar timeout.
+- [Verificado en código] Avisos cuyo resultado puede estar pendiente o requiere conciliación permanecen visibles hasta que el usuario los cierre y usan `role=alert`/`aria-live=assertive`.
+- [CI local focalizada] TPV widget contract: 24/24; handshake: 4/4; consumidores de SDK_CONFIG: 1/1. ESLint directo sobre los módulos JavaScript modificados y `git diff --check`: PASS. La ejecución global `npm run lint` fue interrumpida por el entorno (código 143); no se registra como PASS.
+- [Comprobación HTTP pública, solo lectura] El catálogo `/reserva-online` devuelve servicios y enlaces de reserva. La extracción de `/booking-calendar/corte-de-autor-styling` no mostró contenido utilizable y `/tpv` solo expuso una imagen en la respuesta consultada; esto no acredita el renderizado de navegador ni un fallo definitivo de las páginas.
+- [No comprobado] No se ejecutó Wix Preview/Runtime autenticado: `WIX_PREVIEW_URL` y `WIX_STORAGE_STATE_B64` no están configurados en este entorno. No se invocaron WebMethods, ni se crearon citas, pedidos, pagos, movimientos o cierres. Los cambios locales no están publicados ni acreditados en Wix.
+
+**Estado:** correcciones de bridge/UX implementadas localmente; aceptación Runtime sigue **NO EJECUTADA** y TPV operativo/comercial **NO-GO**. Ver [auditoría de actualización TPV del 03-12](audits/2026-12-03-tpv-runtime-and-widget-update.md).
+
+---
 
 ## Revisión de cumplimiento contra checklist viva — 2026-12-03
 

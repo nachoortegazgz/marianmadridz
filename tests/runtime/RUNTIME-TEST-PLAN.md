@@ -68,7 +68,7 @@ Los eventos append-only se conservan. Una batería no borra cierres, auditorías
 
 El runner `scripts/wix-preview-tpv-e2e.mjs` recorre el widget real mediante `postMessage`, el controlador Velo, los WebMethods, Wix Orders, Order Transactions, el ledger y CMS:
 
-1. Handshake `MM_READY → MM_CONTEXT`, identidad y autorización.
+1. Handshake `MM_READY → MM_CONTEXT(PENDING)` como acuse de transporte, seguido del contexto final `SUCCESS` o `ERROR` con el mismo nonce/correlación. El acuse `PENDING` no concede permisos ni habilita operaciones; verificar que la interfaz permanece bloqueada hasta el contexto final.
 2. Lectura inicial `CASHIER_STATE`; debe ser read-only.
 3. Apertura con fondo inicial de 300 €.
 4. Entrada de efectivo de 1 €.

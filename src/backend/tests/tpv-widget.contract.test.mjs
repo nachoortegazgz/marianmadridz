@@ -570,6 +570,55 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
 
+test("TPV controller and HTML widget expose the same operation allowlist", async () => {
+    const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
+    const captureTypes = (pattern, text) => {
+        const match = text.match(pattern);
+        assert.ok(match, "operation allowlist must be present");
+        return [...match[1].matchAll(/"([A-Z][A-Z0-9_]+)"/g)].map((item) => item[1]).sort();
+    };
+    const controllerTypes = captureTypes(
+        /const REQUEST_TYPES = Object\.freeze\(\[([\s\S]*?)\]\);/,
+        controller
+    );
+    const readTypes = captureTypes(
+        /const READ_OPERATIONS = Object\.freeze\(new Set\(\[([\s\S]*?)\]\)\);/,
+        html
+    );
+    const writeTypes = captureTypes(
+        /const WRITE_OPERATIONS = Object\.freeze\(new Set\(\[([\s\S]*?)\]\)\);/,
+        html
+    );
+
+    assert.deepEqual([...readTypes, ...writeTypes].sort(), controllerTypes);
+});
+
+test("TPV acknowledges READY before loading context and keeps the UI deadline aligned", async () => {
+    const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
+
+    assert.match(controller, /contextTimeoutMs: PROTOCOL_UI\.CONTEXT_TIMEOUT_MS/);
+    assert.match(controller, /contextAttemptTimeoutMs: PROTOCOL_UI\.CONTEXT_ATTEMPT_TIMEOUT_MS/);
+    assert.match(controller, /if \(message\.type === MESSAGE_TYPES\.READY\) \{[\s\S]*?reply\(MESSAGE_TYPES\.CONTEXT, \{[\s\S]*?status: "PENDING"[\s\S]*?contextTimeoutMs: PROTOCOL_UI\.CONTEXT_TIMEOUT_MS/);
+    assert.match(html, /context\.status === "PENDING"[\s\S]*?context\.data\?\.contextTimeoutMs[\s\S]*?waitTimeoutMs/);
+    assert.match(html, /TPV_CONTEXT_LOAD_TIMEOUT/);
+    const pendingHandlerStart = html.indexOf('if (context.status === "PENDING"');
+    const permissionsApply = html.indexOf("applyContextPermissions(context)", pendingHandlerStart);
+    assert.ok(pendingHandlerStart >= 0 && permissionsApply > pendingHandlerStart);
+    assert.match(html.slice(pendingHandlerStart, permissionsApply), /return;/);
+    assert.doesNotMatch(html.slice(pendingHandlerStart, permissionsApply), /initializeWidgetAfterHandshake/);
+});
+
+test("TPV uncertain-operation alerts persist and are announced accessibly", async () => {
+    const html = await source("#htmlTPV.txt");
+
+    assert.match(html, /id="toast"[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"/);
+    assert.match(html, /function toast\(msg, options = \{\}\)[\s\S]*?persistent \? "alert" : "status"[\s\S]*?if \(persistent\) return/);
+    assert.match(html, /e\.operationMayContinue \|\| e\.requiresReconciliation/);
+    assert.match(html, /id="toastDismiss"[^>]*aria-label="Cerrar aviso"/);
+});
+
 test("widget bridge reports the rejected type and active allowlist", () => {
     let receive;
     let reported;
