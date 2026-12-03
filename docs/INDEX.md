@@ -16,6 +16,7 @@
 - [Baseline Wix QA read-only — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md): CMS, Bookings, Orders, caja, automatizaciones y límites de la consulta.
 - [Auditoría de frontera temporal TPV 2027](audits/2026-12-03-tpv-date-boundary-audit.md): brecha transversal pendiente antes de producción 2027.
 - [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-session-reconciliation-contract.md): cálculo en céntimos, devoluciones, movimientos y límites de aceptación.
+- [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md): gates de QA, escrituras sintéticas y protección de efectos externos.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): esquema físico Wix y lectura CMS; snapshot 27-11-2026, no live.
 - [Dossier operativo maestro — Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md): punto de entrada para configurar SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados, herramientas AEAT, seguridad y plan de puesta en marcha.
 - [Dossier técnico Capa 3 — registro externo](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md): detalle de contrato de exportación, arquitectura backend, transporte e historial de decisiones.
