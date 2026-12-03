@@ -258,7 +258,6 @@ body {
         <div class="status">
           <span id="connStatus" class="dot"></span>
           <span id="connLabel">Conectando…</span>
-          <button id="refreshPermissions" class="btn" type="button">Actualizar permisos</button>
         </div>
       </div>
     </div>
@@ -282,7 +281,6 @@ body {
       <option value="">Sin asignar</option>
     </select>
 
-    <button id="refreshAccess" class="btn" type="button" title="Vuelve a solicitar el contexto y los permisos sin recargar la página">Actualizar permisos</button>
     <button id="openCash" class="btn primary" data-requires-tpv-write>Abrir caja</button>
   </div>
 
@@ -1045,18 +1043,21 @@ body {
       const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
       const persisted = data?.persisted === true;
       const persistenceKnownFalse = hasPersisted && !persisted;
-      const uncertain = result?.status === "PENDING" ||
-        result?.outcomeUnknown === true ||
+      const outcomeUnknown = result?.outcomeUnknown === true ||
         result?.operationMayContinue === true ||
-        result?.requiresReconciliation === true ||
         data?.outcomeUnknown === true ||
-        data?.operationMayContinue === true ||
+        data?.operationMayContinue === true;
+      const requiresReconciliation = result?.requiresReconciliation === true ||
         data?.requiresReconciliation === true;
-      // A persisted PENDING/ERROR is not complete: keep its key to prevent a
-      // second sale, cash movement or refund from being created on retry.
+      const persistedPending = result?.status === "PENDING" && persisted;
+      const uncertain = outcomeUnknown || (requiresReconciliation && !persisted);
+      // A persisted PENDING sale is a known durable result, not an uncertain
+      // retry. Release the UI key so the next ticket receives a fresh key;
+      // the persisted sale keeps its own immutable ID for read-back/recovery.
       const completed = result !== null && result !== undefined &&
         !uncertain && !persistenceKnownFalse &&
-        (result?.status === "SUCCESS" || (!result?.status && (!hasPersisted || persisted)));
+        (persistedPending || result?.status === "SUCCESS" ||
+          (!result?.status && (!hasPersisted || persisted)));
       if (completed) sessionStorage.removeItem(storageKey);
       return result;
     }).catch((operationError) => {
@@ -2769,42 +2770,6 @@ body {
   // [UX-1] Actualizacion de permisos sin recargar: re-handshake local.
   // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
   // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
-  function requestContextRefresh() {
-    if (state.busy) return;
-    handshakeAttempts = 0;
-    if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
-    $("connStatus").className = "dot";
-    $("connLabel").textContent = "Conectando…";
-    accessState = { access: ACCESS.UNKNOWN, canRead: false, canOperate: false, roles: [], isCollaborator: false, reason: null };
-    renderAccessState();
-    try {
-      postToParent({
-        type: "MM_READY",
-        version: BRIDGE_PROTOCOL_VERSION,
-        bridgeId: BRIDGE_ID,
-        payload: {
-          component: "htmlTPV",
-          protocolVersion: BRIDGE_PROTOCOL_VERSION,
-          nonce: HANDSHAKE_NONCE,
-          bridgeId: BRIDGE_ID,
-          refresh: true
-        },
-        nonce: HANDSHAKE_NONCE,
-        messageId: "tpv-ready-" + randomToken(),
-      });
-      handshakeTimer = setTimeout(() => {
-        handshakeTimer = null;
-        $("connStatus").className = "dot error";
-        $("connLabel").textContent = "Sin conexión con Wix";
-        toast("No se recibió contexto actualizado. Reintenta o recarga la página.");
-      }, 15000);
-      toast("Solicitando contexto y permisos actualizados…");
-    } catch (originError) {
-      error(originError);
-    }
-  }
-  $("refreshAccess").onclick = requestContextRefresh;
-
   function applyContextPermissions(context) {
     const data = context?.payload || context?.data || context || {};
     state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
@@ -2905,8 +2870,6 @@ body {
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
     }
   });
-
-  $("refreshPermissions").onclick = requestContextRefresh;
 
   /* ---------- Inicialización ---------- */
   function init() {

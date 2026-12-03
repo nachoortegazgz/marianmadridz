@@ -11,17 +11,17 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script);
     assert.doesNotThrow(() => new Script(script));
-    for (const id of ["refreshPermissions", "refreshAccess", "openCash", "tabServicios", "tabProductos", "tabPersonalizada", "refreshCatalog", "professionalSelect", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
+    for (const id of ["openCash", "tabServicios", "tabProductos", "tabPersonalizada", "refreshCatalog", "professionalSelect", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
         assert.ok(html.includes('id="' + id + '"'), "missing visible POS control " + id);
     }
     assert.doesNotMatch(script, /partialCount|PARTIAL_CASH_COUNT|Arqueo parcial/);
     for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
-    assert.match(script, /\$\("refreshPermissions"\)\.onclick = requestContextRefresh/);
-    assert.match(script, /\$\("refreshAccess"\)\.onclick = requestContextRefresh/);
+    assert.doesNotMatch(html, /id="refresh(?:Permissions|Access)"/);
+    assert.doesNotMatch(script, /requestContextRefresh|refreshPermissions|refreshAccess/);
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
-    const messageHandlerEnd = script.indexOf('  $("refreshPermissions").onclick', messageHandlerStart);
+    const messageHandlerEnd = script.indexOf("  /* ---------- Inicialización ---------- */", messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
     assert.match(messageHandler, /applyContextPermissions\(context\);[\s\S]*?const connected =/);
     assert.equal((messageHandler.match(/applyContextPermissions\(context\);/g) || []).length, 1);

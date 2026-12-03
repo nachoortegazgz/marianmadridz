@@ -365,7 +365,10 @@ async function run() {
         (isPublishedQa ? "WIX_PUBLISHED_QA_SITE_DATA" : "WIX_EDITOR_PREVIEW_SITE_DATA");
     report.siteHost = startUrl.hostname;
 
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({
+        ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+        headless: true,
+    });
     const context = await browser.newContext({ ...(storageState ? { storageState } : {}), serviceWorkers: "block" });
     // Capture the first MM_CONTEXT from document start: Wix can complete the
     // READY handshake before Playwright discovers the HTML Component frame.
