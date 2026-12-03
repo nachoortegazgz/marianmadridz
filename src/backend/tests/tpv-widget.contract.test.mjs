@@ -251,10 +251,11 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     assert.match(html, /TRUSTED_WIX_PARENT_SUFFIXES/);
     assert.match(html, /parsed\.protocol !== "https:"/);
     assert.match(originResolver, /ancestorOrigins\?\.\[0\], document\.referrer/);
-    assert.match(originResolver, /return "\*";/);
+    assert.match(originResolver, /return null;/);
     assert.match(html, /function isParentMessageAllowed\(event\)/);
     assert.match(html, /event\?\.source !== window\.parent/);
     assert.match(html, /origin === "null"/);
+    assert.match(html, /if \(!origin \|\| origin === "null"\) return false/);
     assert.doesNotMatch(originResolver, /PREVIEW_FALLBACK_ORIGIN|PARENT_ORIGIN_CANDIDATES/);
     assert.doesNotMatch(html, /nachoortegazgz-marianmadrid\.editor\.wix\.com/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
@@ -339,7 +340,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
-    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\.capabilities/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
@@ -371,7 +372,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /Devolución en efectivo/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
-    assert.match(html, /state\.capabilities\[capability\] !== true/);
+    assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\|[\s\S]*requiresWrite \? !accessCanOperate\(\) : !accessState\.canRead/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
@@ -756,16 +757,16 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /readAudit: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: true/);
-    assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
-    assert.match(html, /printLast: "printReceipt"/);
+    assert.match(html, /SESSION_REQUIRED_CONTROLS/);
+    assert.match(html, /"printLast"/);
     assert.match(permissions, /printReceipt: true/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
     assert.match(html, /TICKET DE VENTA · COPIA/);
     assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);
     assert.match(html, /tpv_last_receipt/);
-    assert.match(html, /ticketX: "issueTicketX"/);
-    assert.match(html, /cashSummary: "readCashSummary"/);
-    assert.match(html, /audit: "readAudit"/);
+    assert.match(html, /\$\("ticketX"\)\.onclick = \(\) => runOperation/);
+    assert.match(html, /\$\("cashSummary"\)\.onclick = async \(\) =>/);
+    assert.match(html, /\$\("audit"\)\.onclick = async \(\) =>/);
 
     // Ticket X is a non-closing snapshot, with session, date and operator data;
     // it must not write audit or economic ledgers.
@@ -814,7 +815,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
     const html = await source("#htmlTPV.txt");
     const handlerStart = html.indexOf('window.addEventListener("message", (event)');
-    const handlerEnd = html.indexOf('  $("refreshPermissions").onclick', handlerStart);
+    const handlerEnd = html.indexOf("  /* ---------- Inicialización ---------- */", handlerStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
     const handler = html.slice(handlerStart, handlerEnd);
     const applyIndex = handler.indexOf("applyContextPermissions(context);");

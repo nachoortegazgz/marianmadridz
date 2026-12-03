@@ -496,9 +496,8 @@ body {
         }
       } catch (_) {}
     }
-    // Wix Preview puede exponer un origen opaco. El destino "*" se limita
-    // al browsing context window.parent; los mensajes entrantes se validan aparte.
-    return "*";
+    // Fail closed: no se envía el nonce a un origen desconocido u opaco.
+    return null;
   }
   const PARENT_ORIGIN = resolveParentOrigin();
 
@@ -564,12 +563,11 @@ body {
     if (event?.source !== window.parent) return false;
 
     const origin = String(event.origin || "").toLowerCase();
-    // Origen opaco: solo se acepta desde el window.parent exacto.
-    if (!origin || origin === "null") return true;
+    // Sin un origen verificable no se acepta el mensaje, aunque proceda del parent.
+    if (!origin || origin === "null") return false;
 
-    // Un fallback de envío "*" NO amplía la confianza a cualquier origen HTTP(S).
     return isTrustedParentOrigin(origin) ||
-      (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
+      (PARENT_ORIGIN && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
   // Validacion de version, bridgeId y nonce del MM_CONTEXT.
@@ -785,7 +783,6 @@ body {
     // Compatibility transport key: this value is a native Wix Contacts _id.
     customerIdentityId: null,
     customerLabel: null,
-    capabilities: {},
     operationalWritesAvailable: false,
     // [FIX-3] Estado inicial explícito de permisos (fail-closed hasta MM_CONTEXT).
     permissionsStatus: "UNKNOWN",
@@ -797,29 +794,15 @@ body {
     cashStateSyncError: null,
   };
 
-  const BUTTON_CAPABILITIES = Object.freeze({
-    saveSale: "createSale",
-    cashIn: "registerCashMovement",
-    cashOut: "registerCashMovement",
-    refund: "requestRefund",
-    ticketX: "issueTicketX",
-    ticketZ: "issueTicketZ",
-    cashSummary: "readCashSummary",
-    audit: "readAudit",
-    exportMovements: "exportMovements",
-    exportAudit: "exportAudit",
-    refreshCatalog: "readCatalog",
-    tabServicios: "readCatalog",
-    tabProductos: "readCatalog",
-    selectClient: "searchCustomers",
-    printLast: "printReceipt",
-  });
-  const SESSION_REQUIRED_CAPABILITIES = new Set([
-    "createSale", "registerCashMovement", "requestRefund",
-    "issueTicketX", "issueTicketZ", "readCashSummary", "readAudit",
-    "exportMovements", "exportAudit", "printReceipt",
+  const TPV_CONTROL_IDS = Object.freeze([
+    "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
+    "audit", "exportMovements", "exportAudit", "refreshCatalog",
+    "tabServicios", "tabProductos", "selectClient", "printLast",
   ]);
-  // Los controles se habilitan únicamente cuando llegan las capabilities backend.
+  const SESSION_REQUIRED_CONTROLS = new Set([
+    "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
+    "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
+  ]);
   const PERMANENTLY_DISABLED = new Set();
 
   /* ---------- Toast ---------- */
@@ -1153,20 +1136,19 @@ body {
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || !accessCanOperate() || state.capabilities.openSession !== true;
-    Object.entries(BUTTON_CAPABILITIES).forEach(([id, capability]) => {
+      !state.operationalWritesAvailable || !accessCanOperate();
+    TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
-      const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
+      const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
-      // La autorización final distingue escrituras de consultas y se aplica una sola vez.
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
         (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
-        state.capabilities[capability] !== true || (requiresSession && !isOpen);
+        (requiresSession && !isOpen);
     });
     $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || !accessCanOperate() ||
-      state.capabilities.createSale !== true || !isOpen || !state.session?.sessionId ||
-      state.items.length === 0 || state.quoteLoading === true || state.saleQuote?.saleReady !== true;
+      !isOpen || !state.session?.sessionId || state.items.length === 0 ||
+      state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
 
   function renderSession(session) {
@@ -1593,7 +1575,6 @@ body {
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
     const canPreparePayment = accessCanOperate() &&
-      state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
@@ -1635,8 +1616,6 @@ body {
       paymentNotice.textContent = accessState.access === ACCESS.READ_ONLY
         ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
         : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
-    } else if (state.capabilities?.acceptPayment !== true) {
-      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
     } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
@@ -1711,8 +1690,7 @@ body {
       if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (state.capabilities?.acceptPayment !== true ||
-            !state.saleQuote ||
+        if (!accessCanOperate() || !state.saleQuote ||
             state.saleQuote.catalogVerified !== true ||
             state.saleQuote.taxVerified !== true ||
             state.saleQuote.commercialRecordReady !== true ||
@@ -1739,7 +1717,7 @@ body {
       toast("Tu usuario no puede preparar cobros. Solicita el rol correspondiente.");
       return;
     }
-    if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
+    if (state.operationalWritesAvailable !== true) {
       toast("No tienes permiso para registrar cobros.");
       return;
     }
@@ -2773,9 +2751,6 @@ body {
   function applyContextPermissions(context) {
     const data = context?.payload || context?.data || context || {};
     state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
-    state.capabilities = data.capabilities && typeof data.capabilities === "object"
-      ? data.capabilities
-      : {};
     accessState = deriveAccessFromContext(context);
     state.permissions = accessState;
     state.operationalWritesAvailable =

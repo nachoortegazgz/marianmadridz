@@ -832,7 +832,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - `src/backend/tests/tpv.native-reconciliation.contract.test.mjs`: actualiza el contrato estático para exigir la lectura del rol CMS.
 - Documentación actualizada en `docs/TPV-UNIFIED-FLOW.md` y `src/backend/tpv/README.md`.
 
-**Límite de identidad:** el contrato observado de `auth.getTokenInfo()` diferencia `USER` y `MEMBER`, pero no acredita por sí solo si un colaborador USER es OWNER, CO-OWNER u otro rol. Por ello, no se afirma una validación específica de OWNER/CO-OWNER: el tratamiento ADMIN histórico de USER se conserva hasta disponer de una fuente oficial verificable de roles de sitio. No se han ampliado los guards genéricos ni las capacidades por rol.
+**Límite de identidad:** el contrato observado de `auth.getTokenInfo()` diferencia `USER` y `MEMBER`, pero no acredita por sí solo si un colaborador USER es OWNER, CO-OWNER u otro rol. La política TPV ya no concede ADMIN por ser `USER`: tanto `USER` como `MEMBER` deben resolver exactamente un registro `MapaStaff` por `memberId`, con `resourceId` GUID y `rolWebsite` autorizado. El rol CMS asignado determina el acceso TPV.
 
 **Verificación:** [Verificado en código] cambios preparados en rama. [No comprobado] ejecución de tests/CI, identidad Wix real, Preview/Runtime, despliegue y acceso efectivo. No se realizaron escrituras CMS ni operaciones TPV.
 
@@ -866,12 +866,31 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - Se revisaron la especificación `ESPECIFICACIÓN TÉCNICA TPV.md`, la auditoría `docs/audits/2026-12-02-tpv-spec-code-alignment.md`, `docs/TPV-UNIFIED-FLOW.md`, `src/backend/security.js`, `src/backend/internalConfig.js`, `src/backend/tpv/*.web.js`, `tpvOperatorContext.js`, `tpvContext.js` y `staff.identity.contract.test.mjs`.
 - Decisión funcional confirmada: `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA` tienen acceso completo e idéntico a todas las funciones TPV implementadas. No hay matriz diferenciada ni rol `AUDITOR` independiente.
 - El usuario confirma los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`. La lectura read-only real de `MapaStaff` devolvió 5 items, 3 de tipo `STAFF`, con roles actuales `ADMIN ROL` y `ESTILISTA ROL`; no existe actualmente un miembro STAFF con GESTION asignado en el conjunto consultado. El código previo solo aceptaba `ADMIN`/`GESTION`/`ESTILISTA`, por lo que no reconocía los valores CMS observados.
-- [Verificado en código] `getMyCajeroContext()` valida identidad Wix activa `USER`/`MEMBER`; para `MEMBER` exige un único registro `MapaStaff`, `resourceId` GUID y uno de los tres valores incluidos en `TPV_OPERATOR_ROLES`. `USER` conserva el comportamiento ADMIN histórico.
+- [Verificado en código] `getMyCajeroContext()` valida identidad Wix activa `USER`/`MEMBER`; para `USER` y `MEMBER` exige un único registro `MapaStaff` por `memberId`, `resourceId` GUID y uno de los tres valores incluidos en `TPV_OPERATOR_ROLES`. El colaborador `USER` no recibe ADMIN implícito.
 - [Verificado en código] Los WebMethods TPV revisados usan `resolveTpvContext`, `getMyCajeroContext` o `getTpvOperatorContext`; `obtenerPermisosTPV` entrega las mismas capacidades a cualquier operador autorizado. Los flags variables observados son políticas globales de notificaciones/hardware, no permisos por rol.
 - Se actualizó el checklist de alineación, la especificación técnica y el flujo unificado para eliminar referencias obsoletas a capacidades diferenciadas y a `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` como fuente de rol TPV.
 - `src/backend/security.js::getMyCajeroContext` se corrigió en la rama para normalizar `ADMIN`, `ROL ADMIN`, `ADMIN ROL`; `GESTION`, `ROL GESTION`, `GESTION ROL`; y `ESTILISTA`, `ROL ESTILISTA`, `ESTILISTA ROL`. La salida interna sigue siendo el enum canónico `ADMIN`/`GESTION`/`ESTILISTA`.
-- Se amplió `src/backend/tests/staff.identity.contract.test.mjs` para cubrir los valores CMS observados (`ADMIN ROL`, `ESTILISTA ROL`), el nombre funcional `ROL GESTION` y las variantes `ROL ADMIN`, `GESTION ROL`, `ROL ESTILISTA`. [No comprobado] ejecución del test y CI.
+- Se amplió `src/backend/tests/staff.identity.contract.test.mjs` para cubrir asignación por `MapaStaff.memberId` y denegación sin rol; el conjunto offline actual incluye 12 tests de identidad y pasa.
 - Pendiente: tests de paridad de acceso de cada rol en cada operación TPV; verificación read-only de los registros reales de `MapaStaff`; Runtime autenticado con una cuenta real de cada rol y read-back de operaciones.
 - No se ejecutaron escrituras CMS, ventas, movimientos, devoluciones, cierres ni operaciones sobre el sitio publicado.
 
 **Estado:** alineación documental y test de identidad preparados en rama; no fusionado, CI no ejecutado y Runtime no comprobado. El NO-GO operativo/comercial no cambia.
+
+
+---
+
+## Verificación offline TPV — 2026-12-03
+
+**HEAD:** `bf67baaa2029e3606112bd92cf8d63ced7a25ce7`.  
+**Backend offline quality gates:** [run #47011682913](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47011682913) — SUCCESS.  
+**Secret scanning:** [run #47011682921](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47011682921) — SUCCESS.
+
+- Layer 1: 37 suites / 473 PASS / 0 FAIL.
+- Layer 2: 17 suites / 277 PASS / 0 FAIL.
+- Offline suite completa: 105 suites / 954 PASS / 0 FAIL.
+- Wix eCommerce Cart, Order Transactions y TPV SDK verifications: PASS.
+- ESLint: PASS.
+
+**Cambios de política TPV verificados:** colaborador `USER` y miembro `MEMBER` reciben acceso si y solo si existe una asignación válida en `MapaStaff`; las funciones TPV implementadas no se diferencian por rol. La interfaz ya no usa gates por capability individual. Las operaciones siguen protegidas por autorización backend y por condiciones operativas (sesión abierta, validación de venta, etc.).
+
+**Pendiente:** TPV-3 ciclo completo de ventas pendientes; TPV-31 exportación paginada conectada al widget; TPV-34 límite de `event.origin` del transporte Wix; TPV-38 prueba de comportamiento de auditoría por los tres medios y exposición de error en UI. No se ha ejecutado Preview/Runtime ni read-back real de CMS, Wix Orders, pagos o stock. Estado productivo: **NO-GO**.

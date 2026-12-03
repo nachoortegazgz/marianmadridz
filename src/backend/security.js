@@ -627,7 +627,7 @@ export async function getMyCajeroContext(traceId = null) {
         dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
         filter: wql.and(
             wql.eq("recordType", RECORD_TYPE.STAFF),
-            wql.eq(subjectType === "USER" ? "userId" : "memberId", subjectId)
+            wql.eq("memberId", subjectId)
         ),
         limit: 2,
         consistency: CONSISTENCY.STRONG,
@@ -652,8 +652,7 @@ export async function getMyCajeroContext(traceId = null) {
         operatorDisplayName: _safeString(staff.displayName) || null,
         rolWebsite: role,
         contactId: null,
-        memberId: subjectType === "MEMBER" ? subjectId : null,
-        userId: subjectType === "USER" ? subjectId : null,
+        memberId: subjectId,
         staffRecordId: _safeString(staff._id) || null,
         isCollaborator: subjectType === "USER",
         identityResolved: true,

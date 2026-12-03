@@ -143,7 +143,7 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(html, /sale\.ledgerPersisted === true/);
     assert.match(html, /sale\.requiresReconciliation === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
-    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\\.capabilities|BUTTON_CAPABILITIES|SESSION_REQUIRED_CAPABILITIES/);
     assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/);
     assert.doesNotMatch(html, /state\.session\?\.status === "OPEN"/);
     assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
@@ -270,7 +270,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
         status: "PENDING",
         data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
     }));
-    assert.ok(persistedPending.key);
+    assert.equal(persistedPending.key, null, "known persisted PENDING releases the UI key for the next ticket");
     assert.equal(persistedPending.error, null);
 
     const unpersistedPending = await execute(async () => ({

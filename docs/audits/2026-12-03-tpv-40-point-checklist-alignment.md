@@ -127,3 +127,34 @@ La revisión directa ha confirmado discrepancias adicionales que deben prevalece
 Ver detalle, estado actualizado y plan de corrección en `docs/TPV-REGISTROS-CHECKLIST.md`.
 
 **Conclusión:** código V1 parcialmente alineado; checklist global y release productivo **NO-GO**. No se ejecutó Wix Runtime ni hay workflow run asociado al HEAD documental más reciente.
+
+
+---
+
+## Revisión posterior y ejecución offline — 2026-12-03
+
+Esta sección supersede únicamente los diagnósticos de estado de código anteriores que se indican abajo. El histórico se conserva para explicar por qué se corrigieron los contratos.
+
+- **TPV-29 / B1:** corregido en `#htmlTPV.txt::keyedAction()`. Un `PENDING` persistido y conocido libera la clave local; los resultados inciertos/no persistidos mantienen la clave. Test dinámico de UI y contrato backend pasan.
+- **TPV-38:** `appendSalePaymentAudit()` ya obtiene el método de pago del registro, sin hardcode de efectivo. El contrato offline comprueba que no se reintroduzca el literal. Sigue faltando una prueba de comportamiento de los tres métodos que verifique el evento persistido y la presentación de errores de auditoría.
+- **TPV-32:** eliminado el destino wildcard. `resolveParentOrigin()` devuelve `null` sin origen permitido y los mensajes entrantes de origen vacío/opaco se rechazan. Contrato offline PASS; Preview pendiente.
+- **Permisos:** retirados los botones de refresco manual y las gates de capabilities por función en la UI. La autorización se mantiene en backend mediante contexto Wix y rol asignado. Tests de identidad/guards y contratos de widget PASS; falta probar cuentas reales de cada rol en Preview.
+- **TPV-3:** sigue abierto el ciclo de vida de una venta `PENDING_PAYMENT`: no existe todavía una acción conectada para cobrarla después ni una cancelación TPV trazable del pedido abandonado con read-back de pedido e inventario.
+- **TPV-31:** sigue pendiente conectar el export paginado al controlador/widget activo y verificar el recorrido completo de páginas.
+- **TPV-34:** sigue siendo una limitación del transporte Wix `widgetElement.onMessage`, que no expone un `MessageEvent.origin` autenticable. No se declara validación estricta de origen en ese transporte.
+
+### CI offline del HEAD verificado
+
+**Commit:** `bf67baaa2029e3606112bd92cf8d63ced7a25ce7`.
+
+- [Backend offline quality gates #47011682913](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47011682913): **SUCCESS**.
+- [Secret scanning #47011682921](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47011682921): **SUCCESS**.
+- Layer 1: 37 suites, 473 PASS, 0 FAIL.
+- Layer 2: 17 suites, 277 PASS, 0 FAIL.
+- Suite offline completa: 105 suites, 954 PASS, 0 FAIL.
+- Wix eCommerce Cart SDK verification: PASS.
+- Wix Order Transactions SDK verification: PASS.
+- Wix TPV SDK verification: PASS.
+- ESLint: PASS.
+
+**Límite:** son pruebas offline de contratos y mocks. No acreditan Wix Preview/Runtime ni read-back real de CMS, Wix Orders, pagos, stock o cierres. La TPV permanece **NO-GO productivo** hasta cerrar TPV-3, TPV-31, TPV-34 y TPV-38, y ejecutar Runtime E2E.
