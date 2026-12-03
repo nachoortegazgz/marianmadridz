@@ -34,4 +34,4 @@ Agenda/reservas, colecciones CMS, inventario ficticio, ventas y pagos manuales/o
 
 ## Workflow
 
-` .github/workflows/wix-tpv-preview.yml` (ruta canónica sin espacio inicial en el repositorio) ofrece `bridge-smoke`, `read-only` y `e2e`. `bridge-smoke` es el default; `read-only` no ejecuta writers; `e2e` exige los tres gates y `STORAGE_STATE_B64` autenticado.
+`.github/workflows/wix-tpv-preview.yml` ofrece `bridge-smoke`, `read-only` y `e2e`. `bridge-smoke` es el default; `read-only` no ejecuta writers; `e2e` exige los tres gates y `STORAGE_STATE_B64` autenticado.
