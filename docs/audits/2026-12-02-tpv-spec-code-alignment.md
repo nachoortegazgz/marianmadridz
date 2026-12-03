@@ -3,7 +3,8 @@
 **Proyecto:** Marian Madrid — TPV personalizada  
 **Fecha de corte:** 2026-12-02  
 **Rama base revisada:** `main`  
-**HEAD de referencia:** `22beb203c4c024a3d954bfeda7d2ef082a71c7c9`  
+**HEAD de referencia original:** `22beb203c4c024a3d954bfeda7d2ef082a71c7c9`  
+**Main reconciliado al actualizar esta auditoría:** `17e83569e78b33df3662b99826758be056ca7369` (PR #884 propone normalización de roles y alineación documental; pendiente de merge).  
 **Especificación de referencia:** `ESPECIFICACIÓN TÉCNICA TPV.md` (blob `d681816b66ef617689e224d040cff964bfa14d48`)
 
 ## 1. Objetivo y reglas de evidencia
