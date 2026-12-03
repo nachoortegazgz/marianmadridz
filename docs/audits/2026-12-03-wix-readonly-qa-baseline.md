@@ -1,0 +1,182 @@
+# Auditoría Wix Runtime de solo lectura — 03-12-2026
+
+**Sitio:** Marian Madrid Peluquería y Estética  
+**Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
+**Repositorio / SHA de código contrastado:** `main` / `34053155d35466bcc535d7d3ce08b436b8693381`  
+**Editor:** Wix Editor clásico · Velo habilitado · EUR · Europe/Madrid  
+**Estado del sitio:** Published  
+**Resultado:** baseline de datos verificado por consultas autenticadas read-only. **No acredita Sandbox ni aceptación E2E.**
+
+## 1. Alcance y límites
+
+Se consultaron Wix CMS, Bookings Services V2, Bookings Reader V2, eCommerce Orders/Transactions y Automations mediante GET/Query autenticados. Las operaciones fueron exclusivamente de lectura.
+
+No se ejecutaron:
+- WebMethods propios ni cron jobs.
+- Creación/cancelación/reprogramación de reservas.
+- Creación/cancelación de pedidos, Add Payments, cobros o devoluciones.
+- Writers CMS, movimientos de caja, cierres X/Z ni inventario.
+- Envíos de correo/SMS, triggers de automatización o remisiones fiscales.
+
+El sitio está Published. Las consultas se realizaron contra el siteId publicado, sin selector de Sandbox. Por seguridad, los resultados se tratan como datos LIVE. La autorización del propietario para trabajar en QA no modifica el data plane ni demuestra aislamiento.
+
+## 2. CMS y permisos efectivos observados
+
+El inventario devolvió **42 colecciones**.
+
+En las diez colecciones operativas/financieras siguientes, el endpoint de permisos devolvió `itemInsert`, `itemUpdate` e `itemRemove` como `PRIVILEGED`, sin `specialPermissions`:
+
+- `CajaActual`
+- `CitasF2`
+- `ControlOperativo`
+- `MapaStaff`
+- `MovimientosCaja`
+- `HistoricoCierresZ`
+- `LibroAsientosContablesDetalle`
+- `RegistroIntegracion`
+- `RegistrosHorariosStaff`
+- `TransaccionesTPV`
+
+La lectura también es `PRIVILEGED`, salvo `HistoricoCierresZ`, cuya lectura es `CMS_EDITOR`; sus operaciones de escritura siguen siendo `PRIVILEGED`.
+
+**Actualización de #261:** la configuración leída ya no muestra permisos CMS_EDITOR de inserción/actualización/eliminación en estos ledgers. Esto corrige la premisa de configuración de la auditoría inicial, pero no cierra la aceptación: falta intentar la operación desde una identidad CMS_EDITOR real y confirmar que los writers backend autorizados siguen funcionando en un entorno aislado.
+
+No aparece una colección con ID `TpvSandboxIdentities` en el inventario actual. `FISCAL_LEDGER` es el `kind` de registros de compensación en `ControlOperativo`, no una colección CMS independiente.
+
+## 3. Identidad de personal y Bookings Staff
+
+`MapaStaff` contiene cinco registros; tres son de tipo `STAFF`. Los tres registros de personal tienen `memberId`, `staffMemberId` y `resourceId`. Los `staffMemberId` coinciden con los tres registros de Wix Bookings Staff y los `resourceId` coinciden con el identificador de su registro `MapaStaff`.
+
+Roles CMS observados:
+- Marian: `ADMIN ROL`; `identityStatus=VERIFICADO`.
+- Alba y Andrea: `ESTILISTA ROL`; `identityStatus=N/A`.
+
+La correspondencia estructural entre CMS y Bookings es correcta. No se ha autenticado una sesión individual de cada colaborador ni comparado el `subjectId` real de `auth.getTokenInfo()` con el `memberId` almacenado. Por tanto, la autorización efectiva para identidades Wix `USER` y `MEMBER` sigue **pendiente de Runtime por rol**.
+
+## 4. Catálogo de servicios y fases duales
+
+`ServiciosCatalogo` contiene 95 registros: 94 servicios y un plan de precios. Los 94 servicios están presentes en Wix Bookings.
+
+Se verificaron los 24 servicios con `allowCombine=true`:
+- Los 24 tienen una referencia `linkedPhases` existente en el catálogo.
+- Los 24 servicios F2 enlazados existen en Wix Bookings.
+- Los 24 F2 están ocultos en `ServiciosCatalogo` y en Wix Bookings.
+- Los 24 servicios primarios existen en Wix Bookings.
+- En los 24, `phase1Duration + phase2Duration + exposureDuration = totalDuration`.
+
+Resultado de esta comprobación: **24/24 relaciones duales válidas; 0 referencias F2 ausentes; 0 discrepancias de visibilidad; 0 discrepancias de duración**.
+
+Esto valida la configuración actual del catálogo, no la creación, cancelación, disponibilidad ni atomicidad de una reserva dual en Runtime.
+
+## 5. CitasF2 frente a Bookings Reader V2
+
+La lectura consistente devolvió **17 filas CitasF2 y 17 reservas nativas correlacionadas**. Los 17 pares mantienen correspondencia de `serviceId`.
+
+| Estado CMS | Estado Bookings nativo | Registros |
+|---|---|---:|
+| CONFIRMED | CONFIRMED | 9 |
+| PENDING | CREATED | 2 |
+| CONFIRMED | CANCELED | 5 |
+| PENDING | CANCELED | 1 |
+
+Hay **seis divergencias de estado**: cinco proyecciones CONFIRMED y una PENDING frente a reservas nativas CANCELED. Dos de las seis son pagadas y cuatro no pagadas. Las dos filas PENDING/CREATED se mantienen separadas: no se clasifican como divergencia de cancelación.
+
+Las dos reservas pagadas canceladas están vinculadas a los pedidos #10033 y #10032. Sus proyecciones CMS continúan:
+- `bookingStatus=CONFIRMED`
+- `paymentStatus=PENDING_LEDGER`
+- `totalAmount=0`
+- sin `cashMovementId`
+
+La reserva nativa está CANCELED y el estado de pago nativo es PAID. El código de `reconcileMissingConfirmedBookingProjections` solo corrige el estado de proyección y añade trazabilidad; no resuelve el ledger ni debe interpretarse como recuperación financiera.
+
+**Acción:** ejecutar la reconciliación únicamente después de acreditar el SHA desplegado y un entorno/dataset aislado. Las dos reservas pagadas requieren conciliación financiera independiente; no cancelar, reembolsar ni contabilizar automáticamente.
+
+## 6. Compensaciones pendientes y correlación con Orders
+
+Se mantienen **tres registros `COMPENSATION / FISCAL_LEDGER / PENDING_RECOVERY`**, todos con `attempts=0`. Se correlacionaron con dos pedidos nativos:
+
+| Pedido | Wix Orders | Wix Transactions | Compensación |
+|---|---|---|---|
+| #10033 | APPROVED / FULLY_REFUNDED | Pago REFUNDED y reembolso registrado | Dos filas pendientes: pago y refund |
+| #10032 | APPROVED / PAID | Pago APPROVED; sin refund | Una fila pendiente; composición mixta no soportada por el procesador automático |
+
+Detalles relevantes:
+- La fila de refund de #10033 conserva `phase=WAIT_FOR_ORIGINAL_ORDER_LEDGER`, `lastError=ORIGINAL_ORDER_LEDGER_MISSING` y no tiene `fiscalPayload`.
+- La segunda fila de #10033 usa `recoveryProcessor=EVENT_LOG_ORDER` y `recoveryScope=BOOKINGS_ONLY`.
+- La fila de #10032 usa `recoveryProcessor=MANUAL` y `recoveryScope=UNSUPPORTED_ORDER_COMPOSITION`.
+- Los tres registros permanecen con cero intentos; no se ha ejecutado el procesador de compensaciones.
+
+**Discrepancia crítica de medio de pago:** el `fiscalPayload.paymentMethod` de las dos recuperaciones de pago declara `WIX_PAYMENTS`; la lectura nativa de `regularPaymentDetails.paymentMethod` devuelve `Other Payment Method` para #10033 y `Cash` para #10032. No se debe reproducir automáticamente ese payload ni inferir el medio de pago. La fuente fiscal debe reconstruirse a partir de la operación original y documentación contable verificable.
+
+No se han creado asientos, movimientos, facturas rectificativas ni nuevos refunds. #416 continúa **P0 / bloqueo**. No ejecutar `runPendingCompensationsJob` sobre el sitio Published.
+
+## 7. Estado real de caja y ledgers TPV
+
+| Colección | Registros | Resultado |
+|---|---:|---|
+| `CajaActual` | 0 | No existe singleton de caja |
+| `MovimientosCaja` | 0 | No hay movimientos de caja persistidos |
+| `HistoricoCierresZ` | 1 | `SIMULATED / Z_SIMULATED` |
+| `LibroAsientosContablesDetalle` | 3 | Todos `SIMULATED_ONLY`: dos ventas simuladas y una devolución simulada |
+
+No existe evidencia de apertura real, movimiento económico real, cierre Z real ni ledger contable productivo. Los registros simulados no sustituyen esos requisitos. No crear un singleton ni movimientos para convertir el sitio Published en un entorno de prueba.
+
+## 8. Automatizaciones Wix
+
+La consulta devolvió 160 automatizaciones API-visibles: 8 ACTIVE y 152 INACTIVE. Se llamó a Get Automation para las ocho ACTIVE y todas confirmaron `origin=PREINSTALLED` y `status=ACTIVE`.
+
+Las ocho son automatizaciones nativas/preinstaladas de notificación de tarjeta guardada, tarea/Aria, confirmación de email de miembros, suscripciones, aviso de límite CMS y restablecimiento de contraseña. No se disparó ningún trigger.
+
+**Actualización de #520:** el estado actual consultado es ocho preinstaladas ACTIVE; no se observó ninguna automatización APPLICATION activa en este inventario. Antes de E2E debe revisarse en Automations Builder el historial, destinatarios y efectos de cada trigger. No intentar desactivar automatizaciones bloqueadas por Wix ni provocar eventos reales para probarlas.
+
+## 9. Calidad de la evidencia QA existente
+
+`ControlOperativo` contiene 108 registros. La consulta de `TPV_TEST_RUN` devolvió 13:
+- 9 OPEN
+- 3 COMPLETED
+- 1 READY
+
+Solo uno contiene `testRunId`; ninguno contiene SHA de código, fixture identificable ni etiqueta de entorno/data plane. Por tanto, estos registros no acreditan una campaña E2E reproducible ni permiten atribuir el resultado a un SHA o Sandbox concretos.
+
+No se encontró `TpvSandboxIdentities` entre las 42 colecciones consultadas. La existencia de registros QA en CMS Published no demuestra aislamiento.
+
+## 10. Actualización de los bloqueos del despliegue
+
+| Issue | Estado tras esta lectura |
+|---|---|
+| #435 | Sigue bloqueada: sitio Published, sin data plane Sandbox demostrado y trazabilidad incompleta de los TPV_TEST_RUN |
+| #416 | P0: tres compensaciones sin intentos; dos pedidos con reservas canceladas y proyecciones sin ledger; discrepancia del medio de pago |
+| #523 | Parcial: seis proyecciones CitasF2 no reflejan el estado CANCELED nativo; dos requieren conciliación financiera |
+| #520 | Inventario actual: ocho ACTIVE, todas PREINSTALLED; revisar historial y efectos antes de E2E |
+| #261 | Permisos de escritura de los diez ledgers consultados son PRIVILEGED; falta prueba efectiva con usuario CMS_EDITOR |
+| #415 | MapaStaff enlaza estructuralmente con Bookings Staff; falta validar identidad de cada colaborador y aprobar modelo/datos fiscales |
+
+El catálogo dual está correctamente correlacionado (24/24), pero esto no elimina los bloqueos de reserva Runtime, identidad, finanzas, TPV y fiscalidad.
+
+## 11. Siguiente secuencia segura
+
+1. Mantener el sitio Published en solo lectura para esta campaña. Obtener un entorno de QA independiente o evidencia oficial por operación de que CMS, Bookings, Orders y Payments escriben en un data plane aislado.
+2. Confirmar SHA realmente publicado y sesión autenticada por cada rol; probar `USER` y `MEMBER` sin inferir permisos por nombre o UI.
+3. En QA aislado, ejecutar primero el workflow read-only; después probar reconciliación de CitasF2 con read-back y sin tocar pagos.
+4. Resolver #416 mediante reconstrucción del origen de cada transacción, método de pago real y documento fiscal fuente. La fila #10032 requiere revisión manual por composición mixta; el refund #10033 requiere localizar el ledger original. No reintentar ni modificar las tres filas históricas.
+5. Solo después, probar el ciclo TPV completo y la concurrencia del lock, con `testRunId`, SHA, fixture, identidad, before/after y read-back.
+6. Repetir la auditoría de automatizaciones y permisos con evidencia de usuario y logs de ejecución.
+
+## 12. Fuentes técnicas Wix consultadas
+
+- [List Data Collections](https://dev.wix.com/docs/api-reference/business-solutions/cms/collection-management/data-collections/list-data-collections)
+- [Get Permissions](https://dev.wix.com/docs/api-reference/business-solutions/cms/collection-management/data-permissions/get-permissions)
+- [Query Data Items](https://dev.wix.com/docs/api-reference/business-solutions/cms/data-items/query-data-items)
+- [Query Staff Members V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/staff-members/staff-members/query-staff-members-v-2)
+- [Query Services V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/services/services-v2/query-services)
+- [Query Extended Bookings V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-reader-v2/query-extended-bookings)
+- [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order)
+- [List Transactions For Single Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/list-transactions-for-single-order)
+- [Query Automations](https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/query-automations)
+- [Get Automation](https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/get-automation)
+
+## Conclusión
+
+**NO-GO comercial/operativo.** El catálogo dual y los permisos de escritura de los ledgers muestran consistencia en lectura. Sin embargo, el sitio está Published, existen seis proyecciones de reservas divergentes, tres compensaciones fiscales pendientes y una discrepancia entre el medio de pago fiscal almacenado y el medio nativo de Wix. CajaActual y MovimientosCaja están vacías. La aceptación Runtime autenticada y el aislamiento QA no están demostrados.
+
+Esta auditoría no modificó Wix, CMS, reservas, pedidos, pagos, stock, automatizaciones, cierres, facturas ni issues de GitHub.
