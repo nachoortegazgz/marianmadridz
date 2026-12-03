@@ -243,11 +243,15 @@ test("refunds from prior sessions may exceed current-session gross sales and sti
     const summary = calculateTpvSessionSummary({
         session,
         sales: [sale(1000)],
-        payments: [{ paymentMethod: "EFECTIVO", amountMinor: -1500, status: "REEMBOLSO_CONFIRMADO" }],
+        payments: [
+            { paymentMethod: "EFECTIVO", amountMinor: 1000 },
+            { paymentMethod: "EFECTIVO", amountMinor: -1500, status: "REEMBOLSO_CONFIRMADO" },
+        ],
         refunds: [{ amountMinor: 1500 }],
     });
 
     assert.equal(summary.netSalesMinor, -500);
-    assert.equal(summary.totalCollectedMinor, -1500);
-    assert.equal(summary.reconciliationOk, false);
+    assert.equal(summary.totalCollectedMinor, -500);
+    assert.equal(summary.expectedCashMinor, 29500);
+    assert.equal(summary.reconciliationOk, true);
 });
