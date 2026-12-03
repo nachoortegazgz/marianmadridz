@@ -1,9 +1,10 @@
 # Estado vigente — alineación TPV (2026-12-02, PR #882)
 
-**Main HEAD actual:** `24642ada2a808d14fbccd9a04c92a400c189b814`.
+**Main HEAD verificado por comparación GitHub:** `17e83569e78b33df3662b99826758be056ca7369`. La referencia anterior `24642ada2a808d14fbccd9a04c92a400c189b814` está un commit por detrás.
 **PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
 **PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
 **PR #883:** limitador GCRA distribuido de lecturas TPV fusionado: `57ed08fecb2126783cc1a78d5d8a8de0ec74579f`.
+**PR #884:** abierta en `docs/tpv-spec-role-alignment-2026-12-02`; normaliza variantes reales de `MapaStaff.rolWebsite` y alinea especificación/checklist con acceso común de los tres roles. No fusionada.
 **Especificación:** `ESPECIFICACIÓN TÉCNICA TPV.md` enlaza ahora esta auditoría vigente; `docs/INDEX.md` incluye la entrada documental.
 
 ## Alineación de seguridad TPV — PR #882
@@ -35,7 +36,7 @@
 
 ## Estado de aceptación
 
-**TPV: NO-GO operativo/comercial.** El rate limiting de lecturas y escrituras está implementado y CI offline aprobado. Siguen pendientes Runtime autenticado, matriz de capacidades diferenciadas por rol, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes.
+**TPV: NO-GO operativo/comercial.** El rate limiting de lecturas y escrituras está implementado y CI offline aprobado. Siguen pendientes Runtime autenticado, verificación real de paridad de acceso de los tres roles, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes. No existe matriz diferenciada por rol en el alcance aprobado.
 
 ---
 
