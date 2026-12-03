@@ -1,0 +1,109 @@
+# Alineación vigente de la checklist TPV — 40 puntos
+
+**Fecha:** 2026-12-03  
+**Rama revisada:** `docs/tpv-spec-role-alignment-2026-12-02`  
+**Main de referencia:** `17e83569e78b33df3662b99826758be056ca7369`  
+**Fuente histórica:** `bugstpv.md` — su tabla original se conserva como histórico y no debe usarse como estado vigente.  
+**Código contrastado:** `#htmlTPV.txt`, `src/public/tpvPageController.js`, `src/public/widgetBridge.js`, `src/backend/security.js`, `src/backend/tpv/*`.
+
+## Criterio de estado
+
+- **ALINEADO-CÓDIGO:** requisito cubierto por código identificado; Runtime pendiente cuando se indica.
+- **PARCIAL:** implementación incompleta, dependiente de configuración o con discrepancia entre capas.
+- **BUG:** contradicción demostrable entre dos partes del flujo.
+- **OBSOLETO:** el hallazgo histórico ya no describe el código actual.
+- **NO IMPLEMENTADO:** el requisito sigue fuera del alcance V1.
+
+Ninguna fila se considera probada en Wix Runtime por el mero hecho de estar implementada.
+
+## Checklist individual
+
+| Nº | Requisito histórico | Código vigente y correspondencia | Estado / acción pendiente |
+|---:|---|---|---|
+| 1 | Modo consulta global `operationalWritesAvailable` | `tpvCaja.web.js::obtenerEstadoCaja()` deriva el flag del estado real de sesión; `#htmlTPV.txt::updateControlAvailability()` combina estado, autorización y capabilities. No es un interruptor global de entorno. | **ALINEADO-CÓDIGO**. Validar en Preview los cuatro estados: sin sesión, abierta, cerrada y acceso de solo lectura. |
+| 2 | Cobros deshabilitados | `#htmlTPV.txt` permite EFECTIVO, TARJETA y BIZUM cuando `canPreparePayment`; `tpvValidation.js` y `tpvWriteV1Contract.js` validan el medio. Tarjeta/Bizum son pagos externos confirmados por operador y anotados offline en Wix. | **ALINEADO-CÓDIGO CON LÍMITE**. No existe cobro PSP. La etiqueta de interfaz debe seguir dejando claro que el TPV no cobra con el datáfono ni Bizum. |
+| 3 | Ventas sin pagos | `tpvValidation.js::normalizePayments()` acepta lista vacía; `registrarVenta()` crea intención comercial y pedido Wix `NOT_PAID`; `tpvWriteV1Contract.js` no bloquea pagos vacíos. | **ALINEADO-CÓDIGO** como venta pendiente. No es cobro ni venta conciliada. El pedido manual puede tener efectos nativos de inventario y automatizaciones. |
+| 4 | `TPV_PENDING_SALE_PAYMENTS_NOT_ALLOWED` | No forma parte del contrato vigente. La venta sin pagos se representa como intención pendiente y el código devuelve estado `PENDING`. | **OBSOLETO**. No reintroducir el bloqueo antiguo. |
+| 5 | `medioPago` omitido en `registrarVenta()` | El widget envía `payments` y `contactId`; `tpvPageController.js` normaliza `payments` a `pagos`; `registrarVenta()` recibe `pagos` y deriva `medioPago` de la selección única. | **OBSOLETO / CONTRATO VIGENTE**. No existe un campo independiente `medioPago` como fuente de verdad. |
+| 6 | Devoluciones no implementadas | `tpvPageController.js` enruta `REFUND_OPTIONS`, `REFUND_CALCULATE`, `REFUND`; `tpvRefunds.web.js` valida venta/pago original, sesión, cantidades, importe, confirmación de efectivo, lock e idempotencia. | **PARCIAL**. Implementado solo para ventas pagadas en EFECTIVO; no hay reembolso PSP de tarjeta/Bizum ni rectificación fiscal. Runtime pendiente. |
+| 7 | Botón `#refund` bloqueado permanentemente | `PERMANENTLY_DISABLED` es un Set vacío; el botón usa capability `requestRefund`, sesión abierta y autorización backend. | **OBSOLETO**. El botón ya no está bloqueado permanentemente; las devoluciones no monetarias siguen sin soportarse. |
+| 8 | Tarifa personalizada | `#tabPersonalizada` aparece `disabled`; el backend rechaza descuentos y líneas con precio libre no configurado. | **NO IMPLEMENTADO V1**. Mantener bloqueado hasta definir tarifa autorizada, impuestos y trazabilidad. |
+| 9 | Bizum bloqueado | UI incluye BIZUM; backend exige referencia externa y confirmación explícita; Wix recibe anotación `offlinePayment`. | **OBSOLETO** como bloqueo de interfaz. **LÍMITE:** no se procesa ni verifica Bizum desde Wix. |
+| 10 | Bono bloqueado | Botón BONO permanece disabled; el backend no verifica saldo/consumo de bono. | **NO IMPLEMENTADO**. No habilitar hasta disponer de consulta de saldo y ledger de consumo/reversión. |
+| 11 | Tarjeta regalo bloqueada | Botón TARJETA_REGALO permanece disabled; no hay consulta/redención integrada en el writer TPV. | **NO IMPLEMENTADO**. No habilitar hasta integrar Gift Cards y read-back. |
+| 12 | Otros medios bloqueados | Botón OTROS permanece disabled; `tpvWriteV1Contract.js` limita medios a EFECTIVO/TARJETA/BIZUM. | **ALINEADO-CÓDIGO** con el alcance V1. |
+| 13 | Pago dividido no soportado | UI permite una sola selección; controlador rechaza más de un pago; `tpvValidation.js` y `tpvWriteV1Contract.js` rechazan split tender. | **NO IMPLEMENTADO V1**. PAG-05 exige contrato atómico, conciliación por tramo y reversión. |
+| 14 | Cambio limitado al efectivo | `tpvValidation.js::normalizePayments()` rechaza cambio en medios distintos de EFECTIVO; controlador valida también importes y cambio. | **ALINEADO-CÓDIGO**. Runtime pendiente con efectivo y cambio. |
+| 15 | Ticket vacío bloqueado | `persistSale()` valida `state.items.length`; controlador exige líneas; `validateSaleDraft()` y preparación backend vuelven a validar. | **ALINEADO-CÓDIGO**. |
+| 16 | Registro sin sesión | UI exige sesión abierta; `registrarVenta()`, movimientos y devoluciones validan sesión y sesión activa en backend. | **ALINEADO-CÓDIGO**. |
+| 17 | Apertura sin previsualización | `abrirSesionCaja()` exige `expectedSessionId` y fecha de sesión calculada en Europe/Madrid. | **ALINEADO-CÓDIGO**. |
+| 18 | Apertura duplicada | `abrirSesionCaja()` usa lock, idempotencia, consulta de sesión abierta y comprobación de Ticket Z del día. | **ALINEADO-CÓDIGO**. Runtime de concurrencia pendiente. |
+| 19 | Previsualización obsoleta | UI vuelve a consultar `CASHIER_STATE` antes de abrir y compara sesión/operador; backend vuelve a calcular `expectedSessionId`. | **ALINEADO-CÓDIGO**. |
+| 20 | Cierre Z con ventas pendientes | `tpvCierresCore.js::buildTpvSessionSummary()` cuenta ventas pendientes por separado. `generarCierreZ()` no las bloquea por sí mismas: `reconciliationOk` compara cobros con ventas comprometidas; sí bloquea descuadre y devoluciones pendientes. | **DECISIÓN FUNCIONAL DISTINTA A LA CHECKLIST HISTÓRICA**. Confirmar si el propietario acepta cerrar con pedidos `NOT_PAID`. Wix Create Order puede afectar stock según `orderApprovalStrategy`; no confundir cierre de caja con cierre de pedidos. |
+| 21 | Cierre Z con devoluciones pendientes | `generarCierreZ()` consulta `getPendingTpvRefunds()` y rechaza con `TPV_PENDING_REFUNDS_PREVENT_CLOSE`. | **ALINEADO-CÓDIGO**. |
+| 22 | Diferencia de efectivo sin motivo | `generarCierreZ()` exige motivo de al menos 3 caracteres cuando diferencia no es cero. | **ALINEADO-CÓDIGO**. |
+| 23 | Producto sin variante válida | Preparación/catálogo resuelven variantes; controlador valida GUID y solo admite variante para PRODUCTO. | **PARCIAL**. Falta demostrar con catálogo real que todo producto con variantes obliga a seleccionar una, y que el ID se corresponde con la variante nativa. |
+| 24 | Servicio sin precio fijo | `tpvSalePreparation.js` resuelve servicios nativos y rechaza precio no fijo/no disponible mediante códigos de catálogo. | **ALINEADO-CÓDIGO**. Runtime pendiente con Bookings real. |
+| 25 | Línea sin clasificación fiscal | `tpvSalePreparationCore.js::buildTpvTaxCalculationLines()` acepta `taxGroupId` ausente; en cambio `tpvNativeOrderPayload.js::buildTpvNativeOrderPayload()` exige GUID `taxGroupId` para crear el pedido. | **BUG / DESALINEACIÓN DE VALIDACIÓN**. La validación/cotización debe rechazar taxGroupId ausente antes de insertar `TransaccionesTPV`; ahora el fallo puede aparecer tarde al crear el pedido y dejar una intención pendiente que requiere conciliación. |
+| 26 | Cálculo fiscal incompleto | `tpvSalePreparation.js` usa `taxSettings.getTaxSettings()` y `taxCalculation.calculateTax()`; `tpvSalePreparationCore.js::mapTpvTaxCalculation()` verifica moneda, líneas, bases, impuestos y redondeos. | **ALINEADO-CÓDIGO** con Wix como motor de cálculo. Runtime y configuración fiscal real pendientes. |
+| 27 | Moneda distinta de EUR | `tpvValidation.js`, `tpvSalePreparationCore.js` y payload nativo validan EUR. | **ALINEADO-CÓDIGO**. |
+| 28 | Descuentos bloqueados | `tpvValidation.js` y `tpvSalePreparationCore.js` rechazan descuento distinto de cero; tarifa personalizada está deshabilitada. | **NO IMPLEMENTADO V1**. Es una fricción deliberada, no un bug de cobro. |
+| 29 | Reintento/clave tras timeout o PENDING | `keyedAction()` conserva clave ante `PENDING`; `persistSale()` acepta venta persistida pendiente, muestra aviso y limpia el carrito, pero no elimina `tpv_key_SALE` en ese camino. La siguiente venta nueva reutiliza la misma clave con otro fingerprint. | **BUG CONFIRMADO**. Puede provocar `TPV_IDEMPOTENCY_CONFLICT` en la siguiente venta después de registrar correctamente una venta pendiente sin pago. La clave debe conservarse para reintento de la misma venta, pero liberarse cuando el resultado pendiente ya se ha leído y presentado como venta registrada; o asociarse al fingerprint y bloquear una nueva venta hasta reconciliar. No borrar la clave de un resultado realmente incierto. |
+| 30 | Clave idempotente inválida | UI genera UUID v4; controlador valida UUID v4 con `saleUuidV4Key()`; backend vuelve a validar. | **ALINEADO-CÓDIGO**. |
+| 31 | Exportación truncada | UI cancela CSV si `truncated === true`. `exportarMovimientosCaja()` y `exportarAuditoriaTPV()` consultan colecciones hasta `maxRecords: 10000`; `queryTpvRecords()` falla al superar el límite y el export devuelve error, no CSV parcial. La ruta conectada es `CASH_MOVEMENTS_EXPORT`; `tpvExport.web.js` no está conectada a este controlador. | **PARCIAL**. No se observa truncamiento silencioso, pero el export hace lecturas amplias y falla por límite; falta consulta paginada/filtrada por sesión en la ruta realmente conectada. |
+| 32 | Origen no disponible / allowlist | `#htmlTPV.txt` declara `PARENT_ORIGIN_ALLOWLIST` y sufijos Wix; `postToParent()` resuelve destino y falla si no puede resolverlo. | **ALINEADO-CÓDIGO CON RUNTIME PENDIENTE**. Probar dominios reales de Preview/publicado y cambios de subdominio. No ampliar a `*` como solución. |
+| 33 | Mensajes de otra ventana (`event.source`) | `#htmlTPV.txt::isParentMessageAllowed()` exige `event.source === window.parent`; valida además tipo, IDs, versión y nonce. | **ALINEADO-CÓDIGO**. |
+| 34 | Respuestas de otro origen (`event.origin`) | HTML rechaza orígenes HTTP no confiables; acepta origen opaco `null` solo si `event.source` es exactamente `window.parent`. En el transporte Wix `widgetElement.onMessage`, `widgetBridge.js` omite `event.origin` porque el wrapper documentado de Wix no lo expone como autenticador. | **PARCIAL / ADAPTACIÓN DEL TRANSPORTE WIX**. No afirmar validación estricta de event.origin en el wrapper Wix. Confirmar en Preview autenticado el comportamiento del iframe, nonce y allowlist. |
+| 35 | Protocolo incompatible | `widgetBridge.js` usa protocolo 1; HTML valida `component=htmlTPV`, versión, bridgeId, messageId/requestId y nonce del MM_CONTEXT. | **ALINEADO-CÓDIGO**. Runtime pendiente. |
+| 36 | Catálogo sin precio | Preparación exige precio positivo y actual; moneda EUR; la cotización falla si Wix no devuelve datos fiscales suficientes. | **ALINEADO-CÓDIGO**. |
+| 37 | Error de `traceId` en catálogo | Los WebMethods de `tpvCatalogo.web.js` crean `traceId` al inicio de cada operación. | **OBSOLETO**. |
+| 38 | Auditoría/exportación | `exportarAuditoriaTPV()` usa `resolveTpvContext()`; ya no llama a `requireCajero`. En venta, fallos de append audit activan `auditPersisted=false`, `requiresReconciliation=true` y estado PENDING; la UI muestra aviso genérico de venta pendiente, no el motivo específico de auditoría. | **PARCIAL**. El crash histórico está corregido; falta mostrar explícitamente `auditPersisted/auditErrorCode` y bloquear la presentación como operación normal si la auditoría obligatoria no se ha persistido. |
+| 39 | Operación sin permiso | Los WebMethods TPV revisados resuelven contexto y rol en backend; `obtenerPermisosTPV()` declara capabilities true para los tres roles admitidos. | **ALINEADO-CÓDIGO**. Runtime con una cuenta real de cada rol y matriz rol × operación pendiente. |
+| 40 | Contexto Wix no autorizado | `tpvPageController.js` inicializa el bridge y obtiene estado/permisos/catálogo; los WebMethods vuelven a autorizar. HTML no concede permisos por sí mismo. | **ALINEADO-CÓDIGO**. Verificar handshake, sesión, USER/MEMBER y denegaciones en Preview. |
+
+## Hallazgos cruzados B1–B11 del mismo documento histórico
+
+| Hallazgo | Estado actual |
+|---|---|
+| B1 — PENDING de venta rompe el widget | **Parcialmente corregido**: el widget resuelve PENDING como envelope, mantiene el registro y vacía carrito. La retención de `tpv_key_SALE` deja el bug #29 para la siguiente venta. |
+| B2 — toda venta bloquea Cierre Z | **Obsoleto**: el resumen separa ventas comprometidas y pendientes; Z no bloquea solo por ventas pendientes. Se requiere decisión expresa sobre cierre con pedidos impagados. |
+| B3 — `requireCajero` no importado en export auditoría | **Corregido en código**: ahora usa `resolveTpvContext`. |
+| B4 — estados CONFIRMED/CONFIRMADA | **Corregido/compatibilizado**: `getCommittedTpvSales()` reconoce ambos; el writer TPV usa `CONFIRMADA`. |
+| B5 — productos bloqueados por inventario | **Obsoleto**: no hay bloqueo incondicional de productos; la gestión se delega a Wix Orders. Stock requiere read-back y configuración efectiva. |
+| B6 — cliente seleccionado descartado | **Corregido en código**: HTML envía `contactId`; controlador lo reenvía; backend lo revalida mediante `resolveTpvContact()`. |
+| B7 — capabilities de Z/export deshabilitadas | **Corregido en código**: `issueTicketZ` y `exportAudit` están true para operador autorizado. |
+| B8 — cierre Z y cierre de sesión separados | **Corregido en código**: `generarCierreZ()` persiste Ticket Z, llama a `persistTpvSessionClose()`, crea movimiento `CIERRE` si falta y actualiza `CajaActual`. Read-back Runtime pendiente. |
+| B9 — consulta VENTA_LINEAS insegura | **Obsoleto**: `buildTpvSessionSummary()` consume ventas comprometidas/pendientes, pagos, devoluciones y movimientos por sesión; no consulta VENTA_LINEAS. |
+| B10 — obtenerEstadoCaja sin try/catch | **Corregido en código**: captura errores y devuelve `errorResult()` normalizado con traceId. |
+| B11 — doble clic en confirmación Z | **Corregido en UI**: `openModal()` deshabilita el botón Confirmar durante la promesa; además existe idempotencia backend. |
+
+## Efecto del modo test Wix sobre las pruebas TPV
+
+El modo test de Wix comunicado por el propietario **no aísla el writer TPV manual**. El flujo actual usa `orders.createOrder()` para pedido POS y `orderTransactions.addPayments()` para registrar pagos offline; no usa el checkout que genera `demo=true`. Wix documenta que Create Order no permite crear test orders y que el campo `demo` no se puede cambiar después. Por tanto, pedidos TPV manuales no deben considerarse pedidos de prueba, aunque el Test Mode esté activo.
+
+Además:
+- El payload solicita `sendNotificationToBuyer=false` y `sendNotificationsToBusiness=false`; esto no garantiza que automatizaciones independientes estén aisladas.
+- `orderApprovalStrategy: DEFAULT` delega el efecto sobre stock a la configuración Wix; el inventario puede reducirse al colocar o pagar el pedido.
+- Los pedidos creados por TPV no deben excluirse de analíticas por inferencia.
+- Antes de ejecutar una venta E2E en el sitio publicado, aislar catálogo/contacto de QA, revisar automatizaciones y estrategia de stock, y definir reversión trazable.
+
+Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders) y [Wix Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order).
+
+## Prioridad de corrección derivada de la alineación
+
+1. **P0 — Bug #29:** corregir el ciclo de vida de `tpv_key_SALE` para una venta pendiente registrada correctamente, sin romper recuperación de resultados inciertos.
+2. **P0 — Bug #25:** exigir `taxGroupId` válido antes de persistir la intención comercial y crear pedido Wix.
+3. **P1 — Auditoría #38:** hacer visible y accionable el fallo de auditoría en el widget; no presentar el caso como simple venta pendiente de cobro.
+4. **P1 — Exportaciones #31:** conectar consulta filtrada/paginada al WebMethod realmente usado por el controlador y evitar full scans.
+5. **P1 — Política #20:** decidir si Cierre Z admite pedidos no pagados; documentar efecto de inventario/órdenes abiertas.
+6. **Runtime:** probar identidad, apertura, venta pendiente, venta con pago offline, devolución en efectivo, movimientos, X, Z, auditoría y exportación con datos de QA y read-back CMS/Orders. Wix Test Mode no basta como sandbox de este writer.
+
+## Evidencia y límites de esta revisión
+
+- **[Verificado en código]** lectura de los archivos y símbolos citados en la rama indicada.
+- **[No comprobado]** no se ejecutó Wix Preview ni Runtime autenticado; no se crearon pedidos, pagos, devoluciones, movimientos o cierres.
+- **[No comprobado]** no se verificó en Checkout Settings el modo test; se registra como configuración comunicada por el propietario.
+- **[No comprobado]** no se consultó inventario actual ni automatizaciones activas.
+- CI no se ha vuelto a ejecutar para los commits documentales de esta revisión. La ausencia de ejecuciones asociadas al HEAD documental no equivale a fallo de CI.
+
+**Estado global:** la checklist histórica está mayoritariamente obsoleta como diagnóstico de bugs, pero permanecen discrepancias reales en la clave idempotente de venta pendiente, clasificación fiscal previa a persistencia, visibilidad de fallos de auditoría y estrategia de exportación. La TPV sigue **NO-GO** hasta cerrar esos puntos y ejecutar Runtime aislado.
