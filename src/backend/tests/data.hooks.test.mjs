@@ -295,6 +295,15 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
   assert.equal(await H.TransaccionesTPV_beforeUpdate(updatedIntent), updatedIntent);
   const paidIntent = await H.TransaccionesTPV_beforeUpdate({ ...item, status: "PAID" });
   assert.equal(paidIntent.status, "PAID");
+  const cancelledIntent = {
+    ...item,
+    orderId: 'aa8054c4-0193-4f2c-96a1-88f7664cf4b2',
+    status: "CANCELADA",
+    cancelledAt: new Date('2026-11-25T10:05:00.000Z'),
+    requiresReconciliation: false,
+    draftOrderReason: null,
+  };
+  assert.equal(await H.TransaccionesTPV_beforeUpdate(cancelledIntent), cancelledIntent);
   await assert.rejects(
     () => H.TransaccionesTPV_beforeRemove(item._id),
     (error) => error?.code === "TPV_TRANSACTIONS_APPEND_ONLY" && error?.retryable === false

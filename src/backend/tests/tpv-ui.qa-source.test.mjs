@@ -15,7 +15,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
         assert.ok(html.includes('id="' + id + '"'), "missing visible POS control " + id);
     }
     assert.doesNotMatch(script, /partialCount|PARTIAL_CASH_COUNT|Arqueo parcial/);
-    for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
+    for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_READBACK", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
     assert.doesNotMatch(html, /id="refresh(?:Permissions|Access)"/);
@@ -115,6 +115,18 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /response\.status === "PENDING"/);
     assert.match(script, /outcomeUnknown:\s*true/);
     assert.match(script, /operationMayContinue:\s*true/);
+    assert.match(script, /id="collectPendingPayment"/);
+    assert.match(script, /payload\.cashReceivedConfirmed = true/);
+    assert.match(script, /payload\.externalPaymentConfirmed = true/);
+    assert.match(script, /sale\.auditPersisted === false/);
+    assert.match(script, /call\("SALE_COLLECT_PAYMENT"/);
+    assert.match(script, /const canResolvePayment = sale\.orderPersisted === true &&[\s\S]*?accessCanOperate\(\) && state\.operationalWritesAvailable === true/);
+    assert.match(script, /TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED/);
+    assert.match(script, /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
+    assert.match(script, /TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED/);
+    assert.match(script, /call\("SALE_CANCEL_PENDING"/);
+    assert.match(script, /saleData\.status === "CANCELADA"[\s\S]*?saleData\.cancellationPersisted === true/);
+    assert.match(script, /sale\.status === "PENDING_PAYMENT"[\s\S]*?sale\.orderStatus\)\)/);
 });
 
 test("TPV fiscal quotes expose readiness blockers and enable confirmed offline cash, card and Bizum", async () => {

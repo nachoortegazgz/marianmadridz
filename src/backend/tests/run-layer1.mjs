@@ -16,6 +16,8 @@ const suites = [
   'tpv.web-modules.contract.test.mjs',
   'tpv.refund-reconciliation.test.mjs',
   'tpv.caja-singleton-bootstrap.regression.test.mjs',
+  'tpv.z-close-session.regression.test.mjs',
+  'tpv.sale-resolution.core.test.mjs',
   'tpv-record-nature.test.mjs',
   'tpv.sale-preparation.core.test.mjs',
   'tpv-ui.qa-source.test.mjs',

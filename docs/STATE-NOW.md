@@ -18,6 +18,10 @@
 ## Decisión de TPV y revisión focalizada — 2026-12-03
 
 - [Decisión del propietario] Se mantiene el TPV propio; el cobro se completa en un datáfono externo y el operador confirma el resultado antes de anotar el pago offline en Wix.
+- [Decisión del propietario, 03-12-2026] Ticket Z bloquea mientras exista una venta pendiente; cada pedido debe cobrarse o cancelarse y conciliarse antes del cierre. El writer aplica el guard bajo lock y preserva replay/reparación de un Z ya persistido. Prueba offline focalizada; Runtime pendiente.
+- [Verificado en código/offline] El controlador y widget exponen `SALE_COLLECT_PAYMENT` para registrar en Wix un pago ya recibido/confirmado fuera del TPV y `SALE_CANCEL_PENDING` para cancelar pedidos pendientes sin selección/pago. La cancelación valida identidad/importe/estado, restituye stock con Wix Orders y persiste `CANCELADA` tras auditar; el cobro usa el importe CMS y exige ledger/auditoría. Ambas rutas usan lock; Runtime sigue pendiente.
+- [Verificado en código] El reintento de cobro repara las auditorías idempotentes de venta, pedido y pago antes de liberar `requiresReconciliation`; errores de validación anteriores a persistir la selección no se etiquetan como persistidos. La UI separa y expone `auditErrorCode` y `paymentErrorCode`. Esto no sustituye pruebas de comportamiento por medio ni Runtime.
+- [CI offline local] `npm test`: 107 suites / 966 PASS / 0 FAIL; `npm run lint` y `git diff --check`: PASS. La cobertura confirma contratos y comportamiento con fixtures; no equivale a Preview/Runtime ni a una verificación de existencias/automatizaciones Wix.
 - [Límite del contrato] Wix `Add Payments` registra un pago ya recibido; no captura ni autoriza el cargo y no integra el TPV con el datáfono. No afirmar que existe captura por Wix Payments desde el TPV custom.
 - [Verificado en código y pruebas focalizadas] Una venta `PENDING` ya persistida libera `tpv_key_SALE`; un resultado incierto conserva la clave para conciliación. La auditoría de pago usa el método seleccionado (`EFECTIVO`, `TARJETA` o `BIZUM`), no un valor fijo.
 - [Pruebas offline] `tpv-ui.qa-source.test.mjs`: 9/9 PASS; `tpv.web-modules.contract.test.mjs`: 43/43 PASS. No acredita Wix Preview/Runtime ni el cobro real en terminal.
@@ -38,7 +42,7 @@ Ver decisión detallada en [baseline Hito 4 — actualización 03-12](audits/202
 - [Verificado en código] `exportarAuditoriaTPV()` usa `resolveTpvContext()`; no es ADMIN-only. La rama #884 normaliza los alias reales de roles, pero la PR sigue abierta.
 - [No comprobado] PR #884 head actualizado, CI no asociado a su SHA más reciente, Wix Runtime/Preview autenticado no ejecutado, inventario/Orders Settings y automatizaciones no consultados.
 
-**Veredicto actualizado:** TPV V1 parcialmente alineada; release productivo **NO-GO**. Prioridades P0: ciclo de vida de ventas pendientes y clave idempotente; corrección de auditoría de método de pago. P1: conectar exportación paginada y cerrar la política de origen opaco. Runtime E2E y conciliación CMS/Orders siguen obligatorios.
+**Veredicto actualizado:** TPV V1 parcialmente alineada; release productivo **NO-GO**. La política de Ticket Z queda decidida y protegida en código, pero sigue pendiente una ruta integrada y verificable para cobrar/cancelar y conciliar ventas pendientes. Prioridades P0 restantes: ciclo de resolución de ventas pendientes; corrección de auditoría de método de pago. P1: conectar exportación paginada y cerrar la política de origen opaco. Runtime E2E y conciliación CMS/Orders siguen obligatorios.
 
 
 ## Actualización de alineación individual TPV — 2026-12-03
@@ -54,7 +58,7 @@ Ver decisión detallada en [baseline Hito 4 — actualización 03-12](audits/202
 - [No comprobado] No se ejecutó Preview/Runtime ni se crearon pedidos, pagos, devoluciones, movimientos o cierres. No se consultaron automatizaciones ni stock actual. El modo test se registra como comunicado por el propietario; no se volvió a leer Checkout Settings.
 - [No comprobado] No hay nueva ejecución GitHub Actions asociada al HEAD documental de esta actualización; CI no debe marcarse PASS por esta revisión.
 
-**Prioridades vigentes:** La retención de `tpv_key_SALE` tras una venta pendiente persistida y el método de pago en auditoría están corregidos en el código verificado y cubiertos por pruebas focalizadas. Siguen pendientes exponer con claridad fallos de auditoría, paginar/filtrar exportaciones, decidir si Cierre Z admite ventas no pagadas y ejecutar Runtime aislado. TPV permanece **NO-GO** hasta cerrar los gates correspondientes.
+**Prioridades vigentes:** La retención de `tpv_key_SALE` tras una venta pendiente persistida y el método de pago en auditoría están corregidos en el código verificado y cubiertos por pruebas focalizadas. Ticket Z ahora bloquea pendientes, pero aún no existe flujo integrado para resolverlas. Siguen pendientes exponer con claridad fallos de auditoría, paginar/filtrar exportaciones y ejecutar Runtime aislado. TPV permanece **NO-GO** hasta cerrar los gates correspondientes.
 
 
 **Main HEAD verificado por comparación GitHub:** `17e83569e78b33df3662b99826758be056ca7369`. La referencia anterior `24642ada2a808d14fbccd9a04c92a400c189b814` está un commit por detrás.

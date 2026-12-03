@@ -7,6 +7,16 @@ import {
     getTpvRefunds,
 } from "backend/tpv/tpvRepository";
 
+export function assertNoPendingTpvSales(totals) {
+    const pendingSalesCount = totals?.pendingSalesCount;
+    if (!Number.isSafeInteger(pendingSalesCount) || pendingSalesCount < 0) {
+        throw new Error("TPV_PENDING_SALES_COUNT_INVALID");
+    }
+    if (pendingSalesCount > 0) {
+        throw new Error("TPV_PENDING_SALES_PREVENT_CLOSE");
+    }
+}
+
 export async function buildTpvSessionSummary(session) {
     if (!session?.sessionId) throw new Error("TPV_SESSION_REQUIRED");
     const [sales, pendingSales, payments, refunds, movements] = await Promise.all([

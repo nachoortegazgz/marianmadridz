@@ -45,6 +45,8 @@ test("unpaid native order cancellation restocks Wix inventory and refuses paid o
     assert.match(source, /restockAllItems: true/);
     assert.match(source, /sendOrderCanceledEmail: false/);
     assert.match(source, /TPV_WIX_ORDER_CANCEL_READBACK_FAILED/);
+    assert.match(source, /order\.status === "CANCELED" && order\.paymentStatus === "NOT_PAID"\)[\s\S]*?return order/);
+    assert.match(source, /canceled\.paymentStatus !== "NOT_PAID"/);
 });
 
 

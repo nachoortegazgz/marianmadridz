@@ -1482,7 +1482,7 @@ export async function getCommittedTpvSales(sessionId) {
 export async function getPendingTpvSales(sessionId) {
     const records = await queryCommercialTpvSales(sessionId);
     return records
-        .filter((item) => item.status === "PENDING_PAYMENT")
+        .filter((item) => item.status === "PENDING_PAYMENT" || item.requiresReconciliation === true)
         .map(normalizeCommercialSale);
 }
 

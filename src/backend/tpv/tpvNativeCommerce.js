@@ -360,6 +360,12 @@ export async function addTpvNativeCashPayment(orderId, amountMinor, { allowCreat
 
 export async function cancelTpvNativeOrder(orderId) {
     const order = await readTpvNativeOrder(orderId);
+    if (order.status === "CANCELED" && order.paymentStatus === "NOT_PAID") {
+        return order;
+    }
+    if (order.status !== "APPROVED") {
+        fail("TPV_WIX_ORDER_NOT_CANCELLABLE");
+    }
     if (order.paymentStatus !== "NOT_PAID") {
         fail("TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND");
     }
@@ -368,7 +374,9 @@ export async function cancelTpvNativeOrder(orderId) {
         restockAllItems: true,
     });
     const canceled = await readTpvNativeOrder(orderId);
-    if (canceled.status !== "CANCELED") fail("TPV_WIX_ORDER_CANCEL_READBACK_FAILED");
+    if (canceled.status !== "CANCELED" || canceled.paymentStatus !== "NOT_PAID") {
+        fail("TPV_WIX_ORDER_CANCEL_READBACK_FAILED");
+    }
     return canceled;
 }
 

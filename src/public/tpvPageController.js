@@ -7,7 +7,13 @@
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_UI, PROTOCOL_VERSION } from "public/widgetBridge";
 import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web";
-import { validarVentaBorrador, registrarVenta, obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web";
+import {
+    validarVentaBorrador,
+    registrarVenta,
+    registrarCobroVentaPendiente,
+    cancelarVentaPendienteTPV,
+    obtenerEstadoVentaTPV,
+} from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja, exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvMovimientos.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
@@ -28,6 +34,8 @@ const REQUEST_TYPES = Object.freeze([
     "SALE_VALIDATE",
     "SALE_REGISTER",
     "SALE_READBACK",
+    "SALE_COLLECT_PAYMENT",
+    "SALE_CANCEL_PENDING",
     "CASH_MOVEMENT",
     "REFUND",
     "REFUND_OPTIONS",
@@ -167,6 +175,7 @@ const ERROR_CATALOG = Object.freeze({
     TPV_CUSTOMER_CONTACT_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_CUSTOMER_CONTACT_MISMATCH: SIMPLE_VALIDATION_ERROR,
     TPV_SALE_NOT_FOUND: SIMPLE_VALIDATION_ERROR,
+    TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_CATALOG_PAGING: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PRODUCT_PAGING: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PRODUCT_ID: SIMPLE_VALIDATION_ERROR,
@@ -174,6 +183,20 @@ const ERROR_CATALOG = Object.freeze({
     TPV_SESSION_MISMATCH: SIMPLE_VALIDATION_ERROR,
     TPV_CLOSE_TIMESTAMP_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_SESSION_CLOSED: SIMPLE_VALIDATION_ERROR,
+    TPV_PENDING_SALES_PREVENT_CLOSE: Object.freeze({
+        message: "No se puede cerrar la caja mientras haya ventas pendientes.",
+        solution: "No fuerces el cierre; resuelve y concilia cada pedido pendiente mediante el procedimiento autorizado y vuelve a generar Ticket Z.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_PENDING_SALES_COUNT_INVALID: Object.freeze({
+        message: "No se ha podido verificar si quedan ventas pendientes.",
+        solution: "No cierres la caja. Actualiza el resumen y solicita conciliación si el problema continúa.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
     TPV_PENDING_REFUNDS_PREVENT_CLOSE: SIMPLE_VALIDATION_ERROR,
     TPV_COUNT_DIFFERENCE_REASON_REQUIRED: SIMPLE_VALIDATION_ERROR,
     TPV_Z_RECORD_INVALID: SIMPLE_VALIDATION_ERROR,
@@ -686,6 +709,27 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
+    TPV_SALE_PAYMENT_RECONCILIATION_REQUIRED: Object.freeze({
+        message: "La venta ya tiene una selección de pago persistida y no se puede cancelar por esta ruta.",
+        solution: "Reintenta el registro del pago existente o solicita conciliación; no inicies otro cobro.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND: Object.freeze({
+        message: "El pedido Wix tiene un pago registrado y no puede cancelarse como impagado.",
+        solution: "Concilia el pago o usa la ruta de devolución autorizada; no repitas el cobro.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_ORDER_NOT_CANCELLABLE: Object.freeze({
+        message: "El pedido Wix no está en un estado cancelable.",
+        solution: "Consulta el pedido nativo y concilia su estado antes de continuar.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
     TPV_OPERATIONAL_LEDGER_NOT_CONFIGURED: Object.freeze({
         message: "La escritura del ledger fiscal continúa deshabilitada.",
         solution: "El registro comercial y los movimientos físicos de caja son independientes; no se ha realizado ningún cobro fiscal ni emisión de factura.",
@@ -962,6 +1006,27 @@ async function dispatch(message) {
             return obtenerEstadoVentaTPV({
                 sessionId,
                 idempotencyKey: saleUuidV4Key(payload.idempotencyKey),
+            });
+        }
+        case "SALE_COLLECT_PAYMENT": {
+            const sessionId = optionalString(payload.sessionId, 160);
+            if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
+            return registrarCobroVentaPendiente({
+                sessionId,
+                saleId: saleUuidV4Key(payload.saleId),
+                method: optionalString(payload.method, 32)?.toUpperCase(),
+                externalReference: optionalString(payload.externalReference, 100),
+                ...(payload.externalPaymentConfirmed === true ? { externalPaymentConfirmed: true } : {}),
+                cashReceivedConfirmed: payload.cashReceivedConfirmed === true,
+            });
+        }
+        case "SALE_CANCEL_PENDING": {
+            const sessionId = optionalString(payload.sessionId, 160);
+            if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
+            return cancelarVentaPendienteTPV({
+                sessionId,
+                saleId: saleUuidV4Key(payload.saleId),
+                cancellationConfirmed: payload.cancellationConfirmed === true,
             });
         }
         case "CASH_MOVEMENT": {

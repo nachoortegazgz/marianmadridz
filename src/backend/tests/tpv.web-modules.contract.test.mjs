@@ -19,7 +19,7 @@ test("TPV controller imports the readback WebMethod and sale writer defines stro
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("tpv/tpvVentas.web.js"),
     ]);
-    assert.ok(controller.includes('obtenerEstadoVentaTPV } from "backend/tpv/tpvVentas.web"'));
+    assert.match(controller, /registrarCobroVentaPendiente,[\s\S]*?obtenerEstadoVentaTPV,[\s\S]*?from "backend\/tpv\/tpvVentas\.web"/);
     assert.ok(sales.includes("async function readExisting(idempotencyKey)"));
     assert.ok(sales.includes("BUSINESS_COLLECTIONS.TRANSACCIONES_TPV"));
     assert.ok(sales.includes("CONSISTENCY.STRONG"));
@@ -467,11 +467,14 @@ test("TPV refund payment projection reduces tender totals without increasing sal
     assert.match(repository, /next\.lastOperationType = "TPV_REFUND_PAYMENT"/);
 });
 
-test("TPV repository paginates reads and reports unpaid sales without blocking cash closure", async () => {
+test("TPV repository paginates reads and blocks cash closure while sales are pending", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const refundCore = await source("tpv/tpvRefundCore.js");
     const closures = await source("tpv/tpvCierres.web.js");
     const summaryCore = await source("tpv/tpvCierresCore.js");
+    const controller = await source("../public/tpvPageController.js");
+    const sales = await source("tpv/tpvVentas.web.js");
+    const saleResolutionCore = await source("tpv/tpvSaleResolutionCore.js");
     assert.match(repository, /while \(pages\.some\(\(page\) => page\.hasNext\) && records\.length < maxRecords\)/);
     assert.match(repository, /pages\[index\] = await pages\[index\]\.next\(\)/);
     assert.match(repository, /recordTimestamp ASC/);
@@ -487,10 +490,44 @@ test("TPV repository paginates reads and reports unpaid sales without blocking c
     assert.match(refundCore, /latestRecord\(records\)/);
     assert.match(refundCore, /timestamp === null/);
     assert.match(closures, /input\.sessionId && input\.sessionId !== session\.sessionId/);
-    assert.doesNotMatch(closures, /TPV_PENDING_SALES_PREVENT_CLOSE/);
+    assert.match(closures, /assertNoPendingTpvSales\(totals\)/);
     assert.match(summaryCore, /getPendingTpvSales\(session\.sessionId\)/);
     assert.match(summaryCore, /pendingSalesCount: pendingSales\.length/);
     assert.match(summaryCore, /pendingSalesGrossMinor/);
+    assert.match(summaryCore, /TPV_PENDING_SALES_PREVENT_CLOSE/);
+    assert.match(controller, /TPV_PENDING_SALES_PREVENT_CLOSE/);
+    assert.match(controller, /TPV_PENDING_SALES_COUNT_INVALID/);
+    assert.match(repository, /item\.status === "PENDING_PAYMENT" \|\| item\.requiresReconciliation === true/);
+    assert.match(sales, /export const registrarCobroVentaPendiente = webMethod/);
+    assert.match(sales, /withTpvSessionLock\(sessionId, traceId, async \(\) => \{[\s\S]*?readTpvNativeOrder\(current\.orderId\)/);
+    assert.match(sales, /nativeOrder\.externalOrderId !== current\._id/);
+    assert.match(sales, /nativeOrder\.totalMinor !== Number\(current\.totalVentaMinor\)/);
+    assert.match(sales, /persistSaleOfflinePayment\(current, traceId, \{\s*deferReconciliationClear: true/);
+    assert.match(sales, /async function persistSaleAuditEntries[\s\S]*?appendSaleAudit, appendSaleOrderAudit[\s\S]*?appendSalePaymentAudit/);
+    assert.match(sales, /saleStatus: record\.status/);
+    const collectStart = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
+    const collectBlock = sales.slice(collectStart);
+    assert.ok(collectBlock.indexOf("persistSaleOfflinePayment") < collectBlock.indexOf("persistSaleAuditEntries"));
+    assert.ok(collectBlock.indexOf("persistSaleAuditEntries") < collectBlock.indexOf("requiresReconciliation: false"));
+    assert.match(collectBlock, /persisted: paymentIntentPersisted/);
+    assert.match(collectBlock, /paymentErrorCode: paymentResult\.errorCode/);
+    assert.match(sales, /export const cancelarVentaPendienteTPV = webMethod/);
+    const cancelStart = sales.indexOf("export const cancelarVentaPendienteTPV = webMethod(");
+    const cancelEnd = sales.indexOf("export const obtenerEstadoVentaTPV = webMethod(", cancelStart);
+    const cancelBlock = sales.slice(cancelStart, cancelEnd);
+    assert.match(cancelBlock, /input\.cancellationConfirmed !== true/);
+    assert.match(cancelBlock, /current\.paymentSelection\)\s*&& current\.paymentSelection\.length > 0/);
+    assert.match(cancelBlock, /nativeOrder\.paymentStatus !== "NOT_PAID"/);
+    assert.match(cancelBlock, /cancelTpvNativeOrder\(current\.orderId\)/);
+    assert.match(cancelBlock, /cancellationOperatorId: current\.cancellationOperatorId \|\| operator\.operatorId/);
+    assert.match(sales, /actorId: record\.cancellationOperatorId \|\| actorId/);
+    assert.ok(cancelBlock.indexOf("persistSaleAuditEntries") < cancelBlock.indexOf('status: "CANCELADA"'));
+    assert.ok(cancelBlock.indexOf("appendSaleCancellationAudit") < cancelBlock.indexOf('status: "CANCELADA"'));
+    assert.match(cancelBlock, /cancellationPersisted: true/);
+    assert.match(controller, /case "SALE_CANCEL_PENDING":[\s\S]*?cancelarVentaPendienteTPV/);
+    assert.match(saleResolutionCore, /importe: amount/);
+    assert.match(saleResolutionCore, /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
+    assert.match(controller, /case "SALE_COLLECT_PAYMENT":[\s\S]*?registrarCobroVentaPendiente/);
     assert.match(closures, /getPendingTpvRefunds\(session\.sessionId\)/);
     assert.match(closures, /TPV_PENDING_REFUNDS_PREVENT_CLOSE/);
     assert.match(closures, /totals\.reconciliationOk !== true/);
@@ -987,7 +1024,7 @@ test("TPV sale writer and readback accept the canonical daily session ID emitted
     assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
     assert.match(sales, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
     assert.match(sales, /function isValidTpvSessionId\(value\)/);
-    assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 2);
+    assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 4);
     assert.match(sales, /if \(GUID\.test\(candidate\)\) return true/);
     assert.match(sales, /date\.getUTCFullYear\(\) === year/);
 });

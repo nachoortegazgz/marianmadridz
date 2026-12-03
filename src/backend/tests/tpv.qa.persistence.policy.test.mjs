@@ -304,7 +304,7 @@ test("every exposed TPV WebMethod checks backend role authorization before repos
     const protectedMethods = [
         ["tpvCaja.web.js", ["obtenerEstadoCaja", "abrirSesionCaja"]],
         ["tpvMovimientos.web.js", ["registrarMovimientoCaja", "obtenerMovimientosCaja"]],
-        ["tpvVentas.web.js", ["registrarVenta"]],
+        ["tpvVentas.web.js", ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV"]],
         ["tpvCierres.web.js", ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"]],
         ["tpvExport.web.js", ["exportarMovimientos"]],
         ["tpvUtils.web.js", ["obtenerConfiguracionTPV"]],
@@ -341,7 +341,7 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
             readOnly: ["obtenerMovimientosCaja"],
         },
         "tpvVentas.web.js": {
-            guarded: ["registrarVenta"],
+            guarded: ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV"],
             readOnly: ["validarVentaBorrador", "obtenerEstadoVentaTPV"],
         },
         "tpvCierres.web.js": {
