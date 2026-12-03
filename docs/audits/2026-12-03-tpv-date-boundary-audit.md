@@ -79,3 +79,81 @@ Además:
 ## 7. Decisión de despliegue
 
 **NO-GO para producción a partir de 2027 hasta cerrar este GAP.** La regla temporal es un requisito de dominio del propietario, no un simple flag de QA. Debe implementarse en código único, cubrir todos los eventos y consumidores relevantes y pasar CI + pruebas Runtime en el sitio QA actual. No se modifica ningún registro histórico ni se activa ningún writer fiscal durante esta auditoría.
+
+
+## 8. Addendum — consumer dependency map (2026-12-03)
+
+### 8.1 Canonical cutoff
+
+The business boundary is the instant **2026-12-31T23:00:00.000Z**, equivalent to **2027-01-01 00:00:00 Europe/Madrid**. The comparison is inclusive for REAL:
+
+- timestamp before 2026-12-31T23:00:00.000Z → TEST;
+- timestamp at or after 2026-12-31T23:00:00.000Z → REAL.
+
+Use the authoritative timestamp of each event. Do not compare a UTC calendar date to 2027-01-01; that would misclassify the final local hour of 2026. Do not persist a caller-supplied classification.
+
+### 8.2 Persistence contract constraint
+
+**[Verificado en código]** src/backend/tests/tpv-record-nature.test.mjs explicitly asserts that createTpvRecordMetadata() emits only recordTimestamp, not recordNature or isSynthetic. The current src/backend/tpv/README.md also states that recordNature is a legacy field rejected for new writes. Do not add recordNature to the CMS schema or new write payloads.
+
+The shared classifier, when implemented, must be a pure derivation from a validated timestamp. Consumers may use its return value in memory; no new persisted nature flag is required.
+
+### 8.3 Verified TPV write and read paths
+
+| Surface | Current source | Consequence for temporal work |
+|---|---|---|
+| Sale intent | tpvVentas.web.js::registrarVenta | Server creates recordTimestamp with new Date(); createdAt is set to the same Date on TransaccionesTPV. Keep one timestamp for this event. |
+| Physical ledger | tpvRepository.js::_buildTpvLedgerItem | Uses the event recordTimestamp (with legacy fallbacks) to persist MovimientosCaja.recordTimestamp and derive local fiscalPeriod. A shared classifier must not replace fiscalPeriod. |
+| Other TPV events | tpvRepository.js::insertTpvEvent | Creates event metadata server-side before appending the physical ledger item; preserve per-event timestamps for payments, refunds, movements, tickets and session events. |
+| Cash movement read | tpvMovimientos.web.js::obtenerMovimientosCaja | Reads the operational ledger by session and maps events to the widget. This is an operational view, not a fiscal export. |
+| Session summary / X / Z | tpvCierresCore.js::buildTpvSessionSummary, tpvCierres.web.js, tpvCaja.web.js | Aggregates session-scoped sales, pending sales, payments, refunds and cash movements. Do not hide TEST events from the QA operational flow; if a report needs separation, expose/filter it explicitly without breaking reconciliation. |
+| Movement export | tpvExport.web.js | Contains a date-range legacy export and active cursor-based movement/audit exports. Their contracts differ; apply the same temporal policy only after identifying the intended consumer and preserving cursor semantics. |
+| TPV audit export | tpvExport.web.js::exportarAuditoriaTPV | Reads ControlOperativo audit events by processedAt; it is not equivalent to the physical movement ledger. |
+| Audit read | tpvAuditoria.web.js | Session-scoped audit projection; must be checked separately if a production-facing report is introduced. |
+
+### 8.4 Fiscal and accounting boundaries that must remain distinct
+
+**[Verificado en código]** fiscalAggregator.web.js, cajas.web.js and eventLog.js exclude recordSource=TPV_LEDGER from the existing fiscal chain/head readers. This is source separation, not the temporal cutoff. Do not remove or weaken these exclusions as part of this task: the TPV physical ledger is not yet established as an issuer/SIF fiscal ledger.
+
+**[Verificado en código]** accountingLedger.js consumes recordTimestamp for ordering and predecessor lookup. It needs a separate review of which accounting entries are derived from TPV and how TEST rows are prevented from entering productive accounting exports. Reading timestamps does not prove that it applies the 2027 cutoff.
+
+**[Pendiente de inspección]** Booking/eCommerce event projections, cancellation/refund compensations, invoice generation, gestoría snapshots/exports and SharePoint integrations need a dedicated consumer map. Do not assume the TPV-only search covers them.
+
+### 8.5 Safe implementation sequence
+
+1. Implement a pure timestamp classifier using the exact Europe/Madrid cutoff instant above; reject invalid/missing timestamps. Keep createTpvRecordMetadata() limited to its current timestamp-only persistence contract.
+2. Add boundary tests for one millisecond before, exactly at, and one millisecond after the cutoff, including equivalent UTC/Europe-Madrid instants.
+3. Add a consumer-by-consumer policy table: operational QA display, session reconciliation, fiscal issuer, accounting ledger, management export, audit export and historical recovery. Each must explicitly state whether TEST is included, excluded or separately reported.
+4. Integrate the classifier only into consumers whose policy is settled. Do not globally filter repository reads: that would break QA operations and potentially make session ledgers unreconcilable.
+5. Include sale in 2026, payment in 2027 and refund in 2027 as separate events; each retains its own timestamp and is classified independently.
+6. Verify replay/idempotency preserves the original event timestamp; a new compensating event uses its own server timestamp.
+7. Keep fiscal issuer/SIF/AEAT, PSP, customer communications and hardware gates independent from temporal classification.
+
+### 8.6 Verification update
+
+- **[Verificado en código]** Sale creation obtains its timestamp on the server and copies it to createdAt; the physical ledger persists its own event timestamp and derives fiscalPeriod in Europe/Madrid.
+- **[Verificado en código]** The session summary is session-scoped and reads sales, pending sales, payments, refunds and movements; it must not be globally filtered by the temporal classifier.
+- **[Verificado en código]** Existing fiscal readers exclude TPV by technical recordSource; this remains a separate ledger-authority decision.
+- **[No comprobado]** No production consumer currently applies the 2027 cutoff consistently.
+- **[No comprobado]** Accounting, booking/eCommerce, gestoría and SharePoint consumer paths have not yet been exhaustively mapped.
+- **[No comprobado]** No Runtime/Preview test has crossed the 2027 boundary; no CMS writer or external integration was executed in this audit.
+
+
+### 8.7 Wix Bookings/eCommerce and the non-TPV fiscal ledger
+
+| Flow | Verified source behavior | Temporal implication |
+|---|---|---|
+| Wix Bookings webhook | events.js receives platform events, uses webhook claims, and projects booking state through bookingCore into CitasF2. CitasF2 is a mutable booking projection, not the fiscal movement ledger. | Do not classify a financial event from the appointment slot date. A cancellation/refund correction is a new economic event and needs its own server timestamp. |
+| eCommerce payment/refund | events.js resolves native Orders/Transactions and calls registrarEventoEconomico for fiscal effects. | Each payment/refund event must use the timestamp of its own accepted event, not the original order creation date. |
+| Fiscal writer | eventLog.js::registrarEventoEconomico creates ts = new Date() on the server, then persists recordTimestamp = new Date(ts). | The current writer already has a server-authoritative event timestamp. The 2027 classifier can derive from that instant without trusting webhook payload dates. |
+| Fiscal chain head | eventLog.js::_getLastCashEvent selects the highest sequenceNumber greater than zero, excluding TPV_LEDGER only. It has no temporal boundary. | A 2026 TEST entry can remain the predecessor/head when the first 2027 REAL fiscal event is appended. Filtering it out naively can break sequence/hash continuity. This requires an explicit chain-generation or genesis decision before implementation. |
+| Quarterly fiscal aggregation | fiscalAggregator.web.js::_fetchQuarterMovements filters by fiscalPeriod, positive sequence and recordSource != TPV_LEDGER. It does not filter by recordTimestamp cutoff. | fiscalPeriod alone is not proof that the operation was created in the REAL period. The aggregate needs a reviewed policy for TEST rows, corrections and historical issue dates. |
+
+**Critical design decision still open:** the owner’s date rule determines TEST/REAL for each event, but the existing fiscal ledger is append-only and uses a single sequence/hash chain. Before changing its head query or quarterly aggregation, decide how the 2027 REAL chain begins without rewriting 2026 TEST rows and without linking the first REAL fiscal record to a TEST predecessor. Do not solve this by deleting historical records, changing old timestamps, or silently skipping a hash predecessor.
+
+The writer currently creates the fiscal event timestamp on the server. It does not prove that the entire chain is partitioned by temporal class. A safe implementation must preserve append-only evidence and define a separate chain namespace/sequence only if the physical schema and approved fiscal contract support it. That schema/contract has not yet been verified.
+
+- **[Verificado en código]** eventLog.js generates the fiscal event timestamp server-side and persists it as a CMS DATETIME.
+- **[Verificado en código]** the fiscal head query has no 2027 cutoff and excludes TPV only by technical source.
+- **[Verificado en código]** quarterly fiscal aggregation filters fiscalPeriod and TPV source, not the event timestamp boundary.
+- **[No comprobado]** no 2027 fiscal chain generation/partition exists or has been validated.
