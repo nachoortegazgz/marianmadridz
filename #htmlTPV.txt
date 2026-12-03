@@ -496,9 +496,8 @@ body {
         }
       } catch (_) {}
     }
-    // Wix Preview puede exponer un origen opaco. El destino "*" se limita
-    // al browsing context window.parent; los mensajes entrantes se validan aparte.
-    return "*";
+    // Fail closed: no se envía el nonce a un origen desconocido u opaco.
+    return null;
   }
   const PARENT_ORIGIN = resolveParentOrigin();
 
@@ -564,12 +563,11 @@ body {
     if (event?.source !== window.parent) return false;
 
     const origin = String(event.origin || "").toLowerCase();
-    // Origen opaco: solo se acepta desde el window.parent exacto.
-    if (!origin || origin === "null") return true;
+    // Sin un origen verificable no se acepta el mensaje, aunque proceda del parent.
+    if (!origin || origin === "null") return false;
 
-    // Un fallback de envío "*" NO amplía la confianza a cualquier origen HTTP(S).
     return isTrustedParentOrigin(origin) ||
-      (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
+      (PARENT_ORIGIN && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
   // Validacion de version, bridgeId y nonce del MM_CONTEXT.
