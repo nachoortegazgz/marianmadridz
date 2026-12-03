@@ -119,6 +119,8 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /payload\.cashReceivedConfirmed = true/);
     assert.match(script, /payload\.externalPaymentConfirmed = true/);
     assert.match(script, /sale\.auditPersisted === false/);
+    assert.match(script, /saleData\.auditErrorCode \|\| "TPV_SALE_AUDIT_WRITE_FAILED"/);
+    assert.match(script, /falló la persistencia de auditoría \(" \+ auditErrorCode \+ "\)[\s\S]*?\{ persistent: true \}/);
     assert.match(script, /call\("SALE_COLLECT_PAYMENT"/);
     assert.match(script, /const canResolvePayment = sale\.orderPersisted === true &&[\s\S]*?accessCanOperate\(\) && state\.operationalWritesAvailable === true/);
     assert.match(script, /TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED/);
