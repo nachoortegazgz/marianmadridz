@@ -21,6 +21,16 @@ Mantener una única implementación de negocio para QA y actividad real. La marc
 | `src/backend/dataAccessPolicy.js` | Se permite insertar `TPV_TEST_RUN` como evidencia append-only. Se mantiene bloqueada la escritura del tipo obsoleto `TPV_TEST_SESSION_LOCK`; el lock operativo es `TPV_SESSION_LOCK`. Los registros `TPV_TEST_RUN` siguen sin poder actualizarse ni borrarse. | [Verificado en código] |
 | Tests | Se añaden contratos para el corte de marcador, concepto PRUEBA, correlación de operación, exigencia fiscal y política append-only del test-run. | [Verificado en código] |
 
+## Pasarela productiva y simulador QA
+
+El proveedor productivo definido por el propietario es **Wix Payments**. La simulación determinista se ha restaurado en `src/backend/tpv/tpvPaymentSimulator.js` como doble puro del límite externo, no como una segunda implementación de ventas. El módulo simula los estados del proveedor sin invocarlo, sin crear pedidos/pagos y sin persistir.
+
+- `TARJETA`: simula el contrato de autorización/captura que se mapeará a Wix Payments en producción. La referencia simulada comienza por `PRUEBA-WIXP-`.
+- `BIZUM`: admitido únicamente en el simulador para probar la lógica de selección, importes, idempotencia y estados. Su referencia comienza por `PRUEBA-BIZUM-`. Se devuelve `productionProvider: null` y `productionAvailability: QA_ONLY_NOT_SUPPORTED_BY_WIX_PAYMENTS`; no debe habilitarse como cobro real mientras Wix Payments no lo ofrezca.
+- Ambos escenarios devuelven `providerCalled=false`, `realPayment=false`, `persisted=false` y `externalSideEffects=false`.
+
+La integración productiva del TPV **todavía no está implementada**. `tpvNativeCommerce.js::addTpvNativeOfflinePayment()` registra un pago offline ya realizado y no captura fondos. No debe usarse como sustituto de Wix Payments para tarjeta. La vía de cobro deberá pasar por el flujo de pago soportado por Wix Payments y confirmarse con el evento/estado de pago nativo antes de marcar la venta como cobrada. La API Wix `Add Payments` únicamente registra información del pago y no ejecuta el cargo ([documentación oficial](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/add-payments)). La API de tipos de pago es de solo lectura y describe los métodos configurados/disponibles; no crea soporte Bizum ([documentación oficial](https://dev.wix.com/docs/api-reference/business-management/payments/site-payment-method-types/introduction)).
+
 ## Diferencias que deliberadamente no se han falseado
 
 ### Identidad fiscal
@@ -29,9 +39,7 @@ No se ha inventado un NIF/CIF para el emisor. El nombre visible de prueba puede 
 
 ### Pasarela de pagos
 
-El módulo activo `tpvNativeCommerce.js` no integra un PSP ni recibe respuestas de una pasarela. `addTpvNativeOfflinePayment()` registra en Wix un pago offline que ya ha sido confirmado fuera de Wix; no autoriza ni recauda dinero. El TPV actual admite referencias externas y una confirmación manual del operador. No se ha fabricado una respuesta `APPROVED` atribuyéndola a un proveedor inexistente ni se ha convertido una referencia introducida por el navegador en evidencia de autorización de pasarela.
-
-Para cumplir la política completa falta un adaptador de pasarela con contrato explícito: respuesta QA `PRUEBA-` determinista, sin llamada al proveedor ni efectos externos; respuesta productiva procedente de un PSP real; y persistencia de la respuesta verificada antes de registrar el pago offline en Wix. Hasta que exista el PSP productivo, tarjeta/Bizum no deben considerarse cobros procesados por pasarela.
+El proveedor productivo elegido es Wix Payments. El simulador QA de `tpvPaymentSimulator.js` ya acepta `TARJETA` y `BIZUM` con contratos diferenciados. Bizum es exclusivamente de prueba. La integración de cobro real con Wix Payments sigue pendiente: el escritor actual de pagos offline no cobra ni autoriza fondos y no puede etiquetarse como integración de Wix Payments.
 
 ### Metadatos de trazabilidad por registro
 
