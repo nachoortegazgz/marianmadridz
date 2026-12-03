@@ -754,7 +754,7 @@ El inventario y protocolo seguro están documentados. No se han alterado ni ejec
 
 **[Verificado en Wix GetSiteContext, 2026-12-01]** Marian Madrid está en estado **Draft**, Editor clásico, Velo habilitado, EUR / Europe-Madrid. La lectura actual prevalece sobre referencias históricas que indicaban Published.
 
-Hito 3 queda **PARCIAL — NO CERRADO**. #210 sí está cerrado. #261 tiene permisos aplicados y releídos, pero falta identidad/Writer Runtime; #290 tiene implementación y cobertura offline, pero falta Runtime; #520 tiene inventario y protocolo, pero falta run log/estadísticas. No publicar el sitio, no disparar automatizaciones, no crear datos financieros de prueba ni mutar CMS para forzar un PASS. Esos pasos requieren un entorno Runtime QA controlado que actualmente no está disponible.
+**Snapshot histórico de Hito 3 (01-12-2026; no es una instrucción operativa vigente):** Hito 3 quedó PARCIAL por falta de Runtime en aquella fecha. Las frases de ese snapshot que ordenan no crear datos de prueba o no mutar CMS quedan supersedidas por `QA-TESTING-POLICY.md` (03-12-2026). La auditoría de automatizaciones y los límites de efectos externos sí siguen vigentes; las pruebas de escritura ahora se ejecutan en el sitio QA designado mediante writers canónicos y gates explícitos.
 
 No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
 
