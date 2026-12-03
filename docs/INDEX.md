@@ -12,6 +12,7 @@
 - [Consolidación TPV 28-11-2026](TPV-PROJECT-CONSOLIDATION-2026-11-28.md): estado integrado/parcial/pendiente, evidencias CI, snapshot Wix, prioridades y runbook de ejecución.
 - [RELEASE-READINESS](RELEASE-READINESS.md): gates por contexto y condiciones GO.
 - [Checklist de tareas pendientes para despliegue](DEPLOYMENT-PENDING-CHECKLIST.md): prioridades pendientes consolidadas y gates de aceptación; el detalle TPV continúa en su checklist específico.
+- [Checklist de correcciones rápidas](QUICK-FIXES-CHECKLIST.md): 6 correcciones de código bajo riesgo, verificadas contra `main`; no acredita aceptación Runtime.
 - [Auditoría individual de issues abiertas — 03-12-2026](audits/2026-12-03-open-issues-deployment-audit.md): estado, evidencia y acción siguiente para las 22 issues del corte.
 - [Baseline Wix QA read-only — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md): CMS, Bookings, Orders, caja, automatizaciones y límites de la consulta.
 - [Auditoría de frontera temporal TPV 2027](audits/2026-12-03-tpv-date-boundary-audit.md): brecha transversal pendiente antes de producción 2027.
