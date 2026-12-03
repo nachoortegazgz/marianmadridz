@@ -796,6 +796,11 @@ body {
     cashStateSyncError: null,
   };
 
+  const TPV_CONTROL_IDS = Object.freeze([
+    "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
+    "audit", "exportMovements", "exportAudit", "refreshCatalog",
+    "tabServicios", "tabProductos", "selectClient", "printLast",
+  ]);
   const SESSION_REQUIRED_CONTROLS = new Set([
     "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
     "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
@@ -1134,9 +1139,9 @@ body {
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
       !state.operationalWritesAvailable || !accessCanOperate();
-    document.querySelectorAll("button[id]").forEach((element) => {
-      const id = element.id;
-      if (!id || id === "openCash" || id === "saveSale") return;
+    TPV_CONTROL_IDS.forEach((id) => {
+      const element = $(id);
+      if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
