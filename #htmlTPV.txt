@@ -1697,7 +1697,8 @@ body {
             if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
             storeLastSale(saleData, payload.sessionId);
             if (saleData.auditPersisted === false) {
-              toast("Cobro pendiente de auditoría. No repitas el cobro; concilia la operación antes de cerrar.");
+              const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+              toast("Cobro guardado, pero falló la persistencia de auditoría (" + auditErrorCode + "). No repitas el cobro; concilia antes de cerrar.", { persistent: true });
             } else if (saleData.paymentErrorCode) {
               toast("No se pudo confirmar el registro del pago (" + saleData.paymentErrorCode + "). No repitas el cobro externo; concilia la venta.");
             } else if (saleData.resolutionErrorCode) {
@@ -2172,7 +2173,8 @@ body {
       saleData.ledgerPersisted === true &&
       saleData.requiresReconciliation !== true;
     if (saleData.auditPersisted === false) {
-      toast("Venta registrada; la auditoría está pendiente. No repitas el cobro ni cierres la caja.");
+      const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+      toast("Venta registrada, pero falló la persistencia de auditoría (" + auditErrorCode + "). No repitas el cobro ni cierres la caja.", { persistent: true });
     } else if (selectedPayments.length === 1 && paymentConfirmed) {
       toast("Venta registrada y cobrada por " + selectedPayments[0].method + ".");
     } else if (selectedPayments.length === 1) {
