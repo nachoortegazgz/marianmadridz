@@ -622,6 +622,8 @@ test("registrarVenta persists intent before native Wix order and offline payment
     assert.match(sales, /obtenerEstadoVentaTPV/);
     assert.match(sales, /appendSaleOrderAudit/);
     assert.match(sales, /appendSalePaymentAudit/);
+    assert.match(sales, /paymentMethod: payment\.medioPago \|\| payment\.paymentMethod \|\| record\.medioPago/);
+    assert.doesNotMatch(sales, /paymentMethod: "EFECTIVO"/);
     assert.doesNotMatch(sales, /wixPay|checkout\.create|createPayment|capturePayment/);
     assert.ok(sales.indexOf("insertItem(") < sales.indexOf("createTpvNativeOrder("),
         "The durable TPV intent must exist before the native Wix order is created");
