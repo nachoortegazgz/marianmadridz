@@ -12,6 +12,10 @@
 - [Consolidación TPV 28-11-2026](TPV-PROJECT-CONSOLIDATION-2026-11-28.md): estado integrado/parcial/pendiente, evidencias CI, snapshot Wix, prioridades y runbook de ejecución.
 - [RELEASE-READINESS](RELEASE-READINESS.md): gates por contexto y condiciones GO.
 - [Checklist de tareas pendientes para despliegue](DEPLOYMENT-PENDING-CHECKLIST.md): prioridades pendientes consolidadas y gates de aceptación; el detalle TPV continúa en su checklist específico.
+- [Auditoría individual de issues abiertas — 03-12-2026](audits/2026-12-03-open-issues-deployment-audit.md): estado, evidencia y acción siguiente para las 22 issues del corte.
+- [Baseline Wix QA read-only — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md): CMS, Bookings, Orders, caja, automatizaciones y límites de la consulta.
+- [Auditoría de frontera temporal TPV 2027](audits/2026-12-03-tpv-date-boundary-audit.md): brecha transversal pendiente antes de producción 2027.
+- [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-session-reconciliation-contract.md): cálculo en céntimos, devoluciones, movimientos y límites de aceptación.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): esquema físico Wix y lectura CMS; snapshot 27-11-2026, no live.
 - [Dossier operativo maestro — Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md): punto de entrada para configurar SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados, herramientas AEAT, seguridad y plan de puesta en marcha.
 - [Dossier técnico Capa 3 — registro externo](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md): detalle de contrato de exportación, arquitectura backend, transporte e historial de decisiones.
