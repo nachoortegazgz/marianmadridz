@@ -82,3 +82,14 @@ La revalidación autenticada de solo lectura está desarrollada en [Auditoría W
 - **TPV:** CajaActual=0 y MovimientosCaja=0. HistoricoCierresZ contiene un Z_SIMULATED y LibroAsientosContablesDetalle tres registros SIMULATED_ONLY.
 
 Esta lectura no cierra ni modifica ninguna issue. No se ejecutaron writers, cron jobs, pagos, reservas, triggers, cierres ni remisiones fiscales. Los estados de la matriz inicial deben leerse junto con esta actualización, que prevalece para los datos consultados el 03/12/2026.
+
+
+## Corrección de clasificación QA — 2026-12-03
+
+La auditoría inicial de #435 interpretó Published como indicio de que el sitio debía tratarse como producción y concluyó que faltaba un tenant QA separado. Esa interpretación queda corregida: la SSOT `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario identifican el Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` como el **QA único y oficial del proyecto**, sin actividad comercial real y con datos sintéticos. No se requiere segundo sitio. Published es solo el estado de publicación de Wix y no altera la clasificación funcional QA.
+
+Nueva lectura oficial de Site Data Usage (consistentRead=true, 03-12-2026): 13 colecciones nativas, CMS LIVE 268 elementos / 328.444 bytes, CMS SANDBOX 0 elementos / 0 bytes. LIVE se refiere al almacén de datos del propio sitio QA, no a producción comercial. El recuento no prueba dónde aterriza cada invocación Preview ni el estado del selector Sandbox.
+
+Por tanto, #435 no debe bloquearse por ausencia de un segundo sitio. Se mantiene abierta por aceptación Runtime: SHA sincronizado, autenticación/roles, fixtures/testRunId, prueba de escritores en el QA designado y read-back. Antes de probar Wix Apps deben verificarse automatizaciones, comunicaciones y pagos externos. La SSOT declara pasarela desconectada y comunicaciones desactivadas, pero el inventario actual todavía muestra ocho automatizaciones PREINSTALLED ACTIVE; no se han disparado ni inspeccionado sus historiales.
+
+No se modificó ninguna issue de GitHub ni se ejecutaron writers Wix.
