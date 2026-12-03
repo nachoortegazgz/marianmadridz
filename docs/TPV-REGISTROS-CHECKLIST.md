@@ -165,8 +165,8 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 ## 9. Revisión de cumplimiento contra código de rama — 2026-12-03
 
-**Rama revisada:** `docs/tpv-spec-role-alignment-2026-12-02`  
-**PR:** #884, abierta y no fusionada.  
+**Rama revisada:** `docs/tpv-spec-role-alignment-2026-12-02` (snapshot previo al merge).
+**PR:** #884, fusionada el 03-12-2026 mediante `9f61463f774ff86822297a4b430ac1ba64dc127b`.
 **Head:** `9a9080e108e2ab17a909368939396d956b60c6a6`  
 **Main base:** `17e83569e78b33df3662b99826758be056ca7369`.
 
@@ -178,7 +178,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 4. **Exportación activa sin paginación:** el controlador importa las exportaciones de `tpvMovimientos.web.js`; estas consultan lotes completos hasta 10.000 registros. `tpvExport.web.js::exportarMovimientos()` tiene paginación, pero no está conectada al controlador TPV. La exportación de auditoría también recorre colecciones completas.
 5. **Fallback de origen wildcard:** `#htmlTPV.txt::resolveParentOrigin()` retorna `"*"` si no puede resolver un origen permitido. El comentario lo limita al browsing context padre; aun así, no se puede afirmar que la ausencia de origen permitido se rechace sin fallback wildcard.
 6. **Validación de event.origin condicionada al transporte:** el HTML comprueba `event.source` y valida el origen cuando el evento lo expone. El bridge Wix `widgetElement.onMessage` omite `event.origin` porque su wrapper no lo documenta como campo autenticable. El nonce y la autorización backend siguen siendo controles, pero el punto no es un PASS de validación estricta de origen.
-7. **Política de roles:** `getMyCajeroContext()` normaliza en esta rama las variantes ADMIN/GESTION/ESTILISTA. `obtenerPermisosTPV()` da capabilities comunes a cualquier operador autorizado; no es correcto documentar exportación de auditoría ADMIN-only. La PR #884 no está fusionada ni tiene CI asociada a su HEAD.
+7. **Política de roles:** el merge de #884 normaliza las variantes ADMIN/GESTION/ESTILISTA y alinea las capabilities TPV comunes para operadores autorizados; no es correcto documentar exportación de auditoría ADMIN-only. Esto no acredita autorización ni comportamiento en Wix Runtime.
 
 ### Elementos que sí se confirman en código
 
@@ -197,7 +197,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - **[No comprobado]** no se ejecutaron los WebMethods en Wix Preview/Runtime; no se crearon pedidos, pagos, devoluciones ni cierres.
 - **[No comprobado]** no se verificó Checkout Settings, Orders Settings, inventario ni automatizaciones del sitio.
 - **[No comprobado]** el sitio Wix se encuentra en estado Draft según el contexto de sitio consultado; esto no acredita Preview autenticado.
-- **[No comprobado]** GitHub Actions no devuelve ejecuciones asociadas al HEAD `9a9080e108e2ab17a909368939396d956b60c6a6` para eventos push ni pull_request.
+- **[Histórico, previo al merge]** La auditoría original no encontró ejecuciones asociadas al HEAD `9a9080e108e2ab17a909368939396d956b60c6a6`. La PR está fusionada; consultar sus checks por separado y no inferir aceptación Runtime.
 
 **Veredicto de cumplimiento:** la TPV cumple parcialmente los contratos operativos V1 implementados en código, pero no cumple el criterio global de cierre profesional/productivo. Los defectos 1–4 y las brechas de seguridad/Runtime mantienen **NO-GO**. No marcar el checklist completo hasta corregirlos, ejecutar CI en el HEAD candidato y aportar Runtime E2E con read-back de Wix Orders, pagos, inventario y CMS.
 

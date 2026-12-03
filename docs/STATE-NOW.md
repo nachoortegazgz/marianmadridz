@@ -42,8 +42,8 @@ Ver decisión detallada en [baseline Hito 4 — actualización 03-12](audits/202
 - [Estado actualizado 2026-12-03; verificado en código y pruebas focalizadas] `appendSalePaymentAudit()` registra el método real guardado en la selección de pago, incluidos TARJETA/BIZUM.
 - [Verificado en código] El controlador usa exportaciones de `tpvMovimientos.web.js`, no el endpoint paginado de `tpvExport.web.js`; las rutas activas hacen consultas amplias hasta 10.000 registros.
 - [Verificado en código] `resolveParentOrigin()` devuelve `"*"` si no resuelve origen permitido. En Wix `widgetElement.onMessage` no hay `event.origin` autenticable en el wrapper documentado usado; la comprobación estricta de origen no es universal.
-- [Verificado en código] `exportarAuditoriaTPV()` usa `resolveTpvContext()`; no es ADMIN-only. La rama #884 normaliza los alias reales de roles, pero la PR sigue abierta.
-- [No comprobado] PR #884 head actualizado, CI no asociado a su SHA más reciente, Wix Runtime/Preview autenticado no ejecutado, inventario/Orders Settings y automatizaciones no consultados.
+- [Verificado en código] `exportarAuditoriaTPV()` usa `resolveTpvContext()`; no es ADMIN-only. PR #884 fusionada el 03-12-2026; el merge normaliza alias de roles y alinea capabilities comunes de operadores autorizados.
+- [No comprobado] Aunque PR #884 está fusionada, no se acredita con ello Wix Runtime/Preview autenticado, inventario/Orders Settings ni revisión del historial de automatizaciones.
 
 **Veredicto actualizado:** TPV V1 parcialmente alineada; release productivo **NO-GO**. La política de Ticket Z queda decidida y protegida en código, pero sigue pendiente una ruta integrada y verificable para cobrar/cancelar y conciliar ventas pendientes. Prioridades P0 restantes: ciclo de resolución de ventas pendientes; corrección de auditoría de método de pago. P1: conectar exportación paginada y cerrar la política de origen opaco. Runtime E2E y conciliación CMS/Orders siguen obligatorios.
 
@@ -68,7 +68,7 @@ Ver decisión detallada en [baseline Hito 4 — actualización 03-12](audits/202
 **PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
 **PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
 **PR #883:** limitador GCRA distribuido de lecturas TPV fusionado: `57ed08fecb2126783cc1a78d5d8a8de0ec74579f`.
-**PR #884:** abierta en `docs/tpv-spec-role-alignment-2026-12-02`; normaliza variantes reales de `MapaStaff.rolWebsite` y alinea especificación/checklist con acceso común de los tres roles. No fusionada.
+**PR #884:** fusionada el 03-12-2026 mediante `9f61463f774ff86822297a4b430ac1ba64dc127b`; normaliza variantes reales de `MapaStaff.rolWebsite` y alinea especificación/checklist con acceso común de los tres roles. La aceptación Runtime sigue pendiente.
 **Especificación:** `ESPECIFICACIÓN TÉCNICA TPV.md` enlaza ahora esta auditoría vigente; `docs/INDEX.md` incluye la entrada documental.
 
 ## Alineación de seguridad TPV — PR #882
