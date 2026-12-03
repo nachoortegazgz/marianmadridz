@@ -6,11 +6,12 @@
 - [Verificado en código] `MM_READY` recibe un `MM_CONTEXT` de acuse `PENDING` con nonce, protocolo y correlación; no concede permisos. El contexto final conserva el nonce y es el único que aplica permisos e inicializa el widget.
 - [Verificado en código] El controlador usa los límites de contexto de `PROTOCOL_UI`; el widget muestra estado de carga y espera ese límite más un margen antes de anunciar timeout.
 - [Verificado en código] Avisos cuyo resultado puede estar pendiente o requiere conciliación permanecen visibles hasta que el usuario los cierre y usan `role=alert`/`aria-live=assertive`.
-- [CI local focalizada] TPV widget contract: 24/24; handshake: 4/4; consumidores de SDK_CONFIG: 1/1. ESLint directo sobre los módulos JavaScript modificados y `git diff --check`: PASS. La ejecución global `npm run lint` fue interrumpida por el entorno (código 143); no se registra como PASS.
+- [GitHub Actions — commit `f226dabf`] Backend offline quality gates SUCCESS: Layer 1 = 37 suites / 476 PASS; Layer 2 = 17 suites / 277 PASS; suite completa = 105 suites / 957 PASS; verificaciones SDK y ESLint SUCCESS. [Secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47024770475) SUCCESS. [Quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47024770414) SUCCESS.
+- [CI local focalizada] TPV widget contract: 24/24; handshake: 4/4; consumidores de SDK_CONFIG: 1/1. ESLint directo sobre los módulos JavaScript modificados y `git diff --check`: PASS. La ejecución local global `npm run lint` fue interrumpida por el entorno (código 143); el ESLint de CI sobre el commit publicado sí pasó.
 - [Comprobación HTTP pública, solo lectura] El catálogo `/reserva-online` devuelve servicios y enlaces de reserva. La extracción de `/booking-calendar/corte-de-autor-styling` no mostró contenido utilizable y `/tpv` solo expuso una imagen en la respuesta consultada; esto no acredita el renderizado de navegador ni un fallo definitivo de las páginas.
-- [No comprobado] No se ejecutó Wix Preview/Runtime autenticado: `WIX_PREVIEW_URL` y `WIX_STORAGE_STATE_B64` no están configurados en este entorno. No se invocaron WebMethods, ni se crearon citas, pedidos, pagos, movimientos o cierres. Los cambios locales no están publicados ni acreditados en Wix.
+- [No comprobado] No se ejecutó Wix Preview/Runtime autenticado: `WIX_PREVIEW_URL` y `WIX_STORAGE_STATE_B64` no están configurados en este entorno. No se invocaron WebMethods, ni se crearon citas, pedidos, pagos, movimientos o cierres. El commit de GitHub no está publicado/sincronizado en Wix.
 
-**Estado:** correcciones de bridge/UX implementadas localmente; aceptación Runtime sigue **NO EJECUTADA** y TPV operativo/comercial **NO-GO**. Ver [auditoría de actualización TPV del 03-12](audits/2026-12-03-tpv-runtime-and-widget-update.md).
+**Estado:** correcciones de bridge/UX publicadas en GitHub (`f226dabf`) con CI offline y secret scanning PASS; aceptación Runtime sigue **NO EJECUTADA** y TPV operativo/comercial **NO-GO**. Ver [auditoría de actualización TPV del 03-12](audits/2026-12-03-tpv-runtime-and-widget-update.md).
 
 ---
 

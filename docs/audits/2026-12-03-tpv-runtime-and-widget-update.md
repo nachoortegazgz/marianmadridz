@@ -5,7 +5,8 @@
 - Repositorio: `nachoortegazgz/marianmadridz`, rama local `main`.
 - HEAD base de los cambios: `40ea3c54`.
 - Evidencia: inspección de código, pruebas locales focalizadas y consultas HTTP públicas de solo lectura.
-- No se publicaron cambios ni se ejecutó un Runtime autenticado.
+- Commit publicado en GitHub `main`: [`f226dabf`](https://github.com/nachoortegazgz/marianmadridz/commit/f226dabf58f8d7a5d4d95a06b702041cd533a265).
+- El código no se publicó/sincronizó en Wix y no se ejecutó un Runtime autenticado.
 
 ## Correcciones aplicadas localmente
 
@@ -23,6 +24,7 @@
 - ESLint dirigido a `src/public/tpvPageController.js` y `src/backend/tests/tpv-widget.contract.test.mjs`: PASS.
 - `git diff --check`: PASS.
 - `npm run lint` global: interrumpido por el entorno, código 143; no se considera aprobado.
+- GitHub Actions sobre `f226dabf`: [Backend offline quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47024770414) SUCCESS (Layer 1: 37 suites/476 PASS; Layer 2: 17 suites/277 PASS; suite completa: 105 suites/957 PASS; SDK checks y ESLint SUCCESS); [Secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47024770475) SUCCESS.
 
 ## Comprobación del sitio público
 

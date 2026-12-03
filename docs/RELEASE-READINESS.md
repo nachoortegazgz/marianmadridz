@@ -1,6 +1,6 @@
 # Release readiness — 2026-12-03
 
-**Estado global: NO-GO para MVP operativo/comercial.** Las correcciones TPV de bridge/UX del 03-12 están en el worktree local sobre `main` (`40ea3c54`), sin publicar ni verificar en Wix. Las suites focalizadas locales pasan; `npm run lint` global fue interrumpido y no se marca como PASS. No hay aceptación Wix Preview autenticada, Runtime E2E ni producción acreditada. El historial de CI y de Wix a 2026-11-28 que sigue más abajo es evidencia histórica, no una verificación del HEAD ni del estado actual del sitio.
+**Estado global: NO-GO para MVP operativo/comercial.** Las correcciones TPV de bridge/UX están publicadas en GitHub `main` mediante `f226dabf`; Backend offline quality gates y Secret scanning SUCCESS en ese SHA. El lint global local fue interrumpido, pero el paso ESLint de CI sobre el commit publicado pasó. No hay aceptación Wix Preview autenticada, Runtime E2E ni producción acreditada. El historial de CI y de Wix a 2026-11-28 que sigue más abajo es evidencia histórica, no una verificación del estado actual del sitio.
 
 El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STATE-NOW](STATE-NOW.md). Este documento define gates y criterios de aceptación; no duplica el historial de CI.
 
@@ -22,6 +22,7 @@ El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STAT
 Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado y [la actualización TPV del 03-12](audits/2026-12-03-tpv-runtime-and-widget-update.md) para la evidencia de esta intervención.
 
 - Cambios locales de bridge/UX: suites focalizadas PASS (TPV 24/24, handshake 4/4, SDK_CONFIG 1/1); ESLint dirigido a los JS modificados y `git diff --check` PASS.
+- Commit `f226dabf` en GitHub: [Backend offline quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47024770414) SUCCESS (Layer 1: 37 suites/476 PASS; Layer 2: 17/277; suite completa: 105/957; SDK checks y ESLint PASS); [Secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47024770475) SUCCESS.
 - HTTP público read-only: el catálogo devuelve servicios; la extracción de calendario no mostró contenido utilizable y `/tpv` solo expuso una imagen. Estas observaciones no prueban comportamiento en navegador ni sustituyen Preview.
 - No se ejecutó Wix Preview/Runtime autenticado. `WIX_PREVIEW_URL` y `WIX_STORAGE_STATE_B64` no están presentes en este entorno; no se invocaron WebMethods ni se escribieron datos Wix.
 - Los cambios del worktree no están desplegados/sincronizados a Wix. No se puede atribuirles comportamiento Runtime.
