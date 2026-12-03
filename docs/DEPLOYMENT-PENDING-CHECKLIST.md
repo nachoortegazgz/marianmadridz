@@ -192,6 +192,8 @@ El propietario confirma que el inventario y las cantidades de caja del sitio son
 Esta directriz actualiza la regla documental anterior que condicionaba de forma genérica las escrituras sintéticas a demostrar separación CMS LIVE/SANDBOX. La separación del data plane de Preview se registra para trazabilidad, pero no se utiliza para bloquear las pruebas en el sitio QA autorizado.
 
 
+> **Política QA prioritaria:** aplicar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) para identidad única de cliente, automatizaciones, trazabilidad y ciclo completo X/Z. Las referencias a contactos sintéticos alternativos, Sandbox obligatorio o bloqueo absoluto de notificaciones quedan supersedidas.
+
 ### Gate vigente del runner Runtime E2E — PR #896
 
 El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Preview/SANDBOX queda supersedido por la clasificación funcional QA confirmada por el propietario. La propuesta actual separa:
