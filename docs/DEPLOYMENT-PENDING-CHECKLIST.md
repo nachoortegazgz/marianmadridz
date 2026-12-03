@@ -22,7 +22,7 @@
 
 - [ ] **Reconciliar CitasF2 con Bookings V2:** acreditar delivery del evento/cron y read-back de las proyecciones divergentes; conciliar primero reservas pagadas y sus compensaciones. Issue [#523](https://github.com/nachoortegazgz/marianmadridz/issues/523).
 - [ ] **Hacer recuperable la reprogramación dual tras expirar el lock**, incluyendo recuperación/reintento seguro de F1/F2. Issue [#162](https://github.com/nachoortegazgz/marianmadridz/issues/162).
-- [ ] **Validar `MessageEvent.source` en el widget de calendario**, con prueba de rechazo de ventanas ajenas. Issue [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164).
+- [ ] **Acreditar en Runtime la frontera del widget de calendario:** el código comprueba `MessageEvent.source`, valida origen y ahora falla cerrado sin un target HTTPS permitido; falta comprobarlo en Wix Preview/Runtime. Issue [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164).
 - [ ] **QA del área de cliente:** Mis reservas, Mis pedidos, ownership por `memberId`, reservas duales, cancelar y reprogramar. Issue [#188](https://github.com/nachoortegazgz/marianmadridz/issues/188).
 - [ ] **Corregir emisión concurrente/idempotente del token de display anónimo.** Issue [#159](https://github.com/nachoortegazgz/marianmadridz/issues/159).
 
