@@ -228,7 +228,7 @@ test("confirmed cash outflows affect expected cash; pending outflows do not", ()
 });
 
 
-test("session summary rejects malformed ledger records and refunds above gross sales", () => {
+test("session summary rejects malformed ledger records", () => {
     assert.throws(
         () => calculateTpvSessionSummary({ session, sales: [null] }),
         /TPV_SALE_RECORD_INVALID/
@@ -237,12 +237,17 @@ test("session summary rejects malformed ledger records and refunds above gross s
         () => calculateTpvSessionSummary({ session, payments: [null] }),
         /TPV_PAYMENT_RECORD_INVALID/
     );
-    assert.throws(
-        () => calculateTpvSessionSummary({
-            session,
-            sales: [sale(1000)],
-            refunds: [{ amountMinor: 1001 }],
-        }),
-        /TPV_REFUNDS_EXCEED_GROSS_SALES/
-    );
+});
+
+test("refunds from prior sessions may exceed current-session gross sales and still reconcile", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(1000)],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: -1500, status: "REEMBOLSO_CONFIRMADO" }],
+        refunds: [{ amountMinor: 1500 }],
+    });
+
+    assert.equal(summary.netSalesMinor, -500);
+    assert.equal(summary.totalCollectedMinor, -1500);
+    assert.equal(summary.reconciliationOk, false);
 });
