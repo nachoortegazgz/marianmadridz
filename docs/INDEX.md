@@ -6,6 +6,7 @@
 ## Documentos rectores
 
 - [STATE-NOW](STATE-NOW.md): estado, evidencia fechada y pendientes. Fuente del estado actual.
+- [Política QA vigente — pruebas completas](QA-TESTING-POLICY.md): sitio QA Published, cliente único mediante secretos, automatizaciones, trazabilidad, ciclos completos y tickets X/Z.
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura, autoridad e invariantes.
 - Directriz transversal obligatoria en PROJECT-CANON: cero bloqueos silenciosos; normalización determinista cuando proceda y error/log detallado, correlacionado y accionable para cada rechazo o salida anticipada.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato TPV, bloqueos y errores.
