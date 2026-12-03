@@ -205,7 +205,6 @@ export function calculateTpvSessionSummary({
 
     totals.netSalesMinor = totals.grossSalesMinor - totals.totalRefundsMinor;
     if (!Number.isSafeInteger(totals.netSalesMinor)) throw new Error("TPV_NET_SALES_TOTAL_INVALID");
-    if (totals.netSalesMinor < 0) throw new Error("TPV_REFUNDS_EXCEED_GROSS_SALES");
     totals.totalCollectedMinor = [
         totals.cashMinor,
         totals.cardMinor,
