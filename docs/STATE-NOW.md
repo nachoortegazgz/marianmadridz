@@ -1,5 +1,19 @@
 # Estado vigente — alineación TPV (2026-12-02, PR #882)
 
+## Revisión de cumplimiento contra checklist viva — 2026-12-03
+
+- [Verificado en código] Se revisó `docs/TPV-REGISTROS-CHECKLIST.md` contra el código de TPV en la rama #884. Se corrigieron los estados de TPV-3, TPV-29, TPV-31, TPV-32, TPV-34 y TPV-38, y la descripción de B3.
+- [Verificado en código] Se identificó que el writer puede crear una intención pendiente y pedido Wix `APPROVED/NOT_PAID`, pero no hay flujo conectado de cobro posterior (`COLLECT_PAYMENT`) ni cancelación automática del pedido no pagado. `cancelTpvNativeOrder()` no tiene llamadores TPV.
+- [Verificado en código] `keyedAction()` retiene `tpv_key_SALE` para cualquier `PENDING`, incluso cuando `persisted=true`; `persistSale()` vacía el carrito. Una nueva venta puede reutilizar la clave y recibir `TPV_IDEMPOTENCY_CONFLICT`.
+- [Verificado en código] `appendSalePaymentAudit()` registra siempre `paymentMethod: "EFECTIVO"`, también para pagos TARJETA/BIZUM.
+- [Verificado en código] El controlador usa exportaciones de `tpvMovimientos.web.js`, no el endpoint paginado de `tpvExport.web.js`; las rutas activas hacen consultas amplias hasta 10.000 registros.
+- [Verificado en código] `resolveParentOrigin()` devuelve `"*"` si no resuelve origen permitido. En Wix `widgetElement.onMessage` no hay `event.origin` autenticable en el wrapper documentado usado; la comprobación estricta de origen no es universal.
+- [Verificado en código] `exportarAuditoriaTPV()` usa `resolveTpvContext()`; no es ADMIN-only. La rama #884 normaliza los alias reales de roles, pero la PR sigue abierta.
+- [No comprobado] PR #884 head actualizado, CI no asociado a su SHA más reciente, Wix Runtime/Preview autenticado no ejecutado, inventario/Orders Settings y automatizaciones no consultados.
+
+**Veredicto actualizado:** TPV V1 parcialmente alineada; release productivo **NO-GO**. Prioridades P0: ciclo de vida de ventas pendientes y clave idempotente; corrección de auditoría de método de pago. P1: conectar exportación paginada y cerrar la política de origen opaco. Runtime E2E y conciliación CMS/Orders siguen obligatorios.
+
+
 ## Actualización de alineación individual TPV — 2026-12-03
 
 - [Verificado en código] Se ha creado `docs/audits/2026-12-03-tpv-40-point-checklist-alignment.md`, que alinea individualmente los 40 puntos de `bugstpv.md` y cruza los hallazgos B1–B11 con los módulos vigentes.
