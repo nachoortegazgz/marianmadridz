@@ -1,15 +1,17 @@
 # Wix Editor / Velo — plan de ejecución y aceptación TPV
 
+> **Política QA prioritaria:** aplicar [docs/QA-TESTING-POLICY.md](../../docs/QA-TESTING-POLICY.md). Esta política sustituye cualquier paso de este runbook que exija Sandbox obligatorio, identidades cliente sintéticas alternativas, bloqueo general de escrituras QA o prohibición absoluta de notificaciones. El runbook describe pruebas técnicas; la política QA decide las condiciones operativas.
+
 **Propósito:** ejecutar y acreditar el TPV completo en el Runtime real de Wix Editor clásico, sin confundir CI offline, Preview y producción.
 
 **Jerarquía:** objetivos funcionales finales del proyecto → normativa vigente → documentación oficial vigente de Wix/proveedores → implementación y evidencias. Este documento es un runbook subordinado; no puede crear prohibiciones contrarias a esa jerarquía.
 
 ## 1. Contexto del sitio
 
-Última consulta Wix: 2026-11-28.
+Última consulta histórica documentada: 2026-11-28 (Draft). Esa fotografía está supersedida para la clasificación del entorno por la confirmación expresa del propietario del 2026-12-03: sitio QA único `https://www.marianmadrid.es`, Published y sin actividad comercial real.
 
 - Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
-- Estado: Draft.
+- Estado funcional QA: Published, según confirmación del propietario el 2026-12-03. No inferir el estado actual por la fotografía histórica de noviembre.
 - Editor: Wix Editor clásico.
 - Velo: habilitado.
 - Moneda: EUR.
@@ -39,7 +41,7 @@ Documentación oficial:
 
 ## 3. Preview, Sandbox y efectos de datos
 
-No se debe afirmar que Preview aísla los datos sin verificar la configuración CMS.
+No se debe afirmar que Preview aísla los datos sin verificar la configuración CMS. La clasificación funcional QA del sitio designado no depende de que el data plane sea LIVE o SANDBOX. Las escrituras persistentes en el sitio QA están autorizadas por el propietario mediante writers canónicos; se debe registrar el data plane cuando sea verificable, pero no exigir Sandbox como condición general.
 
 Según documentación oficial de Wix:
 - Preview está disponible en Wix Editor y permite probar la mayoría del código antes de publicar.
@@ -50,7 +52,7 @@ Según documentación oficial de Wix:
 - Los cambios de datos en Sandbox persisten al salir de Preview. No se debe sincronizar Sandbox → Live como parte de una prueba.
 - Las colecciones propias del TPV incluyen `CajaActual`, `MovimientosCaja`, `TransaccionesTPV` y `ControlOperativo`. El catálogo/Bookings puede consultar colecciones de aplicaciones Wix.
 
-El proyecto distingue registros de prueba y reales por la fecha operativa: antes de 2027 son pruebas. No se introduce una ruta de negocio diferente, un modo de pago falso ni validaciones más laxas. Los efectos externos que aún no estén integrados deben devolver un estado explícito pendiente/error; nunca simular un cobro confirmado.
+Los registros de QA deben llevar marcado visible `PRUEBA` y metadatos estructurados (`testRunId`, `traceId`, SHA, entorno, identidad/rol e IDs relacionados). La fecha operativa anterior a 2027 sigue siendo una regla temporal adicional, no sustituye a la trazabilidad. No se introduce una ruta de negocio diferente ni validaciones más laxas. Los efectos externos no autorizados se neutralizan; nunca se simula un cobro real confirmado.
 
 Los eventos append-only se conservan. Una batería no borra cierres, auditorías ni movimientos históricos para “limpiar” el entorno.
 
@@ -61,12 +63,18 @@ Los eventos append-only se conservan. Una batería no borra cierres, auditorías
 3. Leer `CASHIER_STATE`; la lectura es estrictamente read-only.
 4. Si existe una sesión abierta, el runner se detiene sin cerrarla ni modificarla.
 5. Si la caja no está inicializada, el bootstrap ocurre como parte del comando explícito `SESSION_OPEN`, no como efecto secundario de `CASHIER_STATE`.
-6. Comprobar la configuración Sandbox/Live y registrar el contexto de datos usado. Si Sandbox está deshabilitado, las escrituras propias de TPV se registrarán en Live; esa condición debe quedar explícita en el informe.
+6. Registrar el contexto Sandbox/Live cuando pueda comprobarse. LIVE no bloquea la prueba en el sitio QA designado. No habilitar ni sincronizar Sandbox como requisito general.
 7. No ejecutar dos baterías simultáneas. El workflow usa concurrencia sin cancelación porque interrumpir una sesión abierta dejaría el cierre pendiente.
 
 ## 5. Batería E2E TPV
 
-El runner `scripts/wix-preview-tpv-e2e.mjs` recorre el widget real mediante `postMessage`, el controlador Velo, los WebMethods, Wix Orders, Order Transactions, el ledger y CMS:
+El runner `scripts/wix-preview-tpv-e2e.mjs` debe recorrer el widget real mediante `postMessage`, el controlador Velo, los WebMethods, Wix Orders, Order Transactions, el ledger y CMS. La batería detallada de este documento es una base técnica: ampliar/corregir sus casos para cubrir el ciclo completo descrito en QA-TESTING-POLICY, incluida reserva simple/dual F1-gap-F2, cancelación/reprogramación, devoluciones, notificaciones controladas y conciliación. No dar por cubiertos esos escenarios solo porque el runner actual no los implemente.
+
+Antes de la primera escritura de cada sesión: crear `testRunId`, registrar SHA/identidad/rol, ejecutar el bloque read-only y comprobar el estado de caja, reservas, pedidos y automatizaciones relevantes. Cada registro debe llevar `PRUEBA` y correlación estructurada.
+
+Tras cada transacción que afecte a caja, ejecutar Ticket X y verificar los importes antes de continuar. Al final, resolver pendientes, ejecutar Ticket Z y hacer read-back de `CajaActual`, ledger, movimientos, auditoría y cierre. Una discrepancia detiene la sesión.
+
+La identidad de cliente no se toma de fixtures alternativos: los casos que requieren cliente identificado usan exclusivamente los secretos `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` según QA-TESTING-POLICY. No imprimir ni adjuntar sus valores.
 
 1. Handshake `MM_READY → MM_CONTEXT(PENDING)` como acuse de transporte, seguido del contexto final `SUCCESS` o `ERROR` con el mismo nonce/correlación. El acuse `PENDING` no concede permisos ni habilita operaciones; verificar que la interfaz permanece bloqueada hasta el contexto final.
 2. Lectura inicial `CASHIER_STATE`; debe ser read-only.
@@ -85,7 +93,7 @@ El runner `scripts/wix-preview-tpv-e2e.mjs` recorre el widget real mediante `pos
 
 El runner no usa `SESSION_CLOSE` para sustituir Ticket Z y nunca cierra una sesión que ya existía antes de la ejecución.
 
-**Datos de prueba:** la batería crea dos pedidos Wix en Orders (colección de aplicación Live incluso desde Preview): uno pendiente sin pago y otro con pago offline aprobado. Ambos usan un servicio fijo, sin stock físico, y se correlacionan por `externalOrderId`. El segundo pago es una anotación offline de caja de prueba: Add Payments no recauda efectivo. No ejecutar esta batería como operación comercial; la fecha operativa anterior a 2027 identifica los registros sintéticos, sin cambiar el código ni sus validaciones. No se envían notificaciones al comprador ni al negocio.
+**Datos de prueba:** la batería crea dos pedidos Wix en Orders (colección de aplicación Live incluso desde Preview): uno pendiente sin pago y otro con pago offline aprobado. Ambos usan un servicio fijo, sin stock físico, y se correlacionan por `externalOrderId`. El segundo pago es una anotación offline de caja de prueba: Add Payments no recauda efectivo. Ejecutar como batería QA del sitio designado; marcar cada registro como `PRUEBA` y adjuntar `testRunId`, `traceId`, SHA y entorno. El pago es simulado/offline y no recauda fondos reales. Las notificaciones solo pueden dirigirse al cliente QA autorizado. Antes de ejecutar, auditar las automatizaciones que el caso puede disparar, incluidas las ocho `PREINSTALLED` activas asociadas a #520; si no se confirma destinatario efectivo, no ejecutar el caso.
 
 La vista de reservas del cliente debe verificar `CUSTOMER_BOOKINGS` con paginación completa, datos de `extendedBookings.queryExtendedBookings`, estados y paymentStatus de Wix Bookings. Esta consulta es de solo lectura; aún no confirma ni modifica reservas.
 
@@ -111,8 +119,8 @@ Workflow: `.github/workflows/wix-tpv-preview.yml`.
 - Requiere la URL HTTPS de Preview abierta desde Wix Editor/Local Editor.
 - Usa el secreto `WIX_STORAGE_STATE_B64` para autenticar Playwright; nunca se publica ni se adjunta el storageState.
 - El modo predeterminado es `read-only`: handshake, identidad/rol visible, capabilities de UI, `CASHIER_STATE` y, si hay sesión, lecturas de ledger/auditoría. Termina con `PASS_READ_ONLY` sin invocar escritores.
-- El modo `e2e` solo se habilita con dos confirmaciones explícitas: `confirm_writes=YES` y `data_isolation_confirmed=YES`. El runner vuelve a exigir `WIX_TPV_E2E_ALLOW_WRITES=YES` y `WIX_TPV_DATA_ISOLATION_CONFIRMED=YES`; los valores por defecto son NO.
-- La confirmación de aislamiento no sustituye su comprobación: antes del E2E hay que verificar en Wix CMS que Sandbox está habilitado para todas las colecciones propias afectadas y que las colecciones de aplicaciones Wix (Orders/Bookings) no producen efectos operativos no deseados. Si no se acredita aislamiento, no autorizar escrituras.
+- El modo `e2e` requiere las confirmaciones `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`, además de URL y sesión autenticada. Los valores deben corresponder al contrato real del workflow/runner; no mantener `data_isolation_confirmed` como requisito de Sandbox obligatorio. Confirmar el modo test de pagos y el control efectivo de automatizaciones antes de cada caso.
+- La confirmación del sitio QA y de los efectos externos no sustituye la revisión de cada flujo. No se exige Sandbox; sí se exige confirmar el sitio destino, el modo test de pagos y los destinatarios de automatizaciones que puedan dispararse. Si un efecto externo no puede controlarse, se omite solo el caso afectado.
 - El modo `e2e` crea pedidos Wix y escribe en el ledger; no es una prueba inocua. Nunca adopta ni cierra una sesión preexistente. Si detecta una sesión abierta, bloquea sin mutarla.
 - Conserva únicamente el informe JSON anonimizado; nunca adjunta storageState.
 - No usa `wix preview` de Headless/Apps como sustituto del Preview de Wix Editor clásico.
