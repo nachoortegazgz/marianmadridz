@@ -171,6 +171,52 @@ describe("ControlOperativo hooks", () => {
     }
   });
 
+  it("requires reproducible evidence for new TPV_TEST_RUN records", () => {
+    const validRun = {
+      ...base(CONTROL_TYPE.TPV_TEST_RUN),
+      payload: {
+        testRunId: "TPVQA-20261203-01",
+        commitSha: "a".repeat(40),
+        environment: "WIX_PREVIEW",
+        fixtureId: "tpv-offline-fixture-v1",
+      },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(validRun), validRun);
+
+    for (const field of ["testRunId", "environment", "fixtureId"]) {
+      const payload = { ...validRun.payload, [field]: " " };
+      assert.throws(
+        () => ControlOperativo_beforeInsert({ ...validRun, payload }),
+        new RegExp(`TPV_TEST_RUN requires payload\\.${field}`)
+      );
+    }
+    for (const commitSha of ["", "not-a-commit-sha", "a".repeat(39), "a".repeat(65)]) {
+      assert.throws(
+        () => ControlOperativo_beforeInsert({
+          ...validRun,
+          payload: { ...validRun.payload, commitSha },
+        }),
+        /TPV_TEST_RUN requires a valid payload\.commitSha/
+      );
+    }
+  });
+
+  it("does not retroactively require evidence when updating historical TPV_TEST_RUN records", async () => {
+    const original = {
+      _id: "tpv-test-run-legacy",
+      ...base(CONTROL_TYPE.TPV_TEST_RUN),
+    };
+    seed(original);
+
+    const updated = await ControlOperativo_beforeUpdate({
+      _id: original._id,
+      status: CONTROL_STATUS.COMPLETED,
+    });
+
+    assert.equal(updated.status, CONTROL_STATUS.COMPLETED);
+    assert.deepEqual(updated.payload, {});
+  });
+
   it("merges partial updates with the persisted record before validating", async () => {
     const original = {
       _id: "lock-1",

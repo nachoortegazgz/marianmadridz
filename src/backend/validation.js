@@ -587,7 +587,7 @@ export function assertTransaccionesTPVRecord(item) {
     return true;
 }
 
-export function assertControlOperativo(item) {
+export function assertControlOperativo(item, { requireTpvTestRunEvidence = false } = {}) {
     if (!item || typeof item !== "object") {
         throw new Error("SCHEMA_VIOLATION: ControlOperativo item must be an object");
     }
@@ -604,6 +604,17 @@ export function assertControlOperativo(item) {
     // physical contract in backend hooks, not only in the CMS editor.
     if (!item.payload || typeof item.payload !== "object" || Array.isArray(item.payload)) {
         throw new Error("SCHEMA_VIOLATION: ControlOperativo requires payload OBJECT");
+    }
+
+    if (requireTpvTestRunEvidence && item.controlType === CONTROL_TYPE.TPV_TEST_RUN) {
+        for (const field of ["testRunId", "environment", "fixtureId"]) {
+            if (typeof item.payload[field] !== "string" || !item.payload[field].trim()) {
+                throw new Error(`SCHEMA_VIOLATION: TPV_TEST_RUN requires payload.${field}`);
+            }
+        }
+        if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(String(item.payload.commitSha || "").trim())) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN requires a valid payload.commitSha");
+        }
     }
 
     // WEBHOOK_EVENT: eventType y processedAt también se duplican en campos CMS indexables.

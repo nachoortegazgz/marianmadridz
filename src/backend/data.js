@@ -1099,7 +1099,7 @@ export function ControlOperativo_beforeInsert(item) {
     assertCanonicalControlFields(item);
     // Insert recibe el registro completo: proteger el discriminador y los
     // invariantes minimos del control antes de persistirlo.
-    assertControlOperativo(item);
+    assertControlOperativo(item, { requireTpvTestRunEvidence: true });
     return item;
 }
 
