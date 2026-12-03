@@ -109,7 +109,7 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 - Tarjeta no se habilita hasta integrar un proveedor/terminal real. Efectivo es el único medio de cobro implementado en este alcance.
 - Las devoluciones aún requieren integración nativa con Payments/Order Billing y su ledger inverso; no se deben simular como reembolso confirmado.
 
-**Importante sobre datos:** las colecciones propias del TPV pueden usar Sandbox si está activado. Las colecciones de aplicaciones Wix (incluidos Orders y Bookings) usan Live también desde Preview. La batería actual crea un pedido Wix real en Orders, sin pago, sin notificación y usando una línea de servicio para no tocar stock. Se identifica mediante `externalOrderId` y la fecha operativa de pruebas. El pedido debe permanecer claramente marcado como test o cancelarse después de la verificación si el protocolo de pruebas lo exige.
+**Importante sobre datos:** las colecciones propias del TPV pueden usar Sandbox si está activado. Las colecciones de aplicaciones Wix (incluidos Orders y Bookings) usan Live también desde Preview. La batería heredada crea un pedido Wix real en Orders sin notificación y usa una línea de servicio para no tocar stock; este comportamiento describe ese escenario concreto, no una prohibición general de notificaciones. Los casos nuevos siguen QA-TESTING-POLICY. Se identifica mediante `externalOrderId` y la fecha operativa de pruebas. El pedido debe permanecer claramente marcado como test o cancelarse después de la verificación si el protocolo de pruebas lo exige.
 
 ## 7. Workflow y secretos
 
