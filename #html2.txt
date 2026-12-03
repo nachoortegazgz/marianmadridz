@@ -232,6 +232,17 @@
     var MM_CONFIRMATION_CONTEXT = "MM_CONFIRMATION_CONTEXT";
     var MM_NAV                  = "MM_NAV";
 
+    var CONFIRMATION_PARENT_ORIGINS = Object.freeze([
+        "https://marianmadrid.es",
+        "https://www.marianmadrid.es",
+    ]);
+    var TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+        ".wix.com",
+        ".wixsite.com",
+        ".parastorage.com",
+        ".editorx.com",
+    ]);
+
     var HANDSHAKE_INTERVAL_MS = 1000;
     var HANDSHAKE_MAX_MS      = 30000;
 
@@ -240,13 +251,53 @@
     var handshakeTimer = null;
     var handshakeStopTime = 0;
     var handshakeAttempt = 0;
+    var parentOrigin = resolveParentOrigin();
+
+    function isTrustedParentOrigin(candidate) {
+        try {
+            var parsed = new URL(candidate);
+            if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+            var origin = parsed.origin.toLowerCase();
+            var hostname = parsed.hostname.toLowerCase();
+            return CONFIRMATION_PARENT_ORIGINS.includes(origin) ||
+                TRUSTED_WIX_PARENT_SUFFIXES.some(function (suffix) {
+                    var domain = suffix.slice(1);
+                    return hostname === domain || hostname.endsWith(suffix);
+                });
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function resolveParentOrigin() {
+        var candidates = [];
+        try {
+            candidates.push(window.location && window.location.ancestorOrigins &&
+                window.location.ancestorOrigins[0]);
+        } catch (_) {}
+        candidates.push(document.referrer);
+
+        for (var index = 0; index < candidates.length; index += 1) {
+            var candidate = candidates[index];
+            if (!candidate) continue;
+            try {
+                var origin = new URL(candidate).origin;
+                if (origin && origin !== "null" && isTrustedParentOrigin(origin)) return origin;
+            } catch (_) {}
+        }
+        return "";
+    }
 
     function sendToParent(type, payload) {
         try {
             if (window.parent && window.parent !== window) {
+                if (!parentOrigin) {
+                    console.error("[ConfirmacionReserva-HTML] parent origin unavailable; message not sent", { type: type });
+                    return;
+                }
                 window.parent.postMessage(
                     { version: "1.0", type: type, payload: payload || {} },
-                    "*"
+                    parentOrigin
                 );
             }
         } catch (e) {
@@ -608,6 +659,8 @@
      * Listener de mensajes del Velo
      * ---------------------------------------------------------------- */
     window.addEventListener("message", function (event) {
+        if (!parentOrigin || event.source !== window.parent ||
+            String(event.origin || "").toLowerCase() !== parentOrigin.toLowerCase()) return;
         var msg = event && event.data;
         if (!msg || typeof msg !== "object") return;
         if (msg.type === MM_CONFIRMATION_CONTEXT) {
