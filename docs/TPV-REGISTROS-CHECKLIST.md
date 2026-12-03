@@ -246,3 +246,68 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - **Roles:** hay tests de identidad y de guards de WebMethods, pero no una matriz E2E por cada rol y cada acción con cuentas Wix reales.
 
 **Interpretación:** PASS significa que las suites offline ejecutadas pasaron en mocks/contratos. No significa que cada requisito tenga un test individual dedicado ni que Wix Runtime, CMS, Orders, pagos, stock o Preview estén verificados. Los puntos anteriores permanecen abiertos y el estado productivo sigue **NO-GO**.
+
+
+### Matriz de cobertura offline de los 40 puntos
+
+La siguiente matriz evita confundir una suite verde con cobertura completa. **PASS offline** significa que existe una prueba automatizada que cubre el contrato indicado; **PARCIAL** significa que solo se cubre código/contrato o falta el caso negativo/behavioral; **GAP** significa que no existe el flujo completo o la ruta activa no está cubierta.
+
+| Punto | Resultado offline | Evidencia / límite |
+|---:|---|---|
+| TPV-1 | PASS offline | `tpv.web-modules.contract.test.mjs`: escrituras operativas condicionadas a sesión abierta. |
+| TPV-2 | PASS offline | `tpv.sale-preparation.core.test.mjs` y `tpv.native-commerce.contract.test.mjs`: efectivo/tarjeta/Bizum offline confirmados; no prueban PSP. |
+| TPV-3 | GAP | Se prueba persistencia de intención/pedido y el adaptador de cancelación, pero no existe cobro/cancelación posterior conectado al widget/controlador. |
+| TPV-4 | PASS offline | Contratos de venta sin pago y estado pendiente; no reintroducir el bloqueo histórico. |
+| TPV-5 | PASS offline | Contrato de normalización de pagos; la selección de pago procede de `payments/pagos`, no de un campo paralelo. |
+| TPV-6 | PASS offline limitado | `tpv.refund-reconciliation.test.mjs` y adapter Wix cubren compensación de devolución en efectivo; tarjeta/Bizum no están integrados. |
+| TPV-7 | PASS offline limitado | Widget/controlador conectan la ruta REFUND; alcance probado y habilitado solo para efectivo. |
+| TPV-8 | PASS offline | `tpv.sale-preparation.core.test.mjs` rechaza líneas de tarifa libre sin contrato de catálogo. |
+| TPV-9 | PASS offline limitado | Bizum requiere referencia y confirmación externa; Wix registra pago offline, no autoriza el cobro. |
+| TPV-10 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza bono no verificado. |
+| TPV-11 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza tarjeta regalo no verificada. |
+| TPV-12 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza otros medios no soportados. |
+| TPV-13 | PASS offline | Sale preparation y writer V1 rechazan split tender. |
+| TPV-14 | PASS offline | Pruebas de cambio: solo efectivo; importe aplicado exacto en céntimos. |
+| TPV-15 | PARCIAL | Existe validación backend `TPV_LINES_REQUIRED`; no se localizó una prueba conductual dedicada que envíe ticket vacío al writer. |
+| TPV-16 | PASS offline contractual | Guards de WebMethods, sesión abierta y política de autorización backend. |
+| TPV-17 | PASS offline contractual | Apertura exige `expectedSessionId` y previsualización; suite de apertura/handshake. |
+| TPV-18 | PASS offline contractual | Lock/CAS de sesión, singleton y bootstrap explícito cubiertos por pruebas de persistencia y apertura. |
+| TPV-19 | PARCIAL | El contrato comprueba `TPV_SESSION_PREVIEW_STALE`; no se ejecuta una carrera real de dos operadores en Wix. |
+| TPV-20 | PASS offline | El resumen separa ventas pendientes y el cierre físico concilia cobros comprometidos; decisión distinta del bloqueo histórico. |
+| TPV-21 | PASS offline | `tpv.refund-reconciliation.test.mjs`: devolución pendiente impide Z hasta compensación completa. |
+| TPV-22 | PARCIAL | El writer exige motivo de al menos 3 caracteres ante descuadre; falta prueba conductual dedicada del caso sin motivo/con motivo. |
+| TPV-23 | PASS offline | Identidad de variante y payload nativo rechazan variantes/identificadores no válidos. |
+| TPV-24 | PARCIAL | Preparación normaliza líneas de servicio; falta un caso negativo dedicado de servicio con precio variable/no fijo. |
+| TPV-25 | PASS offline | Tax group GUID y clasificación fiscal exigidos en preparación y payload Wix. |
+| TPV-26 | PASS offline | Cálculo fiscal: base, impuesto, redondeo, modo de precio y consistencia cubiertos por sale-preparation. |
+| TPV-27 | PASS offline | Payload y validación rechazan moneda distinta de EUR. |
+| TPV-28 | PASS offline | Descuentos de cliente no autorizados y tarifa personalizada se rechazan. |
+| TPV-29 | PASS offline | `tpv-ui.qa-source.test.mjs`: PENDING persistido libera clave; incierto/no persistido conserva clave. |
+| TPV-30 | PASS offline | `tpv.qa.persistence.policy.test.mjs` comprueba clave idempotente válida e inválida. |
+| TPV-31 | GAP | La paginación de repositorio está probada, pero el controlador activo sigue sin demostrar uso de export paginado y recorrido completo de páginas. |
+| TPV-32 | PASS offline | Widget contract verifica allowlist, `null` sin origen permitido y rechazo de origen opaco; Preview pendiente. |
+| TPV-33 | PASS offline contractual | HTML exige `event.source === window.parent`; handshake/bridge y allowlist pasan. |
+| TPV-34 | PARCIAL por límite Wix | Tests cubren origen allowlisted/no allowlisted/opaco en el bridge genérico; el wrapper Wix no entrega `MessageEvent.origin` autenticable. |
+| TPV-35 | PASS offline | MM_READY/MM_CONTEXT, versión, nonce, correlación y bridge ID cubiertos por widget bridge tests. |
+| TPV-36 | PASS offline | Preparación rechaza precio ausente/no positivo y payload exige precio válido. |
+| TPV-37 | PARCIAL | Error normalization pasa; no hay prueba dedicada que fuerce fallo de catálogo y compruebe el `traceId` devuelto extremo a extremo. |
+| TPV-38 | PARCIAL | Test contractual impide hardcodear EFECTIVO; falta test behavioral de los tres métodos que verifique el evento persistido y la UI de `auditErrorCode`. |
+| TPV-39 | PASS offline contractual | `tpv.qa.persistence.policy.test.mjs` verifica guards backend; `staff.identity.contract.test.mjs` prueba identidad/rol asignado. Falta matriz Runtime rol × acción. |
+| TPV-40 | PASS offline contractual | Handshake/contexto y denegación explícita pasan; no sustituye prueba de sesión Wix real. |
+
+### Hallazgos cruzados B1–B11: cobertura offline
+
+| Hallazgo | Resultado | Límite |
+|---|---|---|
+| B1 — PENDING/idempotencia | PASS offline | Clave conocida liberada; ciclo de cobro/cancelación posterior sigue en TPV-3. |
+| B2 — Cierre Z con ventas pendientes | PASS offline | El cierre físico informa ventas no cobradas sin tratarlas como efectivo recibido; no cierra el pedido Wix. |
+| B3 — Exportación de auditoría / autorización | PASS offline contractual | WebMethod usa contexto TPV autorizado; paginación de exportación sigue separada en TPV-31. |
+| B4 — Estados CONFIRMED/CONFIRMADA | PASS offline | Lectores/resumen y writer usan estados canónicos/compatibles. |
+| B5 — Productos bloqueados | PASS offline | Productos/variantes nativos se preparan y se envían a Wix Orders; stock real no comprobado. |
+| B6 — Cliente seleccionado | PARCIAL | Contrato de payload/contacto existe; falta prueba end-to-end con contacto real y read-back del pedido. |
+| B7 — Capabilities por rol | PASS offline contractual | La UI no aplica gates por función; los WebMethods conservan autorización backend. |
+| B8 — Dos rutas de cierre | PASS offline | Ticket Z es la única ruta de cierre físico, idempotente y con reparación de proyección. |
+| B9 — Resumen/VENTA_LINEAS | PASS offline contractual | Resumen deriva de snapshots y filtra por sesión; no consulta la colección histórica insegura. |
+| B10 — Errores de estado de caja | PASS offline contractual | Errores normalizados con traceId y metadata accionable. |
+| B11 — Doble envío de Z | PARCIAL | Hay guard de UI e idempotencia backend; falta test de interacción concurrente real en Preview. |
+
