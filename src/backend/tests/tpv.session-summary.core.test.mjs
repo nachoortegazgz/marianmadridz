@@ -226,3 +226,23 @@ test("confirmed cash outflows affect expected cash; pending outflows do not", ()
     assert.equal(summary.cashOutMinor, 300);
     assert.equal(summary.expectedCashMinor, 30700);
 });
+
+
+test("session summary rejects malformed ledger records and refunds above gross sales", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({ session, sales: [null] }),
+        /TPV_SALE_RECORD_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({ session, payments: [null] }),
+        /TPV_PAYMENT_RECORD_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [sale(1000)],
+            refunds: [{ amountMinor: 1001 }],
+        }),
+        /TPV_REFUNDS_EXCEED_GROSS_SALES/
+    );
+});
