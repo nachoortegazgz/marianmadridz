@@ -65,10 +65,11 @@
 5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
 6. [ ] Verificar devolución, reimpresión y conciliación del pedido sin duplicar movimientos.
 7. [ ] Validar roles ADMIN/GESTION/ESTILISTA y errores estructurados con `traceId`.
+8. [ ] Implementar la clasificación temporal única del propietario: `< 2027-01-01` = TEST y `>= 2027-01-01` = REAL, derivada server-side del timestamp de cada evento en Europe/Madrid. Aplicarla a ventas, pagos, movimientos, devoluciones, cancelaciones, arqueos, cierres, lectores, agregadores y exportaciones sin crear rutas paralelas ni confiar en flags del cliente.
 
 **Issues:** #525, #416, #435, #441. Checklist funcional TPV: [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md).
 
-**Criterio de salida:** cada movimiento económico se registra una sola vez, es trazable, conciliable y recuperable. Las pruebas no modifican históricos ni activan escritores fiscales.
+**Criterio de salida:** cada movimiento económico se registra una sola vez, es trazable, conciliable y recuperable. La frontera temporal 2027 se aplica de forma uniforme a cada evento y consumidor. Las pruebas no modifican históricos ni activan escritores fiscales.
 
 ### Fase 3 — Reservas y sincronización Wix
 
@@ -168,3 +169,12 @@ La auditoría inicial interpretó el estado Wix Published como motivo para trata
 **Distinción técnica:** la lectura oficial de Site Data Usage devuelve 268 elementos LIVE y 0 SANDBOX. Son los almacenes CMS del propio sitio QA. Esto no demuestra dónde aterriza una invocación desde Preview; tampoco impide realizar pruebas en el sitio QA actual. Las colecciones de Wix Apps y automatizaciones deben evaluarse por separado, ya que pueden producir efectos que CMS Sandbox no aísla.
 
 Fuente: [Wix Site Data Usage API](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage) y [SSOT QA del proyecto](archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md).
+
+
+## Bloqueo transversal P0 — clasificación temporal 2027
+
+La regla del propietario exige un único código y clasificación por fecha de operación: anterior al 01-01-2027 = pruebas; desde el 01-01-2027 = real. La auditoría estática del 03-12 detecta que el TPV actual persiste `recordTimestamp`, `fiscalPeriod` y `recordSource=TPV_LEDGER`, pero no deriva ni propaga la clasificación temporal de forma transversal. El origen TPV no equivale a sintético/real.
+
+**Informe:** [Auditoría de frontera temporal TPV — 03-12-2026](audits/2026-12-03-tpv-date-boundary-audit.md).
+
+No habilitar producción 2027 hasta aprobar e implementar un helper común de fecha en Europe/Madrid, aplicarlo a cada evento y lector, y cubrir los casos frontera y operaciones que cruzan el año.
