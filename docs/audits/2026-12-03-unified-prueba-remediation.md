@@ -19,6 +19,8 @@ Mantener una única implementación de negocio para QA y actividad real. La marc
 | `src/backend/fiscalAggregator.web.js` | Se elimina `allowMissing` para periodos anteriores a 2027. Todos los periodos exigen el singleton fiscal canónico y un NIF válido. | [Verificado en código] |
 | `src/backend/exports/exportContract.js` | El contrato de exportación exige `issuerTaxId` para todos los ejercicios; ya no hay excepción pre-2027. | [Verificado en código] |
 | `src/backend/dataAccessPolicy.js` | Se permite insertar `TPV_TEST_RUN` como evidencia append-only. Se mantiene bloqueada la escritura del tipo obsoleto `TPV_TEST_SESSION_LOCK`; el lock operativo es `TPV_SESSION_LOCK`. Los registros `TPV_TEST_RUN` siguen sin poder actualizarse ni borrarse. | [Verificado en código] |
+| `src/backend/tpv/tpvPaymentSimulator.js` | Simulador puro: `TARJETA` modela Wix Payments y `BIZUM` se admite solo como escenario de QA. Las referencias simuladas llevan `PRUEBA-WIXP-` / `PRUEBA-BIZUM-`. | [Verificado en código] |
+| `src/backend/tests/tpv.payment-provider-simulator.test.mjs` | Pruebas de contrato para los medios, estados, importes, divisa, referencias e idempotencia determinista. | [Verificado en código] |
 | Tests | Se añaden contratos para el corte de marcador, concepto PRUEBA, correlación de operación, exigencia fiscal y política append-only del test-run. | [Verificado en código] |
 
 ## Pasarela productiva y simulador QA
@@ -36,10 +38,6 @@ La integración productiva del TPV **todavía no está implementada**. `tpvNativ
 ### Identidad fiscal
 
 No se ha inventado un NIF/CIF para el emisor. El nombre visible de prueba puede etiquetarse como `PRUEBA-EMISOR`, pero el identificador fiscal no admite un prefijo arbitrario y debe superar la validación NIF/CIF/VAT existente. La lectura Wix documentada el 03-12-2026 no encontró `CONFIG_SISTEMA_FISCAL` canónico en `MapaStaff`. Por ello, los resúmenes y exportaciones fiscales deben fallar de forma explícita hasta disponer de una identidad fiscal de prueba autorizada y formalmente válida. No se debe usar un NIF de tercero ni un NIF inventado que pueda corresponder a una entidad real.
-
-### Pasarela de pagos
-
-El proveedor productivo elegido es Wix Payments. El simulador QA de `tpvPaymentSimulator.js` ya acepta `TARJETA` y `BIZUM` con contratos diferenciados. Bizum es exclusivamente de prueba. La integración de cobro real con Wix Payments sigue pendiente: el escritor actual de pagos offline no cobra ni autoriza fondos y no puede etiquetarse como integración de Wix Payments.
 
 ### Metadatos de trazabilidad por registro
 
@@ -60,4 +58,4 @@ Se conserva la lectura legacy `sandboxRecord` hasta auditar los registros existe
 - [No comprobado] Wix Preview/Runtime, CMS read-back, pedidos nativos, automatizaciones, notificaciones, caja X/Z o efectos de inventario.
 - [No comprobado] Existencia y valores de secretos de QA, configuración fiscal canónica y destinatarios efectivos de automatizaciones.
 
-**No desplegar ni fusionar esta rama como aceptación final** hasta completar la integración de metadatos de cada writer, el adaptador de pagos y la verificación de destinatarios/automatizaciones.
+**No desplegar ni fusionar esta rama como aceptación final** hasta completar la integración productiva de Wix Payments, los metadatos de cada writer y la verificación de destinatarios/automatizaciones.
