@@ -94,8 +94,8 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 1. **P0 — Bug #29:** corregir el ciclo de vida de `tpv_key_SALE` para una venta pendiente registrada correctamente, sin romper recuperación de resultados inciertos.
 2. **P1 — Auditoría #38:** hacer visible y accionable el fallo de auditoría en el widget; no presentar el caso como simple venta pendiente de cobro.
 3. **P1 — Exportaciones #31:** conectar consulta filtrada/paginada al WebMethod realmente usado por el controlador y evitar full scans.
-5. **P1 — Política #20:** decidir si Cierre Z admite pedidos no pagados; documentar efecto de inventario/órdenes abiertas.
-6. **Runtime:** probar identidad, apertura, venta pendiente, venta con pago offline, devolución en efectivo, movimientos, X, Z, auditoría y exportación con datos de QA y read-back CMS/Orders. Wix Test Mode no basta como sandbox de este writer.
+4. **P1 — Política #20:** decidir si Cierre Z admite pedidos no pagados; documentar efecto de inventario/órdenes abiertas.
+5. **Runtime:** probar identidad, apertura, venta pendiente, venta con pago offline, devolución en efectivo, movimientos, X, Z, auditoría y exportación con datos de QA y read-back CMS/Orders. Wix Test Mode no basta como sandbox de este writer.
 
 ## Evidencia y límites de esta revisión
 
