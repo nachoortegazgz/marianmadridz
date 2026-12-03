@@ -106,3 +106,24 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - CI no se ha vuelto a ejecutar para los commits documentales de esta revisión. La ausencia de ejecuciones asociadas al HEAD documental no equivale a fallo de CI.
 
 **Estado global:** la checklist histórica está mayoritariamente obsoleta como diagnóstico de bugs. El bug más claro pendiente en esta pasada es la retención de `tpv_key_SALE` tras una venta pendiente ya registrada; además quedan mejoras de visibilidad de auditoría, rendimiento de exportaciones y decisión operativa sobre Cierre Z con pedidos no pagados. La clasificación fiscal sí se valida antes de persistir mediante el resultado de Wix. La TPV sigue **NO-GO** hasta cerrar los puntos pendientes y ejecutar Runtime aislado.
+
+
+---
+
+## Addendum de cumplimiento contra checklist viva — 2026-12-03
+
+La checklist canónica de cierre es `docs/TPV-REGISTROS-CHECKLIST.md`; esta matriz de 40 puntos es un índice de correspondencia con el histórico `bugstpv.md`, no sustituye la checklist viva.
+
+La revisión directa ha confirmado discrepancias adicionales que deben prevalecer sobre estados históricos de [x]:
+
+- **TPV-3 / B1:** la intención `PENDING_PAYMENT` se persiste, pero no existe flujo conectado para cobrarla después. `salePendingEnvelope()` ofrece `COLLECT_PAYMENT`, sin WebMethod/controlador correspondiente. El pedido Wix queda `APPROVED/NOT_PAID`; `cancelTpvNativeOrder()` no tiene llamadores TPV para liberar un pedido abandonado.
+- **TPV-29:** se mantiene el hallazgo de la clave local: cualquier `status=PENDING` retiene `tpv_key_SALE`, aunque `persisted=true`; la UI vacía el ticket. El siguiente ticket puede reutilizar la clave y recibir `TPV_IDEMPOTENCY_CONFLICT`. El read-back de timeout incierto sí es una ruta distinta y no debe romperse.
+- **Auditoría de pago:** `appendSalePaymentAudit()` fija el método como `EFECTIVO`; los pagos TARJETA/BIZUM quedan clasificados incorrectamente en el evento de auditoría.
+- **TPV-31:** el export con paginación `tpvExport.web.js` no es el que consume `tpvPageController.js`; la ruta activa usa exportaciones de `tpvMovimientos.web.js` con consultas amplias limitadas a 10.000.
+- **TPV-32:** `resolveParentOrigin()` retorna `"*"` si no puede resolver un origen permitido. No se puede mantener el texto histórico “no existe fallback wildcard”.
+- **TPV-34:** el transporte Wix `widgetElement.onMessage` no proporciona `event.origin` autenticable según el contrato documentado usado por el bridge. El HTML valida source/origin donde están disponibles; no hay comprobación estricta de origen en todos los transportes.
+- **TPV-38/B3:** export de auditoría ya no usa `requireAdmin`; usa `resolveTpvContext()`. La política vigente de la rama da capabilities comunes a los tres roles. La auditoría de pago, sin embargo, tiene el defecto de método descrito arriba.
+
+Ver detalle, estado actualizado y plan de corrección en `docs/TPV-REGISTROS-CHECKLIST.md`.
+
+**Conclusión:** código V1 parcialmente alineado; checklist global y release productivo **NO-GO**. No se ejecutó Wix Runtime ni hay workflow run asociado al HEAD documental más reciente.
