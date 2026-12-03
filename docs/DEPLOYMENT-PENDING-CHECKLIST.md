@@ -8,14 +8,14 @@
 
 - CI del SHA auditado: Backend offline quality gates SUCCESS; Secret scanning SUCCESS.
 - Suite offline: 107 suites, 967 PASS, 0 FAIL, según workflow del SHA auditado.
-- Pull requests abiertas: 0.
+- Pull requests abiertas en el corte inicial: 0. Después se abrieron PR #889 (documentación/backlog) y PR #890 (conciliación TPV); ambas siguen sujetas a revisión y no están fusionadas.
 - Issues abiertas: 22. Ninguna se cierra, edita, etiqueta ni reprioriza como parte de esta auditoría.
 - TPV-31: paginación de movimientos/auditoría conectada en código y cubierta por CI offline; Runtime pendiente.
 - TPV-3: el ciclo de venta pendiente ha avanzado en código; la aceptación de read-back, pago/cancelación, inventario y auditoría en Runtime sigue pendiente.
 - El lock común de CajaActual (#525) está integrado mediante PR #528; falta concurrencia Wix Runtime.
 - El guard POS del webhook (#441) está integrado mediante PR #445; falta E2E y recuperación histórica.
 - #523 tiene reconciliación de proyecciones canceladas en código actual; la recuperación financiera de cancelaciones pagadas y la entrega real de eventos siguen pendientes.
-- El principal bloqueo transversal es ejecutar QA controlado sin confundir permiso para probar con aislamiento demostrado.
+- El bloqueo transversal es completar aceptación Runtime y proteger efectos externos; el sitio QA y sus datos sintéticos están autorizados por el propietario.
 
 ## Plan de acción por fases
 
@@ -41,11 +41,11 @@
 - [ ] Verificar el estado actual del sitio y la vía real de ejecución: Preview, Local Editor o sitio publicado.
 - [x] Confirmar la clasificación funcional del sitio: QA único por SSOT del propietario; no se necesita segundo sitio.
 - [x] Consultar Site Data Usage: 13 colecciones nativas, LIVE 268 elementos / 328.444 bytes, SANDBOX 0 elementos / 0 bytes (03-12-2026, `consistentRead=true`). LIVE identifica el almacén CMS del sitio QA, no producción comercial.
-- [ ] Para Preview, confirmar por operación qué data plane utiliza cada writer. El recuento 0 SANDBOX no demuestra el estado del selector ni dónde se ejecuta una invocación concreta.
+- [x] Entorno funcional QA confirmado por el propietario. LIVE es el almacén CMS del sitio QA; SANDBOX vacío no bloquea pruebas en el sitio ni acredita el data plane de una invocación Preview. Registrar el contexto efectivo de cada ejecución.
 - [ ] Acordar un prefijo/fixture y `testRunId` para cada prueba, con identidad QA y correlación de registros.
 - [ ] Antes de cada caso, identificar efectos secundarios: emails/SMS, automatizaciones, Bookings, Orders, Payments, inventario, caja, facturación, AEAT y hardware.
 - [ ] Ejecutar primero pruebas read-only y comprobar read-back.
-- [ ] Ejecutar escrituras sintéticas solo cuando la operación esté aislada o cuando el propietario haya autorizado expresamente ese efecto concreto y exista recuperación controlada.
+- [ ] Ejecutar escrituras sintéticas mediante los WebMethods/writers canónicos, con fixture y `testRunId`, read-back y recuperación definida. La autorización del propietario permite usar las colecciones LIVE del sitio QA porque sus datos operativos son ficticios; no hacer escrituras REST directas que eludan validaciones, permisos, locks o auditoría.
 - [ ] No realizar cobros reales, remisiones AEAT, envíos a clientes, ni mutaciones de ledgers históricos durante QA.
 - [ ] Conservar evidencia antes/después, IDs, SHA, identidad/rol, timestamps, `traceId` y `testRunId`.
 - [ ] No borrar registros append-only; la limpieza de fixtures solo podrá realizarse sobre datos identificados y bajo un contrato reversible.
@@ -59,7 +59,7 @@
 **Orden de validación:**
 
 1. [ ] Verificar lock común de `CajaActual`: dos writers concurrentes, idempotencia, fallo entre insert/proyección, timeout, expiración y recuperación. PR #528 está integrada; no reimplementar sin evidencia de defecto.
-2. [ ] Validar venta pendiente: read-back del pedido Wix, confirmación externa del pago ya recibido, cancelación sin pago, inventario, auditoría e idempotencia.
+2. [ ] Validar venta pendiente: read-back del pedido Wix, pago offline/manual simulado, cancelación sin pago, variación/restauración de inventario ficticio, auditoría e idempotencia.
 3. [ ] Verificar que Ticket X/Z y conciliación reflejan el ledger y bloquean divergencias.
 4. [ ] Probar auditoría de EFECTIVO, TARJETA y BIZUM, incluyendo resultado persistido/error visible.
 5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
@@ -87,7 +87,7 @@
 
 ### Fase 4 — Fiscalidad, contabilidad, permisos y Capa 3
 
-- [ ] Resolver compensaciones pendientes y caja singleton mediante evidencia de origen; no fabricar movimientos ni cerrar caja para cuadrar importes.
+- [ ] Resolver compensaciones fiscales históricas pendientes mediante evidencia de origen; no alterar esos ledgers ni fabricar asientos. Los movimientos de caja ficticios de QA sí pueden crearse por el flujo operativo canónico.
 - [ ] Aprobar el modelo canónico de emisor/terceros/gestoría entre `MapaStaff` y el esquema fiscal; no crear colecciones ni datos legales por inferencia.
 - [ ] Completar SIF/VERI*FACTU con requisitos oficiales AEAT, vectores, cadena, firma, remisión, respuesta y recuperación. No activar remisión real durante QA.
 - [ ] Revisar permisos CMS de ledgers y comprobar desde Content Manager y writers backend autorizados.
@@ -159,7 +159,7 @@ Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio
 
 **Informe detallado:** [Auditoría Wix Runtime de solo lectura — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md).
 
-**Decisión operativa:** continuar QA en el sitio actual; no crear un segundo sitio. Antes de E2E, revisar las ocho automatizaciones PREINSTALLED y comprobar efectos externos. Ejecutar writers TPV solo con contrato y fixtures sintéticos, `testRunId`, SHA, identidad, before/after y read-back. No ejecutar `runPendingCompensationsJob` sobre las tres compensaciones históricas ni reconciliar reservas pagadas automáticamente. La aceptación Runtime requiere probar el código realmente sincronizado con Wix.
+**Decisión operativa:** continuar QA en el sitio actual; no crear un segundo sitio. Los datos de inventario y caja son ficticios y pueden utilizarse en flujos funcionales realistas. Ejecutar writers TPV y reservas por sus WebMethods canónicos, con fixture, `testRunId`, SHA, identidad, before/after y read-back. Las ocho automatizaciones PREINSTALLED y sus efectos de comunicación deben mantenerse fuera de los casos que puedan dispararlas. No ejecutar `runPendingCompensationsJob` sobre las tres compensaciones fiscales históricas ni reconciliar reservas pagadas automáticamente. La aceptación Runtime requiere probar el código realmente sincronizado con Wix.
 
 
 ## Corrección de clasificación del entorno — 2026-12-03
@@ -178,3 +178,27 @@ La regla del propietario exige un único código y clasificación por fecha de o
 **Informe:** [Auditoría de frontera temporal TPV — 03-12-2026](audits/2026-12-03-tpv-date-boundary-audit.md).
 
 No habilitar producción 2027 hasta aprobar e implementar un helper común de fecha en Europe/Madrid, aplicarlo a cada evento y lector, y cubrir los casos frontera y operaciones que cruzan el año.
+
+
+## Directriz QA operativa vigente — 2026-12-03
+
+El propietario confirma que el inventario y las cantidades de caja del sitio son ficticios, creados para pruebas funcionales. Se autoriza realizar altas, modificaciones, ventas simuladas, movimientos, conteos y cierres de QA, incluyendo escrituras/lecturas CMS LIVE del sitio designado. No se requiere un segundo sitio ni habilitar CMS SANDBOX para poder probar el flujo de negocio.
+
+**Forma obligatoria de prueba:** utilizar los WebMethods y writers canónicos, permisos de aplicación, locks, idempotencia y auditoría; asociar `testRunId`, `traceId`, SHA y fixture; comprobar read-back en todas las colecciones relacionadas. No usar escrituras directas por REST para saltarse las reglas del dominio. No eliminar manualmente ledgers append-only; la limpieza o reset de datos sintéticos debe seguir un procedimiento de reset controlado y verificable.
+
+**Efectos externos que siguen deshabilitados:** cargos bancarios reales, correos/SMS a clientes, triggers de automatización que puedan notificar, remisiones AEAT, firma fiscal productiva y hardware. Pagos manuales/offline simulados, devoluciones de prueba, inventario ficticio, conteos y cierres X/Z sí forman parte de QA.
+
+Esta directriz actualiza la regla documental anterior que condicionaba de forma genérica las escrituras sintéticas a demostrar separación CMS LIVE/SANDBOX. La separación del data plane de Preview se registra para trazabilidad, pero no se utiliza para bloquear las pruebas en el sitio QA autorizado.
+
+
+### Gate vigente del runner Runtime E2E — PR #896
+
+El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Preview/SANDBOX queda supersedido por la clasificación funcional QA confirmada por el propietario. La propuesta actual separa:
+
+- `confirm_writes=YES`: autorización de esta ejecución para persistir datos sintéticos.
+- `qa_site_confirmed=YES`: destino es el sitio QA designado y todos los datos/identidades son ficticios.
+- `external_effects_guarded=YES`: el caso no puede generar cargos reales, emails/SMS, notificaciones no controladas, remisiones AEAT, firma fiscal productiva ni hardware.
+
+El runner informa por separado la clasificación QA del sitio y el data plane CMS; este último queda `UNVERIFIED_BY_RUNNER` y no se presume LIVE/SANDBOX. Si no se puede neutralizar un efecto externo concreto, ese flujo se omite aunque el sitio sea QA. `bridge-smoke` sigue siendo el default y `read-only` termina antes de writers. `e2e` requiere workflow_dispatch autenticado y storage state válido.
+
+Referencia: [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md).

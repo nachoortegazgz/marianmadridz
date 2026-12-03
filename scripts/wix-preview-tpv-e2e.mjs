@@ -11,14 +11,16 @@ const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
-const dataIsolationConfirmed = process.env.WIX_TPV_DATA_ISOLATION_CONFIRMED === "YES";
+const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
+const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
 assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
 assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
 if (executionMode === "e2e") {
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(dataIsolationConfirmed, "E2E writes require WIX_TPV_DATA_ISOLATION_CONFIRMED=YES after verifying CMS Preview isolation and reviewing Wix Apps Live effects");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the owner-designated QA site and synthetic data");
+    assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications, AEAT and Wix automations");
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
 
@@ -65,11 +67,15 @@ const allowedParentOrigins = [
 const report = {
     result: "FAIL",
     environment: "WIX_EDITOR_PREVIEW",
+    qaEnvironmentClassification: "OWNER_DESIGNATED_QA_SITE",
     dataEnvironment: "WIX_EDITOR_PREVIEW_SITE_DATA",
+    cmsDataPlane: "UNVERIFIED_BY_RUNNER",
     siteHost: null,
     executionMode,
     readOnly: executionMode !== "e2e",
-    writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && dataIsolationConfirmed,
+    qaSiteConfirmed,
+    externalEffectsGuarded,
+    writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded,
     syntheticByDate: Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric" }).format(new Date())) < 2027,
     previewHttpStatus: null,
     tpvPageHttpStatus: null,
