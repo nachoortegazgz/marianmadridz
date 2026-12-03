@@ -11,6 +11,7 @@
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato TPV, bloqueos y errores.
 - [Consolidación TPV 28-11-2026](TPV-PROJECT-CONSOLIDATION-2026-11-28.md): estado integrado/parcial/pendiente, evidencias CI, snapshot Wix, prioridades y runbook de ejecución.
 - [RELEASE-READINESS](RELEASE-READINESS.md): gates por contexto y condiciones GO.
+- [Checklist de tareas pendientes para despliegue](DEPLOYMENT-PENDING-CHECKLIST.md): prioridades pendientes consolidadas y gates de aceptación; el detalle TPV continúa en su checklist específico.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): esquema físico Wix y lectura CMS; snapshot 27-11-2026, no live.
 - [Dossier operativo maestro — Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md): punto de entrada para configurar SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados, herramientas AEAT, seguridad y plan de puesta en marcha.
 - [Dossier técnico Capa 3 — registro externo](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md): detalle de contrato de exportación, arquitectura backend, transporte e historial de decisiones.

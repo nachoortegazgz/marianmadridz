@@ -1,5 +1,7 @@
 # Estado vigente — alineación TPV (2026-12-03)
 
+Lista consolidada de pendientes de despliegue: [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). El checklist específico de TPV mantiene la matriz detallada.
+
 ## Actualización de bridge, UX y comprobación online — 2026-12-03
 
 - [Verificado en código] El widget TPV y el controlador comparten ahora la allowlist de operaciones; `CUSTOMER_BOOKINGS` queda habilitada como lectura y `SESSION_CLOSE` sale de la tabla de timeouts porque no es una operación del contrato actual.
