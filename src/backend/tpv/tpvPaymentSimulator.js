@@ -5,12 +5,12 @@ const PAYMENT_METHODS = Object.freeze({
     TARJETA: Object.freeze({
         productionProvider: "WIX_PAYMENTS",
         referencePrefix: "PRUEBA-WIXP-",
-        productionAvailability: "WIX_PAYMENTS",
+        productionAvailability: "INTEGRATION_PENDING",
     }),
     BIZUM: Object.freeze({
         productionProvider: null,
         referencePrefix: "PRUEBA-BIZUM-",
-        productionAvailability: "QA_ONLY_NOT_SUPPORTED_BY_WIX_PAYMENTS",
+        productionAvailability: "NOT_SUPPORTED_BY_WIX_PAYMENTS",
     }),
 });
 
