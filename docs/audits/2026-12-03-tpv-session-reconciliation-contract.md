@@ -18,6 +18,7 @@
 - Cada devolución confirmada tiene su apunte negativo `REEMBOLSO_CONFIRMADO` en el medio de pago original.
 - `totalCollectedMinor` suma los apuntes de pago, incluidos los negativos de devolución.
 - `netSalesMinor = grossSalesMinor - totalRefundsMinor`.
+- Una devolución de una venta de una sesión anterior se atribuye a la sesión en que se ejecuta el reembolso; por ello el neto de actividad de la sesión puede ser negativo si la devolución supera sus ventas del día. No se debe rechazar ese caso si el ledger de pagos y devoluciones concilia.
 - `expectedCashMinor = openingCashMinor + cashMinor + cashInMinor - cashOutMinor`.
 - `DEVOLUCION_EFECTIVO` es evidencia correlacionada con el apunte negativo; no se vuelve a restar en movimientos para evitar duplicar la devolución.
 - Solo movimientos `ENTRADA`, `SALIDA` y `RETIRADA` confirmados alteran el efectivo esperado.
