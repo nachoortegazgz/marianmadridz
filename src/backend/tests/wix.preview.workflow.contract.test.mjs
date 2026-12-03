@@ -73,8 +73,8 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(workflow, /default: bridge-smoke/);
     assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
-    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps Live effects/);
-    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?default: NO/);
+    assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site[\s\S]*?default: NO/);
+    assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
     assert.match(runner, /report\.result = "PASS_BRIDGE_SMOKE"/);
@@ -214,8 +214,8 @@ test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(workflow, /qa_site_confirmed:[\\s\\S]*?owner-designated QA site/);
     assert.match(workflow, /external_effects_guarded:[\\s\\S]*?no real charges/);
-    assert.match(workflow, /QA_SITE_CONFIRMED: \\${\\{ inputs\\.qa_site_confirmed \\}\\}/);
-    assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \\${\\{ inputs\\.external_effects_guarded \\}\\}/);
+    assert.match(workflow, /QA_SITE_CONFIRMED: \$\{\{ inputs\.qa_site_confirmed \}\}/);
+    assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
     assert.match(runner, /const qaSiteConfirmed = process\\.env\\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
     assert.match(runner, /const externalEffectsGuarded = process\\.env\\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
     assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
