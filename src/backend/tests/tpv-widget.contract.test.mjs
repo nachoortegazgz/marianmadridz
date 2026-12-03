@@ -340,7 +340,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
-    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\.capabilities/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
@@ -372,7 +372,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /Devolución en efectivo/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
-    assert.match(html, /state\.capabilities\[capability\] !== true/);
+    assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\|[\s\S]*requiresWrite \? !accessCanOperate\(\) : !accessState\.canRead/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
@@ -757,7 +757,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /readAudit: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: true/);
-    assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
+    assert.match(html, /SESSION_REQUIRED_CONTROLS/);
     assert.match(html, /printLast: "printReceipt"/);
     assert.match(permissions, /printReceipt: true/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
@@ -815,7 +815,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
     const html = await source("#htmlTPV.txt");
     const handlerStart = html.indexOf('window.addEventListener("message", (event)');
-    const handlerEnd = html.indexOf('  $("refreshPermissions").onclick', handlerStart);
+    const handlerEnd = html.indexOf("  /* ---------- Inicialización ---------- */", handlerStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
     const handler = html.slice(handlerStart, handlerEnd);
     const applyIndex = handler.indexOf("applyContextPermissions(context);");
