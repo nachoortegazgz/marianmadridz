@@ -4,8 +4,10 @@
 **Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
 **Repositorio / SHA de código contrastado:** `main` / `34053155d35466bcc535d7d3ce08b436b8693381`  
 **Editor:** Wix Editor clásico · Velo habilitado · EUR · Europe/Madrid  
-**Estado del sitio:** Published  
-**Resultado:** baseline de datos verificado por consultas autenticadas read-only. **No acredita Sandbox ni aceptación E2E.**
+**Estado de publicación Wix:** Published  
+**Clasificación funcional del entorno:** QA único y oficial, conforme a `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y a la directriz expresa del propietario. El sitio publicado no se clasifica como producción comercial. No se requiere un segundo sitio.  
+**Site Data Usage (consistentRead, 03-12-2026):** 13 colecciones nativas; LIVE 268 elementos / 328.444 bytes; SANDBOX 0 elementos / 0 bytes. El almacén LIVE pertenece al sitio QA designado; no equivale a datos comerciales reales. El uso SANDBOX vacío no demuestra que el modo Sandbox esté desactivado ni que Preview escriba en LIVE.  
+**Resultado:** baseline autenticado read-only. La clasificación QA deriva de la decisión del propietario; la separación técnica CMS LIVE/SANDBOX y los efectos externos de Wix Apps se evalúan por separado.
 
 ## 1. Alcance y límites
 
@@ -18,7 +20,11 @@ No se ejecutaron:
 - Writers CMS, movimientos de caja, cierres X/Z ni inventario.
 - Envíos de correo/SMS, triggers de automatización o remisiones fiscales.
 
-El sitio está Published. Las consultas se realizaron contra el siteId publicado, sin selector de Sandbox. Por seguridad, los resultados se tratan como datos LIVE. La autorización del propietario para trabajar en QA no modifica el data plane ni demuestra aislamiento.
+El sitio está Published, pero su clasificación funcional es QA único del proyecto por decisión expresa del propietario: no ha tenido actividad comercial real y los datos de trabajo son sintéticos. La consulta de CMS Management API se hizo sobre el almacén LIVE del propio sitio QA. En este informe, `LIVE` identifica el almacén Wix utilizado, no una operación comercial productiva.
+
+La consulta oficial `Get Site Data Usage` con `consistentRead=true` devolvió HTTP 200: 13 colecciones nativas, `totalUsedLive={items:268,bytes:328444}` y `totalUsedSandbox={items:0,bytes:0}`. Esto acredita los contadores de uso en el momento de consulta, no la selección del data plane de una invocación Preview ni el estado del selector Sandbox. La SSOT del proyecto establece este siteId como QA único; no debe solicitarse un segundo sitio.
+
+Límite independiente: Wix Apps y automatizaciones pueden producir efectos dentro del propio sitio QA y no heredan automáticamente el aislamiento de CMS Sandbox. Antes de ejecutar triggers o flujos nativos deben comprobarse sus destinatarios/acciones y la desconexión de pagos.
 
 ## 2. CMS y permisos efectivos observados
 
@@ -39,7 +45,7 @@ En las diez colecciones operativas/financieras siguientes, el endpoint de permis
 
 La lectura también es `PRIVILEGED`, salvo `HistoricoCierresZ`, cuya lectura es `CMS_EDITOR`; sus operaciones de escritura siguen siendo `PRIVILEGED`.
 
-**Actualización de #261:** la configuración leída ya no muestra permisos CMS_EDITOR de inserción/actualización/eliminación en estos ledgers. Esto corrige la premisa de configuración de la auditoría inicial, pero no cierra la aceptación: falta intentar la operación desde una identidad CMS_EDITOR real y confirmar que los writers backend autorizados siguen funcionando en un entorno aislado.
+**Actualización de #261:** la configuración leída ya no muestra permisos CMS_EDITOR de inserción/actualización/eliminación en estos ledgers. Esto corrige la premisa de configuración de la auditoría inicial, pero no cierra la aceptación: falta intentar la operación desde una identidad CMS_EDITOR real y confirmar que los writers backend autorizados siguen funcionando en el sitio QA designado, usando fixtures sintéticos y read-back.
 
 No aparece una colección con ID `TpvSandboxIdentities` en el inventario actual. `FISCAL_LEDGER` es el `kind` de registros de compensación en `ControlOperativo`, no una colección CMS independiente.
 
@@ -123,7 +129,7 @@ No se han creado asientos, movimientos, facturas rectificativas ni nuevos refund
 | `HistoricoCierresZ` | 1 | `SIMULATED / Z_SIMULATED` |
 | `LibroAsientosContablesDetalle` | 3 | Todos `SIMULATED_ONLY`: dos ventas simuladas y una devolución simulada |
 
-No existe evidencia de apertura real, movimiento económico real, cierre Z real ni ledger contable productivo. Los registros simulados no sustituyen esos requisitos. No crear un singleton ni movimientos para convertir el sitio Published en un entorno de prueba.
+No existe evidencia de apertura real, movimiento económico real, cierre Z real ni ledger contable productivo. Los registros simulados no sustituyen esos requisitos. No crear datos de negocio ni movimientos para cuadrar históricos. La clasificación QA del sitio procede de la SSOT del propietario; cualquier alta sintética debe seguir el contrato del writer TPV y su testRunId.
 
 ## 8. Automatizaciones Wix
 
@@ -142,13 +148,13 @@ Las ocho son automatizaciones nativas/preinstaladas de notificación de tarjeta 
 
 Solo uno contiene `testRunId`; ninguno contiene SHA de código, fixture identificable ni etiqueta de entorno/data plane. Por tanto, estos registros no acreditan una campaña E2E reproducible ni permiten atribuir el resultado a un SHA o Sandbox concretos.
 
-No se encontró `TpvSandboxIdentities` entre las 42 colecciones consultadas. La existencia de registros QA en CMS Published no demuestra aislamiento.
+No se encontró `TpvSandboxIdentities` entre las 42 colecciones consultadas. La existencia de registros QA en el almacén CMS LIVE del sitio designado no prueba el enrutamiento de Preview a CMS Sandbox. La SSOT clasifica el sitio completo como QA y todos los registros como sintéticos; esa clasificación no neutraliza por sí sola automatizaciones ni Wix Apps.
 
 ## 10. Actualización de los bloqueos del despliegue
 
 | Issue | Estado tras esta lectura |
 |---|---|
-| #435 | Sigue bloqueada: sitio Published, sin data plane Sandbox demostrado y trazabilidad incompleta de los TPV_TEST_RUN |
+| #435 | QA único del proyecto confirmado por SSOT; no se necesita segundo sitio. Pendiente aceptación de escritores/Preview y trazabilidad de TPV_TEST_RUN; CMS usage actual LIVE 268 / SANDBOX 0 |
 | #416 | P0: tres compensaciones sin intentos; dos pedidos con reservas canceladas y proyecciones sin ledger; discrepancia del medio de pago |
 | #523 | Parcial: seis proyecciones CitasF2 no reflejan el estado CANCELED nativo; dos requieren conciliación financiera |
 | #520 | Inventario actual: ocho ACTIVE, todas PREINSTALLED; revisar historial y efectos antes de E2E |
@@ -162,9 +168,9 @@ El catálogo dual está correctamente correlacionado (24/24), pero esto no elimi
 1. Mantener el sitio Published en solo lectura para esta campaña. Obtener un entorno de QA independiente o evidencia oficial por operación de que CMS, Bookings, Orders y Payments escriben en un data plane aislado.
 2. Confirmar SHA realmente publicado y sesión autenticada por cada rol; probar `USER` y `MEMBER` sin inferir permisos por nombre o UI.
 3. En QA aislado, ejecutar primero el workflow read-only; después probar reconciliación de CitasF2 con read-back y sin tocar pagos.
-4. Resolver #416 mediante reconstrucción del origen de cada transacción, método de pago real y documento fiscal fuente. La fila #10032 requiere revisión manual por composición mixta; el refund #10033 requiere localizar el ledger original. No reintentar ni modificar las tres filas históricas.
-5. Solo después, probar el ciclo TPV completo y la concurrencia del lock, con `testRunId`, SHA, fixture, identidad, before/after y read-back.
-6. Repetir la auditoría de automatizaciones y permisos con evidencia de usuario y logs de ejecución.
+6. Resolver #416 mediante reconstrucción del origen de cada transacción, método de pago y documento fuente. La fila #10032 requiere revisión manual por composición mixta; el refund #10033 requiere localizar el ledger original. No reintentar las tres filas históricas.
+7. Solo después, probar el ciclo TPV completo y la concurrencia del lock, con `testRunId`, SHA, fixture, identidad, before/after y read-back.
+8. Repetir la auditoría de permisos con evidencia de usuario y logs de ejecución.
 
 ## 12. Fuentes técnicas Wix consultadas
 
@@ -181,6 +187,8 @@ El catálogo dual está correctamente correlacionado (24/24), pero esto no elimi
 
 ## Conclusión
 
-**NO-GO comercial/operativo.** El catálogo dual y los permisos de escritura de los ledgers muestran consistencia en lectura. Sin embargo, el sitio está Published, existen seis proyecciones de reservas divergentes, tres compensaciones fiscales pendientes y una discrepancia entre el medio de pago fiscal almacenado y el medio nativo de Wix. CajaActual y MovimientosCaja están vacías. La aceptación Runtime autenticada y el aislamiento QA no están demostrados.
+**NO-GO comercial/operativo; QA continúa en el sitio actual.** El sitio es el QA único del proyecto por decisión del propietario, aunque Wix lo muestre Published. No se necesita un segundo sitio. El almacén CMS consultado es LIVE (268 elementos) y el Sandbox está vacío (0 elementos); por ello hay que distinguir el entorno QA funcional del data plane Wix utilizado.
+
+Persisten seis proyecciones de reservas divergentes, tres compensaciones fiscales pendientes y una discrepancia entre el medio de pago fiscal almacenado y el medio nativo de Wix. `CajaActual` y `MovimientosCaja` están vacías. Antes de E2E nativo se deben verificar las automatizaciones y los efectos externos. La aceptación Runtime autenticada de los writers y el SHA realmente sincronizado con Wix siguen pendientes.
 
 Esta auditoría no modificó Wix, CMS, reservas, pedidos, pagos, stock, automatizaciones, cierres, facturas ni issues de GitHub.
