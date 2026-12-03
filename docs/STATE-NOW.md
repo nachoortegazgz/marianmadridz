@@ -932,3 +932,33 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 **Cambios de política TPV verificados:** colaborador `USER` y miembro `MEMBER` reciben acceso si y solo si existe una asignación válida en `MapaStaff`; las funciones TPV implementadas no se diferencian por rol. La interfaz ya no usa gates por capability individual. Las operaciones siguen protegidas por autorización backend y por condiciones operativas (sesión abierta, validación de venta, etc.).
 
 **Pendiente:** TPV-3 ciclo completo de ventas pendientes; TPV-34 límite de `event.origin` del transporte Wix; TPV-38 prueba de comportamiento de auditoría por los tres medios y exposición de error en UI. TPV-31 está implementado y verificado offline, pero falta comprobarlo en Preview/Runtime con datos reales. No se ha ejecutado Preview/Runtime ni read-back real de CMS, Wix Orders, pagos o stock. Estado productivo: **NO-GO**.
+
+
+## Actualización consolidada — QA autorizado, conciliación TPV y limpieza documental (2026-12-03, 14:00 Europe/Madrid)
+
+### Estado de GitHub
+- [Verificado en GitHub] PR #889 fusionada en `main`, merge SHA `6e6afec161380926daa648c496b585c2a785d798`. Incorpora checklist por fases, auditoría de 22 issues, baseline Wix read-only y auditoría de frontera temporal 2027.
+- [Verificado en GitHub] PR #890 fusionada en `main`, merge SHA `b31b32c26ce3c698d86b662b7d9b48d8e33354a5`. Extrajo el cálculo de resumen de sesión TPV a una función pura e incorporó seis pruebas iniciales.
+- [En revisión] PR #891: endurece validación monetaria y signos de pagos/devoluciones, amplía pruebas y documenta el contrato de conciliación. CI de este HEAD aún pendiente de confirmar.
+- [En preparación] PR #892: actualiza la política operativa QA, corrige el estado de #435 y alinea checklist, SSOT, baseline Wix e índice documental con la autorización del propietario.
+
+### Corrección de la clasificación QA
+- [Decisión expresa del propietario] `www.marianmadrid.es` es el QA único del proyecto. Inventario y cantidades en caja son ficticios y están autorizados para pruebas funcionales realistas, incluidas escrituras y lecturas CMS LIVE del sitio designado.
+- No se requiere un segundo sitio ni CMS SANDBOX para probar los flujos funcionales del sitio QA. LIVE/SANDBOX es una distinción del almacén técnico; no clasifica por sí sola el entorno como producción comercial.
+- Las pruebas persistentes deben usar WebMethods/writers canónicos, autorización backend, locks, idempotencia y auditoría; asociar SHA, identidad/rol, `testRunId`, `traceId`, fixture y read-back. No escribir por CMS REST para eludir controles.
+- Se mantienen excluidos los cargos bancarios reales, emails/SMS a clientes, automatizaciones con efectos no controlados, remisiones AEAT, firma fiscal productiva y hardware. Pagos offline/manuales simulados, devoluciones de prueba, inventario ficticio, movimientos, conteos y cierres X/Z sí están autorizados.
+
+### Conciliación de sesión TPV
+- [Verificado en código, PR #890] `buildTpvSessionSummary()` conserva las cinco lecturas canónicas y delega en `calculateTpvSessionSummary()`.
+- [En revisión, PR #891] Se añaden validaciones de céntimos enteros seguros, signo de reembolsos, método de pago, importes de venta/devolución/movimientos y desbordamiento. La devolución se representa por pago negativo y refund positivo; `DEVOLUCION_EFECTIVO` no se resta una segunda vez.
+- [No comprobado] La CI de PR #891 aún no se ha consultado como resultado final; no marcar PASS hasta obtener logs del SHA exacto.
+- [No ejecutado] No se ha realizado todavía un cierre X/Z ni un E2E autenticado con escrituras Wix en esta intervención. El contrato offline no demuestra el comportamiento de Wix Runtime.
+
+### Bloqueos transversales que permanecen
+- Clasificación temporal común `< 2027-01-01` TEST / `>= 2027-01-01` REAL no implementada en todos los escritores/lectores TPV y fiscales.
+- Aceptación Runtime: identidad/roles, reservas simples/duales, venta/pago offline, stock Wix Stores, devolución, caja, cierre X/Z y read-back.
+- Automatizaciones Wix activas: no ejecutar casos que disparen emails/notificaciones hasta controlar destinatarios y efectos.
+- Compensaciones fiscales históricas `PENDING_RECOVERY` y reservas pagadas canceladas: no reintentar ni corregir automáticamente.
+- No GO comercial/fiscal hasta completar gates legales, fiscales, de seguridad y aceptación profesional.
+
+**Fuente de estado actual:** este bloque y `DEPLOYMENT-PENDING-CHECKLIST.md` prevalecen sobre los snapshots históricos anteriores del mismo documento. Los informes antiguos se conservan para trazabilidad, no como instrucciones operativas vigentes.
