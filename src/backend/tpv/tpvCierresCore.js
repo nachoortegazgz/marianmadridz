@@ -17,15 +17,23 @@ export function assertNoPendingTpvSales(totals) {
     }
 }
 
-export async function buildTpvSessionSummary(session) {
-    if (!session?.sessionId) throw new Error("TPV_SESSION_REQUIRED");
-    const [sales, pendingSales, payments, refunds, movements] = await Promise.all([
-        getCommittedTpvSales(session.sessionId),
-        getPendingTpvSales(session.sessionId),
-        getTpvPayments(session.sessionId),
-        getTpvRefunds(session.sessionId),
-        getTpvCashMovements(session.sessionId),
-    ]);
+/**
+ * Pure session accounting calculation.
+ * Payment refund events are negative tenders and therefore reduce the
+ * payment-method totals exactly once. DEVOLUCION_EFECTIVO movements are
+ * corroborating evidence; they must not be subtracted a second time.
+ */
+export function calculateTpvSessionSummary({
+    session,
+    sales = [],
+    pendingSales = [],
+    payments = [],
+    refunds = [],
+    movements = [],
+} = {}) {
+    if (!session?.sessionId || ![sales, pendingSales, payments, refunds, movements].every(Array.isArray)) {
+        throw new Error("TPV_SESSION_SUMMARY_INPUT_INVALID");
+    }
 
     const totals = {
         sessionId: session.sessionId,
@@ -97,4 +105,24 @@ export async function buildTpvSessionSummary(session) {
     totals.reconciliationOk = totals.totalCollectedMinor === totals.netSalesMinor;
 
     return totals;
+}
+
+export async function buildTpvSessionSummary(session) {
+    if (!session?.sessionId) throw new Error("TPV_SESSION_REQUIRED");
+    const [sales, pendingSales, payments, refunds, movements] = await Promise.all([
+        getCommittedTpvSales(session.sessionId),
+        getPendingTpvSales(session.sessionId),
+        getTpvPayments(session.sessionId),
+        getTpvRefunds(session.sessionId),
+        getTpvCashMovements(session.sessionId),
+    ]);
+
+    return calculateTpvSessionSummary({
+        session,
+        sales,
+        pendingSales,
+        payments,
+        refunds,
+        movements,
+    });
 }
