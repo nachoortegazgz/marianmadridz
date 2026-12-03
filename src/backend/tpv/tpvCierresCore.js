@@ -49,7 +49,8 @@ export function calculateTpvSessionSummary({
     refunds = [],
     movements = [],
 } = {}) {
-    if (!session?.sessionId || ![sales, pendingSales, payments, refunds, movements].every(Array.isArray)) {
+    if (typeof session?.sessionId !== "string" || !session.sessionId.trim() ||
+        ![sales, pendingSales, payments, refunds, movements].every(Array.isArray)) {
         throw new Error("TPV_SESSION_SUMMARY_INPUT_INVALID");
     }
 
@@ -84,6 +85,9 @@ export function calculateTpvSessionSummary({
     };
 
     for (const sale of sales) {
+        if (!sale || typeof sale !== "object" || Array.isArray(sale)) {
+            throw new Error("TPV_SALE_RECORD_INVALID");
+        }
         totals.grossSalesMinor = addMinorAmount(
             totals.grossSalesMinor,
             readMinorAmount(sale.totalMinor, "TPV_SALE_AMOUNT_INVALID"),
@@ -101,6 +105,9 @@ export function calculateTpvSessionSummary({
         );
 
         for (const line of Array.isArray(sale.lineas) ? sale.lineas : []) {
+            if (!line || typeof line !== "object" || Array.isArray(line)) {
+                throw new Error("TPV_SALE_LINE_INVALID");
+            }
             const amountMinor = readMinorAmount(line.totalMinor, "TPV_SALE_LINE_AMOUNT_INVALID");
             if (line.tipoLinea === "SERVICIO") {
                 totals.serviceSalesMinor = addMinorAmount(
@@ -121,6 +128,9 @@ export function calculateTpvSessionSummary({
     }
 
     for (const sale of pendingSales) {
+        if (!sale || typeof sale !== "object" || Array.isArray(sale)) {
+            throw new Error("TPV_PENDING_SALE_RECORD_INVALID");
+        }
         totals.pendingSalesGrossMinor = addMinorAmount(
             totals.pendingSalesGrossMinor,
             readMinorAmount(sale.totalVentaMinor, "TPV_PENDING_SALE_AMOUNT_INVALID"),
@@ -129,6 +139,9 @@ export function calculateTpvSessionSummary({
     }
 
     for (const refund of refunds) {
+        if (!refund || typeof refund !== "object" || Array.isArray(refund)) {
+            throw new Error("TPV_REFUND_RECORD_INVALID");
+        }
         totals.totalRefundsMinor = addMinorAmount(
             totals.totalRefundsMinor,
             readMinorAmount(refund.amountMinor, "TPV_REFUND_AMOUNT_INVALID"),
@@ -137,6 +150,9 @@ export function calculateTpvSessionSummary({
     }
 
     for (const payment of payments) {
+        if (!payment || typeof payment !== "object" || Array.isArray(payment)) {
+            throw new Error("TPV_PAYMENT_RECORD_INVALID");
+        }
         const amount = readMinorAmount(
             payment.amountMinor,
             "TPV_PAYMENT_AMOUNT_INVALID",
@@ -172,6 +188,9 @@ export function calculateTpvSessionSummary({
     }
 
     for (const movement of movements) {
+        if (!movement || typeof movement !== "object" || Array.isArray(movement)) {
+            throw new Error("TPV_CASH_MOVEMENT_RECORD_INVALID");
+        }
         if (movement.status !== "CONFIRMADO") continue;
         if (movement.movementType !== "ENTRADA" &&
             movement.movementType !== "SALIDA" &&
@@ -186,6 +205,7 @@ export function calculateTpvSessionSummary({
 
     totals.netSalesMinor = totals.grossSalesMinor - totals.totalRefundsMinor;
     if (!Number.isSafeInteger(totals.netSalesMinor)) throw new Error("TPV_NET_SALES_TOTAL_INVALID");
+    if (totals.netSalesMinor < 0) throw new Error("TPV_REFUNDS_EXCEED_GROSS_SALES");
     totals.totalCollectedMinor = [
         totals.cashMinor,
         totals.cardMinor,
