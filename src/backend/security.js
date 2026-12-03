@@ -623,23 +623,6 @@ export async function getMyCajeroContext(traceId = null) {
         throw _createAccessDeniedError("TPV_OPERATOR");
     }
 
-    if (subjectType === "USER") {
-        const operatorId = `wix-user:${subjectId}`;
-        return Object.freeze({
-            actorId: operatorId,
-            operatorId,
-            operatorResourceId: null,
-            profesionalId: null,
-            operatorDisplayName: "Administrador Wix",
-            rolWebsite: "ADMIN",
-            contactId: null,
-            memberId: null,
-            staffRecordId: null,
-            isCollaborator: true,
-            identityResolved: true,
-        });
-    }
-
     const mappingResult = await queryItems({
         dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
         filter: wql.and(
@@ -671,7 +654,7 @@ export async function getMyCajeroContext(traceId = null) {
         contactId: null,
         memberId: subjectId,
         staffRecordId: _safeString(staff._id) || null,
-        isCollaborator: false,
+        isCollaborator: subjectType === "USER",
         identityResolved: true,
     });
 }
