@@ -90,11 +90,11 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
 
-- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y su campo canónico `rolWebsite` coincide con un rol autorizado en `ROL_WEBSITE` y `TPV_OPERATOR_ROLES` (ADMIN, GESTION o ESTILISTA).
-- La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; nuevos profesionales con rol ADMIN o ESTILISTA no necesitan incorporarse a una allowlist de IDs en código.
+- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y `rolWebsite` se normaliza a uno de los tres roles funcionales. Se aceptan `ADMIN`/`ROL ADMIN`/`ADMIN ROL`, `GESTION`/`ROL GESTION`/`GESTION ROL` y `ESTILISTA`/`ROL ESTILISTA`/`ESTILISTA ROL`. La consulta CMS read-only observó `ADMIN ROL` y `ESTILISTA ROL` en los registros STAFF actuales.
+- La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; el rol se obtiene del registro único de `MapaStaff` asociado al `memberId`.
 - Identidades Wix `USER` (colaboradores de sitio) conservan el tratamiento previo como ADMIN. El token consultado solo distingue `USER` de `MEMBER`; no aporta evidencia suficiente para diferenciar OWNER, CO-OWNER y otros colaboradores. Esta distinción no se puede afirmar ni restringir con el contrato actual y queda pendiente de una fuente de roles de sitio verificable.
 - Visitantes, identidades inactivas, miembros sin mapeo único, resourceId inválido y roles no autorizados se rechazan.
-- No se amplían los guards genéricos `requireAdmin` / `requireCajero` ni los permisos de otros módulos. Cada WebMethod TPV conserva su guard de dominio y sus capacidades específicas.
+- Los tres roles autorizados tienen acceso completo e idéntico a todas las funciones TPV implementadas, incluidas ventas, caja, movimientos, Ticket X/Z, devoluciones, auditoría y exportaciones. No hay matriz de capacidades por rol ni perfil `AUDITOR` independiente. Esta política se limita a TPV y no amplía los guards de otros módulos.
 
 **Validación:** tests de contrato offline añadidos/actualizados. La autorización contra identidades Wix reales y el acceso desde Preview/Runtime siguen pendientes; CI offline no acredita el comportamiento en el sitio.
 
@@ -129,3 +129,23 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
 - `operatorResourceId` puede ser null para identidad Wix `USER` ADMIN sin recurso Bookings; `operatorId` sigue siendo obligatorio y la autorización continúa resolviéndose en backend. El esquema CMS refleja esa distinción.
+
+
+## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03
+
+El propietario comunica que Wix Test Mode está activo para propietario/colaboradores. Esta configuración no se ha vuelto a consultar en Checkout Settings durante esta revisión.
+
+El writer TPV actual no ejecuta el checkout estándar: `tpvVentas.web.js::registrarVenta()` persiste la intención, `tpvNativeCommerce.js::createTpvNativeOrder()` crea un pedido POS mediante `orders.createOrder()` y `addTpvNativeOfflinePayment()` registra después un pago offline. El pedido se construye con `channelInfo.type = POS`; no se asigna `demo=true`.
+
+Wix documenta que Test Mode genera pedidos `demo=true` a través del checkout y que `demo` no se puede cambiar después. Create Order no permite crear test orders: intentar asignar `demo=true` falla por permisos. En consecuencia, **no asumir que una venta TPV creada por este writer es un pedido de prueba**, aunque Test Mode esté activo para el usuario.
+
+Efectos y controles:
+- No se ejecuta una pasarela ni se captura dinero: el writer registra pagos offline ya recibidos/confirmados fuera de Wix.
+- El payload de Create Order solicita `sendNotificationToBuyer=false` y `sendNotificationsToBusiness=false`; esto suprime las notificaciones nativas de comprador/negocio solicitadas por esa operación, pero no garantiza que automatizaciones independientes no envíen mensajes.
+- `orderApprovalStrategy: DEFAULT` delega el momento de reducción de inventario a la estrategia Wix. La documentación indica que el stock se reduce al colocar o pagar el pedido, según la configuración efectiva. No hay read-back de stock en el writer TPV.
+- El pedido manual POS puede activar eventos y procesos de pedidos; las automatizaciones del sitio no están aisladas por el Test Mode del checkout.
+- Los pedidos TPV no deben excluirse de analíticas por inferencia: el código no crea un test order `demo=true`.
+
+**Regla QA:** Test Mode no es un sandbox del writer TPV manual. Antes de ejecutar ventas E2E en el sitio publicado, usar catálogo/contactos de QA, revisar automatizaciones y estrategia de inventario, y disponer de un procedimiento de reversión nativo y trazable. No bloquear el dominio TPV por entorno ni alterar la lógica de producción; aislar solo efectos externos no deseados.
+
+Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders) y [Wix Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order).

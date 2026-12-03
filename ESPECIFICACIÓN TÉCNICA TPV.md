@@ -4,7 +4,7 @@
 >
 # Especificación técnica de la TPV personalizada
 
-**Estado del documento:** alineado con el código de `main` (`4aaf317`, código; `4993c36`, documentación; 2026-12-02).
+**Estado del documento:** baseline histórico `4aaf317` / `4993c36`; vigencia reconciliada contra `main@17e83569e78b33df3662b99826758be056ca7369`. La normalización de roles de esta revisión está propuesta en PR #884 y no forma parte de `main` hasta su merge.
 **Nivel de evidencia:** `STATIC` (lectura de código) + `CI offline PASS` + `PREVIEW` anónimo PASS. Runtime autenticado **no acreditado**. Release **NO-GO**.
 **Regla de precedencia:** el código es la fuente de verdad. Este documento describe lo que el código hace y marca explícitamente lo que aún no existe.
 
@@ -618,7 +618,7 @@ No existe `TPV_REQUEST` ni `requestType`.
         access: "ALLOWED",
         canRead: true,
         canOperate: true,
-        roles: ["ADMIN"],
+        roles: [operator.rolWebsite], // ADMIN para USER; ADMIN/GESTION/ESTILISTA para MEMBER
         isCollaborator: true,
         reason: null
       },
@@ -1232,13 +1232,13 @@ Capacidades reales de `obtenerPermisosTPV`:
 Roles:
 
 ```text
-ADMIN | GESTION | ESTILISTA
+ROL ADMIN | ROL GESTION | ROL ESTILISTA
 ```
 
 Resolución:
 
 - `USER` activo → colaborador (`ADMIN`).
-- `MEMBER` activo → resuelto por `MapaStaff.memberId`; rol desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`.
+- `MEMBER` activo → resuelto por `MapaStaff.memberId`; el resolver normaliza los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`, aceptando las variantes CMS observadas `ADMIN ROL` y `ESTILISTA ROL`, además de los valores canónicos `ADMIN`, `GESTION` y `ESTILISTA`. La lectura CMS actual no encontró ningún miembro STAFF con GESTION asignado.
 - `VISITOR`, inactivo, sin GUID o mapeo ambiguo → `ACCESS_DENIED`.
 
 > **Límite real:** `obtenerPermisosTPV` devuelve el mismo conjunto completo de capacidades a cualquier operador autorizado. El rol decide el acceso (operador / no operador), no qué operaciones puede ejecutar. No existe un rol auditor ni una matriz de capacidades por rol.
@@ -1431,7 +1431,7 @@ Este documento describe el contrato actual del código; no autoriza escrituras r
 | Proceso del TPV | Proceso nativo Wix / app | Persistencia o API real | Estado |
 |---|---|---|---|
 | Identificar cajero | Wix Members + `MapaStaff` | `getMyCajeroContext` (sin colección propia) | Implementado |
-| Validar permisos | Roles de colaborador (`rolWebsite`) | `tpvPermisos.web.js` devuelve capacidades | Parcial: el rol solo decide si se es operador; no hay capacidades distintas por rol ni rol auditor |
+| Validar permisos | `MapaStaff.rolWebsite` + `auth.getTokenInfo()` | `getMyCajeroContext` + `tpvPermisos.web.js` | Resolver normaliza los tres roles funcionales y variantes CMS observadas; todos reciben capacidades comunes. Runtime pendiente |
 | Abrir caja | No nativo | `CajaActual` + `MovimientosCaja` (`APERTURA`) | Implementado |
 | Cerrar sesión | No nativo | `CajaActual` + `MovimientosCaja` (`TPV_TICKET_Z`) | Implementado |
 | Obtener servicios | Wix Bookings Services | API nativa (`obtenerServicios`) | Implementado |
@@ -1633,8 +1633,8 @@ Regla de oro: `CajaActual` no se corrige editando el saldo; se corrige con un mo
 |---|---|---|
 | Autenticación con Wix Members | Implementado | `resolveTpvContext`, `getMyCajeroContext` |
 | Autorización en backend por WebMethod | Implementado | `requireTpvOperator` en los módulos TPV |
-| Roles cajero / encargado / administrador / auditor | Parcial | Solo `ADMIN`, `GESTION`, `ESTILISTA`; no hay rol auditor ni capacidades distintas por rol |
-| Permisos diferenciados por operación sensible | No implementado | `obtenerPermisosTPV` devuelve **todas** las capacidades a cualquier operador autorizado; solo distingue operador / no operador |
+| Roles TPV | Implementado | Los tres roles funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA` tienen acceso completo e idéntico. No existe rol auditor independiente. |
+| Permisos diferenciados por operación sensible | No aplica al alcance aprobado | Los tres roles autorizados reciben las mismas capacidades; la autorización distingue operador válido / no autorizado. |
 | Revalidación del rol en cada operación | Implementado | Cada WebMethod vuelve a resolver contexto |
 | Prohibición de autoelevación de permisos | No verificado | Los roles vienen de `MapaStaff`; la configuración del sitio no está versionada |
 | MFA en el acceso | No verificado | No hay control propio; depende de la configuración de Wix Members |

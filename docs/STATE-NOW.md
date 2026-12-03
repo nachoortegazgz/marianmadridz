@@ -1,9 +1,40 @@
 # Estado vigente — alineación TPV (2026-12-02, PR #882)
 
-**Main HEAD actual:** `24642ada2a808d14fbccd9a04c92a400c189b814`.
+## Revisión de cumplimiento contra checklist viva — 2026-12-03
+
+- [Verificado en código] Se revisó `docs/TPV-REGISTROS-CHECKLIST.md` contra el código de TPV en la rama #884. Se corrigieron los estados de TPV-3, TPV-29, TPV-31, TPV-32, TPV-34 y TPV-38, y la descripción de B3.
+- [Verificado en código] Se identificó que el writer puede crear una intención pendiente y pedido Wix `APPROVED/NOT_PAID`, pero no hay flujo conectado de cobro posterior (`COLLECT_PAYMENT`) ni cancelación automática del pedido no pagado. `cancelTpvNativeOrder()` no tiene llamadores TPV.
+- [Verificado en código] `keyedAction()` retiene `tpv_key_SALE` para cualquier `PENDING`, incluso cuando `persisted=true`; `persistSale()` vacía el carrito. Una nueva venta puede reutilizar la clave y recibir `TPV_IDEMPOTENCY_CONFLICT`.
+- [Verificado en código] `appendSalePaymentAudit()` registra siempre `paymentMethod: "EFECTIVO"`, también para pagos TARJETA/BIZUM.
+- [Verificado en código] El controlador usa exportaciones de `tpvMovimientos.web.js`, no el endpoint paginado de `tpvExport.web.js`; las rutas activas hacen consultas amplias hasta 10.000 registros.
+- [Verificado en código] `resolveParentOrigin()` devuelve `"*"` si no resuelve origen permitido. En Wix `widgetElement.onMessage` no hay `event.origin` autenticable en el wrapper documentado usado; la comprobación estricta de origen no es universal.
+- [Verificado en código] `exportarAuditoriaTPV()` usa `resolveTpvContext()`; no es ADMIN-only. La rama #884 normaliza los alias reales de roles, pero la PR sigue abierta.
+- [No comprobado] PR #884 head actualizado, CI no asociado a su SHA más reciente, Wix Runtime/Preview autenticado no ejecutado, inventario/Orders Settings y automatizaciones no consultados.
+
+**Veredicto actualizado:** TPV V1 parcialmente alineada; release productivo **NO-GO**. Prioridades P0: ciclo de vida de ventas pendientes y clave idempotente; corrección de auditoría de método de pago. P1: conectar exportación paginada y cerrar la política de origen opaco. Runtime E2E y conciliación CMS/Orders siguen obligatorios.
+
+
+## Actualización de alineación individual TPV — 2026-12-03
+
+- [Verificado en código] Se ha creado `docs/audits/2026-12-03-tpv-40-point-checklist-alignment.md`, que alinea individualmente los 40 puntos de `bugstpv.md` y cruza los hallazgos B1–B11 con los módulos vigentes.
+- [Verificado en código] `bugstpv.md` queda marcado como histórico y enlaza la matriz vigente; no se han borrado sus diagnósticos originales.
+- [Verificado en código] El Test Mode del checkout Wix no convierte en `demo=true` los pedidos POS creados por `orders.createOrder()`. El writer TPV usa Create Order + Add Payments offline; los pedidos pueden tener efectos de inventario y automatizaciones. Payload solicita desactivar notificaciones nativas de comprador/negocio.
+- [Verificado en código] El cálculo fiscal exige `detail.taxGroupId` GUID en `mapTpvTaxCalculation()` antes de persistir la venta; la sospecha inicial de clasificación fiscal tardía queda descartada.
+- [Verificado en código] Se confirma bug #29: una venta pendiente sin pago se registra, el widget vacía el carrito, pero `keyedAction()` conserva `tpv_key_SALE` porque la respuesta es PENDING. La siguiente venta puede reutilizar la clave con otro fingerprint y fallar con `TPV_IDEMPOTENCY_CONFLICT`.
+- [Verificado en código] El export conectado al controlador consulta colecciones hasta 10.000 registros; no genera CSV parcial silencioso, pero puede fallar por límite y realiza lecturas amplias. `tpvExport.web.js` no es la ruta conectada desde `tpvPageController.js`.
+- [Verificado en código] `exportarAuditoriaTPV()` ya usa `resolveTpvContext()`; el crash histórico por `requireCajero` está corregido. Falta que la UI exponga específicamente un fallo de persistencia de auditoría.
+- [Verificado en código] Ticket X es de solo lectura y no se persiste como histórico. Ticket Z sí persiste registro, movimiento CIERRE y proyección de CajaActual; no es un cierre fiscal (`fiscalLedgerWritten: false`).
+- [No comprobado] No se ejecutó Preview/Runtime ni se crearon pedidos, pagos, devoluciones, movimientos o cierres. No se consultaron automatizaciones ni stock actual. El modo test se registra como comunicado por el propietario; no se volvió a leer Checkout Settings.
+- [No comprobado] No hay nueva ejecución GitHub Actions asociada al HEAD documental de esta actualización; CI no debe marcarse PASS por esta revisión.
+
+**Prioridades vigentes:** P0 corregir ciclo de vida de `tpv_key_SALE`; P1 exponer errores de auditoría; P1 paginar/filtrar exportaciones; decisión funcional del propietario sobre permitir Cierre Z con ventas pendientes no pagadas. TPV permanece **NO-GO** hasta corrección y Runtime aislado.
+
+
+**Main HEAD verificado por comparación GitHub:** `17e83569e78b33df3662b99826758be056ca7369`. La referencia anterior `24642ada2a808d14fbccd9a04c92a400c189b814` está un commit por detrás.
 **PR #881:** auditoría de alineación fusionada; documento `docs/audits/2026-12-02-tpv-spec-code-alignment.md`.
 **PR #882:** limitador GCRA distribuido de escrituras TPV fusionado: `0b0d40cc2af439a89bca11e086bad2630cad1212`.
 **PR #883:** limitador GCRA distribuido de lecturas TPV fusionado: `57ed08fecb2126783cc1a78d5d8a8de0ec74579f`.
+**PR #884:** abierta en `docs/tpv-spec-role-alignment-2026-12-02`; normaliza variantes reales de `MapaStaff.rolWebsite` y alinea especificación/checklist con acceso común de los tres roles. No fusionada.
 **Especificación:** `ESPECIFICACIÓN TÉCNICA TPV.md` enlaza ahora esta auditoría vigente; `docs/INDEX.md` incluye la entrada documental.
 
 ## Alineación de seguridad TPV — PR #882
@@ -35,7 +66,7 @@
 
 ## Estado de aceptación
 
-**TPV: NO-GO operativo/comercial.** El rate limiting de lecturas y escrituras está implementado y CI offline aprobado. Siguen pendientes Runtime autenticado, matriz de capacidades diferenciadas por rol, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes.
+**TPV: NO-GO operativo/comercial.** El rate limiting de lecturas y escrituras está implementado y CI offline aprobado. Siguen pendientes Runtime autenticado, verificación real de paridad de acceso de los tres roles, conciliación E2E, recuperación completa y los bloques funcionales/fiscales pendientes. No existe matriz diferenciada por rol en el alcance aprobado.
 
 ---
 
@@ -824,3 +855,23 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 **Seguridad/efectos:** el refresco usa exclusivamente CASHIER_STATE read-only. No se añade bootstrap de escritura, no se abre caja automáticamente y no se repiten ventas ni movimientos.
 
 **Verificación:** [Verificado en código] sincronización central en #htmlTPV.txt y fallback de bootstrap integrados en main. [No comprobado] ejecución de tests/CI para estos commits, Wix Preview/Runtime, lecturas reales de CMS y actualización visual en sesión autenticada. El estado operativo/comercial NO-GO no cambia hasta completar Runtime E2E.
+
+
+---
+
+## Alineación TPV con especificación y política de roles — 2026-12-02
+
+**Rama de trabajo:** `docs/tpv-spec-role-alignment-2026-12-02` (basada en `main`).
+
+- Se revisaron la especificación `ESPECIFICACIÓN TÉCNICA TPV.md`, la auditoría `docs/audits/2026-12-02-tpv-spec-code-alignment.md`, `docs/TPV-UNIFIED-FLOW.md`, `src/backend/security.js`, `src/backend/internalConfig.js`, `src/backend/tpv/*.web.js`, `tpvOperatorContext.js`, `tpvContext.js` y `staff.identity.contract.test.mjs`.
+- Decisión funcional confirmada: `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA` tienen acceso completo e idéntico a todas las funciones TPV implementadas. No hay matriz diferenciada ni rol `AUDITOR` independiente.
+- El usuario confirma los nombres funcionales `ROL ADMIN`, `ROL GESTION` y `ROL ESTILISTA`. La lectura read-only real de `MapaStaff` devolvió 5 items, 3 de tipo `STAFF`, con roles actuales `ADMIN ROL` y `ESTILISTA ROL`; no existe actualmente un miembro STAFF con GESTION asignado en el conjunto consultado. El código previo solo aceptaba `ADMIN`/`GESTION`/`ESTILISTA`, por lo que no reconocía los valores CMS observados.
+- [Verificado en código] `getMyCajeroContext()` valida identidad Wix activa `USER`/`MEMBER`; para `MEMBER` exige un único registro `MapaStaff`, `resourceId` GUID y uno de los tres valores incluidos en `TPV_OPERATOR_ROLES`. `USER` conserva el comportamiento ADMIN histórico.
+- [Verificado en código] Los WebMethods TPV revisados usan `resolveTpvContext`, `getMyCajeroContext` o `getTpvOperatorContext`; `obtenerPermisosTPV` entrega las mismas capacidades a cualquier operador autorizado. Los flags variables observados son políticas globales de notificaciones/hardware, no permisos por rol.
+- Se actualizó el checklist de alineación, la especificación técnica y el flujo unificado para eliminar referencias obsoletas a capacidades diferenciadas y a `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` como fuente de rol TPV.
+- `src/backend/security.js::getMyCajeroContext` se corrigió en la rama para normalizar `ADMIN`, `ROL ADMIN`, `ADMIN ROL`; `GESTION`, `ROL GESTION`, `GESTION ROL`; y `ESTILISTA`, `ROL ESTILISTA`, `ESTILISTA ROL`. La salida interna sigue siendo el enum canónico `ADMIN`/`GESTION`/`ESTILISTA`.
+- Se amplió `src/backend/tests/staff.identity.contract.test.mjs` para cubrir los valores CMS observados (`ADMIN ROL`, `ESTILISTA ROL`), el nombre funcional `ROL GESTION` y las variantes `ROL ADMIN`, `GESTION ROL`, `ROL ESTILISTA`. [No comprobado] ejecución del test y CI.
+- Pendiente: tests de paridad de acceso de cada rol en cada operación TPV; verificación read-only de los registros reales de `MapaStaff`; Runtime autenticado con una cuenta real de cada rol y read-back de operaciones.
+- No se ejecutaron escrituras CMS, ventas, movimientos, devoluciones, cierres ni operaciones sobre el sitio publicado.
+
+**Estado:** alineación documental y test de identidad preparados en rama; no fusionado, CI no ejecutado y Runtime no comprobado. El NO-GO operativo/comercial no cambia.

@@ -344,7 +344,7 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members through canoni
     resourceId: stylistResourceId,
     scheduleId,
     memberId,
-    rolWebsite: 'ADMIN',
+    rolWebsite: 'ADMIN ROL',
   }]);
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
   const operator = await security.getMyCajeroContext('tpv-member-staff');
@@ -355,6 +355,22 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members through canoni
   assert.equal(operator.operatorId, memberId);
 
   mocks.wixData._reset();
+  const gestionResourceId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  mocks.wixData._seed('MapaStaff', [{
+    _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: gestionResourceId,
+    scheduleId,
+    memberId,
+    rolWebsite: 'ROL GESTION',
+  }]);
+  const gestion = await security.getMyCajeroContext('tpv-member-gestion');
+  assert.equal(gestion.rolWebsite, 'GESTION');
+  assert.equal(gestion.operatorResourceId, gestionResourceId);
+  assert.equal(gestion.operatorId, memberId);
+
+  mocks.wixData._reset();
   const nonStaffResourceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   mocks.wixData._seed('MapaStaff', [{
     _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -363,11 +379,32 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members through canoni
     resourceId: nonStaffResourceId,
     scheduleId,
     memberId,
-    rolWebsite: 'ESTILISTA',
+    rolWebsite: 'ESTILISTA ROL',
   }]);
   const stylist = await security.getMyCajeroContext('tpv-member-stylist');
   assert.equal(stylist.rolWebsite, 'ESTILISTA');
   assert.equal(stylist.operatorResourceId, nonStaffResourceId);
+
+  const roleAliases = [
+    ['ROL ADMIN', 'ADMIN'],
+    ['GESTION ROL', 'GESTION'],
+    ['ROL ESTILISTA', 'ESTILISTA'],
+  ];
+  for (const [storedRole, expectedRole] of roleAliases) {
+    mocks.wixData._reset();
+    mocks.wixData._seed('MapaStaff', [{
+      _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      recordType: 'STAFF',
+      staffMemberId,
+      resourceId: nonStaffResourceId,
+      scheduleId,
+      memberId,
+      rolWebsite: storedRole,
+    }]);
+    const aliasOperator = await security.getMyCajeroContext('tpv-member-role-alias');
+    assert.equal(aliasOperator.rolWebsite, expectedRole, storedRole);
+    assert.equal(aliasOperator.operatorResourceId, nonStaffResourceId);
+  }
 
   mocks.wixData._reset();
   mocks.wixData._seed('MapaStaff', [{

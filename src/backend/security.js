@@ -90,6 +90,22 @@ function _safeString(value) {
     return String(value).trim();
 }
 
+const TPV_ROLE_ALIASES = Object.freeze({
+    ADMIN: Object.freeze(["ADMIN", "ROL ADMIN", "ADMIN ROL"]),
+    GESTION: Object.freeze(["GESTION", "ROL GESTION", "GESTION ROL"]),
+    ESTILISTA: Object.freeze(["ESTILISTA", "ROL ESTILISTA", "ESTILISTA ROL"]),
+});
+
+function _normalizeTpvOperatorRole(value) {
+    const normalized = _safeString(value).toUpperCase().replace(/\s+/g, " ");
+    for (const [canonicalRole, aliases] of Object.entries(TPV_ROLE_ALIASES)) {
+        if (aliases.includes(normalized)) {
+            return canonicalRole;
+        }
+    }
+    return "";
+}
+
 function _isValidGuid(value) {
     return GUID_PATTERN.test(_safeString(value));
 }
@@ -607,28 +623,11 @@ export async function getMyCajeroContext(traceId = null) {
         throw _createAccessDeniedError("TPV_OPERATOR");
     }
 
-    if (subjectType === "USER") {
-        const operatorId = `wix-user:${subjectId}`;
-        return Object.freeze({
-            actorId: operatorId,
-            operatorId,
-            operatorResourceId: null,
-            profesionalId: null,
-            operatorDisplayName: "Administrador Wix",
-            rolWebsite: "ADMIN",
-            contactId: null,
-            memberId: null,
-            staffRecordId: null,
-            isCollaborator: true,
-            identityResolved: true,
-        });
-    }
-
     const mappingResult = await queryItems({
         dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
         filter: wql.and(
             wql.eq("recordType", RECORD_TYPE.STAFF),
-            wql.eq("memberId", subjectId)
+            wql.eq(subjectType === "USER" ? "userId" : "memberId", subjectId)
         ),
         limit: 2,
         consistency: CONSISTENCY.STRONG,
@@ -638,7 +637,7 @@ export async function getMyCajeroContext(traceId = null) {
 
     const staff = mappings[0];
     const resourceId = _safeString(staff.resourceId);
-    const role = _safeString(staff.rolWebsite).toUpperCase();
+    const role = _normalizeTpvOperatorRole(staff.rolWebsite);
     if (!_isValidGuid(resourceId) ||
         !Object.values(ROL_WEBSITE).includes(role) ||
         !TPV_OPERATOR_ROLES.includes(role)) {
@@ -653,9 +652,10 @@ export async function getMyCajeroContext(traceId = null) {
         operatorDisplayName: _safeString(staff.displayName) || null,
         rolWebsite: role,
         contactId: null,
-        memberId: subjectId,
+        memberId: subjectType === "MEMBER" ? subjectId : null,
+        userId: subjectType === "USER" ? subjectId : null,
         staffRecordId: _safeString(staff._id) || null,
-        isCollaborator: false,
+        isCollaborator: subjectType === "USER",
         identityResolved: true,
     });
 }
