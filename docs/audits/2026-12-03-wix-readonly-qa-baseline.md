@@ -108,6 +108,8 @@ Detalles relevantes:
 
 **Discrepancia crítica de medio de pago:** el `fiscalPayload.paymentMethod` de las dos recuperaciones de pago declara `WIX_PAYMENTS`; la lectura nativa de `regularPaymentDetails.paymentMethod` devuelve `Other Payment Method` para #10033 y `Cash` para #10032. No se debe reproducir automáticamente ese payload ni inferir el medio de pago. La fuente fiscal debe reconstruirse a partir de la operación original y documentación contable verificable.
 
+**Discrepancia adicional de canal:** ambos pedidos devuelven `channelInfo.type=POS`, pero los dos payloads históricos de pago declaran `channelType=ONLINE` y no contienen `sourceChannelType`. El procesador `EVENT_LOG_ORDER` vigente exige `sourceChannelType=WEB`; por tanto, ese payload histórico no satisface el contrato de replay. El otro registro ya está marcado `MANUAL / UNSUPPORTED_ORDER_COMPOSITION`. El código actual de `events.js::_resolveVerifiedOrderChannel` enruta los pedidos no WEB a revisión manual antes de cualquier escritura fiscal. Esta protección no repara las filas históricas ni autoriza su replay.
+
 No se han creado asientos, movimientos, facturas rectificativas ni nuevos refunds. #416 continúa **P0 / bloqueo**. No ejecutar `runPendingCompensationsJob` sobre el sitio Published.
 
 ## 7. Estado real de caja y ledgers TPV
