@@ -268,9 +268,9 @@ Auditoría detallada: `docs/audits/2026-12-02-tpv-cms-contracts.md`.
 - #290: 36 claims COMPLETED y 18 markers; 17 pares exactos, 19 claims eCommerce no-op sin marker y 1 marker legacy de tipo ORDER_REFUND_STATUS_UPDATED con el mismo eventId que un claim ORDER_PAYMENT_STATUS_UPDATED. PR #807 garantiza marker fallback en futuras entregas; no se backfillean ni replayan eventos históricos.
 - #520: inventario completo paginado: 160 automations; 153 INACTIVE y 7 ACTIVE. Las 7 ACTIVE son PREINSTALLED, individualmente verificadas con Get Automation, todas `disableStatusChange=true`, dos `readonly=true`. Wix confirma que la API pública no expone éxito/historial de ejecuciones; run log solo en Builder UI. No se disparó ni modificó ninguna.
 
-## Hito 4 — decisión operativa pendiente
+## Hito 4 — decisión de plataforma cerrada; aceptación funcional pendiente
 
-- #791: decisión documentada pendiente sobre TPV custom vs Wix Mobile POS/SumUp y el alcance de `acceptPayment`; no habilitar cobros ni writers nativos hasta cerrar decisión.
+- #791: issue cerrada tras decisión del propietario de mantener TPV propio con datáfono externo; Wix Add Payments registra el cobro ya recibido, no autoriza el terminal. Esto no resuelve Runtime, la matriz funcional ni la semántica pendiente de `acceptPayment`.
 
 **Intervención 01-12:** solo cambios GitHub mediante PR y consultas Wix read-only. No se publicaron cambios Wix, no se escribieron CMS/Bookings/Orders, no se hicieron pagos/refunds, movimientos de caja, cierres Z ni ejecuciones de automatizaciones.
 
@@ -821,7 +821,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - [Verificado en código, main] `src/backend/crons.js::reconcileMissingConfirmedBookingProjections` consulta Bookings CONFIRMED y CANCELED; para una proyección CitasF2 existente con booking nativo CANCELED actualiza únicamente `bookingStatus` y `meta.nativeStatusReconciliation`. No modifica el booking nativo ni el ledger.
 - [Verificado en código, main] `src/backend/events.js::_handleWixBookingsV2_onBookingCanceled` encola recuperación manual durable para una cancelación SIMPLE pagada cuando falta un único movimiento fuente; no infiere importe, impuestos ni método de pago.
 - Estas correcciones están integradas por PR #784 y #785 respectivamente. Las PR #753 y #754 antiguas fueron cerradas sin merge y no deben citarse como la integración vigente.
-- `src/backend/tpv/tpvPermisos.web.js` todavía declara `acceptPayment: true`. El widget no habilita cobros y el contrato vigente de Hito 4 permanece pendiente. PR #816 documenta que Add Payments registra una transacción ya cobrada externamente o efectivo ya recibido; no captura fondos. No se modifica la capability hasta cerrar #791.
+- `src/backend/tpv/tpvPermisos.web.js` todavía declara `acceptPayment: true`. El widget no habilita cobros y el contrato de la capability sigue pendiente. PR #816 documenta que Add Payments registra una transacción ya cobrada externamente o efectivo ya recibido; no captura fondos. #791 queda cerrada como decisión de plataforma, no como aceptación de esta capability.
 
 ### Revalidación CMS / Bookings / caja — Wix read-only
 - `CitasF2`: 14 registros.
@@ -845,7 +845,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - **H1 — PARCIAL / NO CERRADO:** bridge y código offline disponibles; falta sesión QA autenticada, correlación del HTML Component efectivo con GitHub y ejecución del workflow Runtime read-only. No se ha recibido evidencia de un `STORAGE_STATE_B64` válido ni de `PASS_READ_ONLY`.
 - **H2 — PARCIAL / NO CERRADO:** reconciliación de CitasF2 implementada en código (#784) y recuperación durable de cancelaciones pagadas (#785); divergencias live persisten. Faltan ejecución controlada del cron, verificación de eventos y resolución financiera manual.
 - **H3 — PARCIAL / NO CERRADO:** PR #814 integrada. Permisos collection-level PRIVILEGED verificados por GET; faltan pruebas de identidad CMS_EDITOR denegado/writer backend autorizado y lectura de run logs en Automations Builder. La API pública no expone historial de ejecuciones.
-- **H4 — EN CURSO:** issue #791 abierta. Decisión TPV custom vs Wix Mobile POS/SumUp y contrato final de pagos/capabilities pendiente. No habilitar cobros ni cambiar la semántica de `acceptPayment` por inferencia.
+- **H4 — DECISIÓN DE PLATAFORMA CERRADA; ACEPTACIÓN PARCIAL:** se mantiene TPV propio y cobro en datáfono externo; Wix Add Payments registra el pago confirmado. La capability `acceptPayment`, capacidades restantes y aceptación Runtime siguen pendientes. No inferir ni habilitar captura de pagos desde Wix.
 
 ### Seguridad / indexación
 - `/tpv` sigue respondiendo anónimamente y figura en el sitemap según la auditoría. La autorización debe residir en cada WebMethod; no se ha probado el conjunto completo de writers anónimos.
