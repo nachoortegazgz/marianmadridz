@@ -568,15 +568,18 @@ Estas evidencias corresponden a los HEAD de las PR indicadas. No demuestran Wix 
 - Detalle: [corrección SSOT fiscal append-only](qa/2026-11-28-fiscal-writer-append-only-ssot.md).
 
 
-## VERI*FACTU y QR tributario — dossier añadido (28-11-2026)
+## VERI*FACTU y QR tributario — dossier añadido (28-11-2026; actualización 03-12-2026)
 
 - Nuevo dossier: [VERI*FACTU y QR tributario — implementación](architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md).
 - Enlazado desde [Dossier Capa 3](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md), [INDEX](INDEX.md) y [AI-INDEX](AI-INDEX.md).
 - Revisión normativa: RD 1007/2023, RD 1619/2012, Orden HAC/1177/2024, RD 238/2026, Orden HAC/1028/2026 y RDL 43/2026.
 - El RDL 43/2026, vigente desde 26-11-2026, modifica el plazo RRSIF. Cómputo general resultante para obligados del artículo 3.1: 06-10-2028 (24 meses desde entrada en vigor de Orden HAC/1028/2026 el 06-10-2026), sujeto a ámbito/exclusiones y revisión profesional.
 - El dossier diferencia factura simplificada/ticket-factura de justificante de pago, proforma y recibo no-factura; incorpora formato oficial QR, URL, requisitos físicos, remisión AEAT, incidencias, idempotencia, arquitectura Wix/Velo y plan de pruebas.
-- **Estado: DOCUMENTADO; implementación no acreditada.** No hay evidencia de SIF/modalidad elegidos, declaración responsable, registro AEAT, QR fiscal, impresión Epson conforme ni remisión real.
-- No se ejecutaron pruebas: el cambio es exclusivamente documental. No se realizaron llamadas de escritura a AEAT ni mutaciones Wix.
+- **Decisión de producto (03-12):** SIF propio implementado en Wix Velo, modalidad VERI*FACTU, por decisión explícita del usuario. Esto no equivale a aprobación de asesoría ni acredita aplicabilidad legal, declaración responsable o preparación para producción.
+- **Implementación parcial:** el writer construye la URL AEAT `ValidarQR` usando un helper puro con validación de NIF, serie+número, fecha, límite ASCII de 60 caracteres e importe; la URL conserva el encoding de los cuatro parámetros oficiales.
+- **Verificación offline (03-12):** `npm run test:layer1` — 479/479 tests PASS; `site.flows.offline.test.mjs` — 41/41 PASS; ESLint focalizado PASS. No son pruebas Wix Preview/Runtime.
+- **Pendiente antes de producción:** XML/XSD y comunicación AEAT, conexión del hash oficial separada de la cadena interna, definición del inicio/cadena de registros, configuración y certificado reales, declaración responsable aplicable, aprobación profesional y QR gráfico/impresión Epson conforme.
+- No se realizaron llamadas de escritura a AEAT ni mutaciones Wix; no se activó la remisión ni se emitieron facturas de prueba reales.
 
 
 ## Capa Externa — dossier operativo consolidado (28-11-2026)
