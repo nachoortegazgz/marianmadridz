@@ -764,9 +764,9 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /TICKET DE VENTA · COPIA/);
     assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);
     assert.match(html, /tpv_last_receipt/);
-    assert.match(html, /ticketX: "issueTicketX"/);
-    assert.match(html, /cashSummary: "readCashSummary"/);
-    assert.match(html, /audit: "readAudit"/);
+    assert.match(html, /\$\("ticketX"\)\.onclick = \(\) => runOperation/);
+    assert.match(html, /\$\("cashSummary"\)\.onclick = async \(\) =>/);
+    assert.match(html, /\$\("audit"\)\.onclick = async \(\) =>/);
 
     // Ticket X is a non-closing snapshot, with session, date and operator data;
     // it must not write audit or economic ledgers.
