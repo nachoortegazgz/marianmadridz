@@ -143,7 +143,7 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(html, /sale\.ledgerPersisted === true/);
     assert.match(html, /sale\.requiresReconciliation === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
-    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\\.capabilities|BUTTON_CAPABILITIES|SESSION_REQUIRED_CAPABILITIES/);
     assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/);
     assert.doesNotMatch(html, /state\.session\?\.status === "OPEN"/);
     assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
