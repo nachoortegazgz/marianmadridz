@@ -615,8 +615,8 @@ export async function requireAdmin(traceId = null) {
 }
 
 export async function getMyCajeroContext(traceId = null) {
-    // Authorization is enforced by Wix webMethod(Permissions.Admin), which
-    // admits site owners and collaborators. This helper supplies audit/rate-limit
+    // Wix webMethod(Permissions.SiteMember) limits calls to logged-in site members;
+    // native page visibility controls the page audience. This helper supplies audit/rate-limit
     // attribution only; it never checks subject type, role or MapaStaff.
     let tokenInfo = null;
     try {
@@ -629,7 +629,7 @@ export async function getMyCajeroContext(traceId = null) {
     }
 
     const subjectId = _safeString(tokenInfo?.subjectId);
-    const operatorId = subjectId || "WIX_ADMIN";
+    const operatorId = subjectId || "WIX_SITE_MEMBER";
     return Object.freeze({
         actorId: operatorId,
         operatorId,
