@@ -11,7 +11,7 @@
 ## 1. Estado verificable de GitHub
 
 - [Verificado en GitHub] `main` apunta a `f0ee1363b7c1f2006f4ef4ed7a984b441e4d8ee4`; commits recientes incluyen la reconciliación de proyecciones de pagos Bookings y el saneamiento del singleton `CajaActual`.
-- [Verificado en GitHub] No hay pull requests abiertas en el repositorio.
+- [Verificado en GitHub] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) abierta sobre `main`; incluye depuración de seis símbolos muertos y actualización de estado. CI verde en el HEAD anterior `6f015587`; la ejecución del commit actual queda pendiente.
 - [CI ejecutado] Backend quality gates: [run 47392643190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643190) — `completed / success`; log literal: `TOTAL: suites=119 pass=1062 fail=0 failedSuites=0`; `npm run lint` SUCCESS.
 - [CI ejecutado] Secret scanning: [run 47392643122](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643122) — `completed / success`.
 - [No comprobado] Ejecución local de `npm test`/ESLint en un checkout local.
@@ -38,7 +38,7 @@
 
 | Issue | Prioridad | Situación | Criterio pendiente |
 |---|---|---|---|
-| [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) | P0 | Abierta | Snapshot read-only 04-12-2026: CajaActual PRUEBA/OPEN/ONLINE sin metadatos v3; 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER con canal PRESENCIAL; Orders #10033 FULLY_REFUNDED 18,15 € y #10032 PAID 92,45 € (ambos POS). Sin writer/cron |
+| [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) | P0 | Abierta | Snapshot read-only 04-12: CajaActual PRUEBA/OPEN/ONLINE sin sesión/metadatos v3; 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER (0 €) vinculadas a Orders POS #10033 FULLY_REFUNDED y #10032 PAID. Writer `reconcileUnverifiedPruebaCajaActual` ya está conectado a `abrirSesionCaja` bajo lock; no se ha ejecutado. Pendientes compensaciones/proyecciones y read-back Runtime |
 | [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209) | P0 | Abierta | SIF/Veri*Factu: mapa fiscal, contrato/hash, vectores oficiales, remisión/recuperación y aprobación |
 | [#211](https://github.com/nachoortegazgz/marianmadridz/issues/211) | P1 | Abierta | Campaña E2E autenticada Bookings + Payments + agentes, con efectos externos controlados |
 | [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164) | P1 | Abierta | Handshake del calendario en navegador/Wix Preview; conservar allowlist y validación de source |
@@ -49,7 +49,7 @@ El estado de las issues se ha consultado en GitHub durante esta revisión. Los d
 
 - [No comprobado] SHA/fingerprint de código instalado en Wix Editor/Published y sincronización Git↔Wix.
 - [No comprobado] Wix CLI autenticado (`wix whoami`), Preview/Published E2E y Playwright autenticado.
-- [Verificado en Wix read-only 2026-12-04] CajaActual=1 legacy; ControlOperativo=119 (3 compensaciones PENDING_RECOVERY); CitasF2=17 (2 PENDING_LEDGER); TransaccionesTPV=0; MovimientosCaja=0; MapaStaff=5 (0 CONFIG_SISTEMA). No se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones.
+- [Verificado en Wix read-only 2026-12-04] CajaActual=1 legacy PRUEBA/OPEN/ONLINE, sin sessionId ni metadata TPV v3; ControlOperativo=119 (3 compensaciones PENDING_RECOVERY); CitasF2=17 (2 PENDING_LEDGER, totalAmount=0); TransaccionesTPV=0; MovimientosCaja=0; MapaStaff=5 (0 CONFIG_SISTEMA). No se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones.
 - [No comprobado] Impresión física, cajón, lector, conciliación bancaria y transporte real de Capa 3.
 - SIF/Veri*Factu permanece separado y fail-closed. No declarar conformidad ni activar remisiones productivas.
 

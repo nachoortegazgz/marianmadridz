@@ -1480,10 +1480,6 @@ export async function queryTpvOperationalLedgerRecords(options = {}) {
     };
 }
 
-/** @deprecated Historical and current TPV records share one operational reader. */
-export async function queryHistoricalTpvLedgerRecords(options = {}) {
-    return queryTpvOperationalLedgerRecords(options);
-}
 
 export async function appendTpvAudit({
     idempotencyKey,
