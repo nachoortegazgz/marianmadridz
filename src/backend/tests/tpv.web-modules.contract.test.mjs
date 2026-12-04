@@ -295,7 +295,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
+    assert.match(joined, /webMethod\(\s*Permissions\.Admin/);
     assert.match(joined, /enforceTpvRateLimit/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
@@ -1088,7 +1088,7 @@ test("TPV sales repository applies session filter in CMS query before paging", a
 });
 
 
-test("TPV catalog, sale preparation and configuration authorization failures are caught in their response contracts", async () => {
+test("TPV catalog, sale preparation and configuration attribution and rate limits stay in response contracts", async () => {
     const [catalog, sales, config] = await Promise.all([
         source("tpv/tpvCatalogo.web.js"),
         source("tpv/tpvVentas.web.js"),
@@ -1216,7 +1216,8 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
     assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /permissions: \{[\s\S]*?access: effectiveAccess,[\s\S]*?canRead,[\s\S]*?canOperate/);
-    assert.match(controller, /operationalWritesAvailable: canOperate/);
+    assert.match(controller, /operationalWritesAvailable: true/);
+    assert.match(controller, /WIX_NATIVE_WEB_METHOD_PERMISSION/);
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
 
     assert.match(widget, /applyContextPermissions\(context\);/);
