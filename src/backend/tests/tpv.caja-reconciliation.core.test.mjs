@@ -21,6 +21,17 @@ function fixture() {
         otherAmount: 0,
         difference: 0,
         salesCount: 0,
+        differenceReason: "SIN_DIFERENCIA",
+        cashMovementId: "SIN_MOVIMIENTOS",
+        lastMovementAt: new Date("2026-12-01T10:00:00.000Z"),
+        lastOperationId: "SIN_OPERACION",
+        lastOperationType: "INITIAL_STATE",
+        lastOperationAmount: 0,
+        lastOperationPaymentMethod: "NONE",
+        lastOperationAt: new Date("2026-12-01T10:00:00.000Z"),
+        lastOperationStatus: "NONE",
+        sequenceCounters: { invoice: 12, ticket: 8 },
+        snapshotUpdatedAt: [],
         traceId: "INITIAL_STATE",
         conceptOperations: {},
     };
@@ -38,6 +49,12 @@ test("unverified PRUEBA CajaActual transitions to a canonical closed bootstrap w
     assert.equal(updated.openingCashAmount, 0);
     assert.equal(updated.expectedCash, 0);
     assert.equal(updated.countedCash, 0);
+    assert.equal(updated.lastOperationId, null);
+    assert.equal(updated.lastOperationType, null);
+    assert.equal(updated.lastOperationStatus, null);
+    assert.equal(updated.cashMovementId, null);
+    assert.equal(updated.differenceReason, null);
+    assert.deepEqual(updated.sequenceCounters, { invoice: 12, ticket: 8 });
     assert.equal(updated.canStartSession, undefined);
     assert.equal(updated.projectionStatus, undefined);
     assert.equal(Object.prototype.hasOwnProperty.call(updated, "recordNature"), false);

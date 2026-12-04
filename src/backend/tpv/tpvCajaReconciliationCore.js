@@ -41,6 +41,10 @@ export function buildCanonicalPruebaCajaProjection(caja, {
     const ownerTokenValue = ownerToken === undefined || ownerToken === null
         ? ""
         : String(ownerToken);
+    const sequenceCounters = caja.sequenceCounters == null ? {} : caja.sequenceCounters;
+    if (!isRecord(sequenceCounters)) {
+        throw new Error("TPV_SHARED_SEQUENCE_COUNTERS_INVALID");
+    }
     const legacyProjection = {
         ...(isRecord(previousRuntime.legacyProjection) ? previousRuntime.legacyProjection : {}),
         recordNature,
@@ -53,6 +57,15 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         sessionId: sessionId ?? null,
         runtimeSessionId: runtime?.sessionId ?? null,
         previousTraceId: caja.traceId ?? null,
+        lastOperationId: caja.lastOperationId ?? null,
+        lastOperationType: caja.lastOperationType ?? null,
+        lastOperationAmount: caja.lastOperationAmount ?? null,
+        lastOperationPaymentMethod: caja.lastOperationPaymentMethod ?? null,
+        lastOperationAt: caja.lastOperationAt ?? null,
+        lastOperationStatus: caja.lastOperationStatus ?? null,
+        lastMovementAt: caja.lastMovementAt ?? null,
+        cashMovementId: caja.cashMovementId ?? null,
+        differenceReason: caja.differenceReason ?? null,
         reconciledAt: timestamp,
         reconciliationTraceId: normalizedTraceId,
     };
@@ -73,6 +86,16 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         countedCash: 0,
         difference: 0,
         salesCount: 0,
+        differenceReason: null,
+        cashMovementId: null,
+        lastMovementAt: null,
+        lastOperationId: null,
+        lastOperationType: null,
+        lastOperationAmount: 0,
+        lastOperationPaymentMethod: null,
+        lastOperationAt: null,
+        lastOperationStatus: null,
+        sequenceCounters: { ...sequenceCounters },
         conceptOperations: {
             ...previousConceptOperations,
             tpvRuntime: {
