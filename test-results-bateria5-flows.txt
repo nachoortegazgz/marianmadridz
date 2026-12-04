@@ -1,0 +1,35 @@
+
+> test:e2e
+> jest --forceExit
+
+  console.log
+    ✅ Using cached tests configs
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:61:21)
+
+  console.log
+    🌐 Branch ID: main
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:64:17)
+
+  console.log
+    🌐 Site Revision: 1234567890abcdef
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:65:17)
+
+  console.log
+    ✅ Branch config initialized in 20ms
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:67:17)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 361ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
