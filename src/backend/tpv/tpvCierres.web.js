@@ -255,74 +255,80 @@ export const generarCierreZ = webMethod(
             const session = await latestOpenTpvSession();
             if (!session && requestedSessionId) {
                 const priorClose = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, wql.eq("sessionId", requestedSessionId));
-                if (priorClose.length) {
-                    const prior = priorClose[0];
-                    const requestedCount = toMinorUnits(input.countedCash, "COUNTED_CASH");
-                    const requestedReason = String(input.differenceReason || "").trim();
-                    const requestFingerprint = makeRequestFingerprint({
-                        sessionId: String(input.sessionId),
-                        countedCashMinor: requestedCount,
-                        differenceReason: requestedReason,
-                    });
-                    if (prior.requestFingerprint) {
-                        if (prior.requestFingerprint !== requestFingerprint) throw new Error("TPV_IDEMPOTENCY_CONFLICT");
-                        if (prior.clientIdempotencyKey === clientIdempotencyKey &&
-                            prior.requestFingerprint !== requestFingerprint) throw new Error("TPV_IDEMPOTENCY_CONFLICT");
-                    } else if (
-                        requestedCount !== Number(prior.totals?.countedCashMinor) ||
-                        requestedReason !== String(prior.totals?.differenceReason || "")
-                    ) {
-                        throw new Error("TPV_IDEMPOTENCY_CONFLICT");
-                    }
-                    const priorExpectedCashMinor = Number(prior.totals?.expectedCashMinor || 0);
-                    const priorDifferenceMinor = Number(prior.totals?.differenceMinor ?? (requestedCount - priorExpectedCashMinor));
-                    const priorClosedAt = prior.generatedAt instanceof Date
-                        ? prior.generatedAt
-                        : new Date(prior.generatedAt || prior._createdDate);
-                    if (Number.isNaN(priorClosedAt.getTime())) throw new Error("TPV_CLOSE_TIMESTAMP_INVALID");
-                    await persistTpvSessionClose({
-                        sessionId: prior.sessionId,
-                        countedCashMinor: requestedCount,
-                        expectedCashMinor: priorExpectedCashMinor,
-                        differenceMinor: priorDifferenceMinor,
-                        reason: requestedReason,
-                        operatorId: String(prior.totals?.operatorId || prior.totals?.closedByMemberId || operator.operatorId),
-                        closedAt: priorClosedAt,
-                        traceId,
-                    });
-                    await appendTpvAudit({
-                        idempotencyKey: "TICKET_Z:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + prior.sessionId + ":AUDIT",
-                        action: "TICKET_Z_CLOSED",
-                        actorId: operator.operatorId,
-                        entityType: "TICKET_Z",
-                        entityId: prior.reportId,
-                        traceId,
-                        payload: { sessionId: prior.sessionId, replayedClose: true },
-                    });
-                    return {
-                        status: "SUCCESS",
-                        data: {
-                            reportId: prior.reportId,
+                if (priorClose.length > 1) throw new Error("TPV_CLOSE_RECORD_DUPLICATE");
+                if (priorClose.length === 1) {
+                    return await withTpvSessionLock(priorClose[0].sessionId, traceId, async () => {
+                        const lockedClose = await queryTpvRecords(
+                            TPV_COLLECTIONS.TICKET_Z,
+                            wql.eq("sessionId", requestedSessionId)
+                        );
+                        if (lockedClose.length !== 1) throw new Error("TPV_CLOSE_RECORD_DUPLICATE");
+                        const prior = lockedClose[0];
+                        const requestedCount = toMinorUnits(input.countedCash, "COUNTED_CASH");
+                        const requestedReason = String(input.differenceReason || "").trim();
+                        const requestFingerprint = makeRequestFingerprint({
+                            sessionId: String(input.sessionId),
+                            countedCashMinor: requestedCount,
+                            differenceReason: requestedReason,
+                        });
+                        if (prior.requestFingerprint) {
+                            if (prior.requestFingerprint !== requestFingerprint) throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+                        } else if (
+                            requestedCount !== Number(prior.totals?.countedCashMinor) ||
+                            requestedReason !== String(prior.totals?.differenceReason || "")
+                        ) {
+                            throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+                        }
+                        const priorExpectedCashMinor = Number(prior.totals?.expectedCashMinor || 0);
+                        const priorDifferenceMinor = Number(prior.totals?.differenceMinor ?? (requestedCount - priorExpectedCashMinor));
+                        const priorClosedAt = prior.generatedAt instanceof Date
+                            ? prior.generatedAt
+                            : new Date(prior.generatedAt || prior._createdDate);
+                        if (Number.isNaN(priorClosedAt.getTime())) throw new Error("TPV_CLOSE_TIMESTAMP_INVALID");
+                        await persistTpvSessionClose({
                             sessionId: prior.sessionId,
-                            expectedCash: fromMinorUnits(Number(prior.totals?.expectedCashMinor || 0)),
-                            countedCash: fromMinorUnits(Number(prior.totals?.countedCashMinor || 0)),
-                            difference: fromMinorUnits(Number(prior.totals?.differenceMinor || 0)),
-                            pendingSalesCount: Number(prior.totals?.pendingSalesCount || 0),
-                            pendingSalesGross: fromMinorUnits(Number(prior.totals?.pendingSalesGrossMinor || 0)),
-                            closed: prior.closed === true,
-                            operationalStatus: "CERRADA",
-                            operatorId: operator.operatorId,
-                            actorId: operator.actorId,
-                            integrationStatus: "NO_ENVIADO",
-                            paymentStatus: "NOT_APPLICABLE",
-                            now: new Date().toISOString(),
-                            timeZone: SDK_CONFIG.TZ,
-                            replayed: true,
-                            fiscalLedgerWritten: false,
-                        },
-                        error: null,
-                        traceId,
-                    };
+                            countedCashMinor: requestedCount,
+                            expectedCashMinor: priorExpectedCashMinor,
+                            differenceMinor: priorDifferenceMinor,
+                            reason: requestedReason,
+                            operatorId: String(prior.totals?.operatorId || prior.totals?.closedByMemberId || operator.operatorId),
+                            closedAt: priorClosedAt,
+                            traceId,
+                        });
+                        await appendTpvAudit({
+                            idempotencyKey: "TICKET_Z:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + prior.sessionId + ":AUDIT",
+                            action: "TICKET_Z_CLOSED",
+                            actorId: operator.operatorId,
+                            entityType: "TICKET_Z",
+                            entityId: prior.reportId,
+                            traceId,
+                            payload: { sessionId: prior.sessionId, replayedClose: true },
+                        });
+                        return {
+                            status: "SUCCESS",
+                            data: {
+                                reportId: prior.reportId,
+                                sessionId: prior.sessionId,
+                                expectedCash: fromMinorUnits(Number(prior.totals?.expectedCashMinor || 0)),
+                                countedCash: fromMinorUnits(Number(prior.totals?.countedCashMinor || 0)),
+                                difference: fromMinorUnits(Number(prior.totals?.differenceMinor || 0)),
+                                pendingSalesCount: Number(prior.totals?.pendingSalesCount || 0),
+                                pendingSalesGross: fromMinorUnits(Number(prior.totals?.pendingSalesGrossMinor || 0)),
+                                closed: prior.closed === true,
+                                operationalStatus: "CERRADA",
+                                operatorId: operator.operatorId,
+                                actorId: operator.actorId,
+                                integrationStatus: "NO_ENVIADO",
+                                paymentStatus: "NOT_APPLICABLE",
+                                now: new Date().toISOString(),
+                                timeZone: SDK_CONFIG.TZ,
+                                replayed: true,
+                                fiscalLedgerWritten: false,
+                            },
+                            error: null,
+                            traceId,
+                        };
+                    });
                 }
             }
             if (!session) throw new Error("TPV_SESSION_NOT_OPEN");
