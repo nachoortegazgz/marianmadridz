@@ -29,8 +29,8 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
 });
 
 
-test("CajaActual legacy reconciliation is locked, ledger-gated and read-back verified", () => {
-    const repository = readBackend("tpv/tpvRepository.js");
+test("CajaActual legacy reconciliation is locked, ledger-gated and read-back verified", async () => {
+    const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
     const start = repository.indexOf("export async function reconcileUnverifiedPruebaCajaActual");
     const end = repository.indexOf("export async function initializeTpvCaja", start);
     const block = repository.slice(start, end);
