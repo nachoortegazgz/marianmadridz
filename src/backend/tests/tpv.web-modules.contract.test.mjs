@@ -466,7 +466,7 @@ test("TPV refund payment projection reduces tender totals without increasing sal
         repository.indexOf("if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA)")
     );
     assert.match(paymentProjection, /record\.status !== "REEMBOLSO_CONFIRMADO"/);
-    assert.match(paymentProjection, /next\.cashAmount = Number\(caja\.cashAmount \|\| 0\) \+ amount/);
+    assert.match(paymentProjection, /next\.cashAmount = addMinorUnitDelta\(caja\.cashAmount \|\| 0, amountMinor, "CASH_AMOUNT"\)/);
     assert.match(repository, /next\.lastOperationType = "TPV_REFUND_PAYMENT"/);
 });
 
