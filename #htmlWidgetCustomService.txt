@@ -31,7 +31,7 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
 <button id="btnBack" class="back-button" type="button">&larr; Volver a servicios</button>
 <div id="errorBanner" class="error-banner" role="alert" aria-live="polite"></div>
 <section class="hero"><div class="hero-media"><img id="serviceImage" class="hero-image" alt="Imagen del servicio"><div class="media-overlay"></div><span class="media-badge">MARIAN MADRID</span></div><div class="hero-content"><p class="eyebrow">Reserva online</p><h1 id="serviceTitle">Cargando servicio...</h1><p id="serviceSummary" class="summary">Estamos preparando los detalles de tu cita.</p><div class="meta-list"><div class="meta-item"><span class="meta-label">Localización</span><span id="serviceLocation" class="meta-value">-</span></div><div class="meta-item"><span class="meta-label">Duración aprox.</span><span id="serviceDuration" class="meta-value">-</span></div></div></div></section>
-<section class="service-grid"><div class="content-stack"><article class="card"><p class="card-kicker">El servicio</p><h2>Detalles y cuidado</h2><p id="serviceDescription" class="description">Cargando descripción detallada...</p></article><article id="addonsSection" class="card" hidden><p class="card-kicker">Personaliza tu reserva</p><h2>Complementos</h2><div id="addonsContainer" class="addons-list"></div></article><article id="recommendationsSection" class="card" hidden><p class="card-kicker">Recomendación profesional</p><h2>Para prolongar el resultado</h2><div id="recommendationsContainer" class="recommendations"></div></article></div><aside class="booking-card"><p class="booking-label">Precio desde</p><div id="servicePrice" class="booking-price">-</div><p id="bookingDuration" class="booking-note">Duración aproximada: -</p><div id="extrasSummary" class="total-extras"></div><button id="btnBookNow" class="booking-button" type="button" disabled>Continuar reserva</button><p class="booking-assurance">Cancelación sin coste hasta 24 h antes.</p></aside></section>
+<section class="service-grid"><div class="content-stack"><article class="card"><p class="card-kicker">El servicio</p><h2>Detalles y cuidado</h2><p id="serviceDescription" class="description">Cargando descripción detallada...</p></article><article id="addonsSection" class="card" hidden><p class="card-kicker">Personaliza tu reserva</p><h2>Complementos</h2><div id="addonsContainer" class="addons-list"></div></article><article id="recommendationsSection" class="card" hidden><p class="card-kicker">Recomendación profesional</p><h2>Para prolongar el resultado</h2><div id="recommendationsContainer" class="recommendations"></div></article></div><aside class="booking-card"><p class="booking-label">Precio desde</p><div id="servicePrice" class="booking-price">-</div><p id="bookingDuration" class="booking-note">Duración aproximada: -</p><div id="extrasSummary" class="total-extras"></div><button id="btnBookNow" class="booking-button" type="button" disabled>{service.primaryActionLabel || "Continuar reserva"}</button><p class="booking-assurance">Cancelación sin coste hasta 24 h antes.</p></aside></section>
 </main>
 
 <script>
@@ -40,8 +40,6 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
 const MESSAGE_TYPES = Object.freeze({
   READY: "MM_READY",
   CONTEXT: "MM_CONTEXT",
-  AVAIL: "MM_AVAIL",
-  SELECT: "MM_SELECT",
   BOOK: "MM_BOOK",
   NAV: "MM_NAV"
 });
@@ -566,6 +564,11 @@ function startHandshake() {
 // BOOKING_URL_FAILED y SERVICE_NOT_READY). Si no se procesa, el usuario ve el
 // mensaje genérico de timeout a los 60 s en lugar del error real del backend.
 function handleBookReply(payload) {
+  // SEC-01: validar bridgeId antes de procesar el mensaje
+  if (state.bridgeId && payload.bridgeId !== state.bridgeId) {
+    console.warn("[service-widget] MM_BOOK con bridgeId diferente al estado:", payload.bridgeId);
+    return;
+  }
   const button = el("btnBookNow");
   const data = (payload && typeof payload === "object") ? payload : {};
   const status = clean(data.status).toUpperCase();

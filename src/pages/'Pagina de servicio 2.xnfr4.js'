@@ -1,0 +1,21 @@
+const bookingUrl =
+                                buildBookingUrl(
+                                    resolvedService,
+                                    payload
+                                );
+
+                            reply(
+                                MESSAGE_TYPES.BOOK,
+                                {
+                                    status: "SUCCESS",
+                                    data: {
+                                        catalogEntryType: "SERVICE",
+                                        serviceId: getServiceId(resolvedService),
+                                        bookingUrl,
+                                    },
+                                }
+                            );
+
+                            await location.to(
+                                bookingUrl
+                            );

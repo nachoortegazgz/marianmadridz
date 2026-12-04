@@ -153,6 +153,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = WIDGET_ERROR_CODE.INVALID_WIDGET; throw error;
     }
     const settings = safeObject(options);
+    const componentName = String(settings.component || "widget");
     instanceCounter += 1;
     const bridgeId = `wbridge-${instanceCounter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const wixHtmlComponentTransport = settings.transport === "wix-html-component";
@@ -344,7 +345,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 nonce: typeof message?.payload?.nonce === "string" ? message.payload.nonce : null,
                 status: "ERROR",
                 data: {
-                    component: "htmlTPV",
+                    component: componentName,
                     protocolVersion: PROTOCOL_VERSION,
                     contextRefresh: message?.payload?.[REFRESH_READY_FLAG] === true,
                     access: "DENIED",
@@ -448,8 +449,21 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 error.code = "WIDGET_CONTEXT_NONCE_REQUIRED";
                 throw error;
             }
+            return publishContext({
+                payload: {
+                    [REFRESH_READY_FLAG]: true,
+                    nonce: lastReadyNonce,
+                },
+                messageId: null
+            });
+        }
+            if (!lastReadyNonce) {
+                const error = new Error("WIDGET_CONTEXT_NONCE_REQUIRED");
+                error.code = "WIDGET_CONTEXT_NONCE_REQUIRED";
+                throw error;
+            }
             return send(MESSAGE_TYPES.READY, {
-                component: "htmlTPV",
+                component: componentName,
                 protocolVersion: PROTOCOL_VERSION,
                 nonce: lastReadyNonce,
                 refresh: true

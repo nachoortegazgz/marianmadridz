@@ -163,7 +163,6 @@ Se ha ejecutado una nueva auditoría autenticada de solo lectura contra el sitio
 
 **Decisión operativa:** continuar QA en el sitio actual; no crear un segundo sitio. Los datos de inventario y caja son ficticios y pueden utilizarse en flujos funcionales realistas. Ejecutar writers TPV y reservas por sus WebMethods canónicos, con fixture, `testRunId`, SHA, identidad, before/after y read-back. Las ocho automatizaciones PREINSTALLED y sus efectos de comunicación deben mantenerse fuera de los casos que puedan dispararlas. No ejecutar `runPendingCompensationsJob` sobre las tres compensaciones fiscales históricas ni reconciliar reservas pagadas automáticamente. La aceptación Runtime requiere probar el código realmente sincronizado con Wix.
 
-
 ## Corrección de clasificación del entorno — 2026-12-03
 
 La auditoría inicial interpretó el estado Wix Published como motivo para tratar el sitio como producción y exigir otro QA. Esa conclusión queda corregida por la SSOT del proyecto y la directriz expresa del propietario: este Site ID es el QA único, sin actividad comercial real y con datos sintéticos. Published no cambia esa clasificación. El informe de auditoría Wix read-only y la matriz de issues se han alineado con esta decisión.
@@ -172,7 +171,6 @@ La auditoría inicial interpretó el estado Wix Published como motivo para trata
 
 Fuente: [Wix Site Data Usage API](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage) y [SSOT QA del proyecto](archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md).
 
-
 ## Bloqueo transversal P0 — clasificación temporal 2027
 
 La regla del propietario exige un único código y clasificación por fecha de operación: anterior al 01-01-2027 = pruebas; desde el 01-01-2027 = real. La auditoría estática del 03-12 detecta que el TPV actual persiste `recordTimestamp`, `fiscalPeriod` y `recordSource=TPV_LEDGER`, pero no deriva ni propaga la clasificación temporal de forma transversal. El origen TPV no equivale a sintético/real.
@@ -180,7 +178,6 @@ La regla del propietario exige un único código y clasificación por fecha de o
 **Informe:** [Auditoría de frontera temporal TPV — 03-12-2026](audits/2026-12-03-tpv-date-boundary-audit.md).
 
 No habilitar producción 2027 hasta aprobar e implementar un helper común de fecha en Europe/Madrid, aplicarlo a cada evento y lector, y cubrir los casos frontera y operaciones que cruzan el año.
-
 
 ## Directriz QA operativa vigente — 2026-12-03
 
@@ -201,7 +198,6 @@ Esta directriz actualiza la regla documental anterior que condicionaba de forma 
 - Wix CLI publicó el código del SHA `4a72c2cc`; Editor advirtió de cambios visuales más recientes. No se acredita sincronización de esos cambios ni ejecución Preview/Runtime.
 - El cambio posterior de `#html1.txt` rechaza también mensajes entrantes si no se resuelve el origen padre; se cubre en contrato offline. No se ha publicado ese cambio ni validado en navegador Wix.
 - No se invocaron Microsoft Graph/WebMethods ni se escribieron datos Wix en esta revisión.
-
 
 ### Gate vigente del runner Runtime E2E — PR #896
 

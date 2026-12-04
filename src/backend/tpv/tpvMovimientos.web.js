@@ -3,6 +3,7 @@ import { resolveTpvContext } from "backend/tpv/tpvContext";
 import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD } from "backend/internalConfig";
+import { wql } from "backend/dataAccess";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvOperationalLedgerRecords, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { resolveAuthorizedProfessional } from "backend/tpv/tpvNativeDirectory";
 import { fromMinorUnits, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
@@ -84,13 +85,6 @@ export const registrarMovimientoCaja = webMethod(
                 const latest = await latestTpvSession();
                 throw new Error(latest?.status === "CERRADA" ? "TPV_SESSION_CLOSED" : "TPV_SESSION_NOT_OPEN");
             }
-            if (requestedSessionId !== session.sessionId) throw new Error("TPV_SESSION_MISMATCH");
-
-            return await withTpvSessionLock(session.sessionId, traceId, async () => {
-                const activeSession = await latestOpenTpvSession();
-                if (!activeSession || activeSession.sessionId !== session.sessionId) {
-                    throw new Error("TPV_SESSION_CLOSED");
-                }
             const amountMinor = toMinorUnits(input.amount, "CASH_MOVEMENT");
             if (amountMinor <= 0) throw new Error("TPV_CASH_MOVEMENT_AMOUNT_INVALID");
             const reason = String(input.reason || "").trim();
@@ -100,6 +94,21 @@ export const registrarMovimientoCaja = webMethod(
             const profesionalId = requestedProfessionalId
                 ? (await resolveAuthorizedProfessional(requestedProfessionalId)).resourceId
                 : null;
+
+            if (paymentMethod !== TPV_PAYMENT_METHOD.EFECTIVO) throw new Error("TPV_CASH_MOVEMENT_REQUIRES_CASH");
+            const requestedSessionId = sessionIdFromInput(input);
+            const session = await latestOpenTpvSession();
+            if (!session) {
+                const latest = await latestTpvSession();
+                throw new Error(latest?.status === "CERRADA" ? "TPV_SESSION_CLOSED" : "TPV_SESSION_NOT_OPEN");
+            }
+            if (requestedSessionId !== session.sessionId) throw new Error("TPV_SESSION_MISMATCH");
+
+            return await withTpvSessionLock(session.sessionId, traceId, async () => {
+                const activeSession = await latestOpenTpvSession();
+                if (!activeSession || activeSession.sessionId !== session.sessionId) {
+                    throw new Error("TPV_SESSION_CLOSED");
+                }
             const { item, replayed } = await insertTpvEvent(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, key, {
                 sessionId: session.sessionId,
                 movementType,
@@ -165,7 +174,7 @@ export const obtenerMovimientosCaja = webMethod(
             }
             const sessionId = sessionIdFromInput(input);
             const latestSession = await latestTpvSession();
-            const closures = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, undefined);
+            const closures = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, wql.eq("sessionId", sessionId));
             const operationalStatus = resolveCashSessionOperationalStatus(latestSession, closures, sessionId);
             const ledger = await queryTpvOperationalLedgerRecords({
                 sessionId,

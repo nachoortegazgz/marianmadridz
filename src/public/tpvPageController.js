@@ -881,7 +881,7 @@ async function dispatch(message) {
             return abrirSesionCaja({
                 idempotencyKey: key,
                 expectedSessionId,
-                openingCash: numeric(payload.openingCash, "OPENING_CASH"),
+                openingCash: numeric(payload.openingCash, "OPENING_CASH", { allowZero: false }),
                 terminalId: optionalString(payload.terminalId, 80) || "TPV",
                 reason: optionalString(payload.reason, 200) || "Apertura desde TPV",
             });

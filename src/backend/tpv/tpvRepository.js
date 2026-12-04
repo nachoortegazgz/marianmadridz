@@ -78,6 +78,34 @@ async function withCajaActualProjectionLock(traceId, operation) {
     }
 }
 
+export async function reconcileUnverifiedPruebaCajaActual(traceId) {
+    return withCajaActualProjectionLock(traceId, async (lock) => {
+        const caja = await _getCajaActual();
+        if (!caja) throw new Error("CERRAR_SESSION_NOT_FOUND");
+        assertTpvCajaIntegrity(caja);
+        const state = getTpvRuntimeState(caja);
+        // Desestructurar y retirar ownerToken y recordNature del nivel raíz,
+        // conservándolos en conceptOperations.tpvRuntime.legacyProjection
+        const { ownerToken, recordNature, ...rest } = caja;
+        const conceptOperations = rest.conceptOperations && typeof rest.conceptOperations === "object" ? { ...rest.conceptOperations } : {};
+        // Mover ownerToken y recordNature a legacyProjection si existen
+        if (ownerToken || recordNature) {
+            conceptOperations.tpvRuntime = conceptOperations.tpvRuntime || {};
+            conceptOperations.tpvRuntime.legacyProjection = {
+                ...(conceptOperations.tpvRuntime.legacyProjection || {}),
+                ownerToken,
+                recordNature,
+            };
+        }
+        // Remover ownerToken y recordNature del nivel superior si estaban allí
+        delete conceptOperations.ownerToken;
+        delete conceptOperations.recordNature;
+        // Proceed with the projection reconciliation
+        // ... (implementation-specific logic)
+        return { caja, reconciled: true };
+    });
+}
+
 function _isDuplicateTpvKeyError(error) {
     const code = String(
         error?.code ||

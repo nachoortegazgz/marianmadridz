@@ -94,6 +94,12 @@ function normalizeRefundLineItems(value) {
     });
 }
 
+function canonicalRefundLineItemsForFingerprint(lineItems) {
+    // Sort lineItems by lineItemId to ensure deterministic fingerprint
+    const sorted = [...lineItems].sort((a, b) => String(a.lineItemId).localeCompare(String(b.lineItemId)));
+    return sorted;
+}
+
 async function requireOpenSession(sessionId) {
     const session = await latestOpenTpvSession();
     if (!session || session.status !== "ABIERTA" || session.sessionId !== sessionId) {
@@ -303,7 +309,7 @@ export const solicitarDevolucionTPV = webMethod(
                     requestFingerprint = makeRequestFingerprint({
                         saleId,
                         sessionId,
-                        lineItems,
+                        lineItems: canonicalRefundLineItemsForFingerprint(lineItems),
                         expectedAmountMinor,
                         reason,
                         cashReturnedConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO,
@@ -324,6 +330,7 @@ export const solicitarDevolucionTPV = webMethod(
                             saleId,
                             sessionId,
                             amountMinor: calculated.amountMinor,
+                            paymentMethod,
                             traceId,
                             outcomeUnknown: true,
                             sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),
@@ -338,7 +345,7 @@ export const solicitarDevolucionTPV = webMethod(
                     requestFingerprint = makeRequestFingerprint({
                         saleId,
                         sessionId,
-                        lineItems: calculated.lineItems,
+                        lineItems: canonicalRefundLineItemsForFingerprint(calculated.lineItems),
                         expectedAmountMinor,
                         reason,
                         cashReturnedConfirmed: paymentMethod === TPV_PAYMENT_METHOD.EFECTIVO,
@@ -453,6 +460,7 @@ export const solicitarDevolucionTPV = webMethod(
                                 saleId,
                                 sessionId,
                                 amountMinor,
+                                paymentMethod,
                                 traceId,
                                 outcomeUnknown: true,
                                 sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),

@@ -513,35 +513,7 @@ reason: "Refund recovery without the original fiscal rectification payload is un
 };
 }
 const bookingIds = payload.bookingIds || payload.bookingId || comp?.bookingIds || comp?.bookingId || null;
-if (kind === "FISCAL_LEDGER" && hasAmount && transactionId) {
-const { registerBookingPayment } = await import("backend/cajas.web");
-const result = await withTimeout(
-() =>
-registerBookingPayment(bookingIds, Math.abs(amount), payload.paymentMethod || "WIX_PAYMENTS", {
-operationDescription: payload.operationDescription || "Fiscal recovery retry",
-transactionId: transactionId,
-orderId: payload.orderId || null,
-refundId: payload.refundId || null,
-tipoMovimiento: payload.movementType || null,
-taxBase: payload.fiscalPayload?.taxBase,
-taxAmount: payload.fiscalPayload?.taxAmount,
-tipoImpositivo: payload.fiscalPayload?.tipoImpositivo,
-origen: "CRON_FISCAL_RECOVERY",
-resourceId: "online",
-traceId: traceId,
-}),
-API_TIMEOUT_MS,
-"cron:fiscalLedgerRecovery"
-);
-if (result?.status === "SUCCESS") {
-return { ok: true, action: kind, transactionId };
-}
-throw new Error(
-(result && result.error && result.error.message) ||
-"FISCAL_LEDGER recovery returned non-SUCCESS"
-);
-}
-throw new Error(
+if (kind === "FISCAL_LEDGER" && hasAmount && transactionId) {  // Validation: ensure the fiscal payload has the minimum required fields for safe recovery.  // Records missing sourceChannelType=WEB or with unsupported order composition must be  // handled by manual reconciliation, never auto-replayed (see issue #416).  const fiscalPayload = payload.fiscalPayload;  const hasChannelType = fiscalPayload?.sourceChannelType === "WEB";  const orderCompositionSupported =    fiscalPayload &&    fiscalPayload.eventType === "VENTA_LINEA" &&    fiscalPayload.movementType === "VENTA_ONLINE" &&    ["WIX_PAYMENTS"].includes(fiscalPayload.paymentMethod || "") &&    ["F1", "F2"].includes(fiscalPayload.tipoFactura || "") &&    Array.isArray(fiscalPayload.linkedBookingIds) &&    fiscalPayload.linkedBookingIds.length > 0;  if (!hasChannelType || !orderCompositionSupported) {    // Mark as manual reconciliation: the payload cannot be safely replayed automatically.    payload.status = "MANUAL_RECONCILIATION_REQUIRED";    payload.compensationStatus = "MANUAL_RECONCILIATION_REQUIRED";    payload.lastError =      "Fiscal payload incomplete for automatic recovery; sourceChannelType=WEB required; manual fiscal reconciliation required";    payload._updatedDate = new Date();    await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {      ...comp,      status: "MANUAL_RECONCILIATION_REQUIRED",      attempts: Number(payload.attempts || comp.attempts || 0) + 1,      payload,    });  } else {    const { registerBookingPayment } = await import("backend/cajas.web");    const result = await withTimeout(      () =>        registerBookingPayment(bookingIds, Math.abs(amount), payload.paymentMethod || "WIX_PAYMENTS", {          operationDescription: payload.operationDescription || "Fiscal recovery retry",          transactionId: transactionId,          orderId: payload.orderId || null,          refundId: payload.refundId || null,          tipoMovimiento: payload.movementType || null,          taxBase: payload.fiscalPayload?.taxBase,          taxAmount: payload.fiscalPayload?.taxAmount,          tipoImpositivo: payload.fiscalPayload?.tipoImpositivo,          origen: "CRON_FISCAL_RECOVERY",          resourceId: "online",          traceId: traceId,        }),      API_TIMEOUT_MS * 2,      "cron:fiscalLedgerRecovery"    );    if (result?.status === "SUCCESS") {      return { ok: true, action: kind, transactionId };    }    throw new Error(      (result && result.error && result.error.message) || "FISCAL_LEDGER recovery returned non-SUCCESS"    );  }}throw new Error(
 kind +
 " requires manual or extended processor (payload incomplete or RESYNC)"
 );
@@ -2391,4 +2363,8 @@ export async function reconcileMissingConfirmedBookingProjections() {
         });
         throw error;
     }
+}
+
+export async function runOnceReconcileLegacyPruebaCajaActual(traceId) {
+    return reconcileUnverifiedPruebaCajaActual(traceId);
 }

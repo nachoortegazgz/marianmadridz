@@ -580,6 +580,7 @@ async function appendSaleAudit(record, traceId) {
 
 async function appendSaleOrderAudit(record, traceId) {
     if (!record.orderId) return null;
+    const paymentStatus = record.status === "CONFIRMADA" ? "PAID" : "NOT_PAID";
     return appendTpvAudit({
         idempotencyKey: record._id + ":ORDER_AUDIT",
         action: "PEDIDO_WIX_TPV_VINCULADO",
@@ -592,7 +593,7 @@ async function appendSaleOrderAudit(record, traceId) {
             orderId: record.orderId,
             externalOrderId: record._id,
             orderStatus: "APPROVED",
-            paymentStatus: "NOT_PAID",
+            paymentStatus,
             currency: record.currency,
         },
     });
