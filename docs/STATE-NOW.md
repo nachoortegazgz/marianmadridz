@@ -4,7 +4,7 @@
 - [Verificado en GitHub Actions] Secret scanning SUCCESS. Runs finales PR: Backend `47265374865`; Secret scanning `47265374862`.
 - [Integrado en main] PR #909 merged mediante squash; merge commit `be882cea778697d571f3e18c8966ef948f975684`.
 - Las correcciones sustituyen contratos temporales obsoletos por el marcador explícito y alinean DTO-05/FLOW-SEC-04 con los roles TPV ADMIN y ESTILISTA, sin cambiar la autorización productiva.
-- [Pendiente de comprobación] Los workflows disparados por el merge en `main` están en ejecución; no se atribuye todavía PASS post-merge.
+- [Verificado en GitHub Actions, merge commit `be882cea778697d571f3e18c8966ef948f975684`] Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, verificaciones SDK y ESLint); Secret scanning SUCCESS. Run Backend `47265529845`; run Secret scanning `47265529841`.
 
 ## Diagnóstico de PRs anteriores — 2026-12-04
 
