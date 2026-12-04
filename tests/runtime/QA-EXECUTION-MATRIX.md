@@ -20,7 +20,7 @@
 | Trazabilidad | Crear `testRunId`, SHA completo, `traceId` inicial, identidad/rol, fixture y timestamp Europe/Madrid. | No iniciar escrituras si no puede atribuirse la ejecución. |
 | Concurrencia | Una sola batería escritora a la vez; locks e idempotencia activos. | No paralelizar sesiones de caja. |
 
-Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`. No existe un gate `data_isolation_confirmed`; CMS Sandbox no es requisito para usar el sitio QA designado. El data plane LIVE/SANDBOX se registra como dato técnico, no como clasificación comercial.
+Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`. La Norma de oro impide repetir un bloqueo: tras confirmación humana, continuar por alternativa compatible. No existe un gate `data_isolation_confirmed`; CMS Sandbox no es requisito para usar el sitio QA designado. El data plane LIVE/SANDBOX se registra como dato técnico, no como clasificación comercial.
 
 ## 2. Matriz funcional
 
@@ -60,9 +60,9 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 
 ## 4. Reglas de marcado y evidencia
 
-Cada entidad persistida por la prueba debe llevar, cuando el esquema físico lo permita:
+Cada entidad persistida por la prueba debe recibir explícitamente el mismo marcador generado para esa operación, sin derivarlo de la fecha como criterio:
 
-- Texto visible `PRUEBA` en concepto/descripción.
+- Marcador `PRUEBA-AAAAMMDD-0000XXX` en concepto/descripción/identificador.
 - `testRunId` único de batería y `traceId` por operación.
 - SHA completo del código ejecutado y entorno `OWNER_DESIGNATED_QA_SITE`.
 - Data plane técnico si se conoce, identidad/rol, timestamps y fixture.
@@ -70,7 +70,11 @@ Cada entidad persistida por la prueba debe llevar, cuando el esquema físico lo 
 
 No añadir campos CMS por suposición. Si un writer o esquema no persiste metadatos, registrarlo como brecha y corregirlo contra el esquema real antes de certificar ese caso. Los registros append-only no se borran ni se modifican para limpiar pruebas; las correcciones se realizan con eventos compensatorios trazables.
 
-## 5. Criterios de parada inmediata
+## 5. Norma de oro y criterios de intervención
+
+Una incidencia concreta se comunica una sola vez, indicando efecto y alternativa. Tras confirmación del propietario, se continúa por una alternativa compatible; no se repite el mismo bloqueo ni se abandona la batería. Los efectos externos prohibidos se sustituyen por simulación/adaptador. Las validaciones de identidad, permisos, integridad, idempotencia y auditoría permanecen activas en el flujo.
+
+## 6. Criterios de parada inmediata
 
 Detener la batería afectada cuando ocurra cualquiera de estos supuestos:
 
@@ -86,7 +90,7 @@ Detener la batería afectada cuando ocurra cualquiera de estos supuestos:
 
 Preservar evidencia; no borrar ni corregir directamente ledgers. Reanudar solo después de una conciliación explícita.
 
-## 6. Criterios de aceptación y despliegue
+## 7. Criterios de aceptación y despliegue
 
 - **PASS código:** revisión estática concreta, sin afirmar ejecución.
 - **PASS offline/CI:** suites, lint y workflows completados en el SHA indicado.
@@ -96,7 +100,7 @@ Preservar evidencia; no borrar ni corregir directamente ledgers. Reanudar solo d
 
 **No son criterios de GO:** un workflow estático SUCCESS, un mock, una prueba unitaria, un pago offline anotado, un estado simulado `CAPTURED`, un HTTP 200 o un documento que describa el procedimiento.
 
-## 7. Brechas conocidas al crear esta matriz
+## 8. Brechas conocidas al crear esta matriz
 
 - El runner Runtime actual no cubre todavía toda la matriz de agenda dual, inventario, devoluciones, notificaciones y pagos.
 - El simulador de tarjeta/Bizum no está conectado al writer Runtime.
