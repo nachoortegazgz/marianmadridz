@@ -1,3 +1,17 @@
+## Consolidación vigente 2026-12-04 — post-merge
+
+**HEAD main:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · PR #927 MERGED.  
+**CI offline:** 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292; Wix SDK, ESLint y secret scanning SUCCESS.  
+**Runtime:** no acreditado; los pasos autenticados del workflow de PR quedaron SKIPPED.  
+**Operaciones:** #416 sigue P0; 3 compensaciones pendientes, 2 proyecciones CitasF2 pendientes y CajaActual legacy no canónica.  
+**Fiscal:** #209 sigue P0; CONFIG_SISTEMA y CONFIG_SISTEMA_FISCAL no existen.  
+**E2E:** #211 pendiente; #164 tiene guard de source/origin en código, falta navegador real.  
+**Veredicto:** MVP de código integrado; MVP funcional no aceptado; NO-GO comercial.
+
+Plan de cierre y checklist detallada: [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
+
+---
+
 # Release readiness — Marian Madrid
 
 **Corte:** 2026-12-04 · **Estado global: NO-GO comercial.**  
