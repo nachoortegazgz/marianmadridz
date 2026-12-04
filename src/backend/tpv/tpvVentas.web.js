@@ -659,6 +659,7 @@ export const registrarVenta = webMethod(
         let idempotencyKey = "";
         let requestFingerprint = null;
         let customerContactId = null;
+        let operatorResourceId = null;
         try {
             const operator = await getMyCajeroContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
@@ -668,11 +669,11 @@ export const registrarVenta = webMethod(
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
-            const customerContactId = input.contactId ? String(input.contactId).trim() : null;
+            customerContactId = input.contactId ? String(input.contactId).trim() : null;
             if (customerContactId && !GUID.test(customerContactId)) {
                 throw new Error("TPV_CUSTOMER_CONTACT_ID_INVALID");
             }
-            const operatorResourceId = operator?.operatorResourceId || null;
+            operatorResourceId = operator?.operatorResourceId || null;
             const pagosInput = Array.isArray(input.pagos) ? input.pagos : [];
             assertTpvPaymentMethodsSupported(pagosInput);
 
