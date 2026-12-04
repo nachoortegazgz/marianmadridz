@@ -1,5 +1,9 @@
 # Wix Editor Preview: CLI for Sites, sesión autenticada y runner E2E TPV
 
+## Estado y vigencia del procedimiento
+
+> **Advertencia de vigencia — 2026-12-04:** la afirmación de este documento de que el sitio está Draft/no publicado procede de un Site Context histórico y está supersedida por la designación QA Published confirmada por el propietario y recogida en [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2. Este documento describe un procedimiento técnico; no acredita el estado actual del workflow, la sesión autenticada, el aislamiento de Orders/Bookings ni la sincronización Git↔Wix. Revalidar inputs, gates y automatizaciones contra el workflow y la política QA antes de ejecutar.
+
 ## Entorno del sitio y CLI aplicable
 
 Marian Madrid es un sitio Wix Editor clásico con Velo y Git Integration. El repositorio está configurado con `wix.config.json`:
