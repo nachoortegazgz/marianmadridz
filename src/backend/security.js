@@ -188,7 +188,7 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
 
 function _readStaffRole(staff) {
     if (!staff || typeof staff !== "object") return "";
-    const role = _safeString(staff.roleWebsite).toUpperCase();
+    const role = _normalizeTpvOperatorRole(staff.roleWebsite);
     return Object.values(ROL_WEBSITE).includes(role) ? role : "";
 }
 
@@ -557,7 +557,7 @@ export async function isCajero(traceId = null) {
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
 
     const role = _readStaffRole(staff);
-    return role === ROL_WEBSITE.ADMIN || role === ROL_WEBSITE.GESTION;
+    return TPV_OPERATOR_ROLES.includes(role);
 }
 
 export async function isEstilista(traceId = null) {
