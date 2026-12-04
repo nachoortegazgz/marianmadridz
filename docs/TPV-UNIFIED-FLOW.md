@@ -104,7 +104,9 @@ La decisión vigente del propietario elimina la autorización personalizada por 
 
 La autorización por identidad y `MapaStaff` descrita en este apartado quedó eliminada por la decisión del propietario del 2026-12-04. `MapaStaff` no autoriza el uso del TPV.
 
-Los detalles de aquella política se conservan únicamente como historial y no son reglas operativas del TPV.\n\n## Sincronización automática del estado TPV — 2026-12-02
+Los detalles de aquella política se conservan únicamente como historial y no son reglas operativas del TPV.
+
+## Sincronización automática del estado TPV — 2026-12-02
 
 El HTML Component recibe en MM_CONTEXT el bootstrap de caja, servicios, productos y personal. En la conexión inicial y en cada re-handshake de actualización se aplica el catálogo correspondiente a la pestaña activa, el personal y el estado de caja; si una lectura del bootstrap no está disponible, se solicita de nuevo mediante su WebMethod read-only.
 
