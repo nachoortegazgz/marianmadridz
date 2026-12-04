@@ -1115,7 +1115,7 @@ export async function executeBookingSaga(unsafePayload) {
     );
     const appointmentNote = withPruebaPrefix(
         (unsafePayload && unsafePayload.appointmentNote) || metaCita.appointmentNote || "",
-        new Date(),
+        (unsafePayload && unsafePayload.recordMarker) || metaCita.recordMarker || "",
         "RESERVA"
     );
 
