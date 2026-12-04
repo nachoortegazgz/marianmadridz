@@ -11,7 +11,7 @@
 
 - La visibilidad de la página TPV se configura exclusivamente con permisos nativos de página Wix: cualquier miembro con cualquier rol asignado puede ver el acceso; los miembros sin rol no deben verlo.
 - Los WebMethods de los diez módulos TPV v3 usan `Permissions.SiteMember`. El código TPV v3 no filtra por `ADMIN/GESTION/ESTILISTA`, `MapaStaff`, tipo `USER/MEMBER` ni condición de colaborador.
-- `getMyCajeroContext()` obtiene `auth.getTokenInfo()` para atribución y rate limit, no para autorizar. `MapaStaff` conserva funciones de negocio y mapeo de profesionales, no autorización TPV.
+- `getMyCajeroContext()` obtiene `auth.getTokenInfo()` para atribución y rate limit, no para autorizar; `isCollaborator` queda null (desconocido). Si no hay `subjectId`, usa `WIX_SITE_MEMBER` como clave compartida de rate limit: Runtime debe verificar un `subjectId` estable por miembro. `MapaStaff` conserva funciones de negocio y mapeo de profesionales, no autorización TPV.
 - **Límite técnico que se acepta:** Wix no propaga los roles de visibilidad de página a WebMethods. Un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato, aunque no vea la página. No añadir un segundo RBAC en backend por decisión expresa del propietario.
 - La visibilidad de página debe comprobarse en Wix Runtime con dos cuentas: miembro con rol (acceso visible) y miembro sin rol (acceso oculto). La invocación directa y `Permissions.SiteMember` se validan como frontera separada.
 - Los helpers legacy `isCajero()/requireCajero()` permanecen para consumidores antiguos de `cajas.web.js` y `security.web.js`; no forman parte del flujo TPV v3 ni deben reconectarse a él. No se eliminan sin migrar y verificar esos consumidores.
@@ -83,6 +83,7 @@ Las cifras del informe sobre `CitasF2`, automatizaciones activas e inventario no
 13. Completar revisión SIF/Veri*Factu con BOE/AEAT vigentes, esquema fiscal, series, huellas, QR, registros de alta/anulación y proveedor/firmante si aplica. No remitir a AEAT ni activar firma productiva hasta aprobación expresa.
 14. Confirmar configuración de página TPV en Wix y prueba con miembros con/sin rol; registrar el límite de invocación directa de `Permissions.SiteMember`.
 15. Reconciliar todos los puntos pendientes de `GEMINI-AUDIT-TRACKER.md`, `TPV-REGISTROS-CHECKLIST.md` y `RELEASE-READINESS.md`; cada cierre con archivo/símbolo, SHA, test/run y evidencia Runtime cuando aplique.
+16. Rastrear consumidores externos de `obtenerPermisosTPV`: el controlador TPV actual no consume el descriptor `tpvPermisos.web.js`; conservarlo como compatibilidad hasta demostrar que puede retirarse.
 17. Completar revisión de PR #927, checks del HEAD final y merge controlado. La última comparación observada mostró la rama adelantada y sin commits por detrás; revalidar antes de integrar. No declarar merge ni despliegue.
 
 ## 5. Reglas vigentes de verificación
