@@ -230,6 +230,7 @@ Este checklist conserva el inventario de despliegue del 03-12. El estado actual,
 2. **P0 CORR-04:** revisar origen/nonce y contrato Z de `#htmlAdmin.txt`; decidir writer legacy frente a TPV v3 y evitar doble escritura.
 3. **P0 CORR-07:** código y contratos offline corregidos; validar add-ons, precio/duración, disponibilidad y persistencia F1/F2 en Bookings Runtime.
 4. **P1 CORR-05:** revisar consumidores y paginación del export legacy antes de retirarlo.
+5. **P1 E-02 — marcador:** extender/validar el clasificador compartido a lectores, exportaciones, reportes y proyecciones; el helper existe y los writers principales lo aplican, pero la búsqueda actual solo encuentra `hasPruebaMarker()` en su implementación/tests.
 5. Conciliar Bookings ↔ CitasF2, cancelaciones y automatizaciones; comprobar efectos de Test Mode en Orders/inventario.
 6. Ejecutar TPV Runtime completo con apertura, venta, pagos V1, movimientos, devolución de efectivo, X/Z, exportación y read-back.
 7. Verificar impresión/hardware, Capa 3/SharePoint y SIF/Veri*Factu con fuentes oficiales antes de GO.
