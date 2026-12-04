@@ -36,6 +36,7 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     const block = repository.slice(start, end);
     assert.match(block, /withCajaActualProjectionLock\(normalizedTraceId/);
     assert.match(block, /caja\.recordNature !== "PRUEBA"/);
+    assert.match(block, /caja\._id \|\| ""\) !== SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /_hasRealLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(block, /wql\.eq\("recordSource", TPV_LEDGER_SOURCE\)/);
     assert.match(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);

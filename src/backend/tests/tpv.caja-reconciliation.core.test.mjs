@@ -12,15 +12,18 @@ function fixture() {
         cashRegisterStatus: "OPEN",
         snapshotSource: "ONLINE",
         sessionId: null,
-        openingCashAmount: 0,
-        expectedCash: 0,
-        countedCash: 0,
-        cashAmount: 0,
-        cardAmount: 0,
-        bizumAmount: 0,
-        otherAmount: 0,
+        openingCashAmount: 300,
+        openingCardAmount: 20,
+        openingBizumAmount: 10,
+        openingOtherAmount: 5,
+        expectedCash: 300,
+        countedCash: 300,
+        cashAmount: 300,
+        cardAmount: 20,
+        bizumAmount: 10,
+        otherAmount: 5,
         difference: 0,
-        salesCount: 0,
+        salesCount: 3,
         differenceReason: "SIN_DIFERENCIA",
         cashMovementId: "SIN_MOVIMIENTOS",
         lastMovementAt: new Date("2026-12-01T10:00:00.000Z"),
@@ -55,6 +58,18 @@ test("unverified PRUEBA CajaActual transitions to a canonical closed bootstrap w
     assert.equal(updated.cashMovementId, null);
     assert.equal(updated.differenceReason, null);
     assert.deepEqual(updated.sequenceCounters, { invoice: 12, ticket: 8 });
+    assert.equal(runtime.legacyProjection.openingCashAmount, 300);
+    assert.equal(runtime.legacyProjection.openingCardAmount, 20);
+    assert.equal(runtime.legacyProjection.openingBizumAmount, 10);
+    assert.equal(runtime.legacyProjection.openingOtherAmount, 5);
+    assert.equal(runtime.legacyProjection.cashAmount, 300);
+    assert.equal(runtime.legacyProjection.cardAmount, 20);
+    assert.equal(runtime.legacyProjection.bizumAmount, 10);
+    assert.equal(runtime.legacyProjection.otherAmount, 5);
+    assert.equal(runtime.legacyProjection.expectedCash, 300);
+    assert.equal(runtime.legacyProjection.countedCash, 300);
+    assert.equal(runtime.legacyProjection.difference, 0);
+    assert.equal(runtime.legacyProjection.salesCount, 3);
     assert.equal(updated.canStartSession, undefined);
     assert.equal(updated.projectionStatus, undefined);
     assert.equal(Object.prototype.hasOwnProperty.call(updated, "recordNature"), false);
