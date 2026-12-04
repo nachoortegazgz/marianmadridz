@@ -3,7 +3,7 @@
 **Corte:** 2026-12-04 · **Release:** NO-GO comercial.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04`.  
 **PR:** [#927 — delegar visibilidad TPV en roles nativos Wix](https://github.com/nachoortegazgz/marianmadridz/pull/927) · abierta, sin merge.  
-**HEAD de código:** `2f3e9cfba46e67a3d53f3b2fb25a7a52fbb48fd0` (código y contratos actuales; CI offline en ejecución en el último chequeo).  
+**HEAD de código:** `1ad97b001190aa0db8b31a4a294abba323e6f1b7` (código y contratos actuales; CI del HEAD pendiente de resultado).  
 Se mantienen las limpiezas TPV ya documentadas y se incorporan: separación de pago operativo frente a estado fiscal/SIF en webhooks de Bookings/eCommerce; actualización de `CitasF2.totalAmount` desde el importe de la línea Bookings de Wix Orders; reconciliación cron de proyecciones históricas `PENDING_LEDGER`; migración del Cierre Z del panel Admin al writer TPV v3; allowlist sin wildcard y handshake con nonce criptográfico.  
 **Base PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La comparación GitHub mantiene la rama sin commits por detrás; revalidar antes de integrar.
 
@@ -69,7 +69,7 @@ Las cifras del informe adjunto no se reutilizan como métricas actuales. El 2026
 | `ControlOperativo` | 109 registros; 3 compensaciones `PENDING_RECOVERY`. | Una recuperación Bookings-only automática; una composición mixta manual; una rectificación de reembolso sin processor configurado. |
 | `MapaStaff` | 5 registros; no existe `CONFIG_SISTEMA_FISCAL`. | SIF fiscal permanece bloqueado por configuración ausente. |
 | `TransaccionesTPV` / `MovimientosCaja` | 0 / 0 registros. | No hay ciclo de venta TPV v3 acreditado en CMS. |
-| `CajaActual` | 1 singleton: `recordNature=PRUEBA`, `cashRegisterStatus=OPEN`, `sessionId=null`, apertura/esperado/contado 0 €. | Proyección huérfana; puede impedir abrir sesión TPV v3. No editar directamente: reconciliar mediante writer/lock canónico. |
+| `CajaActual` | 1 singleton: `recordNature=PRUEBA`, `cashRegisterStatus=OPEN`, `sessionId=null`, `projectionStatus=null`, `canStartSession=null`, apertura/esperado 0 € y `countedCash` ausente. | Proyección huérfana; puede impedir abrir sesión TPV v3. No editar directamente: reconciliar mediante writer/lock canónico. |
 | `HistoricoCierresZ` | 1 registro. | No acredita por sí solo un cierre TPV v3 válido. |
 
 Los dos pedidos citados son evidencia de discrepancia entre el estado de pago/refund de Wix y la proyección `CitasF2`; no se han corregido directamente. El nuevo webhook y el cron pueden reconciliar el estado operativo y el importe de la línea Bookings, sin afirmar que el asiento fiscal esté realizado.
