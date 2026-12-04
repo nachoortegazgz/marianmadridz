@@ -20,7 +20,6 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
-import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
 const REQUEST_TYPES = Object.freeze([
@@ -1154,15 +1153,12 @@ export function initializeTpvPage(widget) {
             };
             const [
                 configResult,
-                permissionsResult,
                 cashierStateResult,
                 servicesResult,
                 productsResult,
                 staffResult,
             ] = await Promise.all([
                 accessOnly ? null : readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
-                // UI-only capability display; backend WebMethods independently authorize each operation.
-                readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
                 accessOnly ? null : readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
@@ -1172,39 +1168,19 @@ export function initializeTpvPage(widget) {
             const config = accessOnly
                 ? { status: "NOT_READ", data: null, error: null }
                 : envelope(configResult);
-            const permissions = envelope(permissionsResult);
-            const permissionsReady = permissions.status === "SUCCESS";
-            const permissionsData = permissionsReady && permissions.data &&
-                typeof permissions.data === "object"
-                ? permissions.data
-                : {};
-            const permissionsAccess = permissionsData.access ||
-                (permissionsReady
-                    ? (permissionsData.canOperate === true &&
-                        permissionsData.operationalWritesAvailable === true
-                        ? "ALLOWED"
-                        : permissionsData.canRead === true
-                            ? "READ_ONLY"
-                            : "DENIED")
-                    : "DENIED");
-            const effectiveAccess = permissionsReady ? permissionsAccess : "DENIED";
-            const canRead = permissionsReady && permissionsData.canRead === true;
-            const canOperate = permissionsReady &&
-                effectiveAccess === "ALLOWED" &&
-                permissionsData.canOperate === true &&
-                permissionsData.operationalWritesAvailable === true;
-            const roles = Array.isArray(permissionsData.roles)
-                ? permissionsData.roles
-                    .map((role) => String(role).trim().toUpperCase())
-                    .filter(Boolean)
-                    .slice(0, 20)
-                : [];
-            const capabilities = canOperate || canRead
-                ? (permissionsData.capabilities &&
-                    typeof permissionsData.capabilities === "object"
-                    ? permissionsData.capabilities
-                    : {})
-                : {};
+            // Wix native webMethod(Permissions.Admin) is the sole TPV access boundary.
+            const effectiveAccess = "ALLOWED";
+            const canRead = true;
+            const canOperate = true;
+            const roles = [];
+            const capabilities = {
+                read: true, readCatalog: true, searchCustomers: true,
+                readCashSummary: true, readAudit: true, createSale: true,
+                acceptPayment: true, printReceipt: true, openSession: true,
+                registerCashMovement: true, requestRefund: true, issueTicketX: true,
+                issueTicketZ: true, exportMovements: true, exportAudit: true,
+                customerNotifications: false, physicalHardware: false,
+            };
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
             // Configuration health is reported separately from authorization and transport health.
             const contextStatus = "SUCCESS";
@@ -1221,8 +1197,8 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    role: permissionsReady ? (permissionsData.role || roles[0] || "UNKNOWN") : "UNKNOWN",
-                    identityKind: permissionsReady ? (permissionsData.identityKind || null) : null,
+                    role: null,
+                    identityKind: "WIX_ADMIN",
                     access: effectiveAccess,
                     canRead,
                     canOperate,
@@ -1231,23 +1207,16 @@ export function initializeTpvPage(widget) {
                         canRead,
                         canOperate,
                         roles,
-                        role: permissionsReady ? (permissionsData.role || roles[0] || null) : null,
-                        identityKind: permissionsReady ? (permissionsData.identityKind || null) : null,
-                        isCollaborator: typeof permissionsData.isCollaborator === "boolean"
-                            ? permissionsData.isCollaborator
-                            : null,
-                        reason: permissionsReady
-                            ? (permissionsData.reason || permissionsData.operationalWritesUnavailableReason || null)
-                            : (permissions.error?.code || "TPV_PERMISSIONS_UNAVAILABLE"),
+                        role: null,
+                        identityKind: "WIX_ADMIN",
+                        isCollaborator: null,
+                        reason: null,
                     },
                     capabilities,
-                    permissionsStatus: permissions.status,
-                    operationalWritesAvailable: canOperate,
-                    operationalWritesUnavailableReason: canOperate
-                        ? null
-                        : (permissionsData.operationalWritesUnavailableReason ||
-                            permissions.error?.code ||
-                            "TPV_OPERATIONAL_WRITES_UNAVAILABLE"),
+                    permissionsStatus: "SUCCESS",
+                    operationalWritesAvailable: true,
+                    operationalWritesUnavailableReason: null,
+                    authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION",
                     bootstrap: {
                         cashierState: cashierStateResult,
                         services: accessOnly ? null : servicesResult,
