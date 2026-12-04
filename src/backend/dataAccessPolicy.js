@@ -116,10 +116,10 @@ export function assertInsertAllowed(collection, item) {
     }
 
     if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
-        if (
-            [CONTROL_TYPE.TPV_TEST_RUN, CONTROL_TYPE.TPV_TEST_SESSION_LOCK]
-                .includes(item.controlType)
-        ) {
+        // TPV_TEST_RUN is append-only QA evidence. The retired
+        // TPV_TEST_SESSION_LOCK type stays blocked; live session locking uses
+        // the canonical TPV_SESSION_LOCK contract.
+        if (item.controlType === CONTROL_TYPE.TPV_TEST_SESSION_LOCK) {
             throw _policyError("CMS_TPV_HISTORICAL_RUNTIME_WRITE_DENIED");
         }
 

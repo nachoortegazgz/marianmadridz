@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     assertTpvPaymentMethodsSupported,
+    collectTpvServicesPaged,
     buildTpvTaxCalculationLines,
     mapTpvTaxCalculation,
     normalizeTpvSaleLineRequests,
@@ -308,5 +309,42 @@ test("fails closed when Wix tax response is incomplete or inconsistent", () => {
             },
         }),
         { code: "TPV_TAX_ROUNDING_MISMATCH" },
+    );
+});
+
+
+test("collectTpvServicesPaged reads all Bookings service pages using offset paging", async () => {
+    const offsets = [];
+    const result = await collectTpvServicesPaged(async (query) => {
+        offsets.push(query.paging.offset);
+        if (query.paging.offset === 0) {
+            return {
+                services: Array.from({ length: 100 }, (_, index) => ({ _id: "service-" + index })),
+                pagingMetadata: { total: 101, hasNext: true },
+            };
+        }
+        return {
+            services: [{ _id: "service-100" }],
+            pagingMetadata: { total: 101, hasNext: false },
+        };
+    }, { filter: { hidden: { $eq: false } } });
+    assert.equal(result.length, 101);
+    assert.deepEqual(offsets, [0, 100]);
+});
+
+test("collectTpvServicesPaged fails closed on inconsistent or unbounded pagination", async () => {
+    await assert.rejects(
+        collectTpvServicesPaged(async () => ({
+            services: [{ _id: "one" }],
+            pagingMetadata: { total: 2, hasNext: false },
+        })),
+        { code: "TPV_SERVICE_CATALOG_PAGE_INCOMPLETE" },
+    );
+    await assert.rejects(
+        collectTpvServicesPaged(async () => ({
+            services: [{ _id: "one" }],
+            pagingMetadata: { hasNext: true },
+        }), {}, { pageSize: 1, maxPages: 1 }),
+        { code: "TPV_SERVICE_CATALOG_PAGE_LIMIT_EXCEEDED" },
     );
 });

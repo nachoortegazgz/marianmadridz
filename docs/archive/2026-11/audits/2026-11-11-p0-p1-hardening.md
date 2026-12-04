@@ -101,7 +101,7 @@ La auditoría de notificaciones dejó de ser solo lectura tras la autorización 
 - Nueve automatizaciones de email permanecen activas por restricciones Wix `readonly` y/o `disableStatusChange`; no se forzó ni se modificó su estructura.
 - Las cuatro automatizaciones WhatsApp están inactivas (tres ya lo estaban y una se pausó).
 - Cero emails, WhatsApp o SMS enviados.
-- El número sintético `666724634` no se configuró ni recibió mensajes: la acción nativa `whatsapp-send-message` no tiene una receta pública soportada para editar destinatarios mediante API.
+- El número sintético `[CONTACTO_QA_EN_SECRETO]` no se configuró ni recibió mensajes: la acción nativa `whatsapp-send-message` no tiene una receta pública soportada para editar destinatarios mediante API.
 - El guard backend Resend no intercepta las automatizaciones nativas Wix. El aislamiento de notificaciones no está completo mientras los nueve flujos sigan activos.
 
 Detalle, IDs, restricciones y decisión: [auditoría de aislamiento de notificaciones](2026-11-11-wix-automation-recipient-isolation.md).

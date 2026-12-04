@@ -13,18 +13,18 @@ cuando existen exactamente F1+F2, relacion, mismo pedido/estado/importe,
 un unico movimiento ORDER vinculado y ambas reservas nativas en Wix.
 
 CORRECCIONES v5011-CRON-PARITY:
-AUDIT-NZ-01 (P0): verifyNightlyZClosing implementado (declurado en
-jobs.config sin export -> fallo PARITY-01/02). Idempotente por lectura Z_<dia>,
-intento de cierre automatico via SSOT cajas.web, aviso ALERT deduplicado por
-el notificador central backend/audit.js si se requiere accion humana. No lanza
-al scheduler (condicion no recuperable).
+AUDIT-NZ-01 (P0): verifyNightlyZClosing es observacional. Comprueba Z_<dia>
+por lectura fuerte y, si falta, emite ALERT deduplicada para cierre manual
+autenticado en TPV v3. No crea cierres ni escribe en CajaActual.
+AUDIT-FISCAL-RECOVERY-01 (P1): la compensacion FISCAL_LEDGER aun delega en
+cajas.web.registerBookingPayment; es una dependencia legacy pendiente de
+migracion y no debe reutilizarse como writer ordinario TPV v3.
 AUDIT-WEBHOOK-01 (P0): cleanAuditLogs implementado (declurado sin export).
 Purga ALERT terminales (COMPLETED/CLOSED/RESOLVED) y COMPENSATION
 EXECUTED pasados AUDIT_RETENTION_DAYS. FAILED y WEBHOOK_EVENT JAMAS
 (ADR-05 append-only, doble filtro defensivo).
-CRON-P2-01 (P1): systemHealthCheck no incluye MapaStaff porque la
-comprobacion de salud se limita a colecciones criticas del ledger y agenda;
-MapaStaff permanece como coleccion de negocio para resolver identidad staff.
+CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (autorizacion TPV)
+y TransaccionesTPV (registro de transacciones), ademas del ledger y agenda.
 
 CORRECCIONES v5010-TELEMETRY-ATOMIC:
 CRON-07 (P0): Reemplazo COLLECTIONS por BUSINESS_COLLECTIONS y
@@ -905,9 +905,11 @@ issues: [],
 };
 
 try {
-// CRON-P2-01: MAPA_STAFF retirado (no existe en internalConfig v12; la
-// coleccion esta muerta - staff.js v9 usa Bookings Staff API).
+// MapaStaff sigue siendo la fuente de autorización de roles TPV;
+// Bookings Staff API aporta el directorio nativo y los resourceId.
 const criticalCols = [
+BUSINESS_COLLECTIONS.MAPA_STAFF,
+BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
 BUSINESS_COLLECTIONS.CITAS_F2,
 BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
 BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,

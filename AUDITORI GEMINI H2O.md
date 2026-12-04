@@ -619,4 +619,630 @@ Ejecutar en estricto orden cronológico dentro de una jornada operativa simulada
 - **Efectivo esperado en cajón al cierre:** `150,00 + 24,00 + 20,00 - 15,00 = 179,00 €`
 - **Citas creadas en Agenda Wix Bookings:** `2` citas confirmadas (*Corte y Peinado* + *Tratamiento Hidratación*).
 
+# Informe Técnico Consolidado — Auditoría Completa del Repositorio `marianmadridz`
 
+**Plataforma:** Wix Editor Clásico + Velo (`@wix/bookings`, `@wix/ecom`, `@wix/stores`, `@wix/crm`, `@wix/members`) + Widgets `HtmlComponent` + Capa Externa  
+**Dominio cubierto:** Bookings v2 (reservas simples y duales con *gap*, sin *multi-service*) + TPV v3 + Caja Legacy + Admin + Widgets HTML + Crons/Eventos + Núcleo Transversal  
+**Estado operativo:** `NO-GO` (Draft / CI *offline* en verde, sin verificación Runtime autenticada en Wix Preview ni publicación autorizada).
+
+---
+
+## 1. Resumen Arquitectónico de Capas
+
+1. **Capa Cliente / Widgets HTML (`#html*.txt`) ↔ Páginas Wix (`src/pages/*`):**
+   * `#htmlWidgetCustomService.txt` (`Pagina de servicio 2.xnfr4.js`) → `/calendario-de-reservas-2` → `#html1.txt` (`Calendario de reservas 2.q39h6.js`) → checkout eCom (`Cart V2`) o `#html2.txt` (`ConfirmacionReserva.q5vps.js`).
+   * `#htmlTPV.txt` (`TPV.yl5th.js` + `tpvPageController.js` + `widgetBridge.js`) → `src/backend/tpv/*.web.js`.
+   * `#htmlAdmin.txt` (panel propietaria) → ruta de caja legacy (`cajas.web.js`).
+2. **Capa Bookings v2 (`src/backend/booking/*`, `reservas.web.js`, `citasManager.web.js`, `events.js`, `crons.js`):**
+   * Coordina F1 + exposición (`gap` ∈ `[0, 120]` min) + F2 (`OFFLINE`, `noFee: true`) con locks CAS `SLOT_LOCK` en `ControlOperativo`, saga compensatoria, diario de reprogramación dual y proyección `CitasF2`.
+3. **Capa TPV v3 (`src/backend/tpv/*`) & Núcleo (`security.js`, `internalConfig.js`, `dataAccess.js`, `fiscalLedgerLock.js`):**
+   * Cálculo en céntimos enteros, preparación autoritativa desde catálogo nativo, órdenes POS en `@wix/ecom`, ledger *append-only* en `MovimientosCaja` / `TransaccionesTPV`, proyección en `CajaActual` y control de concurrencia con `withTpvSessionLock` + rate limit GCRA.
+
+---
+
+## 2. Catálogo Integral de Bugs, Fricciones y Bloqueos Lógicos
+
+### A. Widgets HTML (`#html*.txt`) y Puente `widgetBridge.js`
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **W-01** | **P0** | `#htmlTPV.txt` (`TRUSTED_WIX_PARENT_SUFFIXES`) | **Omite `.parastorage.com`** (sí incluido en `#html1.txt`, `#html2.txt` y `#htmlWidgetCustomService.txt`). Si Wix Editor/Preview sirve el contenedor padre desde `*.parastorage.com`, bloquea el envío de `MM_READY` y rechaza `MM_CONTEXT`. |
+| **W-02** | **P0** | `#htmlTPV.txt`, `#html1.txt`, `#html2.txt`, `#htmlWidgetCustomService.txt` | **Fallo cerrado en origen opaco / sin `referrer`:** `widgetBridge.js` documenta que Wix Preview entrega `origin === "null"` en `HtmlComponent`, pero los 4 widgets abortan `postMessage` si `resolveParentOrigin()` devuelve vacío (habitual cuando `ancestorOrigins` falta o `Referrer-Policy` omite `referrer`). Provoca cuelgue de 120 s en `#html1.txt` y botones muertos (`MM_NAV`) en `#html2.txt`, mientras `#htmlAdmin.txt` sí tolera `origin === "null"`. *(Nota `TPV-32`: no corregir usando `"*"` en producción).* |
+| **W-03** | **P0** | `#htmlTPV.txt` (`isValidMessage`) ↔ `tpvPageController.js` | **Acoplamiento estricto de `bridgeId`:** `#htmlTPV.txt` descarta todo mensaje cuyo `message.bridgeId !== BRIDGE_ID`. Exige obligatoriamente `usePeerBridgeId: true` en `createWidgetBridge(...)` dentro de `tpvPageController.js` (de lo contrario `widgetBridge.js` envía `"wbridge-..."` y cada `MM_CONTEXT`/respuesta se ignora en silencio). |
+| **W-04** | **P0** | `#htmlAdmin.txt` (`btnZClosing`) | **Payload incompleto en Cierre Z:** envía `Z_CLOSING: { confirm: true }` sin `countedCash`, `differenceReason` ni `sessionId`. Es incompatible con `tpvCierres.web.js` (`generarCierreZ`) y solo acopla con la ruta legacy `cajas.web.js`. |
+| **W-05** | **P1** | `#htmlAdmin.txt` (`CASHIER_STATE_RES`, `fallbackTimer`) | Si `CASHIER_STATE_RES` responde `!ok`, **silencia el error** sin mostrarlo en el banner. Además, `fallbackTimer` salta a los `3000 ms`, generando falsos avisos de fallo durante el *cold start* de Wix Velo (3–8 s). |
+| **W-06** | **P1** | `#html1.txt` (`renderAddons`) | `if (state.addons.size === 0) state.addons = new Set(...)` **re-marca automáticamente los add-ons por defecto** cuando el cliente desmarca todos manualmente y entra un refresco de `MM_CONTEXT`. |
+| **W-07** | **P1** | `#html1.txt` (`buildBookingPayload`) | Divide `inputName` por espacios (`parts.shift()`); si el cliente escribe solo nombre de pila sin apellidos, envía `lastName: ""`. |
+| **W-08** | **P1** | `#html1.txt`, `#htmlWidgetCustomService.txt` | **Bloque `:root` duplicado en CSS:** define `--accent:#b08d57` arriba y `--mm-accent:#aa8756` abajo sin unificar variables. |
+| **W-09** | **P1** | `#htmlWidgetCustomService.txt` (`btnBookNow`) | Al emitir `MM_BOOK` bloquea el botón en `"Abriendo calendario..."` sin restablecerlo en `window.onpageshow`. Si el cliente vuelve atrás desde el navegador (*bfcache*), el botón queda atascado permanentemente. |
+| **W-10** | **P1** | `#htmlWidgetCustomService.txt` (`render`) | **Bloqueo lógico innecesario por `slug`:** exige `slug` no vacío aunque ya exista `serviceId` o `pricingPlanId` válido; bloquea la ficha para servicios nuevos o sin slug asignado. |
+| **W-11** | **P1** | `#html2.txt` (`descargarTicket`, `descargarCalendario`, handshake) | 1) `a.download` concatena `d.tituloServicio` sin sanitizar `/` o `:`. 2) En citas duales genera un único `VEVENT` en `.ics` sin desglosar la fase F2 tras el *gap*, y `DTSTAMP` carece de sufijo `Z`/`TZID`. 3) Si vence `HANDSHAKE_MAX_MS` (`30 s`), deja los campos en `"---"` sin mostrar error al usuario. |
+| **W-12** | **P2** | `#htmlTPV.txt` | Controles permanentemente `disabled` en V1 (`tabPersonalizada`, `Bono`, `Tarjeta regalo`, `Otros`) y ausencia de impresión de recibo de venta (`PRINT_RECEIPT`) pese a existir motor `@media print`. |
+
+---
+
+### B. Páginas Wix (`src/pages/*`) y Enrutamiento
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **P-01** | **P0** | `Mis reservas.ecd7l.js`, `Calendario de reservas.zfv13.js`, `Formulario de reserva.yfzoa.js`, `masterPage.js` | **4 páginas en plantilla vacía `"Hello, World!"`:** todo el backend de autogestión dual implementado en `citasManager.web.js` (cancelación coordinada de pareja F1+F2, reprogramación dual atómica con validación exacta de *gap*, `confirmPayment`) **no tiene código frontend en `/mis-reservas`**. Si el cliente usa el componente nativo de Wix, cancelará solo una fase sin pasar por `citasManager`. |
+| **P-02** | **P1** | `ConfirmacionReserva.q5vps.js` (`buildErrorRedirectUrl`) | Redirige errores a `/reservas?error=...`, ruta inexistente/desconectada del calendario activo `/calendario-de-reservas-2` (`Calendario de reservas 2.q39h6.js`), el cual tampoco lee ni muestra `?error=`. |
+| **P-03** | **P1** | `Pagina de servicio 2.xnfr4.js` (`normalizeCatalogEntry`) | Lanza error y bloquea la página si falta `slug` en `ServiciosCatalogo`, incluso cuando la navegación llegó por `?serviceId=<GUID>` válido. |
+| **P-04** | **P2** | `Página de servicio.af54v.js` vs `Pagina de servicio 2.xnfr4.js` y calendarios | **Duplicidad de rutas públicas:** coexisten fichas y calendarios antiguos junto a los nuevos (`*-2`). Cualquier enlace de menú, SEO o correo nativo de Wix Bookings hacia la ruta antigua puede aterrizar en páginas vacías o sin flujo dual. |
+
+---
+
+### C. Bookings v2 (Simples y Duales con *Gap*), Eventos y Crons
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **B-01** | **P0** | `bookingSaga.js` + `crons.js` (`reconcileInconsistentDualPairs`) | **Citas fantasma F2 en checkout `ONLINE` abandonado:** `bookingSaga.js` crea F1 (pendiente de checkout) y crea inmediatamente F2 (`CONFIRMED` / `OFFLINE` / `noFee`). Si el cliente abandona Cart V2 sin pagar y Wix deja F1 en `CREATED`/`PENDING` sin emitir `CANCELED`, el cron no cancela F2, dejando ocupado el segundo bloque de la estilista. |
+| **B-02** | **P0** | `crons.js` + `cajas.web.js` + `jobs.config` | **Acoplamiento residual al legacy y contradicción de salud:** `crons.js` importa `verifyFiscalHashChainIntegrity` y `registerBookingPayment` de `cajas.web.js`, audita `HISTORICO_CIERRES_Z` en `systemHealthCheck()`, ignora `TransaccionesTPV`/`TPV_TICKET_Z` y declara `MapaStaff` como *"colección muerta"* cuando `security.js` depende de ella para autorizar el TPV. |
+| **B-03** | **P1** | `bookingCore.js` (`createBookingCartCheckout`) | Exige de forma estricta `customerInfo.memberId === expectedMemberId && customerInfo.contactId === expectedContactId && customerInfo.openAccess !== true` justo tras `cartV2.createCart`. Si en Preview o sesión de prueba `cartV2` no enlaza síncronamente al `SiteMember`, aborta el checkout `ONLINE` y dispara cancelación compensatoria de F1 y F2. |
+| **B-04** | **P1** | `reservas.web.js` (`_mapServiceToDTO`), `bookingUtils.js`, `bookingSaga.js` | 1) `_mapServiceToDTO` acepta `allowCombine === "true"` (string) pero exige `typeof === "number"` en las 4 duraciones (`phase1Duration`, `exposureDuration`, `phase2Duration`, `totalDuration`), fallando ante strings numéricos en CMS. 2) `bookingUtils.js` mantiene `resolveLinkedPhase2Duration` leyendo `phase2Duration` de F2, mientras `bookingSaga.js` la lee de F1 (código residual contradictorio). 3) `customerChoices.addOnIds` pasa IDs de `ServiciosCatalogo` a `listAvailabilityTimeSlots`/`createBooking` tras eliminarse `nativeId` (`UTILS-09`), lo que exige coincidencia exacta con GUIDs nativos de Wix Bookings para calcular bien el *gap* hacia F2. |
+| **B-05** | **P1** | `CitasF2` + `events.js` + `crons.js` | **Desfase vivo en CMS:** 6 de 17 proyecciones `CitasF2` no reflejan reservas nativas `CANCELED` (2 de ellas pagadas con conciliación pendiente), sin evidencia de ejecución *live* de `crons.js` en Runtime. |
+| **B-06** | **P2** | `citasManager.web.js` (`processDualBooking`) ↔ `Pagina de servicio 2.xnfr4.js` | **Fricción tardía de login:** `Pagina de servicio 2.xnfr4.js` solo exige login previo para `PRICING_PLAN`, no para `SERVICE`. El usuario elige día/hora dual y rellena el formulario en `#html1.txt` antes de topar con el requisito `SiteMember` (`memberId` + `contactId`) de `processDualBooking`. |
+
+---
+
+### D. TPV v3 (`src/backend/tpv/*`), Seguridad, Caja Legacy e Integración
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **T-01** | **P0** | `cajas.web.js` vs `src/backend/tpv/*` | **Doble escritor incompatible sobre `CajaActual` y `MovimientosCaja`:** `cajas.web.js` muta las mismas colecciones que TPV v3 sin `withTpvSessionLock`, con campos distintos (`abierta`, `totalEfectivo`, `totalTarjeta` vs `status`, `cashAmount`, `expectedCash`, `sessionId`) y escribe cierres en `HistoricoCierresZ` (ignorado por TPV v3). |
+| **T-02** | **P0** | `tpvPageController.js`, `tpvVentas.web.js`, `tpvNativeDirectory.js`, `tpvNativeOrderPayload.js`, `events.js` | **Desconexión total TPV ↔ Bookings v2:** 1) `tpvPageController.js` (`SALE_VALIDATE`/`SALE_REGISTER`) descarta `bookingId`/`pairToken`. 2) `tpvVentas.web.js` crea pedidos POS con `catalogItemId = serviceId`, nunca llama a `confirmOrDeclineBooking(bookingId, { paymentStatus: "PAID" })` ni actualiza `CitasF2`. 3) `events.js` (`_markCitasPaidByBookingIds`) busca `bookingId` en `catalogItemId`, por lo que nunca concilia ventas del TPV. 4) `tpvNativeDirectory.js` (`listCustomerBookings`) no cruza `CitasF2` ni identifica parejas `DUAL_F1` + *gap* + `DUAL_F2`. |
+| **T-03** | **P0** | `security.js` (`getMyCajeroContext`) vs `tpvOperatorContext.js` / `tpv/README.md` | **Bloqueo lógico innecesario en autorización:** `security.js` rechaza con `ACCESS_DENIED` cualquier sujeto cuyo `subjectId` no tenga fila 1:1 en `MapaStaff.memberId` **y** cuyo `staff.resourceId` no sea un GUID válido, y devuelve `contactId: null`. Contradice a `tpvOperatorContext.js` y `src/backend/tpv/README.md` (donde `resourceId` es opcional para administradores/cajeros sin agenda Bookings y sujetos `USER`). |
+| **T-04** | **P0** | `tpvSalePreparation.js` (`resolveServices`) | **Bomba de catálogo a 100 servicios:** consulta `services.queryServices` con `{ limit: 100, offset: 0 }` sin bucle de paginación y lanza `TPV_SERVICE_CATALOG_PAGE_INCOMPLETE`. Con **94 servicios** activos, al crear 7 más caerán todas las ventas de servicios en TPV. |
+| **T-05** | **P0** | `tpvAuditoria.web.js` (`obtenerAuditoriaTPV`) | **Escaneo sin filtro WQL:** llama a `queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, undefined, { limit: 1000, maxRecords: 10000 })` sobre `ControlOperativo` (que contiene `RATE_LIMIT`, `SLOT_LOCK`, `DUAL_CACHE`, `WEBHOOK_EVENT`), filtrando después en memoria. Riesgo alto de timeout de 15 s y `TPV_QUERY_LIMIT_EXCEEDED`. |
+| **T-06** | **P1** | `tpvPermisos.web.js`, `tpvContext.js`, `tpvOperatorContext.js`, `security.js` | **Permisos planos sin diferenciación por rol:** `tpvPermisos.web.js` devuelve todas las capacidades en `true` (`issueTicketZ`, `requestRefund`, `registerCashMovement`, `exportAudit`, etc.) para cualquier miembro válido (incluida `ESTILISTA`). Coexisten 3 funciones distintas de resolución de contexto (`getMyCajeroContext`, `resolveTpvContext`, `getTpvOperatorContext`). |
+| **T-07** | **P1** | `tpvCatalogo.web.js` | `let catalogVersionPromise = null;` se cachea indefinidamente sin TTL en memoria de contenedor serverless; `obtenerServicios` devuelve solo una página por llamada. |
+| **T-08** | **P1** | `tpvExport.web.js` | `exportarMovimientos` filtra `movementType === "TPV_CASH_MOVEMENT"`, mientras `getMovementExportPage` exporta `VENTA`, `COBRO`, `DEVOLUCION`, `CONTROL_X` y `CIERRE_Z` excluyendo movimientos manuales de caja. |
+| **T-09** | **P1** | `tpvRepository.js` (`_writeCajaProjection`) | Calcula sumas/restas de `MOVIMIENTOS_CAJA` en `CajaActual.cashAmount` con coma flotante `Number(...) +/- amount` en lugar de enteros en céntimos (`toMinorUnits`/`fromMinorUnits`), arriesgando deriva de `0.01 €` frente a `tpvCierresCore.js`. |
+| **T-10** | **P1** | `tpvCierres.web.js` (`generarCierreZ`) | Código muerto inalcanzable en líneas 224–227 (segunda comprobación de `requestFingerprint !== prior.requestFingerprint`), y llamada a `persistTpvSessionClose` fuera de `withTpvSessionLock` en la ruta de *replay*. |
+| **T-11** | **P1** | `tpvWriteV1Contract.js`, `tpvSalePreparationCore.js`, `tpvRefunds.web.js`, `tpvNativeCommerce.js` | **Bloqueos funcionales V1 con fricción diaria:** 1) Multi-IVA bloqueado (`TPV_WRITE_V1_MULTI_VAT_UNSUPPORTED`). 2) Pago dividido (*split tender*) bloqueado (`TPV_SPLIT_TENDER_UNSUPPORTED`). 3) Devoluciones en `TARJETA`/`BIZUM` bloqueadas incluso como registro externo (`externalRefund: true` → `TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED`). 4) Descuentos y tarifa personalizada bloqueados. |
+| **T-12** | **P1** | `ControlOperativo` (CMS QA) | **3 compensaciones `PENDING_RECOVERY` abiertas** (pedidos `#10033` de 18,15 € y `#10032` de 92,45 €, con discordancia entre `WIX_PAYMENTS` fiscal y método nativo `Cash/Other Payment Method`). |
+
+---
+
+### E. Capa Externa (`CAPA EXTERNA.MD`), QA y Plataforma Wix Runtime
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **E-01** | **P1** | `CAPA EXTERNA.MD` (`capa3GraphBridge.js`) | Código de ejemplo desactualizado: consulta colección inexistente `DatosFiscales` (debe ser `MapaStaff` con `CONFIG_SISTEMA`, actualmente con `0` filas `CONFIG_SISTEMA_FISCAL`), importa `wix-secrets-backend` deprecado (en vez de `secretAccess.js`) y lee cierres de `HistoricoCierresZ` (ignorado por TPV v3). |
+| **E-02** | **P1** | Lectores/Reportes + `CAPA EXTERNA.MD` | **Migración parcial del marcador único:** retirado el criterio `< 2027` el 2026-12-04 a favor de `PRUEBA-AAAAMMDD-0000XXX` en writers TPV y `bookingSaga`, pero aún sin conectar a todos los lectores, exportaciones, Bookings y reportes, y con referencias `< 2027` residuales en `CAPA EXTERNA.MD`. |
+| **E-03** | **P0** | Plataforma Wix eCom / Editor / CI Runtime | 1) **Cuota oficial `orders.createOrder()`:** Wix documenta un tope de **5 llamadas/hora/sitio** para apps no publicadas en App Market (sin validar en Runtime sobre este sitio). 2) **Test Mode no aísla POS:** `orders.createOrder` (`POS`) crea pedidos reales sin `demo=true`, reduce stock real y puede disparar las **7/8 automatizaciones `PREINSTALLED` activas**. 3) **CI Runtime bloqueada (`wix-tpv-preview.yml`):** `WIX_STORAGE_STATE_B64` ausente/inválido (`authenticatedBrowser=false`, `iframeCount=0`, `TPV_WIDGET_FRAME_NOT_FOUND`), sin verificar montaje real de `#htmlTPV` en `/tpv` ni autenticación de los 3 perfiles de staff. |
+
+---
+
+## 3. Correcciones Verificadas y Parches Aplicables de Inmediato
+
+Los siguientes parches han sido verificados para **mantener los contratos DTO de salida, respetar `TPV-32` (sin `postMessage("*")`) y no romper módulos dependientes**:
+
+### Patch 1 — Paginación completa en `src/backend/tpv/tpvSalePreparation.js` (`resolveServices`)
+*Evita el bloqueo total de ventas de servicios al pasar de 100 (actualmente 94).*
+```js
+async function resolveServices(requests) {
+    const servicesList = [];
+    let offset = 0;
+    const limit = 100;
+    const MAX_PAGES = 20;
+
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+        const result = await queryServicesElevated({ paging: { limit, offset } }, {});
+        const chunk = Array.isArray(result?.services) ? result.services : [];
+        servicesList.push(...chunk);
+
+        const total = Number(result?.pagingMetadata?.total ?? servicesList.length);
+        const hasNext = result?.pagingMetadata?.hasNext === true || offset + chunk.length < total;
+        if (!hasNext || chunk.length === 0) {
+            if (result?.pagingMetadata?.tooManyToCount === true && hasNext) {
+                fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
+            }
+            break;
+        }
+        offset += chunk.length;
+        if (page === MAX_PAGES - 1) fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
+    }
+
+    const byId = new Map(servicesList.map((service) => [getEntityId(service), service]));
+    // ... conservar mapeo y validaciones posteriores sin cambios
+```
+
+### Patch 2 — Filtro WQL en `src/backend/tpv/tpvAuditoria.web.js` (`obtenerAuditoriaTPV`)
+*Elimina el escaneo de hasta 10.000 filas de `RATE_LIMIT` y `SLOT_LOCK` preservando el formato de salida actual.*
+```js
+import { CONTROL_TYPE, OPERATIONAL_COLLECTIONS } from "backend/internalConfig";
+import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
+
+// Dentro de obtenerAuditoriaTPV (tras enforceTpvRateLimit):
+const filterClauses = [wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT)];
+if (entityId) filterClauses.push(wql.eq("entityId", entityId));
+
+const page = await queryItems({
+    dataCollectionId: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+    filter: filterClauses.length === 1 ? filterClauses[0] : wql.and(...filterClauses),
+    sort: ["processedAt DESC", "_id DESC"],
+    limit: Math.min(limit * 4, 400),
+    consistency: CONSISTENCY.STRONG,
+});
+// Aplicar el filtro en memoria de sessionId y devolver exactamente el mismo DTO que la versión actual
+```
+
+### Patch 3 — Aritmética exacta en `src/backend/tpv/tpvRepository.js` (`_writeCajaProjection`) y limpieza en `tpvCierres.web.js`
+1. En `tpvRepository.js`, sustituir la suma/resta en coma flotante sobre `cashAmount` en movimientos de caja por enteros en céntimos:
+```js
+import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
+// En ENTRADA / SALIDA / RETIRADA:
+const currentMinor = toMinorUnits(caja.cashAmount || 0);
+const deltaMinor = toMinorUnits(amount);
+next.cashAmount = fromMinorUnits(
+    type === "ENTRADA" ? currentMinor + deltaMinor : currentMinor - deltaMinor
+);
+```
+2. En `tpvCierres.web.js` (`generarCierreZ`, líneas 224–227), eliminar el `if` duplicado inalcanzable tras `if (prior.requestFingerprint !== requestFingerprint) throw new Error("TPV_IDEMPOTENCY_CONFLICT");`.
+
+### Patch 4 — Correcciones seguras en los 5 Widgets HTML
+1. **`%23htmlTPV.txt`:** añadir `".parastorage.com"` en `TRUSTED_WIX_PARENT_SUFFIXES` (respetando `TPV-32`, sin `"*"`):
+   ```js
+   const TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+     ".wix.com",
+     ".wixsite.com",
+     ".parastorage.com",
+     ".editorx.com",
+   ]);
+   ```
+2. **`%23html1.txt`:** añadir `addonsInitialized: false` en `state` para respetar cuando el cliente desmarca todos los add-ons:
+   ```js
+   if (!state.addonsInitialized) {
+     state.addons = new Set(normalizeAddOnIds(state.service?.addOnIds));
+     state.addonsInitialized = true;
+   }
+   ```
+3. **`%23htmlWidgetCustomService.txt`:** restablecer el botón al volver atrás desde historial/*bfcache*:
+   ```js
+   window.addEventListener("pageshow", () => {
+     if (state.bookingStarted) {
+       state.bookingStarted = false;
+       const btn = el("btnBookNow");
+       if (btn && state.contextReceived) {
+         btn.disabled = false;
+         btn.textContent = "Continuar reserva";
+       }
+     }
+   });
+   ```
+4. **`%23html2.txt`:** sanitizar `d.tituloServicio` al generar descargas `.txt`/`.ics` y mostrar aviso visible si vence `HANDSHAKE_MAX_MS`:
+   ```js
+   const safeTitle = String(d.tituloServicio || "Cita").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 60);
+   ```
+5. **`%23htmlAdmin.txt`:** elevar `fallbackTimer` de `3000` a `12000` ms y renderizar errores cuando `CASHIER_STATE_RES` responda `!ok`:
+   ```js
+   case 'CASHIER_STATE_RES':
+     if (ok) renderCashier(data);
+     else err((data && data.message) || 'No se pudo cargar el estado de caja.');
+     break;
+   ```
+
+### Patch 5 — Correcciones dependientes de validación en suite de tests y Runtime
+1. **`src/backend/security.js` (`getMyCajeroContext`):** alinear con `tpvOperatorContext.js` exigiendo `_isValidGuid(resourceId)` solo para `ESTILISTA` (o cuando `resourceId` venga informado) y devolviendo `contactId` real si existe, actualizando a la par los tests unitarios de `security.js` si asertan el rechazo actual.
+2. **Integración TPV ↔ Bookings v2 (`tpvPageController.js` + `tpvVentas.web.js` + `events.js`):** propagar `bookingId` y `pairToken` en líneas `SERVICIO` y ejecutar `confirmOrDeclineBooking(bookingId, { paymentStatus: "PAID" })` + actualización de `CitasF2` tras confirmar el cobro POS.
+3. **`src/backend/crons.js` (`reconcileInconsistentDualPairs`):** cancelar F2 + F1 en reservas duales `ONLINE` cuyo checkout quede abandonado (`CREATED`/`PENDING` y `NOT_PAID` sin orden eCom pagada) una vez superado el TTL de checkout.
+4. **`ConfirmacionReserva.q5vps.js` + `Mis reservas.ecd7l.js`:** corregir `buildErrorRedirectUrl` hacia la ruta real del calendario e implementar el controlador de `/mis-reservas` conectado a `citasManager.web.js`.
+5. **Resolución de doble caja (`cajas.web.js` vs `src/backend/tpv/*` + `crons.js` + `#htmlAdmin.txt`):** unificar las escrituras de `CajaActual`, `MovimientosCaja` y cierres Z bajo `fiscalLedgerLock` y migrar `crons.js` (`verifyNightlyZClosing`, `runPendingCompensationsJob`) fuera de `cajas.web.js` / `HistoricoCierresZ`.
+
+---
+
+## 4. Resumen de Validaciones Obligatorias antes de Publicar (`GO`)
+
+1. Aprobar las pruebas offline (`npm run lint && npm test`) tras aplicar cualquier parche.
+2. Ejecutar `wix-tpv-preview.yml` con `WIX_STORAGE_STATE_B64` válido confirmando montaje real de `#htmlTPV` en `/tpv`, `usePeerBridgeId: true`, `cartV2.createCart` en Preview y autenticación de los 3 perfiles de staff.
+3. Verificar en Runtime la cuota de `orders.createOrder()` (5 llamadas/hora documentada por Wix para apps no publicadas en App Market) y desactivar/aislar automatizaciones antes de pruebas con escrituras reales.
+4. Resolver las 6/17 proyecciones `CitasF2` desfasadas y las 3 compensaciones `PENDING_RECOVERY` abiertas (`#10033`, `#10032`).
+
+
+
+Para tu arquitectura (**Wix Classic + Velo + TPV v3 propio + Wix Bookings v2**), hay dos datos de partida clave a **4 de diciembre de 2026**:
+
+1. **Marco legal vigente hoy:** El **Real Decreto-ley 43/2026, de 24 de noviembre** (BOE 25/11/2026) amplió el plazo de adaptación de los SIF para los **obligados tributarios usuarios** hasta **antes del 6 de octubre de 2028**. Para fabricantes/comercializadores sigue en vigor desde el 29/07/2025. Aun así, todo sistema adaptado al **RD 1007/2023 + Orden HAC/1177/2024** puede operar voluntariamente antes de esa fecha.
+2. **Limitación nativa de Wix:** **Wix no implementa de forma nativa SIF, encadenamiento SHA-256 AEAT, firma XAdES ni remisión Veri\*Factu**. Su módulo de facturas solo genera PDFs/CSV manuales, lo que no cumple el RD 1007/2023.
+
+A continuación tienes el análisis técnico de las **4 vías de implementación** sobre tu código actual.
+
+---
+
+## 1. Requisitos Técnicos Comunes que Debe Cumplir tu TPV (`RD 1007/2023` + `Orden HAC/1177/2024`)
+
+Independientemente del proveedor elegido, todo ticket o factura emitido desde `src/backend/tpv/` debe garantizar:
+* **Tipos de documento en salón:** Factura simplificada (**`F2`**, tiques habituales), factura completa (**`F1`**, cuando el cliente aporta NIF/razón social), rectificativas (**`R5`** / **`R1`**, devoluciones en `tpvRefunds.web.js`) y registro de anulación (`RegistroAnulacion`), nunca borrando ni reescribiendo registros previos.
+* **Cadena SHA-256 oficial AEAT:** Cada `RegistroAlta` / `RegistroAnulacion` incluye la huella SHA-256 calculada sobre los campos exactos del diseño de registro AEAT y encadenada con la huella anterior (distinta del hash interno de integridad actual de tu repo).
+* **Código QR tributario (`Orden HAC/1177/2024`, art. 21):**
+  * **URL de cotejo oficial:**
+    * Producción VERI\*FACTU: `https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR` (`ValidarQRNoVerifactu` si es sin envío).
+    * Pruebas AEAT: `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR`.
+  * **Parámetros GET:** `nif` (emisor), `numserie` (serie+número ≤ 60 chars ASCII), `fecha` (`DD-MM-AAAA`), `importe` (total con punto decimal y hasta 2 decimales, sin separador de miles).
+  * **Formato físico en `#htmlTPV.txt` (`@media print`):** estándar **ISO/IEC 18004**, corrección de errores **nivel `M`**, zona silenciosa mínima de 4 módulos, tamaño impreso entre **`30 × 30 mm` y `40 × 40 mm`**, rótulo `"QR tributario:"` encima y leyenda `"Factura verificable en la sede electrónica de la AEAT"` o `"VERI*FACTU"` (solo si hay envío a la AEAT).
+* **Registro de eventos del SIF:** Arranque, parada, anomalías y exportación (además de la **Declaración Responsable** visible en el sistema).
+
+---
+
+## 2. Comparativa de las 4 Vías sobre Wix Classic + Velo
+
+### Vía 1 — Implementación Propia ("Nativa" Velo + Microservicio Node.js) + API Oficial AEAT
+*(Art. 7.a RD 1007/2023: "SIF desarrollado internamente por quien expida las facturas")*
+
+* **Por qué NO puede resolverse 100% dentro de Wix Velo:**
+  * El envío oficial **VERI\*FACTU** a la AEAT (`https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`) es **SOAP 1.1 (document/literal) sobre HTTPS con autenticación mTLS mediante certificado electrónico cualificado** (`.pfx`/`.p12`).
+  * La modalidad **NO VERI\*FACTU** exige **firma electrónica XAdES** en local de cada XML de factura y evento.
+  * Wix Velo tiene timeouts cortos (~15 s), `wix-fetch` (`node-fetch`) está pensado para HTTPS estándar sin gestión cómoda de mTLS PKCS#12 ni librerías nativas de validación XSD (`libxmljs2`) o firma XMLDSig/XAdES.
+* **Arquitectura correcta si desarrollas SIF propio:**
+  1. **En Wix Velo (`src/backend/tpv/`):** `fiscalLedgerLock.js` asigna la serie/número correlativo sin saltos, guarda el borrador/documento en `TransaccionesTPV` y genera o solicita el QR.
+  2. **Microservicio externo propio en Node.js (UE — Cloud Run / Fly.io / VPS):** recibe JSON firmado (HMAC/Bearer desde `secretAccess.js`) desde Velo, guarda el certificado `.pfx` de la empresa en el vault del servidor, construye y valida el XML contra los XSD oficiales, calcula la huella AEAT, firma (si aplica) y envía por SOAP mTLS al WSDL oficial de la AEAT (respetando el parámetro `tiempoEsperaEnvio` de la respuesta SOAP y encolando reintentos si la AEAT devuelve fallo temporal).
+  3. **Base de respaldo inmutable fuera de Wix (recomendado):** Postgres/almacenamiento externo con la cadena XML + CSV AEAT, ya que Wix CMS no impide a un administrador editar colecciones desde el Dashboard de Wix.
+* **Pros y contras:**
+  * **Pro:** Cero cuotas a intermediarios SaaS; control total integrado en `#htmlTPV.txt`.
+  * **Contra / Riesgo:** Asumes el mantenimiento ante cambios de XSD/WSDL AEAT, la custodia segura del `.pfx`, y debes emitir **tu propia Declaración Responsable** como productor interno (sujeto al régimen sancionador del art. 201 bis LGT si el software permite alteraciones).
+
+---
+
+### Vía 2 — Suministrador Externo Open Source (Integrado en tu Microservicio Node.js)
+* **Proyectos Open Source disponibles en Node.js / TypeScript:**
+  * **`@doscientos/verifactu` (`github.com/doscientos-es/verifactu`):** toolkit agnóstico para Node.js que implementa `RegistroAlta`, `RegistroAnulacion`, validación contra XSD oficial AEAT, cálculo de huella SHA-256 SIF, envío SOAP y `buildQrUrl()` con diseño pensado para patrón *outbox/ledger*.
+  * **`alediator/verifactu-tools`:** genera tipos y cliente SOAP desde el WSDL oficial de la AEAT (`wsdl-tsclient`) y valida XML contra `SuministroLR.xsd` / `RespuestaSuministro.xsd` (`libxmljs2`).
+  * **`zarpilla/verifactu-node-lib`:** generación de registros, anulaciones, encadenado y QR en JS/TS.
+  * **`mrwolf99/verifactu-postgres`:** sellado de cadena SHA-256 directamente en PostgreSQL.
+* **Cómo encaja:** Se despliega en el mismo microservicio Node.js externo de la Vía 1; ahorra escribir desde cero el mapeo XML/XSD/SOAP de la AEAT.
+* **Advertencia clave:** Las librerías open source aceleran la parte técnica, pero **ningún proyecto open source firma por ti la Declaración Responsable ni hace de Colaborador Social AEAT**; sigues necesitando tu certificado digital en el servidor y tu Declaración Responsable como SIF propio.
+
+---
+
+### Vía 3 — Suministrador Externo Comercial (API Colaborador Social / App Wix / ERP)
+Aquí existen tres opciones con encaje muy diferente en tu proyecto:
+
+1. **API REST de Colaborador Social AEAT (ej. Verifacti API, Irene Solutions API, FacturaHub) — *La más pragmática para tu TPV custom*:**
+   * **Funcionamiento:** Desde `tpvVentas.web.js` y `tpvRefunds.web.js`, llamas vía `wix-fetch` (`POST JSON` con API Key en `@wix/secrets`). El proveedor calcula la huella, encadena, genera el XML, envía a la AEAT en calidad de Colaborador Social (firmas un apoderamiento en Sede AEAT; no tienes que alojar certificados `.pfx` en servidores) y te responde al instante con el **QR en Base64 / URL** y el hash para imprimirlo en `#htmlTPV.txt`.
+   * **Ventaja para Marian Madrid:** Conservas tu TPV v3 + flujo dual Bookings v2 intactos, evitas SOAP/XSD/mTLS y el proveedor asume la **Declaración Responsable del motor Veri\*Factu**.
+2. **App de Wix App Market (ej. *Verifactu by Truewidgets*):**
+   * **Funcionamiento:** Escucha pedidos pagados de Wix Stores/eCom, emite factura simplificada `F2` o completa `F1`, envía PDF con QR por email al comprador y genera rectificativas ante reembolsos.
+   * **Fricción para tu caso:** Está orientada a **ecommerce online (Wix Stores)** con envío diferido por email; en un salón presencial con caja física (`#htmlTPV.txt`) necesitas generar el **QR síncronamente al entregar el ticket en mostrador**, además de validar cómo trata líneas de Wix Bookings v2 y devoluciones `externalRefund`.
+3. **ERP externo homologado vía API (ej. Holded):**
+   * Tu TPV delega la emisión de factura/ticket en el ERP vía REST y recupera el PDF/QR. A cambio, reemplaza también el puente de exportación de `CAPA EXTERNA.MD` integrando directamente con gestoría.
+
+---
+
+### Vía 4 — Organismo Oficial (Aplicación Gratuita VERI\*FACTU de la AEAT + Portal de Pruebas)
+* **Qué ofrece la AEAT sin coste:**
+  * **Aplicación gratuita VERI\*FACTU** en Sede Electrónica (acceso con Cl@ve, certificado o DNIe, sin límite de facturas).
+  * **Portal de Pruebas externas** para validar envíos SOAP (`prewww2.aeat.es`) antes de salir a producción.
+* **Por qué NO puede sustituir a tu TPV (``, ``, ``):**
+  * **No tiene API** para integrarse con Wix ni con `#htmlTPV.txt` (es un formulario web manual).
+  * **No emite tiques / facturas simplificadas (`F2`)**: exige siempre destinatario completo identificado (1 por factura), inviable para el volumen diario de clientes de peluquería.
+  * **No permite exportar registros** si más adelante cambias a otro software.
+
+---
+
+## 3. Diseño de Integración Recomendado en tu Repositorio (`src/backend/tpv/`)
+
+Sea cual sea tu elección entre **Vía 1+2 (Microservicio Node + `@doscientos/verifactu`)** o **Vía 3.1 (API Colaborador Social)**, el patrón limpio en tu código actual es exactamente el mismo:
+
+```text
+tpvVentas.web.js / tpvRefunds.web.js
+  ├─ 1. withTpvSessionLock (fiscalLedgerLock.js)
+  ├─ 2. Asignar serie/número correlativo único (ej. T2026-000123 / R2026-000012)
+  ├─ 3. Confirmar orden eCom POS + actualizar Booking/CitasF2
+  ├─ 4. tpvFiscalAdapter.js (NO bloquea el cobro si AEAT/API tiene latencia o caída temporal):
+  │      ├─ Llama a API externa (Microservicio Node mTLS o API Colaborador Social)
+  │      ├─ Recibe { qrUrl, qrBase64, fiscalHash, aeatCsv, fiscalStatus }
+  │      └─ Si falla red/timeout: persiste estado FISCAL_PENDING_RETRY en ControlOperativo (outbox)
+  │         para que crons.js reintente manteniendo el orden de cadena
+  ├─ 5. Guardar datos fiscales + QR en TransaccionesTPV (inmutable)
+  └─ 6. Devolver { qrUrl, qrBase64, fiscalLegend } al puente -> #htmlTPV.txt (@media print 30-40mm)
+```
+
+### Puntos críticos a respetar en tu repo antes de activar en producción
+1. **Separar entorno `PRUEBAS` vs `PRODUCCIÓN`:** Los QR generados contra `prewww2.aeat.es` (o API en modo test) apuntan al entorno de pruebas de la AEAT y **nunca** deben entregarse a clientes reales. Conecta el marcador `PRUEBA-AAAAMMDD-0000XXX` al `tpvFiscalAdapter.js` para que cualquier operación de QA apunte estrictamente al endpoint de pruebas (o *mock* sin remisión real).
+2. **Inmutabilidad real de registros:** Si optas por SIF propio (Vía 1/2), el Reglamento prohíbe que un usuario pueda editar o borrar facturas expedidas; dado que en Wix Dashboard un propietario podría editar colecciones CMS manualmente, custodiar la copia XML sellada + log de eventos fuera de Wix (Postgres/SharePoint `WORM`) refuerza la trazabilidad exigida.
+3. **Resolución previa de bloqueos de tu TPV:** Antes de conectar Veri\*Factu (especialmente por las rectificativas `R1`/`R5` y el desglose de tipos impositivos en XML), conviene cerrar en tu TPV v3 el enlace con `bookingId`/`CitasF2` y decidir la apertura de multi-IVA y devoluciones de tarjeta/Bizum para que la factura rectificativa coincida exactamente con el medio cobrado.
+
+---
+
+### Decisión práctica según tu prioridad
+* **Máxima rapidez, mínimo riesgo técnico y sin gestionar `.pfx` / SOAP / Declaración Responsable propia:** **Vía 3.1** (API REST de Colaborador Social AEAT conectada desde un único `tpvFiscalAdapter.js` en Velo).
+* **Cero dependencias de cuotas SaaS y control total del código:** **Vía 1 + 2** (Microservicio Node.js en la UE usando `@doscientos/verifactu` + certificado `.pfx` + Postgres externo + Portal de Pruebas AEAT), validando primero con tu asesor fiscal la Declaración Responsable de autoproducción (art. 7.a RRSIF).
+* **Plazo actual:** Con el **RDL 43/2026** dispones hasta **antes del 6 de octubre de 2028** para adaptación obligatoria, margen suficiente para diseñar `tpvFiscalAdapter.js` limpio y probarlo en el Portal de Pruebas AEAT sin prisas.
+
+
+La opción **más segura legalmente, más fácil de mantener en Wix Classic + Velo y sin riesgo de certificados ni SOAP/mTLS** es integrar una **API REST de Colaborador Social de la AEAT en modalidad VERI\*FACTU** directamente desde el backend de tu TPV (`src/backend/tpv/`).
+
+Tomando como referencia técnica **Verifacti API** (por tener documentación pública completa, entorno gratuito de pruebas con NIF de test, gestión online de representación AEAT sin certificado digital y precio público transparente desde **14,99 €/mes + IVA** por NIF activo en producción ``, ``), este modelo te da:
+1. **Cero gestión de certificados `.pfx`, mTLS, XML, XSD ni colas AEAT en Velo:** el proveedor actúa como **Colaborador Social de la AEAT** con su propio certificado cualificado tras firmar el modelo normalizado de representación ``, ``, ``.
+2. **QR tributario síncrono al instante en caja (`< 1 s`):** tu `tpvVentas.web.js` envía un `POST` JSON y recibe inmediatamente `url`, `qr` (PNG en Base64) y `huella` para imprimir el ticket en `#htmlTPV.txt`, mientras la remisión oficial a la AEAT se ejecuta en segundo plano ``, ``.
+3. **Soporte nativo para peluquería/salón:** tickets simplificados (**`F2`**), facturas completas (**`F1`** con validación previa en censo AEAT), canje (**`F3`**) y devoluciones rectificativas (**`R5`** / **`R1`**) ``, ``, ``.
+4. **Cobertura de Declaración Responsable mixta:** el proveedor aporta su Declaración Responsable de componente externo (`GET /verifactu/declaracion`) y plantilla adaptada para la tuya ``, ``. *(Nota: puedes aplicar el mismo patrón adaptador con alternativas REST equivalentes de Colaborador Social en España como FacturaHub o Irene Solutions si quieres comparar condiciones).*
+
+---
+
+## 1. Enlaces Oficiales Verificados
+
+### Proveedor API (Verifacti)
+* **Guía rápida paso a paso:** `https://www.verifacti.com/recursos/guia-rapida` ``, ``
+* **Documentación técnica API Verifactu (endpoints, estados, idempotencia):** `https://www.verifacti.com/docs` ``, ``
+* **Documentación API NIFs, Representación y Webhooks:** `https://www.verifacti.com/nifs-docs` ``, ``
+* **Ejemplo oficial Factura Simplificada (`F2`):** `https://www.verifacti.com/recursos/ejemplos/verifactu/factura-simplificada` ``
+* **Modelo de representación y firma online:** `https://www.verifacti.com/api-gestion-nifs/modelo-de-representacion` ``, ``
+* **Declaración responsable:** `https://www.verifacti.com/api-verifactu/declaracion-responsable` ``
+* **Precios:** `https://www.verifacti.com/precios` ``, ``
+* **Panel / API Keys:** `https://app.verifacti.com/ajustes?tab=api-key` ``
+* **URL Base API (test y producción usan la misma URL):** `https://api.verifacti.com` ``, ``
+
+### AEAT y Wix Velo
+* **Sede Electrónica AEAT — Sistemas Informáticos de Facturación (SIF) y VERI\*FACTU / Registro de apoderamientos y Colaboración Social (Resolución 18/12/2024):** `https://sede.agenciatributaria.gob.es` ``, ``
+* **Wix Secrets Manager (`wix-secrets-backend.v2` → `getSecretValue`, sustituye al deprecado `getSecret`):** `https://dev.wix.com/docs/velo` ``, ``
+* **Wix Fetch (`wix-fetch`) y HTTP Functions (`backend/http-functions.js`):** `https://dev.wix.com/docs/velo` ``, ``
+
+---
+
+## 2. Configuración Paso a Paso en tu Repositorio Wix Classic + Velo
+
+### Paso 1 — Alta gratuita y entorno de pruebas (0 €)
+1. Crea cuenta gratuita en Verifacti (`https://www.verifacti.com/recursos/guia-rapida`) ``.
+2. Dentro del panel verás una empresa de pruebas preconfigurada con el NIF de test **`B75777847`** que envía directamente al **entorno de pruebas de la AEAT** ``.
+3. Copia su API key de pruebas (empieza por **`vf_test_...`**) ``, ``.
+
+---
+
+### Paso 2 — Guardar secretos en Wix Secrets Manager
+En el **Dashboard de Wix → Developer Tools → Secrets Manager**, crea ``:
+* `VERIFACTI_API_KEY`: pega tu clave `vf_test_...` (solo la cambiarás por `vf_prod_...` al salir a producción) ``.
+* `VERIFACTI_WEBHOOK_SECRET`: genera una cadena aleatoria larga (32+ bytes) para firmar/verificar los webhooks entrantes ``.
+
+> **Importante en tu repo:** Usa siempre `getSecretValue` de `wix-secrets-backend.v2` (integrado en tu `src/backend/secretAccess.js`) ``, ``. No guardes nunca la API Key en CMS (`MapaStaff`), código ni `#htmlTPV.txt` ``.
+
+---
+
+### Paso 3 — Configurar series correlativas y reglas fiscales en TPV v3
+Antes de enviar llamadas, ajusta estas 4 reglas obligatorias de Verifactu + AEAT sobre tu `src/backend/tpv/`:
+
+1. **Numeración correlativa sin saltos bajo lock (`fiscalLedgerLock.js`):**
+   * Las series de pedido/orden de Wix (`10032`, etc.) pueden tener huecos si un checkout falla. Asigna una **serie y contador propio correlativo** (ej. serie `T26` para simplificadas `F2`, `F26` para completas `F1`, y **`R26` para rectificativas `R5`/`R1`** — Verifacti exige serie distinta para rectificativas ``) **solo tras confirmar el cobro**, dentro de `withTpvSessionLock` (o lock dedicado de contador fiscal en `ControlOperativo`).
+2. **Agrupación a máximo 12 líneas por tipo de IVA (``):**
+   * La API AEAT/Verifacti admite **máximo 12 elementos en `lineas`** (espera 1 línea agrupada por cada tipo impositivo: `21`, `10`, `4`, `0`) ``. Agrupa tus líneas del TPV por tipo de IVA sumando en céntimos enteros (`tpvUtils.js`) antes de construir el JSON.
+3. **Límite de factura simplificada (`F2` vs `F1`):**
+   * La API rechaza `F2` si supera **3.000 €**, y el límite general del art. 4 RD 1619/2012 es **400 € IVA incluido** (3.000 € en ciertos sectores; confirma con tu asesor fiscal cuál aplica exactamente a tu epígrafe de peluquería/estética) ``. Si supera el límite o el cliente pide factura con NIF, usa `tipo_factura: "F1"` con `nif` y `nombre` ``.
+4. **Fecha en zona horaria España (`Europe/Madrid`):**
+   * `fecha_expedicion` debe enviarse en formato `DD-MM-AAAA` y **debe coincidir exactamente con la fecha actual de España** ``, ``.
+
+---
+
+### Paso 4 — Crear `src/backend/tpv/tpvFiscalAdapter.js`
+Este módulo encapsula la comunicación con `https://api.verifacti.com` sin bloquear el cobro en caja si hubiera un microcorte de red ``, ``:
+
+```js
+// src/backend/tpv/tpvFiscalAdapter.js
+import { fetch } from "wix-fetch";
+import { getSecretValue } from "wix-secrets-backend.v2";
+import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
+
+const VERIFACTI_BASE_URL = "https://api.verifacti.com";
+const REQUEST_TIMEOUT_MS = 8000;
+
+function formatSpainDate(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("es-ES", {
+        timeZone: "Europe/Madrid",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+    }).formatToParts(date);
+    const get = (t) => parts.find((p) => p.type === t)?.value || "";
+    return `${get("day")}-${get("month")}-${get("year")}`;
+}
+
+/**
+ * Agrupa líneas del TPV por tipo impositivo (máx 12 líneas exigido por AEAT/Verifacti).
+ */
+export function buildVerifactiTaxLines(items = [], signMultiplier = 1) {
+    const byRate = new Map();
+
+    for (const item of items) {
+        const rate = String(Number(item.vatRatePercent ?? 21));
+        const baseMinor = toMinorUnits(item.baseAmount ?? item.netAmount ?? 0) * signMultiplier;
+        const taxMinor = toMinorUnits(item.taxAmount ?? item.vatAmount ?? 0) * signMultiplier;
+
+        const current = byRate.get(rate) || { baseMinor: 0, taxMinor: 0 };
+        current.baseMinor += baseMinor;
+        current.taxMinor += taxMinor;
+        byRate.set(rate, current);
+    }
+
+    const lines = [];
+    for (const [rate, sums] of byRate.entries()) {
+        lines.push({
+            base_imponible: Number(fromMinorUnits(sums.baseMinor)).toFixed(2),
+            tipo_impositivo: rate,
+            cuota_repercutida: Number(fromMinorUnits(sums.taxMinor)).toFixed(2),
+        });
+    }
+    if (lines.length === 0 || lines.length > 12) {
+        throw new Error("TPV_FISCAL_INVALID_TAX_LINES_COUNT");
+    }
+    return lines;
+}
+
+async function callVerifacti(path, method, payload = null, idempotencyKey = null) {
+    const apiKey = await getSecretValue("VERIFACTI_API_KEY");
+    if (!apiKey) throw new Error("VERIFACTI_API_KEY_MISSING");
+
+    const headers = {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+    };
+    if (idempotencyKey) {
+        // Cadena ASCII 1..255 chars; Verifacti recuerda respuestas 2xx y 4xx durante 24h
+        headers["Idempotency-Key"] = String(idempotencyKey).slice(0, 255);
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+        const res = await fetch(`${VERIFACTI_BASE_URL}${path}`, {
+            method,
+            headers,
+            body: payload ? JSON.stringify(payload) : undefined,
+            signal: controller.signal,
+        });
+        const body = await res.json().catch(() => ({}));
+        return { httpStatus: res.status, ok: res.ok, body };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/**
+ * Emite F2 (ticket simplificado), F1 (completa) o R5/R1 (rectificativa de devolución).
+ */
+export async function issueVerifactiDocument({
+    serie,
+    numero,
+    tipoFactura, // "F2" | "F1" | "R5" | "R1"
+    descripcion,
+    lineas,
+    importeTotal,
+    cliente = null, // { nif, nombre } para F1 / R1
+    rectificada = null, // { serie, numero, fechaExpedicion } para R5 / R1
+    idempotencyKey,
+}) {
+    const payload = {
+        serie,
+        numero: String(numero),
+        fecha_expedicion: formatSpainDate(),
+        tipo_factura: tipoFactura,
+        descripcion: String(descripcion || "Servicios y productos de salón").slice(0, 500),
+        lineas,
+        importe_total: Number(importeTotal).toFixed(2),
+    };
+
+    if (tipoFactura === "F1" || tipoFactura === "R1") {
+        if (!cliente?.nif || !cliente?.nombre) {
+            throw new Error("TPV_FISCAL_CUSTOMER_TAX_ID_REQUIRED");
+        }
+        payload.nif = String(cliente.nif).trim().toUpperCase();
+        payload.nombre = String(cliente.nombre).trim().slice(0, 120);
+    }
+
+    if (tipoFactura === "R5" || tipoFactura === "R1") {
+        payload.tipo_rectificativa = "I"; // Por diferencias (importes negativos)
+        if (rectificada?.serie !== undefined && rectificada?.numero && rectificada?.fechaExpedicion) {
+            payload.facturas_rectificadas = [{
+                serie: String(rectificada.serie),
+                numero: String(rectificada.numero),
+                fecha_expedicion: String(rectificada.fechaExpedicion),
+            }];
+        }
+    }
+
+    const result = await callVerifacti("/verifactu/create", "POST", payload, idempotencyKey);
+    if (!result.ok) {
+        return {
+            issued: false,
+            retryable: result.httpStatus >= 500,
+            httpStatus: result.httpStatus,
+            errorCode: result.body?.codigo || "VERIFACTI_HTTP_ERROR",
+            errorMessage: result.body?.error || "Error comunicando con Verifacti",
+        };
+    }
+
+    return {
+        issued: true,
+        uuid: result.body.uuid,
+        fiscalStatus: result.body.estado, // "Pendiente" inicialmente
+        qrUrl: result.body.url,
+        qrBase64: result.body.qr, // PNG base64 listo para <img src="data:image/png;base64,...">
+        fiscalHash: result.body.huella,
+        fechaExpedicion: payload.fecha_expedicion,
+    };
+}
+
+export async function getVerifactiRecordStatus(uuid) {
+    return callVerifacti(`/verifactu/status?uuid=${encodeURIComponent(uuid)}`, "GET");
+}
+```
+
+### Cómo conectarlo en tu TPV sin fricción
+1. **En `tpvVentas.web.js`** (después de confirmar el pago `PAGADA`):
+   * Genera `serie` (`T26` o `F26`) + `numero` correlativo bajo lock.
+   * Llama a `issueVerifactiDocument(...)` con `idempotencyKey = "${saleId}-v1"`.
+   * Guarda `{ fiscalUuid, fiscalStatus, qrUrl, qrBase64, fiscalHash, fiscalSerie, fiscalNumero, fiscalFechaExpedicion }` en `TransaccionesTPV`.
+   * **Si hay error de red/5xx (`retryable: true`):** guarda `FISCAL_PENDING_RETRY` en `ControlOperativo` para que `crons.js` lo reintente — **no canceles ni bloquees el cobro ya efectuado al cliente**.
+   * **Si hay error `4xx` (datos inválidos, ej. NIF no censado):** muestra el mensaje accionable (`codigo` + `error` ``) y si corriges datos, cambia la `idempotencyKey` (p. ej. `-v2`) porque Verifacti cachea las respuestas `4xx` durante 24 h ``.
+2. **En `tpvRefunds.web.js`** (tras confirmar devolución):
+   * Llama a `issueVerifactiDocument` con serie `R26`, `tipoFactura: originalType === "F1" ? "R1" : "R5"`, `signMultiplier = -1` en `buildVerifactiTaxLines`, `importeTotal` negativo y `rectificada: { serie, numero, fechaExpedicion }` de la venta original ``, ``, ``.
+
+---
+
+### Paso 5 — Imprimir el QR legal en `#htmlTPV.txt`
+En el bloque imprimible (`@media print`) del ticket de `#htmlTPV.txt`, añade la imagen devuelta en `qrBase64` respetando las dimensiones exactas de la **Orden HAC/1177/2024** (`30–40 mm`, ISO/IEC 18004, rótulo superior y leyenda VERI\*FACTU):
+
+```html
+<div id="fiscalQrBlock" style="display:none; text-align:center; margin-top:4mm;">
+  <div style="font-size:10px; font-weight:700; margin-bottom:1.5mm;">QR tributario:</div>
+  <img id="fiscalQrImg" alt="QR tributario"
+       style="width:34mm; height:34mm; display:block; margin:0 auto; image-rendering:pixelated;" />
+  <div style="font-size:9px; margin-top:1.5mm;">
+    VERI*FACTU · Factura verificable en la sede electrónica de la AEAT
+  </div>
+</div>
+```
+*(En papel térmico estándar de 80 mm, `34 × 34 mm` queda centrado con margen limpio de sobra).*
+
+---
+
+### Paso 6 — Confirmación de estado en AEAT (Polling en Draft + Webhook en Producción)
+Verifacti procesa la cola hacia la AEAT en **~1–2 minutos** (`Pendiente` → `Correcto` / `Aceptado con errores` / `Incorrecto`) ``, ``:
+
+* **Mientras el sitio esté en Draft / sin publicar:** los endpoints `http-functions.js` de Wix **requieren que el sitio haya sido publicado al menos una vez** ``. Por tanto, en QA/Draft consulta el estado con `GET /verifactu/status?uuid=...` desde un job de `crons.js` ``.
+* **Una vez publicado el sitio:** añade `src/backend/http-functions.js` y registra la URL `https://www.marianmadrid.es/_functions/verifactiWebhook` vía `POST /webhooks` en Verifacti ``:
+
+```js
+// src/backend/http-functions.js
+import { ok, forbidden, serverError } from "wix-http-functions";
+import { getSecretValue } from "wix-secrets-backend.v2";
+
+export async function post_verifactiWebhook(request) {
+    try {
+        const expectedSecret = await getSecretValue("VERIFACTI_WEBHOOK_SECRET");
+        const receivedToken = request.query?.token || request.headers["x-webhook-token"];
+        // Verificar firma HMAC o token secreto compartido antes de actualizar TransaccionesTPV
+        if (!expectedSecret || receivedToken !== expectedSecret) {
+            return forbidden({ body: { error: "UNAUTHORIZED_WEBHOOK" } });
+        }
+        const event = await request.body.json();
+        // TODO: actualizar estado AEAT en TransaccionesTPV por event.uuid
+        return ok({ body: { received: true } });
+    } catch (err) {
+        return serverError({ body: { error: "WEBHOOK_PROCESSING_ERROR" } });
+    }
+}
+```
+
+---
+
+### Paso 7 — Paso a Producción (Checklist Legal y Técnico)
+1. **Suscripción:** activa el plan mensual (`14,99 €/mes + IVA` por 1 NIF, hasta 3.000 registros/mes, sin permanencia) en Verifacti ``. *(Nota: puedes esperar a acercarte a la fecha límite ampliada por el RDL 43/2026 —antes del 6 de octubre de 2028— si quieres seguir probando gratis en test mientras tanto ``, ``).*
+2. **Alta de tu NIF real en `prod`:** añade tu NIF real en entorno `prod` (y opcionalmente en `test`, sin coste adicional ``).
+3. **Modelo de representación (Anexo I AEAT):**
+   * Descarga el PDF prerrellenado desde el panel de Verifacti, fírmalo con tu **certificado digital** (gratis) y súbelo — o usa la **firma online por vídeo** (`2,90 € + IVA` si eres persona física sin certificado) ``, ``.
+   * No emitas ninguna factura real hasta que el estado sea **`Correcto`** ``.
+4. **Identidad SIF y Declaración Responsable:**
+   * Decide con tu asesor si dejas la identidad de Verifacti por defecto en `SistemaInformatico` o configuras la de tu TPV vía `PUT /nifs/prod/{nif}/sistema_informatico` `` (si cambias tras empezar a facturar, inicia cadena nueva ``).
+   * Descarga la Declaración Responsable de Verifacti (`GET /verifactu/declaracion` ``, ``), completa la plantilla Word para vuestro TPV mencionando a Verifacti y su versión vigente, y déjala accesible desde `#htmlTPV.txt` / `#htmlAdmin.txt` ``, ``.
+5. **Cambio de clave:** sustituye `VERIFACTI_API_KEY` en Wix Secrets Manager de `vf_test_...` a `vf_prod_...` ``.
+
+---
+
+## 3. Consejos Críticos de Operación para Evitar Sanciones y Errores
+
+1. **No uses `POST /verifactu/cancel` para devoluciones de clientes:** la anulación es exclusivamente para facturas erróneas que no debieron expedirse ``, ``. Si un cliente pagó y devuelve un producto o servicio, emite siempre una **rectificativa `R5` (si fue `F2`) o `R1` (si fue `F1`)** en su serie de rectificativas (`R26`) ``, ``.
+2. **Aísla QA de Producción (`PRUEBA-AAAAMMDD-0000XXX`):** conecta tu marcador de QA de forma que cualquier venta de prueba vaya obligatoriamente con `vf_test_...` (o *mock* local), **jamás** con `vf_prod_...`, porque en producción cada registro se remite de forma irreversible a la AEAT ``.
+3. **Valida los NIFs antes de emitir `F1`:** en Verifacti, si `nif` no está censado en la AEAT, `POST /verifactu/create` devuelve `400` y no crea la factura ``. En `#htmlTPV.txt`, para personas físicas el nombre debe coincidir razonablemente con el censo AEAT ``.
+4. **Cierra el ciclo con tu TPV actual:** habilita las devoluciones de tarjeta/Bizum (`externalRefund: true`) y el desglose multi-IVA (agrupado en `lineas` de hasta 12 tipos) antes de activar Veri\*Factu en producción para no bloquear `R5`/`R1` ni tickets mixtos en caja.
+5. **Respaldo de XMLs:** usa periódicamente `POST /verifactu/export` para archivar los XML de petición y respuesta AEAT en tu SharePoint de Capa 3 (recuerda que en el entorno `test` los registros de estado se purgan a los 90 días ``, y si desactivas un NIF en producción se purgan a los 30 días ``).

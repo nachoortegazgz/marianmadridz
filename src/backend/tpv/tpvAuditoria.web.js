@@ -3,6 +3,7 @@ import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { queryTpvRecords } from "backend/tpv/tpvRepository";
+import { wql } from "backend/dataAccess";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 export const obtenerAuditoriaTPV = webMethod(
@@ -24,7 +25,18 @@ export const obtenerAuditoriaTPV = webMethod(
                 throw new Error("TPV_SESSION_REQUIRED");
             }
 
-            const records = await queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, undefined, { limit: 1000, maxRecords: 10000 });
+            const sessionFilter = wql.or(
+                wql.eq("payload.sessionId", sessionId),
+                wql.eq("payload.entityId", sessionId)
+            );
+            const auditFilter = entityId
+                ? wql.and(sessionFilter, wql.eq("payload.entityId", entityId))
+                : sessionFilter;
+            const records = await queryTpvRecords(
+                TPV_COLLECTIONS.AUDITORIA,
+                auditFilter,
+                { limit, maxRecords: limit, allowTruncated: true }
+            );
 
             const items = records
                 .filter((record) => {

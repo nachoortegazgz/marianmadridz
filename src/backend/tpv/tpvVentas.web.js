@@ -5,12 +5,13 @@ import { validateSaleDraft } from "backend/tpv/tpvValidation";
 import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/tpv/tpvEnvelope";
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
-import { getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
+import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
 import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
+import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -152,6 +153,7 @@ export const validarVentaBorrador = webMethod(
 
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
+                concepto: withPruebaPrefix(line.concepto, venta?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -311,7 +313,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
     if (!originalPayment) return { record: current, errorCode: null };
 
     const paymentMethod = String(originalPayment.medioPago || "").trim().toUpperCase();
-    if (![TPV_PAYMENT_METHOD.EFECTIVO, TPV_PAYMENT_METHOD.TARJETA, TPV_PAYMENT_METHOD.BIZUM].includes(paymentMethod)) {
+    if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
         return { record: current, errorCode: "TPV_PAYMENT_METHOD_UNSUPPORTED" };
     }
     const externalReference = String(originalPayment.externalReference || "").trim();
@@ -367,6 +369,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
             draftOrderReason: "TPV_PAYMENT_LEDGER_PENDING",
         }, { consistency: CONSISTENCY.STRONG });
 
+        const paymentRecordMarker = getPruebaMarker(current.lineas?.[0]?.concepto);
         const ledger = await insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
             current._id + ":PAYMENT:" + paymentMethod,
@@ -381,7 +384,8 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                     ? null
                     : originalPayment.externalPaymentConfirmed === true,
                 amountMinor,
-                concept: "Cobro TPV " + paymentMethod + " " + current._id,
+                concept: (paymentRecordMarker ? paymentRecordMarker + " " : "") +
+                    "Cobro TPV " + paymentMethod + " " + current._id,
                 operatorResourceId: current.operatorResourceId || null,
                 operatorId: current.operatorId || null,
                 traceId: current.traceId || traceId,
@@ -603,6 +607,10 @@ async function appendSalePaymentAudit(record, traceId) {
     if (!payment?.paymentId || !payment?.ledgerMovementId) {
         throw new Error("TPV_PAYMENT_AUDIT_REFERENCES_MISSING");
     }
+    const paymentMethod = String(payment.medioPago || record.medioPago || "").trim().toUpperCase();
+    if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
+        throw new Error("TPV_PAYMENT_AUDIT_PAYMENT_METHOD_INVALID");
+    }
     return appendTpvAudit({
         idempotencyKey: record._id + ":PAYMENT_AUDIT",
         action: "PAGO_TPV_CONFIRMADO",
@@ -686,8 +694,10 @@ export const registrarVenta = webMethod(
                 impuestosTotal: prepared.impuestosTotal,
                 totalVenta: prepared.totalVenta,
             });
+            const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
+                concepto: withPruebaPrefix(line.concepto, input?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -730,7 +740,7 @@ export const registrarVenta = webMethod(
 
                 const recordMetadata = createTpvRecordMetadata({
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
-                    createdAt: new Date(),
+                    createdAt: operationTimestamp,
                     traceId,
                 });
                 const paymentSelection = validated.pagos.map((payment) => ({
@@ -793,8 +803,15 @@ export const registrarVenta = webMethod(
                     if (customerContactId && buyer.contactId !== customerContactId) {
                         throw new Error("TPV_CUSTOMER_CONTACT_MISMATCH");
                     }
+                    const orderPrepared = {
+                        ...prepared,
+                        lineas: prepared.lineas.map((line, index) => ({
+                            ...line,
+                            concepto: lineas[index].concepto,
+                        })),
+                    };
                     const nativeOrder = await createTpvNativeOrder(
-                        prepared,
+                        orderPrepared,
                         buyer,
                         idempotencyKey,
                         saved.createdAt

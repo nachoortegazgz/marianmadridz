@@ -67,7 +67,7 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(security, /ADMIN: Object\.freeze\(\[\"ADMIN\", \"ROL ADMIN\", \"ADMIN ROL\"\]\)/);
     assert.match(security, /GESTION: Object\.freeze\(\[\"GESTION\", \"ROL GESTION\", \"GESTION ROL\"\]\)/);
     assert.match(security, /ESTILISTA: Object\.freeze\(\[\"ESTILISTA\", \"ROL ESTILISTA\", \"ESTILISTA ROL\"\]\)/);
-    assert.match(security, /const role = _normalizeTpvOperatorRole\(staff\.rolWebsite\)/);
+    assert.match(security, /const role = _resolveMappedWebsiteRole\(staff\)/);
     assert.match(security, /isCollaborator: subjectType === "USER"/);
     assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = String\(staff\?\.actorId/);
@@ -222,6 +222,9 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(closures, /closed: true/);
     assert.match(closures, /closedByMemberId: operator\.operatorId/);
     assert.match(repository, /processedAt: new Date\(\)/);
+    assert.match(repository, /type === "APERTURA" \|\| type === "ENTRADA"/);
+    assert.match(repository, /addMinorUnitDelta\(caja\.cashAmount \|\| 0, amountMinor, "CASH_AMOUNT"\)/);
+    assert.doesNotMatch(repository, /Number\(caja\.cashAmount \|\| 0\) \+ amount/);
     assert.match(repository, /controlType: CONTROL_TYPE.TPV_AUDIT_EVENT/);
     assert.match(repository, /action: String\(action \|\| "UNKNOWN"\)/);
     assert.match(repository, /actorId: String\(actorId \|\| "UNKNOWN"\)/);
@@ -229,7 +232,11 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(audit, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.match(audit, /export const obtenerAuditoriaTPV = webMethod/);
     assert.match(audit, /TPV_COLLECTIONS\.AUDITORIA/);
-    assert.match(audit, /record\.payload\?\.sessionId/);
+    assert.match(audit, /wql\.eq\("payload\.sessionId", sessionId\)/);
+    assert.match(audit, /wql\.eq\("payload\.entityId", entityId\)/);
+    assert.match(audit, /allowTruncated: true/);
+    assert.match(repository, /filter: auditFilter/);
+    assert.match(repository, /addMinorUnitDelta/);
     assert.match(audit, /data: \{[\s\S]*items,[\s\S]*count: items\.length/);
     assert.doesNotMatch(audit, /isSynthetic: true|realPayment: false/);
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
@@ -310,7 +317,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(widget, /operatorLabel/);
     assert.match(widget, /operationalStatus === "CERRADA"/);
     assert.match(widget, /canOpenSession = state\.session\?\.canOpenSession/);
-    assert.match(widget, /await refreshCashState\(\)/);
+    assert.match(widget, /await refreshCashState\(/);
     assert.doesNotMatch(widget, /SIMULATED_SUCCESS/);
 });
 
@@ -324,12 +331,30 @@ test.todo("Wix Preview: verify audit coverage for writes, reads, exports, printi
 test.todo("Published negative test: native payments, fiscal writes and VeriFactu QR remain unavailable until their release gates are approved");
 
 
-test("TPV sale success reports the verified cash, card or Bizum method", async () => {
-    const [sales, nativeCommerce] = await Promise.all([
+test("TPV sale success reports and audits the verified cash, card or Bizum method", async () => {
+    const [sales, nativeCommerce, writeContract] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvNativeCommerce.js"),
+        source("tpv/tpvWriteV1Contract.js"),
     ]);
     assert.match(sales, /medioPago: payment\.medioPago \|\| "EFECTIVO"/);
     assert.match(sales, /paymentMethod !== TPV_PAYMENT_METHOD\.EFECTIVO/);
     assert.match(nativeCommerce, /amountMinor !== order\.totalMinor/);
+
+    const auditStart = sales.indexOf("async function appendSalePaymentAudit");
+    const auditEnd = sales.indexOf("export const registrarVenta", auditStart);
+    assert.ok(auditStart > -1 && auditEnd > auditStart, "appendSalePaymentAudit must exist");
+    const paymentAudit = sales.slice(auditStart, auditEnd);
+    assert.match(
+        paymentAudit,
+        /const paymentMethod = String\(payment\.medioPago \|\| record\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
+    );
+    assert.match(paymentAudit, /SUPPORTED_WRITE_V1_PAYMENT_METHODS\.includes\(paymentMethod\)/);
+    assert.match(paymentAudit, /paymentMethod: payment\.medioPago \|\| payment\.paymentMethod \|\| record\.medioPago \|\| null,/);
+    assert.doesNotMatch(paymentAudit, /paymentMethod:\s*"EFECTIVO"/);
+
+    assert.match(writeContract, /export const SUPPORTED_WRITE_V1_PAYMENT_METHODS = Object\.freeze\(\[/);
+    for (const method of ["EFECTIVO", "TARJETA", "BIZUM"]) {
+        assert.match(writeContract, new RegExp(`"${method}"`));
+    }
 });

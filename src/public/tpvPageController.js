@@ -948,6 +948,7 @@ async function dispatch(message) {
             return validarVentaBorrador({
                 lineas,
                 pagos: normalizeSalePayments(payload.payments),
+                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         }
         case "SALE_REGISTER": {
@@ -999,6 +1000,7 @@ async function dispatch(message) {
                 lineas,
                 pagos: normalizeSalePayments(payload.payments),
                 contactId: optionalString(payload.contactId, 64) || null,
+                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         }
         case "SALE_READBACK": {
@@ -1130,6 +1132,12 @@ export function initializeTpvPage(widget) {
         contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
         contextAttemptTimeoutMs: PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS,
         onContextReady: async (readyMessage) => {
+            // An ACCESS refresh re-reads only authorization and cash state; the
+            // catalog/staff bootstrap is kept from the initial handshake.
+            const refreshScope = String(readyMessage?.payload?.refreshScope || "").toUpperCase() === "ACCESS"
+                ? "ACCESS"
+                : "FULL";
+            const accessOnly = refreshScope === "ACCESS";
             const readContextSource = async (operation, fallbackCode) => {
                 try {
                     return envelope(await operation());
@@ -1152,16 +1160,18 @@ export function initializeTpvPage(widget) {
                 productsResult,
                 staffResult,
             ] = await Promise.all([
-                readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
+                accessOnly ? null : readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // UI-only capability display; backend WebMethods independently authorize each operation.
                 readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
-                readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
-                readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
+                accessOnly ? null : readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
+                accessOnly ? null : readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
+                accessOnly ? null : readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
-            const config = envelope(configResult);
+            const config = accessOnly
+                ? { status: "NOT_READ", data: null, error: null }
+                : envelope(configResult);
             const permissions = envelope(permissionsResult);
             const permissionsReady = permissions.status === "SUCCESS";
             const permissionsData = permissionsReady && permissions.data &&
@@ -1206,11 +1216,13 @@ export function initializeTpvPage(widget) {
                     component: "htmlTPV",
                     protocolVersion: PROTOCOL_VERSION,
                     contextRefresh: readyMessage?.payload?.refresh === true,
+                    refreshScope,
                     currency: config.status === "SUCCESS" ? config.data?.currency : null,
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
                     role: permissionsReady ? (permissionsData.role || roles[0] || "UNKNOWN") : "UNKNOWN",
+                    identityKind: permissionsReady ? (permissionsData.identityKind || null) : null,
                     access: effectiveAccess,
                     canRead,
                     canOperate,
@@ -1219,6 +1231,8 @@ export function initializeTpvPage(widget) {
                         canRead,
                         canOperate,
                         roles,
+                        role: permissionsReady ? (permissionsData.role || roles[0] || null) : null,
+                        identityKind: permissionsReady ? (permissionsData.identityKind || null) : null,
                         isCollaborator: typeof permissionsData.isCollaborator === "boolean"
                             ? permissionsData.isCollaborator
                             : null,
@@ -1236,9 +1250,9 @@ export function initializeTpvPage(widget) {
                             "TPV_OPERATIONAL_WRITES_UNAVAILABLE"),
                     bootstrap: {
                         cashierState: cashierStateResult,
-                        services: servicesResult,
-                        products: productsResult,
-                        staff: staffResult,
+                        services: accessOnly ? null : servicesResult,
+                        products: accessOnly ? null : productsResult,
+                        staff: accessOnly ? null : staffResult,
                     },
                 },
                 error: null,

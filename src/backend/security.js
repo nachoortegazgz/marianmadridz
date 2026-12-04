@@ -10,7 +10,8 @@ using atomic conditional bulkPatch compare-and-set. Fail closed on storage error
 /*
 Legacy website-role checks still resolve Bookings staff identity through
 Wix Members and the native Staff API. TPV authorization uses the active
-Essentials token subject and the MapaStaff memberId/resourceId mapping.
+Essentials token subject and the MapaStaff memberId/rolWebsite mapping;
+resourceId is optional attribution, not the authorization key.
 */
 
 import { members } from "@wix/members";
@@ -24,6 +25,7 @@ import {
     RATE_LIMITS,
     RECORD_TYPE,
     ROL_WEBSITE,
+    STAFF,
 } from "backend/internalConfig";
 
 import {
@@ -50,8 +52,9 @@ const log = logger;
 // BLOQUE 1 - CONSTANTES
 // =============================================================================
 
-// La identidad se resuelve por el contactId de una cuenta de staff conectada.
-// Los roles proceden exclusivamente de STAFF.WEBSITE_ROLE_BY_RESOURCE_ID.
+// La identidad TPV se resuelve por el subject autenticado. Los roles canónicos
+// proceden de MapaStaff.rolWebsite; STAFF.WEBSITE_ROLE_BY_RESOURCE_ID queda
+// solo como compatibilidad para fichas antiguas sin rol explícito.
 
 // Only canonical roles from internalConfig can reach these guards. No role is
 // inferred from arbitrary fields returned by the Bookings Staff API.
@@ -132,10 +135,11 @@ function _createRateLimitStorageError(cause) {
     return error;
 }
 
-function _createAccessDeniedError(requiredRole) {
+function _createAccessDeniedError(requiredRole, reason = null) {
     const error = new Error(`ACCESS_DENIED: ${requiredRole} role required`);
     error.code = "ACCESS_DENIED";
     error.requiredRole = requiredRole;
+    if (reason) error.reason = reason;
     return error;
 }
 
@@ -186,9 +190,22 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     return staff;
 }
 
+function _resolveMappedWebsiteRole(staff) {
+    if (!staff || typeof staff !== "object") return "";
+    const rawRole = _safeString(staff.rolWebsite).trim();
+    if (rawRole) {
+        // An explicit but unsupported role is denied; it never falls back to
+        // the legacy resource allowlist.
+        return _normalizeTpvOperatorRole(rawRole);
+    }
+    // Legacy compatibility only when the CMS role is empty.
+    const resourceId = _safeString(staff.resourceId);
+    return STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || "";
+}
+
 function _readStaffRole(staff) {
     if (!staff || typeof staff !== "object") return "";
-    const role = _safeString(staff.roleWebsite).toUpperCase();
+    const role = _normalizeTpvOperatorRole(staff.roleWebsite);
     return Object.values(ROL_WEBSITE).includes(role) ? role : "";
 }
 
@@ -557,7 +574,7 @@ export async function isCajero(traceId = null) {
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
 
     const role = _readStaffRole(staff);
-    return role === ROL_WEBSITE.ADMIN || role === ROL_WEBSITE.GESTION;
+    return TPV_OPERATOR_ROLES.includes(role);
 }
 
 export async function isEstilista(traceId = null) {
@@ -620,7 +637,7 @@ export async function getMyCajeroContext(traceId = null) {
         !subjectId ||
         !_isValidGuid(subjectId) ||
         !["USER", "MEMBER"].includes(subjectType)) {
-        throw _createAccessDeniedError("TPV_OPERATOR");
+        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_AUTHENTICATED_MEMBER_REQUIRED");
     }
 
     const mappingResult = await queryItems({
@@ -633,15 +650,14 @@ export async function getMyCajeroContext(traceId = null) {
         consistency: CONSISTENCY.STRONG,
     });
     const mappings = mappingResult.items || [];
-    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR");
+    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
 
     const staff = mappings[0];
     const resourceId = _safeString(staff.resourceId);
-    const role = _normalizeTpvOperatorRole(staff.rolWebsite);
-    if (!_isValidGuid(resourceId) ||
-        !Object.values(ROL_WEBSITE).includes(role) ||
+    const role = _resolveMappedWebsiteRole(staff);
+    if (!Object.values(ROL_WEBSITE).includes(role) ||
         !TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("TPV_OPERATOR");
+        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
     }
 
     return Object.freeze({

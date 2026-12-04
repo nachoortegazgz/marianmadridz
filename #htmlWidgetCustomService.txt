@@ -409,7 +409,7 @@ function renderService(service) {
       ? pricingPlanId
       : serviceId;
 
-  if (!validReference || !slug || service.clientHidden === true) {
+  if (!validReference || service.clientHidden === true) {
     console.warn("[service-widget] contexto rechazado:", {
       catalogEntryType,
       serviceId,
@@ -748,6 +748,18 @@ function initialize() {
     "message",
     handleIncomingMessage
   );
+
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted || state.bookingUncertain || state.completed) return;
+    clearTimeout(bookTimer);
+    state.bookingStarted = false;
+    state.bookingTimedOut = false;
+    const button = el("btnBookNow");
+    if (button && state.contextReceived) {
+      button.disabled = false;
+      button.textContent = "Continuar reserva";
+    }
+  });
 
   startHandshake();
 }

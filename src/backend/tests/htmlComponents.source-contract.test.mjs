@@ -25,6 +25,7 @@ const adminHtml = read("#htmlAdmin.txt");
 const bridge = read("src/public/widgetBridge.js");
 const adminPage = read("src/pages/ZONA MARIAN.gn7mx.js");
 const calendarPage = read("src/pages/Calendario de reservas 2.q39h6.js");
+const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/cajas.web.js");
 
 test("HTML component snapshots contain syntactically valid JavaScript", () => {
@@ -240,4 +241,55 @@ test("admin cashier session remains readable when closed; Z close is guarded unl
 test("ONLYSTAFF page source and HTML widget are retired", () => {
   assert.equal(existsSync(join(root, "src/pages/ZONA STAFF.mvf3f.js")), false);
   assert.equal(existsSync(join(root, "#htmlOnlyStaff.txt")), false);
+});
+
+test("TPV parent-origin allowlist includes the Wix parastorage parent host", () => {
+  const tpvHtml = read("#htmlTPV.txt");
+  assert.ok(tpvHtml.includes('.parastorage.com'));
+});
+
+test("calendar preserves an intentionally empty add-on selection across same-service re-context", () => {
+  assert.ok(calendarHtml.includes("addonsServiceId"));
+  assert.ok(calendarHtml.includes("if(state.addonsServiceId!==serviceKey)"));
+  assert.ok(!calendarHtml.includes("if(state.addons.size===0)state.addons="));
+});
+
+test("service widget restores booking action after bfcache navigation unless outcome is uncertain", () => {
+  assert.ok(serviceHtml.includes("pageshow"));
+  assert.ok(serviceHtml.includes("state.bookingUncertain || state.completed"));
+  assert.ok(serviceHtml.includes("state.bookingStarted = false"));
+  assert.ok(serviceHtml.includes("button.disabled = false"));
+});
+
+test("service catalog entry can route by a valid serviceId without a public slug", () => {
+  assert.ok(servicePage.includes("if (slug) query.set"));
+  assert.ok(!servicePage.includes("no tiene un slug válido"));
+  assert.ok(!servicePage.includes("no tiene un slug público válido"));
+  assert.ok(!serviceHtml.includes("!validReference || !slug"));
+});
+
+test("confirmation calendar exports both confirmed intervals for dual bookings with UTC DTSTAMP", () => {
+  assert.match(confirmationHtml, /slotF2Start/);
+  assert.match(confirmationHtml, /slotF2End/);
+  assert.match(confirmationHtml, /DTSTAMP:" \+ dtstamp/);
+  assert.match(confirmationHtml, /DTSTART;TZID=Europe\/Madrid:/);
+  assert.match(confirmationHtml, /if \(isDual && \(!f2StartStamp \|\| !f2EndStamp\)\)/);
+  assert.match(confirmationHtml, /lines = lines\.concat\(eventLines\(d\.idF2/);
+  assert.match(confirmationHtml, /lines\.join\("\\r\\n"\)/);
+  assert.match(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF2Start: slotValue/);
+});
+
+test("confirmation download filenames are sanitized and handshake timeout is visible", () => {
+  assert.match(confirmationHtml, /function safeFileName/);
+  assert.match(confirmationHtml, /safeFileName\(d\.tituloServicio/);
+  assert.match(confirmationHtml, /showConfirmationError\("No se pudo cargar la confirmación desde Wix/);
+});
+
+
+test("TPV opening session idempotency key is retained until projection and receipt read-back succeed", () => {
+  const tpvHtml = read("#htmlTPV.txt");
+  assert.match(tpvHtml, /function keyedAction\(keyPrefix, type, payload, responseType, options = \{\}\)/);
+  assert.match(tpvHtml, /completed && options\.retainUntilVerified !== true/);
+  assert.match(tpvHtml, /keyedAction\("SESSION_OPEN"[\s\S]{0,900}retainUntilVerified: true/);
+  assert.match(tpvHtml, /sessionStorage\.removeItem\("tpv_key_SESSION_OPEN"\)/);
 });

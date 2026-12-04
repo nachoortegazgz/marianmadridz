@@ -121,6 +121,15 @@ export function fromMinorUnits(value) {
     return value / 100;
 }
 
+export function addMinorUnitDelta(currentAmount, deltaMinor, field = "AMOUNT") {
+    const currentMinor = toMinorUnits(currentAmount ?? 0, field);
+    const delta = Number(deltaMinor);
+    if (!Number.isSafeInteger(delta)) throw new Error("TPV_MINOR_UNITS_INVALID_" + field);
+    const nextMinor = currentMinor + delta;
+    if (!Number.isSafeInteger(nextMinor) || nextMinor < 0) throw new Error("TPV_MINOR_UNITS_NEGATIVE_" + field);
+    return fromMinorUnits(nextMinor);
+}
+
 export function normalizePaymentMethod(value) {
     const method = String(value || "").trim().toUpperCase();
     if (!PAYMENT_METHODS.includes(method)) {

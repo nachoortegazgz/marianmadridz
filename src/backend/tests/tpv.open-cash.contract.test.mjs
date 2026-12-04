@@ -34,7 +34,7 @@ test("APERTURA movement is reflected in CajaActual without adding the opening am
 
     assert.match(projection, /type === "APERTURA"/);
     assert.match(projection, /next\.lastOperationType = "TPV_SESSION_OPEN"/);
-    assert.match(projection, /next\.expectedCash = Number\(next\.cashAmount \|\| 0\)/);
+    assert.match(projection, /next\.expectedCash = next\.cashAmount/);
     assert.doesNotMatch(projection, /type === "APERTURA"[\s\S]{0,250}next\.cashAmount\s*=.*\+/);
 });
 

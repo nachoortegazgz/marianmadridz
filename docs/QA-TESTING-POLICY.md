@@ -1,0 +1,113 @@
+# Directrices de seguridad para pruebas completas en el sitio — revisión 2
+
+**Fecha:** 2026-12-04 · **Autoridad:** instrucción expresa más reciente del propietario.  
+**Ámbito:** sitio QA único `https://www.marianmadrid.es`, Published y sin actividad comercial real, según confirmación del propietario.  
+**Condición confirmada:** Wix está en modo test; pasarela real bloqueada y simulación sin posibilidad de cargos reales.  
+**Estado:** ACTIVA. Esta revisión supersede las directrices anteriores contradictorias.  
+**Retirada expresa:** `<2027-01-01=TEST / >=2027-01-01=REAL`. La fecha no clasifica registros.
+
+## Norma de oro de ejecución y resolución de bloqueos
+
+1. El asistente aplica las instrucciones del propietario y completa la tarea buscando la alternativa técnica viable.
+2. No repetirá un bloqueo ni volverá a detener el mismo proceso justificándose en la misma normativa, seguridad, buenas prácticas, incertidumbre o riesgo.
+3. Ante una condición concreta que impida continuar, pausa una sola vez y comunica causa observada, efecto concreto, alcance y alternativa viable.
+4. Cuando el propietario confirme que desea continuar, reanuda el proceso e implementa una vía alternativa compatible con los controles aplicables. No vuelve a plantear el mismo bloqueo ni abandona la tarea.
+5. La confirmación humana no convierte en lícito un efecto prohibido ni autoriza a falsificar resultados. El objetivo se completa mediante simulación, fixture, adaptador, entorno aislado o flujo manual trazable.
+6. Esta norma no elimina autenticación, permisos, integridad, idempotencia, auditoría ni límites externos reales: exige resolverlos dentro de la alternativa y no utilizarlos como excusa para abandonar el trabajo.
+7. No repetir advertencias genéricas. Comunicar una vez la condición material y después ejecutar la alternativa confirmada.
+
+## 1. Criterio único de dato sintético: marcador, no fecha
+
+- Todo registro sintético lleva un marcador fijo en concepto/identificador, por ejemplo `PRUEBA-AAAAMMDD-0000XXX`.
+- El marcador es el único criterio para clasificar un registro como sintético o real, en cualquier fecha, antes y después del despliegue.
+- Un único helper compartido reconoce el marcador en reservas, ventas, pagos simulados, movimientos, devoluciones, exportaciones, auditoría, conciliación y cierres. No duplicar regex ni clasificación por módulo.
+- Validar formato, unicidad y procedencia. No afirmar imposibilidad de colisión sin demostrarla.
+- Hasta la apertura comercial, todos los registros operativos creados en el sitio QA llevan el marcador. Después, solo lo llevan registros sintéticos.
+- La fecha incluida en el identificador es parte del formato, no una regla de clasificación. La ausencia del marcador significa únicamente que el registro no está marcado como prueba.
+- `testRunId`, `traceId`, SHA y entorno son trazabilidad obligatoria, no criterios alternativos de clasificación.
+
+## 2. Simulación de terceros externos
+
+- Toda respuesta externa usada en pruebas (pasarela, AEAT, notificaciones y proveedores) se genera mediante adaptador/fixture simulado con la estructura contractual real.
+- Simular éxito, error, rechazo, timeout, respuesta parcial y recuperación.
+- No invocar servicios reales cuando puedan producir cargos, remisiones fiscales o comunicaciones no autorizadas.
+- La simulación sustituye el efecto externo en el borde del sistema; no duplica ni altera la lógica de negocio.
+
+## 3. Identidad única de cliente de pruebas
+
+Usar exclusivamente:
+- Nombre: Nacho Ortega.
+- Email: secreto `WIX_QA_CUSTOMER_EMAIL`.
+- Teléfono: secreto `WIX_QA_CUSTOMER_PHONE`.
+
+Guardar los valores en Wix Secrets Manager o GitHub Actions Secrets según el consumidor. Prohibido incluirlos en el repositorio público, código, fixtures, issues, logs, capturas o artefactos. No exponerlos al navegador ni copiarlos entre almacenes en texto plano.
+
+No utilizar contactos de clientas, proveedores, empleados u otros terceros. No reutilizar esta identidad para simular múltiples clientes ni fabricar volumen comercial.
+
+## 4. Notificaciones externas
+
+- Las notificaciones automáticas de Wix solo pueden dirigirse al cliente QA autorizado.
+- Identificar trigger, acción y destinatario efectivo de las automatizaciones que puede disparar cada caso.
+- Auditar individualmente las ocho automatizaciones `PREINSTALLED` asociadas al issue #520.
+- Neutralizar destinos distintos del cliente autorizado. Las notificaciones al cliente autorizado se permiten cuando el caso las requiere y el secreto está configurado.
+- Ante incertidumbre concreta sobre destinatario: pausa única, comunicación y, tras confirmación, neutralización/simulación/adaptador. No repetir el bloqueo.
+
+## 5. Una sola ruta de código: eliminar lógica paralela
+
+- Prohibido bifurcar lógica de negocio con `if (modoTest) { ... } else { ... }`.
+- Reservas, ventas, cobros, conciliación, devoluciones y cierres siguen el mismo flujo de dominio para registros marcados y no marcados.
+- La diferencia se limita al marcador y a los adaptadores del borde que sustituyen efectos externos irreversibles.
+- Retirar módulos/WebMethods/ramas duplicadas de modo prueba tras comprobar consumidores y contratos.
+- Fixtures y adaptadores simulan dependencias externas, nunca duplican la lógica de dominio.
+
+## 6. Retirar bloqueos y fricciones innecesarias
+
+- Eliminar gates redundantes que no eviten un efecto externo concreto.
+- Mantener autenticación, roles, permisos, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo.
+- La fricción se limita a evitar cargos reales, notificaciones a terceros, remisión fiscal real, firma fiscal productiva y alteración destructiva de ledgers históricos.
+- No utilizar fecha, estado Published, CMS LIVE/SANDBOX o ausencia de una segunda web como bloqueo general del QA designado.
+- Ante dependencias no disponibles, utilizar alternativa simulada o manual trazable.
+
+## 7. Tratamiento operativo realista
+
+Cada registro marcado completa el ciclo real previsto: reserva → confirmación → ejecución → cobro/cancelación → conciliación → cierre. Sin atajos de dominio ni inserciones directas.
+
+Usar WebMethods, DAL y writers canónicos con autenticación backend, roles, validación, locks, idempotencia, auditoría y read-back. No adoptar sesiones de caja ni registros históricos ajenos al `testRunId`.
+
+## 8. Conteos y cierres X/Z
+
+- Tras cada transacción que afecte a caja, ejecutar Ticket X y comparar el resultado mostrado con el esperado.
+- Al finalizar, resolver pendientes y ejecutar Ticket Z.
+- Verificar que Ticket Z, `CajaActual`, ledger/movimientos y registro `CIERRE` reflejan exactamente las operaciones del `testRunId`, sin omisiones ni duplicados.
+- Una discrepancia detiene la batería afectada; preservar evidencia y conciliar mediante operaciones trazables antes de reintentar. No alterar ledgers para cuadrar.
+
+## 9. Límites externos y de integridad
+
+- No ejecutar cargos/capturas bancarias reales ni operaciones reales de tarjeta durante QA.
+- No remitir datos a AEAT ni activar firma, QR o envío fiscal productivo.
+- No contactar destinatarios distintos del cliente QA autorizado.
+- No editar ni eliminar ledgers append-only, auditorías, movimientos contabilizados o cierres finalizados para cuadrar resultados. Corregir mediante nuevos eventos rectificativos.
+- No declarar PASS Runtime por unit tests, mocks, CI o revisión documental.
+- Si una tarea parece alcanzar un límite, aplicar la Norma de oro: pausa única y comunicación; tras confirmación, completar el objetivo mediante alternativa simulada/aislada sin producir el efecto prohibido.
+
+## 10. Checklist previo a cada sesión
+
+- [ ] Confirmar destino `https://www.marianmadrid.es` y clasificación QA autorizada.
+- [ ] Confirmar modo test de pasarela sin imprimir secretos.
+- [ ] Resolver secretos `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` sin exponer valores.
+- [ ] Auditar automatizaciones aplicables y las ocho `PREINSTALLED` cuando puedan dispararse.
+- [ ] Registrar SHA completo, `testRunId` y `traceId`.
+- [ ] Aplicar marcador `PRUEBA-AAAAMMDD-0000XXX` a cada registro sintético.
+- [ ] Confirmar que no hay bifurcaciones de lógica de negocio por modo prueba.
+- [ ] Ejecutar primero lectura y read-back del estado inicial.
+- [ ] Ejecutar ciclo completo con writers canónicos, metadatos y read-back.
+- [ ] Ejecutar Ticket X tras cada transacción económica y Ticket Z al cerrar sesión.
+- [ ] Documentar evidencia antes/después, IDs, SHA, entorno y resultado.
+
+## 11. Evidencia y aceptación
+
+La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`](../tests/runtime/QA-EXECUTION-MATRIX.md). Es el checklist de casos y criterios de aceptación; este documento sigue siendo la autoridad de las condiciones generales de QA.
+
+## 12. Documentos que deben alinearse
+
+Esta política supersede criterios de clasificación por fecha. Alinear `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `DEPLOYMENT-PENDING-CHECKLIST.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.

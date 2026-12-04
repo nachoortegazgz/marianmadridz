@@ -1,5 +1,6 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage } from "../exports/exportContract.js";
+import { withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -393,6 +394,9 @@ test("TPV catalog uses native Wix Contacts and Bookings staff with MapaStaff res
     assert.match(catalog, /import \{ auth \} from ["']@wix\/essentials["']/);
     assert.match(catalog, /catalogVersioning\.getCatalogVersion/);
     assert.match(catalog, /catalogVersionPromise = getCatalogVersionElevated\(\)/);
+    assert.match(catalog, /CATALOG_VERSION_CACHE_TTL_MS = 30000/);
+    assert.match(catalog, /Date\.now\(\) < catalogVersionExpiresAt/);
+    assert.match(catalog, /catalogVersionExpiresAt = Date\.now\(\) \+ CATALOG_VERSION_CACHE_TTL_MS/);
     assert.doesNotMatch(catalog, /catalogVersioning\.getCatalogVersion\(\)/);
     assert.match(catalog, /auth\.elevate\(\s*catalogVersioning\.getCatalogVersion\s*\)/);
     assert.match(catalog, /auth\.elevate\(services\.queryServices\)/);
@@ -462,7 +466,7 @@ test("TPV refund payment projection reduces tender totals without increasing sal
         repository.indexOf("if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA)")
     );
     assert.match(paymentProjection, /record\.status !== "REEMBOLSO_CONFIRMADO"/);
-    assert.match(paymentProjection, /next\.cashAmount = Number\(caja\.cashAmount \|\| 0\) \+ amount/);
+    assert.match(paymentProjection, /next\.cashAmount = addMinorUnitDelta\(caja\.cashAmount \|\| 0, amountMinor, "CASH_AMOUNT"\)/);
     assert.match(repository, /next\.lastOperationType = "TPV_REFUND_PAYMENT"/);
 });
 
@@ -842,18 +846,46 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.equal(first.content.records[0].taxRateBasisPoints, 2100);
     assert.equal(first.content.records[0].taxAmountMinor, 2100);
     assert.equal(first.content.records[0].totalAmountMinor, 12100);
-    const noIssuerTest = buildQuarterlyRegistryPackage({
+    assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
         summary: { ...summary, nifEmisor: null },
-    });
-    assert.equal(noIssuerTest.content.issuer.issuerTaxId, null);
-    assert.equal(noIssuerTest.manifest.dataClassification, "SYNTHETIC_TEST");
+    }), /C3_EXPORT_ISSUER_TAX_ID_MISSING/);
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
         year: 2027,
         summary: { ...summary, nifEmisor: null },
     }), /C3_EXPORT_ISSUER_TAX_ID_MISSING/);
     assert.equal(JSON.stringify(first).includes("must not be exported"), false);
+});
+
+
+test("PRUEBA classification uses the explicit canonical marker and never a date boundary", () => {
+    const marker = "PRUEBA-20261204-00A1B2C";
+    assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
+    assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
+    assert.equal(withPruebaPrefix("Corte y peinado", ""), "Corte y peinado");
+    assert.equal(withPruebaPrefix("", marker, "RESERVA"), marker + " RESERVA");
+    assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-BAD"), /QA_RECORD_MARKER_INVALID/);
+    assert.throws(
+        () => withPruebaPrefix("PRUEBA-20261203-00A1B2C Reserva", marker),
+        /QA_RECORD_MARKER_CONFLICT/
+    );
+});
+
+test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
+    const [booking, sales, repository, marker] = await Promise.all([
+        source("booking/bookingSaga.js"),
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvRepository.js"),
+        source("qaRecordMarker.js"),
+    ]);
+    assert.match(booking, /withPruebaPrefix\([\s\S]*?recordMarker/);
+    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, venta\?\.recordMarker/);
+    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, input\?\.recordMarker/);
+    assert.match(repository, /const traceId = String\(record\.traceId \|\| ""\)\.trim\(\) \|\|/);
+    assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
+    assert.match(marker, /PRUEBA_MARKER_PATTERN/);
+    assert.doesNotMatch(marker, /2027-01-01T00:00:00\.000Z|QA_TEST_CUTOFF_MS/);
 });
 
 test("Capa 3 export rejects incomplete fiscal source rows", () => {
@@ -1208,4 +1240,24 @@ test("TPV product visibility and native staff reconciliation fail closed only on
     assert.doesNotMatch(salePreparation, /product\.visibleInPos !== true/);
     assert.match(directory, /TPV MapaStaff mapping omitted because no native Bookings provider exists/);
     assert.match(directory, /logger\.warn\(/);
+});
+
+
+test("TPV system health checks the MapaStaff authorization collection", async () => {
+    const crons = await source("crons.js");
+    assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.doesNotMatch(crons, /MAPA_STAFF retirado|coleccion esta muerta/);
+});
+
+
+test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is read-only", async () => {
+    const crons = await source("crons.js");
+    assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.match(crons, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    const nightly = crons.slice(
+        crons.indexOf("export async function verifyNightlyZClosing"),
+        crons.indexOf("export async function cleanExpiredBookingControl"),
+    );
+    assert.match(nightly, /NIGHTLY_Z_CLOSING_MANUAL_REQUIRED/);
+    assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });

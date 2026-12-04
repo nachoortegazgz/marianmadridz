@@ -330,5 +330,5 @@ Detalle: [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-sessio
 - [PR #896 pendiente] Se sustituye el gate obsoleto `data_isolation_confirmed=YES` por `qa_site_confirmed=YES` y `external_effects_guarded=YES`, manteniendo `confirm_writes=YES`.
 - La clasificación funcional QA no se infiere del almacén CMS. El runner declara `OWNER_DESIGNATED_QA_SITE` y `cmsDataPlane=UNVERIFIED_BY_RUNNER`.
 - Las escrituras E2E siguen requiriendo autenticación, URL, storage state, fixture, SHA, identidad/rol, `testRunId`, `traceId` y read-back.
-- No ejecutar un flujo que pueda disparar cargos, notificaciones, emails/SMS, remisiones AEAT o hardware sin neutralizar previamente esos efectos.
+- No ejecutar un flujo que pueda disparar cargos reales, remisiones AEAT, firma fiscal productiva o hardware. Las notificaciones solo pueden dirigirse al cliente QA autorizado, después de auditar trigger y destinatario efectivo; los demás destinos deben neutralizarse. Las ocho automatizaciones `PREINSTALLED` activas de #520 requieren revisión individual.
 - [No ejecutado] No se ha despachado `workflow_dispatch` ni se ha completado un E2E autenticado por esta intervención.

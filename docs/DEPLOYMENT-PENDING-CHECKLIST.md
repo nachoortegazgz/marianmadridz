@@ -1,9 +1,8 @@
 # Plan de despliegue y checklist de aceptación
 
-**Corte:** 2026-12-03 · **Rama base:** `main` · **Última revalidación:** `4a72c2cc5293376d0bd761de656ff5bfea18c07d` (21:15 UTC).
-
-**Baseline técnico inicial:** `34053155d35466bcc535d7d3ce08b436b8693381`; las cifras CI de ese corte se conservan como evidencia histórica.
-**Estado:** Backend offline quality gates y Secret scanning SUCCESS en el SHA revalidado; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
+**Corte:** 2026-12-03 · **Rama base:** `main` · **SHA auditado:** `34053155d35466bcc535d7d3ce08b436b8693381`
+**Estado:** CI offline verde; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
+**Política QA y matriz de ejecución:** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) · [QA-EXECUTION-MATRIX](../tests/runtime/QA-EXECUTION-MATRIX.md). Estos documentos sustituyen restricciones históricas de Sandbox obligatorio y bloqueo general de escrituras QA.
 **Auditoría de issues:** [2026-12-03 — revisión individual de las 22 issues abiertas](audits/2026-12-03-open-issues-deployment-audit.md).
 
 ## Resumen ejecutivo
@@ -68,11 +67,11 @@
 5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
 6. [ ] Verificar devolución, reimpresión y conciliación del pedido sin duplicar movimientos.
 7. [ ] Validar roles ADMIN/GESTION/ESTILISTA y errores estructurados con `traceId`.
-8. [ ] Implementar la clasificación temporal única del propietario: `< 2027-01-01` = TEST y `>= 2027-01-01` = REAL, derivada server-side del timestamp de cada evento en Europe/Madrid. Aplicarla a ventas, pagos, movimientos, devoluciones, cancelaciones, arqueos, cierres, lectores, agregadores y exportaciones sin crear rutas paralelas ni confiar en flags del cliente.
+8. [ ] Implementar un helper único compartido que reconozca `PRUEBA-AAAAMMDD-0000XXX` en escritores y lectores. Retirar toda clasificación por fecha, entorno o flag cliente; cubrir reservas, ventas, pagos simulados, movimientos, devoluciones, cierres, exportaciones y auditoría.
 
 **Issues:** #525, #416, #435, #441. Checklist funcional TPV: [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md).
 
-**Criterio de salida:** cada movimiento económico se registra una sola vez, es trazable, conciliable y recuperable. La frontera temporal 2027 se aplica de forma uniforme a cada evento y consumidor. Las pruebas no modifican históricos ni activan escritores fiscales.
+**Criterio de salida:** cada movimiento económico se registra una sola vez, es trazable, conciliable y recuperable. El marcador único se reconoce uniformemente en cada escritor y lector mediante el mismo helper. Las pruebas no modifican históricos ni activan escritores fiscales.
 
 ### Fase 3 — Reservas y sincronización Wix
 
@@ -142,7 +141,7 @@ Cadencia: tras cada PR funcional, al cierre de cada fase y antes de cada release
 
 ## Regla de seguridad QA
 
-La autorización para operar en QA permite ejecutar pruebas controladas. No autoriza por sí sola cobros reales, envíos a clientes, remisiones AEAT, cambios de políticas de negocio, alteración de ledgers históricos o publicación. Si un test puede afectar datos/usuarios reales, primero se debe identificar el data plane y el efecto; si no puede aislarse, se mantiene como no ejecutado.
+La autorización para operar en QA permite ejecutar pruebas controladas. No autoriza por sí sola cobros reales, envíos a clientes, remisiones AEAT, cambios de políticas de negocio, alteración de ledgers históricos o publicación. Si un test puede afectar datos/usuarios reales, primero se debe identificar el data plane y el efecto; se aplica la Norma de oro: pausa única, comunicación precisa y, tras confirmación del propietario, alternativa simulada/aislada que complete el caso sin producir el efecto prohibido.
 
 ## Revalidación Wix read-only — 03-12-2026
 
@@ -173,14 +172,9 @@ La auditoría inicial interpretó el estado Wix Published como motivo para trata
 Fuente: [Wix Site Data Usage API](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage) y [SSOT QA del proyecto](archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md).
 
 
-## Bloqueo transversal P0 — clasificación temporal 2027
+## Criterio de clasificación supersedido — revisión QA 2 (2026-12-04)
 
-La regla del propietario exige un único código y clasificación por fecha de operación: anterior al 01-01-2027 = pruebas; desde el 01-01-2027 = real. La auditoría estática del 03-12 detecta que el TPV actual persiste `recordTimestamp`, `fiscalPeriod` y `recordSource=TPV_LEDGER`, pero no deriva ni propaga la clasificación temporal de forma transversal. El origen TPV no equivale a sintético/real.
-
-**Informe:** [Auditoría de frontera temporal TPV — 03-12-2026](audits/2026-12-03-tpv-date-boundary-audit.md).
-
-No habilitar producción 2027 hasta aprobar e implementar un helper común de fecha en Europe/Madrid, aplicarlo a cada evento y lector, y cubrir los casos frontera y operaciones que cruzan el año.
-
+Queda retirado `<2027-01-01=TEST / >=2027-01-01=REAL` y cualquier helper de fecha para clasificar registros. La clasificación sintético/real depende exclusivamente del marcador `PRUEBA-AAAAMMDD-0000XXX`, reconocido por un único helper compartido. La fecha dentro del marcador es parte del identificador, no una regla de clasificación. La auditoría histórica de frontera temporal conserva valor documental, pero su propuesta de clasificación por fecha no debe implementarse. Véase [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.
 
 ## Directriz QA operativa vigente — 2026-12-03
 
@@ -203,6 +197,8 @@ Esta directriz actualiza la regla documental anterior que condicionaba de forma 
 - No se invocaron Microsoft Graph/WebMethods ni se escribieron datos Wix en esta revisión.
 
 
+> **Política QA prioritaria:** aplicar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) para identidad única de cliente, automatizaciones, trazabilidad y ciclo completo X/Z. Las referencias a contactos sintéticos alternativos, Sandbox obligatorio o bloqueo absoluto de notificaciones quedan supersedidas.
+
 ### Gate vigente del runner Runtime E2E — PR #896
 
 El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Preview/SANDBOX queda supersedido por la clasificación funcional QA confirmada por el propietario. La propuesta actual separa:
@@ -211,6 +207,6 @@ El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Previe
 - `qa_site_confirmed=YES`: destino es el sitio QA designado y todos los datos/identidades son ficticios.
 - `external_effects_guarded=YES`: el caso no puede generar cargos reales, emails/SMS, notificaciones no controladas, remisiones AEAT, firma fiscal productiva ni hardware.
 
-El runner informa por separado la clasificación QA del sitio y el data plane CMS; este último queda `UNVERIFIED_BY_RUNNER` y no se presume LIVE/SANDBOX. Si no se puede neutralizar un efecto externo concreto, ese flujo se omite aunque el sitio sea QA. `bridge-smoke` sigue siendo el default y `read-only` termina antes de writers. `e2e` requiere workflow_dispatch autenticado y storage state válido.
+El runner informa por separado la clasificación QA del sitio y el data plane CMS; este último queda `UNVERIFIED_BY_RUNNER` y no se presume LIVE/SANDBOX. Si se detecta un efecto externo concreto no neutralizado, el asistente pausa una sola vez, informa al propietario y, tras su confirmación, implementa una alternativa simulada/aislada; no repite el bloqueo ni abandona el objetivo. `bridge-smoke` sigue siendo el default y `read-only` termina antes de writers. `e2e` requiere workflow_dispatch autenticado y storage state válido.
 
 Referencia: [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md).

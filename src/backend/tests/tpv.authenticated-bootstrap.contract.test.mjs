@@ -21,7 +21,7 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(controller, /obtenerServicios\(\{ limit: 100, offset: 0 \}\)/);
     assert.match(controller, /obtenerProductos\(\{ limit: 100 \}\)/);
     assert.match(controller, /readContextSource\(obtenerStaff, "TPV_STAFF_READ_FAILED"\)/);
-    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult,[\s\S]*staff: staffResult/);
+    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: accessOnly \? null : servicesResult,[\s\S]*products: accessOnly \? null : productsResult,[\s\S]*staff: accessOnly \? null : staffResult/);
     assert.match(security, /TPV_OPERATOR_ROLES = Object\.freeze\([\s\S]*ROL_WEBSITE\.ADMIN,[\s\S]*ROL_WEBSITE\.GESTION,[\s\S]*ROL_WEBSITE\.ESTILISTA/);
     assert.match(permissions, /role: staff\.rolWebsite/);
     assert.match(permissions, /createSale: true/);
@@ -32,9 +32,9 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
     assert.match(widget, /state\.catalogKind === "PRODUCTS"/);
     assert.match(widget, /applyCatalogBootstrap\(bootstrap\)/);
-    assert.match(widget, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(widget, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
     assert.match(widget, /state\.staff = data\.items \|\| \[\]/);
-    assert.match(widget, /refreshCashState\(\)\.catch/);
+    assert.match(widget, /refreshCashState\(\{ skipAccessRefresh: true \}\)\.catch/);
 });
 
 test("TPV bootstrap dependency failures remain local and do not suppress a valid permission context", async () => {

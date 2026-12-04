@@ -20,7 +20,10 @@ const queryServicesElevated = auth.elevate(services.queryServices);
 const queryProductsElevated = auth.elevate(productsV3.queryProducts);
 const getProductElevated = auth.elevate(productsV3.getProduct);
 
+const CATALOG_VERSION_CACHE_TTL_MS = 30000;
 let catalogVersionPromise = null;
+let catalogVersionCache = null;
+let catalogVersionExpiresAt = 0;
 
 function toMinorUnits(value) {
     const raw = value && typeof value === "object"
@@ -59,18 +62,21 @@ function normalizePage(input = {}) {
 }
 
 async function getStoresCatalogVersion() {
+    if (catalogVersionCache !== null && Date.now() < catalogVersionExpiresAt) return catalogVersionCache;
     if (!catalogVersionPromise) {
         catalogVersionPromise = getCatalogVersionElevated()
-            .then((result) =>
-                String(result?.catalogVersion || "UNKNOWN")
-            )
-            .catch((error) => {
-                catalogVersionPromise = null;
-                throw error;
-            });
+            .then((result) => String(result?.catalogVersion || "UNKNOWN"));
     }
-
-    return catalogVersionPromise;
+    try {
+        const version = await catalogVersionPromise;
+        if (version !== "UNKNOWN") {
+            catalogVersionCache = version;
+            catalogVersionExpiresAt = Date.now() + CATALOG_VERSION_CACHE_TTL_MS;
+        }
+        return version;
+    } finally {
+        catalogVersionPromise = null;
+    }
 }
 
 function mapProduct(product) {
