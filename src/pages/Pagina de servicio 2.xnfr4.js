@@ -196,12 +196,6 @@ function normalizeCatalogEntry(data) {
 
     const slug = getServiceSlug(data);
 
-    if (!slug) {
-        throw new Error(
-            "La entrada de catálogo no tiene un slug válido."
-        );
-    }
-
     if (
         !["SERVICE", "PRICING_PLAN"].includes(
             catalogEntryType
@@ -472,12 +466,6 @@ function buildBookingUrl(service, payload) {
     const serviceId = getServiceId(service);
     const slug = getServiceSlug(service);
 
-    if (!slug) {
-        throw new Error(
-            "El servicio no tiene un slug público válido."
-        );
-    }
-
     const base = text(URLS?.CALENDARIO_2);
 
     if (!base.startsWith("/") || base.startsWith("//")) {
@@ -486,9 +474,9 @@ function buildBookingUrl(service, payload) {
 
     const query = new URLSearchParams({
         serviceId,
-        slug,
         referral: "service_list_widget"
     });
+    if (slug) query.set("slug", slug);
 
     const addOnIds = getValidatedAddOnIds(
         payload,

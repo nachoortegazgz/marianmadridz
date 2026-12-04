@@ -476,6 +476,7 @@ body {
     ".wix.com",
     ".wixsite.com",
     ".editorx.com",
+    ".parastorage.com",
   ]);
 
   function isTrustedParentOrigin(candidate) {
