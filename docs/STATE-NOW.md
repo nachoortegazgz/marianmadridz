@@ -38,7 +38,7 @@
 
 | Issue | Prioridad | Situación | Criterio pendiente |
 |---|---|---|---|
-| [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) | P0 | Abierta | Snapshot CMS read-only nuevo; correlación de compensaciones y CajaActual; reconciliación únicamente por writer/lock canónico y read-back |
+| [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) | P0 | Abierta | Snapshot read-only 04-12-2026: CajaActual PRUEBA/OPEN/ONLINE sin metadatos v3; 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER con canal PRESENCIAL; Orders #10033 FULLY_REFUNDED 18,15 € y #10032 PAID 92,45 € (ambos POS). Sin writer/cron |
 | [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209) | P0 | Abierta | SIF/Veri*Factu: mapa fiscal, contrato/hash, vectores oficiales, remisión/recuperación y aprobación |
 | [#211](https://github.com/nachoortegazgz/marianmadridz/issues/211) | P1 | Abierta | Campaña E2E autenticada Bookings + Payments + agentes, con efectos externos controlados |
 | [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164) | P1 | Abierta | Handshake del calendario en navegador/Wix Preview; conservar allowlist y validación de source |
@@ -49,14 +49,14 @@ El estado de las issues se ha consultado en GitHub durante esta revisión. Los d
 
 - [No comprobado] SHA/fingerprint de código instalado en Wix Editor/Published y sincronización Git↔Wix.
 - [No comprobado] Wix CLI autenticado (`wix whoami`), Preview/Published E2E y Playwright autenticado.
-- [No comprobado] Snapshot CMS actualizado tras PR #934; no se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones en esta revisión.
+- [Verificado en Wix read-only 2026-12-04] CajaActual=1 legacy; ControlOperativo=119 (3 compensaciones PENDING_RECOVERY); CitasF2=17 (2 PENDING_LEDGER); TransaccionesTPV=0; MovimientosCaja=0; MapaStaff=5 (0 CONFIG_SISTEMA). No se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones.
 - [No comprobado] Impresión física, cajón, lector, conciliación bancaria y transporte real de Capa 3.
 - SIF/Veri*Factu permanece separado y fail-closed. No declarar conformidad ni activar remisiones productivas.
 
 ## 5. Siguiente secuencia obligatoria
 
-1. **#416 — solo lectura:** obtener snapshot nuevo de `CajaActual`, `MovimientosCaja`, `TransaccionesTPV`, `CitasF2` y `ControlOperativo`; correlacionar cada registro con Orders/Bookings/Payments. No ejecutar cron ni writer antes de entender los estados.
-2. **#416 — reconciliación controlada:** preparar transición idempotente por writer/lock canónico; preservar ledger y evidencia; ejecutar solo tras revisión del before-state y read-back.
+1. **#416 — proyección operativa:** snapshot y pedidos correlacionados. La reparación de CitasF2 para canales POS está en `runPendingCompensationsJob`, que también procesa las tres compensaciones; no ejecutar el cron global mientras sigan pendientes.
+2. **#416 — caja:** la normalización de CajaActual se ejecuta dentro de `SESSION_OPEN`, tras validar operador, sesión y efectivo de apertura. No abrir sesión hasta contar efectivo y confirmar el estado operativo; exigir read-back.
 3. **Runtime TPV:** confirmar SHA/fingerprint Wix; ejecutar apertura, venta sintética, movimientos, devolución permitida, X/Z y conciliación, con testRunId/traceId y efectos externos protegidos.
 4. **Bookings/calendario:** E2E simple/dual, gap, cancelación, reprogramación y handshake de iframe.
 5. **Fiscal y release:** resolver #209 con BOE/AEAT y asesoría; completar Capa 3/hardware; emitir decisión por capa y aprobación expresa.
@@ -73,4 +73,4 @@ El estado de las issues se ha consultado en GitHub durante esta revisión. Los d
 
 ## 7. Registro de esta revisión
 
-La intervención actualiza documentación y navegación. No modifica código funcional, CMS, Wix Editor/Published, reservas, pedidos, pagos, ledgers ni automatizaciones. El CI se consultó en GitHub y sus logs; no se ejecutó localmente ni en Wix Runtime.
+La intervención elimina cuatro símbolos muertos y ajusta un contrato offline; actualiza el estado GitHub/CI y registra un snapshot Wix read-only. No modifica CMS, reservas, pedidos, pagos ni ledgers; no ejecuta el cron global ni Wix Runtime.
