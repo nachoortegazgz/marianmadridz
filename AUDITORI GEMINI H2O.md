@@ -619,4 +619,225 @@ Ejecutar en estricto orden cronológico dentro de una jornada operativa simulada
 - **Efectivo esperado en cajón al cierre:** `150,00 + 24,00 + 20,00 - 15,00 = 179,00 €`
 - **Citas creadas en Agenda Wix Bookings:** `2` citas confirmadas (*Corte y Peinado* + *Tratamiento Hidratación*).
 
+# Informe Técnico Consolidado — Auditoría Completa del Repositorio `marianmadridz`
+
+**Plataforma:** Wix Editor Clásico + Velo (`@wix/bookings`, `@wix/ecom`, `@wix/stores`, `@wix/crm`, `@wix/members`) + Widgets `HtmlComponent` + Capa Externa  
+**Dominio cubierto:** Bookings v2 (reservas simples y duales con *gap*, sin *multi-service*) + TPV v3 + Caja Legacy + Admin + Widgets HTML + Crons/Eventos + Núcleo Transversal  
+**Estado operativo:** `NO-GO` (Draft / CI *offline* en verde, sin verificación Runtime autenticada en Wix Preview ni publicación autorizada).
+
+---
+
+## 1. Resumen Arquitectónico de Capas
+
+1. **Capa Cliente / Widgets HTML (`#html*.txt`) ↔ Páginas Wix (`src/pages/*`):**
+   * `#htmlWidgetCustomService.txt` (`Pagina de servicio 2.xnfr4.js`) → `/calendario-de-reservas-2` → `#html1.txt` (`Calendario de reservas 2.q39h6.js`) → checkout eCom (`Cart V2`) o `#html2.txt` (`ConfirmacionReserva.q5vps.js`).
+   * `#htmlTPV.txt` (`TPV.yl5th.js` + `tpvPageController.js` + `widgetBridge.js`) → `src/backend/tpv/*.web.js`.
+   * `#htmlAdmin.txt` (panel propietaria) → ruta de caja legacy (`cajas.web.js`).
+2. **Capa Bookings v2 (`src/backend/booking/*`, `reservas.web.js`, `citasManager.web.js`, `events.js`, `crons.js`):**
+   * Coordina F1 + exposición (`gap` ∈ `[0, 120]` min) + F2 (`OFFLINE`, `noFee: true`) con locks CAS `SLOT_LOCK` en `ControlOperativo`, saga compensatoria, diario de reprogramación dual y proyección `CitasF2`.
+3. **Capa TPV v3 (`src/backend/tpv/*`) & Núcleo (`security.js`, `internalConfig.js`, `dataAccess.js`, `fiscalLedgerLock.js`):**
+   * Cálculo en céntimos enteros, preparación autoritativa desde catálogo nativo, órdenes POS en `@wix/ecom`, ledger *append-only* en `MovimientosCaja` / `TransaccionesTPV`, proyección en `CajaActual` y control de concurrencia con `withTpvSessionLock` + rate limit GCRA.
+
+---
+
+## 2. Catálogo Integral de Bugs, Fricciones y Bloqueos Lógicos
+
+### A. Widgets HTML (`#html*.txt`) y Puente `widgetBridge.js`
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **W-01** | **P0** | `#htmlTPV.txt` (`TRUSTED_WIX_PARENT_SUFFIXES`) | **Omite `.parastorage.com`** (sí incluido en `#html1.txt`, `#html2.txt` y `#htmlWidgetCustomService.txt`). Si Wix Editor/Preview sirve el contenedor padre desde `*.parastorage.com`, bloquea el envío de `MM_READY` y rechaza `MM_CONTEXT`. |
+| **W-02** | **P0** | `#htmlTPV.txt`, `#html1.txt`, `#html2.txt`, `#htmlWidgetCustomService.txt` | **Fallo cerrado en origen opaco / sin `referrer`:** `widgetBridge.js` documenta que Wix Preview entrega `origin === "null"` en `HtmlComponent`, pero los 4 widgets abortan `postMessage` si `resolveParentOrigin()` devuelve vacío (habitual cuando `ancestorOrigins` falta o `Referrer-Policy` omite `referrer`). Provoca cuelgue de 120 s en `#html1.txt` y botones muertos (`MM_NAV`) en `#html2.txt`, mientras `#htmlAdmin.txt` sí tolera `origin === "null"`. *(Nota `TPV-32`: no corregir usando `"*"` en producción).* |
+| **W-03** | **P0** | `#htmlTPV.txt` (`isValidMessage`) ↔ `tpvPageController.js` | **Acoplamiento estricto de `bridgeId`:** `#htmlTPV.txt` descarta todo mensaje cuyo `message.bridgeId !== BRIDGE_ID`. Exige obligatoriamente `usePeerBridgeId: true` en `createWidgetBridge(...)` dentro de `tpvPageController.js` (de lo contrario `widgetBridge.js` envía `"wbridge-..."` y cada `MM_CONTEXT`/respuesta se ignora en silencio). |
+| **W-04** | **P0** | `#htmlAdmin.txt` (`btnZClosing`) | **Payload incompleto en Cierre Z:** envía `Z_CLOSING: { confirm: true }` sin `countedCash`, `differenceReason` ni `sessionId`. Es incompatible con `tpvCierres.web.js` (`generarCierreZ`) y solo acopla con la ruta legacy `cajas.web.js`. |
+| **W-05** | **P1** | `#htmlAdmin.txt` (`CASHIER_STATE_RES`, `fallbackTimer`) | Si `CASHIER_STATE_RES` responde `!ok`, **silencia el error** sin mostrarlo en el banner. Además, `fallbackTimer` salta a los `3000 ms`, generando falsos avisos de fallo durante el *cold start* de Wix Velo (3–8 s). |
+| **W-06** | **P1** | `#html1.txt` (`renderAddons`) | `if (state.addons.size === 0) state.addons = new Set(...)` **re-marca automáticamente los add-ons por defecto** cuando el cliente desmarca todos manualmente y entra un refresco de `MM_CONTEXT`. |
+| **W-07** | **P1** | `#html1.txt` (`buildBookingPayload`) | Divide `inputName` por espacios (`parts.shift()`); si el cliente escribe solo nombre de pila sin apellidos, envía `lastName: ""`. |
+| **W-08** | **P1** | `#html1.txt`, `#htmlWidgetCustomService.txt` | **Bloque `:root` duplicado en CSS:** define `--accent:#b08d57` arriba y `--mm-accent:#aa8756` abajo sin unificar variables. |
+| **W-09** | **P1** | `#htmlWidgetCustomService.txt` (`btnBookNow`) | Al emitir `MM_BOOK` bloquea el botón en `"Abriendo calendario..."` sin restablecerlo en `window.onpageshow`. Si el cliente vuelve atrás desde el navegador (*bfcache*), el botón queda atascado permanentemente. |
+| **W-10** | **P1** | `#htmlWidgetCustomService.txt` (`render`) | **Bloqueo lógico innecesario por `slug`:** exige `slug` no vacío aunque ya exista `serviceId` o `pricingPlanId` válido; bloquea la ficha para servicios nuevos o sin slug asignado. |
+| **W-11** | **P1** | `#html2.txt` (`descargarTicket`, `descargarCalendario`, handshake) | 1) `a.download` concatena `d.tituloServicio` sin sanitizar `/` o `:`. 2) En citas duales genera un único `VEVENT` en `.ics` sin desglosar la fase F2 tras el *gap*, y `DTSTAMP` carece de sufijo `Z`/`TZID`. 3) Si vence `HANDSHAKE_MAX_MS` (`30 s`), deja los campos en `"---"` sin mostrar error al usuario. |
+| **W-12** | **P2** | `#htmlTPV.txt` | Controles permanentemente `disabled` en V1 (`tabPersonalizada`, `Bono`, `Tarjeta regalo`, `Otros`) y ausencia de impresión de recibo de venta (`PRINT_RECEIPT`) pese a existir motor `@media print`. |
+
+---
+
+### B. Páginas Wix (`src/pages/*`) y Enrutamiento
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **P-01** | **P0** | `Mis reservas.ecd7l.js`, `Calendario de reservas.zfv13.js`, `Formulario de reserva.yfzoa.js`, `masterPage.js` | **4 páginas en plantilla vacía `"Hello, World!"`:** todo el backend de autogestión dual implementado en `citasManager.web.js` (cancelación coordinada de pareja F1+F2, reprogramación dual atómica con validación exacta de *gap*, `confirmPayment`) **no tiene código frontend en `/mis-reservas`**. Si el cliente usa el componente nativo de Wix, cancelará solo una fase sin pasar por `citasManager`. |
+| **P-02** | **P1** | `ConfirmacionReserva.q5vps.js` (`buildErrorRedirectUrl`) | Redirige errores a `/reservas?error=...`, ruta inexistente/desconectada del calendario activo `/calendario-de-reservas-2` (`Calendario de reservas 2.q39h6.js`), el cual tampoco lee ni muestra `?error=`. |
+| **P-03** | **P1** | `Pagina de servicio 2.xnfr4.js` (`normalizeCatalogEntry`) | Lanza error y bloquea la página si falta `slug` en `ServiciosCatalogo`, incluso cuando la navegación llegó por `?serviceId=<GUID>` válido. |
+| **P-04** | **P2** | `Página de servicio.af54v.js` vs `Pagina de servicio 2.xnfr4.js` y calendarios | **Duplicidad de rutas públicas:** coexisten fichas y calendarios antiguos junto a los nuevos (`*-2`). Cualquier enlace de menú, SEO o correo nativo de Wix Bookings hacia la ruta antigua puede aterrizar en páginas vacías o sin flujo dual. |
+
+---
+
+### C. Bookings v2 (Simples y Duales con *Gap*), Eventos y Crons
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **B-01** | **P0** | `bookingSaga.js` + `crons.js` (`reconcileInconsistentDualPairs`) | **Citas fantasma F2 en checkout `ONLINE` abandonado:** `bookingSaga.js` crea F1 (pendiente de checkout) y crea inmediatamente F2 (`CONFIRMED` / `OFFLINE` / `noFee`). Si el cliente abandona Cart V2 sin pagar y Wix deja F1 en `CREATED`/`PENDING` sin emitir `CANCELED`, el cron no cancela F2, dejando ocupado el segundo bloque de la estilista. |
+| **B-02** | **P0** | `crons.js` + `cajas.web.js` + `jobs.config` | **Acoplamiento residual al legacy y contradicción de salud:** `crons.js` importa `verifyFiscalHashChainIntegrity` y `registerBookingPayment` de `cajas.web.js`, audita `HISTORICO_CIERRES_Z` en `systemHealthCheck()`, ignora `TransaccionesTPV`/`TPV_TICKET_Z` y declara `MapaStaff` como *"colección muerta"* cuando `security.js` depende de ella para autorizar el TPV. |
+| **B-03** | **P1** | `bookingCore.js` (`createBookingCartCheckout`) | Exige de forma estricta `customerInfo.memberId === expectedMemberId && customerInfo.contactId === expectedContactId && customerInfo.openAccess !== true` justo tras `cartV2.createCart`. Si en Preview o sesión de prueba `cartV2` no enlaza síncronamente al `SiteMember`, aborta el checkout `ONLINE` y dispara cancelación compensatoria de F1 y F2. |
+| **B-04** | **P1** | `reservas.web.js` (`_mapServiceToDTO`), `bookingUtils.js`, `bookingSaga.js` | 1) `_mapServiceToDTO` acepta `allowCombine === "true"` (string) pero exige `typeof === "number"` en las 4 duraciones (`phase1Duration`, `exposureDuration`, `phase2Duration`, `totalDuration`), fallando ante strings numéricos en CMS. 2) `bookingUtils.js` mantiene `resolveLinkedPhase2Duration` leyendo `phase2Duration` de F2, mientras `bookingSaga.js` la lee de F1 (código residual contradictorio). 3) `customerChoices.addOnIds` pasa IDs de `ServiciosCatalogo` a `listAvailabilityTimeSlots`/`createBooking` tras eliminarse `nativeId` (`UTILS-09`), lo que exige coincidencia exacta con GUIDs nativos de Wix Bookings para calcular bien el *gap* hacia F2. |
+| **B-05** | **P1** | `CitasF2` + `events.js` + `crons.js` | **Desfase vivo en CMS:** 6 de 17 proyecciones `CitasF2` no reflejan reservas nativas `CANCELED` (2 de ellas pagadas con conciliación pendiente), sin evidencia de ejecución *live* de `crons.js` en Runtime. |
+| **B-06** | **P2** | `citasManager.web.js` (`processDualBooking`) ↔ `Pagina de servicio 2.xnfr4.js` | **Fricción tardía de login:** `Pagina de servicio 2.xnfr4.js` solo exige login previo para `PRICING_PLAN`, no para `SERVICE`. El usuario elige día/hora dual y rellena el formulario en `#html1.txt` antes de topar con el requisito `SiteMember` (`memberId` + `contactId`) de `processDualBooking`. |
+
+---
+
+### D. TPV v3 (`src/backend/tpv/*`), Seguridad, Caja Legacy e Integración
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **T-01** | **P0** | `cajas.web.js` vs `src/backend/tpv/*` | **Doble escritor incompatible sobre `CajaActual` y `MovimientosCaja`:** `cajas.web.js` muta las mismas colecciones que TPV v3 sin `withTpvSessionLock`, con campos distintos (`abierta`, `totalEfectivo`, `totalTarjeta` vs `status`, `cashAmount`, `expectedCash`, `sessionId`) y escribe cierres en `HistoricoCierresZ` (ignorado por TPV v3). |
+| **T-02** | **P0** | `tpvPageController.js`, `tpvVentas.web.js`, `tpvNativeDirectory.js`, `tpvNativeOrderPayload.js`, `events.js` | **Desconexión total TPV ↔ Bookings v2:** 1) `tpvPageController.js` (`SALE_VALIDATE`/`SALE_REGISTER`) descarta `bookingId`/`pairToken`. 2) `tpvVentas.web.js` crea pedidos POS con `catalogItemId = serviceId`, nunca llama a `confirmOrDeclineBooking(bookingId, { paymentStatus: "PAID" })` ni actualiza `CitasF2`. 3) `events.js` (`_markCitasPaidByBookingIds`) busca `bookingId` en `catalogItemId`, por lo que nunca concilia ventas del TPV. 4) `tpvNativeDirectory.js` (`listCustomerBookings`) no cruza `CitasF2` ni identifica parejas `DUAL_F1` + *gap* + `DUAL_F2`. |
+| **T-03** | **P0** | `security.js` (`getMyCajeroContext`) vs `tpvOperatorContext.js` / `tpv/README.md` | **Bloqueo lógico innecesario en autorización:** `security.js` rechaza con `ACCESS_DENIED` cualquier sujeto cuyo `subjectId` no tenga fila 1:1 en `MapaStaff.memberId` **y** cuyo `staff.resourceId` no sea un GUID válido, y devuelve `contactId: null`. Contradice a `tpvOperatorContext.js` y `src/backend/tpv/README.md` (donde `resourceId` es opcional para administradores/cajeros sin agenda Bookings y sujetos `USER`). |
+| **T-04** | **P0** | `tpvSalePreparation.js` (`resolveServices`) | **Bomba de catálogo a 100 servicios:** consulta `services.queryServices` con `{ limit: 100, offset: 0 }` sin bucle de paginación y lanza `TPV_SERVICE_CATALOG_PAGE_INCOMPLETE`. Con **94 servicios** activos, al crear 7 más caerán todas las ventas de servicios en TPV. |
+| **T-05** | **P0** | `tpvAuditoria.web.js` (`obtenerAuditoriaTPV`) | **Escaneo sin filtro WQL:** llama a `queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, undefined, { limit: 1000, maxRecords: 10000 })` sobre `ControlOperativo` (que contiene `RATE_LIMIT`, `SLOT_LOCK`, `DUAL_CACHE`, `WEBHOOK_EVENT`), filtrando después en memoria. Riesgo alto de timeout de 15 s y `TPV_QUERY_LIMIT_EXCEEDED`. |
+| **T-06** | **P1** | `tpvPermisos.web.js`, `tpvContext.js`, `tpvOperatorContext.js`, `security.js` | **Permisos planos sin diferenciación por rol:** `tpvPermisos.web.js` devuelve todas las capacidades en `true` (`issueTicketZ`, `requestRefund`, `registerCashMovement`, `exportAudit`, etc.) para cualquier miembro válido (incluida `ESTILISTA`). Coexisten 3 funciones distintas de resolución de contexto (`getMyCajeroContext`, `resolveTpvContext`, `getTpvOperatorContext`). |
+| **T-07** | **P1** | `tpvCatalogo.web.js` | `let catalogVersionPromise = null;` se cachea indefinidamente sin TTL en memoria de contenedor serverless; `obtenerServicios` devuelve solo una página por llamada. |
+| **T-08** | **P1** | `tpvExport.web.js` | `exportarMovimientos` filtra `movementType === "TPV_CASH_MOVEMENT"`, mientras `getMovementExportPage` exporta `VENTA`, `COBRO`, `DEVOLUCION`, `CONTROL_X` y `CIERRE_Z` excluyendo movimientos manuales de caja. |
+| **T-09** | **P1** | `tpvRepository.js` (`_writeCajaProjection`) | Calcula sumas/restas de `MOVIMIENTOS_CAJA` en `CajaActual.cashAmount` con coma flotante `Number(...) +/- amount` en lugar de enteros en céntimos (`toMinorUnits`/`fromMinorUnits`), arriesgando deriva de `0.01 €` frente a `tpvCierresCore.js`. |
+| **T-10** | **P1** | `tpvCierres.web.js` (`generarCierreZ`) | Código muerto inalcanzable en líneas 224–227 (segunda comprobación de `requestFingerprint !== prior.requestFingerprint`), y llamada a `persistTpvSessionClose` fuera de `withTpvSessionLock` en la ruta de *replay*. |
+| **T-11** | **P1** | `tpvWriteV1Contract.js`, `tpvSalePreparationCore.js`, `tpvRefunds.web.js`, `tpvNativeCommerce.js` | **Bloqueos funcionales V1 con fricción diaria:** 1) Multi-IVA bloqueado (`TPV_WRITE_V1_MULTI_VAT_UNSUPPORTED`). 2) Pago dividido (*split tender*) bloqueado (`TPV_SPLIT_TENDER_UNSUPPORTED`). 3) Devoluciones en `TARJETA`/`BIZUM` bloqueadas incluso como registro externo (`externalRefund: true` → `TPV_REFUND_PAYMENT_METHOD_UNSUPPORTED`). 4) Descuentos y tarifa personalizada bloqueados. |
+| **T-12** | **P1** | `ControlOperativo` (CMS QA) | **3 compensaciones `PENDING_RECOVERY` abiertas** (pedidos `#10033` de 18,15 € y `#10032` de 92,45 €, con discordancia entre `WIX_PAYMENTS` fiscal y método nativo `Cash/Other Payment Method`). |
+
+---
+
+### E. Capa Externa (`CAPA EXTERNA.MD`), QA y Plataforma Wix Runtime
+
+| ID | Sev. | Archivo / Ubicación | Descripción técnica, causa raíz e impacto |
+| :--- | :--- | :--- | :--- |
+| **E-01** | **P1** | `CAPA EXTERNA.MD` (`capa3GraphBridge.js`) | Código de ejemplo desactualizado: consulta colección inexistente `DatosFiscales` (debe ser `MapaStaff` con `CONFIG_SISTEMA`, actualmente con `0` filas `CONFIG_SISTEMA_FISCAL`), importa `wix-secrets-backend` deprecado (en vez de `secretAccess.js`) y lee cierres de `HistoricoCierresZ` (ignorado por TPV v3). |
+| **E-02** | **P1** | Lectores/Reportes + `CAPA EXTERNA.MD` | **Migración parcial del marcador único:** retirado el criterio `< 2027` el 2026-12-04 a favor de `PRUEBA-AAAAMMDD-0000XXX` en writers TPV y `bookingSaga`, pero aún sin conectar a todos los lectores, exportaciones, Bookings y reportes, y con referencias `< 2027` residuales en `CAPA EXTERNA.MD`. |
+| **E-03** | **P0** | Plataforma Wix eCom / Editor / CI Runtime | 1) **Cuota oficial `orders.createOrder()`:** Wix documenta un tope de **5 llamadas/hora/sitio** para apps no publicadas en App Market (sin validar en Runtime sobre este sitio). 2) **Test Mode no aísla POS:** `orders.createOrder` (`POS`) crea pedidos reales sin `demo=true`, reduce stock real y puede disparar las **7/8 automatizaciones `PREINSTALLED` activas**. 3) **CI Runtime bloqueada (`wix-tpv-preview.yml`):** `WIX_STORAGE_STATE_B64` ausente/inválido (`authenticatedBrowser=false`, `iframeCount=0`, `TPV_WIDGET_FRAME_NOT_FOUND`), sin verificar montaje real de `#htmlTPV` en `/tpv` ni autenticación de los 3 perfiles de staff. |
+
+---
+
+## 3. Correcciones Verificadas y Parches Aplicables de Inmediato
+
+Los siguientes parches han sido verificados para **mantener los contratos DTO de salida, respetar `TPV-32` (sin `postMessage("*")`) y no romper módulos dependientes**:
+
+### Patch 1 — Paginación completa en `src/backend/tpv/tpvSalePreparation.js` (`resolveServices`)
+*Evita el bloqueo total de ventas de servicios al pasar de 100 (actualmente 94).*
+```js
+async function resolveServices(requests) {
+    const servicesList = [];
+    let offset = 0;
+    const limit = 100;
+    const MAX_PAGES = 20;
+
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+        const result = await queryServicesElevated({ paging: { limit, offset } }, {});
+        const chunk = Array.isArray(result?.services) ? result.services : [];
+        servicesList.push(...chunk);
+
+        const total = Number(result?.pagingMetadata?.total ?? servicesList.length);
+        const hasNext = result?.pagingMetadata?.hasNext === true || offset + chunk.length < total;
+        if (!hasNext || chunk.length === 0) {
+            if (result?.pagingMetadata?.tooManyToCount === true && hasNext) {
+                fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
+            }
+            break;
+        }
+        offset += chunk.length;
+        if (page === MAX_PAGES - 1) fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
+    }
+
+    const byId = new Map(servicesList.map((service) => [getEntityId(service), service]));
+    // ... conservar mapeo y validaciones posteriores sin cambios
+```
+
+### Patch 2 — Filtro WQL en `src/backend/tpv/tpvAuditoria.web.js` (`obtenerAuditoriaTPV`)
+*Elimina el escaneo de hasta 10.000 filas de `RATE_LIMIT` y `SLOT_LOCK` preservando el formato de salida actual.*
+```js
+import { CONTROL_TYPE, OPERATIONAL_COLLECTIONS } from "backend/internalConfig";
+import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
+
+// Dentro de obtenerAuditoriaTPV (tras enforceTpvRateLimit):
+const filterClauses = [wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT)];
+if (entityId) filterClauses.push(wql.eq("entityId", entityId));
+
+const page = await queryItems({
+    dataCollectionId: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+    filter: filterClauses.length === 1 ? filterClauses[0] : wql.and(...filterClauses),
+    sort: ["processedAt DESC", "_id DESC"],
+    limit: Math.min(limit * 4, 400),
+    consistency: CONSISTENCY.STRONG,
+});
+// Aplicar el filtro en memoria de sessionId y devolver exactamente el mismo DTO que la versión actual
+```
+
+### Patch 3 — Aritmética exacta en `src/backend/tpv/tpvRepository.js` (`_writeCajaProjection`) y limpieza en `tpvCierres.web.js`
+1. En `tpvRepository.js`, sustituir la suma/resta en coma flotante sobre `cashAmount` en movimientos de caja por enteros en céntimos:
+```js
+import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
+// En ENTRADA / SALIDA / RETIRADA:
+const currentMinor = toMinorUnits(caja.cashAmount || 0);
+const deltaMinor = toMinorUnits(amount);
+next.cashAmount = fromMinorUnits(
+    type === "ENTRADA" ? currentMinor + deltaMinor : currentMinor - deltaMinor
+);
+```
+2. En `tpvCierres.web.js` (`generarCierreZ`, líneas 224–227), eliminar el `if` duplicado inalcanzable tras `if (prior.requestFingerprint !== requestFingerprint) throw new Error("TPV_IDEMPOTENCY_CONFLICT");`.
+
+### Patch 4 — Correcciones seguras en los 5 Widgets HTML
+1. **`%23htmlTPV.txt`:** añadir `".parastorage.com"` en `TRUSTED_WIX_PARENT_SUFFIXES` (respetando `TPV-32`, sin `"*"`):
+   ```js
+   const TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+     ".wix.com",
+     ".wixsite.com",
+     ".parastorage.com",
+     ".editorx.com",
+   ]);
+   ```
+2. **`%23html1.txt`:** añadir `addonsInitialized: false` en `state` para respetar cuando el cliente desmarca todos los add-ons:
+   ```js
+   if (!state.addonsInitialized) {
+     state.addons = new Set(normalizeAddOnIds(state.service?.addOnIds));
+     state.addonsInitialized = true;
+   }
+   ```
+3. **`%23htmlWidgetCustomService.txt`:** restablecer el botón al volver atrás desde historial/*bfcache*:
+   ```js
+   window.addEventListener("pageshow", () => {
+     if (state.bookingStarted) {
+       state.bookingStarted = false;
+       const btn = el("btnBookNow");
+       if (btn && state.contextReceived) {
+         btn.disabled = false;
+         btn.textContent = "Continuar reserva";
+       }
+     }
+   });
+   ```
+4. **`%23html2.txt`:** sanitizar `d.tituloServicio` al generar descargas `.txt`/`.ics` y mostrar aviso visible si vence `HANDSHAKE_MAX_MS`:
+   ```js
+   const safeTitle = String(d.tituloServicio || "Cita").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 60);
+   ```
+5. **`%23htmlAdmin.txt`:** elevar `fallbackTimer` de `3000` a `12000` ms y renderizar errores cuando `CASHIER_STATE_RES` responda `!ok`:
+   ```js
+   case 'CASHIER_STATE_RES':
+     if (ok) renderCashier(data);
+     else err((data && data.message) || 'No se pudo cargar el estado de caja.');
+     break;
+   ```
+
+### Patch 5 — Correcciones dependientes de validación en suite de tests y Runtime
+1. **`src/backend/security.js` (`getMyCajeroContext`):** alinear con `tpvOperatorContext.js` exigiendo `_isValidGuid(resourceId)` solo para `ESTILISTA` (o cuando `resourceId` venga informado) y devolviendo `contactId` real si existe, actualizando a la par los tests unitarios de `security.js` si asertan el rechazo actual.
+2. **Integración TPV ↔ Bookings v2 (`tpvPageController.js` + `tpvVentas.web.js` + `events.js`):** propagar `bookingId` y `pairToken` en líneas `SERVICIO` y ejecutar `confirmOrDeclineBooking(bookingId, { paymentStatus: "PAID" })` + actualización de `CitasF2` tras confirmar el cobro POS.
+3. **`src/backend/crons.js` (`reconcileInconsistentDualPairs`):** cancelar F2 + F1 en reservas duales `ONLINE` cuyo checkout quede abandonado (`CREATED`/`PENDING` y `NOT_PAID` sin orden eCom pagada) una vez superado el TTL de checkout.
+4. **`ConfirmacionReserva.q5vps.js` + `Mis reservas.ecd7l.js`:** corregir `buildErrorRedirectUrl` hacia la ruta real del calendario e implementar el controlador de `/mis-reservas` conectado a `citasManager.web.js`.
+5. **Resolución de doble caja (`cajas.web.js` vs `src/backend/tpv/*` + `crons.js` + `#htmlAdmin.txt`):** unificar las escrituras de `CajaActual`, `MovimientosCaja` y cierres Z bajo `fiscalLedgerLock` y migrar `crons.js` (`verifyNightlyZClosing`, `runPendingCompensationsJob`) fuera de `cajas.web.js` / `HistoricoCierresZ`.
+
+---
+
+## 4. Resumen de Validaciones Obligatorias antes de Publicar (`GO`)
+
+1. Aprobar las pruebas offline (`npm run lint && npm test`) tras aplicar cualquier parche.
+2. Ejecutar `wix-tpv-preview.yml` con `WIX_STORAGE_STATE_B64` válido confirmando montaje real de `#htmlTPV` en `/tpv`, `usePeerBridgeId: true`, `cartV2.createCart` en Preview y autenticación de los 3 perfiles de staff.
+3. Verificar en Runtime la cuota de `orders.createOrder()` (5 llamadas/hora documentada por Wix para apps no publicadas en App Market) y desactivar/aislar automatizaciones antes de pruebas con escrituras reales.
+4. Resolver las 6/17 proyecciones `CitasF2` desfasadas y las 3 compensaciones `PENDING_RECOVERY` abiertas (`#10033`, `#10032`).
+
+
 
