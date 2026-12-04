@@ -6,6 +6,7 @@ import { SDK_CONFIG, TPV_CATALOG_APP_IDS, TPV_RUNTIME_POLICY } from "backend/int
 import { listAuthorizedProfessionals } from "backend/tpv/tpvNativeDirectory";
 import {
     buildTpvTaxCalculationLines,
+    collectTpvServicesPaged,
     mapTpvTaxCalculation,
     normalizeTpvSaleLineRequests,
 } from "backend/tpv/tpvSalePreparationCore";
@@ -91,18 +92,9 @@ async function resolveProducts(requests) {
 }
 
 async function resolveServices(requests) {
-    const result = await queryServicesElevated({
+    const servicesList = await collectTpvServicesPaged(queryServicesElevated, {
         filter: { hidden: { $eq: false } },
-        paging: { limit: 100, offset: 0 },
-    }, {});
-
-    const servicesList = Array.isArray(result?.services) ? result.services : [];
-    const total = Number(result?.pagingMetadata?.total ?? servicesList.length);
-    if (result?.pagingMetadata?.tooManyToCount === true ||
-        result?.pagingMetadata?.hasNext === true || total > servicesList.length) {
-        fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
-    }
-
+    });
     const byId = new Map(servicesList.map((service) => [getEntityId(service), service]));
     return requests.map((request) => {
         const service = byId.get(request.itemId);
