@@ -1013,7 +1013,7 @@ body {
   function operationTimeoutMs(type) {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
   }
-  function callRaw(type, payload, responseType) {
+  async function callRaw(type, payload, responseType) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
