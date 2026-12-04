@@ -351,6 +351,6 @@ test("every page consumer identifies its widget component in bridge options", ()
     [calendarPage, "html1"],
     [servicePage, "htmlWidgetCustomService"],
   ]) {
-    assert.match(source, new RegExp("component: \\"" + component + "\\""));
+    assert.ok(source.includes(`component: "${component}"`));
   }
 });
