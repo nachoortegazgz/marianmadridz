@@ -3,7 +3,7 @@
 **Corte:** 2026-12-04 · **Release:** NO-GO comercial.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04`.  
 **PR:** [#927 — delegar visibilidad TPV en roles nativos Wix](https://github.com/nachoortegazgz/marianmadridz/pull/927) · abierta, sin merge.  
-**HEAD de código con CI offline verificado:** `df120a88f270797079b1f0c683cdf4e18145da8e`. **HEAD documental actual:** consultar PR #927; el CI del HEAD documental final está en ejecución.  
+**HEAD de código con CI offline verificado:** `0d08ee3ec2fa7f7f2c3b3d5614122399f8ab9886`. **HEAD de rama:** consultar PR #927; los workflows del SHA indicado terminaron SUCCESS.  
 Los cambios posteriores a `df120a88` incluyen limpieza de código TPV: retirada de la ruta obsoleta `ACCESS`/`refreshScope`, eliminación de la referencia no declarada `pendingContextRefreshes`, limpieza de marcadores de escritura sin consumidor y corrección de atribución `isCollaborator: null`. El CI del HEAD actual está pendiente.  
 **Base actual de PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La última comparación GitHub mostró la rama adelantada y sin commits por detrás; revisar siempre el dato actual antes de integrar.
 
@@ -22,22 +22,22 @@ Los cambios posteriores a `df120a88` incluyen limpieza de código TPV: retirada 
 
 - **[Verificado en código]** `#htmlTPV.txt` → `tpvPageController.js` → módulos `src/backend/tpv/*.web.js`; el controlador enruta la TPV personalizada a WebMethods v3.
 - **[Verificado en código]** los diez módulos TPV v3 declaran `Permissions.SiteMember`; los contextos de operador no consultan roles ni `MapaStaff` para conceder acceso.
-- **[Verificado en código]** se retiraron los estados UI de autorización por rol (`accessState/canOperate`), los botones duplicados de refresco, la ruta de refresco `ACCESS` sin consumidor, la referencia no declarada `pendingContextRefreshes`, los atributos `data-requires-tpv-write` y el Set vacío `PERMANENTLY_DISABLED`; el simulador de pago no está expuesto en la UI operativa.
+- **[Verificado en código]** se retiraron los estados UI de autorización por rol (`accessState/canOperate`), los botones duplicados de refresco, la ruta de refresco `ACCESS` sin consumidor, la referencia no declarada `pendingContextRefreshes`, los atributos `data-requires-tpv-write` y el Set vacío `PERMANENTLY_DISABLED`; el simulador de pago no está expuesto en la UI operativa. `isCollaborator` queda null y el helper de identidad no clasifica USER/MEMBER.
 - **[Verificado en código] CORR-03:** `eventLog.js` comparte el `ledgerLock` con la proyección `CajaActual`.
 - **[Verificado en código] CORR-06:** el botón de franja muestra la hora F1; F2 permanece en el payload dual.
 - **[Verificado en código] CORR-07:** `#html1.txt` mantiene add-ons seleccionados, invalida disponibilidad al cambiar la selección y envía `addOnIds` en consultas de días/franjas y payload de reserva. `reservas.web.js` valida y propaga add-ons nativos; contratos offline cubren transporte y persistencia F1/F2.
 - **[Verificado en código] CORR-08:** el placeholder ya no promete selección de profesional preferido.
 - **[No reproducible] CORR-01:** la versión actual de `callRaw` no usa `options.skipAccessRefresh`.
 
-### GitHub Actions — SHA `df120a88f270797079b1f0c683cdf4e18145da8e`
+### GitHub Actions — SHA `0d08ee3ec2fa7f7f2c3b3d5614122399f8ab9886`
 
-- **Backend offline quality gates:** SUCCESS · run [47313553410](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47313553410).
+- **Backend offline quality gates:** SUCCESS · run [47317728335](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47317728335).
 - **Layer 1:** 40 suites · 504 PASS · 0 FAIL.
 - **Layer 2:** 18 suites · 292 PASS · 0 FAIL.
 - **Suite completa:** 114 suites · 1.021 PASS · 0 FAIL.
 - **Wix SDK contract checks:** SUCCESS en el log de backend.
-- **Secret scanning:** SUCCESS · run [47313553202](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47313553202).
-- **Workflow TPV Preview/Published QA:** SUCCESS como contrato estático sin credenciales Wix · run [47313553222](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47313553222). Se omitieron (SKIPPED) los pasos de URL Runtime, autorización de E2E, browser state, instalación de Playwright y ejecución autenticada. **No es Runtime PASS.**
+- **Secret scanning:** SUCCESS · run [47317728491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47317728491).
+- **Workflow TPV Preview/Published QA:** SUCCESS como contrato estático sin credenciales Wix · run [47317728570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47317728570). Se omitieron (SKIPPED) los pasos de URL Runtime, autorización de E2E, browser state, instalación de Playwright y ejecución autenticada. **No es Runtime PASS.**
 
 **No comprobado:** configuración real de permisos de página en Wix, sincronización Git↔Wix, SHA publicado, CMS vivo, Bookings/Orders, inventario, automatizaciones, pagos PSP, devoluciones externas, impresión/hardware y ejecución Preview/Published autenticada.
 
@@ -104,3 +104,6 @@ Las cifras del informe sobre `CitasF2`, automatizaciones activas e inventario no
 - [Checklist TPV](TPV-REGISTROS-CHECKLIST.md)
 - [Tracker Gemini](GEMINI-AUDIT-TRACKER.md)
 - [Release readiness](RELEASE-READINESS.md)
+
+
+**Nota de CI:** un run intermedio falló únicamente porque `staff.identity.contract.test.mjs` aún esperaba `isCollaborator === false`. La decisión de no clasificar esa condición quedó reflejada como `null`; el test se corrigió y el run final indicado arriba pasó con 0 fallos.
