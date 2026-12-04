@@ -172,6 +172,7 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 - **G-05/G-06/G-09/G-11/G-12:** parciales con límites explícitos; no se elevan a Runtime PASS.
 - **G-19:** medios de pago V1 y cambio validados en código/CI; captura externa PSP y Runtime pendientes.
 - **G-20:** el WebMethod/bridge de simulación paralela no existe en el flujo actual; el helper puro se conserva para tests offline.
+- **E-02:** `qaRecordMarker.js` aplica marcadores en Booking Saga, ventas TPV y movimientos; `hasPruebaMarker()` no tiene consumidores de lectura fuera de tests. Queda pendiente integrar/verificar clasificación en lectores, exportaciones, reportes y proyecciones.
 - **G-07/G-08/G-10:** código TPV v3 alineado con `Permissions.SiteMember` y atribución sin RBAC. La visibilidad por rol de la página es una configuración nativa Wix aún no verificada en Runtime.
 - **CORR-07:** corregido en código y cubierto offline: `#html1.txt` → `reservas.web.js` → `bookingCore`; selección, disponibilidad y persistencia de add-ons F1/F2. Falta aceptación real Bookings.
 - **Documentación obsoleta identificada:** `src/backend/tpv/README.md` describía autorización por `MapaStaff`/roles y se reemplazó. La checklist TPV-39/B3/B7 y QA-001 se alinearon con la decisión del propietario. La auditoría de alineación 2026-12-02 se conserva como snapshot histórico, no como contrato vigente.
