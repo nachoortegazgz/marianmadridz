@@ -153,6 +153,12 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = WIDGET_ERROR_CODE.INVALID_WIDGET; throw error;
     }
     const settings = safeObject(options);
+    const component = String(settings.component || "htmlTPV").trim();
+    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(component)) {
+        const error = new TypeError("WIDGET_COMPONENT_INVALID");
+        error.code = "WIDGET_COMPONENT_INVALID";
+        throw error;
+    }
     instanceCounter += 1;
     const bridgeId = `wbridge-${instanceCounter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const wixHtmlComponentTransport = settings.transport === "wix-html-component";
@@ -344,7 +350,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 nonce: typeof message?.payload?.nonce === "string" ? message.payload.nonce : null,
                 status: "ERROR",
                 data: {
-                    component: "htmlTPV",
+                    component,
                     protocolVersion: PROTOCOL_VERSION,
                     contextRefresh: message?.payload?.[REFRESH_READY_FLAG] === true,
                     contextStatus: "UNAVAILABLE"
@@ -435,12 +441,21 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 error.code = "WIDGET_CONTEXT_NONCE_REQUIRED";
                 throw error;
             }
-            return send(MESSAGE_TYPES.READY, {
-                component: "htmlTPV",
-                protocolVersion: PROTOCOL_VERSION,
-                nonce: lastReadyNonce,
-                refresh: true
-            });
+            const messageId = nextMessageId();
+            return publishContext(Object.freeze({
+                type: MESSAGE_TYPES.READY,
+                payload: Object.freeze({
+                    component,
+                    protocolVersion: PROTOCOL_VERSION,
+                    nonce: lastReadyNonce,
+                    [REFRESH_READY_FLAG]: true,
+                    refresh: true,
+                }),
+                messageId,
+                requestId: messageId,
+                version: PROTOCOL_VERSION,
+                bridgeId: peerBridgeId || bridgeId,
+            }));
         },
         destroy() {
             if (destroyed) return;

@@ -879,3 +879,67 @@ test("TPV applies native Wix context before starting bootstrap", async () => {
     assert.doesNotMatch(html, /state\.permissions = accessState|accessCanOperate|operationalWritesAvailable|accessState/);
     assert.match(html, /function applyNativeWixContext\(context\)/);
 });
+
+
+test("TPV controller rejects empty opening cash while allowing explicit zero and forwards service paging", async () => {
+    const controller = await source("src/public/tpvPageController.js");
+    assert.match(controller, /function numeric\(value, field, \{ allowZero = true, allowEmpty = allowZero \} = \{\}\)/);
+    assert.match(controller, /openingCash: numeric\(payload\.openingCash, "OPENING_CASH", \{ allowEmpty: false \}\)/);
+    assert.match(controller, /TPV_VALUE_TOO_LONG: SIMPLE_VALIDATION_ERROR/);
+    assert.doesNotMatch(controller, /TPV_VALUE_TOO_LONG:[\s\S]{0,180}requiresReconciliation: true/);
+    assert.match(controller, /case "CATALOG_SERVICES":[\s\S]*?limit: boundedInteger\(payload\.limit \?\? 100, "CATALOG_LIMIT", 1, 100\)[\s\S]*?offset: boundedInteger\(payload\.offset \?\? 0, "CATALOG_OFFSET", 0, Number\.MAX_SAFE_INTEGER\)/);
+});
+
+test("TPV HTML normalizes solution fallback and advertises external card and Bizum methods", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /Array\.isArray\(sourceError\.remediation\)[\s\S]*?sourceError\.solution \? \[String\(sourceError\.solution\)\] : \[\]/);
+    assert.match(html, /TPV_PAYMENT_METHOD_UNSUPPORTED:[\s\S]*?Efectivo, Tarjeta externa o Bizum externo/);
+});
+
+test("widget bridge refresh invokes context publication without sending a READY message to the iframe", async () => {
+    const bridgeSource = await source("src/public/widgetBridge.js");
+    assert.match(bridgeSource, /const component = String\(settings\.component \|\| "htmlTPV"\)\.trim\(\)/);
+    assert.match(bridgeSource, /component,\s*protocolVersion: PROTOCOL_VERSION,\s*nonce: lastReadyNonce/);
+    assert.match(bridgeSource, /return publishContext\(Object\.freeze\(\{/);
+    const start = bridgeSource.indexOf("refreshContext()");
+    const end = bridgeSource.indexOf("destroy()", start);
+    const refresh = bridgeSource.slice(start, end);
+    assert.doesNotMatch(refresh, /send\(MESSAGE_TYPES\.READY/);
+});
+
+test("widget bridge refresh republishes context using the configured component", async () => {
+    const sent = [];
+    let receive;
+    const widget = {
+        onMessage(handler) { receive = handler; return () => { receive = null; }; },
+        postMessage(message) { sent.push(message); },
+    };
+    const bridge = createWidgetBridge(widget, {
+        component: "htmlCustomService",
+        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT],
+        transport: "wix-html-component",
+        onContextReady: async () => ({
+            status: "SUCCESS",
+            data: { component: "htmlCustomService", protocolVersion: 1 },
+            error: null,
+        }),
+    });
+    receive({
+        origin: "null",
+        data: {
+            type: MESSAGE_TYPES.READY,
+            version: 1,
+            messageId: "service-ready-12345678",
+            payload: { nonce: "service-nonce-12345678" },
+        },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const beforeRefresh = sent.length;
+    await bridge.refreshContext();
+    const afterRefresh = sent.slice(beforeRefresh);
+    assert.equal(afterRefresh.length, 1);
+    assert.equal(afterRefresh[0].type, MESSAGE_TYPES.CONTEXT);
+    assert.equal(afterRefresh[0].payload.data.component, "htmlCustomService");
+    assert.notEqual(afterRefresh[0].type, MESSAGE_TYPES.READY);
+    bridge.destroy();
+});

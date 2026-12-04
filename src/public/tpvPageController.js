@@ -141,6 +141,7 @@ const SIMPLE_VALIDATION_ERROR = Object.freeze({
 });
 
 const ERROR_CATALOG = Object.freeze({
+    TPV_VALUE_TOO_LONG: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_LINE_TYPE: SIMPLE_VALIDATION_ERROR,
     TPV_CATALOG_ITEM_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_TAX_CATALOG_APP_NOT_ALLOWED: SIMPLE_VALIDATION_ERROR,
@@ -777,9 +778,9 @@ function errorEnvelope(error, field = null) {
     };
 }
 
-function numeric(value, field, { allowZero = true } = {}) {
+function numeric(value, field, { allowZero = true, allowEmpty = allowZero } = {}) {
     if (value === "" || value === null || value === undefined) {
-        if (allowZero) return 0;
+        if (allowEmpty) return 0;
         throw new Error("TPV_INVALID_" + field);
     }
     let amount;
@@ -873,13 +874,16 @@ async function dispatch(message) {
             return abrirSesionCaja({
                 idempotencyKey: key,
                 expectedSessionId,
-                openingCash: numeric(payload.openingCash, "OPENING_CASH"),
+                openingCash: numeric(payload.openingCash, "OPENING_CASH", { allowEmpty: false }),
                 terminalId: optionalString(payload.terminalId, 80) || "TPV",
                 reason: optionalString(payload.reason, 200) || "Apertura desde TPV",
             });
         }
         case "CATALOG_SERVICES":
-            return obtenerServicios({ limit: 100, offset: 0 });
+            return obtenerServicios({
+                limit: boundedInteger(payload.limit ?? 100, "CATALOG_LIMIT", 1, 100),
+                offset: boundedInteger(payload.offset ?? 0, "CATALOG_OFFSET", 0, Number.MAX_SAFE_INTEGER),
+            });
         case "CATALOG_PRODUCTS":
             return obtenerProductos({
                 limit: boundedInteger(payload.limit ?? 100, "CATALOG_LIMIT", 1, 100),
