@@ -16,7 +16,7 @@ La evidencia vigente de GitHub/CI se registra en [STATE-NOW](STATE-NOW.md). La p
 
 ## Gates obligatorios
 
-1. **Seguridad:** autenticación y roles decididos en servidor; validar sujetos Wix permitidos, sin confiar en HTML.
+1. **Seguridad TPV:** WebMethods con `Permissions.SiteMember`; visibilidad de la página TPV configurada en Wix para cualquier rol asignado. No duplicar RBAC por rol en HTML/backend. Wix no propaga los roles de visibilidad de página a WebMethods: cualquier miembro autenticado puede invocar directamente esos métodos. Verificar y aceptar expresamente este límite. Mantener origen permitido + nonce y controles de dominio.
 2. **Integridad:** importes exactos, secuencias, locks, idempotencia, recuperación y errores accionables con `traceId`.
 3. **Datos:** escritores canónicos; sin inserciones directas que salten DAL/hooks; ledgers y cierres append-only.
 4. **QA:** marcador `PRUEBA-AAAAMMDD-0000XXX` como único clasificador; misma lógica de dominio para QA y producción; `testRunId` y `traceId` para trazabilidad.
