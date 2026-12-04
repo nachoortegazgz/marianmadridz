@@ -49,7 +49,7 @@
 ### P0 — aceptación Runtime
 4. Ejecutar flujo autenticado de caja: apertura → venta → pago externo confirmado/manual registrado → Ticket X → devolución/rectificación permitida → Ticket Z → read-back y conciliación.
 5. Ejecutar reservas simples y duales con gap: disponibilidad, creación de ambas fases, confirmación, cancelación/reprogramación y recuperación ante fallo parcial.
-6. Verificar los tres perfiles autorizados y capabilities reales en backend/UI; revisar acceso de colaborador Wix (`USER`) y miembro (`MEMBER`) según el contrato vigente.
+6. Verificar en Wix Runtime la frontera nativa `Permissions.Admin`: propietario y colaboradores autorizados pueden invocar los WebMethods TPV; miembros/visitantes sin permiso Admin quedan bloqueados. No probar roles TPV ni mapeos de autorización en `MapaStaff`.
 7. Confirmar destino de datos, sincronización Git↔Wix y estado real de CMS, Bookings, Orders, inventario y automatizaciones. Registrar evidencia por `testRunId`, `traceId`, SHA y entorno.
 8. Completar ciclo de devoluciones, conciliación de pedidos pendientes, exportaciones y cierres con read-back de CMS/Orders.
 
