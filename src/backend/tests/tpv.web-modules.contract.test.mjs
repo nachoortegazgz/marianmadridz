@@ -431,7 +431,7 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
         "generarTicketX", "generarCierreZ", "exportarMovimientos",
         "obtenerResumenCaja", "obtenerAuditoriaTPVLista", "obtenerConfiguracionTPV",
         "obtenerServicios", "obtenerProductos", "obtenerVariantesProducto",
-        "obtenerStaff", "buscarClientesTPV", "obtenerPermisosTPV",
+        "obtenerStaff", "buscarClientesTPV",
     ]) assert.ok(controller.includes(method), "controller must consume " + method);
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|obtenerEstadoCajaPrueba|abrirSesionCajaPrueba|registrarVentaPrueba|registrarMovimientoCajaPrueba|registrarDevolucionPrueba|generarControlXPrueba|generarCierreZPrueba|testRuntimeAvailable/);
     assert.match(bridge, /widgetElement\.onMessage/);
@@ -1175,8 +1175,10 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND":/);
     assert.match(permissions, /requestRefund: true/);
     const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
-    assert.ok(permissionMethod.indexOf("try {") < permissionMethod.indexOf("getTpvOperatorContext(traceId)"));
-    assert.match(permissionMethod, /normalizeTpvError/);
+    assert.match(permissionMethod, /Permissions\.Admin/);
+    assert.match(permissionMethod, /canOperate: true/);
+    assert.match(permissionMethod, /authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION"/);
+    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff|normalizeTpvError/);
     assert.match(nativeCommerce, /externalRefund: true/);
     assert.match(sales, /saleId: record\._id/);
     assert.match(sales, /sessionId: record\.sessionId/);
