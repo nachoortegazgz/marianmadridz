@@ -1024,7 +1024,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         taxAmount: 0,
         paymentMethod: String(record.paymentMethod || "OTROS").toUpperCase(),
         channelType: "PRESENCIAL",
-        operationDescription: withPruebaPrefix(record.concept || record.description || "Operación TPV", timestamp, "OPERACION TPV").slice(0, 180),
+        operationDescription: withPruebaPrefix(record.concept || record.description || "Operación TPV", record.recordMarker || "", "OPERACION TPV").slice(0, 180),
         staffResourceId: String(record.operatorResourceId || ""),
         recordSource: TPV_LEDGER_SOURCE,
         payloadFiscal: envelope,
