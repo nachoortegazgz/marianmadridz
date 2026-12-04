@@ -114,16 +114,14 @@ function normalizeRecord(row) {
     };
 }
 
-function normalizeSummary(summary, year) {
+function normalizeSummary(summary) {
     const counts = summary?.conteo || {};
     const totals = summary?.totales || {};
     const payment = summary?.desgloseFormaPago || {};
     const vatDraft = summary?.borradorIva || {};
 
     return {
-        issuerTaxId: summary?.nifEmisor == null && year < 2027
-            ? null
-            : requiredString(summary?.nifEmisor, "C3_EXPORT_ISSUER_TAX_ID_MISSING", 32),
+        issuerTaxId: requiredString(summary?.nifEmisor, "C3_EXPORT_ISSUER_TAX_ID_MISSING", 32),
         operationCount: countValue(summary?.totalOperaciones, "C3_EXPORT_SUMMARY_COUNT_INVALID"),
         fiscalOperationCount: countValue(summary?.totalOperacionesFiscales, "C3_EXPORT_SUMMARY_COUNT_INVALID"),
         counts: {
@@ -174,7 +172,7 @@ export function buildQuarterlyRegistryPackage({
         a.transactionReference.localeCompare(b.transactionReference)
     );
     const content = {
-        issuer: normalizeSummary(summary, year),
+        issuer: normalizeSummary(summary),
         records,
     };
     const contentChecksum = sha256(canonicalJson(content));

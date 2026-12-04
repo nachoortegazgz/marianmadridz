@@ -11,6 +11,7 @@ import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
+import { withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -150,8 +151,10 @@ export const validarVentaBorrador = webMethod(
                 totalVenta: prepared.totalVenta,
             });
 
+            const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
+                concepto: withPruebaPrefix(line.concepto, operationTimestamp, "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -686,8 +689,10 @@ export const registrarVenta = webMethod(
                 impuestosTotal: prepared.impuestosTotal,
                 totalVenta: prepared.totalVenta,
             });
+            const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
+                concepto: withPruebaPrefix(line.concepto, operationTimestamp, "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -730,7 +735,7 @@ export const registrarVenta = webMethod(
 
                 const recordMetadata = createTpvRecordMetadata({
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
-                    createdAt: new Date(),
+                    createdAt: operationTimestamp,
                     traceId,
                 });
                 const paymentSelection = validated.pagos.map((payment) => ({
