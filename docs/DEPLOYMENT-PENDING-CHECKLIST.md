@@ -1,5 +1,7 @@
 # Plan de despliegue y checklist de aceptación
 
+> **SNAPSHOT HISTÓRICO 2026-12-03 — revalidado parcialmente el 2026-12-04.** Los SHA, cifras CI, número de issues/PRs y lista de identidades de este documento pertenecen al corte indicado y no son métricas actuales. Para estado vivo consultar [STATE-NOW](STATE-NOW.md). La decisión de acceso TPV por roles nativos Wix y los pendientes CORR-02/04/05/07 están actualizados en el addendum final.
+
 **Corte:** 2026-12-03 · **Rama base:** `main` · **SHA auditado:** `34053155d35466bcc535d7d3ce08b436b8693381`
 **Estado:** CI offline verde; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
 **Política QA y matriz de ejecución:** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) · [QA-EXECUTION-MATRIX](../tests/runtime/QA-EXECUTION-MATRIX.md). Estos documentos sustituyen restricciones históricas de Sandbox obligatorio y bloqueo general de escrituras QA.
@@ -66,7 +68,7 @@
 4. [ ] Probar auditoría de EFECTIVO, TARJETA y BIZUM, incluyendo resultado persistido/error visible.
 5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
 6. [ ] Verificar devolución, reimpresión y conciliación del pedido sin duplicar movimientos.
-7. [ ] Validar roles ADMIN/GESTION/ESTILISTA y errores estructurados con `traceId`.
+7. [ ] Verificar en Wix la visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; comprobar operativa con el primero. Los WebMethods usan `Permissions.SiteMember`; no probar RBAC por rol ni denegación directa por rol.
 8. [ ] Implementar un helper único compartido que reconozca `PRUEBA-AAAAMMDD-0000XXX` en escritores y lectores. Retirar toda clasificación por fecha, entorno o flag cliente; cubrir reservas, ventas, pagos simulados, movimientos, devoluciones, cierres, exportaciones y auditoría.
 
 **Issues:** #525, #416, #435, #441. Checklist funcional TPV: [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md).
@@ -107,7 +109,7 @@
 
 - [ ] Congelar SHA candidato y asociar artefactos CI.
 - [ ] CI offline completa, lint, contratos SDK y secret scanning verdes en ese SHA.
-- [ ] Completar E2E Runtime aplicable con evidencia por rol y operación.
+- [ ] Completar E2E Runtime aplicable; para TPV, evidencia de visibilidad de página con/sin rol y operación con miembro con rol. No crear una matriz backend rol × acción.
 - [ ] Verificar CMS, Bookings, Orders, pagos, stock y proyecciones con read-back.
 - [ ] Revisar automatizaciones y destinatarios/efectos externos.
 - [ ] Confirmar conciliación financiera/fiscal y aprobación profesional donde corresponda.
@@ -210,3 +212,26 @@ El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Previe
 El runner informa por separado la clasificación QA del sitio y el data plane CMS; este último queda `UNVERIFIED_BY_RUNNER` y no se presume LIVE/SANDBOX. Si se detecta un efecto externo concreto no neutralizado, el asistente pausa una sola vez, informa al propietario y, tras su confirmación, implementa una alternativa simulada/aislada; no repite el bloqueo ni abandona el objetivo. `bridge-smoke` sigue siendo el default y `read-only` termina antes de writers. `e2e` requiere workflow_dispatch autenticado y storage state válido.
 
 Referencia: [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md).
+
+## Addendum vigente — 2026-12-04
+
+Este checklist conserva el inventario de despliegue del 03-12. El estado actual, SHA y checks están en [STATE-NOW](STATE-NOW.md); el PR #927 está abierto y no equivale a despliegue.
+
+### Acceso TPV nativo
+
+- La página TPV debe ser visible para cualquier miembro con cualquier rol asignado y no visible para miembros sin rol.
+- Los diez WebMethods TPV v3 usan `Permissions.SiteMember`. No duplicar autorización por rol en backend/HTML ni usar `MapaStaff` para conceder o denegar operativa.
+- Límite aceptado: un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato; Wix no propaga los roles de página al WebMethod.
+- Verificar por separado visibilidad de página y frontera de WebMethods en Runtime. No ejecutar matriz rol × acción.
+
+### Pendientes añadidos/confirmados
+
+1. **P0 CORR-02:** separar persistencia económica operativa y asiento fiscal/SIF con recuperación trazable, preservando fail-closed fiscal.
+2. **P0 CORR-04:** revisar origen/nonce y contrato Z de `#htmlAdmin.txt`; decidir writer legacy frente a TPV v3 y evitar doble escritura.
+3. **P0 CORR-07:** código y contratos offline corregidos; validar add-ons, precio/duración, disponibilidad y persistencia F1/F2 en Bookings Runtime.
+4. **P1 CORR-05:** revisar consumidores y paginación del export legacy antes de retirarlo.
+5. Conciliar Bookings ↔ CitasF2, cancelaciones y automatizaciones; comprobar efectos de Test Mode en Orders/inventario.
+6. Ejecutar TPV Runtime completo con apertura, venta, pagos V1, movimientos, devolución de efectivo, X/Z, exportación y read-back.
+7. Verificar impresión/hardware, Capa 3/SharePoint y SIF/Veri*Factu con fuentes oficiales antes de GO.
+
+No se ha acreditado Wix Runtime, configuración de permisos de página, sincronización Git↔Wix ni publicación del HEAD de esta rama. El proyecto continúa NO-GO comercial.
