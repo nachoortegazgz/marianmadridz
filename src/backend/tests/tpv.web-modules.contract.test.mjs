@@ -429,7 +429,7 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     for (const method of [
         "obtenerEstadoCaja", "abrirSesionCaja",
         "validarVentaBorrador", "registrarVenta", "registrarMovimientoCaja",
-        "generarTicketX", "generarCierreZ", "exportarMovimientos",
+        "generarTicketX", "generarCierreZ",
         "obtenerResumenCaja", "obtenerAuditoriaTPVLista", "obtenerConfiguracionTPV",
         "obtenerServicios", "obtenerProductos", "obtenerVariantesProducto",
         "obtenerStaff", "buscarClientesTPV",
@@ -624,7 +624,7 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.match(repository, /TPV_PHYSICAL_LEDGER_CHAIN_BROKEN/);
     assert.match(repository, /sequenceNumber: previousSequence \+ 1/);
     assert.doesNotMatch(validation, /historicalTpvLedgerRecord|SYNTHETIC|REAL/);
-    assert.match(validation, /item\.controlType === CONTROL_TYPE\.TPV_TEST_RUN/);
+    assert.doesNotMatch(validation, /TPV_TEST_RUN|TPV_TEST_SESSION_LOCK/);
     assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?limit,[\s\S]*?movementTypes:/);
     assert.match(repository, /page = await page\.next\(\)/);
     assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);
@@ -769,20 +769,18 @@ test("TPV Z idempotent replay repairs the cash projection and returns the canoni
     assert.match(replay, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
 });
 
-test("TPV legacy export remains isolated while active operational exports are available to TPV operators", async () => {
+test("TPV exports expose only the active keyset route; legacy offset export is removed", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
+    assert.doesNotMatch(exportModule, /export const exportarMovimientos = webMethod/);
+    assert.doesNotMatch(exportModule, /(^|\W)PAGE_SIZE(\W|$)|offset: rawCursor|EXPORT_FIELDS|parseDate\(/);
+    assert.match(exportModule, /const ACTIVE_EXPORT_PAGE_SIZE = 250/);
+    assert.match(exportModule, /export const exportarMovimientosCaja = webMethod/);
+    assert.match(exportModule, /queryTpvExportRecordsPage\(/);
+    assert.match(exportModule, /decodeCursor\(input\.cursor, "MOVEMENTS"/);
+    assert.match(exportModule, /export const exportarAuditoriaTPV = webMethod/);
     assert.match(exportModule, /await getMyCajeroContext\(traceId\)/);
     assert.match(exportModule, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
-    assert.match(exportModule, /limit: PAGE_SIZE/);
-    assert.match(exportModule, /offset: rawCursor/);
-    assert.match(exportModule, /nextCursor:/);
-    assert.match(exportModule, /data: resultData/);
-    assert.match(exportModule, /recordSource/);
-    assert.match(exportModule, /envelope\.ledgerRecord/);
-    assert.match(exportModule, /externalReference/);
-    assert.match(exportModule, /externalPaymentConfirmed/);
-    assert.ok(exportModule.includes("TPV_EVENT_MOVEMENT_TYPES[TPV_COLLECTIONS.MOVIMIENTOS_CAJA]"));
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
     assert.match(permissions, /issueTicketX: true/);
     assert.match(permissions, /exportMovements: true/);

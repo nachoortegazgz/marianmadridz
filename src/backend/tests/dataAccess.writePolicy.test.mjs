@@ -113,27 +113,21 @@ test("insert policy allows only declared collections and canonical ControlOperat
     assert.throws(() => assertInsertAllowed(O.CONTROL_OPERATIVO, {
         controlType: "UNDECLARED",
     }), { code: "CMS_INSERT_CONTROL_TYPE_INVALID" });
-    assert.doesNotThrow(() => assertInsertAllowed(O.CONTROL_OPERATIVO, {
-        controlType: T.TPV_TEST_RUN,
-        dedupeKey: "TPV_TEST_RUN:qa-2026-12-03-001",
-        traceId: "PRUEBA-TPV-qa-2026-12-03-001",
-        payload: {
-            testRunId: "PRUEBA-TPV-qa-2026-12-03-001",
-            commitSha: "a".repeat(40),
-            environment: "OWNER_DESIGNATED_QA_SITE",
-            fixtureId: "PRUEBA-TPV-FIXTURE-001",
-        },
-    }));
-    assert.throws(() => assertInsertAllowed(O.CONTROL_OPERATIVO, {
-        controlType: T.TPV_TEST_SESSION_LOCK,
-        dedupeKey: "TPV_TEST_SESSION_LOCK:retired",
-        traceId: "trace-retired-test-lock",
-        payload: {},
-    }), { code: "CMS_TPV_HISTORICAL_RUNTIME_WRITE_DENIED" });
+    for (const controlType of ["TPV_TEST_RUN", "TPV_TEST_SESSION_LOCK"]) {
+        assert.throws(() => assertInsertAllowed(O.CONTROL_OPERATIVO, {
+            controlType,
+            dedupeKey: controlType + ":retired",
+            traceId: "trace-retired-" + controlType,
+            payload: {},
+        }), { code: "CMS_INSERT_CONTROL_TYPE_INVALID" });
+    }
     assert.throws(() => assertUpdateAllowed(O.CONTROL_OPERATIVO, {
         _id: "qa-run-1",
-        controlType: T.TPV_TEST_RUN,
-    }), { code: "CMS_TPV_HISTORICAL_RUNTIME_WRITE_DENIED" });
+        controlType: "TPV_TEST_RUN",
+    }), { code: "CMS_UPDATE_CONTROL_TYPE_DENIED" });
+    assert.throws(() => assertRemoveAllowed(O.CONTROL_OPERATIVO, "qa-run-1", "TPV_TEST_RUN"), {
+        code: "CMS_DELETE_PROHIBITED",
+    });
 
     assert.throws(() => assertInsertAllowed(O.CONTROL_OPERATIVO, {
         controlType: T.ALERT,

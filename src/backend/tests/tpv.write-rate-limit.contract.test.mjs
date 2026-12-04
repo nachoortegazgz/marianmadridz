@@ -71,7 +71,6 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
         ["../tpv/tpvRefunds.web.js", "obtenerOpcionesDevolucionTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvRefunds.web.js", "calcularDevolucionTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvAuditoria.web.js", "obtenerAuditoriaTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvExport.web.js", "exportarMovimientos", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvUtils.web.js", "obtenerConfiguracionTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
     ];
     for (const [path, method, identity, limiter] of contracts) {
