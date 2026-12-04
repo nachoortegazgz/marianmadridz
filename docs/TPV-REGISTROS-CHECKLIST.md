@@ -366,3 +366,17 @@ El informe de auditoría aportado registra main en cf5af4b, con PR #912–#926 i
 - [ ] **PII P1:** verificar redacción del documento fuente y versión de entrega, sin copiar datos personales a logs, issues ni fixtures.
 
 El release permanece NO-GO hasta resolver #416, CI final de #927 y pruebas Runtime de reservas/TPV; el gate fiscal #209 permanece independiente y obligatorio antes de facturación productiva/Veri*Factu.
+
+
+## Addendum vigente — 2026-12-04 post-merge
+
+- [x] PR #927 integrada en main: `fa4d457c384e8f617865badce6260cf911c4cd7d`.
+- [x] `bookingLineAmounts = {}` declarado en `processCompletedEcommerceRefund`; defecto histórico corregido.
+- [x] CI offline post-merge: 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292.
+- [ ] Runtime autenticado omitido en el workflow de PR; no marcar PASS.
+- [ ] #416: 3 compensaciones PENDING_RECOVERY, 2 CitasF2 PENDING_LEDGER y CajaActual LEGACY_UNVERIFIED (OPEN/ONLINE sin sessionId/runtime metadata).
+- [ ] #209: MapaStaff.recordType=CONFIG_SISTEMA: 0 filas; ID singleton esperado CONFIG_SISTEMA_FISCAL; esquema SIF incompleto.
+- [ ] #211: Bookings/Payments E2E pendiente.
+- [ ] #164: source/origin corregidos en código; navegador/Wix Preview pendiente.
+- [ ] Wix Automations: 8 activas; 7 bloqueadas para cambio de estado y 1 modificable. No disparar triggers de miembros/suscripciones sin control de destinatario.
+- [ ] SharePoint: conector autenticado; ubicación documental del proyecto no encontrada en búsqueda inicial.

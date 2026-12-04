@@ -1,3 +1,21 @@
+# Consolidación vigente — 2026-12-04
+
+**HEAD main:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED · **Release:** NO-GO comercial.  
+**CI post-merge:** 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292. Wix SDK checks, ESLint y secret scanning SUCCESS.  
+**Wix Runtime autenticado:** no acreditado. El workflow TPV de PR #927 omitió URL Runtime, autenticación, browser state y E2E.  
+**Issues abiertas:** #416 P0, #209 P0, #211 P1 y #164 P1. PR #928 es un informe histórico basado en `cf5af4b`, no en el HEAD actual.
+
+**Wix CMS read-only:** ControlOperativo 109 (3 compensaciones PENDING_RECOVERY); CitasF2 17 (2 PENDING_LEDGER con totalAmount=0; 6 amountReconciliationRequired); CajaActual singleton PRUEBA/OPEN, snapshotSource ONLINE, sin sessionId/runtime metadata y apertura/cierre/esperado/contado 0; TransaccionesTPV 0; MovimientosCaja 0; MapaStaff.recordType=CONFIG_SISTEMA: 0 filas; ID singleton esperado CONFIG_SISTEMA_FISCAL.
+
+**Diagnóstico nuevo #416:** CajaActual no es una sesión TPV v3 abierta válida. El código la clasifica LEGACY_UNVERIFIED y rechaza el bootstrap porque no cumple el contrato canónico. Requiere migración backend con lock, auditoría append-only y read-back; no editar CMS directamente.
+
+**Automatizaciones Wix:** 160 consultadas, 8 activas PREINSTALLED (7 bloqueadas para cambio de estado, 1 modificable); ninguna de las ocho activas tiene trigger Bookings. Emails nativos de Bookings siguen pendientes de revisión.
+
+**Runner/CLI:** `.github/workflows/wix-tpv-preview.yml` usa `STORAGE_STATE_B64`, no `WIX_STORAGE_STATE_B64`; no instala/autentica Wix CLI ni consume `CLI_API_KEY`. El procedimiento local correcto es Wix CLI for Sites: `wix dev` / `npm run dev`, `wix login`, `wix whoami`; publicar solo tras GO con Latest commit from origin/main.
+
+El plan y checklist vigentes están en [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md). El contenido histórico de este documento queda subordinado a esta consolidación.
+---
+
 # Estado actual del proyecto — Marian Madrid
 
 **Corte:** 2026-12-04 · **Release:** NO-GO comercial.  
