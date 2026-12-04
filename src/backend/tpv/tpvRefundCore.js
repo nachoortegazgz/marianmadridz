@@ -1,4 +1,4 @@
-import { TPV_PAYMENT_METHOD } from "backend/internalConfig";
+import { TPV_PAYMENT_METHOD } from "../internalConfig.js";
 
 const TERMINAL_REFUND_STATES = new Set(["CANCELADO", "RECHAZADO"]);
 
