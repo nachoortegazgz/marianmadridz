@@ -17,7 +17,7 @@
 |---|---|---|---|
 | G-01 | Aplicación de permisos en `MM_CONTEXT` y estado `accessState` | `#htmlTPV.txt`, listener `MM_CONTEXT` | **OBSOLETO**: la UI ya no mantiene `accessState`; `MM_CONTEXT` alimenta el contexto operativo, no un gate de autorización. Contrato offline PASS; Runtime pendiente. |
 | G-02 | Cálculo de `operationalWritesAvailable` y duplicación de `canOperate` | `#htmlTPV.txt`, handler de contexto | **OBSOLETO** como gate de acceso: el widget no consulta `canOperate`, `accessState` ni `operationalWritesAvailable` para autorizar. La disponibilidad de escritura depende del estado de caja y validaciones de dominio. |
-| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt` | **CORREGIDO/OBSOLETO**: no existen los botones ni funciones `refreshPermissions`/`refreshAccess`; test `tpv-ui.qa-source` y `tpv.web-modules` lo verifican. Runtime pendiente. |
+| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt`, `tpvPageController.js` | **CORREGIDO/OBSOLETO**: no existen los botones/funciones de refresco de permisos; se eliminó además `refreshScope=ACCESS`, `accessOnly` y el acceso no declarado `pendingContextRefreshes`. Los refrescos restantes son de contexto completo y no autorización. Contratos offline actualizados; Runtime pendiente. |
 | G-04 | Restos de corte temporal 2027 y simulador de pago en UI | `#htmlTPV.txt`, `tpvPageController.js` | **NO REPRODUCIBLE EN UI ACTUAL**: no se encuentra `simulatePayment` ni un control de simulación en la TPV; la política vigente excluye clasificación por fecha. La revisión de consumidores del helper offline `tpvPaymentSimulator.js` queda pendiente. |
 | G-05 | Disponibilidad real de EFECTIVO/TARJETA/BIZUM y validación de importes/cambio | `#htmlTPV.txt`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | **PARCIAL EN CÓDIGO**: EFECTIVO/TARJETA/BIZUM se admiten; TARJETA/BIZUM requieren referencia y confirmación externa, Wix registra offline y no captura; split tender no soportado. Runtime/terminal externo pendientes. |
 | G-06 | Gate de devolución, doble asignación disabled, impresión del último ticket y retención de idempotencia al fallar read-back | `#htmlTPV.txt`, `tpvRefunds.web.js`, `tpvPageController.js` | **PARCIAL**: devolución de efectivo conectada y condicionada por sesión/contrato; tarjeta/Bizum no reembolsables desde TPV; retención de idempotencia tras read-back incierto cubierta offline. Impresión física y comportamiento Runtime pendientes. |
@@ -167,7 +167,7 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 ### Resultados contrastados
 
 - **G-01/G-02:** el modelo anterior `accessState/canOperate` dejó de ser la frontera de autorización. La UI TPV actual no aplica ese gate; no reintroducirlo.
-- **G-03:** botones/funciones duplicados de refresco no existen en el HTML actual; contratos offline los prohíben.
+- **G-03:** botones/funciones duplicados, rama `ACCESS`, `accessOnly` y `pendingContextRefreshes` eliminados; solo queda refresco completo de contexto.
 - **G-04:** el simulador de pago no está expuesto en la UI TPV; no se encontró corte temporal de acceso/QA en el widget. Falta revisar consumidores del helper offline separado.
 - **G-05/G-06/G-09/G-11/G-12:** parciales con límites explícitos; no se elevan a Runtime PASS. `tpvPermisos.web.js` no lo consume el controlador actual; no eliminarlo hasta revisar integraciones externas.
 - **G-19:** medios de pago V1 y cambio validados en código/CI; captura externa PSP y Runtime pendientes.
