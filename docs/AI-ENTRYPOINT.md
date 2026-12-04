@@ -1,6 +1,6 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7` · **Rama de trabajo:** `fix/mvp-hardening` · **HEAD documental:** `520fcac6fe260c957fe66ac40788b3ee8c6ee9b7` · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
+**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7` · **Rama de trabajo:** `fix/mvp-hardening` · **PR documental:** [#931](https://github.com/nachoortegazgz/marianmadridz/pull/931) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
 **Estado:** CI offline 116 suites / 1.028 PASS / 0 FAIL; Runtime no acreditado; #416/#209/#211/#164 abiertos; release comercial NO-GO.  
 **Plan vigente:** [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
@@ -40,7 +40,7 @@ Consultar HEAD, PRs y workflows actuales antes de intervenir. Inspeccionar códi
 
 **HEAD main verificado al actualizar:** 85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7.  
 **Rama de ejecución documental y próximos lotes:** fix/mvp-hardening.  
-**PRs abiertas al corte consultado:** 0. **Issues P0/P1 relevantes abiertas:** #416, #209, #211 y #164.  
+**PRs abiertas antes de crear esta PR:** 0; esta intervención documental se tramita en PR #931. **Issues P0/P1 relevantes abiertas:** #416, #209, #211 y #164.  
 **CI del SHA 85d3b628:** Backend offline quality gates SUCCESS (run 47338930799), Secret scanning SUCCESS (run 47338930755). El log literal de backend registra TOTAL: suites=116 pass=1028 fail=0 failedSuites=0; Layer 1 40 suites / 504 PASS / 0 FAIL; Layer 2 18 suites / 292 PASS / 0 FAIL; SDK checks y npm run lint completados con éxito. Es evidencia CI del SHA indicado, no una ejecución local de esta sesión ni Wix Runtime.
 
 ### Obligación por sesión

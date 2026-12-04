@@ -3,9 +3,9 @@
 **Corte verificado:** 2026-12-04 12:56 UTC  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7`  
-**Rama de ejecución:** `fix/mvp-hardening` (HEAD documental actual: `520fcac6fe260c957fe66ac40788b3ee8c6ee9b7`).  
+**Rama de ejecución:** `fix/mvp-hardening` · [PR #931](https://github.com/nachoortegazgz/marianmadridz/pull/931) (SHA vigente en la cabecera de la PR).  
 **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d`  
-**PR #927:** MERGED por squash; **PRs abiertas en main:** 0 al corte.  
+**PR #927:** MERGED por squash; **PRs abiertas antes de esta intervención:** 0.  
 **Release:** NO-GO comercial.  
 **Sitio QA designado:** `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` · Wix Editor clásico + Velo · EUR / Europe-Madrid.
 
@@ -277,7 +277,7 @@ node --input-type=module -e '
 import fs from "node:fs";
 const sourcePath = process.argv[1];
 const source = fs.readFileSync(sourcePath, "utf8");
-const blocks = [...source.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const blocks = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 if (blocks.length === 0) throw new Error("No script block found");
 blocks.forEach((match, index) => fs.writeFileSync(sourcePath + "." + (index + 1) + ".check.js", match[1]));
 ' "RUTA_REAL_CONFIRMADA"
