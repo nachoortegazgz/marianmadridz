@@ -53,7 +53,7 @@ function mapTpvCashierState(result) {
                 BIZUM: { amount: data.bizumAmount ?? null },
             },
             openedBy: data.openedBy || null,
-            openedByName: data.openedByName || null,
+            openedByName: data.operatorDisplayName || data.openedByName || null,
             openedAt: data.openedAt || null,
             closedBy: data.closedBy || null,
             closedByName: data.closedByName || null,
