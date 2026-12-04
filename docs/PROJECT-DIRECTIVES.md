@@ -19,14 +19,15 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - No entregar pseudoparches, fragmentos incompletos ni comentarios del tipo «resto igual». Si se modifica código, entregar archivos/bloques completos aplicables o diff verificable.
 - No insertar directamente en CMS para saltarse DAL, hooks, WebMethods o writers canónicos.
 
-## 3. QA vigente — sitio y clasificación
-- Sitio QA único: `https://www.marianmadrid.es`, Published y sin actividad comercial real, conforme a la confirmación del propietario recogida en QA-TESTING-POLICY revisión 2.
-- Wix en modo test y pasarela real bloqueada según esa misma confirmación. No inferir que `orders.createOrder()` POS queda aislado por el modo test: revisar el efecto exacto antes de cada flujo.
-- El único criterio de registro sintético es el marcador explícito `PRUEBA-AAAAMMDD-0000XXX`, mediante helper/clasificador compartido. **La fecha nunca clasifica** un registro.
-- Hasta la apertura comercial, todos los registros operativos creados en QA llevan el marcador. Tras apertura, solo los registros sintéticos.
-- `testRunId`, `traceId`, SHA y entorno son trazabilidad, no criterios alternativos de clasificación.
-- No reutilizar caja singleton abierta, ledgers históricos ni registros de otros `testRunId`. No fabricar volumen con identidades o clientes ficticios múltiples.
-- Usar únicamente los secretos de cliente QA previstos; nunca escribir datos personales, secretos, tokens ni credenciales en repositorio, fixtures, logs, capturas o artefactos.
+## 3. DIRECTRIZ DE ORO — naturaleza del sitio y clasificación QA
+
+- **`https://www.marianmadrid.es` es el único sitio del proyecto y su entorno QA oficial.** Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`. La URL pública responde, pero no tiene clientes reales, actividad comercial ni registros operativos reales. Los datos operativos existentes y los que se creen para el proyecto son datos de QA/sintéticos.
+- Esta condición es permanente y prevalece sobre cualquier interpretación basada en el dominio, estado Published, CMS LIVE/SANDBOX o fecha. Solo el propietario puede cambiarla expresamente.
+- No crear ni exigir un segundo sitio QA. No volver a introducir advertencias, bloqueos o procedimientos basados en la hipótesis de que este sitio atiende clientes reales o contiene actividad comercial real.
+- Toda operación ejecutada en este sitio dentro del proyecto es una operación QA. Cada registro nuevo debe llevar el marcador `PRUEBA-AAAAMMDD-0000XXX`, generado y validado por el helper compartido. **La fecha nunca clasifica** un registro.
+- `testRunId`, `traceId`, SHA y entorno son metadatos de trazabilidad, no clasificadores alternativos.
+- No reutilizar sesiones singleton abiertas ni registros de otro `testRunId`; reconciliar mediante el flujo canónico. No fabricar identidades de clientes múltiples: usar la identidad QA autorizada.
+- Proteger secretos, tokens y datos personales: nunca incluirlos en el repositorio, fixtures versionados, logs, capturas o artefactos.
 
 ## 4. Efectos externos y seguridad
 - No ejecutar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni comunicaciones a terceros durante QA.
@@ -51,7 +52,7 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 3. Formular diagnóstico con archivo, símbolo, causa raíz y evidencia.
 4. Implementar cambio mínimo y actualizar tests/documentación que reflejen el contrato vigente.
 5. Ejecutar validación proporcional: tests focalizados, Layer 1/2, suite, SDK checks y lint según aplique.
-6. Runtime Wix Preview/Published solo cuenta cuando el flujo real se ejecuta y deja evidencia. CI offline, mocks, análisis estático o HTTP público no equivalen a Runtime.
+6. Runtime Wix Preview/dominio público solo cuenta cuando el flujo real se ejecuta y deja evidencia. CI offline, mocks, análisis estático o HTTP público no equivalen a Runtime.
 7. Revisar diff, workflows del SHA final, PR y post-merge. No fusionar si checks requeridos fallan.
 8. Actualizar STATE-NOW, RELEASE-READINESS y documentos afectados. Marcar los documentos anteriores como históricos/supersedidos; no mantener instrucciones contradictorias activas.
 

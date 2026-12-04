@@ -1,8 +1,10 @@
 # Estado actual del proyecto — Marian Madrid
 
-**Última revisión GitHub:** 2026-12-04  
+**DIRECTRIZ DE ORO:** `www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio QA accesible por el dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Todos los datos operativos son QA/sintéticos. No añadir cautelas por actividad comercial real ni inferirla del dominio o del estado Published. Solo el propietario puede cambiar esta condición.
+
+**Última revisión GitHub:** 2026-12-05  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main verificado:** `48edda3a638751ad9f2ba9323930b49930b86818` — baseline actual consultado el 04-12-2026.  
+**HEAD main verificado:** `a1faa35bbbaf4a5b74fa9c4016e91dc0e9305014` — consultado el 05-12-2026. La evidencia CI de este SHA no se ha verificado en esta intervención.  
 **CI del HEAD:** backend quality gates SUCCESS (run `47392643190`): `119 suites / 1.062 PASS / 0 FAIL`; ESLint SUCCESS; secret scanning SUCCESS (run `47392643122`).  
 **Decisión:** **NO-GO comercial**. El código integrado supera CI offline; la aceptación Wix Runtime, la conciliación operativa y la habilitación fiscal no están acreditadas.
 
@@ -22,7 +24,7 @@
 - [Verificado en historial Git] Writer Bookings V2 elevado unificado para F1/F2.
 - [Verificado en historial Git] Reconciliación de cancelación dual condicionada a estados nativos de ambas reservas; pares incompletos permanecen en reparación.
 - [Verificado en historial Git] Retirada de helper de duración F2 contradictorio.
-- [No comprobado] Aceptación E2E autenticada en Wix Preview/Published.
+- [No comprobado] Aceptación E2E autenticada en Wix Preview/dominio público.
 
 ### TPV y caja
 - [Verificado en PR #933/#934] Idempotencia de venta y refund, recuperación de replay, locks de sesión y lock CAS global del ledger físico, validación de movimientos, filtro de Ticket Z por sesión y recuperación protegida por estado de pedido PAID.
@@ -47,19 +49,15 @@ El estado de las issues se ha consultado en GitHub durante esta revisión. Los d
 
 ## 4. Límites de aceptación
 
-- [No comprobado] SHA/fingerprint de código instalado en Wix Editor/Published y sincronización Git↔Wix.
-- [No comprobado] Wix CLI autenticado (`wix whoami`), Preview/Published E2E y Playwright autenticado.
-- [Verificado en Wix read-only 2026-12-04] CajaActual=1 legacy PRUEBA/OPEN/ONLINE, sin sessionId ni metadata TPV v3; ControlOperativo=119 (3 compensaciones PENDING_RECOVERY, 13 TPV_TEST_RUN históricos); CitasF2=17 (2 PENDING_LEDGER, totalAmount=0); TransaccionesTPV=0; MovimientosCaja=0; MapaStaff=5 (0 CONFIG_SISTEMA). TPV_TEST_SESSION_LOCK=0. No se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones.
+- [No comprobado] SHA/fingerprint de código instalado en Wix y sincronización Git↔dominio público. `GetSiteContext` devolvió estado Wix `Draft` el 2026-12-05, mientras la URL pública respondió con la página del sitio; esta discrepancia queda abierta para Hito 1.
+- [No comprobado] Wix CLI autenticado (`wix whoami`), Preview y dominio público E2E y Playwright autenticado.
+- [Verificado en Wix read-only 2026-12-05] 42 colecciones CMS. `CajaActual`=1 (`PRUEBA/OPEN/ONLINE`, sin `sessionId`, fondo/efectivo/esperado/contado 0 €, `salesCount=0`, última operación `INITIAL_STATE`, referencia `PRUEBA-...-ORDERID`); `ControlOperativo`=119 (3 `COMPENSATION/PENDING_RECOVERY`, 0 intentos; 13 `TPV_TEST_RUN` históricos); `CitasF2`=17 (14 CONFIRMED, 3 PENDING; 2 `PENDING_LEDGER`, ambos importe 0 €); `TransaccionesTPV`=0; `MovimientosCaja`=0. Lectura completa de los 119 registros de `ControlOperativo` y de las 17 proyecciones `CitasF2`. No se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones.
 - [No comprobado] Impresión física, cajón, lector, conciliación bancaria y transporte real de Capa 3.
 - SIF/Veri*Factu permanece separado y fail-closed. No declarar conformidad ni activar remisiones productivas.
 
-## 5. Siguiente secuencia obligatoria
+## 5. Plan de cierre — siete hitos restantes
 
-1. **#416 — proyección operativa:** snapshot y pedidos correlacionados. La reparación de CitasF2 para canales POS está en `runPendingCompensationsJob`, que también procesa las tres compensaciones; no ejecutar el cron global mientras sigan pendientes.
-2. **#416 — caja:** la normalización de CajaActual se ejecuta dentro de `SESSION_OPEN`, tras validar operador, sesión y efectivo de apertura. No abrir sesión hasta contar efectivo y confirmar el estado operativo; exigir read-back.
-3. **Runtime TPV:** confirmar SHA/fingerprint Wix; ejecutar apertura, venta sintética, movimientos, devolución permitida, X/Z y conciliación, con testRunId/traceId y efectos externos protegidos.
-4. **Bookings/calendario:** E2E simple/dual, gap, cancelación, reprogramación y handshake de iframe.
-5. **Fiscal y release:** resolver #209 con BOE/AEAT y asesoría; completar Capa 3/hardware; emitir decisión por capa y aprobación expresa.
+La secuencia y criterios de aceptación están centralizados en [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md). El siguiente trabajo ejecutable es Hito 1: baseline Runtime en dominio público y reconciliación canónica #416. No se consideran completados hitos por documentación o tests offline.
 
 ## 6. Documentación rectora
 
@@ -72,5 +70,7 @@ El estado de las issues se ha consultado en GitHub durante esta revisión. Los d
 - [Índice documental](INDEX.md)
 
 ## 7. Registro de esta revisión
+
+La lectura Wix de 2026-12-05 enumeró 42 colecciones, leyó los esquemas de cinco colecciones y completó lectura de los 119 registros `ControlOperativo` y las 17 proyecciones `CitasF2`; fue estrictamente read-only. La web pública respondió y mostró su contenido. `GetSiteContext` reportó `Draft`; no se infiere que el dominio y el código servido estén sincronizados.
 
 La intervención elimina seis símbolos muertos y ajusta un contrato offline; actualiza el estado GitHub/CI y registra un snapshot Wix read-only. No modifica CMS, reservas, pedidos, pagos ni ledgers; no ejecuta el cron global ni Wix Runtime.

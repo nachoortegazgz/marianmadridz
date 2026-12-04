@@ -33,6 +33,6 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 - Frontend presenta; Wix aplica permisos nativos y backend valida/persiste.
 - Una sola lógica de dominio. Fixtures/adaptadores solo sustituyen efectos externos.
 - Marcador `PRUEBA-AAAAMMDD-0000XXX` como clasificador sintético, conforme a la política QA.
-- Sin cargos bancarios reales, remisiones AEAT ni comunicaciones a clientes durante QA.
+- El sitio `www.marianmadrid.es` es el sitio QA accesible por el dominio público y carece de clientes reales, actividad comercial y registros operativos reales. Los efectos externos irreversibles (cargos/capturas bancarias y remisiones AEAT) se mantienen aislados; las notificaciones QA usan exclusivamente la identidad autorizada.
 - No borrar ledgers ni cierres; rectificaciones trazables y append-only.
 - CI PASS no equivale a Runtime PASS ni a GO comercial.

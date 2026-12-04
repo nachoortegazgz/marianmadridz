@@ -2,6 +2,11 @@
 
 **Vigencia:** 2026-12-04 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
 **Estado:** ACTIVE.  
+
+## Directriz de oro — sitio QA
+
+`https://www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio del proyecto. Aunque la web es accesible por su dominio público, no tiene clientes reales, actividad comercial ni registros operativos reales. Todos los datos operativos del proyecto son QA/sintéticos. Esta clasificación solo cambia por instrucción expresa del propietario. No se admiten cautelas o bloqueos basados en asumir actividad comercial real por el mero hecho de estar Published o usar CMS LIVE. Los controles de autenticación, integridad, idempotencia, seguridad y efectos externos concretos permanecen vigentes.
+
 El estado operativo se consulta en [STATE-NOW](STATE-NOW.md); los gates en [RELEASE-READINESS](RELEASE-READINESS.md); el contrato TPV en [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). La guía consultiva IA está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## Fuentes de verdad y autoridad
@@ -59,7 +64,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 6. Los datos operativos/comerciales editables admiten actualización validada. Los ledgers fiscales, contables, laborales, movimientos contabilizados y cierres finalizados conservan evidencia append-only; correcciones mediante nuevos registros/eventos rectificativos trazables.
 7. Webhooks, jobs, writers y reintentos son idempotentes y trazables. No asumir transacciones multi-documento de Wix Data; definir recuperación ante fallos parciales.
 8. El acceso a los WebMethods TPV se limita con `Permissions.SiteMember` a miembros autenticados. La visibilidad de la página TPV se gobierna exclusivamente en Wix por roles asignados (cualquier rol). No duplicar autorización por roles/MapaStaff en backend o HTML. No confiar en identidad, rol, propiedad, precios, impuestos, totales o permisos aportados por navegador.
-9. El único criterio sintético/real es el marcador canónico `PRUEBA-AAAAMMDD-0000XXX`, validado por un helper compartido. La fecha, el entorno y los flags de cliente no clasifican registros.
+9. La naturaleza QA del sitio está fijada por directriz del propietario. Cada registro operativo nuevo debe llevar el marcador canónico `PRUEBA-AAAAMMDD-0000XXX`, validado por un helper compartido. La fecha, el entorno y los flags de cliente no clasifican registros.
 10. No habilitar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni efectos externos no autorizados en pruebas. Las notificaciones Wix solo pueden dirigirse al cliente QA autorizado y después de verificar cada automatización/destinatario; cuando ese control no esté acreditado, neutralizar el efecto o no ejecutar el caso.
 11. `transactionId` es obligatorio y estable en los writers de transacciones económicas que lo requieren; usarlo para deduplicación y recuperación. No sustituirlo por secuencia, traceId o sessionId.
 12. No modificar, reclasificar ni recalcular históricos para cuadrar resultados. Los registros append-only se corrigen mediante eventos rectificativos trazables; su clasificación depende exclusivamente del marcador canónico.

@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_url:
-        description: HTTPS Wix Editor Preview URL or published Marian Madrid QA URL
+        description: HTTPS Wix Editor Preview URL or public Marian Madrid QA URL
         required: true
         type: string
       mode:
@@ -37,7 +37,7 @@ on:
           - YES
         default: NO
       qa_site_confirmed:
-        description: Type YES only after confirming this is the owner-designated QA site and all test data are synthetic
+        description: Type YES to confirm writes target the owner-designated QA site www.marianmadrid.es (canonical public URL) and are QA data
         required: true
         type: choice
         options:
@@ -93,7 +93,7 @@ jobs:
             host === "wix.to" || host.endsWith(".wix.to") ||
             host === "marianmadrid.es" || host === "www.marianmadrid.es";
           if (url.protocol !== "https:" || !wixHost) {
-            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid Published QA URL");
+            throw new Error("WIX_PREVIEW_URL must be an HTTPS Wix Editor Preview or Marian Madrid public QA URL");
           }
           NODE
       - name: Require explicit authorization for operational E2E
