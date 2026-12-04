@@ -953,10 +953,19 @@ export const registrarVenta = webMethod(
                         });
                     }
                 } catch (recoveryError) {
+                    const recoveryErrorCode = _safeTpvErrorCode(recoveryError, "TPV_SALE_RECOVERY_FAILED");
+                    if (recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT") {
+                        return tpvError(
+                            "TPV_IDEMPOTENCY_CONFLICT",
+                            "La clave idempotente ya pertenece a otra solicitud de venta.",
+                            ["No repitas la operación con esta clave. Comprueba la venta persistida y utiliza una clave nueva solo para una venta distinta."],
+                            { persisted: true, retryable: false, traceId }
+                        );
+                    }
                     logger.error("TPV sale post-error recovery failed", {
                         traceId,
                         idempotencyKey,
-                        errorCode: _safeTpvErrorCode(recoveryError, "TPV_SALE_RECOVERY_FAILED"),
+                        errorCode: recoveryErrorCode,
                     });
                 }
             }
