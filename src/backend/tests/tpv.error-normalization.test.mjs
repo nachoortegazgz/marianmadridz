@@ -44,3 +44,20 @@ test("untrusted error strings cannot become public error codes", () => {
     assert.equal(normalized.technicalDetail, "TPV_OPERATION_FAILED");
     assert.doesNotMatch(JSON.stringify(normalized), /secret-value|password/);
 });
+
+
+test("global ledger lock contention is retryable but lock release failures require reconciliation", () => {
+    const busy = normalizeTpvError(Object.assign(
+        new Error("TPV_LEDGER_SEQUENCE_IN_PROGRESS"),
+        { code: "TPV_LEDGER_SEQUENCE_IN_PROGRESS" }
+    ));
+    assert.equal(busy.retryable, true);
+    assert.equal(busy.requiresReconciliation, false);
+
+    const uncertain = normalizeTpvError(Object.assign(
+        new Error("TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED"),
+        { code: "TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED" }
+    ));
+    assert.equal(uncertain.retryable, false);
+    assert.equal(uncertain.requiresReconciliation, true);
+});
