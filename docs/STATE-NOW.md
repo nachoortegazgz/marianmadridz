@@ -83,7 +83,7 @@ Las cifras del informe sobre `CitasF2`, automatizaciones activas e inventario no
 13. Completar revisión SIF/Veri*Factu con BOE/AEAT vigentes, esquema fiscal, series, huellas, QR, registros de alta/anulación y proveedor/firmante si aplica. No remitir a AEAT ni activar firma productiva hasta aprobación expresa.
 14. Confirmar configuración de página TPV en Wix y prueba con miembros con/sin rol; registrar el límite de invocación directa de `Permissions.SiteMember`.
 15. Reconciliar todos los puntos pendientes de `GEMINI-AUDIT-TRACKER.md`, `TPV-REGISTROS-CHECKLIST.md` y `RELEASE-READINESS.md`; cada cierre con archivo/símbolo, SHA, test/run y evidencia Runtime cuando aplique.
-16. Resolver divergencia de la rama con `main` y completar revisión de PR #927 antes de integrar. No declarar merge ni despliegue.
+17. Completar revisión de PR #927, checks del HEAD final y merge controlado. La última comparación observada mostró la rama adelantada y sin commits por detrás; revalidar antes de integrar. No declarar merge ni despliegue.
 
 ## 5. Reglas vigentes de verificación
 
