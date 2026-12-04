@@ -1244,7 +1244,7 @@ test("TPV product visibility and native staff reconciliation fail closed only on
 });
 
 
-test("TPV system health checks the MapaStaff authorization collection", async () => {
+test("TPV system health checks the MapaStaff business collection", async () => {
     const crons = await source("crons.js");
     assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.doesNotMatch(crons, /MAPA_STAFF retirado|coleccion esta muerta/);
@@ -1261,4 +1261,37 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     );
     assert.match(nightly, /NIGHTLY_Z_CLOSING_MANUAL_REQUIRED/);
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
+});
+
+test("TPV access is delegated to native Wix Admin permissions, never MapaStaff roles", async () => {
+    const [security, operatorContext, context, widget, controller] = await Promise.all([
+        source("security.js"),
+        source("tpv/tpvOperatorContext.js"),
+        source("tpv/tpvContext.js"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+        readFile(new URL("src/public/tpvPageController.js", repoRoot), "utf8"),
+    ]);
+    const identity = security.slice(
+        security.indexOf("export async function getMyCajeroContext"),
+        security.indexOf("export async function requireTpvOperator"),
+    );
+    assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|subjectType|TPV_MEMBER_ROLE_REQUIRED|TPV_AUTHENTICATED_MEMBER_REQUIRED/);
+    assert.match(identity, /WIX_ADMIN/);
+    assert.doesNotMatch(operatorContext, /MAPA_STAFF|rolWebsite.*===|isCollaborator.*===/);
+    assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
+    assert.match(widget, /function assertCanOperate\(\) \{ return true; \}/);
+    assert.doesNotMatch(widget, /refreshContext\("ACCESS"\)/);
+    assert.match(controller, /WIX_NATIVE_WEB_METHOD_PERMISSION/);
+
+    const modules = [
+        "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
+        "tpv/tpvCierres.web.js", "tpv/tpvExport.web.js", "tpv/tpvMovimientos.web.js",
+        "tpv/tpvPermisos.web.js", "tpv/tpvRefunds.web.js", "tpv/tpvUtils.web.js",
+        "tpv/tpvVentas.web.js",
+    ];
+    for (const path of modules) {
+        const content = await source(path);
+        assert.match(content, /webMethod\(\s*Permissions\.Admin/, path);
+        assert.doesNotMatch(content, /webMethod\(\s*Permissions\.Anyone/, path);
+    }
 });
