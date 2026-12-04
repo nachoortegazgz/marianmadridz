@@ -268,6 +268,13 @@
       let externalTransportConfigured = false;
 
 
+      function isSafeMessageId(value) {
+        return typeof value === 'string' &&
+          value.length > 0 &&
+          value.length <= 160 &&
+          /^[a-zA-Z0-9._:-]+$/.test(value);
+      }
+
       function send(type, payload={}) {
         try {
           if (!PARENT_ORIGIN) {
@@ -276,11 +283,12 @@
             throw originError;
           }
           messageSequence += 1;
+          const messageId = 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36);
           window.parent.postMessage({
             version: 1,
             type,
-            messageId: 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36),
-            requestId: 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36),
+            messageId,
+            requestId: messageId,
             ...(bridgeId ? { bridgeId } : {}),
             payload: { ...payload, traceId }
           }, PARENT_ORIGIN);
@@ -699,11 +707,14 @@
           return;
         }
         if (type === MESSAGE_TYPES.READY) return;
-        if (!msg.messageId || !msg.requestId) return;
+        if (!isSafeMessageId(msg.messageId) || !isSafeMessageId(msg.requestId)) return;
         if (type === MESSAGE_TYPES.CONTEXT) {
           const incomingBridgeId = String(msg.bridgeId || '').trim();
           const context = msg.payload || {};
-          if (!incomingBridgeId || context.nonce !== HANDSHAKE_NONCE) return;
+          if (!incomingBridgeId ||
+              context.nonce !== HANDSHAKE_NONCE ||
+              context.component !== 'htmlAdmin' ||
+              context.protocolVersion !== 1) return;
           bridgeId = incomingBridgeId;
           applyContext(context);
           return;
