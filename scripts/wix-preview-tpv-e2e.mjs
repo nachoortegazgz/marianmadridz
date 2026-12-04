@@ -13,6 +13,13 @@ const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
+const testRunId = randomUUID();
+const commitSha = process.env.GITHUB_SHA || null;
+function createRecordMarker() {
+    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const uniquePart = randomUUID().replace(/-/g, "").slice(0, 7).toUpperCase();
+    return `PRUEBA-${datePart}-${uniquePart}`;
+}
 
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
 assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
@@ -76,7 +83,9 @@ const report = {
     qaSiteConfirmed,
     externalEffectsGuarded,
     writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded,
-    syntheticByDate: Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric" }).format(new Date())) < 2027,
+    testRunId,
+    commitSha,
+    recordMarkerFormat: "PRUEBA-AAAAMMDD-0000XXX",
     previewHttpStatus: null,
     tpvPageHttpStatus: null,
     previewHost: null,
@@ -690,9 +699,11 @@ async function run() {
     );
     assert.ok(testService, "No fixed-price EUR service is available for the pending-sale E2E case");
     const saleIdempotencyKey = randomUUID();
+    const pendingSaleMarker = createRecordMarker();
     const saleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: saleIdempotencyKey,
+        recordMarker: pendingSaleMarker,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [],
     });
@@ -745,9 +756,11 @@ async function run() {
     phase = "cash-sale-register";
     report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
+    const cashSaleMarker = createRecordMarker();
     const cashSaleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
+        recordMarker: cashSaleMarker,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [{
             method: "EFECTIVO",
@@ -805,10 +818,12 @@ async function run() {
 
     async function registerExternalSale(method, prefix) {
         const idempotencyKey = randomUUID();
+        const recordMarker = createRecordMarker();
         const externalReference = prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
+            recordMarker,
             lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
             payments: [{
                 method,
