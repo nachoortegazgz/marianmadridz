@@ -173,6 +173,9 @@ test("admin widget requires its negotiated bridge ID after READY", () => {
   assert.match(adminHtml, /bridgeId = incomingBridgeId/);
   assert.doesNotMatch(adminHtml, /PARENT_ORIGIN \|\| '\*'/);
   assert.match(adminHtml, /function resolveParentOrigin\(\)/);
+  assert.match(adminHtml, /HANDSHAKE_NONCE/);
+  assert.match(adminHtml, /context\.nonce !== HANDSHAKE_NONCE/);
+  assert.match(adminPage, /nonce: handshakeNonce/);
 });
 
 test("admin C3 widget uses the versioned bridge and exposes only the outbox workflow", () => {
