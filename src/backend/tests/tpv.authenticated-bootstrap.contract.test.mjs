@@ -61,7 +61,7 @@ test("TPV permission descriptor grants every authenticated site member without i
     const start = security.indexOf("export async function getMyCajeroContext");
     const end = security.indexOf("\nexport async function requireTpvOperator", start);
     assert.ok(start >= 0 && end > start);
-    const attribution = security.slice(start, end);
+    const attribution = security.slice(start, end).replace(/\\/\\/[^\\n]*/g, "");
 
     assert.match(permissions, /Permissions\.SiteMember/);
     assert.match(permissions, /access: "ALLOWED"/);
