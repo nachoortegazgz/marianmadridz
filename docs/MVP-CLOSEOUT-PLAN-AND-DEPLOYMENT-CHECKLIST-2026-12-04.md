@@ -2,7 +2,8 @@
 
 **Corte verificado:** 2026-12-04  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main:** `fa4d457c384e8f617865badce6260cf911c4cd7d`  
+**HEAD main actual:** `517615e178287001b883a63448f08d174cf31908` (PR #929 docs-only)  
+**Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d`  
 **PR #927:** MERGED por squash.  
 **Release:** NO-GO comercial.  
 **Sitio QA designado:** `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` · Wix Editor clásico + Velo · EUR / Europe-Madrid.
@@ -114,7 +115,7 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 - [x] Reconsultar CMS y automatizaciones sin mutaciones.
 - [x] Verificar en código el guard de `MessageEvent.source` y origin en calendario.
 - [x] Reconciliar documentación del runner, secreto real y uso real de Wix CLI.
-- [ ] Fusionar la PR documental de este plan después de CI verde.
+- [x] PR documental #929 fusionada tras CI verde; commit main `517615e178287001b883a63448f08d174cf31908`.
 
 ### Fase 1 — Recuperación de datos #416
 
@@ -168,7 +169,7 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 - [ ] **#209 P0:** SIF/Veri*Factu y configuración fiscal.
 - [ ] **#211 P1:** Bookings + Payments + agentes E2E autenticado.
 - [ ] **#164 P1:** código de bridge corregido; Runtime pendiente.
-- [ ] **PR #928:** informe histórico basado en `cf5af4b`; queda supersedido por esta consolidación. Cerrar como obsoleto una vez integrada esta PR.
+- [x] **PR #928:** cerrada como informe histórico supersedido por PR #929.
 
 ## 6. Criterio final
 
@@ -187,3 +188,11 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 - [Comandos Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands).
 - [Probar código en Local Editor](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/test-your-code-in-the-local-editor).
 - [Configurar GitHub Actions con Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/set-up-github-actions-with-wix-cli-for-sites).
+
+
+### Verificación de la consolidación documental PR #929
+
+- Merge commit: `517615e178287001b883a63448f08d174cf31908` (docs-only).
+- Backend offline quality gates PR #929: [run 47338113159](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47338113159) SUCCESS — 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292; SDK, ESLint y audit dependencies SUCCESS.
+- Secret scanning PR #929: [run 47338111769](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47338111769) SUCCESS.
+- PR #928 cerrada sin merge como informe histórico supersedido.
