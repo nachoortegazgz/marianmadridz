@@ -66,13 +66,13 @@ Un punto no se cierra por lectura de auditoría, test unitario aislado ni CI. Ca
 
 ## 6. Continuidad de intervención e informe adjunto — 2026-12-04
 
-**Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04` · **PR:** #927 · **HEAD de esta actualización:** `83ec83e4dd274c3cb20479fe4b0fb8df9a9c9cdd`. La rama no está integrada en `main`.
+**Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04` · **PR:** #927 · **HEAD de esta actualización:** `21697f233564d7108c99fa7ed42a154c69b8d2c7`. La rama no está integrada en `main`.
 
 - Se mantiene la decisión SSOT del propietario: acceso a la página TPV por permisos nativos de Wix para cualquier rol asignado; miembros sin rol no ven la entrada. Los WebMethods TPV usan `Permissions.SiteMember` y no duplican autorización por rol, `MapaStaff`, tipo de sujeto o condición de colaborador.
 - Límite Wix documentado: `Permissions.SiteMember` admite cualquier miembro autenticado. La visibilidad nativa de la página no se hereda como autorización de WebMethod; un miembro autenticado sin rol podría invocar directamente un método si conoce su contrato. No se ha añadido filtro de rol en backend por decisión expresa del propietario.
 - **CORR-01:** no reproducible en el `#htmlTPV.txt` actual; `callRaw` no usa `options.skipAccessRefresh`.
 - **CORR-03:** corregido en la rama; la proyección de `CajaActual` recibe el `ledgerLock` ya adquirido por `registrarEventoEconomico`. Cobertura contractual añadida; CI del HEAD final pendiente de resultado.
-- **CORR-02, CORR-04, CORR-05, CORR-06, CORR-07 y CORR-08:** añadidos como tareas pendientes con prioridad y alcance en [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md).
+- **CORR-02, CORR-04, CORR-05 y CORR-07:** permanecen pendientes con prioridad y alcance en [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md). **CORR-06 y CORR-08** están corregidos en esta rama (renderizado F1-only y placeholder neutral); falta CI/Runtime.
 - Las cifras del informe sobre `CitasF2` (6/17), automatizaciones ACTIVE (8) y efectos de inventario son datos históricos del informe; no se han revalidado contra Wix CMS/Dashboard en esta intervención.
 - El informe es un *dry-run* estático; no equivale a Preview/Runtime. La aceptación Runtime, el SHA desplegado en Wix y la configuración de visibilidad de la página siguen sin comprobarse.
 
@@ -84,7 +84,7 @@ Un punto no se cierra por lectura de auditoría, test unitario aislado ni CI. Ca
 16. **P0 — conciliación:** revisar en Runtime la paridad Bookings V2 ↔ `CitasF2` y el estado de las automatizaciones antes de provocar cancelaciones o checkouts.
 17. **P1 — CORR-05:** corregir o retirar el export legacy solo tras comprobar consumidores, paginación y filtros; preservar el export keyset vigente.
 18. **P1 — tienda/TPV:** verificar impacto de Test Mode en Orders e inventario, y completar la matriz de pagos, devoluciones, pendientes, Ticket X/Z y read-back.
-19. **P1 — CORR-06:** ajustar la presentación de los slots para no mostrar la hora de Fase 2 como hora de inicio; preservar cálculo de duración/gap.
+19. **P1 — CORR-06:** CORREGIDO EN RAMA; pendiente CI y Runtime. El botón de slot muestra F1 y conserva F2 en el payload.
 20. **P1 — Runtime:** recuperar ejecución Playwright autenticada y verificar el fingerprint del código publicado, sin confundir los checks sin credenciales con E2E.
-21. **P2 — CORR-08:** limpiar el texto de preferencias del profesional y revisar la terminología del formulario.
+21. **P2 — CORR-08:** CORREGIDO EN RAMA; pendiente CI/Runtime. Placeholder neutral, sin prometer elección de profesional.
 
