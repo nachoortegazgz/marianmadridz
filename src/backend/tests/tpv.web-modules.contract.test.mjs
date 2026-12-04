@@ -295,7 +295,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.Admin/);
+    assert.match(joined, /webMethod\(\s*Permissions\.SiteMember/);
     assert.match(joined, /enforceTpvRateLimit/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
@@ -1175,9 +1175,9 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND":/);
     assert.match(permissions, /requestRefund: true/);
     const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
-    assert.match(permissionMethod, /Permissions\.Admin/);
+    assert.match(permissionMethod, /Permissions\.SiteMember/);
     assert.match(permissionMethod, /canOperate: true/);
-    assert.match(permissionMethod, /authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION"/);
+    assert.match(permissionMethod, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff|normalizeTpvError/);
     assert.match(nativeCommerce, /externalRefund: true/);
     assert.match(sales, /saleId: record\._id/);
@@ -1265,7 +1265,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV access is delegated to native Wix Admin permissions, never MapaStaff roles", async () => {
+test("TPV WebMethods use native Wix SiteMember permission; page role visibility stays native Wix, never MapaStaff", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1293,7 +1293,7 @@ test("TPV access is delegated to native Wix Admin permissions, never MapaStaff r
     ];
     for (const path of modules) {
         const content = await source(path);
-        assert.match(content, /webMethod\(\s*Permissions\.Admin/, path);
+        assert.match(content, /webMethod\(\s*Permissions\.SiteMember/, path);
         assert.doesNotMatch(content, /webMethod\(\s*Permissions\.Anyone/, path);
     }
 });
