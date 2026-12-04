@@ -1,4 +1,6 @@
-# Alineación vigente de la checklist TPV — 40 puntos
+# Alineación histórica de la checklist TPV — 40 puntos
+
+> **SNAPSHOT HISTÓRICO — supersedido parcialmente el 2026-12-04.** Esta revisión se hizo sobre la rama y el modelo de roles del 03-12. Para acceso TPV vigente prevalecen `docs/STATE-NOW.md`, `docs/TPV-UNIFIED-FLOW.md` y `docs/TPV-REGISTROS-CHECKLIST.md`: la página aplica roles nativos Wix y los WebMethods TPV v3 usan `Permissions.SiteMember`, sin RBAC duplicado. La matriz histórica rol × acción ya no es criterio de aceptación.
 
 **Fecha:** 2026-12-03  
 **Rama revisada:** `docs/tpv-spec-role-alignment-2026-12-02`  
@@ -158,3 +160,14 @@ Esta sección supersede únicamente los diagnósticos de estado de código anter
 - ESLint: PASS.
 
 **Límite:** son pruebas offline de contratos y mocks. No acreditan Wix Preview/Runtime ni read-back real de CMS, Wix Orders, pagos, stock o cierres. La TPV permanece **NO-GO productivo** hasta cerrar TPV-3, TPV-31, TPV-34 y TPV-38, y ejecutar Runtime E2E.
+
+
+## Addendum de supersedencia — decisión del propietario 2026-12-04
+
+La sección histórica de autorización por roles/capacidades diferenciadas queda supersedida para TPV v3. La regla actual es:
+- Página TPV visible a cualquier miembro con cualquier rol asignado; oculta a miembros sin rol.
+- WebMethods TPV v3 con `Permissions.SiteMember`; sin `requireCajero`, `MapaStaff` ni RBAC por rol para conceder operativa.
+- `Permissions.SiteMember` permite invocación directa a cualquier miembro autenticado; Wix no propaga roles de visibilidad de página a WebMethods.
+- No ejecutar una matriz de acciones por ADMIN/GESTION/ESTILISTA. Verificar visibilidad nativa con miembro con rol y miembro sin rol.
+
+Los hallazgos operativos no relacionados con acceso conservan valor histórico solo si se vuelven a contrastar contra el HEAD actual. Las cifras CI y el estado NO-GO de este documento no son el estado actual.
