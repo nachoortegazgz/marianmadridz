@@ -781,7 +781,7 @@ test('PERSIST-06 online fiscal events populate required staffResourceId from the
 test('PERSIST-08 online payment flow projects CajaActual and retries idempotently', async () => {
   const eventLog = await readFile(new URL('../eventLog.js', import.meta.url), 'utf8');
   const events = await readFile(new URL('../events.js', import.meta.url), 'utf8');
-  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera,\s*traceId\)/);
+  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera,\s*traceId,\s*ledgerLock\)/);
   assert.match(events, /updateCajaActualFromMovement\(existingLedgerRes\.items\[0\],\s*traceId\)/);
   const caja = await readFile(new URL('../cajas.web.js', import.meta.url), 'utf8');
   assert.match(caja, /appliedMovementIds\.includes\(movementKey\)/);
