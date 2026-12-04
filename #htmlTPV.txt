@@ -451,7 +451,7 @@ body {
    MODELO DE ACCESO
    ----------------
    - Wix controla el acceso al componente y a cada WebMethod TPV mediante
-     Permissions.Admin (propietario y colaboradores del sitio).
+     Permissions.SiteMember (miembros autenticados); la visibilidad de la página TPV se controla en Wix.
    - El backend TPV no consulta MapaStaff, memberId, rolWebsite ni subjectType
      para conceder o denegar operativa.
    - El HTML no implementa autorización por rol ni modo de solo lectura.
@@ -636,7 +636,7 @@ body {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  // Wix native webMethod(Permissions.Admin) is the sole TPV access boundary.
+  // Wix native webMethod(Permissions.SiteMember) is the sole TPV access boundary.
 
   // [ACC-5] Errores permanentes de acceso: no se reintentan.
   function isPermanentAccessError(source) {
