@@ -288,7 +288,7 @@ function toCsv(records) {
 }
 
 export const exportarMovimientos = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {
@@ -354,7 +354,7 @@ export const exportarMovimientos = webMethod(
 );
 
 export const exportarMovimientosCaja = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {
@@ -390,7 +390,7 @@ export const exportarMovimientosCaja = webMethod(
 );
 
 export const exportarAuditoriaTPV = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-audit-export");
         try {
