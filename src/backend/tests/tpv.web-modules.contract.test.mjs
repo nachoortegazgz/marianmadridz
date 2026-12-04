@@ -1060,18 +1060,20 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
 });
 
 
-test("TPV sale writer and readback accept the canonical daily session ID emitted by cash register", async () => {
-    const [sales, cash] = await Promise.all([
+test("TPV sale writer and readback use the shared canonical daily session ID validator", async () => {
+    const [sales, cash, utils] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvCaja.web.js"),
+        source("tpv/tpvUtils.js"),
     ]);
     assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
-    assert.match(sales, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
-    assert.match(sales, /function isValidTpvSessionId\(value\)/);
+    assert.match(sales, /import \{ isValidTpvSessionId, toMinorUnits \} from "backend\/tpv\/tpvUtils"/);
+    assert.match(utils, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
+    assert.match(utils, /export function isValidTpvSessionId\(value\)/);
     assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 4);
-    assert.match(sales, /if \(GUID\.test\(candidate\)\) return true/);
-    assert.match(sales, /date\.getUTCFullYear\(\) === year/);
-});
+    assert.match(utils, /if \(TPV_SESSION_GUID\.test\(candidate\)\) return true/);
+    assert.match(utils, /date\.getUTCFullYear\(\) === year/);
+});;
 
 
 test("TPV sale readback returns the reconciliation fields consumed by the widget", async () => {

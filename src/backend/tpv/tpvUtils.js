@@ -230,7 +230,7 @@ export function makeTpvRefundLockId(saleId) {
 }
 
 const TPV_SESSION_GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAILY_TPV_SESSION_ID = /^TPV-SESSION-(\\d{4})(\\d{2})(\\d{2})$/;
+const DAILY_TPV_SESSION_ID = /^TPV-SESSION-(\d{4})(\d{2})(\d{2})$/;
 
 export function isValidTpvSessionId(value) {
     const candidate = String(value || "").trim();
