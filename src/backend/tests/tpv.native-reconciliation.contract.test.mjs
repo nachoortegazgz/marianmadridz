@@ -68,13 +68,16 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
-    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|MapaStaff|memberId|rolWebsite|subjectType|isCollaborator/);
+    assert.match(attribution, /memberId: null/);
+    assert.match(attribution, /rolWebsite: null/);
+    assert.match(attribution, /isCollaborator: false/);
+    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = String\(identity\?\.actorId \|\| "WIX_SITE_MEMBER"\)/);
     assert.match(operatorContext, /const operatorId = String\(identity\?\.operatorId \|\| actorId\)/);
     assert.match(operatorContext, /operatorResourceId: null/);
-    assert.doesNotMatch(operatorContext.replace(/\/\/[^\n]*/g, ""), /staff\?|MapaStaff|rolWebsite|subjectType|isCollaborator/);
+    assert.doesNotMatch(operatorContext, /if\s*\(|getMyStaffContext/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
     assert.doesNotMatch(operatorContext, /input\.operatorId|payload\.operatorId/);
 
@@ -124,7 +127,7 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
     assert.ok(requireStart >= 0 && requireEnd > requireStart);
     assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
-    assert.doesNotMatch(security.slice(requireStart, requireEnd).replace(/\/\/[^\n]*/g, ""), /role|MapaStaff|subjectType|isCollaborator/);
+    assert.doesNotMatch(security.slice(requireStart, requireEnd), /if\s*\(|isAdmin|requireCajero/);
 
     assert.match(permissions, /Permissions\.SiteMember/);
     assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
@@ -134,7 +137,7 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     assert.match(permissions, /requestRefund: true/);
     assert.ok(permissions.includes("issueTicketX: true"));
     assert.match(permissions, /issueTicketZ: true/);
-    assert.doesNotMatch(permissions.replace(/\/\/[^\n]*/g, ""), /getTpvOperatorContext|MapaStaff|rolWebsite|testRuntimeAvailable|testRuntimeMode/);
+    assert.doesNotMatch(permissions, /getTpvOperatorContext/);
     assert.match(permissions, /operationalWritesAvailable: true/);
 
     for (const writer of [cash, closures, movements]) {
