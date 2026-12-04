@@ -25,6 +25,7 @@ import {
     RATE_LIMITS,
     RECORD_TYPE,
     ROL_WEBSITE,
+    STAFF,
 } from "backend/internalConfig";
 
 import {
@@ -189,24 +190,13 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     return staff;
 }
 
-function _normalizeWebsiteRole(value) {
-    const raw = _safeString(value).trim().toUpperCase();
-    if (!raw) return "";
-    // The live CMS stores the role as "ADMIN ROL", "GESTION ROL" or
-    // "ESTILISTA ROL". The canonical role is the value without the " ROL"
-    // suffix; no other alias is accepted. The Wix site owner is resolved
-    // separately as subjectType USER, not through this CMS field.
-    const normalized = raw.replace(/\s+ROL$/, "").trim();
-    return Object.values(ROL_WEBSITE).includes(normalized) ? normalized : "";
-}
-
 function _resolveMappedWebsiteRole(staff) {
     if (!staff || typeof staff !== "object") return "";
     const rawRole = _safeString(staff.rolWebsite).trim();
     if (rawRole) {
         // An explicit but unsupported role is denied; it never falls back to
         // the legacy resource allowlist.
-        return _normalizeWebsiteRole(rawRole);
+        return _normalizeTpvOperatorRole(rawRole);
     }
     // Legacy compatibility only when the CMS role is empty.
     const resourceId = _safeString(staff.resourceId);
@@ -664,11 +654,10 @@ export async function getMyCajeroContext(traceId = null) {
 
     const staff = mappings[0];
     const resourceId = _safeString(staff.resourceId);
-    const role = _normalizeTpvOperatorRole(staff.rolWebsite);
-    if (!_isValidGuid(resourceId) ||
-        !Object.values(ROL_WEBSITE).includes(role) ||
+    const role = _resolveMappedWebsiteRole(staff);
+    if (!Object.values(ROL_WEBSITE).includes(role) ||
         !TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("TPV_OPERATOR");
+        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
     }
 
     return Object.freeze({
