@@ -572,13 +572,6 @@ async function _getCajaActual() {
     return result.items[0] || null;
 }
 
-async function _ensureCajaActual() {
-    const caja = await _getCajaActual();
-    if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_SEEDED");
-    assertTpvCajaIntegrity(caja, { allowBootstrap: true });
-    return caja;
-}
-
 export async function closeTpvCajaSessionProjection({
     sessionId, countedCash, expectedCash, difference, operatorId, closedAt = new Date(),
 }) {
@@ -1487,10 +1480,6 @@ export async function queryTpvOperationalLedgerRecords(options = {}) {
     };
 }
 
-/** @deprecated Historical and current TPV records share one operational reader. */
-export async function queryHistoricalTpvLedgerRecords(options = {}) {
-    return queryTpvOperationalLedgerRecords(options);
-}
 
 export async function appendTpvAudit({
     idempotencyKey,

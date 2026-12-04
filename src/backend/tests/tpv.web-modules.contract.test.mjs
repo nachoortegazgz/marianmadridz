@@ -611,8 +611,7 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?movementTypes:/);
     assert.doesNotMatch(repository, /_isHistoricalTpvLedgerItem/);
     assert.doesNotMatch(repository, /_isCanonicalTpvLedgerItem/);
-    assert.match(repository, /export async function queryHistoricalTpvLedgerRecords\(/);
-    assert.match(repository, /return queryTpvOperationalLedgerRecords\(options\)/);
+    assert.doesNotMatch(repository, /queryHistoricalTpvLedgerRecords/);
     assert.match(repository, /export async function queryTpvOperationalLedgerRecords\(/);
     assert.match(utilities, /export function makeTpvPayload/);
     assert.doesNotMatch(utilities, /makeSyntheticPayload|allowNativePayments|allowNativeRefunds/);

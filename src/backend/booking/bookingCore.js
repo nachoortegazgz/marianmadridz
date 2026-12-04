@@ -84,7 +84,6 @@ const STAFF_RESOURCE_TYPE_ID = API.STAFF_RESOURCE_TYPE_ID;
 
 const elevatedInsert = dalInsert;
 const elevatedUpdate = dalUpdate;
-const elevatedRemove = dalRemove;
 const elevatedGet = function (collection, id) {
     return dalGet(collection, id, "strong");
 };

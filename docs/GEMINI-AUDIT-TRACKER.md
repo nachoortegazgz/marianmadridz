@@ -34,7 +34,7 @@
 | G-17 | Tipos de servicio Bookings y configuración fiscal ausente | `tpvSalePreparation.js`, `APPOINTMENT`, `CLASS`, `taxSettings` | Pendiente |
 | G-18 | Fila de staff nativa desfasada: excluir/advertir sin bloquear todo el catálogo, preservando validación al vender | `tpvNativeDirectory.js`, `listAuthorizedProfessionals`, `MapaStaff` | Pendiente |
 | G-19 | Métodos de pago admitidos en contrato de escritura y validación de cambio | `tpvSalePreparationCore.js`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: V1 admite EFECTIVO/TARJETA/BIZUM, exige confirmación/referencia externa para los dos últimos y rechaza split tender; captura PSP y Runtime pendientes. |
-| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | **OBSOLETO COMO FLUJO OPERATIVO**: no existe `tpvPaymentSimulation.web.js`, el controlador/widget no exponen `PAYMENT_SIMULATE` y el helper `tpvPaymentSimulator.js` queda como doble puro para tests offline, sin Orders/Payments/CMS. |
+| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | **ELIMINADO EN PR #940**: no existía WebMethod ni consumidor operativo; se retiran el doble puro de proveedor y su suite exclusiva. El flujo único conserva confirmación externa del operador y registro offline Wix; no simula capturas. |
 | G-21 | Asociación de ventas de servicios con reserva/slot real Bookings y pedido eCommerce | `tpvVentas.web.js`, `tpvNativeCommerce.js`, Bookings V2 | Pendiente |
 | G-22 | Preservación de código/mensaje técnico controlado en errores TPV | `tpvError.js`, normalización de errores | Pendiente |
 
