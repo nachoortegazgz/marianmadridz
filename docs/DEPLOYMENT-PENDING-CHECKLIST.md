@@ -226,14 +226,22 @@ Este checklist conserva el inventario de despliegue del 03-12. El estado actual,
 
 ### Pendientes añadidos/confirmados
 
-1. **P0 CORR-02:** separar persistencia económica operativa y asiento fiscal/SIF con recuperación trazable, preservando fail-closed fiscal.
-2. **P0 CORR-04:** revisar origen/nonce y contrato Z de `#htmlAdmin.txt`; decidir writer legacy frente a TPV v3 y evitar doble escritura.
+1. **P0 CORR-02 — código corregido, aceptación pendiente:** nuevos webhooks separan `CitasF2.paymentStatus` del estado fiscal en `meta.fiscalLedgerStatus`; el importe se toma de `totalPriceAfterTax.amount` de la línea Bookings. Cron incorporado para reconciliar históricos `PENDING_LEDGER` desde Wix Orders. Falta ejecutar el cron/webhook en Runtime y resolver las 3 compensaciones; `CONFIG_SISTEMA_FISCAL` no existe y el SIF sigue fail-closed.
+2. **P0 CORR-04 — código corregido, Runtime pendiente:** `#htmlAdmin.txt` usa allowlist HTTPS, nonce criptográfico, bridgeId/version/messageId/requestId y no usa wildcard. El panel Admin usa `obtenerEstadoCaja()` + `generarCierreZ()` TPV v3 con recuento físico y clave idempotente. Falta ejecutar handshake y Cierre Z en Wix Runtime.
 3. **P0 CORR-07:** código y contratos offline corregidos; validar add-ons, precio/duración, disponibilidad y persistencia F1/F2 en Bookings Runtime.
-4. **P1 CORR-05:** revisar consumidores y paginación del export legacy antes de retirarlo.
-5. **P1 E-02 — marcador:** extender/validar el clasificador compartido a lectores, exportaciones, reportes y proyecciones; el helper existe y los writers principales lo aplican, pero la búsqueda actual solo encuentra `hasPruebaMarker()` en su implementación/tests.
-5. Conciliar Bookings ↔ CitasF2, cancelaciones y automatizaciones; comprobar efectos de Test Mode en Orders/inventario.
-6. Ejecutar TPV Runtime completo con apertura, venta, pagos V1, movimientos, devolución de efectivo, X/Z, exportación y read-back.
-7. Verificar impresión/hardware, Capa 3/SharePoint y SIF/Veri*Factu con fuentes oficiales antes de GO.
-8. Revisar las advertencias de dependencias CI (`glob@7.2.3` y `url.parse`); trazar origen directo/transitivo y planificar actualización compatible. No realizar upgrades masivos de Wix SDK.
+4. **P1 CORR-05:** no hay consumidor interno del export legacy en el repositorio; mantenerlo hasta rastrear llamadas desde páginas/automatizaciones Wix externas. La exportación keyset sigue activa.
+5. **P1 E-02 — marcador:** abierto; writers principales usan el marcador compartido, pero `hasPruebaMarker()` no tiene consumidores operativos verificados en readers/exports/reportes. Definir política y probarla antes de añadir filtros.
+6. Conciliar Bookings ↔ CitasF2, cancelaciones y automatizaciones; comprobar efectos de Test Mode en Orders/inventario.
+7. Ejecutar TPV Runtime completo. Antes, resolver por writer/lock canónico la proyección `CajaActual PRUEBA/OPEN/sessionId=null`; después apertura, venta, pagos V1, movimientos, devolución de efectivo, X/Z, exportación y read-back.
+8. Verificar impresión/hardware, Capa 3/SharePoint y SIF/Veri*Factu con fuentes oficiales antes de GO.
+9. Revisar las advertencias de dependencias CI (`glob@7.2.3` y `url.parse`); trazar origen directo/transitivo y planificar actualización compatible. No realizar upgrades masivos de Wix SDK.
+
+### Snapshot vivo CMS/Orders — lectura de solo lectura 2026-12-04
+
+- `CitasF2`: 17 filas, 2 `PENDING_LEDGER`, ambas con `totalAmount=0`. Order #10032 está PAID (92,45 €, Booking line 18,15 € + Store); #10033 está FULLY_REFUNDED (Booking line 18,15 €).
+- `ControlOperativo`: 109 filas y 3 compensaciones pendientes: #10033 pago Bookings-only (`EVENT_LOG_ORDER`), #10033 refund sin processor (`ORIGINAL_ORDER_LEDGER_MISSING`), #10032 pago mixto manual (`UNSUPPORTED_ORDER_COMPOSITION`).
+- `MapaStaff`: 5 filas, sin `CONFIG_SISTEMA_FISCAL`. `TransaccionesTPV` y `MovimientosCaja`: 0 filas.
+- `CajaActual`: 1 registro `PRUEBA`, `OPEN`, sin `sessionId`, `projectionStatus` ni `canStartSession`; apertura/esperado 0 €, `countedCash` ausente. Por la condición de `obtenerEstadoCaja()`, el estado puede bloquear apertura v3 hasta reconciliarlo por código canónico.
+- No se hicieron escrituras, reintentos, cobros ni cierres en Wix. Ver [STATE-NOW](STATE-NOW.md) para detalle y estado CI.
 
 No se ha acreditado Wix Runtime, configuración de permisos de página, sincronización Git↔Wix ni publicación del HEAD de esta rama. El proyecto continúa NO-GO comercial.
