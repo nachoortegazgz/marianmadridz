@@ -86,7 +86,7 @@ test("TPV-NATIVE-DIRECTORY-03 rejects ambiguous MapaStaff resource mappings", as
         {
             _id: "mapa-staff-2",
             recordType: "STAFF",
-            staffMemberId: STALE_MAPPED_STAFF_MEMBER_ID,
+            staffMemberId: STAFF_MEMBER_ID,
             resourceId: RESOURCE_ID,
             scheduleId: SCHEDULE_ID,
         },
