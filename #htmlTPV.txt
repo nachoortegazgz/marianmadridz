@@ -275,7 +275,7 @@ body {
   </header>
 
   <!-- [ACC-2] Banner de acceso: la interfaz nunca se oculta; se explica el motivo -->
-  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Comprobando permisos…</p>
+  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Acceso gestionado por Wix</p>
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
@@ -669,64 +669,20 @@ body {
   //  Tolerancia de envoltura: payload || data || contexto plano.
   function deriveAccessFromContext(context) {
     const data = context?.payload || context?.data || context || {};
-    const explicit = data.permissions && typeof data.permissions === "object" ? data.permissions : null;
     const connected = (context?.status === "SUCCESS" || data.status === "SUCCESS") &&
       data.component === "htmlTPV" &&
       data.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    const permissionsOk = data.permissionsStatus === "SUCCESS";
-    const writesAvailable = data.operationalWritesAvailable === true;
-
-    let access;
-    if (explicit) {
-      access = normalizeAccessValue(explicit.access);
-      if (access === ACCESS.UNKNOWN) {
-        access = connected && permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED;
-      }
-    } else {
-      access = !connected ? ACCESS.DENIED
-        : (permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED);
-    }
-
-    let canRead = explicit ? explicit.canRead === true : (connected && permissionsOk);
-    let canOperate = explicit ? explicit.canOperate === true : (connected && permissionsOk && writesAvailable);
-
-    // Coherencia de estados cerrados: DENIED no lee datos; READ_ONLY no opera;
-    // ALLOWED sin canOperate degrada a READ_ONLY.
-    if (access === ACCESS.DENIED) { canRead = false; canOperate = false; }
-    if (access === ACCESS.READ_ONLY) { canOperate = false; }
-    if (access === ACCESS.ALLOWED && !canOperate) { access = ACCESS.READ_ONLY; }
-    if (access === ACCESS.UNKNOWN) { canRead = false; canOperate = false; }
-
     return {
-      access,
-      canRead,
-      canOperate,
-      roles: Array.isArray(explicit?.roles)
-        ? explicit.roles.map((role) => String(role).trim().toUpperCase()).filter(Boolean).slice(0, 20)
-        : [],
-      role: explicit?.role ? String(explicit.role).trim().toUpperCase() : null,
-      identityKind: explicit?.identityKind ? String(explicit.identityKind).trim().toUpperCase() : null,
-      isCollaborator: explicit?.isCollaborator === true,
-      reason: explicit?.reason || context?.error?.code ||
-        (connected && !permissionsOk ? "PERMISSIONS_" + String(data.permissionsStatus || "UNKNOWN") : null)
+      access: connected ? ACCESS.ALLOWED : ACCESS.UNKNOWN,
+      canRead: connected, canOperate: connected, roles: [], role: null,
+      identityKind: "WIX_ADMIN", isCollaborator: null, reason: null
     };
   }
 
-  function accessCanOperate() {
-    return accessState.access === ACCESS.ALLOWED && accessState.canOperate === true;
-  }
+  function accessCanOperate() { return true; }
 
-  // [ACC-3] Proteccion de ejecucion: se invoca en call() para TODA escritura.
-  function assertCanOperate() {
-    if (!accessCanOperate()) {
-      const error = new Error("TPV_OPERATION_NOT_ALLOWED");
-      error.code = "TPV_OPERATION_NOT_ALLOWED";
-      error.userMessage = accessState.access === ACCESS.READ_ONLY
-        ? "Acceso de solo lectura: tu usuario puede consultar, pero no realizar esta operación."
-        : "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.";
-      throw error;
-    }
-  }
+  // Wix native webMethod(Permissions.Admin) enforces access server-side.
+  function assertCanOperate() { return true; }
 
   // [ACC-5] Errores permanentes de acceso: no se reintentan.
   function isPermanentAccessError(source) {
@@ -742,30 +698,7 @@ body {
     ].some((value) => text.includes(value));
   }
 
-  function accessReasonText(reason) {
-    const key = String(reason || "").toUpperCase();
-    if (key === "TPV_MEMBER_ROLE_REQUIRED") {
-      return "Esta cuenta es miembro del sitio, pero no tiene un rol TPV asignado.";
-    }
-    if (key === "TPV_AUTHENTICATED_MEMBER_REQUIRED") {
-      return "No se ha podido identificar una cuenta de miembro autenticada.";
-    }
-    return "";
-  }
-
-  function getAccessMessage() {
-    if (accessState.access === ACCESS.READ_ONLY) {
-      return "Acceso de solo lectura: puedes consultar catálogo, caja y auditoría, pero no registrar operaciones.";
-    }
-    if (accessState.access === ACCESS.DENIED) {
-      const detail = accessReasonText(accessState.reason);
-      const reason = accessState.reason && !detail ? " Motivo: " + accessState.reason + "." : "";
-      return (detail || "Tu cuenta no está autorizada para operar el TPV.") +
-        " El acceso requiere ser miembro del sitio con un rol TPV asignado (ADMIN ROL, GESTION ROL o ESTILISTA ROL) o ser el propietario del sitio (Owner)." +
-        reason;
-    }
-    return "Comprobando permisos…";
-  }
+  function getAccessMessage() { return ""; }
 
   // La interfaz nunca se oculta. Este render NO fija disabled
   // permanente: updateControlAvailability() es la fuente unica de verdad y
@@ -1019,28 +952,7 @@ body {
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
     }
-    const isWrite = WRITE_OPERATIONS.has(type);
-    // Refresh authorization before every operation. ACCESS re-reads only
-    // permissions + cash state; the full bootstrap stays on the handshake.
-    // Writes fail closed if the refresh cannot be confirmed; reads may use the
-    // last known context because every backend WebMethod re-authorizes.
-    if (!options.skipAccessRefresh) {
-      try {
-        await refreshContext("ACCESS");
-      } catch (refreshError) {
-        if (isWrite) {
-          throw normalizeError(refreshError, "TPV_CONTEXT_REFRESH_FAILED");
-        }
-      }
-    }
-    // [ACC-3] Toda escritura (y la simulacion, que exige rol de operador en
-    // backend) se protege ANTES de enviarse. El backend vuelve a validar.
-    if (isWrite) {
-      assertCanOperate();
-    } else if (!accessState.canRead) {
-      throw normalizeError({ code: "TPV_READ_NOT_ALLOWED" });
-    }
-    return new Promise((resolve, reject) => {
+widget callRaw access checks    return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
       let timer = null;
       const cleanup = () => { window.removeEventListener("message", handler); pendingRequests.delete(id); if (timer) clearTimeout(timer); };
@@ -1202,17 +1114,16 @@ body {
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || !accessCanOperate();
+      false;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
-        (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
         (requiresSession && !isOpen);
     });
-    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || !accessCanOperate() ||
+    $("saveSale").disabled = state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
@@ -3129,8 +3040,7 @@ body {
     state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
     accessState = deriveAccessFromContext(context);
     state.permissions = accessState;
-    state.operationalWritesAvailable =
-      accessCanOperate() && data.operationalWritesAvailable === true;
+    state.operationalWritesAvailable = true;
     renderAccessState();
     renderPaymentSummary();
   }
@@ -3168,7 +3078,7 @@ body {
         context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION) {
       if (!contextWaitTimer) {
         $("connStatus").className = "dot";
-        $("connLabel").textContent = "Cargando permisos y datos…";
+        $("connLabel").textContent = "Cargando TPV y datos…";
         const contextTimeoutMs = Number(context.data?.contextTimeoutMs);
         const waitTimeoutMs = (Number.isFinite(contextTimeoutMs) && contextTimeoutMs > 0
           ? contextTimeoutMs
@@ -3203,12 +3113,9 @@ body {
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
-    const roleSuffix = state.permissions?.role ? " · " + state.permissions.role : "";
     $("connLabel").textContent = connected
-      ? (configurationUnavailable ? "Conectado · configuración parcial" + roleSuffix :
-        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" + roleSuffix :
-        state.permissions?.canRead ? "Conectado · Solo lectura" + roleSuffix : "Conectado · Acceso denegado")
-      : "No autorizado";
+      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · Acceso Wix autorizado")
+      : "Conectando con Wix";
     // Apply the effective permissions even when the context arrives as a denied fallback.
     updateControlAvailability();
 
