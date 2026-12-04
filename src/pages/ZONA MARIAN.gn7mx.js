@@ -11,10 +11,8 @@ import wixMembersFrontend from "wix-members-frontend";
 import { location } from "@wix/site-location";
 
 import { checkStaffCollaboratorAccess } from "backend/security.web.js";
-import {
-    getCashierState,
-    registerZClosing,
-} from "backend/cajas.web.js";
+import { obtenerEstadoCaja } from "backend/tpv/tpvCaja.web";
+import { generarCierreZ } from "backend/tpv/tpvCierres.web";
 import {
     getQuarterlyTaxSummary,
     getLibroRegistroFacturasExpedidas,
@@ -31,13 +29,52 @@ import { createWidgetBridge } from "public/widgetBridge";
 /* ────────────────────────────────────────────────────────────────────
    MAPA DE ACCIONES
    ──────────────────────────────────────────────────────────────────── */
-const ACTIONS = {
-    // ── Caja ─────────────────────────────────────────────────────────
-    CASHIER_STATE: ({ payload, traceId }) =>
-        getCashierState({ traceId, diaKey: payload?.diaKey || null }),
+function mapTpvCashierState(result) {
+    if (result?.status !== "SUCCESS" || !result.data) return result;
+    const data = result.data;
+    const open = data.operationalStatus === "ABIERTA" || data.status === "ABIERTA";
+    const dayKey = String(data.sessionId || "").replace(/^TPV-SESSION-/, "");
+    const operationDate = /^\d{8}$/.test(dayKey)
+        ? dayKey.slice(0, 4) + "-" + dayKey.slice(4, 6) + "-" + dayKey.slice(6, 8)
+        : data.nextSessionPreview?.operationDate || null;
+    const amounts = [data.cashAmount, data.cardAmount, data.bizumAmount, data.otherAmount]
+        .map((value) => Number(value || 0));
+    return {
+        ...result,
+        data: {
+            cashRegisterStatus: open ? "ABIERTA" : "CERRADA",
+            netAmount: amounts.reduce((sum, value) => sum + value, 0),
+            totalOperations: data.totalOperations ?? 0,
+            operationDate,
+            sessionId: data.sessionId || null,
+            sessionPayments: {
+                EFECTIVO: { amount: data.cashAmount ?? null },
+                TARJETA: { amount: data.cardAmount ?? null },
+                BIZUM: { amount: data.bizumAmount ?? null },
+            },
+            openedBy: data.openedBy || null,
+            openedByName: data.openedByName || null,
+            openedAt: data.openedAt || null,
+            closedBy: data.closedBy || null,
+            closedByName: data.closedByName || null,
+            closedAt: data.closedAt || null,
+            cashAmount: data.cashAmount ?? null,
+            expectedCash: data.expectedCash ?? null,
+            lastOperation: null,
+        },
+    };
+}
 
-    Z_CLOSING: ({ payload, traceId }) =>
-        registerZClosing(payload?.diaKey || null, { traceId }),
+const ACTIONS = {
+    // ── Caja — TPV v3 como writer canónico ────────────────────────────
+    CASHIER_STATE: async () => mapTpvCashierState(await obtenerEstadoCaja()),
+
+    Z_CLOSING: ({ payload }) => generarCierreZ({
+        sessionId: payload?.sessionId,
+        countedCash: payload?.countedCash,
+        differenceReason: payload?.differenceReason || "",
+        idempotencyKey: payload?.idempotencyKey,
+    }),
 
     // ── Fiscal ───────────────────────────────────────────────────────
     FISCAL_SUMMARY: ({ payload, traceId }) =>
@@ -128,7 +165,8 @@ $w.onReady(async () => {
         traceId,
 
         onContextReady: async () => {
-            const cashierRes = await getCashierState({ traceId }).catch(() => null);
+            const cashierRes = await obtenerEstadoCaja().catch(() => null);
+            const cashierState = mapTpvCashierState(cashierRes);
 
             return {
                 memberName:
@@ -148,7 +186,7 @@ $w.onReady(async () => {
                 enableDocuments: true,
 
                 cashierState:
-                    cashierRes?.status === "SUCCESS" ? cashierRes.data : null,
+                    cashierState?.status === "SUCCESS" ? cashierState.data : null,
             };
         },
 
