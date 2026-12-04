@@ -5,7 +5,7 @@
 **Wix Runtime autenticado:** no acreditado. El workflow TPV de PR #927 omitió URL Runtime, autenticación, browser state y E2E.  
 **Issues abiertas:** #416 P0, #209 P0, #211 P1 y #164 P1. PR #928 es un informe histórico basado en `cf5af4b`, no en el HEAD actual.
 
-**Wix CMS read-only:** ControlOperativo 109 (3 compensaciones PENDING_RECOVERY); CitasF2 17 (2 PENDING_LEDGER con totalAmount=0; 6 amountReconciliationRequired); CajaActual singleton PRUEBA/OPEN, snapshotSource ONLINE, sin sessionId/runtime metadata y apertura/cierre/esperado/contado 0; TransaccionesTPV 0; MovimientosCaja 0; CONFIG_SISTEMA y CONFIG_SISTEMA_FISCAL inexistentes (WDE0025).
+**Wix CMS read-only:** ControlOperativo 109 (3 compensaciones PENDING_RECOVERY); CitasF2 17 (2 PENDING_LEDGER con totalAmount=0; 6 amountReconciliationRequired); CajaActual singleton PRUEBA/OPEN, snapshotSource ONLINE, sin sessionId/runtime metadata y apertura/cierre/esperado/contado 0; TransaccionesTPV 0; MovimientosCaja 0; MapaStaff.recordType=CONFIG_SISTEMA: 0 filas; ID singleton esperado CONFIG_SISTEMA_FISCAL.
 
 **Diagnóstico nuevo #416:** CajaActual no es una sesión TPV v3 abierta válida. El código la clasifica LEGACY_UNVERIFIED y rechaza el bootstrap porque no cumple el contrato canónico. Requiere migración backend con lock, auditoría append-only y read-back; no editar CMS directamente.
 
