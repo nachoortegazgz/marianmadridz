@@ -351,3 +351,18 @@ La prueba histórica `rol × acción` deja de ser criterio de aceptación para l
 - Miembro sin rol asignado: la página/entrada TPV no debe ser visible.
 - WebMethods: `Permissions.SiteMember`; cualquier miembro autenticado puede invocarlos directamente. La visibilidad de página no se propaga al WebMethod.
 - No añadir filtros de rol en código ni consultar `MapaStaff` para conceder o denegar operativa TPV.
+
+## Addendum — auditoría de main y bugs abiertos de release (2026-12-04)
+
+El informe de auditoría aportado registra main en cf5af4b, con PR #912–#926 integradas desde c796a9d, y npm test local de 114 suites / 1.017 PASS / 0 FAIL. Es evidencia offline aportada, no prueba de Wix Runtime. #907/#908 quedaron reconciliadas por #909 al retirar expectativas de corte UTC-2027 obsoletas.
+
+### Pendientes transversales que afectan al cierre TPV/MVP
+
+- [ ] **#416 P0:** reconciliar compensaciones PENDING_RECOVERY y singleton CajaActual antes de writers económicos/fiscales. Reconstruir cada origen, verificar ledger original, idempotencia, locks y read-back. No cerrar caja ni descartar registros a ciegas.
+- [ ] **#927 P0 — reembolso:** el fallo bookingLineAmounts is not defined se reportó para el HEAD intermedio b09882e. En el HEAD revisado de esta rama processCompletedEcommerceRefund declara bookingLineAmounts = {} [Verificado en código]; aún debe verificarse que los call-sites entregan el mapa por Booking y que los tests cubren refund exitoso y MANUAL_REVIEW_REQUIRED. No fusionar hasta CI verde.
+- [ ] **#211 P1:** ejecutar E2E autenticado Bookings/Payments/agentes, incluyendo replays, webhooks, inventario, ledger y notificaciones con efectos externos controlados.
+- [ ] **#164 P1:** validar en Wix Preview/navegador MessageEvent.source, allowlist y iframe hermano. El código de main ya contiene el rechazo de source distinto de window.parent; pendiente Runtime, no reintroducir wildcard.
+- [ ] **Marcador QA P1:** verificar artefacto final, sustitución efectiva de la fecha y consumo por readers/export/reportes; los writers con helper no acreditan el ciclo completo.
+- [ ] **PII P1:** verificar redacción del documento fuente y versión de entrega, sin copiar datos personales a logs, issues ni fixtures.
+
+El release permanece NO-GO hasta resolver #416, CI final de #927 y pruebas Runtime de reservas/TPV; el gate fiscal #209 permanece independiente y obligatorio antes de facturación productiva/Veri*Factu.
