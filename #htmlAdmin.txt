@@ -229,6 +229,16 @@
         return null;
       }
       let PARENT_ORIGIN = resolveParentOrigin();
+      function createHandshakeNonce() {
+        const cryptoApi = window.crypto;
+        if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+          throw new Error('ADMIN_SECURE_RANDOM_UNAVAILABLE');
+        }
+        const bytes = new Uint8Array(24);
+        cryptoApi.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      }
+      const HANDSHAKE_NONCE = createHandshakeNonce();
       let traceId = 'admin_widget_' + Date.now().toString(36);
       let bridgeId = '';
       let messageSequence = 0;
@@ -270,6 +280,7 @@
             version: 1,
             type,
             messageId: 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36),
+            requestId: 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36),
             ...(bridgeId ? { bridgeId } : {}),
             payload: { ...payload, traceId }
           }, PARENT_ORIGIN);
@@ -688,20 +699,41 @@
           return;
         }
         if (type === MESSAGE_TYPES.READY) return;
+        if (!msg.messageId || !msg.requestId) return;
         if (type === MESSAGE_TYPES.CONTEXT) {
           const incomingBridgeId = String(msg.bridgeId || '').trim();
-          if (!incomingBridgeId) return;
+          const context = msg.payload || {};
+          if (!incomingBridgeId || context.nonce !== HANDSHAKE_NONCE) return;
           bridgeId = incomingBridgeId;
-          applyContext(msg.payload || {});
+          applyContext(context);
           return;
         }
         if (!bridgeId || String(msg.bridgeId || '') !== bridgeId) return;
         handleResponse(msg);
       });
 
-      send(MESSAGE_TYPES.READY, { traceId });
-      setTimeout(() => { if (!contextData) send(MESSAGE_TYPES.READY, { traceId }); }, 600);
-      setTimeout(() => { if (!contextData) send(MESSAGE_TYPES.READY, { traceId }); }, 1800);
+      send(MESSAGE_TYPES.READY, {
+        component: 'htmlAdmin',
+        protocolVersion: 1,
+        nonce: HANDSHAKE_NONCE,
+        traceId
+      });
+      setTimeout(() => {
+        if (!contextData) send(MESSAGE_TYPES.READY, {
+          component: 'htmlAdmin',
+          protocolVersion: 1,
+          nonce: HANDSHAKE_NONCE,
+          traceId
+        });
+      }, 600);
+      setTimeout(() => {
+        if (!contextData) send(MESSAGE_TYPES.READY, {
+          component: 'htmlAdmin',
+          protocolVersion: 1,
+          nonce: HANDSHAKE_NONCE,
+          traceId
+        });
+      }, 1800);
 
       fallbackTimer = setTimeout(() => {
         if (!contextData) {
