@@ -163,3 +163,9 @@ test("refund writer explicitly rejects external refund confirmation and persists
     assert.doesNotMatch(source, /if \(paymentMethod === TPV_PAYMENT_METHOD\.EFECTIVO\)/);
     assert.doesNotMatch(source, /paymentMethod === TPV_PAYMENT_METHOD\.EFECTIVO \?/);
 });
+
+
+test("refund writer acquires the session lock before appending physical ledger events", async () => {
+    const source = await readFile(new URL("../tpv/tpvRefunds.web.js", import.meta.url), "utf8");
+    assert.match(source, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?insertTpvEvent\([\s\S]*?\}, sessionId\)/);
+});
