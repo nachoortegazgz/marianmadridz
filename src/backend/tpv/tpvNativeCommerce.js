@@ -53,12 +53,6 @@ function paymentAmountMinor(payment) {
     return toMinorUnits(amount, "WIX_ORDER_PAYMENT_AMOUNT");
 }
 
-function isCashPayment(payment, amountMinor) {
-    return payment?.regularPaymentDetails?.offlinePayment === true &&
-        paymentMethod(payment) === "CASH" &&
-        paymentAmountMinor(payment) === amountMinor;
-}
-
 function normalizeOrder(order) {
     const orderId = orderIdOf(order);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {

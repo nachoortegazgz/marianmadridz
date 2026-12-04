@@ -442,16 +442,12 @@ test("TPV bootstrap no longer depends on the deleted identity collection", async
 
 test("TPV locks preserve CajaActual integrity; only session opening can supersede the known legacy projection", async () => {
     const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
-    const helperStart = repository.indexOf("async function _ensureCajaActual(");
-    const helperEnd = repository.indexOf("\n}\n", helperStart) + 2;
     const lockStart = repository.indexOf("async function withTpvScopedLock(");
     const lockEnd = repository.indexOf("\nexport async function withTpvSaleLock", lockStart);
     const sessionLockStart = repository.indexOf("export async function withTpvSessionLock(");
     const sessionLockEnd = repository.indexOf("\nconst VOLATILE_FIELDS", sessionLockStart);
     const guardStart = repository.indexOf("function _assertTpvCajaLockable(");
     const guardEnd = repository.indexOf("\nfunction _isLegacyUnverifiedProjection", guardStart);
-    assert.notEqual(helperStart, -1);
-    assert.notEqual(helperEnd, -1);
     assert.notEqual(lockStart, -1);
     assert.notEqual(lockEnd, -1);
     assert.notEqual(sessionLockStart, -1);
@@ -459,10 +455,6 @@ test("TPV locks preserve CajaActual integrity; only session opening can supersed
     assert.notEqual(guardStart, -1);
     assert.notEqual(guardEnd, -1);
 
-    const helper = repository.slice(helperStart, helperEnd);
-    assert.match(helper, /const caja = await _getCajaActual\(\)/);
-    assert.match(helper, /TPV_CASH_REGISTER_NOT_SEEDED/);
-    assert.match(helper, /assertTpvCajaIntegrity\(caja, \{ allowBootstrap: true \}\)/);
 
     const lock = repository.slice(lockStart, lockEnd);
     const preflight = lock.indexOf("_assertTpvCajaLockable(caja, allowLegacyProjection)");

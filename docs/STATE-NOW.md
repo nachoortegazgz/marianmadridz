@@ -2,20 +2,18 @@
 
 **Última revisión GitHub:** 2026-12-04  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main al cierre de PR #936:** `086b7abb3d8e22f947981e9351c5bdede877c78c` (consolidación documental)  
-**Baseline funcional revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3` (sin cambios funcionales en PR #936)  
+**HEAD main verificado:** `f0ee1363b7c1f2006f4ef4ed7a984b441e4d8ee4` — `fix(tpv): sanitize legacy CajaActual bootstrap` (04-12-2026 17:57 UTC).  
+**CI del HEAD:** backend quality gates SUCCESS (run `47392643190`): `119 suites / 1.062 PASS / 0 FAIL`; ESLint SUCCESS; secret scanning SUCCESS (run `47392643122`).  
 **Decisión:** **NO-GO comercial**. El código integrado supera CI offline; la aceptación Wix Runtime, la conciliación operativa y la habilitación fiscal no están acreditadas.
 
 > Este documento es la única fuente de estado resumido. Los informes con fecha, SHA o snapshots anteriores son evidencia histórica, no estado vivo. Revalidar GitHub y Wix antes de cada intervención.
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] La base funcional inspeccionada fue `41c3354f75c249fb5d29a07eab356b20a16711f3`; la PR documental #936 se integró después como `086b7abb3d8e22f947981e9351c5bdede877c78c`.
+- [Verificado en GitHub] `main` apunta a `f0ee1363b7c1f2006f4ef4ed7a984b441e4d8ee4`; commits recientes incluyen la reconciliación de proyecciones de pagos Bookings y el saneamiento del singleton `CajaActual`.
 - [Verificado en GitHub] No hay pull requests abiertas en el repositorio.
-- [CI ejecutado] Backend offline quality gates: [run 47383701957](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383701957) — `completed / success`.
-- [CI ejecutado] Secret scanning: [run 47383702063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383702063) — `completed / success`.
-- [Log literal] Suite completa: `TOTAL: suites=119 pass=1060 fail=0 failedSuites=0`.
-- [CI ejecutado] Wix SDK checks: Cart V2, Order Transactions, TPV SDK — SUCCESS. `npm run lint` — SUCCESS.
+- [CI ejecutado] Backend quality gates: [run 47392643190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643190) — `completed / success`; log literal: `TOTAL: suites=119 pass=1062 fail=0 failedSuites=0`; `npm run lint` SUCCESS.
+- [CI ejecutado] Secret scanning: [run 47392643122](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643122) — `completed / success`.
 - [No comprobado] Ejecución local de `npm test`/ESLint en un checkout local.
 
 ## 2. Avances integrados
