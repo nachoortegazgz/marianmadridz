@@ -47,6 +47,9 @@ test("Ticket Z retry repairs a missing physical closure without duplicating it",
         cierres.indexOf("if (!session) throw new Error")
     );
     assert.match(noSessionBranch, /priorClosedAt/);
+    assert.match(noSessionBranch, /withTpvSessionLock\(priorClose\[0\]\.sessionId, traceId/);
+    assert.match(noSessionBranch, /lockedClose/);
+    assert.doesNotMatch(noSessionBranch, /prior\.clientIdempotencyKey/);
     assert.match(noSessionBranch, /await persistTpvSessionClose\(\{/);
     assert.match(noSessionBranch, /prior\.totals\?\.operatorId/);
     assert.match(cierres, /if \(priorMovements\.length > 1\) throw new Error\("TPV_CLOSE_MOVEMENT_DUPLICATE"\)/);

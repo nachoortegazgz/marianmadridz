@@ -394,6 +394,9 @@ test("TPV catalog uses native Wix Contacts and Bookings staff with MapaStaff res
     assert.match(catalog, /import \{ auth \} from ["']@wix\/essentials["']/);
     assert.match(catalog, /catalogVersioning\.getCatalogVersion/);
     assert.match(catalog, /catalogVersionPromise = getCatalogVersionElevated\(\)/);
+    assert.match(catalog, /CATALOG_VERSION_CACHE_TTL_MS = 30000/);
+    assert.match(catalog, /Date\.now\(\) < catalogVersionExpiresAt/);
+    assert.match(catalog, /catalogVersionExpiresAt = Date\.now\(\) \+ CATALOG_VERSION_CACHE_TTL_MS/);
     assert.doesNotMatch(catalog, /catalogVersioning\.getCatalogVersion\(\)/);
     assert.match(catalog, /auth\.elevate\(\s*catalogVersioning\.getCatalogVersion\s*\)/);
     assert.match(catalog, /auth\.elevate\(services\.queryServices\)/);
@@ -1237,4 +1240,11 @@ test("TPV product visibility and native staff reconciliation fail closed only on
     assert.doesNotMatch(salePreparation, /product\.visibleInPos !== true/);
     assert.match(directory, /TPV MapaStaff mapping omitted because no native Bookings provider exists/);
     assert.match(directory, /logger\.warn\(/);
+});
+
+
+test("TPV system health checks the MapaStaff authorization collection", async () => {
+    const crons = await source("crons.js");
+    assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.doesNotMatch(crons, /MAPA_STAFF retirado|coleccion esta muerta/);
 });

@@ -222,6 +222,9 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(closures, /closed: true/);
     assert.match(closures, /closedByMemberId: operator\.operatorId/);
     assert.match(repository, /processedAt: new Date\(\)/);
+    assert.match(repository, /type === "APERTURA" \|\| type === "ENTRADA"/);
+    assert.match(repository, /addMinorUnitDelta\(caja\.cashAmount \|\| 0, amountMinor, "CASH_AMOUNT"\)/);
+    assert.doesNotMatch(repository, /Number\(caja\.cashAmount \|\| 0\) \+ amount/);
     assert.match(repository, /controlType: CONTROL_TYPE.TPV_AUDIT_EVENT/);
     assert.match(repository, /action: String\(action \|\| "UNKNOWN"\)/);
     assert.match(repository, /actorId: String\(actorId \|\| "UNKNOWN"\)/);
@@ -229,7 +232,11 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(audit, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.match(audit, /export const obtenerAuditoriaTPV = webMethod/);
     assert.match(audit, /TPV_COLLECTIONS\.AUDITORIA/);
-    assert.match(audit, /record\.payload\?\.sessionId/);
+    assert.match(audit, /wql\.eq\("payload\.sessionId", sessionId\)/);
+    assert.match(audit, /wql\.eq\("payload\.entityId", entityId\)/);
+    assert.match(audit, /allowTruncated: true/);
+    assert.match(repository, /filter: auditFilter/);
+    assert.match(recordRepositoryProjection(repository), /addMinorUnitDelta/);
     assert.match(audit, /data: \{[\s\S]*items,[\s\S]*count: items\.length/);
     assert.doesNotMatch(audit, /isSynthetic: true|realPayment: false/);
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
