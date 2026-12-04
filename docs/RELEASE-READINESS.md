@@ -1,68 +1,48 @@
-# Release readiness — 2026-11-28
+# Release readiness — Marian Madrid
 
-**Estado global: NO-GO para MVP operativo/comercial.** El sitio permanece Draft/no publicado. CI offline PASS en el HEAD validado de PR #725 (`d4a018ad23afba81e306934ef62e67e9a83cc097`): 96 suites / 879 tests, 0 fallos; Secret scanning SUCCESS. El merge commit de `main` (`f6f469822ff6824319afcb9a709fc1d7f16ffe53`) no tiene run post-merge asociado. No hay aceptación Wix Local Editor/Preview E2E, Wix Runtime ni producción acreditada.
+**Corte:** 2026-12-04 · **Estado global: NO-GO comercial.**  
+La evidencia vigente de GitHub/CI se registra en [STATE-NOW](STATE-NOW.md). La política QA es [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No duplicar aquí históricos de ejecuciones.
 
-El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STATE-NOW](STATE-NOW.md). Este documento define gates y criterios de aceptación; no duplica el historial de CI.
+## Estado de aceptación por capa
 
-## Gates por contexto
+| Capa / dominio | Estado actual | Evidencia necesaria para cerrar |
+|---|---|---|
+| Capa 0 — seguridad, validación, DAL, errores, persistencia | CI offline PASS en HEAD actual; aceptación integral Runtime no acreditada | Tests del contrato afectado y validación de los WebMethods reales |
+| Capa 1 — Bookings V2 simples/duales | Implementación en repo; aceptación Runtime actual no acreditada | Crear/confirmar/cancelar/reprogramar ambas fases con gap, locks, compensación y read-back |
+| Capa 2 — TPV/caja | Código y CI offline; Runtime E2E actual no acreditado | Apertura, venta, pago, movimientos, devoluciones, X/Z, read-back y conciliación |
+| Capa 3 — auditoría/exportación | Parcial; transporte externo no acreditado | Exportación completa, custodia SharePoint, permisos y evidencia |
+| Fiscal/SIF/Veri*Factu | No habilitado como flujo fiscal productivo | Revisión normativa vigente, configuración y proveedor/SIF seleccionado, pruebas oficiales |
+| Wix deployment/sync | No comprobado en este corte | Acreditar SHA/fingerprint desplegado y correspondencia con Editor/Published |
 
-| Control | Desarrollo / CI | Wix Preview aislado | Producción |
-|---|---|---|---|
-| Configuración fiscal/serie ausente | No bloquea pruebas de dominio; probar el rechazo específico | No bloquea si efectos externos están interceptados y el fixture es válido | Bloquea la operación fiscal afectada |
-| Identidad/permisos inválidos | Bloquea la operación bajo prueba | Bloquea | Bloquea |
-| Esquema, importe, secuencia o hash inválido | Bloquea el writer afectado | Bloquea | Bloquea |
-| Idempotencia/concurrencia no garantizadas | Las pruebas deben detectar el defecto | Bloquea escritura | Bloquea |
-| Pago, AEAT, terminal o notificación externa | Dobles simulados; cero efectos reales | Dobles o tenant de pruebas aislado | Solo con configuración y autorización |
-| Persistencia CMS | Repositorio/fixture aislado | Solo writer canónico y fixture aislado inequívoco | Writer autorizado y controles completos |
-| Wix Runtime | No requerido para unitarias/contrato | Requerido para aceptación Runtime | Evidencia posterior al despliegue |
-| Datos históricos/append-only | No alterar | No alterar; pruebas append-only aisladas | Rectificaciones trazables, nunca sobrescritura destructiva |
+## Gates obligatorios
 
-## Evidencia vigente conocida
+1. **Seguridad:** autenticación y roles decididos en servidor; validar sujetos Wix permitidos, sin confiar en HTML.
+2. **Integridad:** importes exactos, secuencias, locks, idempotencia, recuperación y errores accionables con `traceId`.
+3. **Datos:** escritores canónicos; sin inserciones directas que salten DAL/hooks; ledgers y cierres append-only.
+4. **QA:** marcador `PRUEBA-AAAAMMDD-0000XXX` como único clasificador; misma lógica de dominio para QA y producción; `testRunId` y `traceId` para trazabilidad.
+5. **Efectos externos:** sin cargos reales, remisiones AEAT ni comunicaciones a terceros en QA; automatizaciones y destinatarios auditados.
+6. **Bookings:** consistencia entre Wix Bookings V2 y proyecciones propias; reservas duales y compensación idempotente.
+7. **TPV:** pedido no equivale a pago; pago confirmado, ledger, caja, devolución y cierre deben conciliar.
+8. **Despliegue:** identificar commit/fingerprint realmente instalado en Wix.
+9. **Evidencia:** cada PASS incluye SHA, entorno, caso, identidad/rol, resultado, read-back y logs seguros.
+10. **Autorización:** GO productivo requiere aprobación expresa del propietario.
 
-Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado. A 2026-11-28:
+## Interpretación de resultados
 
-- PR #719 integrada: runner Wix Preview read-only-first; modo E2E exige autorización explícita y no altera sesiones abiertas.
-- PR #725 integrada: retirada de `tpvPagos.web.js` y `tpvDevoluciones.web.js` por falta de consumidores runtime; contratos actualizados; Wix CLI for Sites autenticado en el workflow manual.
-- CI PR #725 HEAD `d4a018ad23afba81e306934ef62e67e9a83cc097`: Backend offline quality gates SUCCESS (96 suites / 879 tests, 0 fallos); Secret scanning SUCCESS.
-- El merge SHA `f6f469822ff6824319afcb9a709fc1d7f16ffe53` no tiene run post-merge asociado; no trasladar automáticamente el PASS al merge commit.
-- PR #716 cerrada como obsoleta/supersedida; sus eliminaciones ya estaban integradas y su código de exportación quedó superado por main.
-- Wix Site Context read-only (28-11): Editor clásico + Velo, Draft/no publicado. Página TPV ID `yl5th`, ruta `/tpv`, `published=false`.
-- CMS Site Data Usage: LIVE 247 items / 312235 bytes; SANDBOX 0 items / 208027 bytes. Esto no demuestra dónde escriben Orders/Bookings.
-- Wix Runtime/Preview E2E no ejecutado. No se han acreditado venta, cobro, movimiento físico, devolución, arqueo ni cierre Z en Runtime.
-- El workflow manual requiere `CLI_API_KEY`, `WIX_STORAGE_STATE_B64` y URL de Editor Preview. No se ha comprobado la presencia de secretos ni se han leído sus valores.
+- CI, lint, mocks y tests offline prueban contratos en su capa; no prueban Wix Runtime.
+- Preview/Runtime autenticado prueba el comportamiento del flujo ejecutado; no acredita por sí solo cumplimiento fiscal ni operación comercial completa.
+- HTTP público o lectura de Site Context no prueba sincronización del código.
+- Un pedido Wix creado no prueba pago recibido; un pago registrado no prueba conciliación física de caja.
+- Cualquier discrepancia de caja, venta pendiente o estado incierto debe preservarse y resolverse por el flujo de recuperación, nunca editando ledgers.
 
-## Invariantes de QA
+## Orden de ejecución recomendado
 
-- Un solo código y contrato de dominio para todos los contextos.
-- No usar bloqueos globales por entorno ni bloqueos fiscales genéricos para impedir pruebas de dominio.
-- No borrar registros ni purgar físicamente. Los ledgers y registros append-only se conservan; las correcciones se realizan con eventos rectificativos.
-- No modificar ni reutilizar la caja singleton ABIERTA ni históricos compartidos.
-- Las pruebas usan fixtures y adaptadores simulados. Ningún pago, reembolso, remesa AEAT, terminal o notificación real.
-- Las escrituras Wix de prueba requieren ámbito aislado inequívoco y writer canónico. Los registros append-only de prueba se conservan y rectifican mediante nuevos eventos.
-- Errores específicos, estables y accionables; no exponer mensajes brutos ni secretos.
-- CI verde no autoriza publicación ni habilitación productiva.
+1. Analizar y clasificar cada punto del [Gemini audit tracker](GEMINI-AUDIT-TRACKER.md).
+2. Corregir únicamente hallazgos reproducidos o brechas confirmadas, actualizando tests y documentación.
+3. Validar ciclo TPV completo en Wix Runtime con datos marcados.
+4. Validar reservas simples y duales con gap.
+5. Validar conciliación, devoluciones, exportaciones, automatizaciones y Capa 3.
+6. Revisar SIF/Veri*Factu con fuentes BOE/AEAT y preparar habilitación productiva separada.
+7. Obtener aprobación del propietario y verificar despliegue final.
 
-## Criterios GO
-
-1. Capa 0 cerrada en código y contratos con consumidores inventariados, pruebas pertinentes y sin fallbacks silenciosos que oculten fallos.
-2. CI completo PASS en el SHA candidato a release, con revisión final del diff y estrategia de reversión.
-3. Bridge TPV y WebMethods aceptados en Wix Preview/Runtime sobre identidad y fixture aislados.
-4. Confirmar destino de escritura y sincronización del SHA/fingerprint instalado en Wix.
-5. Reservas Bookings V2 y proyección CitasF2 reconciliadas con proceso idempotente y evidencia.
-6. Validar TPV: intención comercial, pago verificado simulado, movimiento físico de prueba, proyección, idempotencia, concurrencia, recuperación, devoluciones y cierres, sin efectos económicos reales.
-7. Validar jornada laboral y sus permisos/persistencia en Runtime aislado.
-8. Configuración fiscal y mapping normativo contrastados con fuentes oficiales y revisión profesional antes de habilitar operaciones fiscales productivas.
-9. Validar transporte Capa 3 en tenant SharePoint aislado, con permisos y evidencia.
-10. Aprobación expresa del propietario para publicación, pagos reales y cualquier activación productiva.
-
-## Evidencia requerida por aceptación
-
-Cada PASS identifica:
-- SHA exacto y rama.
-- Entorno: estático, unitario, integración simulada, Preview, Runtime o producción.
-- Flujo/método ejecutado y precondiciones.
-- Identidad/rol y ámbito de datos cuando aplique.
-- Resultado, logs seguros, correlación y read-back.
-- Efectos externos: deben ser cero durante QA.
-
-Un smoke HTTP, test estático, mock o CI offline no acredita Runtime E2E. Un read-back de Site Context no acredita sincronización Git-Wix. No extrapolar evidencia entre niveles.
+**GO solo cuando** todos los gates aplicables estén demostrados en el entorno correcto, sin extrapolar PASS entre capas.

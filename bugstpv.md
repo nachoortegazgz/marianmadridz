@@ -1,5 +1,8 @@
 > **ACTUALIZACIÓN 2026-11-28 — documento histórico, no usar la tabla como estado vigente.**
 >
+> **ALINEACIÓN VIGENTE 2026-12-03:** la matriz actual de los 40 puntos y el cruce B1–B11 están en [docs/audits/2026-12-03-tpv-40-point-checklist-alignment.md](docs/audits/2026-12-03-tpv-40-point-checklist-alignment.md). Consultar ese documento antes de utilizar cualquier diagnóstico histórico de esta página.
+
+>
 > Esta auditoría antecede a la integración nativa implementada en la rama `feat/tpv-native-wix-commerce-2026-11-28`. Los hallazgos que siguen deben contrastarse con el código actual y con `tests/runtime/RUNTIME-TEST-PLAN.md`.
 >
 > **Implementado en código y CI offline PASS en esta rama; Runtime Preview pendiente:**

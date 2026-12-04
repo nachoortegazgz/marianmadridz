@@ -1,10 +1,10 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
-import { buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
+import { assertNoPendingTpvSales, buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
 import { fromMinorUnits, makeRequestFingerprint, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
 import { wql } from "backend/dataAccess";
 
@@ -75,7 +75,8 @@ export const obtenerResumenCaja = webMethod(
         const traceId = makeTraceId("tpv-session-summary");
 
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const requestedSessionId = String(input.sessionId || "").trim();
             if (!requestedSessionId) throw new Error("TPV_SESSION_REQUIRED");
             const session = await latestOpenTpvSession();
@@ -126,6 +127,7 @@ export const generarTicketX = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const sessionId = String(input.sessionId || "").trim();
             if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
             const activeSession = await latestOpenTpvSession();
@@ -246,6 +248,7 @@ export const generarCierreZ = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             const clientIdempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
             const requestedSessionId = String(input.sessionId || "").trim();
             if (!requestedSessionId) throw new Error("TPV_SESSION_REQUIRED");
@@ -329,8 +332,6 @@ export const generarCierreZ = webMethod(
                     throw new Error("TPV_SESSION_CLOSED");
                 }
             if (input.sessionId && input.sessionId !== session.sessionId) throw new Error("TPV_SESSION_MISMATCH");
-            // Unpaid commercial intents remain pending and are reported separately in the Z summary.
-            // They do not represent collected money and therefore do not block physical cash-session closure.
             const pendingRefunds = await getPendingTpvRefunds(session.sessionId);
             if (pendingRefunds.length > 0) throw new Error("TPV_PENDING_REFUNDS_PREVENT_CLOSE");
             const countedMinor = toMinorUnits(input.countedCash, "COUNTED_CASH");
@@ -425,6 +426,7 @@ export const generarCierreZ = webMethod(
                     traceId,
                 };
             }
+            assertNoPendingTpvSales(totals);
             const idempotencyKey = "TICKET_Z:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + session.sessionId;
             const reportId = "Z-" + session.sessionId;
             const closedAt = new Date();

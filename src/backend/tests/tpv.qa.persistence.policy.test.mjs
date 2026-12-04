@@ -304,9 +304,9 @@ test("every exposed TPV WebMethod checks backend role authorization before repos
     const protectedMethods = [
         ["tpvCaja.web.js", ["obtenerEstadoCaja", "abrirSesionCaja"]],
         ["tpvMovimientos.web.js", ["registrarMovimientoCaja", "obtenerMovimientosCaja"]],
-        ["tpvVentas.web.js", ["registrarVenta"]],
+        ["tpvVentas.web.js", ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV"]],
         ["tpvCierres.web.js", ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"]],
-        ["tpvExport.web.js", ["exportarMovimientos"]],
+        ["tpvExport.web.js", ["exportarMovimientos", "exportarMovimientosCaja", "exportarAuditoriaTPV"]],
         ["tpvUtils.web.js", ["obtenerConfiguracionTPV"]],
         ["tpvPermisos.web.js", ["obtenerPermisosTPV"]],
         ["tpvAuditoria.web.js", ["obtenerAuditoriaTPV"]],
@@ -337,11 +337,11 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
             guarded: ["obtenerEstadoCaja", "abrirSesionCaja"],
         },
         "tpvMovimientos.web.js": {
-            guarded: ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
+            guarded: ["registrarMovimientoCaja"],
             readOnly: ["obtenerMovimientosCaja"],
         },
         "tpvVentas.web.js": {
-            guarded: ["registrarVenta"],
+            guarded: ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV"],
             readOnly: ["validarVentaBorrador", "obtenerEstadoVentaTPV"],
         },
         "tpvCierres.web.js": {
@@ -351,7 +351,7 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
             guarded: ["obtenerConfiguracionTPV"],
         },
         "tpvExport.web.js": {
-            guarded: ["exportarMovimientos"],
+            guarded: ["exportarMovimientos", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
         },
         "tpvPermisos.web.js": {
             guarded: ["obtenerPermisosTPV"],

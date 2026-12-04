@@ -16,7 +16,7 @@ La recomendación de arquitectura es:
 
 1. Mantener Wix Classic + Velo como interfaz y orquestador del TPV, con lógica y autorización en backend.
 2. Designar un único SIF responsable de expedir las facturas, asignar serie/número, generar registros de facturación y mantener su trazabilidad.
-3. Preferir la modalidad VERI*FACTU para reducir la carga de controles propios de la modalidad no verificable, siempre que se confirme el encaje legal y se complete la integración técnica con AEAT.
+3. La decisión de producto tomada es un SIF propio en Wix Velo, modalidad VERI*FACTU. Esto no sustituye la confirmación de aplicabilidad legal ni acredita que el SIF esté listo para emitir o remitir registros.
 4. Si el backend Velo no puede acreditar el cumplimiento integral y la declaración responsable del SIF, integrar un proveedor de facturación/SIF que sí pueda asumir contractualmente esa función. Wix Invoices, Wix Payments, un TPV o un generador de QR no deben considerarse conformes por su mera disponibilidad.
 5. Conservar en Wix CMS las entidades propias y proyecciones necesarias, sin duplicar la autoridad fiscal del SIF elegido. La factura emitida y sus registros no se editan ni eliminan; las correcciones se realizan con documentos/registros rectificativos enlazados.
 
@@ -91,7 +91,7 @@ Esta modalidad tiene mayor carga de implementación y custodia. No se recomienda
 
 ### 4.3 Recomendación
 
-Adoptar VERI*FACTU como objetivo funcional, condicionado a:
+La decisión de producto es adoptar VERI*FACTU con SIF propio en Velo, condicionada para su activación a:
 - confirmación de aplicabilidad por asesoría;
 - identificación del SIF único;
 - configuración fiscal real y certificado/representación válidos;
@@ -99,7 +99,7 @@ Adoptar VERI*FACTU como objetivo funcional, condicionado a:
 - declaración responsable aplicable;
 - pruebas externas y aprobación antes de activar envíos reales.
 
-No seleccionar modalidad ni iniciar remisiones reales automáticamente por tener disponible un endpoint.
+La decisión de producto no activa remisiones reales ni demuestra conformidad por tener disponible un endpoint.
 
 ## 5. Especificación oficial del QR tributario
 
@@ -136,6 +136,8 @@ La URL base cambia según modalidad:
 - Las URL de pruebas externas y producción son diferentes. Usar las que publique AEAT en la especificación vigente; no copiar ejemplos antiguos ni construir la ruta a mano.
 
 El parámetro opcional `formato=json` es para integraciones del receptor y **no debe incorporarse al QR impreso**. El idioma es opcional y no modifica la identidad fiscal de la factura.
+
+**Estado del código:** [aeatQr.js](../../src/backend/aeatQr.js) construye la URL `ValidarQR` mediante un helper puro que valida fecha, NIF, serie+número ASCII (hasta 60 caracteres) e importe antes de codificar los cuatro parámetros. [aeatQr.contract.test.mjs](../../src/backend/tests/aeatQr.contract.test.mjs) cubre encoding, fechas inválidas y redondeo monetario. Esto acredita solo la construcción de la URL; no acredita el registro/remisión VERI*FACTU, la imagen QR ISO, su tamaño/posición en el ticket ni la emisión legal de la factura.
 
 ### 5.3 Datos fuente y consistencia
 

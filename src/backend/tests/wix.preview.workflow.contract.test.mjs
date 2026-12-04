@@ -53,6 +53,7 @@ test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uplo
 test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order, Ticket X and Ticket Z", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /PREEXISTING_OPEN_SESSION_NOT_TOUCHED/);
+    assert.match(runner, /process\.env\.PLAYWRIGHT_CHANNEL \? \{ channel: process\.env\.PLAYWRIGHT_CHANNEL \} : \{\}/);
     assert.doesNotMatch(runner, /invokeWidget\(frame,\s*"SESSION_CLOSE"/);
     assert.doesNotMatch(runner, /PARTIAL_CASH_COUNT|partialCountMovementId|partialCountMinor/);
     assert.match(runner, /SALE_READBACK/);
@@ -72,8 +73,8 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(workflow, /default: bridge-smoke/);
     assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
-    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?Wix Apps Live effects/);
-    assert.match(workflow, /data_isolation_confirmed:[\s\S]*?default: NO/);
+    assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site[\s\S]*?default: NO/);
+    assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
     assert.match(runner, /report\.result = "PASS_BRIDGE_SMOKE"/);
@@ -88,7 +89,9 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(runner, /timeoutMs = 30000/);
     assert.match(runner, /executionMode === "e2e"/);
     assert.match(runner, /WIX_TPV_E2E_ALLOW_WRITES=YES/);
-    assert.match(runner, /WIX_TPV_DATA_ISOLATION_CONFIRMED=YES/);
+    assert.match(runner, /WIX_TPV_QA_SITE_CONFIRMED=YES/);
+    assert.match(runner, /WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
+    assert.doesNotMatch(runner, /WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
     assert.ok(
         runner.indexOf('if (executionMode === "read-only")') <
         runner.indexOf('phase = "session-open"'),
@@ -126,7 +129,10 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
     const gitignore = await readFile(new URL("../../../.gitignore", import.meta.url), "utf8");
     assert.match(generator, /WIX_PREVIEW_URL/);
     assert.match(generator, /PLAYWRIGHT_MODULE_ROOT/);
-    assert.match(generator, /chromium\.launch\(\{ headless: false \}\)/);
+    assert.match(generator, /browserChannel = String\(env\.PLAYWRIGHT_CHANNEL \|\| "msedge"\)/);
+    assert.match(generator, /chromium\.launch\(\{ channel: browserChannel, headless: false \}\)/);
+    const playwrightConfig = await readFile(new URL("../../../playwright.config.js", import.meta.url), "utf8");
+    assert.match(playwrightConfig, /channel: process\.env\.PLAYWRIGHT_CHANNEL \|\| 'msedge'/);
     assert.match(generator, /context\.storageState\(\{ indexedDB: true \}\)/);
     assert.match(generator, /origin\.indexedDB\?\.length/);
     assert.match(generator, /writeFile\(outputPath, JSON\.stringify\(state, null, 2\)/);
@@ -200,4 +206,21 @@ test("Wix PR validation is credential-free and authenticated Runtime is manual-o
     assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch'"));
     assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.mode }}"));
+});
+
+
+test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox selection", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const runner = await readFile(runnerUrl, "utf8");
+    assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site/);
+    assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges/);
+    assert.match(workflow, /QA_SITE_CONFIRMED: \$\{\{ inputs\.qa_site_confirmed \}\}/);
+    assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
+    assert.match(runner, /const qaSiteConfirmed = process\.env\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
+    assert.match(runner, /const externalEffectsGuarded = process\.env\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
+    assert.match(runner, /qaEnvironmentClassification: "OWNER_DESIGNATED_QA_SITE"/);
+    assert.match(runner, /cmsDataPlane: "UNVERIFIED_BY_RUNNER"/);
+    assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
+    assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
+    assert.doesNotMatch(workflow + runner, /data_isolation_confirmed|WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
 });

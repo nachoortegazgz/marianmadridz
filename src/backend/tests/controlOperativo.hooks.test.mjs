@@ -15,6 +15,7 @@ import {
   CONTROL_STATUS,
   WEBHOOK_CLAIM_STATUS,
   OPERATIONAL_COLLECTIONS,
+  TPV_RUNTIME_POLICY,
 } from "../internalConfig.js";
 import { wixDataMock } from "./loader.mjs";
 
@@ -170,6 +171,34 @@ describe("ControlOperativo hooks", () => {
     }
   });
 
+  it("requires reproducibility metadata for new TPV_TEST_RUN records", () => {
+    const validRun = {
+      ...base(CONTROL_TYPE.TPV_TEST_RUN),
+      payload: {
+        testRunId: "tpv-run-2026-12-03-01",
+        commitSha: "a".repeat(40),
+        environment: "WIX_PREVIEW_LIVE_CMS",
+        fixtureId: "tpv-fixture-01",
+      },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(validRun), validRun);
+
+    for (const [field, value, message] of [
+      ["testRunId", "", /payload requires testRunId/],
+      ["commitSha", "not-a-commit-sha", /requires a full commitSha/],
+      ["environment", "", /payload requires environment/],
+      ["fixtureId", "", /payload requires fixtureId/],
+    ]) {
+      assert.throws(
+        () => ControlOperativo_beforeInsert({
+          ...validRun,
+          payload: { ...validRun.payload, [field]: value },
+        }),
+        message
+      );
+    }
+  });
+
   it("merges partial updates with the persisted record before validating", async () => {
     const original = {
       _id: "lock-1",
@@ -215,9 +244,14 @@ describe("ControlOperativo hooks", () => {
     const original = {
       _id: "tpv-refund-lock-1",
       ...base(CONTROL_TYPE.TPV_REFUND_LOCK),
+      dedupeKey: "TPV_REFUND:" + "a".repeat(32),
       version: 0,
       expiresAt: new Date(Date.now() + 60000),
-      payload: { sourceType: "SYNTHETIC", siteId: "188bed94-177c-4bc9-a9f0-35080d874f3e" },
+      payload: {
+        saleId: "sale-test-001",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
     };
     assert.deepEqual(ControlOperativo_beforeInsert(original), original);
     seed(original);
@@ -235,9 +269,14 @@ describe("ControlOperativo hooks", () => {
     const original = {
       _id: "tpv-session-lock-1",
       ...base(CONTROL_TYPE.TPV_SESSION_LOCK),
+      dedupeKey: "TPV_SESSION:" + "b".repeat(32),
       version: 0,
       expiresAt: new Date(Date.now() + 60000),
-      payload: { sessionId: "TPV-SESSION-20261116", sourceType: "SYNTHETIC", siteId: "188bed94-177c-4bc9-a9f0-35080d874f3e" },
+      payload: {
+        sessionId: "TPV-SESSION-20261202",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
     };
     assert.deepEqual(ControlOperativo_beforeInsert(original), original);
     seed(original);
@@ -249,6 +288,34 @@ describe("ControlOperativo hooks", () => {
     assert.equal(updated.controlType, CONTROL_TYPE.TPV_SESSION_LOCK);
     assert.equal(updated.status, "RELEASED");
     assert.equal(updated.version, 1);
+  });
+
+  it("rejects incomplete or mistyped TPV ControlOperativo locks", () => {
+    const validRefundLock = {
+      _id: "tpv-refund-lock-contract",
+      ...base(CONTROL_TYPE.TPV_REFUND_LOCK),
+      dedupeKey: "TPV_REFUND:" + "c".repeat(32),
+      version: 0,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: {
+        saleId: "sale-contract-001",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
+    };
+    assert.doesNotThrow(() => ControlOperativo_beforeInsert(validRefundLock));
+
+    const invalidCases = [
+      [{ ...validRefundLock, payload: { ...validRefundLock.payload, saleId: "" } }, /saleId/],
+      [{ ...validRefundLock, status: "COMPLETED" }, /status/],
+      [{ ...validRefundLock, version: "0" }, /version.*NUMBER/],
+      [{ ...validRefundLock, dedupeKey: "TPV_REFUND:invalid" }, /dedupeKey format/],
+      [{ ...validRefundLock, payload: { ...validRefundLock.payload, sourceType: "SYNTHETIC" } }, /sourceType\/siteId mismatch/],
+      [{ ...validRefundLock, payload: { ...validRefundLock.payload, siteId: "00000000-0000-4000-8000-000000000000" } }, /sourceType\/siteId mismatch/],
+    ];
+    for (const [candidate, expected] of invalidCases) {
+      assert.throws(() => ControlOperativo_beforeInsert(candidate), expected);
+    }
   });
 
   it("keeps webhook-event evidence immutable", async () => {

@@ -276,6 +276,9 @@ export function assertMovimientosCajaRequiredFields(item) {
         if (!(item.recordTimestamp instanceof Date) || Number.isNaN(item.recordTimestamp.getTime())) {
             throw new Error("SCHEMA_VIOLATION: TPV physical recordTimestamp must be DATETIME");
         }
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(item.fiscalPeriod || ""))) {
+            throw new Error("SCHEMA_VIOLATION: TPV physical fiscalPeriod must be YYYY-MM");
+        }
         if (!/^[a-f0-9]{64}$/i.test(String(item.hash || "")) ||
             !/^[a-f0-9]{64}$/i.test(String(item.previousRecordHash || ""))) {
             throw new Error("SCHEMA_VIOLATION: TPV physical SHA-256 chain invalid");
@@ -603,6 +606,22 @@ export function assertControlOperativo(item) {
         throw new Error("SCHEMA_VIOLATION: ControlOperativo requires payload OBJECT");
     }
 
+    if (item.controlType === CONTROL_TYPE.TPV_TEST_RUN) {
+        const { testRunId, commitSha, environment, fixtureId } = item.payload;
+        if (typeof testRunId !== "string" || !testRunId.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires testRunId");
+        }
+        if (typeof commitSha !== "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha.trim())) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires a full commitSha");
+        }
+        if (typeof environment !== "string" || !environment.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires environment");
+        }
+        if (typeof fixtureId !== "string" || !fixtureId.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV_TEST_RUN payload requires fixtureId");
+        }
+    }
+
     // WEBHOOK_EVENT: eventType y processedAt también se duplican en campos CMS indexables.
     if (item.controlType === CONTROL_TYPE.WEBHOOK_EVENT) {
         if (!item.eventId || !String(item.eventId).trim()) {
@@ -682,6 +701,44 @@ export function assertControlOperativo(item) {
                     "SCHEMA_VIOLATION: reservation SLOT_LOCK requires valid payload.slotStart and payload.slotEnd DATETIME values"
                 );
             }
+        }
+    }
+
+    const tpvLockContracts = {
+        [CONTROL_TYPE.TPV_REFUND_LOCK]: {
+            scopeField: "saleId",
+            dedupePrefix: "TPV_REFUND:",
+        },
+        [CONTROL_TYPE.TPV_SESSION_LOCK]: {
+            scopeField: "sessionId",
+            dedupePrefix: "TPV_SESSION:",
+        },
+    };
+    const tpvLockContract = tpvLockContracts[item.controlType];
+    if (tpvLockContract) {
+        if (!["ACTIVE", "RELEASED"].includes(item.status)) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock status must be ACTIVE or RELEASED");
+        }
+        if (typeof item.version !== "number" || !Number.isSafeInteger(item.version) || item.version < 0) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock version must be a non-negative NUMBER");
+        }
+        if (!(item.expiresAt instanceof Date) || Number.isNaN(item.expiresAt.getTime())) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock expiresAt must be a DATETIME");
+        }
+        const scopeId = item.payload?.[tpvLockContract.scopeField];
+        if (typeof scopeId !== "string" || !scopeId.trim()) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock payload requires " + tpvLockContract.scopeField);
+        }
+        if (item.payload?.sourceType !== TPV_RUNTIME_POLICY.SOURCE_TYPE ||
+            item.payload?.siteId !== TPV_RUNTIME_POLICY.SITE_ID) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock payload sourceType/siteId mismatch");
+        }
+        const expectedDedupeKey = new RegExp(
+            "^" + tpvLockContract.dedupePrefix + "[a-f0-9]{32}$",
+            "i"
+        );
+        if (!expectedDedupeKey.test(String(item.dedupeKey || ""))) {
+            throw new Error("SCHEMA_VIOLATION: TPV lock dedupeKey format invalid");
         }
     }
 

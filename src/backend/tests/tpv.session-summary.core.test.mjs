@@ -1,0 +1,257 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+    assertNoPendingTpvSales,
+    calculateTpvSessionSummary,
+} from "../tpv/tpvCierresCore.js";
+
+const session = {
+    sessionId: "TPV-SESSION-20261203",
+    openingCashMinor: 30000,
+};
+
+function sale(totalMinor, lineType = "SERVICIO") {
+    return {
+        totalMinor,
+        discountMinor: 0,
+        taxMinor: 0,
+        lineas: [{ tipoLinea: lineType, totalMinor }],
+    };
+}
+
+test("session summary reconciles cash/card tender and confirmed physical cash movements", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(15000)],
+        payments: [
+            { paymentMethod: "EFECTIVO", amountMinor: 10000 },
+            { paymentMethod: "TARJETA", amountMinor: 5000 },
+        ],
+        movements: [
+            { status: "CONFIRMADO", movementType: "ENTRADA", amountMinor: 1000 },
+            { status: "CONFIRMADO", movementType: "SALIDA", amountMinor: 500 },
+            { status: "PENDIENTE", movementType: "ENTRADA", amountMinor: 9000 },
+        ],
+    });
+
+    assert.equal(summary.grossSalesMinor, 15000);
+    assert.equal(summary.cashMinor, 10000);
+    assert.equal(summary.cardMinor, 5000);
+    assert.equal(summary.totalCollectedMinor, 15000);
+    assert.equal(summary.cashInMinor, 1000);
+    assert.equal(summary.cashOutMinor, 500);
+    assert.equal(summary.expectedCashMinor, 40500);
+    assert.equal(summary.reconciliationOk, true);
+});
+
+test("confirmed cash refund reduces tender and expected cash exactly once", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(15000)],
+        payments: [
+            { paymentMethod: "EFECTIVO", amountMinor: 10000 },
+            { paymentMethod: "TARJETA", amountMinor: 5000 },
+            { paymentMethod: "EFECTIVO", amountMinor: -2500, status: "REEMBOLSO_CONFIRMADO" },
+        ],
+        refunds: [{ amountMinor: 2500 }],
+        movements: [
+            { status: "CONFIRMADO", movementType: "DEVOLUCION_EFECTIVO", amountMinor: 2500 },
+        ],
+    });
+
+    assert.equal(summary.totalRefundsMinor, 2500);
+    assert.equal(summary.netSalesMinor, 12500);
+    assert.equal(summary.cashMinor, 7500);
+    assert.equal(summary.cardMinor, 5000);
+    assert.equal(summary.totalCollectedMinor, 12500);
+    assert.equal(summary.expectedCashMinor, 37500);
+    assert.equal(summary.reconciliationOk, true);
+});
+
+test("pending sale is disclosed and blocks close without being counted as collected", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(10000)],
+        pendingSales: [{ totalVentaMinor: 7500 }],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 10000 }],
+    });
+
+    assert.equal(summary.ticketCount, 1);
+    assert.equal(summary.pendingSalesCount, 1);
+    assert.equal(summary.pendingSalesGrossMinor, 7500);
+    assert.equal(summary.grossSalesMinor, 10000);
+    assert.equal(summary.totalCollectedMinor, 10000);
+    assert.equal(summary.reconciliationOk, true);
+    assert.throws(() => assertNoPendingTpvSales(summary), /TPV_PENDING_SALES_PREVENT_CLOSE/);
+});
+
+test("unconfirmed and refund-corroboration movements do not change expected cash twice", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(1000)],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 1000 }],
+        movements: [
+            { status: "PENDIENTE", movementType: "ENTRADA", amountMinor: 8000 },
+            { status: "CONFIRMADO", movementType: "DEVOLUCION_EFECTIVO", amountMinor: 1000 },
+            { status: "CONFIRMADO", movementType: "ENTRADA", amountMinor: 200 },
+        ],
+    });
+
+    assert.equal(summary.cashInMinor, 200);
+    assert.equal(summary.cashOutMinor, 0);
+    assert.equal(summary.expectedCashMinor, 31200);
+});
+
+test("service and product lines are accumulated independently", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [{
+            totalMinor: 3000,
+            discountMinor: 200,
+            taxMinor: 500,
+            lineas: [
+                { tipoLinea: "SERVICIO", totalMinor: 2000 },
+                { tipoLinea: "PRODUCTO", totalMinor: 1000 },
+            ],
+        }],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 3000 }],
+    });
+
+    assert.equal(summary.serviceSalesMinor, 2000);
+    assert.equal(summary.productSalesMinor, 1000);
+    assert.equal(summary.discountsMinor, 200);
+    assert.equal(summary.taxMinor, 500);
+});
+
+test("session summary rejects malformed collections and fractional monetary amounts", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({ session, sales: {} }),
+        /TPV_SESSION_SUMMARY_INPUT_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [{ totalMinor: 1000, lineas: [{ tipoLinea: "SERVICIO", totalMinor: 10.5 }] }],
+        }),
+        /TPV_SALE_LINE_AMOUNT_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [{ totalMinor: 10.5, lineas: [] }],
+        }),
+        /TPV_SALE_AMOUNT_INVALID/
+    );
+});
+
+test("session summary rejects invalid refund signs and negative non-refund payments", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: 100, status: "REEMBOLSO_CONFIRMADO" }],
+        }),
+        /TPV_PAYMENT_SIGN_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: -100, status: "PENDIENTE" }],
+        }),
+        /TPV_PAYMENT_SIGN_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            refunds: [{ amountMinor: -100 }],
+        }),
+        /TPV_REFUND_AMOUNT_INVALID/
+    );
+});
+
+test("session summary rejects unsupported tender methods and integer overflow", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "CRIPTO", amountMinor: 1000 }],
+        }),
+        /TPV_PAYMENT_METHOD_CORRUPTED/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [sale(Number.MAX_SAFE_INTEGER), sale(1)],
+        }),
+        /TPV_SALE_TOTAL_OVERFLOW/
+    );
+});
+
+
+test("session summary rejects zero-value confirmed refunds", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: 0, status: "REEMBOLSO_CONFIRMADO" }],
+        }),
+        /TPV_PAYMENT_SIGN_INVALID/
+    );
+});
+
+test("session summary rejects invalid opening cash and unsupported sale line types", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session: { ...session, openingCashMinor: 1.25 },
+        }),
+        /TPV_OPENING_CASH_AMOUNT_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({
+            session,
+            sales: [{ totalMinor: 100, lineas: [{ tipoLinea: "DESCONOCIDO", totalMinor: 100 }] }],
+        }),
+        /TPV_SALE_LINE_TYPE_INVALID/
+    );
+});
+
+test("confirmed cash outflows affect expected cash; pending outflows do not", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(1000)],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 1000 }],
+        movements: [
+            { status: "CONFIRMADO", movementType: "RETIRADA", amountMinor: 300 },
+            { status: "PENDIENTE", movementType: "SALIDA", amountMinor: 700 },
+        ],
+    });
+
+    assert.equal(summary.cashOutMinor, 300);
+    assert.equal(summary.expectedCashMinor, 30700);
+});
+
+
+test("session summary rejects malformed ledger records", () => {
+    assert.throws(
+        () => calculateTpvSessionSummary({ session, sales: [null] }),
+        /TPV_SALE_RECORD_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvSessionSummary({ session, payments: [null] }),
+        /TPV_PAYMENT_RECORD_INVALID/
+    );
+});
+
+test("refunds from prior sessions may exceed current-session gross sales and still reconcile", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(1000)],
+        payments: [
+            { paymentMethod: "EFECTIVO", amountMinor: 1000 },
+            { paymentMethod: "EFECTIVO", amountMinor: -1500, status: "REEMBOLSO_CONFIRMADO" },
+        ],
+        refunds: [{ amountMinor: 1500 }],
+    });
+
+    assert.equal(summary.netSalesMinor, -500);
+    assert.equal(summary.totalCollectedMinor, -500);
+    assert.equal(summary.expectedCashMinor, 29500);
+    assert.equal(summary.reconciliationOk, true);
+});

@@ -8,6 +8,7 @@ import { stdin, stdout, env, platform } from "node:process";
 const previewUrlValue = String(env.WIX_PREVIEW_URL || "").trim();
 const moduleRoot = String(env.PLAYWRIGHT_MODULE_ROOT || "").trim();
 const handshakeRequired = String(env.WIX_TPV_HANDSHAKE_REQUIRED || "").trim().toUpperCase() === "YES";
+const browserChannel = String(env.PLAYWRIGHT_CHANNEL || "msedge").trim();
 const expectedSiteId = "188bed94-177c-4bc9-a9f0-35080d874f3e";
 const allowedHost = (hostname) =>
     hostname === "wix.com" || hostname.endsWith(".wix.com") ||
@@ -35,7 +36,7 @@ const { chromium } = require("playwright");
 assert.ok(chromium, "Playwright Chromium is unavailable. Install playwright and run its Chromium installer.");
 
 const outputPath = resolve(process.cwd(), ".local", "wix-preview-storage-state.json");
-const browser = await chromium.launch({ headless: false });
+const browser = await chromium.launch({ channel: browserChannel, headless: false });
 
 async function inspectTpvBridge(page, timeoutMs = 15000) {
     const deadline = Date.now() + timeoutMs;

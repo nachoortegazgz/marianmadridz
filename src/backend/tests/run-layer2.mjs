@@ -12,6 +12,8 @@ const suites = [
   'controlOperativo.hooks.test.mjs',
   'crons.jobsConfigParity.test.mjs',
   'data.hooks.test.mjs',
+  'tpv.physical-ledger.contract.test.mjs',
+  'tpv.session-summary.core.test.mjs',
   'dto.whitelist.test.mjs',
   'fiscalAggregator.read.test.mjs',
   'fiscalFacsimile.test.mjs',

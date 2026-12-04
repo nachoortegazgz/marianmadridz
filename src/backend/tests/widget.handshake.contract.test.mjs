@@ -7,15 +7,28 @@ const calendar = readFileSync(resolve(process.cwd(), "#html1.txt"), "utf8");
 const bridge = readFileSync(resolve(process.cwd(), "src/public/widgetBridge.js"), "utf8");
 
 test("widget postMessage uses an explicit parent origin and fails closed when unresolved", () => {
-  assert.ok(calendar.includes('allowAnyOriginFallback:false'));
-  assert.ok(calendar.includes('const target=parentOrigin||(CONFIG.allowAnyOriginFallback?"*":"")'));
+  assert.doesNotMatch(calendar, /allowAnyOriginFallback/);
+  assert.ok(calendar.includes("const target=parentOrigin;"));
   assert.ok(calendar.includes('if(!target)'));
   assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload},target)'));
+  assert.match(calendar, /url\.protocol!=="https:"/);
+  assert.doesNotMatch(calendar, /targetOrigin=["']\*["']/);
   assert.ok(calendar.includes("e.source!==window.parent"));
   assert.ok(calendar.includes("state.connected=true;"));
   assert.ok(calendar.includes("clearTimeout(handshakeTimer);"));
   assert.ok(calendar.includes("if(m.bridgeId)state.bridgeId=text(m.bridgeId);"));
-  assert.ok(calendar.includes('target==="*"'));
+});
+
+test("calendar rejects inbound messages when the parent origin cannot be resolved", () => {
+  const start = calendar.indexOf("function isTrustedOrigin(origin){");
+  const end = calendar.indexOf("\n\n/* post():", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+
+  const validator = calendar.slice(start, end);
+  assert.match(validator, /if\(!parentOrigin\|\|!v\|\|v==="null"\)return false/);
+  assert.match(validator, /return normalizedOrigin===parentOrigin\.toLowerCase\(\)/);
+  assert.doesNotMatch(validator, /allowedOriginSuffixes\.some/);
 });
 
 test("bridge allowlist includes the canonical custom domain and member profile response", () => {

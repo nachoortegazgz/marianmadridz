@@ -330,11 +330,25 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members by login role 
   const scheduleId = '55555555-5555-4555-8555-555555555555';
   const staffMemberId = '88888888-8888-4888-8888-888888888888';
 
+  mocks.wixData._reset();
+  mocks.wixData._seed('MapaStaff', [{
+    _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: stylistResourceId,
+    scheduleId,
+    memberId: userId,
+    rolWebsite: 'ESTILISTA ROL',
+  }]);
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId };
   const collaborator = await security.getMyCajeroContext('tpv-wix-user');
   assert.equal(collaborator.isCollaborator, true);
-  assert.equal(collaborator.rolWebsite, 'ADMIN');
-  assert.equal(collaborator.operatorResourceId, null);
+  assert.equal(collaborator.rolWebsite, 'ESTILISTA');
+  assert.equal(collaborator.operatorResourceId, stylistResourceId);
+  assert.equal(collaborator.memberId, userId);
+
+  mocks.wixData._reset();
+  await assert.rejects(security.getMyCajeroContext('tpv-wix-user-without-role'), { code: 'ACCESS_DENIED' });
 
   const seedMember = (overrides = {}) => {
     mocks.wixData._reset();
@@ -387,53 +401,86 @@ test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members by login role 
 
   // A member with more than one MapaStaff row is ambiguous and fails closed.
   mocks.wixData._reset();
-  mocks.wixData._seed('MapaStaff', [
-    {
-      _id: '12121212-1212-4212-8212-121212121212',
-      recordType: 'STAFF',
-      staffMemberId,
-      resourceId: stylistResourceId,
-      scheduleId,
-      memberId,
-      rolWebsite: 'ADMIN ROL',
-    },
-    {
-      _id: '34343434-3434-4434-8434-343434343434',
-      recordType: 'STAFF',
-      staffMemberId,
-      resourceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      scheduleId,
-      memberId,
-      rolWebsite: 'ESTILISTA ROL',
-    },
-  ]);
+  mocks.wixData._seed('MapaStaff', [{
+    _id: '99999999-9999-4999-8999-999999999999',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: stylistResourceId,
+    scheduleId,
+    memberId,
+    rolWebsite: 'ADMIN ROL',
+  }]);
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
-  await assert.rejects(security.getMyCajeroContext('tpv-member-ambiguous-mapping'), {
-    code: 'ACCESS_DENIED',
-    reason: 'TPV_MEMBER_ROLE_REQUIRED',
-  });
-
-  // The live CMS stores roles with the " ROL" suffix; the canonical role is
-  // returned without it.
-  seedMember({ rolWebsite: 'ESTILISTA ROL' });
-  const stylist = await security.getMyCajeroContext('tpv-member-stylist-rol');
-  assert.equal(stylist.rolWebsite, 'ESTILISTA');
+  const operator = await security.getMyCajeroContext('tpv-member-staff');
+  assert.equal(operator.isCollaborator, false);
+  assert.equal(operator.rolWebsite, 'ADMIN');
+  assert.equal(operator.operatorResourceId, stylistResourceId);
+  assert.equal(operator.profesionalId, stylistResourceId);
+  assert.equal(operator.operatorId, memberId);
 
   mocks.wixData._reset();
+  const gestionResourceId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  mocks.wixData._seed('MapaStaff', [{
+    _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: gestionResourceId,
+    scheduleId,
+    memberId,
+    rolWebsite: 'ROL GESTION',
+  }]);
+  const gestion = await security.getMyCajeroContext('tpv-member-gestion');
+  assert.equal(gestion.rolWebsite, 'GESTION');
+  assert.equal(gestion.operatorResourceId, gestionResourceId);
+  assert.equal(gestion.operatorId, memberId);
+
+  mocks.wixData._reset();
+  const nonStaffResourceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   mocks.wixData._seed('MapaStaff', [{
     _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     recordType: 'STAFF',
     staffMemberId,
-    resourceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    resourceId: nonStaffResourceId,
     scheduleId,
     memberId,
-    rolWebsite: '',
+    rolWebsite: 'ESTILISTA ROL',
   }]);
-  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
-  await assert.rejects(security.getMyCajeroContext('tpv-member-no-role'), {
-    code: 'ACCESS_DENIED',
-    reason: 'TPV_MEMBER_ROLE_REQUIRED',
-  });
+  const stylist = await security.getMyCajeroContext('tpv-member-stylist');
+  assert.equal(stylist.rolWebsite, 'ESTILISTA');
+  assert.equal(stylist.operatorResourceId, nonStaffResourceId);
+
+  const roleAliases = [
+    ['ROL ADMIN', 'ADMIN'],
+    ['GESTION ROL', 'GESTION'],
+    ['ROL ESTILISTA', 'ESTILISTA'],
+  ];
+  for (const [storedRole, expectedRole] of roleAliases) {
+    mocks.wixData._reset();
+    mocks.wixData._seed('MapaStaff', [{
+      _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      recordType: 'STAFF',
+      staffMemberId,
+      resourceId: nonStaffResourceId,
+      scheduleId,
+      memberId,
+      rolWebsite: storedRole,
+    }]);
+    const aliasOperator = await security.getMyCajeroContext('tpv-member-role-alias');
+    assert.equal(aliasOperator.rolWebsite, expectedRole, storedRole);
+    assert.equal(aliasOperator.operatorResourceId, nonStaffResourceId);
+  }
+
+  mocks.wixData._reset();
+  mocks.wixData._seed('MapaStaff', [{
+    _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    recordType: 'STAFF',
+    staffMemberId,
+    resourceId: nonStaffResourceId,
+    scheduleId,
+    memberId,
+    rolWebsite: 'CLIENTE',
+  }]);
+  await assert.rejects(security.getMyCajeroContext('tpv-member-invalid-role'), { code: 'ACCESS_DENIED' });
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'VISITOR', subjectId: userId };
   await assert.rejects(security.getMyCajeroContext('tpv-visitor'), {

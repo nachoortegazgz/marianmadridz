@@ -25,7 +25,6 @@ import {
     RATE_LIMITS,
     RECORD_TYPE,
     ROL_WEBSITE,
-    STAFF,
 } from "backend/internalConfig";
 
 import {
@@ -91,6 +90,22 @@ function _safeString(value) {
         return "";
     }
     return String(value).trim();
+}
+
+const TPV_ROLE_ALIASES = Object.freeze({
+    ADMIN: Object.freeze(["ADMIN", "ROL ADMIN", "ADMIN ROL"]),
+    GESTION: Object.freeze(["GESTION", "ROL GESTION", "GESTION ROL"]),
+    ESTILISTA: Object.freeze(["ESTILISTA", "ROL ESTILISTA", "ESTILISTA ROL"]),
+});
+
+function _normalizeTpvOperatorRole(value) {
+    const normalized = _safeString(value).toUpperCase().replace(/\s+/g, " ");
+    for (const [canonicalRole, aliases] of Object.entries(TPV_ROLE_ALIASES)) {
+        if (aliases.includes(normalized)) {
+            return canonicalRole;
+        }
+    }
+    return "";
 }
 
 function _isValidGuid(value) {
@@ -200,7 +215,8 @@ function _resolveMappedWebsiteRole(staff) {
 
 function _readStaffRole(staff) {
     if (!staff || typeof staff !== "object") return "";
-    return _normalizeWebsiteRole(staff.roleWebsite);
+    const role = _normalizeTpvOperatorRole(staff.roleWebsite);
+    return Object.values(ROL_WEBSITE).includes(role) ? role : "";
 }
 
 /**
@@ -476,6 +492,36 @@ export async function rateLimiter(
     }
 }
 
+/**
+ * Applies the shared distributed write budget to authenticated TPV operators.
+ * The operator identifier is hashed by rateLimiter before persistence.
+ */
+export async function enforceTpvRateLimit(operatorId, traceId = null, surface = "TPV_WRITE") {
+    const normalizedOperatorId = _safeString(operatorId);
+    if (!normalizedOperatorId) {
+        const error = new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
+        error.code = "TPV_OPERATOR_CONTEXT_UNAVAILABLE";
+        error.traceId = traceId;
+        throw error;
+    }
+    const normalizedSurface = String(surface || "").trim().toUpperCase();
+    if (!["TPV_WRITE", "TPV_READ"].includes(normalizedSurface)) {
+        const error = new Error("TPV_RATE_LIMIT_SURFACE_INVALID");
+        error.code = "TPV_RATE_LIMIT_SURFACE_INVALID";
+        error.traceId = traceId;
+        throw error;
+    }
+    const result = await rateLimiter({ surface: normalizedSurface, key: normalizedOperatorId });
+    if (result?.allowed !== true) {
+        const error = new Error("RATE_LIMITED");
+        error.code = "RATE_LIMITED";
+        error.retryAfter = Number.isSafeInteger(result?.retryAfter) ? result.retryAfter : 1;
+        error.traceId = traceId;
+        throw error;
+    }
+    return true;
+}
+
 // =============================================================================
 // BLOQUE 4 - IDENTIDAD DEL MIEMBRO (ALN-05: @wix/members, sin suppressAuth)
 // =============================================================================
@@ -538,7 +584,7 @@ export async function isCajero(traceId = null) {
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
 
     const role = _readStaffRole(staff);
-    return role === ROL_WEBSITE.ADMIN || role === ROL_WEBSITE.GESTION;
+    return TPV_OPERATOR_ROLES.includes(role);
 }
 
 export async function isEstilista(traceId = null) {
@@ -604,23 +650,6 @@ export async function getMyCajeroContext(traceId = null) {
         throw _createAccessDeniedError("TPV_OPERATOR", "TPV_AUTHENTICATED_MEMBER_REQUIRED");
     }
 
-    if (subjectType === "USER") {
-        const operatorId = `wix-user:${subjectId}`;
-        return Object.freeze({
-            actorId: operatorId,
-            operatorId,
-            operatorResourceId: null,
-            profesionalId: null,
-            operatorDisplayName: "Administrador Wix",
-            rolWebsite: ROL_WEBSITE.ADMIN,
-            contactId: null,
-            memberId: null,
-            staffRecordId: null,
-            isCollaborator: true,
-            identityResolved: true,
-        });
-    }
-
     const mappingResult = await queryItems({
         dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
         filter: wql.and(
@@ -635,9 +664,11 @@ export async function getMyCajeroContext(traceId = null) {
 
     const staff = mappings[0];
     const resourceId = _safeString(staff.resourceId);
-    const role = _resolveMappedWebsiteRole(staff);
-    if (!TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
+    const role = _normalizeTpvOperatorRole(staff.rolWebsite);
+    if (!_isValidGuid(resourceId) ||
+        !Object.values(ROL_WEBSITE).includes(role) ||
+        !TPV_OPERATOR_ROLES.includes(role)) {
+        throw _createAccessDeniedError("TPV_OPERATOR");
     }
 
     return Object.freeze({
@@ -650,7 +681,7 @@ export async function getMyCajeroContext(traceId = null) {
         contactId: null,
         memberId: subjectId,
         staffRecordId: _safeString(staff._id) || null,
-        isCollaborator: false,
+        isCollaborator: subjectType === "USER",
         identityResolved: true,
     });
 }

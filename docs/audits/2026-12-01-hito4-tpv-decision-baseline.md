@@ -189,10 +189,10 @@ No ejecutar esta recomendación como cambio de código hasta que se apruebe el a
 - [x] Crear issue de seguimiento #791.
 
 ### Pendiente de decisión del propietario
-- [ ] Mantener TPV propio o adoptar Wix Mobile POS + SumUp.
+- [x] Mantener TPV propio; decisión confirmada el 2026-12-03.
 - [ ] Aprobar matriz de roles y capacidades.
 - [ ] Confirmar si el TPV vende productos, servicios, gift cards, bonos/paquetes, cargos personalizados y descuentos.
-- [ ] Definir medios de pago y si se permite efectivo offline/Add Payments.
+- [x] Mantener el cobro con datáfono externo y confirmación del operador; Wix `Add Payments` solo registra el pago offline ya recibido, no ejecuta el cargo. Confirmado el 2026-12-03.
 - [ ] Definir documento de salida: recibo, pedido, factura o combinación; y su autoridad.
 - [ ] Definir política de devoluciones y canje de bonos/tarjetas regalo.
 
@@ -204,6 +204,12 @@ No ejecutar esta recomendación como cambio de código hasta que se apruebe el a
 - [ ] Proponer módulos a conservar/retirar con dependencias y plan de rollback.
 - [ ] Añadir tests de contrato y ejecutar CI sobre PR.
 - [ ] Runtime read-only y, solo con aislamiento aprobado, pruebas de escritura sintéticas.
+
+## Actualización de decisión — 2026-12-03
+
+El propietario confirma mantener el TPV propio y cobrar en un datáfono externo. Para tarjeta/Bizum, el flujo aprobado es la confirmación del operador tras completar el cobro externo y el registro posterior del pago offline en Wix. Esto **no** es una integración de captura con Wix Payments ni una conexión API al datáfono; no se debe describir `Add Payments` como pasarela o autorización bancaria.
+
+La decisión resuelve la alternativa custom frente a POS nativo y el flujo de registro de pago, pero no cierra la matriz de roles, alcance comercial, recibo/factura, devoluciones ni la aceptación Runtime. No se modificó configuración Wix ni se ejecutaron cobros.
 
 ## 10. Pendientes heredados que se conservan abiertos
 

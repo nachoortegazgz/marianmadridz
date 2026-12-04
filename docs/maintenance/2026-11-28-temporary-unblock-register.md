@@ -1,5 +1,8 @@
 # Consolidación de avances y registro de mantenimiento — 2026-11-28
 
+> **HISTÓRICO — no usar como estado operativo actual.** Este documento refleja la rama y evidencia del 28-11-2026. Para estado vigente consultar [STATE-NOW](../STATE-NOW.md), [DEPLOYMENT-PENDING-CHECKLIST](../DEPLOYMENT-PENDING-CHECKLIST.md) y la auditoría Wix QA del 03-12-2026. Las decisiones de roles, autorización QA, datos sintéticos, workflows y runner E2E han cambiado desde este corte.
+
+
 **Proyecto:** Marian Madrid · Wix Classic + Velo  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base:** `main`  
@@ -154,3 +157,16 @@ La consulta de estado combinado de GitHub para `796e8eaf8317d35d02744f40d0504e9a
 - Auditoría CMS: `docs/audits/2026-11-28-operational-persistence-audit.md`.
 - Commits enumerados en la sección 2 del repositorio GitHub.
 - Código inspeccionado: `src/backend/internalConfig.js`, `src/backend/tpv/tpvPermisos.web.js`, `src/backend/horario.web.js`, `src/backend/tpv/tpvVentas.web.js` y runner E2E incorporado por PR #706.
+
+
+## Addendum de supersedencia — 2026-12-03
+
+Este registro se conserva como evidencia histórica de la propuesta de mantenimiento del 28-11-2026. No describe la configuración vigente de `main` ni debe usarse para decidir permisos o ejecutar pruebas.
+
+- La política QA vigente es la del SSOT actualizado: el sitio actual es el QA único; inventario y cantidades en caja son ficticios y se autorizan pruebas persistentes realistas mediante WebMethods canónicos. No se exige un segundo sitio ni CMS SANDBOX como condición genérica.
+- La política de acceso TPV debe consultarse en `src/backend/security.js`, `src/backend/tpv/tpvPermisos.web.js` y `docs/TPV-UNIFIED-FLOW.md` en el SHA actual; la tabla de capacidades de esta fotografía pertenece a una rama propuesta del 28-11.
+- El runner `scripts/wix-preview-tpv-e2e.mjs` ha evolucionado: incluye modo read-only por defecto, autorización explícita de escrituras, preflight que no adopta ni cierra sesiones preexistentes y comprobaciones de apertura/venta/caja/cierre en sesión creada por la prueba. El literal histórico `SANDBOX_EXPECTED_CMS_SANDBOX_MUST_BE_ENABLED` ya no aparece; el informe identifica `WIX_EDITOR_PREVIEW_SITE_DATA`. Esto verifica el código fuente actual, no una ejecución Runtime.
+- El runner aún debe ejecutarse con URL y sesión autenticada; los pasos E2E autenticados del workflow PR se omiten cuando no se suministran credenciales. No marcar aceptación Runtime por la validación estática.
+- Las referencias de este documento a PR #708, HEAD `796e8eaf...` y CI del 28-11 son históricas. No trasladar esos resultados al HEAD actual.
+
+**Fuente de estado actual:** `docs/STATE-NOW.md` y `docs/DEPLOYMENT-PENDING-CHECKLIST.md`.

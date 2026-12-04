@@ -18,9 +18,36 @@ test("TPV exposes one canonical cash-movement export request across HTML and con
     assert.match(controller, /"CASH_MOVEMENTS_EXPORT"/);
     assert.match(controller, /case "CASH_MOVEMENTS_EXPORT":[\s\S]*?exportarMovimientosCaja/);
     assert.doesNotMatch(controller, /"MOVEMENTS_EXPORT"|case "MOVEMENTS_EXPORT"/);
-    assert.doesNotMatch(controller, /backend\/tpv\/tpvExport\.web/);
+    assert.match(controller, /from "backend\/tpv\/tpvExport\.web"/);
+    assert.match(controller, /case "AUDIT_EXPORT":[\s\S]*?exportarAuditoriaTPV/);
     assert.match(html, /CASH_MOVEMENTS_EXPORT/);
     assert.doesNotMatch(html, /\bMOVEMENTS_EXPORT\b/);
+});
+
+test("active TPV exports use bounded cursor pages and the widget consumes every page", async () => {
+    const [exportModule, controller, html] = await Promise.all([
+        source("tpv/tpvExport.web.js"),
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+    assert.match(exportModule, /const ACTIVE_EXPORT_PAGE_SIZE = 250/);
+    for (const method of ["exportarMovimientosCaja", "exportarAuditoriaTPV"]) {
+        const start = exportModule.indexOf("export const " + method + " = webMethod(");
+        assert.notEqual(start, -1, method + " must be exposed");
+        const block = exportModule.slice(start);
+        assert.match(block, /await getMyCajeroContext\(traceId\)/);
+        assert.match(block, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
+    }
+    assert.match(exportModule, /queryTpvExportRecordsPage\(/);
+    assert.match(exportModule, /limit: ACTIVE_EXPORT_PAGE_SIZE/);
+    assert.match(exportModule, /record\.payload\?\.action/);
+    assert.match(exportModule, /record\.payload\?\.actorId/);
+    assert.doesNotMatch(exportModule.slice(exportModule.indexOf("export const exportarMovimientosCaja = webMethod(")),
+        /maxRecords:\s*10000/);
+    assert.match(controller, /from "backend\/tpv\/tpvExport\.web"/);
+    assert.match(controller, /exportRunId: optionalString\(payload\.exportRunId, 32\)/);
+    assert.match(controller, /cursor: optionalString\(payload\.cursor, 2048\)/);
+    assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
 test("TPV identity is resolved from the authenticated Wix member, not client-supplied actor IDs", async () => {
@@ -36,7 +63,12 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
 
     assert.match(security, /members\.getCurrentMember\(\)/);
     assert.match(security, /findStaffByContactId\(contactId/);
-    assert.match(security, /STAFF\.WEBSITE_ROLE_BY_RESOURCE_ID\[resourceId\]/);
+    assert.match(security, /function _normalizeTpvOperatorRole\(value\)/);
+    assert.match(security, /ADMIN: Object\.freeze\(\[\"ADMIN\", \"ROL ADMIN\", \"ADMIN ROL\"\]\)/);
+    assert.match(security, /GESTION: Object\.freeze\(\[\"GESTION\", \"ROL GESTION\", \"GESTION ROL\"\]\)/);
+    assert.match(security, /ESTILISTA: Object\.freeze\(\[\"ESTILISTA\", \"ROL ESTILISTA\", \"ESTILISTA ROL\"\]\)/);
+    assert.match(security, /const role = _normalizeTpvOperatorRole\(staff\.rolWebsite\)/);
+    assert.match(security, /isCollaborator: subjectType === "USER"/);
     assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = String\(staff\?\.actorId/);
     assert.match(operatorContext, /const operatorId = String\(staff\?\.operatorId/);
@@ -116,7 +148,6 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
-    assert.match(movements, /export const exportarMovimientosCaja[\s\S]*?resolveTpvContext\(traceId\)/);
 
     assert.match(cash, /openedAt: new Date\(\)/);
     assert.match(cash, /openingCashMinor/);
@@ -151,13 +182,17 @@ test("TPV split payments reconcile in minor units and cash movements affect phys
     assert.match(validation, /paymentBreakdownMinor\[medioPago\] \+= importeAplicadoMinor/);
     assert.match(validation, /TPV_OVERPAYMENT/);
     assert.match(validation, /TPV_CHANGE_REQUIRES_CASH/);
-    assert.match(summary, /case "EFECTIVO": totals\.cashMinor \+= amount/);
-    assert.match(summary, /case "TARJETA": totals\.cardMinor \+= amount/);
-    assert.match(summary, /case "BIZUM": totals\.bizumMinor \+= amount/);
+    assert.match(summary, /case TPV_PAYMENT_METHOD\.EFECTIVO:[\s\S]*?totals\.cashMinor = addMinorAmount/);
+    assert.match(summary, /case TPV_PAYMENT_METHOD\.TARJETA:[\s\S]*?totals\.cardMinor = addMinorAmount/);
+    assert.match(summary, /case TPV_PAYMENT_METHOD\.BIZUM:[\s\S]*?totals\.bizumMinor = addMinorAmount/);
     assert.ok(summary.includes("case TPV_PAYMENT_METHOD.BONO:"));
     assert.ok(summary.includes("case TPV_PAYMENT_METHOD.TARJETA_REGALO:"));
     assert.ok(summary.includes("case TPV_PAYMENT_METHOD.OTROS:"));
-    assert.match(summary, /totals\.expectedCashMinor = totals\.openingCashMinor \+ totals\.cashMinor \+ totals\.cashInMinor - totals\.cashOutMinor/);
+    assert.match(summary, /totals\.expectedCashMinor = \[/);
+    assert.match(summary, /TPV_PAYMENT_SIGN_INVALID/);
+    assert.match(summary, /TPV_PAYMENT_TOTAL_OVERFLOW/);
+    assert.match(summary, /TPV_REFUND_AMOUNT_INVALID/);
+    assert.match(summary, /TPV_CASH_MOVEMENT_TOTAL_OVERFLOW/);
     assert.match(movements, /input\.paymentMethod \|\| TPV_PAYMENT_METHOD\.EFECTIVO/);
     assert.match(movements, /affectsPhysicalCash: true/);
     assert.match(movements, /normalizeClientIdempotencyKey\(input\.idempotencyKey\)/);
@@ -190,7 +225,8 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(repository, /controlType: CONTROL_TYPE.TPV_AUDIT_EVENT/);
     assert.match(repository, /action: String\(action \|\| "UNKNOWN"\)/);
     assert.match(repository, /actorId: String\(actorId \|\| "UNKNOWN"\)/);
-    assert.match(audit, /await requireTpvOperator\(traceId\)/);
+    assert.match(audit, /await getMyCajeroContext\(traceId\)/);
+    assert.match(audit, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.match(audit, /export const obtenerAuditoriaTPV = webMethod/);
     assert.match(audit, /TPV_COLLECTIONS\.AUDITORIA/);
     assert.match(audit, /record\.payload\?\.sessionId/);

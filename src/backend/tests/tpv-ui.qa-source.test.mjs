@@ -16,15 +16,13 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     }
     assert.doesNotMatch(html, /id="refreshPermissions"|id="refreshAccess"/);
     assert.doesNotMatch(script, /partialCount|PARTIAL_CASH_COUNT|Arqueo parcial/);
-    for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
+    for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_READBACK", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
-    assert.match(script, /function refreshContext\(scope = "ACCESS"\)/);
-    assert.match(script, /await refreshContext\("ACCESS"\)/);
-    assert.match(script, /refreshScope: scope/);
-    assert.doesNotMatch(script, /requestContextRefresh/);
+    assert.doesNotMatch(html, /id="refresh(?:Permissions|Access)"/);
+    assert.doesNotMatch(script, /requestContextRefresh|refreshPermissions|refreshAccess/);
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
-    const messageHandlerEnd = script.indexOf('  /* ---------- Inicialización ---------- */', messageHandlerStart);
+    const messageHandlerEnd = script.indexOf("  /* ---------- Inicialización ---------- */", messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
     assert.match(messageHandler, /applyContextPermissions\(context\);[\s\S]*?const connected =/);
     assert.equal((messageHandler.match(/applyContextPermissions\(context\);/g) || []).length, 1);
@@ -118,6 +116,20 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /response\.status === "PENDING"/);
     assert.match(script, /outcomeUnknown:\s*true/);
     assert.match(script, /operationMayContinue:\s*true/);
+    assert.match(script, /id="collectPendingPayment"/);
+    assert.match(script, /payload\.cashReceivedConfirmed = true/);
+    assert.match(script, /payload\.externalPaymentConfirmed = true/);
+    assert.match(script, /sale\.auditPersisted === false/);
+    assert.match(script, /saleData\.auditErrorCode \|\| "TPV_SALE_AUDIT_WRITE_FAILED"/);
+    assert.match(script, /falló la persistencia de auditoría \(" \+ auditErrorCode \+ "\)[\s\S]*?\{ persistent: true \}/);
+    assert.match(script, /call\("SALE_COLLECT_PAYMENT"/);
+    assert.match(script, /const canResolvePayment = sale\.orderPersisted === true &&[\s\S]*?accessCanOperate\(\) && state\.operationalWritesAvailable === true/);
+    assert.match(script, /TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED/);
+    assert.match(script, /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
+    assert.match(script, /TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED/);
+    assert.match(script, /call\("SALE_CANCEL_PENDING"/);
+    assert.match(script, /saleData\.status === "CANCELADA"[\s\S]*?saleData\.cancellationPersisted === true/);
+    assert.match(script, /sale\.status === "PENDING_PAYMENT"[\s\S]*?sale\.orderStatus\)\)/);
 });
 
 test("TPV fiscal quotes expose readiness blockers and enable confirmed offline cash, card and Bizum", async () => {
@@ -146,7 +158,7 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(html, /sale\.ledgerPersisted === true/);
     assert.match(html, /sale\.requiresReconciliation === true/);
     assert.match(html, /state\.operationalWritesAvailable !== true/);
-    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\\.capabilities|BUTTON_CAPABILITIES|SESSION_REQUIRED_CAPABILITIES/);
     assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/);
     assert.doesNotMatch(html, /state\.session\?\.status === "OPEN"/);
     assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
@@ -163,7 +175,14 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(html, /const readbackData = readback\?\.data \?\? readback/);
     assert.match(html, /readbackData\?\.found !== true \|\| readbackData\?\.persisted !== true[\s\S]*?sessionStorage\.removeItem\("tpv_key_SALE"\)/);
     assert.match(html, /catch \(operationError\)[\s\S]*?error\(operationError\);[\s\S]*?return false;/);
-    assert.match(html, /catch \(refreshError\)[\s\S]*?Consulta la operación antes de repetirla/);
+    assert.match(html, /const STATE_SYNCHRONIZED_OPERATIONS = new Set\(/);
+    assert.match(html, /async function executeSynchronizedCall\([\s\S]*?await refreshCashState\(\);[\s\S]*?callRaw\(type, payload, responseType\)[\s\S]*?await refreshCashState\(\)/);
+    assert.match(html, /TPV_POST_OPERATION_REFRESH_FAILED/);
+    assert.match(html, /state\.cashStateSyncStatus = "SYNCED"/);
+    assert.match(html, /function call\(type, payload, responseType\)[\s\S]*?stateSyncQueue\.then/);
+    assert.match(html, /function runOperation\(fn\)[\s\S]*?return await fn\(\)/);
+    assert.match(html, /function applyCatalogBootstrap\(bootstrap\)/);
+    assert.match(html, /applyCatalogBootstrap\(bootstrap\)/);
 
 
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|TPV_TEST_/);
@@ -266,7 +285,7 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
         status: "PENDING",
         data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
     }));
-    assert.ok(persistedPending.key);
+    assert.equal(persistedPending.key, null, "known persisted PENDING releases the UI key for the next ticket");
     assert.equal(persistedPending.error, null);
 
     const unpersistedPending = await execute(async () => ({

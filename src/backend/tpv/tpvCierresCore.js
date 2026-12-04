@@ -7,33 +7,64 @@ import {
     getTpvRefunds,
 } from "backend/tpv/tpvRepository";
 
-export async function buildTpvSessionSummary(session) {
-    if (!session?.sessionId) throw new Error("TPV_SESSION_REQUIRED");
-    const [sales, pendingSales, payments, refunds, movements] = await Promise.all([
-        getCommittedTpvSales(session.sessionId),
-        getPendingTpvSales(session.sessionId),
-        getTpvPayments(session.sessionId),
-        getTpvRefunds(session.sessionId),
-        getTpvCashMovements(session.sessionId),
-    ]);
+export function assertNoPendingTpvSales(totals) {
+    const pendingSalesCount = totals?.pendingSalesCount;
+    if (!Number.isSafeInteger(pendingSalesCount) || pendingSalesCount < 0) {
+        throw new Error("TPV_PENDING_SALES_COUNT_INVALID");
+    }
+    if (pendingSalesCount > 0) {
+        throw new Error("TPV_PENDING_SALES_PREVENT_CLOSE");
+    }
+}
+
+function readMinorAmount(value, errorCode, { defaultValue, allowNegative = false } = {}) {
+    const raw = value === undefined || value === null || value === ""
+        ? defaultValue
+        : value;
+    if (raw === undefined) throw new Error(errorCode);
+    const amount = Number(raw);
+    if (!Number.isSafeInteger(amount) || (!allowNegative && amount < 0)) {
+        throw new Error(errorCode);
+    }
+    return amount;
+}
+
+function addMinorAmount(total, amount, errorCode) {
+    const result = total + amount;
+    if (!Number.isSafeInteger(result)) throw new Error(errorCode);
+    return result;
+}
+
+/**
+ * Pure session accounting calculation.
+ * A confirmed refund is represented by a negative payment tender and a
+ * positive refund record. DEVOLUCION_EFECTIVO is correlated evidence only:
+ * subtracting it again would double-count the cash refund.
+ */
+export function calculateTpvSessionSummary({
+    session,
+    sales = [],
+    pendingSales = [],
+    payments = [],
+    refunds = [],
+    movements = [],
+} = {}) {
+    if (typeof session?.sessionId !== "string" || !session.sessionId.trim() ||
+        ![sales, pendingSales, payments, refunds, movements].every(Array.isArray)) {
+        throw new Error("TPV_SESSION_SUMMARY_INPUT_INVALID");
+    }
 
     const totals = {
         sessionId: session.sessionId,
         currency: SDK_CONFIG.CURRENCY_CODE,
         ticketCount: sales.length,
         pendingSalesCount: pendingSales.length,
-        pendingSalesGrossMinor: pendingSales.reduce((sum, sale) => {
-            const amountMinor = Number(sale.totalVentaMinor);
-            if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) {
-                throw new Error("TPV_PENDING_SALE_AMOUNT_INVALID");
-            }
-            return sum + amountMinor;
-        }, 0),
+        pendingSalesGrossMinor: 0,
         refundCount: refunds.length,
-        grossSalesMinor: sales.reduce((sum, sale) => sum + Number(sale.totalMinor || 0), 0),
-        discountsMinor: sales.reduce((sum, sale) => sum + Number(sale.discountMinor || 0), 0),
-        taxMinor: sales.reduce((sum, sale) => sum + Number(sale.taxMinor || 0), 0),
-        totalRefundsMinor: refunds.reduce((sum, refund) => sum + Number(refund.amountMinor || 0), 0),
+        grossSalesMinor: 0,
+        discountsMinor: 0,
+        taxMinor: 0,
+        totalRefundsMinor: 0,
         cashMinor: 0,
         cardMinor: 0,
         bizumMinor: 0,
@@ -44,47 +75,171 @@ export async function buildTpvSessionSummary(session) {
         cashOutMinor: 0,
         serviceSalesMinor: 0,
         productSalesMinor: 0,
-        openingCashMinor: Number(session.openingCashMinor || 0),
+        openingCashMinor: readMinorAmount(
+            session.openingCashMinor,
+            "TPV_OPENING_CASH_AMOUNT_INVALID",
+            { defaultValue: 0 }
+        ),
         movementCount: movements.length,
         expectedCashMinor: 0,
     };
 
-    for (const payment of payments) {
-        const amount = Number(payment.amountMinor || 0);
-        switch (payment.paymentMethod) {
-        case "EFECTIVO": totals.cashMinor += amount; break;
-        case "TARJETA": totals.cardMinor += amount; break;
-        case "BIZUM": totals.bizumMinor += amount; break;
-        case TPV_PAYMENT_METHOD.BONO: totals.bonoMinor += amount; break;
-        case TPV_PAYMENT_METHOD.TARJETA_REGALO: totals.giftCardMinor += amount; break;
-        case TPV_PAYMENT_METHOD.OTROS: totals.otherMinor += amount; break;
-        default: throw new Error("TPV_PAYMENT_METHOD_CORRUPTED");
+    for (const sale of sales) {
+        if (!sale || typeof sale !== "object" || Array.isArray(sale)) {
+            throw new Error("TPV_SALE_RECORD_INVALID");
+        }
+        totals.grossSalesMinor = addMinorAmount(
+            totals.grossSalesMinor,
+            readMinorAmount(sale.totalMinor, "TPV_SALE_AMOUNT_INVALID"),
+            "TPV_SALE_TOTAL_OVERFLOW"
+        );
+        totals.discountsMinor = addMinorAmount(
+            totals.discountsMinor,
+            readMinorAmount(sale.discountMinor, "TPV_SALE_DISCOUNT_INVALID", { defaultValue: 0 }),
+            "TPV_SALE_TOTAL_OVERFLOW"
+        );
+        totals.taxMinor = addMinorAmount(
+            totals.taxMinor,
+            readMinorAmount(sale.taxMinor, "TPV_SALE_TAX_INVALID", { defaultValue: 0 }),
+            "TPV_SALE_TOTAL_OVERFLOW"
+        );
+
+        for (const line of Array.isArray(sale.lineas) ? sale.lineas : []) {
+            if (!line || typeof line !== "object" || Array.isArray(line)) {
+                throw new Error("TPV_SALE_LINE_INVALID");
+            }
+            const amountMinor = readMinorAmount(line.totalMinor, "TPV_SALE_LINE_AMOUNT_INVALID");
+            if (line.tipoLinea === "SERVICIO") {
+                totals.serviceSalesMinor = addMinorAmount(
+                    totals.serviceSalesMinor,
+                    amountMinor,
+                    "TPV_SALE_LINE_TOTAL_OVERFLOW"
+                );
+            } else if (line.tipoLinea === "PRODUCTO") {
+                totals.productSalesMinor = addMinorAmount(
+                    totals.productSalesMinor,
+                    amountMinor,
+                    "TPV_SALE_LINE_TOTAL_OVERFLOW"
+                );
+            } else {
+                throw new Error("TPV_SALE_LINE_TYPE_INVALID");
+            }
         }
     }
 
-    for (const sale of sales) {
-        for (const line of Array.isArray(sale.lineas) ? sale.lineas : []) {
-            const amountMinor = Number(line.totalMinor);
-            if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) {
-                throw new Error("TPV_SALE_LINE_AMOUNT_INVALID");
-            }
-            if (line.tipoLinea === "SERVICIO") totals.serviceSalesMinor += amountMinor;
-            else if (line.tipoLinea === "PRODUCTO") totals.productSalesMinor += amountMinor;
-            else throw new Error("TPV_SALE_LINE_TYPE_INVALID");
+    for (const sale of pendingSales) {
+        if (!sale || typeof sale !== "object" || Array.isArray(sale)) {
+            throw new Error("TPV_PENDING_SALE_RECORD_INVALID");
+        }
+        totals.pendingSalesGrossMinor = addMinorAmount(
+            totals.pendingSalesGrossMinor,
+            readMinorAmount(sale.totalVentaMinor, "TPV_PENDING_SALE_AMOUNT_INVALID"),
+            "TPV_PENDING_SALE_TOTAL_OVERFLOW"
+        );
+    }
+
+    for (const refund of refunds) {
+        if (!refund || typeof refund !== "object" || Array.isArray(refund)) {
+            throw new Error("TPV_REFUND_RECORD_INVALID");
+        }
+        totals.totalRefundsMinor = addMinorAmount(
+            totals.totalRefundsMinor,
+            readMinorAmount(refund.amountMinor, "TPV_REFUND_AMOUNT_INVALID"),
+            "TPV_REFUND_TOTAL_OVERFLOW"
+        );
+    }
+
+    for (const payment of payments) {
+        if (!payment || typeof payment !== "object" || Array.isArray(payment)) {
+            throw new Error("TPV_PAYMENT_RECORD_INVALID");
+        }
+        const amount = readMinorAmount(
+            payment.amountMinor,
+            "TPV_PAYMENT_AMOUNT_INVALID",
+            { allowNegative: true }
+        );
+        const isRefund = payment.status === "REEMBOLSO_CONFIRMADO";
+        if ((isRefund && amount >= 0) || (!isRefund && amount < 0)) {
+            throw new Error("TPV_PAYMENT_SIGN_INVALID");
+        }
+
+        switch (payment.paymentMethod) {
+        case TPV_PAYMENT_METHOD.EFECTIVO:
+            totals.cashMinor = addMinorAmount(totals.cashMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            break;
+        case TPV_PAYMENT_METHOD.TARJETA:
+            totals.cardMinor = addMinorAmount(totals.cardMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            break;
+        case TPV_PAYMENT_METHOD.BIZUM:
+            totals.bizumMinor = addMinorAmount(totals.bizumMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            break;
+        case TPV_PAYMENT_METHOD.BONO:
+            totals.bonoMinor = addMinorAmount(totals.bonoMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            break;
+        case TPV_PAYMENT_METHOD.TARJETA_REGALO:
+            totals.giftCardMinor = addMinorAmount(totals.giftCardMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            break;
+        case TPV_PAYMENT_METHOD.OTROS:
+            totals.otherMinor = addMinorAmount(totals.otherMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            break;
+        default:
+            throw new Error("TPV_PAYMENT_METHOD_CORRUPTED");
         }
     }
 
     for (const movement of movements) {
+        if (!movement || typeof movement !== "object" || Array.isArray(movement)) {
+            throw new Error("TPV_CASH_MOVEMENT_RECORD_INVALID");
+        }
         if (movement.status !== "CONFIRMADO") continue;
-        const amount = Number(movement.amountMinor || 0);
-        if (movement.movementType === "ENTRADA") totals.cashInMinor += amount;
-        if (movement.movementType === "SALIDA" || movement.movementType === "RETIRADA") totals.cashOutMinor += amount;
+        if (movement.movementType !== "ENTRADA" &&
+            movement.movementType !== "SALIDA" &&
+            movement.movementType !== "RETIRADA") continue;
+        const amount = readMinorAmount(movement.amountMinor, "TPV_CASH_MOVEMENT_AMOUNT_INVALID");
+        if (movement.movementType === "ENTRADA") {
+            totals.cashInMinor = addMinorAmount(totals.cashInMinor, amount, "TPV_CASH_MOVEMENT_TOTAL_OVERFLOW");
+        } else {
+            totals.cashOutMinor = addMinorAmount(totals.cashOutMinor, amount, "TPV_CASH_MOVEMENT_TOTAL_OVERFLOW");
+        }
     }
 
     totals.netSalesMinor = totals.grossSalesMinor - totals.totalRefundsMinor;
-    totals.totalCollectedMinor = totals.cashMinor + totals.cardMinor + totals.bizumMinor + totals.bonoMinor + totals.giftCardMinor + totals.otherMinor;
-    totals.expectedCashMinor = totals.openingCashMinor + totals.cashMinor + totals.cashInMinor - totals.cashOutMinor;
+    if (!Number.isSafeInteger(totals.netSalesMinor)) throw new Error("TPV_NET_SALES_TOTAL_INVALID");
+    totals.totalCollectedMinor = [
+        totals.cashMinor,
+        totals.cardMinor,
+        totals.bizumMinor,
+        totals.bonoMinor,
+        totals.giftCardMinor,
+        totals.otherMinor,
+    ].reduce((sum, amount) => addMinorAmount(sum, amount, "TPV_COLLECTION_TOTAL_OVERFLOW"), 0);
+    totals.expectedCashMinor = [
+        totals.openingCashMinor,
+        totals.cashMinor,
+        totals.cashInMinor,
+        -totals.cashOutMinor,
+    ].reduce((sum, amount) => addMinorAmount(sum, amount, "TPV_EXPECTED_CASH_TOTAL_OVERFLOW"), 0);
     totals.reconciliationOk = totals.totalCollectedMinor === totals.netSalesMinor;
 
     return totals;
+}
+
+export async function buildTpvSessionSummary(session) {
+    if (!session?.sessionId) throw new Error("TPV_SESSION_REQUIRED");
+    const [sales, pendingSales, payments, refunds, movements] = await Promise.all([
+        getCommittedTpvSales(session.sessionId),
+        getPendingTpvSales(session.sessionId),
+        getTpvPayments(session.sessionId),
+        getTpvRefunds(session.sessionId),
+        getTpvCashMovements(session.sessionId),
+    ]);
+
+    return calculateTpvSessionSummary({
+        session,
+        sales,
+        pendingSales,
+        payments,
+        refunds,
+        movements,
+    });
 }

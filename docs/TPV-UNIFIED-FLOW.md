@@ -1,5 +1,7 @@
 # TPV — contrato único, bloqueos y errores
 
+> **Pruebas QA:** para identidad del cliente, notificaciones, marcado `PRUEBA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
+
 **Vigencia:** 2026-12-02. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## 1. Runtime único
@@ -17,7 +19,7 @@ No hay interruptores globales de escritura por entorno ni gates fiscales genéri
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
-Un fallo detiene la operación afectada antes de persistir cuando corresponda; no deshabilita módulos ajenos.
+Un fallo de precondición devuelve error estructurado y recuperable para la operación afectada; no deshabilita módulos ajenos. Norma de oro del asistente: pausa única ante el obstáculo concreto, comunica efecto y alternativa y, tras confirmación del propietario, continúa por la alternativa compatible sin repetir el mismo bloqueo.
 
 ## 3. Datos y persistencia
 
@@ -31,7 +33,7 @@ Un fallo detiene la operación afectada antes de persistir cuando corresponda; n
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Identidad transaccional:
+Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.\n\nIdentidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
 - PR #667 exige `transactionId` (1–128 caracteres) en `registrarEventoEconomico()`, y lo usa para deduplicación y recuperación de insert incierto. Se eliminaron fallbacks por secuencia y recuperación por `traceId`.
 - El resto de writers se clasificará en una matriz por dominio: transactionId, clave de idempotencia propia o no aplicabilidad justificada. No imponer una regla ciega a eventos no económicos.
@@ -84,3 +86,68 @@ Contrato de pagos V1 (PR #864):
 ## 8. Evidencia
 
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
+
+
+## Autorización de acceso TPV por rol — 2026-12-02
+
+La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
+
+- Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y `rolWebsite` se normaliza a uno de los tres roles funcionales. Se aceptan `ADMIN`/`ROL ADMIN`/`ADMIN ROL`, `GESTION`/`ROL GESTION`/`GESTION ROL` y `ESTILISTA`/`ROL ESTILISTA`/`ESTILISTA ROL`. La consulta CMS read-only observó `ADMIN ROL` y `ESTILISTA ROL` en los registros STAFF actuales.
+- La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; el rol se obtiene del registro único de `MapaStaff` asociado al `memberId`.
+- Identidades Wix `USER` (colaboradores de sitio) conservan el tratamiento previo como ADMIN. El token consultado solo distingue `USER` de `MEMBER`; no aporta evidencia suficiente para diferenciar OWNER, CO-OWNER y otros colaboradores. Esta distinción no se puede afirmar ni restringir con el contrato actual y queda pendiente de una fuente de roles de sitio verificable.
+- Visitantes, identidades inactivas, miembros sin mapeo único, resourceId inválido y roles no autorizados se rechazan.
+- Los tres roles autorizados tienen acceso completo e idéntico a todas las funciones TPV implementadas, incluidas ventas, caja, movimientos, Ticket X/Z, devoluciones, auditoría y exportaciones. No hay matriz de capacidades por rol ni perfil `AUDITOR` independiente. Esta política se limita a TPV y no amplía los guards de otros módulos.
+
+**Validación:** tests de contrato offline añadidos/actualizados. La autorización contra identidades Wix reales y el acceso desde Preview/Runtime siguen pendientes; CI offline no acredita el comportamiento en el sitio.
+
+ 
+## Sincronización automática del estado TPV — 2026-12-02
+
+El HTML Component recibe en MM_CONTEXT el bootstrap de caja, servicios, productos y personal. En la conexión inicial y en cada re-handshake de actualización se aplica el catálogo correspondiente a la pestaña activa, el personal y el estado de caja; si una lectura del bootstrap no está disponible, se solicita de nuevo mediante su WebMethod read-only.
+
+Las operaciones operativas se ejecutan mediante un ciclo único en #htmlTPV.txt:
+1. Lectura fresca CASHIER_STATE antes de enviar la operación.
+2. Ejecución del WebMethod solicitado, conservando su clave de idempotencia.
+3. Nueva lectura CASHIER_STATE después de la respuesta, tanto si termina correctamente como si devuelve error.
+4. Actualización de la proyección visual de sesión y controles desde la respuesta del backend.
+
+El ciclo se aplica a apertura, venta, movimientos de caja, devolución, consultas de devolución, Ticket X, Cierre Z, resumen, auditoría y exportaciones. Las consultas de catálogo, búsqueda de clientes y validación de borrador conservan sus lecturas específicas y no disparan consultas de caja innecesarias.
+
+Las operaciones sincronizadas se serializan en el cliente para evitar lecturas/escrituras solapadas sobre la misma vista. Si falla la lectura previa, la operación no se envía. Si falla la lectura posterior a una escritura ya enviada, se devuelve un error de resultado incierto con requiresReconciliation; se conserva la clave idempotente y se indica que no debe repetirse con una clave nueva. No se convierte una respuesta de sincronización fallida en una falsa confirmación.
+
+El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. La autorización y la idempotencia siguen perteneciendo al backend.
+
+**Verificación:** sincronización central y contratos incorporados en main mediante PR #875; fallback de bootstrap y documentación mediante PR #876. No hay evidencia de ejecución CI para estos commits. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes.
+
+## 9. Inicialización de caja y contratos CMS — 2026-12-02
+
+- `initializeTpvCaja(traceId)` es el único inicializador del singleton `CajaActual`. Se ejecuta explícitamente desde `SESSION_OPEN`, bajo `withCajaActualProjectionLock`, con lectura posterior del singleton fijo; no debe ejecutarse desde `CASHIER_STATE` ni mediante inserción REST directa.
+- El bootstrap deja la caja `CERRADA`, importes y contadores en cero, estructuras `OBJECT` vacías, arrays vacíos y metadatos de sesión/ticket/fiscalidad sin valor. Incluye todos los campos de negocio de la revisión física actual de `CajaActual`; los campos de sistema los genera Wix.
+- `SESSION_OPEN` valida primero el operador mediante `resolveTpvContext`, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
+- Los movimientos físicos TPV mantienen `fiscalPeriod` como clave obligatoria `YYYY-MM`, calculada desde `recordTimestamp` en `Europe/Madrid`. No rellenan `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` ni `tipoImpositivo` cuando no existe factura. Esos campos quedan opcionales en el esquema físico; el validador del flujo fiscal no TPV continúa exigiéndolos.
+- `ControlOperativo` exige siempre `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los locks TPV además validan estado `ACTIVE|RELEASED`, versión NUMBER no negativa, `expiresAt` DATETIME, identificador de ámbito dentro de `payload`, `sourceType` y `siteId` canónicos y formato de clave determinista.
+- Los campos raíz legacy `ownerToken` y `recordNature` siguen rechazados en nuevas escrituras. Los registros históricos que los contienen se conservan; no se migran ni se borran automáticamente.
+- Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
+
+- `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
+- `operatorResourceId` puede ser null para identidad Wix `USER` ADMIN sin recurso Bookings; `operatorId` sigue siendo obligatorio y la autorización continúa resolviéndose en backend. El esquema CMS refleja esa distinción.
+
+
+## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03
+
+El propietario comunica que Wix Test Mode está activo para propietario/colaboradores. Esta configuración no se ha vuelto a consultar en Checkout Settings durante esta revisión.
+
+El writer TPV actual no ejecuta el checkout estándar: `tpvVentas.web.js::registrarVenta()` persiste la intención, `tpvNativeCommerce.js::createTpvNativeOrder()` crea un pedido POS mediante `orders.createOrder()` y `addTpvNativeOfflinePayment()` registra después un pago offline. El pedido se construye con `channelInfo.type = POS`; no se asigna `demo=true`.
+
+Wix documenta que Test Mode genera pedidos `demo=true` a través del checkout y que `demo` no se puede cambiar después. Create Order no permite crear test orders: intentar asignar `demo=true` falla por permisos. En consecuencia, **no asumir que una venta TPV creada por este writer es un pedido de prueba**, aunque Test Mode esté activo para el usuario.
+
+Efectos y controles:
+- No se ejecuta una pasarela ni se captura dinero: el writer registra pagos offline ya recibidos/confirmados fuera de Wix.
+- El payload de Create Order solicita `sendNotificationToBuyer=false` y `sendNotificationsToBusiness=false`; esto suprime las notificaciones nativas de comprador/negocio solicitadas por esa operación, pero no garantiza que automatizaciones independientes no envíen mensajes.
+- `orderApprovalStrategy: DEFAULT` delega el momento de reducción de inventario a la estrategia Wix. La documentación indica que el stock se reduce al colocar o pagar el pedido, según la configuración efectiva. No hay read-back de stock en el writer TPV.
+- El pedido manual POS puede activar eventos y procesos de pedidos; las automatizaciones del sitio no están aisladas por el Test Mode del checkout.
+- Los pedidos TPV no deben excluirse de analíticas por inferencia: el código no crea un test order `demo=true`.
+
+**Regla QA:** Test Mode no es un sandbox del writer TPV manual. Antes de ejecutar ventas E2E en el sitio publicado, usar catálogo/contactos de QA, revisar automatizaciones y estrategia de inventario, y disponer de un procedimiento de reversión nativo y trazable. No bloquear el dominio TPV por entorno ni alterar la lógica de producción; aislar solo efectos externos no deseados.
+
+Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders) y [Wix Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order).

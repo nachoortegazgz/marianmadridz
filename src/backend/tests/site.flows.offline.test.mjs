@@ -212,17 +212,18 @@ test('FLOW-SEC-03b same email cannot replace a mismatched contact identity', asy
   assert.strictEqual(await security.isStaffCollaborator(), false);
 });
 
-test('FLOW-SEC-04 only the canonical owner role can operate the cash register', async () => {
+test('FLOW-SEC-04 canonical ADMIN and ESTILISTA roles can operate the cash register', async () => {
   const { security } = await freshImports();
-  wixDataMock._reset();
-  await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
-  setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
-  assert.strictEqual(await security.requireCajero(), true, 'Marian is authorized by canonical resource role');
 
   wixDataMock._reset();
-  await seedStaff();
-  setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
-  await assert.rejects(() => security.requireCajero(), /ACCESS_DENIED: CAJERO/);
+  await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
+  setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marian@test.local' });
+  assert.strictEqual(await security.requireCajero(), true, 'ADMIN is an authorized TPV operator');
+
+  wixDataMock._reset();
+  await seedStaff({ resourceId: GUID_RESOURCE });
+  setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'andrea@test.local' });
+  assert.strictEqual(await security.requireCajero(), true, 'ESTILISTA is an authorized TPV operator');
 });
 
 // ===========================================================================

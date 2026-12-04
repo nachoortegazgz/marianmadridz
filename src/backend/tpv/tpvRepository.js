@@ -6,6 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
+import { withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import {
     CONSISTENCY,
@@ -16,7 +17,7 @@ import {
     queryItems,
     wql,
 } from "backend/dataAccess";
-import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS } from "backend/internalConfig";
+import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
@@ -395,11 +396,14 @@ export async function initializeTpvCaja(traceId = null) {
         const now = new Date();
         const bootstrap = {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+            recordNature: null,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
             // Explicit empty-session metadata: session identity lives in the runtime envelope.
             openedAt: null,
             closedAt: null,
+            closedBy: null,
+            cierreZReference: null,
             openedBy: null,
             openingCashAmount: 0,
             openingCardAmount: 0,
@@ -412,6 +416,7 @@ export async function initializeTpvCaja(traceId = null) {
             expectedCash: 0,
             countedCash: 0,
             difference: 0,
+            differenceReason: null,
             salesCount: 0,
             cashMovementId: null,
             lastMovementAt: null,
@@ -451,6 +456,10 @@ export async function initializeTpvCaja(traceId = null) {
             appliedTax: 0,
             taxTotal: 0,
             ticketTotal: 0,
+            fiscalText: null,
+            verifactuReference: null,
+            verificationQr: null,
+            ticketXControlReference: null,
             orderId: null,
             checkoutId: null,
             paymentId: null,
@@ -460,6 +469,7 @@ export async function initializeTpvCaja(traceId = null) {
             catalogItemId: null,
             serviceId: null,
             bookingId: null,
+            snapshotUpdatedAt: [],
             sequenceCounters: {},
             ticketSequence: 0,
             snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
@@ -949,6 +959,15 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
     const now = record.recordTimestamp || record.createdAt || record.generatedAt || record.occurredAt || new Date();
     const timestamp = now instanceof Date ? now : new Date(now);
     if (Number.isNaN(timestamp.getTime())) throw new Error("TPV_RECORD_TIMESTAMP_INVALID");
+    const periodParts = new Intl.DateTimeFormat("en", {
+        timeZone: SDK_CONFIG.TZ,
+        year: "numeric",
+        month: "2-digit",
+    }).formatToParts(timestamp);
+    const periodYear = periodParts.find((part) => part.type === "year")?.value;
+    const periodMonth = periodParts.find((part) => part.type === "month")?.value;
+    if (!periodYear || !periodMonth) throw new Error("TPV_FISCAL_PERIOD_INVALID");
+    const fiscalPeriod = periodYear + "-" + periodMonth;
     const transactionId = _testTransactionId(collection, key);
     const amount = _eventAmount(record);
     const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
@@ -959,7 +978,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         !/^[a-f0-9]{64}$/i.test(previousRecordHash)) {
         throw new Error("TPV_LEDGER_SEQUENCE_OR_PREVIOUS_HASH_REQUIRED");
     }
-    const traceId = "TPV:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + sessionId;
+    const traceId = String(record.traceId || "").trim() || "TPV:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + sessionId;
     const envelope = {
         sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
         siteId: TPV_RUNTIME_POLICY.SITE_ID,
@@ -971,7 +990,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         requestFingerprint: fingerprint,
         ledgerRecord: record,
     };
-    const hashPayload = stableSerialize({
+    const internalLedgerHashPayload = stableSerialize({
         sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
         siteId: TPV_RUNTIME_POLICY.SITE_ID,
         ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
@@ -984,14 +1003,18 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         previousRecordHash,
         record,
     });
-    const hash = createHash("sha256").update(hashPayload).digest("hex");
+    // This is the TPV internal ledger-chain digest, not the AEAT Huella.
+    const internalLedgerHash = createHash("sha256")
+        .update(internalLedgerHashPayload)
+        .digest("hex");
     return {
         _id: transactionId,
-        hash,
+        hash: internalLedgerHash,
         sequenceNumber,
         transactionId,
         previousRecordHash,
         recordTimestamp: timestamp,
+        fiscalPeriod,
         schemaVersion: String(TPV_RUNTIME_POLICY.SCHEMA_VERSION),
         traceId,
         movementType,
@@ -1001,7 +1024,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         taxAmount: 0,
         paymentMethod: String(record.paymentMethod || "OTROS").toUpperCase(),
         channelType: "PRESENCIAL",
-        operationDescription: String(record.concept || record.description || "Operación TPV").slice(0, 180),
+        operationDescription: withPruebaPrefix(record.concept || record.description || "Operación TPV", record.recordMarker || "", "OPERACION TPV").slice(0, 180),
         staffResourceId: String(record.operatorResourceId || ""),
         recordSource: TPV_LEDGER_SOURCE,
         payloadFiscal: envelope,
@@ -1268,6 +1291,77 @@ export async function queryTpvRecords(collection, filter, options = {}) {
     return records.slice(0, maxRecords);
 }
 
+export async function queryTpvExportRecordsPage(collection, sessionId, after = null, limit = 250) {
+    _assertLogicalCollection(collection);
+    const safeSessionId = String(sessionId || "").trim();
+    const pageLimit = Number(limit);
+    if (!safeSessionId || safeSessionId.length > 128) throw new Error("TPV_SESSION_REQUIRED");
+    if (!Number.isSafeInteger(pageLimit) || pageLimit < 1 || pageLimit > 1000) {
+        throw new Error("TPV_EXPORT_PAGE_SIZE_INVALID");
+    }
+
+    const isSaleCollection = collection === TPV_COLLECTIONS.VENTAS;
+    const movementType = TPV_EVENT_MOVEMENT_TYPES[collection];
+    if (!isSaleCollection && !movementType) throw new Error("TPV_EXPORT_COLLECTION_NOT_ALLOWED");
+    const timestampField = isSaleCollection ? "createdAt" : "recordTimestamp";
+    let afterFilter = null;
+    if (after !== null) {
+        const afterId = String(after?.id || "").trim();
+        const afterTimestamp = new Date(after?.timestamp);
+        if (!afterId || afterId.length > 160 || Number.isNaN(afterTimestamp.getTime())) {
+            throw new Error("TPV_EXPORT_CURSOR_INVALID");
+        }
+        afterFilter = wql.or(
+            wql.gt(timestampField, afterTimestamp),
+            wql.and(
+                wql.eq(timestampField, afterTimestamp),
+                wql.gt("_id", afterId)
+            )
+        );
+    }
+
+    const sessionFilter = isSaleCollection
+        ? wql.eq("sessionId", safeSessionId)
+        : wql.eq("movementType", movementType);
+    const page = await queryItems({
+        dataCollectionId: isSaleCollection
+            ? BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
+            : BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+        filter: afterFilter ? wql.and(sessionFilter, afterFilter) : sessionFilter,
+        sort: [timestampField + " ASC", "_id ASC"],
+        limit: pageLimit,
+        consistency: CONSISTENCY.STRONG,
+    });
+
+    const records = isSaleCollection
+        ? page.items.map((item) => ({
+            ...item,
+            saleId: item._id,
+            totalMinor: item.totalVentaMinor,
+            amountMinor: item.totalVentaMinor,
+            taxMinor: item.impuestosTotalMinor,
+            discountMinor: 0,
+            paymentMethod: item.medioPago,
+            cmsMovementType: "TPV_SALE",
+            operationDescription: "Venta TPV",
+            createdAt: item.createdAt,
+        }))
+        : page.items
+            .filter(_isTpvLedgerItem)
+            .map(_virtualRecord)
+            .filter((record) =>
+                String(record.payloadFiscal?.sessionId || record.sessionId || record.payload?.sessionId || "") === safeSessionId
+            );
+    const lastItem = page.items[page.items.length - 1];
+    const lastTimestamp = lastItem?.[timestampField];
+    const nextPosition = page.hasNext && lastItem?._id && lastTimestamp
+        ? { timestamp: new Date(lastTimestamp).toISOString(), id: String(lastItem._id) }
+        : null;
+    if (page.hasNext && !nextPosition) throw new Error("TPV_EXPORT_CURSOR_RECORD_INVALID");
+
+    return { records, nextPosition, hasNext: page.hasNext };
+}
+
 /**
  * Operational reader: returns only records written under the canonical TPV contract.
  * Historical rows are deliberately excluded from all normal business queries.
@@ -1463,7 +1557,7 @@ export async function getCommittedTpvSales(sessionId) {
 export async function getPendingTpvSales(sessionId) {
     const records = await queryCommercialTpvSales(sessionId);
     return records
-        .filter((item) => item.status === "PENDING_PAYMENT")
+        .filter((item) => item.status === "PENDING_PAYMENT" || item.requiresReconciliation === true)
         .map(normalizeCommercialSale);
 }
 

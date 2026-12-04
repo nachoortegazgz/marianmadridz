@@ -41,3 +41,33 @@
 - Los tests offline acreditan su nivel concreto; no sustituyen aceptación Runtime ni requieren habilitar producción.
 
 La autoridad de flujo es [docs/TPV-UNIFIED-FLOW.md](../../../docs/TPV-UNIFIED-FLOW.md); el estado de aceptación es [docs/STATE-NOW.md](../../../docs/STATE-NOW.md).
+
+
+## Acceso de operadores
+
+`getMyCajeroContext()` valida la identidad Wix en backend. Para `MEMBER`, exige un único registro `MapaStaff`, `resourceId` GUID y `rolWebsite` canónico autorizado (ADMIN, GESTION o ESTILISTA). El rol procede del registro CMS, no de una lista fija de IDs de recursos, por lo que la asignación de un nuevo profesional no requiere editar código.
+
+Los sujetos Wix `USER` mantienen el comportamiento histórico ADMIN. `auth.getTokenInfo()` no diferencia OWNER/CO-OWNER de otros colaboradores; no se atribuye esa granularidad sin una fuente de roles de sitio verificable. Visitantes, miembros sin mapeo único y roles inválidos se deniegan. La autorización efectiva sigue en cada WebMethod; la visibilidad de la página o del widget no es un control de seguridad.
+
+La cobertura offline no sustituye la prueba con cada tipo de identidad en Wix Preview/Runtime.
+
+ 
+## Sincronización automática de la interfaz
+
+El HTML Component aplica el bootstrap recibido al conectar y al refrescar el contexto: caja, catálogo activo (servicios o productos) y personal. Las operaciones operativas pasan por un ciclo de lectura de CASHIER_STATE antes y después de su WebMethod. La lectura posterior se intenta también cuando el WebMethod falla o el resultado queda incierto.
+
+El ciclo incluye apertura, ventas, movimientos, devoluciones, Ticket X/Z, resumen, auditoría y exportaciones. Se serializa en el cliente para evitar operaciones concurrentes sobre la misma proyección visual. Un fallo de lectura previa impide enviar la operación. Un fallo de lectura posterior a una escritura no se presenta como éxito confirmado: conserva la idempotencia y exige conciliación antes de repetir.
+
+Este refresco es read-only. No abre caja, no crea movimientos y no sustituye los guards ni la idempotencia del backend. La aceptación en Wix Preview/Runtime continúa pendiente.
+
+## Inicialización y contrato de persistencia
+
+`initializeTpvCaja(traceId)` inicializa únicamente el singleton `CajaActual` en estado `CERRADA`, bajo lock de proyección y con read-back del ID fijo. El bootstrap explicita defaults para todos los campos de negocio del esquema CMS: importes/contadores en cero, objetos y arrays vacíos, fechas e identificadores operativos/fiscales no aplicables a null. No crea una sesión, movimiento económico, factura ni cierre.
+
+La apertura efectiva sigue siendo `abrirSesionCaja` (`SESSION_OPEN`): resuelve primero identidad/rol del operador, exige la previsualización de la sesión y un importe de apertura válido, inicializa la proyección y después persiste sesión, movimiento físico y auditoría bajo lock/idempotencia.
+
+Los movimientos físicos TPV incluyen `fiscalPeriod` `YYYY-MM` calculado en `SDK_CONFIG.TZ`. No fabrican campos de factura. En CMS, `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` y `tipoImpositivo` son opcionales para permitir movimientos físicos no fiscales; la validación del writer fiscal conserva la obligatoriedad condicional. `fiscalPeriod` sigue siendo obligatorio.
+
+Los locks `TPV_SESSION_LOCK` y `TPV_REFUND_LOCK` deben incluir versión numérica, expiración DATETIME, ámbito (`sessionId` o `saleId`) en `payload`, `sourceType`/ `siteId` canónicos y clave de deduplicación determinista. `ownerToken` y `recordNature` son campos legacy rechazados en nuevas escrituras; sus filas históricas no se reescriben.
+
+El writer `registrarVenta` de `TransaccionesTPV` debe persistir `createdAt` (igual al `recordTimestamp`) y los tres importes minor en céntimos, incluido `subtotalNetoMinor`. `operatorResourceId` es opcional para identidades Wix `USER` ADMIN sin recurso Bookings; `operatorId` permanece obligatorio y la autorización no se relaja.

@@ -438,7 +438,7 @@ test('DTO-04 getMovimientoByBooking exposes only receipt-safe fields', async () 
   assert.strictEqual(res.data.recordHash, 'HASH1'); // AEAT QR field projected from canonical ledger hash
 });
 
-test('DTO-05 non-cashier staff cannot read fiscal movement by bookingId', async () => {
+test('DTO-05 authorized stylist reads only receipt-safe fiscal movement fields', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
     _id: 'm2',
@@ -446,6 +446,13 @@ test('DTO-05 non-cashier staff cannot read fiscal movement by bookingId', async 
     numSerieFactura: 'EM-2026-10-00000002',
     nifEmisor: 'B99999999',
     totalAmount: 25,
+    hash: 'HASH-DTO-05',
+    recordTimestamp: new Date('2026-10-05T10:05:00Z'),
+    operationDescription: 'Cobro reserva BK-81',
+    tipoFactura: 'FACTURA_SIMPLIFICADA',
+    payloadFiscal: { firma: 'private' },
+    previousRecordHash: 'PRIVATE-PREVIOUS-HASH',
+    internalNotes: 'private',
   }]);
 
   const STYLIST_CONTACT_ID = '55555555-5555-4555-8555-555555555555';
@@ -481,12 +488,17 @@ test('DTO-05 non-cashier staff cannot read fiscal movement by bookingId', async 
     staffModule.invalidateStaffCache();
   }
 
-  assert.strictEqual(result.status, 'ERROR');
-  assert.strictEqual(result.data, null);
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.strictEqual(result.data._id, 'm2');
+  assert.strictEqual(result.data.recordHash, 'HASH-DTO-05');
+  const keys = _deepKeys(result.data);
+  for (const forbidden of ['payloadFiscal', 'previousRecordHash', 'internalNotes']) {
+    assert.ok(!keys.includes(forbidden), 'leaked: ' + forbidden);
+  }
   assert.strictEqual(
     wixDataMock._calls.some((call) => call.collection === IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA),
-    false,
-    'non-cashier must be denied before querying fiscal ledger'
+    true,
+    'authorized TPV operator must reach the receipt-safe ledger lookup'
   );
 });
 

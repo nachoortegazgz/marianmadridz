@@ -51,6 +51,7 @@ import {
     readTaxAmount,
 } from "backend/data";
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
+import { buildVerifactuQrUrl } from "backend/aeatQr";
 
 
 import { SECRETS } from "backend/mmSecrets";
@@ -577,28 +578,12 @@ async function _computeSignature(currentHash, traceId) {
 }
 
 function _generateVerificationQR(numSerieFactura, nifEmisor, fechaExpedicionFactura, totalAmount) {
-    const baseUrl = "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR";
-    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(_safeTrim(fechaExpedicionFactura));
-    const amount = Number(totalAmount);
-    const calendarDate = dateMatch
-        ? new Date(Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3])))
-        : null;
-    const validCalendarDate = Boolean(
-        calendarDate &&
-        calendarDate.getUTCFullYear() === Number(dateMatch[1]) &&
-        calendarDate.getUTCMonth() === Number(dateMatch[2]) - 1 &&
-        calendarDate.getUTCDate() === Number(dateMatch[3])
-    );
-    if (!validCalendarDate || !Number.isFinite(amount) || amount < 0) {
-        throw new Error("FISCAL_QR_INPUT_INVALID");
-    }
-    const params = [
-        `nif=${encodeURIComponent(_safeTrim(nifEmisor).toUpperCase())}`,
-        `numserie=${encodeURIComponent(_safeTrim(numSerieFactura))}`,
-        `fecha=${encodeURIComponent(_formatAEATDate(fechaExpedicionFactura))}`,
-        `importe=${encodeURIComponent(_roundMoney(amount).toFixed(2))}`,
-    ];
-    return `${baseUrl}?${params.join("&")}`;
+    return buildVerifactuQrUrl({
+        issuerTaxId: nifEmisor,
+        invoiceNumber: numSerieFactura,
+        issueDate: fechaExpedicionFactura,
+        totalAmount,
+    });
 }
 
 async function _getLastMovement() {

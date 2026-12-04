@@ -19,7 +19,7 @@ La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENT
 - La auditoría TPV anterior a PR #640 se conserva marcada como baseline previo a la corrección.
 - El readiness TPV antiguo se conserva en archivo como evidencia histórica, no como procedimiento vigente.
 - El diccionario CMS extenso y ESQUEMA_CMS histórico se conservan en archive como evidencia; el baseline físico vigente es [ESQUEMA_CMS](ESQUEMA_CMS.md), actualizado mediante lectura Wix read-only del 27-11-2026.
-- El dossier consolidado de la raíz se mantiene como resumen ejecutivo corto; no debe evolucionar como un segundo dossier técnico.
+- Los dossiers extensos de la raíz (consolidado, continuación, Capa Externa y especificación TPV) se archivaron como snapshots históricos en la consolidación del 2026-12-04. Sus rutas originales contienen ahora avisos de supersedencia; consultar los documentos rectores enlazados.
 - No se elimina código ejecutable ni evidencia histórica como parte de esta reorganización documental.
 
 
@@ -32,3 +32,10 @@ La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENT
 - Se redactaron contactos personales y un identificador de credencial encontrados en documentación histórica. No se modificó la configuración activa ni se tocaron secretos.
 - El dossier de flujos Capa 1–3 se conserva como diseño histórico de valor; no acredita la existencia de integraciones M365/SharePoint/Power Automate ni aceptación Runtime.
 - El diccionario CMS de 300 KB y la verificación del 23-11 se conservan, pero no son esquema vigente: prevalece `docs/ESQUEMA_CMS.md`.
+
+
+## Consolidación — 2026-12-04
+
+- Se archivaron los snapshots de estado, readiness, entrada IA, handoffs y dossiers raíz sustituidos. Los archivos originales se conservan como blobs históricos bajo `docs/archive/2026-12/`.
+- La directriz común vigente es [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md); la política QA vigente es [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.
+- La matriz [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) es el backlog de contraste punto a punto; no convierte los diagnósticos originales en bugs confirmados.

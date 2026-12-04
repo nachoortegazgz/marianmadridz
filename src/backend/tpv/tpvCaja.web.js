@@ -1,5 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
+import { enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -50,6 +51,7 @@ export const obtenerEstadoCaja = webMethod(
         const traceId = makeTraceId("tpv-session-read");
         try {
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const session = await latestTpvSession();
             let cajaActual;
             try {
@@ -161,6 +163,7 @@ export const abrirSesionCaja = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             const openingCashMinor = toMinorUnits(input.openingCash, "OPENING_CASH");
             const dayKey = madridDayKey();
             const sessionId = "TPV-SESSION-" + dayKey;
@@ -244,6 +247,49 @@ export const abrirSesionCaja = webMethod(
                         transactionId: openingMovement.item._id,
                     }),
                 });
+
+                // A successful insert response is not enough to confirm an opening.
+                // Read back all three append-only records before reporting SUCCESS.
+                const [sessionReadback, movementReadback, auditReadback, cashierSnapshot] = await Promise.all([
+                    queryTpvRecords(TPV_COLLECTIONS.SESIONES_CAJA, wql.eq("sessionId", sessionId)),
+                    queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, wql.eq("sessionId", sessionId)),
+                    queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, wql.eq("entityId", sessionId)),
+                    readTpvCajaSnapshot(),
+                ]);
+                // Sessions are a projection of the fixed cash-register singleton; their _id
+                // is the singleton ID, not the SESSION_OPEN idempotency key.
+                const persistedSession = sessionReadback.find((record) =>
+                    record?.status === "ABIERTA" &&
+                    record?.sessionId === sessionId &&
+                    Number(record?.openingCashMinor) === openingCashMinor
+                );
+                // Physical ledger IDs are deterministic hashes. Match their exposed
+                // logical idempotency key instead of comparing _id to the caller key.
+                const persistedMovement = movementReadback.find((record) =>
+                    record?.idempotencyKey === idempotencyKey + ":MOVEMENT" &&
+                    record?.movementType === "APERTURA" &&
+                    record?.sessionId === sessionId &&
+                    Number(record?.amountMinor) === openingCashMinor &&
+                    record?.paymentMethod === "EFECTIVO"
+                );
+                // Audit IDs are SHA-256-derived; dedupeKey is the logical key.
+                const persistedAudit = auditReadback.find((record) =>
+                    record?.dedupeKey === idempotencyKey + ":AUDIT" &&
+                    record?.action === "APERTURA_CAJA" &&
+                    record?.entityId === sessionId &&
+                    record?.payload?.movementId === openingMovement.item._id
+                );
+                const persistedProjection = cashierSnapshot?.projectionStatus === "CANONICAL" &&
+                    cashierSnapshot?.cashRegisterStatus === OPERATIONAL_CASH_STATUS.OPEN &&
+                    cashierSnapshot?.sessionId === sessionId;
+                if (!persistedSession || !persistedMovement || !persistedAudit || !persistedProjection) {
+                    const readbackError = new Error("TPV_SESSION_OPEN_READBACK_INCOMPLETE");
+                    readbackError.code = "TPV_SESSION_OPEN_READBACK_INCOMPLETE";
+                    readbackError.outcomeUnknown = true;
+                    readbackError.requiresReconciliation = true;
+                    throw readbackError;
+                }
+
                 const openingAmount = fromMinorUnits(openingCashMinor);
                 return {
                     status: "SUCCESS",

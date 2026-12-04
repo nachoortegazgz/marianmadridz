@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getMyCajeroContext, requireTpvOperator } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { validateSaleDraft } from "backend/tpv/tpvValidation";
 import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/tpv/tpvEnvelope";
@@ -11,12 +11,15 @@ import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
+import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { resolveTpvContact } from "backend/tpv/tpvNativeDirectory";
+import { prepareTpvPendingSalePayment } from "backend/tpv/tpvSaleResolutionCore";
 import {
     addTpvNativeOfflinePayment,
+    cancelTpvNativeOrder,
     createTpvNativeOrder,
     findTpvNativeOrderByExternalId,
     readTpvNativeOrder,
@@ -136,7 +139,8 @@ export const validarVentaBorrador = webMethod(
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvPaymentMethodsSupported(venta?.pagos);
             const prepared = await prepareTpvSaleCatalog(venta?.lineas);
             const validated = validateSaleDraft({
@@ -149,6 +153,7 @@ export const validarVentaBorrador = webMethod(
 
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
+                concepto: withPruebaPrefix(line.concepto, venta?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -193,6 +198,9 @@ async function salePendingEnvelope(record, {
     replayed,
     auditPersisted = true,
     auditErrorCode = null,
+    paymentErrorCode = null,
+    orderErrorCode = null,
+    resolutionErrorCode = null,
     traceId,
 }) {
     const payment = Array.isArray(record.paymentSelection) ? record.paymentSelection[0] : null;
@@ -206,6 +214,7 @@ async function salePendingEnvelope(record, {
 
     return tpvPending(reason, {
         saleId: record._id,
+        saleStatus: record.status,
         sessionId: record.sessionId,
         orderId: record.orderId || null,
         idempotencyKey: record._id,
@@ -243,6 +252,9 @@ async function salePendingEnvelope(record, {
         sourceType: record.sourceType,
         auditPersisted,
         auditErrorCode,
+        paymentErrorCode,
+        orderErrorCode,
+        resolutionErrorCode,
         resolutionAttempts: [
             { step: "operator-authorization", status: "VERIFIED" },
             { step: "catalog-and-tax-recalculation", status: "VERIFIED" },
@@ -295,7 +307,7 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
     }, { traceId });
 }
 
-async function persistSaleOfflinePayment(record, traceId) {
+async function persistSaleOfflinePayment(record, traceId, { deferReconciliationClear = false } = {}) {
     let current = record;
     const originalPayment = current.paymentSelection?.[0];
     if (!originalPayment) return { record: current, errorCode: null };
@@ -357,6 +369,7 @@ async function persistSaleOfflinePayment(record, traceId) {
             draftOrderReason: "TPV_PAYMENT_LEDGER_PENDING",
         }, { consistency: CONSISTENCY.STRONG });
 
+        const paymentRecordMarker = getPruebaMarker(current.lineas?.[0]?.concepto);
         const ledger = await insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
             current._id + ":PAYMENT:" + paymentMethod,
@@ -371,7 +384,8 @@ async function persistSaleOfflinePayment(record, traceId) {
                     ? null
                     : originalPayment.externalPaymentConfirmed === true,
                 amountMinor,
-                concept: "Cobro TPV " + paymentMethod + " " + current._id,
+                concept: (paymentRecordMarker ? paymentRecordMarker + " " : "") +
+                    "Cobro TPV " + paymentMethod + " " + current._id,
                 operatorResourceId: current.operatorResourceId || null,
                 operatorId: current.operatorId || null,
                 traceId: current.traceId || traceId,
@@ -399,8 +413,8 @@ async function persistSaleOfflinePayment(record, traceId) {
             medioPago: paymentMethod,
             paymentSelection: [confirmedPayment],
             status: "CONFIRMADA",
-            requiresReconciliation: false,
-            draftOrderReason: null,
+            requiresReconciliation: deferReconciliationClear,
+            draftOrderReason: deferReconciliationClear ? "TPV_PAYMENT_AUDIT_PENDING" : null,
         }, { consistency: CONSISTENCY.STRONG });
         return { record: current, errorCode: null };
     } catch (error) {
@@ -539,7 +553,8 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
     return salePendingEnvelope(current, {
         replayed,
         auditPersisted,
-        auditErrorCode: auditErrorCode || paymentErrorCode,
+        auditErrorCode,
+        paymentErrorCode,
         traceId,
     });
 }
@@ -611,9 +626,44 @@ async function appendSalePaymentAudit(record, traceId) {
             amountTenderedMinor: toMinorUnits(payment.importe ?? payment.importeAplicado),
             changeMinor: toMinorUnits(payment.importeCambio || 0),
             amountAppliedMinor: payment.amountMinor,
-            paymentMethod,
+            paymentMethod: payment.medioPago || payment.paymentMethod || record.medioPago || null,
             paymentStatus: payment.paymentStatus,
             currency: record.currency,
+        },
+    });
+}
+
+async function persistSaleAuditEntries(record, traceId, { includePayment = false } = {}) {
+    const writers = [appendSaleAudit, appendSaleOrderAudit];
+    if (includePayment) writers.push(appendSalePaymentAudit);
+    let auditPersisted = true;
+    let auditErrorCode = null;
+    for (const writer of writers) {
+        try {
+            await writer(record, traceId);
+        } catch (error) {
+            auditPersisted = false;
+            auditErrorCode = auditErrorCode || _safeTpvErrorCode(error, "TPV_SALE_AUDIT_WRITE_FAILED");
+        }
+    }
+    return { auditPersisted, auditErrorCode };
+}
+
+async function appendSaleCancellationAudit(record, order, traceId, actorId) {
+    return appendTpvAudit({
+        idempotencyKey: record._id + ":CANCEL_AUDIT",
+        action: "VENTA_TPV_CANCELADA",
+        actorId: record.cancellationOperatorId || actorId,
+        entityType: "TRANSACCION_TPV",
+        entityId: record._id,
+        traceId: record.traceId || traceId,
+        payload: {
+            sessionId: record.sessionId,
+            orderId: order.orderId,
+            orderStatus: order.status,
+            paymentStatus: order.paymentStatus,
+            totalMinor: order.totalMinor,
+            currency: order.currency,
         },
     });
 }
@@ -627,6 +677,7 @@ export const registrarVenta = webMethod(
         let customerContactId = null;
         try {
             const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
@@ -643,8 +694,10 @@ export const registrarVenta = webMethod(
                 impuestosTotal: prepared.impuestosTotal,
                 totalVenta: prepared.totalVenta,
             });
+            const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
+                concepto: withPruebaPrefix(line.concepto, input?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -687,7 +740,7 @@ export const registrarVenta = webMethod(
 
                 const recordMetadata = createTpvRecordMetadata({
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
-                    createdAt: new Date(),
+                    createdAt: operationTimestamp,
                     traceId,
                 });
                 const paymentSelection = validated.pagos.map((payment) => ({
@@ -702,6 +755,7 @@ export const registrarVenta = webMethod(
                     orderId: null,
                     lineas,
                     subtotalNeto: validated.subtotalNeto,
+                    subtotalNetoMinor: toMinorUnits(validated.subtotalNeto, "SALE_SUBTOTAL"),
                     impuestosTotal: validated.impuestosTotal,
                     impuestosTotalMinor: toMinorUnits(validated.impuestosTotal, "SALE_TAX"),
                     totalVenta: validated.totalVenta,
@@ -710,6 +764,7 @@ export const registrarVenta = webMethod(
                     paymentSelection,
                     operatorId: operator?.operatorId || null,
                     operatorResourceId,
+                    createdAt: recordMetadata.recordTimestamp,
                     status: "PENDING_PAYMENT",
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                     requiresReconciliation: true,
@@ -748,8 +803,15 @@ export const registrarVenta = webMethod(
                     if (customerContactId && buyer.contactId !== customerContactId) {
                         throw new Error("TPV_CUSTOMER_CONTACT_MISMATCH");
                     }
+                    const orderPrepared = {
+                        ...prepared,
+                        lineas: prepared.lineas.map((line, index) => ({
+                            ...line,
+                            concepto: lineas[index].concepto,
+                        })),
+                    };
                     const nativeOrder = await createTpvNativeOrder(
-                        prepared,
+                        orderPrepared,
                         buyer,
                         idempotencyKey,
                         saved.createdAt
@@ -848,7 +910,9 @@ export const registrarVenta = webMethod(
                 return salePendingEnvelope(saved, {
                     replayed: false,
                     auditPersisted,
-                    auditErrorCode: auditErrorCode || paymentErrorCode || orderErrorCode,
+                    auditErrorCode,
+                    paymentErrorCode,
+                    orderErrorCode,
                     traceId,
                 });
             });
@@ -893,12 +957,329 @@ export const registrarVenta = webMethod(
 );
 
 
+export const registrarCobroVentaPendiente = webMethod(
+    Permissions.Anyone,
+    async (input = {}) => {
+        const traceId = makeTraceId("tpv-sale-collect");
+        let paymentIntentPersisted = false;
+        let requiresReconciliation = false;
+        try {
+            const operator = await getMyCajeroContext(traceId);
+            if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
+            await enforceTpvRateLimit(operator.operatorId, traceId);
+            const saleId = String(input.saleId || "").trim();
+            const sessionId = String(input.sessionId || "").trim();
+            if (!UUID_V4.test(saleId)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
+            if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
+
+            return await withTpvSessionLock(sessionId, traceId, async () => {
+                const activeSession = await latestOpenTpvSession();
+                if (!activeSession || activeSession.sessionId !== sessionId) {
+                    throw new Error("TPV_SESSION_NOT_OPEN");
+                }
+
+                let current = await readExisting(saleId);
+                if (!current || current.sessionId !== sessionId) throw new Error("TPV_SALE_NOT_FOUND");
+                paymentIntentPersisted = Array.isArray(current.paymentSelection) &&
+                    current.paymentSelection.length === 1;
+                requiresReconciliation = current.requiresReconciliation === true ||
+                    (current.status === "PENDING_PAYMENT" && paymentIntentPersisted);
+                if (!["PENDING_PAYMENT", "CONFIRMADA"].includes(current.status)) {
+                    throw new Error("TPV_SALE_NOT_PENDING_PAYMENT");
+                }
+                if (!current.orderId) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_ORDER_RECONCILIATION_REQUIRED");
+                }
+
+                const prepared = prepareTpvPendingSalePayment(current, {
+                    method: input.method,
+                    externalReference: input.externalReference,
+                    externalPaymentConfirmed: input.externalPaymentConfirmed === true,
+                    cashReceivedConfirmed: input.cashReceivedConfirmed === true,
+                });
+                const nativeOrder = await readTpvNativeOrder(current.orderId);
+                if (nativeOrder.externalOrderId !== current._id) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_CORRELATION_MISMATCH");
+                }
+                if (nativeOrder.status !== "APPROVED" ||
+                    nativeOrder.currency !== SDK_CONFIG.CURRENCY_CODE ||
+                    nativeOrder.totalMinor !== Number(current.totalVentaMinor)) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_READBACK_MISMATCH");
+                }
+                if (prepared.isNew && nativeOrder.paymentStatus !== "NOT_PAID") {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_NOT_PAYABLE");
+                }
+
+                if (prepared.isNew || current.requiresReconciliation !== true) {
+                    current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+                        ...current,
+                        ...(prepared.isNew ? {
+                            medioPago: prepared.payment.medioPago,
+                            paymentSelection: [prepared.payment],
+                        } : {}),
+                        requiresReconciliation: true,
+                        draftOrderReason: prepared.isNew
+                            ? "OFFLINE_PAYMENT_WRITE_STARTED"
+                            : "OFFLINE_PAYMENT_RECONCILIATION_STARTED",
+                    }, { consistency: CONSISTENCY.STRONG });
+                    paymentIntentPersisted = true;
+                    requiresReconciliation = true;
+                }
+
+                const paymentResult = await persistSaleOfflinePayment(current, traceId, {
+                    deferReconciliationClear: true,
+                });
+                current = paymentResult.record;
+                const { auditPersisted, auditErrorCode } = await persistSaleAuditEntries(
+                    current,
+                    traceId,
+                    { includePayment: !paymentResult.errorCode }
+                );
+                let resolutionErrorCode = null;
+                if (auditPersisted && !paymentResult.errorCode) {
+                    try {
+                        current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+                            ...current,
+                            requiresReconciliation: false,
+                            draftOrderReason: null,
+                        }, { consistency: CONSISTENCY.STRONG });
+                        requiresReconciliation = false;
+                    } catch (updateError) {
+                        resolutionErrorCode = _safeTpvErrorCode(
+                            updateError,
+                            "TPV_SALE_RECONCILIATION_CLEAR_FAILED"
+                        );
+                        logger.error("TPV pending sale reconciliation clear failed", {
+                            traceId,
+                            saleId,
+                            errorCode: resolutionErrorCode,
+                        });
+                    }
+                }
+                requiresReconciliation = requiresReconciliation ||
+                    current.requiresReconciliation === true ||
+                    Boolean(paymentResult.errorCode) ||
+                    !auditPersisted ||
+                    Boolean(resolutionErrorCode);
+
+                if (!paymentResult.errorCode && auditPersisted && current.status === "CONFIRMADA" &&
+                    current.requiresReconciliation !== true &&
+                    current.paymentSelection?.[0]?.ledgerMovementId) {
+                    return saleSuccessEnvelope(current, {
+                        replayed: !prepared.isNew,
+                        auditPersisted,
+                        traceId,
+                    });
+                }
+                return salePendingEnvelope(current, {
+                    replayed: !prepared.isNew,
+                    auditPersisted,
+                    auditErrorCode,
+                    paymentErrorCode: paymentResult.errorCode,
+                    resolutionErrorCode,
+                    traceId,
+                });
+            });
+        } catch (error) {
+            const errorCode = _safeTpvErrorCode(error, "TPV_PENDING_SALE_PAYMENT_FAILED");
+            return tpvError(
+                errorCode,
+                "No se ha podido confirmar el cobro de la venta pendiente.",
+                [
+                    "Comprueba el estado del datáfono externo antes de volver a cobrar.",
+                    "Consulta la venta y su pedido Wix antes de repetir la operación.",
+                ],
+                {
+                    persisted: paymentIntentPersisted,
+                    retryable: false,
+                    traceId,
+                    requiresReconciliation,
+                    technicalDetail: errorCode,
+                }
+            );
+        }
+    }
+);
+
+export const cancelarVentaPendienteTPV = webMethod(
+    Permissions.Anyone,
+    async (input = {}) => {
+        const traceId = makeTraceId("tpv-sale-cancel");
+        let cancellationIntentPersisted = false;
+        let requiresReconciliation = false;
+        try {
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
+            const saleId = String(input.saleId || "").trim();
+            const sessionId = String(input.sessionId || "").trim();
+            if (!UUID_V4.test(saleId)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
+            if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
+            if (input.cancellationConfirmed !== true) {
+                throw new Error("TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED");
+            }
+
+            return await withTpvSessionLock(sessionId, traceId, async () => {
+                const activeSession = await latestOpenTpvSession();
+                if (!activeSession || activeSession.sessionId !== sessionId) {
+                    throw new Error("TPV_SESSION_NOT_OPEN");
+                }
+
+                let current = await readExisting(saleId);
+                if (!current || current.sessionId !== sessionId) throw new Error("TPV_SALE_NOT_FOUND");
+                requiresReconciliation = current.requiresReconciliation === true;
+                if (!["PENDING_PAYMENT", "CANCELADA"].includes(current.status)) {
+                    throw new Error("TPV_SALE_NOT_PENDING_PAYMENT");
+                }
+                if (Array.isArray(current.paymentSelection) && current.paymentSelection.length > 0) {
+                    throw new Error("TPV_SALE_PAYMENT_RECONCILIATION_REQUIRED");
+                }
+                if (!current.orderId) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_ORDER_RECONCILIATION_REQUIRED");
+                }
+
+                const nativeOrder = await readTpvNativeOrder(current.orderId);
+                if (nativeOrder.externalOrderId !== current._id) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_CORRELATION_MISMATCH");
+                }
+                if (nativeOrder.currency !== SDK_CONFIG.CURRENCY_CODE ||
+                    nativeOrder.totalMinor !== Number(current.totalVentaMinor)) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_READBACK_MISMATCH");
+                }
+                if (!["APPROVED", "CANCELED"].includes(nativeOrder.status)) {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_NOT_CANCELLABLE");
+                }
+                if (nativeOrder.paymentStatus !== "NOT_PAID") {
+                    requiresReconciliation = true;
+                    throw new Error("TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND");
+                }
+
+                current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+                    ...current,
+                    requiresReconciliation: true,
+                    draftOrderReason: "ORDER_CANCELLATION_STARTED",
+                    cancellationOperatorId: current.cancellationOperatorId || operator.operatorId,
+                }, { consistency: CONSISTENCY.STRONG });
+                cancellationIntentPersisted = true;
+                requiresReconciliation = true;
+
+                const canceledOrder = await cancelTpvNativeOrder(current.orderId);
+                const saleAudits = await persistSaleAuditEntries(current, traceId);
+                let auditPersisted = saleAudits.auditPersisted;
+                let auditErrorCode = saleAudits.auditErrorCode;
+                try {
+                    await appendSaleCancellationAudit(
+                        current,
+                        canceledOrder,
+                        traceId,
+                        current.cancellationOperatorId
+                    );
+                } catch (error) {
+                    auditPersisted = false;
+                    auditErrorCode = auditErrorCode ||
+                        _safeTpvErrorCode(error, "TPV_CANCELLATION_AUDIT_WRITE_FAILED");
+                }
+
+                if (!auditPersisted) {
+                    try {
+                        current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+                            ...current,
+                            requiresReconciliation: true,
+                            draftOrderReason: auditErrorCode || "TPV_CANCELLATION_AUDIT_WRITE_FAILED",
+                        }, { consistency: CONSISTENCY.STRONG });
+                    } catch (updateError) {
+                        logger.error("TPV sale cancellation audit marker update failed", {
+                            traceId,
+                            saleId,
+                            errorCode: _safeTpvErrorCode(updateError, "TPV_SALE_UPDATE_FAILED"),
+                        });
+                    }
+                    return tpvPending("TPV_ORDER_CANCELLATION_AUDIT_PENDING", {
+                        saleId: current._id,
+                        saleStatus: current.status,
+                        sessionId: current.sessionId,
+                        orderId: canceledOrder.orderId,
+                        orderStatus: canceledOrder.status,
+                        paymentStatus: canceledOrder.paymentStatus,
+                        totalVenta: current.totalVenta,
+                        totalVentaMinor: current.totalVentaMinor,
+                        currency: current.currency,
+                        paymentSelection: [],
+                        orderPersisted: true,
+                        cancellationPersisted: true,
+                        auditPersisted: false,
+                        auditErrorCode,
+                        requiresReconciliation: true,
+                        persisted: true,
+                        retryable: false,
+                        traceId,
+                    });
+                }
+
+                const cancelledAt = current.cancelledAt || new Date();
+                current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+                    ...current,
+                    status: "CANCELADA",
+                    cancelledAt,
+                    requiresReconciliation: false,
+                    draftOrderReason: null,
+                }, { consistency: CONSISTENCY.STRONG });
+                requiresReconciliation = false;
+                return tpvOk({
+                    saleId: current._id,
+                    status: current.status,
+                    sessionId: current.sessionId,
+                    orderId: canceledOrder.orderId,
+                    orderStatus: canceledOrder.status,
+                    paymentStatus: canceledOrder.paymentStatus,
+                    totalVenta: current.totalVenta,
+                    totalVentaMinor: current.totalVentaMinor,
+                    currency: current.currency,
+                    paymentSelection: [],
+                    orderPersisted: true,
+                    cancellationPersisted: true,
+                    auditPersisted: true,
+                    requiresReconciliation: false,
+                    persisted: true,
+                    cancelledAt,
+                    traceId,
+                }, { traceId });
+            });
+        } catch (error) {
+            const errorCode = _safeTpvErrorCode(error, "TPV_PENDING_SALE_CANCELLATION_FAILED");
+            return tpvError(
+                errorCode,
+                "No se ha podido confirmar la cancelación de la venta pendiente.",
+                [
+                    "Comprueba el estado del pedido Wix antes de repetir la operación.",
+                    "Una venta con cualquier pago registrado no puede cancelarse por esta ruta.",
+                ],
+                {
+                    persisted: cancellationIntentPersisted,
+                    retryable: false,
+                    traceId,
+                    requiresReconciliation,
+                    technicalDetail: errorCode,
+                }
+            );
+        }
+    }
+);
+
 export const obtenerEstadoVentaTPV = webMethod(
     Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
-            await requireTpvOperator(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
@@ -929,6 +1310,10 @@ export const obtenerEstadoVentaTPV = webMethod(
             }
 
             const payment = record.paymentSelection?.[0] || null;
+            const paymentStatus = order?.paymentStatus || payment?.paymentStatus ||
+                (payment?.confirmed === true ? "PAID" : "PENDING");
+            const nativeStateRequiresReconciliation = record.status === "PENDING_PAYMENT" &&
+                (order?.status === "CANCELED" || paymentStatus === "PAID");
             return tpvOk({
                 saleId: record._id,
                 idempotencyKey,
@@ -938,8 +1323,14 @@ export const obtenerEstadoVentaTPV = webMethod(
                 recordPersisted: true,
                 orderPersisted: Boolean(order),
                 orderId: record.orderId || null,
+                orderStatus: order?.status || null,
                 status: record.status,
-                requiresReconciliation: record.requiresReconciliation === true,
+                cancellationPersisted: order?.status === "CANCELED",
+                auditPersisted: record.status === "CANCELADA" &&
+                    record.requiresReconciliation !== true ? true : null,
+                cancelledAt: record.cancelledAt || null,
+                requiresReconciliation: record.requiresReconciliation === true ||
+                    nativeStateRequiresReconciliation,
                 totalVenta: record.totalVenta,
                 totalVentaMinor: record.totalVentaMinor,
                 subtotalNeto: record.subtotalNeto,
@@ -948,7 +1339,7 @@ export const obtenerEstadoVentaTPV = webMethod(
                 createdAt: record.createdAt || record._createdDate || null,
                 currency: record.currency || "EUR",
                 medioPago: record.medioPago || null,
-                paymentStatus: payment?.paymentStatus || (payment?.confirmed === true ? "PAID" : "PENDING"),
+                paymentStatus,
                 paymentId: payment?.paymentId || null,
                 paymentPersisted: payment?.confirmed === true,
                 ledgerMovementId: payment?.ledgerMovementId || null,

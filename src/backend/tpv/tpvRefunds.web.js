@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getMyCajeroContext } from "backend/security";
+import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_COLLECTIONS, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import {
@@ -182,7 +182,8 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-options");
         try {
-            await getMyCajeroContext(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
             await requireOpenSession(sessionId);
@@ -214,7 +215,8 @@ export const calcularDevolucionTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-calculate");
         try {
-            await getMyCajeroContext(traceId);
+            const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const saleId = normalizeSaleId(input.saleId);
             const sessionId = normalizeSessionId(input.sessionId);
             await requireOpenSession(sessionId);
@@ -258,6 +260,7 @@ export const solicitarDevolucionTPV = webMethod(
         try {
             assertTpvLedgerTypeSupported("physical");
             const operator = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             saleId = normalizeSaleId(input.saleId);
             sessionId = normalizeSessionId(input.sessionId);
             const idempotencyKey = String(input.idempotencyKey || "").trim();

@@ -10,6 +10,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 const cajas = read("src/backend/cajas.web.js");
 const eventLog = read("src/backend/eventLog.js");
+const tpvRepository = read("src/backend/tpv/tpvRepository.js");
 const data = read("src/backend/data.js");
 
 test("FISCAL-CHAIN-01 both writers explicitly use the internal chain builder, not the AEAT hash contract", () => {
@@ -30,4 +31,10 @@ test("FISCAL-CHAIN-02 preserve the existing persisted aeatPayload field mapping"
 test("FISCAL-CHAIN-03 official AEAT hash helper remains isolated until writer-field reconciliation", () => {
   assert.doesNotMatch(cajas, /from ["\']backend\/aeatHash["\']/);
   assert.doesNotMatch(eventLog, /from ["\']backend\/aeatHash["\']/);
+});
+
+test("FISCAL-CHAIN-04 TPV ledger digest is named separately from the AEAT Huella", () => {
+  assert.match(tpvRepository, /const internalLedgerHashPayload = stableSerialize\(/);
+  assert.match(tpvRepository, /This is the TPV internal ledger-chain digest, not the AEAT Huella/);
+  assert.match(tpvRepository, /const internalLedgerHash = createHash\("sha256"\)[\s\S]*?hash: internalLedgerHash/);
 });

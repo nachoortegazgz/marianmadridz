@@ -251,10 +251,11 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     assert.match(html, /TRUSTED_WIX_PARENT_SUFFIXES/);
     assert.match(html, /parsed\.protocol !== "https:"/);
     assert.match(originResolver, /ancestorOrigins\?\.\[0\], document\.referrer/);
-    assert.match(originResolver, /return "\*";/);
+    assert.match(originResolver, /return null;/);
     assert.match(html, /function isParentMessageAllowed\(event\)/);
     assert.match(html, /event\?\.source !== window\.parent/);
     assert.match(html, /origin === "null"/);
+    assert.match(html, /if \(!origin \|\| origin === "null"\) return false/);
     assert.doesNotMatch(originResolver, /PREVIEW_FALLBACK_ORIGIN|PARENT_ORIGIN_CANDIDATES/);
     assert.doesNotMatch(html, /nachoortegazgz-marianmadrid\.editor\.wix\.com/);
     assert.doesNotMatch(html, /return PARENT_ORIGIN_ALLOWLIST\[0\]/);
@@ -275,7 +276,8 @@ test("TPV controller imports operational WebMethods and no longer imports the se
     const modules = {
         "src/backend/tpv/tpvCaja.web.js": ["obtenerEstadoCaja", "abrirSesionCaja"],
         "src/backend/tpv/tpvVentas.web.js": ["validarVentaBorrador", "registrarVenta"],
-        "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
+        "src/backend/tpv/tpvMovimientos.web.js": ["registrarMovimientoCaja"],
+        "src/backend/tpv/tpvExport.web.js": ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
         "src/backend/tpv/tpvCierres.web.js": ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
         "src/backend/tpv/tpvAuditoria.web.js": ["obtenerAuditoriaTPV"],
         "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerStaff", "obtenerVariantesProducto", "buscarClientesTPV"],
@@ -319,7 +321,8 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /staff: accessOnly \? null : staffResult/);
     assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
-    assert.match(html, /renderCatalog\(services\.data\.items\)/);
+    assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)/);
+    assert.match(html, /loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
     assert.match(html, /contactId: state\.customerIdentityId \|\| null/);
     assert.match(html, /externalPaymentReference/);
@@ -338,7 +341,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(controller, /tpvTestRuntime\.web|registrarVentaPrueba/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
-    assert.match(html, /state\.capabilities\?\.acceptPayment === true/);
+    assert.doesNotMatch(html, /state\.capabilities/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
@@ -370,7 +373,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /Devolución en efectivo/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
     assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
-    assert.match(html, /state\.capabilities\[capability\] !== true/);
+    assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\|[\s\S]*requiresWrite \? !accessCanOperate\(\) : !accessState\.canRead/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
@@ -416,7 +419,8 @@ test("TPV reads CajaActual on startup and bootstraps only through explicit SESSI
     assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
     assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /^\s{12}sessionId:/m);
     assert.match(repository, /salesCount: 0/);
-    assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\{ skipAccessRefresh: true \}\)/);
+    assert.match(html, /async function executeSynchronizedCall\(type, payload, responseType\)[\s\S]*?await refreshCashState\(\);[\s\S]*?result = await callRaw\(type, payload, responseType\);[\s\S]*?await refreshCashState\(\)/);
+    assert.match(html, /async function runOperation\(fn\)[\s\S]*?return await fn\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
     assert.match(html, /id="refreshCatalog"/);
     assert.match(html, /\$\("refreshCatalog"\)\.onclick = \(\) => loadCatalog/);
@@ -562,8 +566,58 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.doesNotMatch(html, /state\.session(?:\?\.|\.)status !== "OPEN"/,
         "sale and cash controls must not compare the backend session status with OPEN");
     assert.match(html, /if \(connected\) \{\s*if \(configurationUnavailable\) \{\s*error\(context\.data\?\.configurationError[\s\S]*?initializeWidgetAfterHandshake\(context\)/);
-    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?loadCatalog\("SERVICES"\)/);
+    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?applyCatalogBootstrap\(bootstrap\)/);
+    assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)[\s\S]*?loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
+});
+
+test("TPV controller and HTML widget expose the same operation allowlist", async () => {
+    const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
+    const captureTypes = (pattern, text) => {
+        const match = text.match(pattern);
+        assert.ok(match, "operation allowlist must be present");
+        return [...match[1].matchAll(/"([A-Z][A-Z0-9_]+)"/g)].map((item) => item[1]).sort();
+    };
+    const controllerTypes = captureTypes(
+        /const REQUEST_TYPES = Object\.freeze\(\[([\s\S]*?)\]\);/,
+        controller
+    );
+    const readTypes = captureTypes(
+        /const READ_OPERATIONS = Object\.freeze\(new Set\(\[([\s\S]*?)\]\)\);/,
+        html
+    );
+    const writeTypes = captureTypes(
+        /const WRITE_OPERATIONS = Object\.freeze\(new Set\(\[([\s\S]*?)\]\)\);/,
+        html
+    );
+
+    assert.deepEqual([...readTypes, ...writeTypes].sort(), controllerTypes);
+});
+
+test("TPV acknowledges READY before loading context and keeps the UI deadline aligned", async () => {
+    const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
+
+    assert.match(controller, /contextTimeoutMs: PROTOCOL_UI\.CONTEXT_TIMEOUT_MS/);
+    assert.match(controller, /contextAttemptTimeoutMs: PROTOCOL_UI\.CONTEXT_ATTEMPT_TIMEOUT_MS/);
+    assert.match(controller, /if \(message\.type === MESSAGE_TYPES\.READY\) \{[\s\S]*?reply\(MESSAGE_TYPES\.CONTEXT, \{[\s\S]*?status: "PENDING"[\s\S]*?contextTimeoutMs: PROTOCOL_UI\.CONTEXT_TIMEOUT_MS/);
+    assert.match(html, /context\.status === "PENDING"[\s\S]*?context\.data\?\.contextTimeoutMs[\s\S]*?waitTimeoutMs/);
+    assert.match(html, /TPV_CONTEXT_LOAD_TIMEOUT/);
+    const pendingHandlerStart = html.indexOf('if (context.status === "PENDING"');
+    const permissionsApply = html.indexOf("applyContextPermissions(context)", pendingHandlerStart);
+    assert.ok(pendingHandlerStart >= 0 && permissionsApply > pendingHandlerStart);
+    assert.match(html.slice(pendingHandlerStart, permissionsApply), /return;/);
+    assert.doesNotMatch(html.slice(pendingHandlerStart, permissionsApply), /initializeWidgetAfterHandshake/);
+});
+
+test("TPV uncertain-operation alerts persist and are announced accessibly", async () => {
+    const html = await source("#htmlTPV.txt");
+
+    assert.match(html, /id="toast"[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"/);
+    assert.match(html, /function toast\(msg, options = \{\}\)[\s\S]*?persistent \? "alert" : "status"[\s\S]*?if \(persistent\) return/);
+    assert.match(html, /e\.operationMayContinue \|\| e\.requiresReconciliation/);
+    assert.match(html, /id="toastDismiss"[^>]*aria-label="Cerrar aviso"/);
 });
 
 test("widget bridge reports the rejected type and active allowlist", () => {
@@ -753,16 +807,16 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(permissions, /readAudit: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /printReceipt: true/);
-    assert.match(html, /SESSION_REQUIRED_CAPABILITIES/);
-    assert.match(html, /printLast: "printReceipt"/);
+    assert.match(html, /SESSION_REQUIRED_CONTROLS/);
+    assert.match(html, /"printLast"/);
     assert.match(permissions, /printReceipt: true/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
     assert.match(html, /TICKET DE VENTA · COPIA/);
     assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);
     assert.match(html, /tpv_last_receipt/);
-    assert.match(html, /ticketX: "issueTicketX"/);
-    assert.match(html, /cashSummary: "readCashSummary"/);
-    assert.match(html, /audit: "readAudit"/);
+    assert.match(html, /\$\("ticketX"\)\.onclick = \(\) => runOperation/);
+    assert.match(html, /\$\("cashSummary"\)\.onclick = async \(\) =>/);
+    assert.match(html, /\$\("audit"\)\.onclick = async \(\) =>/);
 
     // Ticket X is a non-closing snapshot, with session, date and operator data;
     // it must not write audit or economic ledgers.
@@ -811,7 +865,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
     const html = await source("#htmlTPV.txt");
     const handlerStart = html.indexOf('window.addEventListener("message", (event)');
-    const handlerEnd = html.indexOf('  /* ---------- Inicialización ---------- */', handlerStart);
+    const handlerEnd = html.indexOf("  /* ---------- Inicialización ---------- */", handlerStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
     const handler = html.slice(handlerStart, handlerEnd);
     const applyIndex = handler.indexOf("applyContextPermissions(context);");

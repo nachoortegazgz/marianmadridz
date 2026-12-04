@@ -1,9 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { assertNoPendingTpvSales } from "backend/tpv/tpvCierresCore";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const source = (path) => readFile(new URL(path, repoRoot), "utf8");
+
+test("Ticket Z blocks pending sales and fails closed if the summary count is invalid", () => {
+    assert.doesNotThrow(() => assertNoPendingTpvSales({ pendingSalesCount: 0 }));
+    assert.throws(
+        () => assertNoPendingTpvSales({ pendingSalesCount: 1 }),
+        { message: "TPV_PENDING_SALES_PREVENT_CLOSE" },
+    );
+    for (const totals of [{}, { pendingSalesCount: -1 }, { pendingSalesCount: 0.5 }]) {
+        assert.throws(
+            () => assertNoPendingTpvSales(totals),
+            { message: "TPV_PENDING_SALES_COUNT_INVALID" },
+        );
+    }
+});
 
 test("Ticket Z closes the physical cash projection and writes one CIERRE movement", async () => {
     const cierres = await source("src/backend/tpv/tpvCierres.web.js");
@@ -21,6 +36,7 @@ test("Ticket Z closes the physical cash projection and writes one CIERRE movemen
     assert.match(summaryCore, /pendingSalesGrossMinor/);
     assert.match(cierres, /pendingSalesCount: Number\(totals\.pendingSalesCount \|\| 0\)/);
     assert.match(cierres, /pendingSalesGross: fromMinorUnits\(Number\(totals\.pendingSalesGrossMinor \|\| 0\)\)/);
+    assert.match(cierres, /if \(existing\.length\)[\s\S]*?assertNoPendingTpvSales\(totals\)/);
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum\. Los pagos externos solo se registran después de confirmarlos fuera del TPV/);
 });
 

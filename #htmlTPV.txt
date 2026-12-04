@@ -222,9 +222,16 @@ body {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   background: var(--ink); color: #fff; padding: 12px 20px;
   border-radius: 8px; font-size: 13px; z-index: 200;
+  display: flex; align-items: flex-start; gap: 12px;
+  max-width: min(90vw, 720px);
   opacity: 0; transition: opacity .25s; pointer-events: none;
 }
- .toast.show { opacity: 1; }
+.toast.show { opacity: 1; pointer-events: auto; }
+.toast-dismiss {
+  flex: none; border: 0; padding: 0; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.toast-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .ticket-receipt {
     width: 100%; max-width: 430px; margin: 0 auto; padding: 18px;
     border: 1px dashed var(--line); color: var(--ink);
@@ -421,7 +428,10 @@ body {
 </div>
 
 <!-- Toast -->
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+  <span id="toastMessage"></span>
+  <button id="toastDismiss" class="toast-dismiss" type="button" aria-label="Cerrar aviso" hidden>Cerrar</button>
+</div>
 
 <script>
 /* ============================================================
@@ -496,9 +506,8 @@ body {
         }
       } catch (_) {}
     }
-    // Wix Preview puede exponer un origen opaco. El destino "*" se limita
-    // al browsing context window.parent; los mensajes entrantes se validan aparte.
-    return "*";
+    // Fail closed: no se envía el nonce a un origen desconocido u opaco.
+    return null;
   }
   const PARENT_ORIGIN = resolveParentOrigin();
 
@@ -564,12 +573,11 @@ body {
     if (event?.source !== window.parent) return false;
 
     const origin = String(event.origin || "").toLowerCase();
-    // Origen opaco: solo se acepta desde el window.parent exacto.
-    if (!origin || origin === "null") return true;
+    // Sin un origen verificable no se acepta el mensaje, aunque proceda del parent.
+    if (!origin || origin === "null") return false;
 
-    // Un fallback de envío "*" NO amplía la confianza a cualquier origen HTTP(S).
     return isTrustedParentOrigin(origin) ||
-      (PARENT_ORIGIN !== "*" && origin === String(PARENT_ORIGIN).toLowerCase());
+      (PARENT_ORIGIN && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
   // Validacion de version, bridgeId y nonce del MM_CONTEXT.
@@ -773,13 +781,13 @@ body {
   /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
+    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
     "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
   const WRITE_OPERATIONS = Object.freeze(new Set([
-    "SESSION_OPEN", "SALE_REGISTER", "CASH_MOVEMENT", "REFUND",
+    "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
     "TICKET_Z"
   ]));
 
@@ -803,7 +811,6 @@ body {
     // Compatibility transport key: this value is a native Wix Contacts _id.
     customerIdentityId: null,
     customerLabel: null,
-    capabilities: {},
     operationalWritesAvailable: false,
     // [FIX-3] Estado inicial explícito de permisos (fail-closed hasta MM_CONTEXT).
     permissionsStatus: "UNKNOWN",
@@ -811,42 +818,46 @@ body {
     quoteLoading: false,
     quoteError: null,
     quoteSequence: 0,
+    cashStateSyncStatus: "UNKNOWN",
+    cashStateSyncError: null,
   };
 
-  const BUTTON_CAPABILITIES = Object.freeze({
-    saveSale: "createSale",
-    cashIn: "registerCashMovement",
-    cashOut: "registerCashMovement",
-    refund: "requestRefund",
-    ticketX: "issueTicketX",
-    ticketZ: "issueTicketZ",
-    cashSummary: "readCashSummary",
-    audit: "readAudit",
-    exportMovements: "exportMovements",
-    exportAudit: "exportAudit",
-    refreshCatalog: "readCatalog",
-    tabServicios: "readCatalog",
-    tabProductos: "readCatalog",
-    selectClient: "searchCustomers",
-    printLast: "printReceipt",
-  });
-  const SESSION_REQUIRED_CAPABILITIES = new Set([
-    "createSale", "registerCashMovement", "requestRefund",
-    "issueTicketX", "issueTicketZ", "readCashSummary", "readAudit",
-    "exportMovements", "exportAudit", "printReceipt",
+  const TPV_CONTROL_IDS = Object.freeze([
+    "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
+    "audit", "exportMovements", "exportAudit", "refreshCatalog",
+    "tabServicios", "tabProductos", "selectClient", "printLast",
   ]);
-  // Los controles se habilitan únicamente cuando llegan las capabilities backend.
+  const SESSION_REQUIRED_CONTROLS = new Set([
+    "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
+    "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
+  ]);
   const PERMANENTLY_DISABLED = new Set();
 
   /* ---------- Toast ---------- */
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, options = {}) {
     const el = $("toast");
-    el.textContent = msg;
+    const persistent = options?.persistent === true;
+    if (el.dataset.persistent === "true" && !persistent) return;
+    $("toastMessage").textContent = msg;
+    el.setAttribute("role", persistent ? "alert" : "status");
+    el.setAttribute("aria-live", persistent ? "assertive" : "polite");
+    el.dataset.persistent = persistent ? "true" : "false";
+    $("toastDismiss").hidden = !persistent;
     el.classList.add("show");
     clearTimeout(toastTimer);
+    toastTimer = null;
+    if (persistent) return;
     toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
   }
+  $("toastDismiss").onclick = () => {
+    const el = $("toast");
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    el.dataset.persistent = "false";
+    el.classList.remove("show");
+    $("toastDismiss").hidden = true;
+  };
   function publicErrorMessage(sourceError) {
     const e = sourceError && typeof sourceError === "object" ? sourceError : { code: sourceError };
     if (e.userMessage) return e.userMessage;
@@ -906,10 +917,15 @@ body {
       TPV_CASH_REGISTER_INTEGRITY_FAILED: "La integridad de la sesión de caja no se puede verificar. La operación se ha bloqueado para proteger los datos; facilita este código a soporte.",
       TPV_CONTEXT_REQUIRED: "No se ha podido identificar de forma segura al operador o al sitio. Cierra sesión y vuelve a entrar; si continúa, contacta con soporte.",
       TPV_TIMEOUT: "La operación ha tardado demasiado y su resultado podría estar pendiente. No la repitas hasta actualizar el estado de caja.",
+      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga de permisos y datos no terminó. Actualiza la página antes de operar.",
       TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
       TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
       TPV_OPERATION_NOT_ALLOWED: "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.",
       TPV_READ_NOT_ALLOWED: "Tu usuario no tiene permiso de consulta en el TPV. Solicita acceso al administrador.",
+      TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED: "Confirma que el efectivo se ha recibido antes de registrar el pago.",
+      TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED: "Confirma el pago solo después de comprobar que el datáfono o Bizum lo aprobó.",
+      TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED: "Introduce una referencia externa válida antes de registrar el pago.",
+      TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
       ACCESS_DENIED: "Tu usuario no tiene permisos para esta operación. Solicita el rol correspondiente al administrador.",
@@ -945,9 +961,11 @@ body {
   function error(sourceError) {
     const e = normalizeError(sourceError);
     let message = publicErrorMessage(e);
-    if (e.status === "PENDING" || e.outcomeUnknown || e.operationMayContinue) message += " El resultado puede estar pendiente. Consulta el estado antes de repetirla.";
+    const requiresAttention = e.status === "PENDING" || e.outcomeUnknown ||
+      e.operationMayContinue || e.requiresReconciliation;
+    if (requiresAttention) message += " El resultado puede estar pendiente. Consulta el estado antes de repetirla.";
     if (e.remediation.length) message += " " + e.remediation.join(" ");
-    toast(message);
+    toast(message, { persistent: requiresAttention });
   }
 
   /* ---------- Modales ---------- */
@@ -982,19 +1000,20 @@ body {
   /* ---------- Envío al controlador (postMessage) ---------- */
   const OPERATION_TIMEOUTS_MS = Object.freeze({
     SALE_REGISTER: 45000,
+    SALE_COLLECT_PAYMENT: 60000,
+    SALE_CANCEL_PENDING: 60000,
     REFUND_OPTIONS: 45000,
     REFUND_CALCULATE: 45000,
     REFUND: 60000,
     TICKET_X: 45000,
     TICKET_Z: 55000,
-    SESSION_CLOSE: 45000,
     CASH_MOVEMENTS_EXPORT: 45000,
     AUDIT_EXPORT: 45000,
   });
   function operationTimeoutMs(type) {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
   }
-  async function call(type, payload, responseType, options = {}) {
+  function callRaw(type, payload, responseType) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
@@ -1072,18 +1091,21 @@ body {
       const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
       const persisted = data?.persisted === true;
       const persistenceKnownFalse = hasPersisted && !persisted;
-      const uncertain = result?.status === "PENDING" ||
-        result?.outcomeUnknown === true ||
+      const outcomeUnknown = result?.outcomeUnknown === true ||
         result?.operationMayContinue === true ||
-        result?.requiresReconciliation === true ||
         data?.outcomeUnknown === true ||
-        data?.operationMayContinue === true ||
+        data?.operationMayContinue === true;
+      const requiresReconciliation = result?.requiresReconciliation === true ||
         data?.requiresReconciliation === true;
-      // A persisted PENDING/ERROR is not complete: keep its key to prevent a
-      // second sale, cash movement or refund from being created on retry.
+      const persistedPending = result?.status === "PENDING" && persisted;
+      const uncertain = outcomeUnknown || (requiresReconciliation && !persisted);
+      // A persisted PENDING sale is a known durable result, not an uncertain
+      // retry. Release the UI key so the next ticket receives a fresh key;
+      // the persisted sale keeps its own immutable ID for read-back/recovery.
       const completed = result !== null && result !== undefined &&
         !uncertain && !persistenceKnownFalse &&
-        (result?.status === "SUCCESS" || (!result?.status && (!hasPersisted || persisted)));
+        (persistedPending || result?.status === "SUCCESS" ||
+          (!result?.status && (!hasPersisted || persisted)));
       if (completed) sessionStorage.removeItem(storageKey);
       return result;
     }).catch((operationError) => {
@@ -1179,20 +1201,19 @@ body {
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || !accessCanOperate() || state.capabilities.openSession !== true;
-    Object.entries(BUTTON_CAPABILITIES).forEach(([id, capability]) => {
+      !state.operationalWritesAvailable || !accessCanOperate();
+    TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
-      const requiresSession = SESSION_REQUIRED_CAPABILITIES.has(capability);
+      const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
-      // La autorización final distingue escrituras de consultas y se aplica una sola vez.
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
         (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
-        state.capabilities[capability] !== true || (requiresSession && !isOpen);
+        (requiresSession && !isOpen);
     });
     $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || !accessCanOperate() ||
-      state.capabilities.createSale !== true || !isOpen || !state.session?.sessionId ||
-      state.items.length === 0 || state.quoteLoading === true || state.saleQuote?.saleReady !== true;
+      !isOpen || !state.session?.sessionId || state.items.length === 0 ||
+      state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
 
   function renderSession(session) {
@@ -1228,10 +1249,80 @@ body {
     }
   }
 
-  async function refreshCashState(options = {}) {
-    const session = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", options);
-    renderSession(session);
-    return session;
+  const STATE_SYNCHRONIZED_OPERATIONS = new Set([
+    "SESSION_OPEN",
+    "SALE_REGISTER",
+    "SALE_COLLECT_PAYMENT",
+    "SALE_CANCEL_PENDING",
+    "CASH_MOVEMENT",
+    "REFUND",
+    "REFUND_OPTIONS",
+    "REFUND_CALCULATE",
+    "TICKET_X",
+    "TICKET_Z",
+    "SESSION_SUMMARY",
+    "AUDIT_LIST",
+    "CASH_MOVEMENTS_EXPORT",
+    "AUDIT_EXPORT",
+  ]);
+  let stateSyncQueue = Promise.resolve();
+
+  async function refreshCashState() {
+    try {
+      const session = await callRaw("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      renderSession(session);
+      state.cashStateSyncStatus = "SYNCED";
+      state.cashStateSyncError = null;
+      return session;
+    } catch (syncError) {
+      state.cashStateSyncStatus = "STALE";
+      state.cashStateSyncError = normalizeError(syncError);
+      throw syncError;
+    }
+  }
+
+  async function executeSynchronizedCall(type, payload, responseType) {
+    // A write is never sent using a stale local cash/session snapshot.
+    await refreshCashState();
+
+    let result;
+    let operationError = null;
+    try {
+      result = await callRaw(type, payload, responseType);
+    } catch (caughtError) {
+      operationError = caughtError;
+    }
+
+    try {
+      // Read-after-write is mandatory, including after a rejected or uncertain result.
+      await refreshCashState();
+    } catch (syncError) {
+      toast("No se pudo actualizar el estado de caja. La vista puede estar desactualizada; consulta la operación antes de repetirla.");
+      if (!operationError && WRITE_OPERATIONS.has(type)) {
+        const uncertainError = new Error("La operación fue enviada, pero no se pudo confirmar la actualización del estado de caja.");
+        uncertainError.code = "TPV_POST_OPERATION_REFRESH_FAILED";
+        uncertainError.outcomeUnknown = true;
+        uncertainError.operationMayContinue = true;
+        uncertainError.requiresReconciliation = true;
+        uncertainError.refreshError = normalizeError(syncError);
+        throw uncertainError;
+      }
+    }
+
+    if (operationError) throw operationError;
+    return result;
+  }
+
+  function call(type, payload, responseType) {
+    if (!STATE_SYNCHRONIZED_OPERATIONS.has(type)) {
+      return callRaw(type, payload, responseType);
+    }
+
+    const execution = stateSyncQueue.then(
+      () => executeSynchronizedCall(type, payload, responseType)
+    );
+    stateSyncQueue = execution.then(() => undefined, () => undefined);
+    return execution;
   }
 
   /* ---------- Bloqueo de operaciones ---------- */
@@ -1245,17 +1336,9 @@ body {
     if (state.busy) return false;
     setBusy(true);
     try {
-      const result = await fn();
-      try {
-        // The operation already refreshed access; this read only re-renders caja.
-        await refreshCashState({ skipAccessRefresh: true });
-      } catch (refreshError) {
-        error(refreshError);
-        toast("La operación terminó, pero no se pudo actualizar el estado de caja. Consulta la operación antes de repetirla.");
-      }
-      return result;
+      // call() sincroniza automáticamente las operaciones operativas antes y después.
+      return await fn();
     } catch (operationError) {
-      // [FIX-2] error() ya muestra el mensaje con remediacion; no pisarlo con un toast duplicado.
       error(operationError);
       return false;
     } finally {
@@ -1439,17 +1522,45 @@ body {
       const paymentId = sale.paymentId || sale.paymentSelection?.[0]?.paymentId || null;
       const saleReference = sale.saleId || sale.orderId || sale.idempotencyKey || "";
       const hasProducts = (sale.lineas || []).some((line) => line.tipoLinea === "PRODUCTO");
+      const hasPaymentIntent = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
+      const canCancelPending = sale.status === "PENDING_PAYMENT" &&
+        sale.orderPersisted === true && !hasPaymentIntent &&
+        (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
+        (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
+        state.session?.operationalStatus === "ABIERTA" &&
+        accessCanOperate() && state.operationalWritesAvailable === true;
+      const canResolvePayment = sale.orderPersisted === true &&
+        sale.status !== "CANCELADA" &&
+        (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
+        state.session?.operationalStatus === "ABIERTA" &&
+        accessCanOperate() && state.operationalWritesAvailable === true &&
+        (hasPaymentIntent
+          ? sale.requiresReconciliation === true || paymentStatus !== "PAID" || sale.ledgerPersisted !== true
+          : sale.requiresReconciliation !== true && paymentStatus !== "PAID");
       container.innerHTML = `
-        <div class="ticket-line"><strong>VENTA</strong></div>
+        <div class="ticket-line"><strong>${sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA"}</strong></div>
         <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
         <div class="ticket-line"><span>Total de venta</span><strong>${money(sale.totalVenta || 0)}</strong></div>
+        ${sale.status ? `<div class="ticket-line"><span>Estado de venta</span><strong>${esc(sale.status)}</strong></div>` : ''}
+        ${sale.orderStatus ? `<div class="ticket-line"><span>Estado del pedido Wix</span><strong>${esc(sale.orderStatus)}</strong></div>` : ''}
         <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
         <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
         ${paymentId ? `<div class="ticket-line"><span>Referencia de pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
         <div class="ticket-line"><span>Ledger TPV</span><strong>${sale.ledgerPersisted === true ? "Registrado" : "Pendiente"}</strong></div>
         <div class="ticket-line"><span>Conciliación</span><strong>${sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas"}</strong></div>
+        <div class="ticket-line"><span>Auditoría</span><strong>${sale.auditPersisted === true ? "Registrada" : sale.auditPersisted === false ? "PENDIENTE" : "No verificada"}</strong></div>
+        ${sale.auditPersisted === false && sale.auditErrorCode ? `<div class="ticket-line"><span>Detalle técnico</span><strong>${esc(sale.auditErrorCode)}</strong></div>` : ''}
+        ${sale.paymentErrorCode ? `<div class="ticket-line"><span>Error de pago</span><strong>${esc(sale.paymentErrorCode)}</strong></div>` : ''}
+        ${sale.orderErrorCode ? `<div class="ticket-line"><span>Error del pedido</span><strong>${esc(sale.orderErrorCode)}</strong></div>` : ''}
+        ${sale.resolutionErrorCode ? `<div class="ticket-line"><span>Resolución</span><strong>${esc(sale.resolutionErrorCode)}</strong></div>` : ''}
+        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar cobro pendiente"}</button>` : ''}
+        ${canCancelPending ? `<button id="cancelPendingSale" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>Cancelar pedido pendiente</button>` : ''}
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
+      const collectButton = $("collectPendingPayment");
+      if (collectButton) collectButton.onclick = () => collectPendingSale(sale);
+      const cancelButton = $("cancelPendingSale");
+      if (cancelButton) cancelButton.onclick = () => cancelPendingSale(sale);
     } else if (!state.items.length) {
       container.innerHTML = '<p style="color:var(--muted);">Añade conceptos del catálogo.</p>';
     } else {
@@ -1484,6 +1595,230 @@ body {
           refreshSaleQuote();
         };
       });
+    }
+
+    function storeLastSale(saleData, fallbackSessionId) {
+      saleData = normalizeSaleResponse(saleData);
+      state.lastSale = saleData;
+      state.lastReceipt = { ...saleData, type: "SALE" };
+      try {
+        sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
+          type: "SALE",
+          saleId: saleData.saleId || saleData.idempotencyKey,
+          sessionId: saleData.sessionId || fallbackSessionId,
+          orderId: saleData.orderId || null,
+          createdAt: saleData.createdAt || null,
+          totalVenta: saleData.totalVenta,
+          totalVentaMinor: saleData.totalVentaMinor,
+          subtotalNeto: saleData.subtotalNeto,
+          impuestosTotal: saleData.impuestosTotal,
+          currency: saleData.currency || "EUR",
+          lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
+          medioPago: saleData.medioPago || null,
+          paymentStatus: saleData.paymentStatus || "PENDING",
+          paymentId: saleData.paymentId || null,
+          paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
+          paymentPersisted: saleData.paymentPersisted === true,
+          ledgerPersisted: saleData.ledgerPersisted === true,
+          orderPersisted: saleData.orderPersisted === true,
+          auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
+          auditErrorCode: saleData.auditErrorCode || null,
+          paymentErrorCode: saleData.paymentErrorCode || null,
+          orderErrorCode: saleData.orderErrorCode || null,
+          resolutionErrorCode: saleData.resolutionErrorCode || null,
+          cancelledAt: saleData.cancelledAt || null,
+          orderStatus: saleData.orderStatus || null,
+          status: saleData.status || null,
+          cancellationPersisted: saleData.cancellationPersisted === true,
+          requiresReconciliation: saleData.requiresReconciliation === true,
+          persisted: saleData.persisted === true,
+        }));
+      } catch (storageError) {
+        toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+      }
+      renderTicket();
+    }
+
+    function normalizeSaleResponse(saleData) {
+      if (saleData?.status === "PENDING" && saleData.saleStatus) {
+        return { ...saleData, status: saleData.saleStatus };
+      }
+      return saleData;
+    }
+
+    function collectPendingSale(sale) {
+      if (state.busy || !sale?.orderPersisted) return;
+      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+      const existingPayment = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
+      const paymentFields = existingPayment ? "" : `
+        <label class="status">Medio de pago
+          <select id="pendingPaymentMethod" class="field">
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="TARJETA">Tarjeta · datáfono externo</option>
+            <option value="BIZUM">Bizum · externo</option>
+          </select>
+        </label>
+        <label id="pendingPaymentReferenceField" class="status">Referencia externa
+          <input id="pendingPaymentReference" class="field" maxlength="100" placeholder="Referencia del terminal o Bizum">
+        </label>
+        <label id="pendingExternalConfirmationField" class="status">
+          <input id="pendingExternalConfirmation" type="checkbox">
+          Confirmo que el cobro externo ya aparece aprobado y completado.
+        </label>
+        <label id="pendingCashConfirmationField" class="status hidden">
+          <input id="pendingCashConfirmation" type="checkbox">
+          Confirmo que he recibido en efectivo el importe exacto de ${money(sale.totalVenta)}.
+        </label>
+      `;
+      openModal(
+        existingPayment ? "Reintentar cobro y conciliación" : "Registrar cobro pendiente",
+        `<p>Venta ${esc(sale.saleId || sale.idempotencyKey)} · importe ${money(sale.totalVenta)}.</p>
+         ${existingPayment
+           ? `<p>Se reutilizará el medio y la referencia ya persistidos (${esc(sale.paymentSelection[0].medioPago)}). No se iniciará un segundo cobro externo.</p>`
+           : `<p>La TPV solo registrará en Wix un cobro que ya se haya recibido en efectivo o confirmado fuera del TPV. El importe procede de la venta persistida.</p>${paymentFields}`}`,
+        async () => {
+          const payload = {
+            sessionId: sale.sessionId || state.session?.sessionId,
+            saleId: sale.saleId || sale.idempotencyKey,
+          };
+          if (!existingPayment) {
+            const method = $("pendingPaymentMethod").value;
+            const externalReference = String($("pendingPaymentReference").value || "").trim();
+            if (method === "EFECTIVO") {
+              if ($("pendingCashConfirmation").checked !== true) {
+                throw new Error("TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED");
+              }
+              payload.method = method;
+              payload.cashReceivedConfirmed = true;
+            } else {
+              if (externalReference.length < 4 || externalReference.length > 100) {
+                throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+              }
+              if ($("pendingExternalConfirmation").checked !== true) {
+                throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+              }
+              payload.method = method;
+              payload.externalReference = externalReference;
+              payload.externalPaymentConfirmed = true;
+            }
+          }
+
+          setBusy(true);
+          try {
+            let result;
+            try {
+              result = await call("SALE_COLLECT_PAYMENT", payload, "SALE_COLLECT_PAYMENT_RES");
+            } catch (operationError) {
+              if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
+                  !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
+                throw operationError;
+              }
+              const readback = await call("SALE_READBACK", {
+                sessionId: payload.sessionId,
+                idempotencyKey: payload.saleId,
+              }, "SALE_READBACK_RES");
+              const readbackData = readback?.data ?? readback;
+              if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
+              result = {
+                ...readbackData,
+                resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_PAYMENT_FAILED",
+              };
+            }
+            const saleData = normalizeSaleResponse(result?.data ?? result);
+            if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+            storeLastSale(saleData, payload.sessionId);
+            if (saleData.auditPersisted === false) {
+              const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+              toast("Cobro guardado, pero falló la persistencia de auditoría (" + auditErrorCode + "). No repitas el cobro; concilia antes de cerrar.", { persistent: true });
+            } else if (saleData.paymentErrorCode) {
+              toast("No se pudo confirmar el registro del pago (" + saleData.paymentErrorCode + "). No repitas el cobro externo; concilia la venta.");
+            } else if (saleData.resolutionErrorCode) {
+              toast("El resultado requiere conciliación (" + saleData.resolutionErrorCode + "). No repitas el cobro externo.");
+            } else if (saleData.paymentStatus === "PAID" && saleData.paymentPersisted === true &&
+                saleData.ledgerPersisted === true && saleData.requiresReconciliation !== true) {
+              toast("Cobro registrado y conciliado en Wix.");
+            } else {
+              toast("Cobro aún pendiente de conciliación. No repitas el cobro.");
+            }
+          } finally {
+            setBusy(false);
+            renderTicket();
+          }
+        }
+      );
+      if (existingPayment) {
+        $("modalConfirm").textContent = "Reintentar conciliación";
+      } else {
+        const methodSelect = $("pendingPaymentMethod");
+        const updatePaymentFields = () => {
+          const external = methodSelect.value !== "EFECTIVO";
+          $("pendingPaymentReferenceField").classList.toggle("hidden", !external);
+          $("pendingExternalConfirmationField").classList.toggle("hidden", !external);
+          $("pendingCashConfirmationField").classList.toggle("hidden", external);
+        };
+        methodSelect.onchange = updatePaymentFields;
+        updatePaymentFields();
+        $("modalConfirm").textContent = "Registrar cobro";
+      }
+    }
+
+    function cancelPendingSale(sale) {
+      if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
+      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+      openModal(
+        "Cancelar pedido pendiente",
+        `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
+         <p>Comprueba primero que no se haya recibido efectivo ni aprobado un pago en el datáfono/Bizum.</p>
+         <label class="status"><input id="pendingCancelConfirmation" type="checkbox">
+           Confirmo que no se ha recibido ni iniciado ningún cobro para esta venta.</label>`,
+        async () => {
+          if ($("pendingCancelConfirmation").checked !== true) {
+            throw new Error("TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED");
+          }
+          const payload = {
+            sessionId: sale.sessionId || state.session?.sessionId,
+            saleId: sale.saleId || sale.idempotencyKey,
+            cancellationConfirmed: true,
+          };
+          setBusy(true);
+          try {
+            let result;
+            try {
+              result = await call("SALE_CANCEL_PENDING", payload, "SALE_CANCEL_PENDING_RES");
+            } catch (operationError) {
+              if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
+                  !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
+                throw operationError;
+              }
+              const readback = await call("SALE_READBACK", {
+                sessionId: payload.sessionId,
+                idempotencyKey: payload.saleId,
+              }, "SALE_READBACK_RES");
+              const readbackData = readback?.data ?? readback;
+              if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
+              result = {
+                ...readbackData,
+                resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_CANCELLATION_FAILED",
+              };
+            }
+            const saleData = normalizeSaleResponse(result?.data ?? result);
+            if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+            storeLastSale(saleData, payload.sessionId);
+            if (saleData.status === "CANCELADA" &&
+                saleData.cancellationPersisted === true &&
+                saleData.requiresReconciliation !== true) {
+              toast("Pedido Wix cancelado; auditoría conciliada y stock restituido.");
+            } else if (saleData.orderStatus === "CANCELED") {
+              toast("Pedido Wix cancelado, pero falta completar la auditoría. No cierres la caja; reintenta la conciliación.");
+            } else {
+              toast("Cancelación pendiente de conciliación. No repitas cobros; verifica el pedido Wix.");
+            }
+          } finally {
+            setBusy(false);
+            renderTicket();
+          }
+        }
+      );
     }
 
     const quote = state.saleQuote;
@@ -1559,7 +1894,6 @@ body {
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
     const canPreparePayment = accessCanOperate() &&
-      state.capabilities?.acceptPayment === true &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
@@ -1601,8 +1935,6 @@ body {
       paymentNotice.textContent = accessState.access === ACCESS.READ_ONLY
         ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
         : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
-    } else if (state.capabilities?.acceptPayment !== true) {
-      paymentNotice.textContent = "Tu perfil no tiene permiso para registrar cobros.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
     } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
@@ -1677,8 +2009,7 @@ body {
       if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (state.capabilities?.acceptPayment !== true ||
-            !state.saleQuote ||
+        if (!accessCanOperate() || !state.saleQuote ||
             state.saleQuote.catalogVerified !== true ||
             state.saleQuote.taxVerified !== true ||
             state.saleQuote.commercialRecordReady !== true ||
@@ -1705,7 +2036,7 @@ body {
       toast("Tu usuario no puede preparar cobros. Solicita el rol correspondiente.");
       return;
     }
-    if (state.capabilities?.acceptPayment !== true || state.operationalWritesAvailable !== true) {
+    if (state.operationalWritesAvailable !== true) {
       toast("No tienes permiso para registrar cobros.");
       return;
     }
@@ -1829,7 +2160,7 @@ body {
       sessionStorage.removeItem("tpv_key_SALE");
       result = readbackData;
     }
-    const saleData = result?.data ?? result;
+    const saleData = normalizeSaleResponse(result?.data ?? result);
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     state.lastSale = saleData;
     state.lastReceipt = { ...saleData, type: "SALE" };
@@ -1850,7 +2181,18 @@ body {
         paymentStatus: saleData.paymentStatus || "PENDING",
         paymentId: saleData.paymentId || null,
         paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
+        paymentPersisted: saleData.paymentPersisted === true,
         ledgerPersisted: saleData.ledgerPersisted === true,
+        orderPersisted: saleData.orderPersisted === true,
+        auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
+        auditErrorCode: saleData.auditErrorCode || null,
+        paymentErrorCode: saleData.paymentErrorCode || null,
+        orderErrorCode: saleData.orderErrorCode || null,
+        resolutionErrorCode: saleData.resolutionErrorCode || null,
+        cancelledAt: saleData.cancelledAt || null,
+        orderStatus: saleData.orderStatus || null,
+        status: saleData.status || null,
+        cancellationPersisted: saleData.cancellationPersisted === true,
         requiresReconciliation: saleData.requiresReconciliation === true,
         persisted: saleData.persisted === true,
       }));
@@ -1861,7 +2203,10 @@ body {
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
       saleData.requiresReconciliation !== true;
-    if (selectedPayments.length === 1 && paymentConfirmed) {
+    if (saleData.auditPersisted === false) {
+      const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+      toast("Venta registrada, pero falló la persistencia de auditoría (" + auditErrorCode + "). No repitas el cobro ni cierres la caja.", { persistent: true });
+    } else if (selectedPayments.length === 1 && paymentConfirmed) {
       toast("Venta registrada y cobrada por " + selectedPayments[0].method + ".");
     } else if (selectedPayments.length === 1) {
       toast("Venta registrada, pero el cobro no está confirmado. No repitas el cobro; revisa la conciliación.");
@@ -2000,8 +2345,9 @@ body {
           openedSessionId = opened?.sessionId;
           if (!openedSessionId) throw new Error("TPV_SESSION_OPEN_NOT_CONFIRMED");
 
-          confirmed = await refreshCashState({ skipAccessRefresh: true });
-          if (confirmed?.operationalStatus !== "ABIERTA" ||
+          confirmed = state.session;
+          if (state.cashStateSyncStatus !== "SYNCED" ||
+              confirmed?.operationalStatus !== "ABIERTA" ||
               confirmed?.sessionId !== openedSessionId ||
               confirmed?.authenticatedOperatorId !== authenticatedOperatorId ||
               Math.round(Number(confirmed?.expectedCash || 0) * 100) !== Math.round(openingCash * 100)) {
@@ -2090,7 +2436,9 @@ body {
             movement?.operationalStatus !== "ABIERTA") {
           throw new Error("TPV_CASH_MOVEMENT_NOT_CONFIRMED");
         }
-        await refreshCashState({ skipAccessRefresh: true });
+        if (state.cashStateSyncStatus !== "SYNCED") {
+          throw new Error("TPV_CASH_MOVEMENT_STATE_NOT_CONFIRMED");
+        }
         toast(type === "ENTRADA" ? "Entrada registrada." : "Salida registrada.");
       }
     );
@@ -2147,10 +2495,8 @@ body {
         toast("Devolución pendiente de conciliación. No repitas la operación.");
         return { keepOpen: true };
       }
-      try {
-        await refreshCashState({ skipAccessRefresh: true });
-      } catch (refreshError) {
-        error(refreshError);
+      if (state.cashStateSyncStatus !== "SYNCED") {
+        throw new Error("TPV_REFUND_STATE_NOT_CONFIRMED");
       }
       const refundData = result?.data ?? result;
       const selectedLines = Array.isArray(refundData.lineItems) ? refundData.lineItems : refundQuote.lineItems;
@@ -2355,9 +2701,37 @@ body {
   async function exportData(operationType, filename, columns) {
     const sessionId = state.session?.sessionId;
     if (!sessionId) throw new Error("No hay una sesión de caja seleccionada.");
-    const result = await call(operationType, { sessionId }, operationType + "_RES");
-    if (result?.truncated === true) throw new Error("La exportación está incompleta; no se ha generado el CSV.");
-    const rows = Array.isArray(result?.items) ? result.items : [];
+    const exportRunId = randomToken();
+    const seenCursors = new Set();
+    const rows = [];
+    let cursor = null;
+    while (true) {
+      const result = await call(
+        operationType,
+        { sessionId, exportRunId, cursor },
+        operationType + "_RES"
+      );
+      if (!Array.isArray(result?.items) || result.truncated === true) {
+        throw new Error("La exportación está incompleta; no se ha generado el CSV.");
+      }
+      rows.push(...result.items);
+      if (result.hasMore !== true) {
+        if (result.nextCursor) throw new Error("La exportación devolvió un cursor inesperado.");
+        break;
+      }
+      const nextCursor = result.nextCursor;
+      if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) {
+        throw new Error("La exportación devolvió un cursor inválido; no se ha generado el CSV.");
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+    rows.sort((a, b) => {
+      const timeA = new Date(a.createdAt || 0).getTime();
+      const timeB = new Date(b.createdAt || 0).getTime();
+      if (timeA !== timeB) return timeA - timeB;
+      return String(a.movementId || a.auditId || "").localeCompare(String(b.movementId || b.auditId || ""));
+    });
     if (!rows.length) {
       toast("No hay datos para exportar.");
       return;
@@ -2435,6 +2809,12 @@ body {
       '<div class="ticket-row"><span>Medio de pago</span><strong>' + esc(paymentMethod) + "</strong></div>",
       '<div class="ticket-row"><span>Estado del cobro</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
       '<div class="ticket-row"><span>Estado TPV</span><strong>' + esc(reconciliationLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Auditoría</span><strong>' +
+        esc(sale.auditPersisted === true ? "REGISTRADA" : sale.auditPersisted === false ? "PENDIENTE" : "NO VERIFICADA") +
+        "</strong></div>",
+      sale.auditPersisted === false && sale.auditErrorCode
+        ? "<p>Error de auditoría: " + esc(sale.auditErrorCode) + "</p>"
+        : "",
       "<p>Referencia de pago Wix: " + esc(paymentId) + "</p>",
       externalReference ? "<p>Referencia externa: " + esc(externalReference) + "</p>" : "",
       "<p>Conserve este comprobante para consultas o devoluciones.</p>",
@@ -2594,8 +2974,9 @@ body {
           closed?.sessionId !== state.session?.sessionId) {
         throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
       }
-      const refreshed = await refreshCashState({ skipAccessRefresh: true });
-      if (refreshed?.operationalStatus !== "CERRADA" ||
+      const refreshed = state.session;
+      if (state.cashStateSyncStatus !== "SYNCED" ||
+          refreshed?.operationalStatus !== "CERRADA" ||
           refreshed?.sessionId !== closed.sessionId) {
         throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
       }
@@ -2646,9 +3027,22 @@ body {
   // Retry for 60 s; keep a 5 s margin before the 65 s Velo watchdog.
   // Un unico reloj de handshake: 120 intentos x 500 ms = 60 s de presupuesto total.
   const HANDSHAKE_MAX_ATTEMPTS = 120;
+  const CONTEXT_WAIT_MARGIN_MS = 5000;
   let handshakeAttempts = 0;
   let handshakeTimer = null;
+  let contextWaitTimer = null;
   let widgetInitialized = false;
+
+  function applyCatalogBootstrap(bootstrap) {
+    const catalogResult = state.catalogKind === "PRODUCTS"
+      ? bootstrap?.products
+      : bootstrap?.services;
+    if (catalogResult?.status === "SUCCESS" && Array.isArray(catalogResult.data?.items)) {
+      renderCatalog(catalogResult.data.items);
+      return;
+    }
+    loadCatalog(state.catalogKind || "SERVICES").catch((catalogError) => error(catalogError));
+  }
 
   async function initializeWidgetAfterHandshake(context) {
     if (widgetInitialized) return;
@@ -2657,18 +3051,16 @@ body {
       clearTimeout(handshakeTimer);
       handshakeTimer = null;
     }
+    if (contextWaitTimer) {
+      clearTimeout(contextWaitTimer);
+      contextWaitTimer = null;
+    }
 
     const bootstrap = context?.data?.bootstrap || {};
     const cashier = bootstrap.cashierState;
-    const services = bootstrap.services;
     const staff = bootstrap.staff;
     state.bootstrap = bootstrap;
-
-    if (services?.status === "SUCCESS" && Array.isArray(services.data?.items)) {
-      renderCatalog(services.data.items);
-    } else {
-      loadCatalog("SERVICES").catch((e) => error(e));
-    }
+    applyCatalogBootstrap(bootstrap);
 
     if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
       state.staff = staff.data.items;
@@ -2726,87 +3118,12 @@ body {
     }, HANDSHAKE_RETRY_MS);
   }
 
-  // [CTX-1] Refresco automatico de acceso: antes de cada operacion se
-  // re-solicita solo permisos + estado de caja. El bootstrap completo sigue
-  // reservado al handshake inicial.
-  const CONTEXT_REFRESH_TIMEOUT_MS = 12000;
-  let contextEstablished = false;
-  const pendingContextRefreshes = new Map();
-  let activeRefresh = null;
-
-  function scopeCovers(available, required) {
-    return available === "FULL" || available === required;
-  }
-
-  function refreshContext(scope = "ACCESS") {
-    const requiredScope = scope === "FULL" ? "FULL" : "ACCESS";
-    // During the initial handshake the bootstrap context already loads.
-    if (!contextEstablished) return Promise.resolve();
-    // Coalesce concurrent requests; a FULL refresh also satisfies ACCESS.
-    if (activeRefresh && scopeCovers(activeRefresh.scope, requiredScope)) {
-      return activeRefresh.promise;
-    }
-    const previous = activeRefresh
-      ? activeRefresh.promise.catch(() => {})
-      : Promise.resolve();
-    const entry = { scope: requiredScope, promise: null };
-    entry.promise = previous.then(() => performContextRefresh(requiredScope));
-    activeRefresh = entry;
-    const settle = () => { if (activeRefresh === entry) activeRefresh = null; };
-    entry.promise.then(settle, settle);
-    return entry.promise;
-  }
-
-  function performContextRefresh(scope) {
-    return new Promise((resolve, reject) => {
-      const messageId = "tpv-context-" + randomToken();
-      let settled = false;
-      let refreshTimer = null;
-      const finish = (callback, value) => {
-        if (settled) return;
-        settled = true;
-        pendingContextRefreshes.delete(messageId);
-        if (refreshTimer) clearTimeout(refreshTimer);
-        callback(value);
-      };
-      refreshTimer = setTimeout(() => {
-        const timeoutError = new Error("TPV_CONTEXT_REFRESH_TIMEOUT");
-        timeoutError.code = "TPV_CONTEXT_REFRESH_TIMEOUT";
-        timeoutError.userMessage = "No se pudo confirmar el estado de acceso con Wix.";
-        finish(reject, timeoutError);
-      }, CONTEXT_REFRESH_TIMEOUT_MS);
-      pendingContextRefreshes.set(messageId, {
-        resolve: (context) => finish(resolve, context),
-        reject: (cause) => finish(reject, cause),
-      });
-      try {
-        postToParent({
-          type: "MM_READY",
-          version: BRIDGE_PROTOCOL_VERSION,
-          bridgeId: BRIDGE_ID,
-          payload: {
-            component: "htmlTPV",
-            protocolVersion: BRIDGE_PROTOCOL_VERSION,
-            nonce: HANDSHAKE_NONCE,
-            bridgeId: BRIDGE_ID,
-            refresh: true,
-            refreshScope: scope
-          },
-          nonce: HANDSHAKE_NONCE,
-          messageId,
-        });
-      } catch (originError) {
-        finish(reject, originError);
-      }
-    });
-  }
-
+  // [UX-1] Actualizacion de permisos sin recargar: re-handshake local.
+  // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
+  // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
   function applyContextPermissions(context) {
     const data = context?.payload || context?.data || context || {};
     state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
-    state.capabilities = data.capabilities && typeof data.capabilities === "object"
-      ? data.capabilities
-      : {};
     accessState = deriveAccessFromContext(context);
     state.permissions = accessState;
     state.operationalWritesAvailable =
@@ -2843,6 +3160,32 @@ body {
       return;
     }
 
+    if (context.status === "PENDING" &&
+        context.data?.component === "htmlTPV" &&
+        context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION) {
+      if (!contextWaitTimer) {
+        $("connStatus").className = "dot";
+        $("connLabel").textContent = "Cargando permisos y datos…";
+        const contextTimeoutMs = Number(context.data?.contextTimeoutMs);
+        const waitTimeoutMs = (Number.isFinite(contextTimeoutMs) && contextTimeoutMs > 0
+          ? contextTimeoutMs
+          : 120000) + CONTEXT_WAIT_MARGIN_MS;
+        contextWaitTimer = setTimeout(() => {
+          contextWaitTimer = null;
+          if (widgetInitialized) return;
+          $("connStatus").className = "dot error";
+          $("connLabel").textContent = "No se pudo cargar el contexto del TPV";
+          error({ code: "TPV_CONTEXT_LOAD_TIMEOUT" });
+        }, waitTimeoutMs);
+      }
+      return;
+    }
+
+    if (contextWaitTimer) {
+      clearTimeout(contextWaitTimer);
+      contextWaitTimer = null;
+    }
+
     // Apply permissions for the initial handshake and refresh alike. The
     // initial MM_CONTEXT must not leave accessState stuck at UNKNOWN/DENIED.
     contextEstablished = true;
@@ -2869,6 +3212,7 @@ body {
     if (connected && context.data?.contextRefresh === true) {
       const bootstrap = context.data?.bootstrap || {};
       state.bootstrap = bootstrap;
+      applyCatalogBootstrap(bootstrap);
 
       const cashier = bootstrap.cashierState;
       if (cashier?.status === "SUCCESS" && cashier.data) {
@@ -2881,6 +3225,11 @@ body {
       if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
         state.staff = staff.data.items;
         renderProfessionals();
+      } else {
+        callRaw("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
+          state.staff = data.items || [];
+          renderProfessionals();
+        }).catch((staffError) => error(staffError));
       }
 
       updateControlAvailability();
