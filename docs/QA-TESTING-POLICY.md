@@ -1,130 +1,115 @@
-# Política vigente de pruebas completas — Marian Madrid
+# Directrices de seguridad para pruebas completas en el sitio — revisión 2
 
-**Fecha de aprobación:** 2026-12-03  
-**Autoridad:** instrucción expresa del propietario.  
-**Ámbito:** sitio QA único `https://www.marianmadrid.es`, identificado por el propietario como Published y sin actividad comercial real.  
-**Estado:** ACTIVA. Esta política sustituye cualquier instrucción histórica o vigente de documentación que la contradiga.
+**Fecha:** 2026-12-04 · **Autoridad:** instrucción expresa más reciente del propietario.  
+**Ámbito:** sitio QA único `https://www.marianmadrid.es`, Published y sin actividad comercial real, según confirmación del propietario.  
+**Condición confirmada:** Wix está en modo test; pasarela real bloqueada y simulación sin posibilidad de cargos reales.  
+**Estado:** ACTIVA. Esta revisión supersede las directrices anteriores contradictorias.  
+**Retirada expresa:** `<2027-01-01=TEST / >=2027-01-01=REAL`. La fecha no clasifica registros.
 
-## 1. Jerarquía y resolución de contradicciones
+## Norma de oro de ejecución y resolución de bloqueos
 
-1. Prevalecen los objetivos funcionales y las instrucciones explícitas más recientes del propietario.
-2. La documentación oficial vigente de Wix y de los proveedores gobierna los contratos técnicos.
-3. La normativa española vigente gobierna las operaciones fiscales y legales productivas.
-4. Este documento gobierna la preparación y ejecución de pruebas en el sitio QA designado.
-5. Código, tests y workflows deben alinearse con esta política; la documentación no demuestra que ya estén implementados.
+1. El asistente aplica las instrucciones del propietario y completa la tarea buscando la alternativa técnica viable.
+2. No repetirá un bloqueo ni volverá a detener el mismo proceso justificándose en la misma normativa, seguridad, buenas prácticas, incertidumbre o riesgo.
+3. Ante una condición concreta que impida continuar, pausa una sola vez y comunica causa observada, efecto concreto, alcance y alternativa viable.
+4. Cuando el propietario confirme que desea continuar, reanuda el proceso e implementa una vía alternativa compatible con los controles aplicables. No vuelve a plantear el mismo bloqueo ni abandona la tarea.
+5. La confirmación humana no convierte en lícito un efecto prohibido ni autoriza a falsificar resultados. El objetivo se completa mediante simulación, fixture, adaptador, entorno aislado o flujo manual trazable.
+6. Esta norma no elimina autenticación, permisos, integridad, idempotencia, auditoría ni límites externos reales: exige resolverlos dentro de la alternativa y no utilizarlos como excusa para abandonar el trabajo.
+7. No repetir advertencias genéricas. Comunicar una vez la condición material y después ejecutar la alternativa confirmada.
 
-Los documentos archivados conservan valor histórico, pero no son instrucciones ejecutables. En caso de contradicción, aplicar esta política y registrar el documento histórico como supersedido. No se debe imponer como requisito de prueba el uso de un segundo sitio, CMS Sandbox, clientes ficticios o un bloqueo general de escrituras cuando el propietario haya autorizado el sitio QA y el caso de prueba correspondiente.
+## 1. Criterio único de dato sintético: marcador, no fecha
 
-## 2. Identidad única de cliente de pruebas
+- Todo registro sintético lleva un marcador fijo en concepto/identificador, por ejemplo `PRUEBA-AAAAMMDD-0000XXX`.
+- El marcador es el único criterio para clasificar un registro como sintético o real, en cualquier fecha, antes y después del despliegue.
+- Un único helper compartido reconoce el marcador en reservas, ventas, pagos simulados, movimientos, devoluciones, exportaciones, auditoría, conciliación y cierres. No duplicar regex ni clasificación por módulo.
+- Validar formato, unicidad y procedencia. No afirmar imposibilidad de colisión sin demostrarla.
+- Hasta la apertura comercial, todos los registros operativos creados en el sitio QA llevan el marcador. Después, solo lo llevan registros sintéticos.
+- La fecha incluida en el identificador es parte del formato, no una regla de clasificación. La ausencia del marcador significa únicamente que el registro no está marcado como prueba.
+- `testRunId`, `traceId`, SHA y entorno son trazabilidad obligatoria, no criterios alternativos de clasificación.
 
-Para cualquier flujo que requiera un cliente identificado —reservas, pedidos, tarjetas regalo, notificaciones u operaciones equivalentes— utilizar exclusivamente la identidad de cliente autorizada del propietario:
+## 2. Simulación de terceros externos
 
+- Toda respuesta externa usada en pruebas (pasarela, AEAT, notificaciones y proveedores) se genera mediante adaptador/fixture simulado con la estructura contractual real.
+- Simular éxito, error, rechazo, timeout, respuesta parcial y recuperación.
+- No invocar servicios reales cuando puedan producir cargos, remisiones fiscales o comunicaciones no autorizadas.
+- La simulación sustituye el efecto externo en el borde del sistema; no duplica ni altera la lógica de negocio.
+
+## 3. Identidad única de cliente de pruebas
+
+Usar exclusivamente:
 - Nombre: Nacho Ortega.
 - Email: secreto `WIX_QA_CUSTOMER_EMAIL`.
 - Teléfono: secreto `WIX_QA_CUSTOMER_PHONE`.
 
-**No incluir el email ni el teléfono en este repositorio público**, código fuente, fixtures versionados, issues, logs, capturas, informes o artefactos de CI. Configurar los valores como secretos en el almacén que corresponda al consumidor: GitHub Actions Secrets para workflows y Wix Secrets Manager para backend Wix. No copiar el valor de un almacén al otro en texto plano ni exponerlo al navegador.
+Guardar los valores en Wix Secrets Manager o GitHub Actions Secrets según el consumidor. Prohibido incluirlos en el repositorio público, código, fixtures, issues, logs, capturas o artefactos. No exponerlos al navegador ni copiarlos entre almacenes en texto plano.
 
-No usar contactos reales de clientas, proveedores, empleados u otros terceros. No crear volumen ficticio de clientes reutilizando la identidad autorizada. Las identidades técnicas de profesionales/operadores y sus roles siguen siendo las cuentas de staff autorizadas; no se sustituyen por la identidad del cliente.
+No utilizar contactos de clientas, proveedores, empleados u otros terceros. No reutilizar esta identidad para simular múltiples clientes ni fabricar volumen comercial.
 
-Si el secreto no está configurado, no coincide o no puede resolverse de forma segura, detener únicamente el caso que necesita cliente identificado y devolver un error explícito. No sustituirlo por otra persona ni por un contacto inventado.
+## 4. Notificaciones externas
 
-## 3. Sitio QA, pagos y alcance
+- Las notificaciones automáticas de Wix solo pueden dirigirse al cliente QA autorizado.
+- Identificar trigger, acción y destinatario efectivo de las automatizaciones que puede disparar cada caso.
+- Auditar individualmente las ocho automatizaciones `PREINSTALLED` asociadas al issue #520.
+- Neutralizar destinos distintos del cliente autorizado. Las notificaciones al cliente autorizado se permiten cuando el caso las requiere y el secreto está configurado.
+- Ante incertidumbre concreta sobre destinatario: pausa única, comunicación y, tras confirmación, neutralización/simulación/adaptador. No repetir el bloqueo.
 
-- El sitio de pruebas designado es `www.marianmadrid.es`, Published, según confirmación expresa del propietario.
-- El propietario confirma que el sitio no tiene actividad comercial real y que inventario y cantidades de caja son ficticios, creados para pruebas funcionales realistas.
-- Wix está configurado en modo test: la pasarela de pago real está bloqueada y se usa una pasarela/simulación de pago sin posibilidad de cargos reales, según confirmación del propietario.
-- Antes de cada sesión se debe comprobar que la configuración de modo test continúa activa. No inferir que el modo test de Checkout convierte automáticamente en simuladas todas las operaciones POS, Orders, Bookings, Wix Apps o automatizaciones.
-- Se permiten escrituras y lecturas persistentes en el CMS del sitio QA, incluidas colecciones LIVE cuando ese sea el data plane real. LIVE/SANDBOX describe el almacén técnico; no cambia la clasificación funcional QA ni constituye por sí solo un bloqueo.
-- No se exige habilitar CMS Sandbox ni crear un segundo sitio como condición general. Registrar el data plane cuando pueda verificarse; si el runner no puede determinarlo, indicarlo como no verificado, sin inventarlo.
+## 5. Una sola ruta de código: eliminar lógica paralela
 
-## 4. Control de notificaciones y automatizaciones
+- Prohibido bifurcar lógica de negocio con `if (modoTest) { ... } else { ... }`.
+- Reservas, ventas, cobros, conciliación, devoluciones y cierres siguen el mismo flujo de dominio para registros marcados y no marcados.
+- La diferencia se limita al marcador y a los adaptadores del borde que sustituyen efectos externos irreversibles.
+- Retirar módulos/WebMethods/ramas duplicadas de modo prueba tras comprobar consumidores y contratos.
+- Fixtures y adaptadores simulan dependencias externas, nunca duplican la lógica de dominio.
 
-- Las notificaciones automáticas de Wix (email/SMS de confirmación, recordatorio, cancelación, factura, marketing y canales equivalentes) solo pueden dirigirse al cliente de pruebas autorizado.
-- Antes de cada caso, identificar qué automatizaciones y acciones puede disparar el flujo y comprobar su destinatario efectivo. Neutralizar los destinos distintos del cliente autorizado.
-- Auditar individualmente las ocho automatizaciones `PREINSTALLED` activas asociadas al issue #520 antes de permitir que se disparen. Registrar para cada una su estado, trigger, acción y destinatario efectivo.
-- Si no se puede confirmar el destinatario o neutralizar el efecto de una automatización, no ejecutar el caso que pueda dispararla. No asumir que un guard backend de email controla Wix Automations nativas.
-- Las notificaciones al cliente autorizado solo se permiten cuando el caso las requiere y el secreto de destino está correctamente configurado. No realizar envíos de marketing ni comunicaciones a terceros.
+## 6. Retirar bloqueos y fricciones innecesarias
 
-## 5. Marcado, correlación y trazabilidad
+- Eliminar gates redundantes que no eviten un efecto externo concreto.
+- Mantener autenticación, roles, permisos, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo.
+- La fricción se limita a evitar cargos reales, notificaciones a terceros, remisión fiscal real, firma fiscal productiva y alteración destructiva de ledgers históricos.
+- No utilizar fecha, estado Published, CMS LIVE/SANDBOX o ausencia de una segunda web como bloqueo general del QA designado.
+- Ante dependencias no disponibles, utilizar alternativa simulada o manual trazable.
 
-Todo registro persistido por una prueba en Bookings/agenda, `CitasF2`, pedidos, ventas, pagos simulados, tarjetas regalo, movimientos, devoluciones, inventario, auditoría o cierres debe incluir:
+## 7. Tratamiento operativo realista
 
-- Marcado visible `PRUEBA` en concepto o descripción visible, cuando el modelo de datos disponga de ese campo.
-- `testRunId` único para la sesión/batería.
-- `traceId` por operación o cadena correlacionada.
-- SHA exacto del código probado.
-- Entorno/clasificación funcional `OWNER_DESIGNATED_QA_SITE` y data plane técnico si se conoce.
-- Identidad/rol que ejecuta la operación, timestamps, IDs de registros relacionados y resultado de read-back.
+Cada registro marcado completa el ciclo real previsto: reserva → confirmación → ejecución → cobro/cancelación → conciliación → cierre. Sin atajos de dominio ni inserciones directas.
 
-El texto `PRUEBA` facilita la inspección humana, pero no sustituye los metadatos estructurados. No introducir campos inexistentes en una colección sin verificar antes el esquema físico; si falta soporte de trazabilidad, documentar la brecha y corregir el contrato antes de afirmar aceptación.
+Usar WebMethods, DAL y writers canónicos con autenticación backend, roles, validación, locks, idempotencia, auditoría y read-back. No adoptar sesiones de caja ni registros históricos ajenos al `testRunId`.
 
-## 6. Ciclo de vida realista obligatorio
+## 8. Conteos y cierres X/Z
 
-Las pruebas deben ejecutar la lógica y los writers canónicos del mismo flujo funcional previsto para producción. No crear atajos de inserción ni rutas de negocio paralelas.
+- Tras cada transacción que afecte a caja, ejecutar Ticket X y comparar el resultado mostrado con el esperado.
+- Al finalizar, resolver pendientes y ejecutar Ticket Z.
+- Verificar que Ticket Z, `CajaActual`, ledger/movimientos y registro `CIERRE` reflejan exactamente las operaciones del `testRunId`, sin omisiones ni duplicados.
+- Una discrepancia detiene la batería afectada; preservar evidencia y conciliar mediante operaciones trazables antes de reintentar. No alterar ledgers para cuadrar.
 
-- Reservas simples: disponibilidad → selección de servicio/profesional → creación Booking → confirmación → ejecución/cancelación según escenario → read-back y conciliación.
-- Reservas duales: F1 → gap/exposición → F2, mismo profesional según el contrato → verificación de slots, bloqueos, solapamientos, estados, permisos, cancelación/reprogramación y correlación Booking/CMS.
-- Pedidos y TPV: selección de catálogo/cliente → pedido/intención → pago simulado u offline según el contrato → ledger/movimiento → auditoría → conciliación.
-- Devoluciones: ejecutar el flujo soportado y verificar la compensación/registro inverso. No declarar un reembolso completado si solo existe una intención pendiente.
-- Inventario: usar las cantidades ficticias autorizadas y verificar el efecto nativo Wix correspondiente, sin doble decremento ni stock paralelo.
-- Usar WebMethods, DAL y writers canónicos con autenticación backend, roles, validación, locks, idempotencia, auditoría y read-back. Prohibidas escrituras directas por CMS Management REST que eludan esas garantías.
-- No reducir validaciones de negocio por tratarse de una prueba. La diferencia entre prueba y producción debe limitarse a la fecha/clasificación y a los adaptadores que evitan efectos externos irreversibles.
+## 9. Límites externos y de integridad
 
-## 7. Conteos, conciliación y cierres X/Z
+- No ejecutar cargos/capturas bancarias reales ni operaciones reales de tarjeta durante QA.
+- No remitir datos a AEAT ni activar firma, QR o envío fiscal productivo.
+- No contactar destinatarios distintos del cliente QA autorizado.
+- No editar ni eliminar ledgers append-only, auditorías, movimientos contabilizados o cierres finalizados para cuadrar resultados. Corregir mediante nuevos eventos rectificativos.
+- No declarar PASS Runtime por unit tests, mocks, CI o revisión documental.
+- Si una tarea parece alcanzar un límite, aplicar la Norma de oro: pausa única y comunicación; tras confirmación, completar el objetivo mediante alternativa simulada/aislada sin producir el efecto prohibido.
 
-- Tras cada transacción de venta/cobro/devolución/movimiento que afecte a caja, ejecutar Ticket X y comparar el valor mostrado con el esperado antes de continuar.
-- Ticket X es una lectura de control; no debe inventarse que persiste un histórico si el contrato actual no lo hace.
-- Al finalizar la sesión, resolver todas las operaciones pendientes y ejecutar Ticket Z.
-- Verificar que Ticket Z, `CajaActual`, ledger/movimientos y registro `CIERRE` reflejan exactamente las operaciones de ese `testRunId`, sin omisiones ni duplicados.
-- Comprobar importes en céntimos, efectivo esperado/contado, medios de pago, devoluciones, diferencias, secuencias, hashes, IDs e idempotencia.
-- Cualquier discrepancia detiene la batería. No continuar para “ver si se corrige sola”; registrar el error, preservar evidencia y conciliar antes de reintentar.
-- No adoptar ni cerrar una sesión preexistente que no pertenezca al `testRunId` actual. Una sesión creada por la prueba debe completar su ciclo y cerrarse mediante Ticket Z.
+## 10. Checklist previo a cada sesión
 
-## 8. Límites no negociables
+- [ ] Confirmar destino `https://www.marianmadrid.es` y clasificación QA autorizada.
+- [ ] Confirmar modo test de pasarela sin imprimir secretos.
+- [ ] Resolver secretos `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` sin exponer valores.
+- [ ] Auditar automatizaciones aplicables y las ocho `PREINSTALLED` cuando puedan dispararse.
+- [ ] Registrar SHA completo, `testRunId` y `traceId`.
+- [ ] Aplicar marcador `PRUEBA-AAAAMMDD-0000XXX` a cada registro sintético.
+- [ ] Confirmar que no hay bifurcaciones de lógica de negocio por modo prueba.
+- [ ] Ejecutar primero lectura y read-back del estado inicial.
+- [ ] Ejecutar ciclo completo con writers canónicos, metadatos y read-back.
+- [ ] Ejecutar Ticket X tras cada transacción económica y Ticket Z al cerrar sesión.
+- [ ] Documentar evidencia antes/después, IDs, SHA, entorno y resultado.
 
-- No ejecutar cargos bancarios reales, capturas reales ni operaciones de tarjeta reales. Las pruebas de pago usan la pasarela/simulación de test autorizada o la anotación offline expresamente prevista por el contrato.
-- No remitir datos a AEAT ni activar firma fiscal productiva, QR fiscal productivo o envío fiscal real.
-- No contactar a destinatarios distintos del cliente de pruebas autorizado.
-- No alterar ni eliminar ledgers append-only, auditorías, movimientos contabilizados o cierres finalizados para cuadrar resultados. Las correcciones se realizan mediante eventos/operaciones rectificativas trazables según contrato.
-- No reutilizar el contacto autorizado para simular múltiples clientes o generar volumen comercial ficticio.
-- No declarar PASS Runtime por pruebas unitarias, mocks, CI estática o revisión documental.
-
-## 9. Checklist de cada sesión
-
-- [ ] Confirmar que el destino es `https://www.marianmadrid.es` y que sigue siendo el sitio QA designado.
-- [ ] Confirmar modo test de la pasarela y ausencia de posibilidad de cargo real.
-- [ ] Confirmar secretos `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` sin imprimir sus valores.
-- [ ] Auditar los triggers/destinatarios de automatizaciones aplicables; revisar individualmente las ocho `PREINSTALLED` de #520 cuando el caso pueda activarlas.
-- [ ] Registrar SHA, crear `testRunId` y establecer `traceId` de la primera operación.
-- [ ] Ejecutar primero modo read-only: identidad, roles, capacidades, estado de caja, reservas/pedidos y automatizaciones relevantes.
-- [ ] Capturar estado inicial y verificar que no se adopta una sesión/caso ajeno a la prueba.
-- [ ] Ejecutar el flujo completo mediante writers canónicos y marcar `PRUEBA` + metadatos estructurados.
-- [ ] Tras cada transacción económica, ejecutar Ticket X y validar el resultado.
-- [ ] Conciliar todas las operaciones y ejecutar Ticket Z al final de la sesión.
-- [ ] Hacer read-back de todas las entidades afectadas y comprobar que no existen efectos externos no autorizados.
-- [ ] Documentar PASS/FAIL por caso con SHA, entorno, IDs, evidencia antes/después, discrepancias y clasificación de verificación.
-
-## 10. Criterio de evidencia
-
-Cada caso debe identificarse como uno de estos niveles, sin extrapolación:
-
-- `[Verificado en código]`: inspección de la implementación concreta.
-- `[Ejecutado offline/CI]`: suite, lint o workflow ejecutado; adjuntar salida real.
-- `[Ejecutado en Wix Preview/Runtime]`: operación real autenticada en el sitio y read-back confirmado.
-- `[No comprobado]`: configuración, destinatario, efecto o comportamiento no observado.
-
-Un caso solo obtiene PASS Runtime cuando se ejecuta en Wix Runtime con identidad autorizada, se verifica el ciclo completo, el read-back coincide y no aparecen efectos externos no autorizados.
+## 11. Evidencia y aceptación
 
 La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`](../tests/runtime/QA-EXECUTION-MATRIX.md). Es el checklist de casos y criterios de aceptación; este documento sigue siendo la autoridad de las condiciones generales de QA.
 
 ## 11. Documentos y código que deben alinearse
 
-Esta política es la referencia operativa única de QA. Deben consultarse y mantenerse alineados:
-- `tests/runtime/RUNTIME-TEST-PLAN.md`
-- `docs/STATE-NOW.md`
-- `docs/PROJECT-CANON.md`
-- `docs/INDEX.md`
-- `.github/workflows/wix-tpv-preview.yml` y `scripts/wix-preview-tpv-e2e.mjs`
+## 12. Documentos que deben alinearse
 
-La existencia de esta política no demuestra que el runner, los secretos, las automatizaciones ni los writers estén ya adaptados. Las brechas de implementación se registran como pendientes; no se ocultan mediante documentación.
+Esta política supersede criterios de clasificación por fecha. Alinear `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `DEPLOYMENT-PENDING-CHECKLIST.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.

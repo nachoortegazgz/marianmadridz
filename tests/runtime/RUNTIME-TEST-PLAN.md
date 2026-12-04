@@ -55,7 +55,7 @@ Según documentación oficial de Wix:
 - Los cambios de datos en Sandbox persisten al salir de Preview. No se debe sincronizar Sandbox → Live como parte de una prueba.
 - Las colecciones propias del TPV incluyen `CajaActual`, `MovimientosCaja`, `TransaccionesTPV` y `ControlOperativo`. El catálogo/Bookings puede consultar colecciones de aplicaciones Wix.
 
-Los registros de QA deben llevar marcado visible `PRUEBA` y metadatos estructurados (`testRunId`, `traceId`, SHA, entorno, identidad/rol e IDs relacionados). La fecha operativa anterior a 2027 sigue siendo una regla temporal adicional, no sustituye a la trazabilidad. No se introduce una ruta de negocio diferente ni validaciones más laxas. Los efectos externos no autorizados se neutralizan; nunca se simula un cobro real confirmado.
+Los registros sintéticos deben llevar el marcador canónico `PRUEBA-AAAAMMDD-0000XXX`, reconocido por el helper compartido, y metadatos estructurados (`testRunId`, `traceId`, SHA, entorno, identidad/rol e IDs relacionados). La fecha no clasifica registros. No se introduce una ruta de negocio diferente ni validaciones más laxas. Los efectos externos se sustituyen por adaptadores/fixtures; nunca se simula un cobro real confirmado.
 
 Los eventos append-only se conservan. Una batería no borra cierres, auditorías ni movimientos históricos para “limpiar” el entorno.
 
@@ -73,7 +73,7 @@ Los eventos append-only se conservan. Una batería no borra cierres, auditorías
 
 El runner `scripts/wix-preview-tpv-e2e.mjs` debe recorrer el widget real mediante `postMessage`, el controlador Velo, los WebMethods, Wix Orders, Order Transactions, el ledger y CMS. La batería detallada de este documento es una base técnica: ampliar/corregir sus casos para cubrir el ciclo completo descrito en QA-TESTING-POLICY, incluida reserva simple/dual F1-gap-F2, cancelación/reprogramación, devoluciones, notificaciones controladas y conciliación. No dar por cubiertos esos escenarios solo porque el runner actual no los implemente.
 
-Antes de la primera escritura de cada sesión: crear `testRunId`, registrar SHA/identidad/rol, ejecutar el bloque read-only y comprobar el estado de caja, reservas, pedidos y automatizaciones relevantes. Cada registro debe llevar `PRUEBA` y correlación estructurada.
+Antes de la primera escritura de cada sesión: crear `testRunId`, registrar SHA/identidad/rol, ejecutar el bloque read-only y comprobar el estado de caja, reservas, pedidos y automatizaciones relevantes. Cada registro sintético debe llevar `PRUEBA-AAAAMMDD-0000XXX` y correlación estructurada.
 
 Tras cada transacción que afecte a caja, ejecutar Ticket X y verificar los importes antes de continuar. Al final, resolver pendientes, ejecutar Ticket Z y hacer read-back de `CajaActual`, ledger, movimientos, auditoría y cierre. Una discrepancia detiene la sesión.
 
@@ -112,7 +112,7 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 - La integración productiva del TPV con Wix Payments sigue pendiente. El simulador de tarjeta/Bizum solo sustituye la respuesta del proveedor en pruebas offline; no está conectado al writer Runtime ni acredita un pago. `Add Payments` registra un pago offline ya recibido y no realiza el cargo. La batería Runtime actual que usa Add Payments valida el registro offline/caja, no el cobro con tarjeta ni el contrato Wix Payments. Efectivo y anotación offline son los medios implementados en este alcance.
 - Las devoluciones aún requieren integración nativa con Payments/Order Billing y su ledger inverso; no se deben simular como reembolso confirmado.
 
-**Importante sobre datos:** las colecciones propias del TPV pueden usar Sandbox si está activado. Las colecciones de aplicaciones Wix (incluidos Orders y Bookings) usan Live también desde Preview. La batería heredada crea un pedido Wix real en Orders sin notificación y usa una línea de servicio para no tocar stock; este comportamiento describe ese escenario concreto, no una prohibición general de notificaciones. Los casos nuevos siguen QA-TESTING-POLICY. Se identifica mediante `externalOrderId` y la fecha operativa de pruebas. El pedido debe permanecer claramente marcado como test o cancelarse después de la verificación si el protocolo de pruebas lo exige.
+**Importante sobre datos:** las colecciones propias del TPV pueden usar Sandbox si está activado. Las colecciones de aplicaciones Wix (incluidos Orders y Bookings) usan Live también desde Preview. La batería heredada crea un pedido Wix real en Orders sin notificación y usa una línea de servicio para no tocar stock; este comportamiento describe ese escenario concreto, no una prohibición general de notificaciones. Los casos nuevos siguen QA-TESTING-POLICY. Se identifica mediante el marcador sintético y `externalOrderId`; la fecha no determina su clasificación. El pedido debe permanecer claramente marcado como test o cancelarse después de la verificación si el protocolo de pruebas lo exige.
 
 ## 7. Workflow y secretos
 
@@ -123,8 +123,8 @@ Workflow: `.github/workflows/wix-tpv-preview.yml`.
 - Usa el secreto `WIX_STORAGE_STATE_B64` para autenticar Playwright; nunca se publica ni se adjunta el storageState.
 - El modo predeterminado es `read-only`: handshake, identidad/rol visible, capabilities de UI, `CASHIER_STATE` y, si hay sesión, lecturas de ledger/auditoría. Termina con `PASS_READ_ONLY` sin invocar escritores.
 - El modo `e2e` requiere las confirmaciones `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`, además de URL y sesión autenticada. Los valores deben corresponder al contrato real del workflow/runner; no mantener `data_isolation_confirmed` como requisito de Sandbox obligatorio. Confirmar el modo test de pagos y el control efectivo de automatizaciones antes de cada caso.
-- La confirmación del sitio QA y de los efectos externos no sustituye la revisión de cada flujo. No se exige Sandbox; sí se exige confirmar el sitio destino, el modo test de pagos y los destinatarios de automatizaciones que puedan dispararse. Si un efecto externo no puede controlarse, se omite solo el caso afectado.
-- El modo `e2e` crea pedidos Wix y escribe en el ledger; no es una prueba inocua. Nunca adopta ni cierra una sesión preexistente. Si detecta una sesión abierta, bloquea sin mutarla.
+- La confirmación del sitio QA y de los efectos externos no sustituye la revisión de cada flujo. No se exige Sandbox; sí se exige confirmar el sitio destino, el modo test de pagos y los destinatarios de automatizaciones que puedan dispararse. Si se detecta un efecto externo concreto no neutralizado, se aplica la Norma de oro: pausa única, comunicación y, tras confirmación del propietario, alternativa simulada/adaptada que complete el caso sin producir ese efecto.
+- El modo `e2e` crea pedidos Wix y escribe en el ledger; no es una prueba inocua. Nunca adopta ni cierra una sesión preexistente. Si detecta una sesión abierta, no la modifica ni la adopta: informa una sola vez del estado y continúa con la alternativa autorizada (cerrar esa sesión por su ciclo normal o utilizar un fixture/sesión de prueba independiente conforme al contrato); no repite el bloqueo ni abandona la batería.
 - Conserva únicamente el informe JSON anonimizado; nunca adjunta storageState.
 - No usa `wix preview` de Headless/Apps como sustituto del Preview de Wix Editor clásico.
 - No publica el sitio.

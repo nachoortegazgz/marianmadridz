@@ -1,3 +1,10 @@
+## Revisión 2 — clasificación por marcador y norma de oro (2026-12-04)
+
+- [Decisión vigente del propietario] Se retira `<2027-01-01=TEST / >=2027-01-01=REAL`. El único criterio sintético/real es `PRUEBA-AAAAMMDD-0000XXX`, reconocido por un helper compartido por escritores y lectores. La fecha nunca determina la clasificación.
+- [Decisión vigente del propietario] Hasta la apertura comercial, todos los registros operativos creados en el sitio QA llevan el marcador; después, solo los registros sintéticos.
+- [Norma de oro] Un obstáculo concreto se comunica una sola vez con su efecto y alternativa. Tras confirmación del propietario, se continúa por una vía compatible; no se repite el bloqueo ni se abandona la tarea. Los efectos externos prohibidos se sustituyen por simulaciones/adaptadores.
+- [Pendiente de implementación] Auditar y alinear código, writers, lectores, exportaciones, pruebas y runner con el helper único; no afirmar implementación sin inspección y pruebas.
+
 # Estado vigente — alineación TPV (2026-12-03)
 
 > **Lectura documental:** los bloques fechados anteriores son snapshots de auditorías y ejecuciones pasadas. Cualquier frase histórica del tipo «no mutar», «no ejecutar escrituras», «solo read-only», «Sandbox obligatorio» o «no notificaciones» describe exclusivamente aquella intervención y no constituye una orden actual. Para la ejecución nueva rige QA-TESTING-POLICY y los gates vigentes del workflow. Las prohibiciones de efectos externos no autorizados siguen activas.
@@ -961,7 +968,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - [Workflow TPV — run 47123357072] Contrato estático SUCCESS; autenticación, storage state y ejecución E2E fueron SKIPPED. [No ejecutado] No se ha realizado todavía un cierre X/Z ni un E2E autenticado con escrituras Wix. El contrato offline no demuestra el comportamiento de Wix Runtime.
 
 ### Bloqueos transversales que permanecen
-- Clasificación temporal común `< 2027-01-01` TEST / `>= 2027-01-01` REAL no implementada en todos los escritores/lectores TPV y fiscales.
+- [SUPERSEDED 2026-12-04] La clasificación por fecha queda retirada; el criterio único vigente es el marcador `PRUEBA-AAAAMMDD-0000XXX` reconocido por helper compartido.todos los escritores/lectores TPV y fiscales.
 - Aceptación Runtime: identidad/roles, reservas simples/duales, venta/pago offline, stock Wix Stores, devolución, caja, cierre X/Z y read-back.
 - Automatizaciones Wix activas: no ejecutar casos que disparen emails/notificaciones hasta controlar destinatarios y efectos.
 - Compensaciones fiscales históricas `PENDING_RECOVERY` y reservas pagadas canceladas: no reintentar ni corregir automáticamente.

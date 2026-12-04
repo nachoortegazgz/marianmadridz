@@ -13,7 +13,7 @@ El estado detallado, los SHAs y la evidencia más reciente se mantienen en [STAT
 | Esquema, importe, secuencia o hash inválido | Bloquea el writer afectado | Bloquea | Bloquea |
 | Idempotencia/concurrencia no garantizadas | Las pruebas deben detectar el defecto | Bloquea escritura | Bloquea |
 | Pago, AEAT, terminal o notificación externa | Dobles simulados; cero efectos reales | Dobles o tenant de pruebas aislado | Solo con configuración y autorización |
-| Persistencia CMS | Repositorio/fixture aislado | Solo writer canónico y fixture aislado inequívoco | Writer autorizado y controles completos |
+| Persistencia CMS | Fixture/adaptador y writer canónico | Writer canónico en el sitio QA designado, marcador sintético y read-back | Writer autorizado y controles completos |
 | Wix Runtime | No requerido para unitarias/contrato | Requerido para aceptación Runtime | Evidencia posterior al despliegue |
 | Datos históricos/append-only | No alterar | No alterar; pruebas append-only aisladas | Rectificaciones trazables, nunca sobrescritura destructiva |
 
@@ -46,7 +46,7 @@ Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado y [la actualización
 - No usar bloqueos globales por entorno ni bloqueos fiscales genéricos para impedir pruebas de dominio.
 - No borrar registros ni purgar físicamente. Los ledgers y registros append-only se conservan; las correcciones se realizan con eventos rectificativos.
 - No modificar ni reutilizar la caja singleton ABIERTA ni históricos compartidos.
-- Las pruebas usan fixtures y adaptadores simulados. Ningún pago, reembolso, remesa AEAT, terminal o notificación real.
+- Un solo código de dominio; marcador `PRUEBA-AAAAMMDD-0000XXX` y helper compartido como único clasificador sintético/real.\n- Fixtures/adaptadores sustituyen efectos externos. Sin cargos reales, remisiones AEAT, terminales ni notificaciones a terceros.
 - Las escrituras Wix de prueba requieren ámbito aislado inequívoco y writer canónico. Los registros append-only de prueba se conservan y rectifican mediante nuevos eventos.
 - Errores específicos, estables y accionables; no exponer mensajes brutos ni secretos.
 - CI verde no autoriza publicación ni habilitación productiva.
@@ -55,7 +55,7 @@ Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado y [la actualización
 
 1. Capa 0 cerrada en código y contratos con consumidores inventariados, pruebas pertinentes y sin fallbacks silenciosos que oculten fallos.
 2. CI completo PASS en el SHA candidato a release, con revisión final del diff y estrategia de reversión.
-3. Bridge TPV y WebMethods aceptados en Wix Preview/Runtime sobre identidad y fixture aislados.
+3. Bridge TPV y WebMethods aceptados en Wix Preview/Runtime sobre el sitio QA designado, identidad autorizada, marcador y trazabilidad estructurada.
 4. Confirmar destino de escritura y sincronización del SHA/fingerprint instalado en Wix.
 5. Reservas Bookings V2 y proyección CitasF2 reconciliadas con proceso idempotente y evidencia.
 6. Validar TPV: intención comercial, pago verificado simulado, movimiento físico de prueba, proyección, idempotencia, concurrencia, recuperación, devoluciones y cierres, sin efectos económicos reales.
@@ -66,7 +66,7 @@ Consultar [STATE-NOW](STATE-NOW.md) para el detalle fechado y [la actualización
 
 ## Evidencia requerida por aceptación
 
-Cada PASS identifica:
+La fecha no clasifica registros. Ante un obstáculo concreto, la Norma de oro exige una única pausa y, tras confirmación del propietario, continuar por una alternativa compatible; no se repite el mismo bloqueo.\n\nCada PASS identifica:
 - SHA exacto y rama.
 - Entorno: estático, unitario, integración simulada, Preview, Runtime o producción.
 - Flujo/método ejecutado y precondiciones.
