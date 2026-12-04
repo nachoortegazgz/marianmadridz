@@ -397,6 +397,16 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
         const caja = await _getCajaActual();
         if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
 
+        if (caja.recordNature !== "PRUEBA") {
+            return {
+                item: caja,
+                created: false,
+                replayed: true,
+                skipped: true,
+                reason: "NOT_LEGACY_PRUEBA_PROJECTION",
+            };
+        }
+
         const runtime = getTpvRuntimeState(caja);
         const topLevelSessionId = String(caja.sessionId || "").trim();
         const runtimeSessionId = String(runtime.sessionId || "").trim();

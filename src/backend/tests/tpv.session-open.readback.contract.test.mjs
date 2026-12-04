@@ -43,3 +43,22 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     assert.match(block, /snapshot\.canStartSession !== true/);
     assert.match(block, /!hasPruebaMarker\(item\)/);
 });
+
+
+test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after SiteMember context and request validation", () => {
+    const source = readBackend("tpv/tpvCaja.web.js");
+    const start = source.indexOf("export const abrirSesionCaja");
+    const end = source.indexOf("export const cerrarSesionCaja", start);
+    const block = source.slice(start, end);
+    const authIndex = block.indexOf("resolveTpvContext(traceId)");
+    const expectedSessionIndex = block.indexOf("TPV_SESSION_PREVIEW_STALE");
+    const reconcileIndex = block.indexOf("reconcileUnverifiedPruebaCajaActual(traceId)");
+    const initializeIndex = block.indexOf("initializeTpvCaja(traceId)");
+    assert.ok(authIndex >= 0);
+    assert.ok(reconcileIndex > expectedSessionIndex);
+    assert.ok(initializeIndex > reconcileIndex);
+    assert.match(block, /Permissions\.SiteMember/);
+    const repository = readBackend("tpv/tpvRepository.js");
+    assert.match(repository, /if \(caja\.recordNature !== "PRUEBA"\)[\s\S]*?NOT_LEGACY_PRUEBA_PROJECTION/);
+    assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
+});
