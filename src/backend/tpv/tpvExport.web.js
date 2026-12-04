@@ -138,6 +138,7 @@ function mapMovementExportRecord(record) {
         totals: record.totals || null,
         currency: record.currency || "EUR",
         persisted: true,
+        isPruebaRecord: record.payloadFiscal?.isPruebaRecord || record.payload?.isPruebaRecord || false,
     };
 }
 
@@ -198,6 +199,7 @@ function mapAuditExportRecord(record, sessionId) {
             allocations: record.payload?.allocations || null,
             recordCount: record.payload?.recordCount ?? null,
         }),
+        isPruebaRecord: record.payloadFiscal?.isPruebaRecord || record.payload?.isPruebaRecord || false,
     };
 }
 
@@ -365,6 +367,11 @@ export const exportarMovimientosCaja = webMethod(
             const exportRunId = exportRunIdFromInput(input);
             const cursor = decodeCursor(input.cursor, "MOVEMENTS", sessionId, exportRunId, MOVEMENT_EXPORT_COLLECTIONS.length);
             const page = await getMovementExportPage(sessionId, exportRunId, cursor);
+            const excludePruebaRecords = input.excludePruebaRecords === true;
+            let items = page.items;
+            if (excludePruebaRecords) {
+                items = items.filter((item) => !item.isPruebaRecord);
+            }
             if (!page.hasMore) {
                 await appendExportAudit({
                     exportRunId,
@@ -375,8 +382,8 @@ export const exportarMovimientosCaja = webMethod(
                 });
             }
             return exportSuccess({
-                items: page.items,
-                count: page.items.length,
+                items,
+                count: items.length,
                 sessionId,
                 format: "CSV",
                 nextCursor: page.nextCursor,
@@ -412,7 +419,11 @@ export const exportarAuditoriaTPV = webMethod(
                 limit: ACTIVE_EXPORT_PAGE_SIZE,
                 consistency: CONSISTENCY.STRONG,
             });
-            const items = page.items.map((record) => mapAuditExportRecord(record, sessionId)).filter(Boolean);
+            const excludePruebaRecords = input.excludePruebaRecords === true;
+            let items = page.items.map((record) => mapAuditExportRecord(record, sessionId)).filter(Boolean);
+            if (excludePruebaRecords) {
+                items = items.filter((item) => !item.isPruebaRecord);
+            }
             const lastItem = page.items[page.items.length - 1];
             const nextCursor = page.hasNext
                 ? (lastItem?._id && lastItem?.processedAt
