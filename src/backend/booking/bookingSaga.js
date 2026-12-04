@@ -46,6 +46,7 @@ import {
     COMPENSATION_STATUS,
     BOOKING_FIELDS,
 } from "backend/internalConfig";
+import { withPruebaPrefix } from "backend/qaRecordMarker";
 import {
     makeTraceId,
     _safeTrim,
@@ -1112,9 +1113,11 @@ export async function executeBookingSaga(unsafePayload) {
             (unsafePayload && unsafePayload.meta) ||
             {}
     );
-    const appointmentNote = _safeTrim(
-        (unsafePayload && unsafePayload.appointmentNote) || metaCita.appointmentNote || ""
-    ).slice(0, 200);
+    const appointmentNote = withPruebaPrefix(
+        (unsafePayload && unsafePayload.appointmentNote) || metaCita.appointmentNote || "",
+        new Date(),
+        "RESERVA"
+    );
 
     let heartbeatMonitor = null;
     let lockKeys = [];

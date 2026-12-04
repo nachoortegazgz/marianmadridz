@@ -16,7 +16,7 @@
 - Velo: habilitado.
 - Moneda: EUR.
 - Zona horaria: Europe/Madrid.
-- El sitio no consta como publicado en la consulta del contexto.
+- La clasificación funcional del sitio como QA Published deriva de la confirmación expresa del propietario del 2026-12-03; esta clasificación no sustituye la verificación de la URL/Site ID al iniciar cada sesión.
 - La disponibilidad de Git Integration y el SHA realmente cargado en el Editor deben verificarse al abrir Local Editor/Preview; la existencia de `wix.config.json` no demuestra sincronización.
 
 ## 2. Qué acredita cada entorno
@@ -40,6 +40,9 @@ Documentación oficial:
 - Sandbox y Live (ES): https://support.wix.com/es/article/cms-accessing-and-syncing-your-sandbox-and-live-collections
 
 ## 3. Preview, Sandbox y efectos de datos
+
+> **Regla operativa vigente:** este apartado explica el comportamiento técnico de Preview y de los almacenes CMS; no impone aislamiento Sandbox. Las escrituras persistentes están autorizadas en el sitio QA designado mediante los writers canónicos. La clasificación QA del sitio no cambia por ser Published ni por usar un data plane LIVE. No confundir pagos offline registrados con cobros Wix Payments.
+
 
 No se debe afirmar que Preview aísla los datos sin verificar la configuración CMS. La clasificación funcional QA del sitio designado no depende de que el data plane sea LIVE o SANDBOX. Las escrituras persistentes en el sitio QA están autorizadas por el propietario mediante writers canónicos; se debe registrar el data plane cuando sea verificable, pero no exigir Sandbox como condición general.
 
@@ -106,7 +109,7 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 - CRM: el contacto seleccionado se asocia a `buyerInfo.contactId` del pedido.
 - Bookings: `extendedBookings.queryExtendedBookings` mediante el adaptador `tpvNativeDirectory.js`; lectura paginada y acciones permitidas.
 - El pedido nativo Wix usa `settings.orderApprovalStrategy: DEFAULT`; la documentación oficial indica que el inventario se reduce automáticamente según la estrategia de aprobación configurada. El TPV no mantiene un stock paralelo ni decrementa manualmente una segunda vez.
-- Tarjeta no se habilita hasta integrar un proveedor/terminal real. Efectivo es el único medio de cobro implementado en este alcance.
+- La integración productiva del TPV con Wix Payments sigue pendiente. El simulador de tarjeta/Bizum solo sustituye la respuesta del proveedor en pruebas offline; no está conectado al writer Runtime ni acredita un pago. `Add Payments` registra un pago offline ya recibido y no realiza el cargo. La batería Runtime actual que usa Add Payments valida el registro offline/caja, no el cobro con tarjeta ni el contrato Wix Payments. Efectivo y anotación offline son los medios implementados en este alcance.
 - Las devoluciones aún requieren integración nativa con Payments/Order Billing y su ledger inverso; no se deben simular como reembolso confirmado.
 
 **Importante sobre datos:** las colecciones propias del TPV pueden usar Sandbox si está activado. Las colecciones de aplicaciones Wix (incluidos Orders y Bookings) usan Live también desde Preview. La batería heredada crea un pedido Wix real en Orders sin notificación y usa una línea de servicio para no tocar stock; este comportamiento describe ese escenario concreto, no una prohibición general de notificaciones. Los casos nuevos siguen QA-TESTING-POLICY. Se identifica mediante el marcador sintético y `externalOrderId`; la fecha no determina su clasificación. El pedido debe permanecer claramente marcado como test o cancelarse después de la verificación si el protocolo de pruebas lo exige.
@@ -134,14 +137,14 @@ Workflow: `.github/workflows/wix-tpv-preview.yml`.
 
 **GO TPV:** CI offline PASS + Runtime E2E PASS + revisión de los efectos de datos + verificación de capacidades y permisos relevantes. El rol Admin automático de Preview no basta para certificar autorización productiva de cajeros.
 
-**GO producción:** requiere además validar proveedores reales de cobro/devolución, configuración fiscal vigente, facturación, permisos, conciliación y obligaciones aplicables. Veri*Factu y cualquier obligación productiva se mantienen separados del test de caja en Draft; no bloquean la prueba del flujo de caja ni se consideran validados por ella.
+**GO producción:** requiere además implementar y verificar el adaptador productivo Wix Payments y su confirmación nativa antes de cerrar ventas; validar devoluciones reales, configuración fiscal vigente, facturación, permisos, conciliación y obligaciones aplicables. No activar remisión AEAT, firma fiscal productiva ni efectos irreversibles durante QA. Estas exclusiones no bloquean las pruebas funcionales de caja, ventas simuladas, devoluciones internas de prueba o cierres X/Z.
 
 ## 9. Evidencia mínima
 
 Por ejecución guardar:
 - SHA/branch de GitHub y versión de controlador observada.
 - Site ID, tipo de Editor, URL de Preview y hora Europe/Madrid.
-- Contexto de datos: Sandbox o Live (no inferido).
+- Contexto de datos: Sandbox o Live (no inferido); informativo, no gate de autorización para el sitio QA designado.
 - Identidad/rol efectivo de Preview.
 - IDs de sesión, movimientos, venta pendiente, Ticket X/Z.
 - Read-back CMS/ledger, secuencias, hashes, auditoría y resultado.

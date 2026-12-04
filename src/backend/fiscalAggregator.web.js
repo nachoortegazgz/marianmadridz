@@ -313,7 +313,7 @@ export async function getQuarterlyTaxSummaryInternal(year, quarter, options = {}
 
   // Sin fallback BXXXXXXXX (prohibido inventar NIF). Si falta el singleton
   // fiscal, el error se propaga al wrapper webMethod (TAX_SUMMARY_FAIL).
-  const nifEmisor = await _getBusinessTaxId({ allowMissing: y < 2027 });
+  const nifEmisor = await _getBusinessTaxId();
 
   return {
     status: "SUCCESS",
@@ -452,11 +452,10 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
 // SINGLETON FISCAL (ALN-03)
 // =============================================================================
 
-/* The only synthetic/production discriminator is the fiscal period year: pre-2027
- * test exports may omit issuer identity; production periods must resolve the
- * canonical CONFIG_SISTEMA_FISCAL record and never borrow the gestoría identity.
+/* Every period uses the same canonical issuer identity contract. QA labels do
+ * not relax fiscal identity validation or authorize fiscal submission.
  */
-async function _getBusinessTaxId({ allowMissing = false } = {}) {
+async function _getBusinessTaxId() {
   const config = await withTimeout(
     dalQuery(MAPA_STAFF_COL)
       .eq("recordType", RECORD_TYPE.CONFIG_SISTEMA)
@@ -467,7 +466,6 @@ async function _getBusinessTaxId({ allowMissing = false } = {}) {
   );
   const items = Array.isArray(config?.items) ? config.items : [];
   if (items.length === 0) {
-    if (allowMissing) return null;
     throw createActionableError({ code: "FISCAL_CONFIG_MISSING", userMessage: "Configuración fiscal no disponible. Contacta al responsable legal para completarla.", technicalDetail: "No existe MapaStaff recordType=CONFIG_SISTEMA.", remediation: ["Acceder a Wix CMS → MapaStaff.", "Crear CONFIG_SISTEMA_FISCAL según el contrato fiscal aprobado.", "Validar los datos con AEAT antes de guardar.", "Mantener los writers fiscales deshabilitados hasta certificación.", "Reintentar tras la verificación."], contextSnapshot: { collection: MAPA_STAFF_COL, observedCount: 0 }, retryable: false });
   }
   if (items.length !== 1) {

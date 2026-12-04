@@ -106,7 +106,9 @@ Usar WebMethods, DAL y writers canónicos con autenticación backend, roles, val
 
 ## 11. Evidencia y aceptación
 
-Clasificar cada resultado como `[Verificado en código]`, `[Ejecutado offline/CI]`, `[Ejecutado en Wix Preview/Runtime]` o `[No comprobado]`. PASS Runtime exige ejecución autenticada en Wix Runtime, ciclo completo, read-back coincidente y ausencia de efectos externos no autorizados.
+La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`](../tests/runtime/QA-EXECUTION-MATRIX.md). Es el checklist de casos y criterios de aceptación; este documento sigue siendo la autoridad de las condiciones generales de QA.
+
+## 11. Documentos y código que deben alinearse
 
 ## 12. Documentos que deben alinearse
 

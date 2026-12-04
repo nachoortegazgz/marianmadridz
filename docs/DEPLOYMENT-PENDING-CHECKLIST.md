@@ -2,6 +2,7 @@
 
 **Corte:** 2026-12-03 · **Rama base:** `main` · **SHA auditado:** `34053155d35466bcc535d7d3ce08b436b8693381`
 **Estado:** CI offline verde; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
+**Política QA y matriz de ejecución:** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) · [QA-EXECUTION-MATRIX](../tests/runtime/QA-EXECUTION-MATRIX.md). Estos documentos sustituyen restricciones históricas de Sandbox obligatorio y bloqueo general de escrituras QA.
 **Auditoría de issues:** [2026-12-03 — revisión individual de las 22 issues abiertas](audits/2026-12-03-open-issues-deployment-audit.md).
 
 ## Resumen ejecutivo
