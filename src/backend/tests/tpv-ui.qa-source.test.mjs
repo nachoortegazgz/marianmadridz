@@ -24,8 +24,8 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
     const messageHandlerEnd = script.indexOf("  /* ---------- Inicialización ---------- */", messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
-    assert.match(messageHandler, /applyNativeWixContext\\(context\\);[\\s\\S]*?const connected =/);
-    assert.equal((messageHandler.match(/applyNativeWixContext\\(context\\);/g) || []).length, 1);
+    assert.match(messageHandler, /applyNativeWixContext\(context\);[\s\S]*?const connected =/);
+    assert.equal((messageHandler.match(/applyNativeWixContext\(context\);/g) || []).length, 1);
     const refreshBranch = script.match(/if \(connected && context\.data\?\.contextRefresh === true\) \{([\s\S]*?)\n    \}/)?.[1] || "";
     assert.doesNotMatch(refreshBranch, /applyContextPermissions\(context\)/);
     assert.match(refreshBranch, /renderSession\(cashier\.data\)/);
