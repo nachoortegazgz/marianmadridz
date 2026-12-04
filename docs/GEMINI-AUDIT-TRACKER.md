@@ -1,8 +1,8 @@
 # Seguimiento de auditoría — AUDITORI GEMINI H2O
 
 **Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
-**HEAD contra el que debe revalidarse:** `c796a9dfdb10455b8e222546d6a3b2d8472069a2` (2026-12-04).  
-**Estado inicial de esta matriz:** todos los puntos quedan **PENDIENTES DE ANÁLISIS CONTRA HEAD ACTUAL**. La auditoría contiene inspecciones parciales, propuestas y snapshots anteriores; no se aceptan sus diagnósticos ni sus parches como hechos actuales sin contraste.
+**HEAD de código contrastado en esta revisión:** `df120a88f270797079b1f0c683cdf4e18145da8e` (2026-12-04). El HEAD documental posterior y sus workflows se registran en [STATE-NOW](STATE-NOW.md).  
+**Estado del inventario:** las filas G/W/P/B/T/E/L/QA son hipótesis de la auditoría histórica, no bugs confirmados. Los estados de los puntos ya contrastados aparecen en cada fila y en los addenda fechados. Las filas que siguen como «Pendiente» no se han cerrado por inferencia ni por aparecer en la auditoría.
 
 ## Protocolo de cierre de cada punto
 1. Inspeccionar el archivo/símbolo en el SHA actual y sus productores/consumidores.
@@ -15,18 +15,18 @@
 
 | ID | Punto que debe analizarse | Archivos/símbolos citados por Gemini | Estado |
 |---|---|---|---|
-| G-01 | Aplicación de permisos en `MM_CONTEXT` y estado `accessState` | `#htmlTPV.txt`, `applyContextPermissions`, listener `MM_CONTEXT` | Pendiente |
-| G-02 | Cálculo de `operationalWritesAvailable` y duplicación de `canOperate` | `#htmlTPV.txt`, handler de contexto | Pendiente |
-| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt`, `refreshPermissions`, `refreshAccess` | Pendiente |
-| G-04 | Restos de corte temporal 2027 y simulador de pago en UI | `#htmlTPV.txt`, `initializeWidgetAfterHandshake`, `simulatePayment` | Pendiente |
-| G-05 | Disponibilidad real de EFECTIVO/TARJETA/BIZUM y validación de importes/cambio | `#htmlTPV.txt`, `PAYMENT_METHODS`, `addPayment` | Pendiente |
-| G-06 | Gate de devolución, doble asignación disabled, impresión del último ticket y retención de idempotencia al fallar read-back | `#htmlTPV.txt`, `refund`, `updateControlAvailability`, `printLast`, `openCash` | Pendiente |
-| G-07 | Permisos declarados en WebMethods TPV y autorización en primera línea dentro de try/catch | `*.web.js` TPV, `Permissions.SiteMember`, `requireTpvOperator` | Pendiente |
-| G-08 | Identificación backend de colaboradores/propietarios `USER` y miembros `MEMBER`; mapeo `MapaStaff` | `security.js`, `getMyCajeroContext`, `auth.getTokenInfo()` | Pendiente |
-| G-09 | Envelope de permisos, tratamiento de errores y capacidad de impresión | `tpvPermisos.web.js`, `getTpvOperatorContext`, `printReceipt` | Pendiente |
-| G-10 | Coherencia entre `requireCajero` y `requireTpvOperator` en auditoría | `tpvAuditoria.web.js`, seguridad TPV | Pendiente |
-| G-11 | Normalización de medios de pago y clasificación de errores de conciliación | `tpvPageController.js`, `normalizeSalePayments`, `ERROR_CATALOG` | Pendiente |
-| G-12 | Handshake, nonce, bridgeId, origen y tratamiento de respuestas ACCESS_DENIED | `widgetBridge.js`, `tpvPageController.js`, `TPV.yl5th.js` | Pendiente |
+| G-01 | Aplicación de permisos en `MM_CONTEXT` y estado `accessState` | `#htmlTPV.txt`, listener `MM_CONTEXT` | **OBSOLETO**: la UI ya no mantiene `accessState`; `MM_CONTEXT` alimenta el contexto operativo, no un gate de autorización. Contrato offline PASS; Runtime pendiente. |
+| G-02 | Cálculo de `operationalWritesAvailable` y duplicación de `canOperate` | `#htmlTPV.txt`, handler de contexto | **OBSOLETO** como gate de acceso: el widget no consulta `canOperate`, `accessState` ni `operationalWritesAvailable` para autorizar. La disponibilidad de escritura depende del estado de caja y validaciones de dominio. |
+| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt` | **CORREGIDO/OBSOLETO**: no existen los botones ni funciones `refreshPermissions`/`refreshAccess`; test `tpv-ui.qa-source` y `tpv.web-modules` lo verifican. Runtime pendiente. |
+| G-04 | Restos de corte temporal 2027 y simulador de pago en UI | `#htmlTPV.txt`, `tpvPageController.js` | **NO REPRODUCIBLE EN UI ACTUAL**: no se encuentra `simulatePayment` ni un control de simulación en la TPV; la política vigente excluye clasificación por fecha. La revisión de consumidores del helper offline `tpvPaymentSimulator.js` queda pendiente. |
+| G-05 | Disponibilidad real de EFECTIVO/TARJETA/BIZUM y validación de importes/cambio | `#htmlTPV.txt`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | **PARCIAL EN CÓDIGO**: EFECTIVO/TARJETA/BIZUM se admiten; TARJETA/BIZUM requieren referencia y confirmación externa, Wix registra offline y no captura; split tender no soportado. Runtime/terminal externo pendientes. |
+| G-06 | Gate de devolución, doble asignación disabled, impresión del último ticket y retención de idempotencia al fallar read-back | `#htmlTPV.txt`, `tpvRefunds.web.js`, `tpvPageController.js` | **PARCIAL**: devolución de efectivo conectada y condicionada por sesión/contrato; tarjeta/Bizum no reembolsables desde TPV; retención de idempotencia tras read-back incierto cubierta offline. Impresión física y comportamiento Runtime pendientes. |
+| G-07 | Permisos declarados en WebMethods TPV y autorización en primera línea dentro de try/catch | `src/backend/tpv/*.web.js` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: los diez módulos TPV v3 usan `Permissions.SiteMember`; no aplican RBAC por rol. La visibilidad de página por roles debe verificarse aparte en Wix Runtime. |
+| G-08 | Identificación backend de colaboradores/propietarios `USER` y miembros `MEMBER`; mapeo `MapaStaff` | `security.js::getMyCajeroContext` | **CORREGIDO POR DECISIÓN SSOT**: el contexto TPV usa `auth.getTokenInfo()` solo para atribución; no clasifica USER/MEMBER, rol, colaborador ni `MapaStaff`. Los helpers legacy de personal siguen separados. |
+| G-09 | Envelope de permisos, tratamiento de errores y capacidad de impresión | `tpvPermisos.web.js`, `tpvOperatorContext.js` | **PARCIAL**: descriptor común (`roles: []`, `role: null`, `canOperate: true`) y contexto de atribución sin gate; impresión/hardware Runtime no acreditados. |
+| G-10 | Coherencia entre `requireCajero` y `requireTpvOperator` en auditoría | `tpvAuditoria.web.js`, seguridad TPV | **CORREGIDO EN CÓDIGO + CI OFFLINE**: auditoría usa contexto de miembro y rate limit; no exige `requireCajero`. Los helpers legacy no forman parte del flujo TPV v3. |
+| G-11 | Normalización de medios de pago y clasificación de errores de conciliación | `tpvPageController.js`, `normalizeSalePayments`, catálogo de errores | **PARCIAL**: el controlador normaliza EFECTIVO/TARJETA/BIZUM y errores accionables; falta completar evidencia por medio y read-back en Runtime. |
+| G-12 | Handshake, nonce, bridgeId, origen y tratamiento de respuestas ACCESS_DENIED | `widgetBridge.js`, `tpvPageController.js`, `#htmlTPV.txt` | **PARCIAL**: protocolo, nonce, bridgeId y allowlist están implementados; el wrapper Wix `onMessage` no expone `event.origin` autenticable. No declarar validación estricta de origen en todos los transportes; Preview pendiente. |
 | G-13 | Propagación de traceId y política de re-apertura/múltiples sesiones tras Ticket Z | `tpvCaja.web.js`, `errorResult`, `sessionId` | Pendiente |
 | G-14 | Locks, liberación en error, bootstrap singleton, idempotencia y estado inicial de caja | `tpvRepository.js`, `fiscalLedgerLock.js`, `CajaActual` | Pendiente |
 | G-15 | Guardas de autorización fuera de try/catch en endpoints de catálogo | `tpvCatalogo.web.js`, seis WebMethods citados | Pendiente |
@@ -160,3 +160,22 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 - **Orden de trabajo propuesto:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) CORR-07 y conciliación de add-ons; (4) conciliación Bookings/CitasF2 y automatizaciones; (5) ciclo TPV y tienda en Runtime. CORR-06 y CORR-08 están parcheados en la rama y CI offline PASS; Runtime pendiente.
 
 **Regla de cierre:** el informe no acredita ejecución Runtime. Cada hallazgo se cierra con SHA, test/run y evidencia Wix cuando dependa de Wix; no se acepta como hecho actual una observación histórica del CMS o del Dashboard.
+
+
+## K. Revisión cruzada y limpieza documental — 2026-12-04
+
+### Resultados contrastados
+
+- **G-01/G-02:** el modelo anterior `accessState/canOperate` dejó de ser la frontera de autorización. La UI TPV actual no aplica ese gate; no reintroducirlo.
+- **G-03:** botones/funciones duplicados de refresco no existen en el HTML actual; contratos offline los prohíben.
+- **G-04:** el simulador de pago no está expuesto en la UI TPV; no se encontró corte temporal de acceso/QA en el widget. Falta revisar consumidores del helper offline separado.
+- **G-05/G-06/G-09/G-11/G-12:** parciales con límites explícitos; no se elevan a Runtime PASS.
+- **G-07/G-08/G-10:** código TPV v3 alineado con `Permissions.SiteMember` y atribución sin RBAC. La visibilidad por rol de la página es una configuración nativa Wix aún no verificada en Runtime.
+- **CORR-07:** corregido en código y cubierto offline: `#html1.txt` → `reservas.web.js` → `bookingCore`; selección, disponibilidad y persistencia de add-ons F1/F2. Falta aceptación real Bookings.
+- **Documentación obsoleta identificada:** `src/backend/tpv/README.md` describía autorización por `MapaStaff`/roles y se reemplazó. La checklist TPV-39/B3/B7 y QA-001 se alinearon con la decisión del propietario. La auditoría de alineación 2026-12-02 se conserva como snapshot histórico, no como contrato vigente.
+
+### Pendientes que siguen abiertos
+
+CORR-02 (separación económica/fiscal y recuperación), CORR-04 (origen/nonce y contrato Z de Admin), CORR-05 (export legacy), conciliación Bookings ↔ CitasF2/automatizaciones, revisión de efectos de Test Mode/inventario, pagos externos y devoluciones no efectivo, Runtime E2E, CMS real, hardware/impresión y revisión normativa SIF/Veri*Factu.
+
+La revisión de conversaciones anteriores no devolvió resultados indexados; esta actualización se apoya en el repositorio y las fuentes de código/documentación disponibles en el HEAD indicado, no en una afirmación de haber recuperado todos los chats históricos.
