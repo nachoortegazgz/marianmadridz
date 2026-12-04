@@ -231,7 +231,13 @@ export async function listAuthorizedProfessionals() {
         const mappedStaffMemberId = _cleanText(mapping?.staffMemberId, 64);
         if (!GUID_RE.test(mappedStaffMemberId) ||
             mappedStaffMemberId !== _cleanText(native?._id, 64)) {
-            throw new Error("TPV_STAFF_MAPPING_NATIVE_ID_MISMATCH");
+            logger.warn("TPV MapaStaff mapping omitted because native staff ID does not match", {
+                staffRecordId: _cleanText(mapping?._id, 64) || null,
+                resourceId,
+                mappedStaffMemberId: mappedStaffMemberId || null,
+                nativeStaffMemberId: _cleanText(native?._id, 64) || null,
+            });
+            continue;
         }
         mappingsByResourceId.set(resourceId, mapping);
     }

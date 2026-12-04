@@ -97,19 +97,25 @@ test("TPV-NATIVE-DIRECTORY-03 rejects ambiguous MapaStaff resource mappings", as
     );
 });
 
-test("TPV-NATIVE-DIRECTORY-04 rejects a stale MapaStaff staffMemberId cross-link", async () => {
+test("TPV-NATIVE-DIRECTORY-04 omits a stale native staff cross-link without blocking valid providers", async () => {
     mocks.wixData._seed("MapaStaff", [{
-        _id: "mapa-staff-1",
+        _id: "mapa-staff-valid",
+        recordType: "STAFF",
+        staffMemberId: STAFF_MEMBER_ID,
+        resourceId: RESOURCE_ID,
+        scheduleId: SCHEDULE_ID,
+        displayName: "Marian",
+    }, {
+        _id: "mapa-staff-stale",
         recordType: "STAFF",
         staffMemberId: STALE_MAPPED_STAFF_MEMBER_ID,
         resourceId: RESOURCE_ID,
         scheduleId: SCHEDULE_ID,
-        displayName: "Marian",
+        displayName: "Mapping desactualizado",
     }]);
-    await assert.rejects(
-        () => listAuthorizedProfessionals(),
-        { message: "TPV_STAFF_MAPPING_NATIVE_ID_MISMATCH" }
-    );
+    const professionals = await listAuthorizedProfessionals();
+    assert.deepEqual(professionals.map((person) => person.resourceId), [RESOURCE_ID]);
+    assert.equal((await resolveAuthorizedProfessional(RESOURCE_ID)).staffMemberId, STAFF_MEMBER_ID);
 });
 
 test("TPV-NATIVE-DIRECTORY-05 searches native Wix Contacts and retains the widget transport key", async () => {
