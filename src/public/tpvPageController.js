@@ -1161,19 +1161,8 @@ export function initializeTpvPage(widget) {
             const config = accessOnly
                 ? { status: "NOT_READ", data: null, error: null }
                 : envelope(configResult);
-            // Wix native webMethod(Permissions.Admin) is the sole TPV access boundary.
-            const effectiveAccess = "ALLOWED";
-            const canRead = true;
-            const canOperate = true;
-            const roles = [];
-            const capabilities = {
-                read: true, readCatalog: true, searchCustomers: true,
-                readCashSummary: true, readAudit: true, createSale: true,
-                acceptPayment: true, printReceipt: true, openSession: true,
-                registerCashMovement: true, requestRefund: true, issueTicketX: true,
-                issueTicketZ: true, exportMovements: true, exportAudit: true,
-                customerNotifications: false, physicalHardware: false,
-            };
+            // Wix evaluates Permissions.Admin before the WebMethod handler.
+            // A successful cashier-state bootstrap is the runtime proof of access.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
             // Configuration health is reported separately from authorization and transport health.
             const contextStatus = "SUCCESS";
@@ -1190,26 +1179,8 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    role: null,
-                    identityKind: "WIX_ADMIN",
-                    access: effectiveAccess,
-                    canRead,
-                    canOperate,
-                    permissions: {
-                        access: effectiveAccess,
-                        canRead,
-                        canOperate,
-                        roles,
-                        role: null,
-                        identityKind: "WIX_ADMIN",
-                        isCollaborator: null,
-                        reason: null,
-                    },
-                    capabilities,
-                    permissionsStatus: "SUCCESS",
-                    operationalWritesAvailable: true,
-                    operationalWritesUnavailableReason: null,
-                    authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION",
+                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_ADMIN",
+                    cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
                         services: accessOnly ? null : servicesResult,
