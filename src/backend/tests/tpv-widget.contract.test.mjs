@@ -357,7 +357,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION"/);
+    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
@@ -528,7 +528,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /configurationError: config\.error \|\| null/);
     assert.match(html, /Conectado · configuración parcial/);
     assert.match(html, /configurationUnavailable/);
-    assert.match(controller, /permissions:\s*\{/);
+    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
     assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
     assert.match(bridge, /function isPermanentContextError\(error\)/);
