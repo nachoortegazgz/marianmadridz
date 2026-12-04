@@ -4,7 +4,7 @@
 **CI offline:** 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292; Wix SDK, ESLint y secret scanning SUCCESS.  
 **Runtime:** no acreditado; los pasos autenticados del workflow de PR quedaron SKIPPED.  
 **Operaciones:** #416 sigue P0; 3 compensaciones pendientes, 2 proyecciones CitasF2 pendientes y CajaActual legacy no canónica.  
-**Fiscal:** #209 sigue P0; CONFIG_SISTEMA y CONFIG_SISTEMA_FISCAL no existen.  
+**Fiscal:** #209 sigue P0; MapaStaff no contiene el singleton recordType=CONFIG_SISTEMA (ID esperado CONFIG_SISTEMA_FISCAL); el esquema fiscal sigue incompleto.  
 **E2E:** #211 pendiente; #164 tiene guard de source/origin en código, falta navegador real.  
 **Veredicto:** MVP de código integrado; MVP funcional no aceptado; NO-GO comercial.
 
