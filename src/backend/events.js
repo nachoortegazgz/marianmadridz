@@ -2507,7 +2507,8 @@ async function processOrderRefundTransactions(
             orderId,
             refund.refundId,
             refund.refundAmount,
-            traceId
+            traceId,
+            bookingLineAmounts
         );
     }
 
@@ -2518,7 +2519,13 @@ async function processOrderRefundTransactions(
     return { completedRefundCount: completedRefunds.length };
 }
 
-async function processCompletedEcommerceRefund(orderId, refundId, refundAmount, traceId) {
+async function processCompletedEcommerceRefund(
+    orderId,
+    refundId,
+    refundAmount,
+    traceId,
+    bookingLineAmounts = {}
+) {
     try {
         orderId = _safeTrim(orderId);
         refundId = _safeTrim(refundId);
