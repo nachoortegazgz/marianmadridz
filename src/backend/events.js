@@ -1132,22 +1132,12 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
     }
 
     const bookingLineAmounts = _getBookingLineAmountMap(verifiedOrder);
-    const [byOrder, byPayloadOrder] = await Promise.all([
-        dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-            .eq("controlType", CONTROL_TYPE.COMPENSATION)
-            .eq("orderId", normalizedOrderId)
-            .limit(10)
-            .find(STRONG_READ),
-        dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-            .eq("controlType", CONTROL_TYPE.COMPENSATION)
-            .eq("payload.orderId", normalizedOrderId)
-            .limit(10)
-            .find(STRONG_READ),
-    ]);
-    const recoveryRows = [
-        ...(byOrder?.items || []),
-        ...(byPayloadOrder?.items || []),
-    ];
+    const recoveryResult = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+        .eq("controlType", CONTROL_TYPE.COMPENSATION)
+        .eq("orderId", normalizedOrderId)
+        .limit(10)
+        .find(STRONG_READ);
+    const recoveryRows = Array.isArray(recoveryResult?.items) ? recoveryResult.items : [];
     const matchingRecoveries = recoveryRows.filter((row) => {
         const payload = readControlPayload(row);
         const rowOrderId = _safeTrim(row?.orderId || payload?.orderId);
@@ -1160,10 +1150,19 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
         return _safeTrim(payload?.recoveryProcessor).toUpperCase() === "EVENT_LOG_ORDER" &&
             _safeTrim(payload?.recoveryScope).toUpperCase() === "BOOKINGS_ONLY";
     });
-    const refundRecovery = matchingRecoveries.find((row) => {
+    const refundRecoveryRecord = matchingRecoveries.find((row) => {
         const payload = readControlPayload(row);
         return Boolean(_safeTrim(row?.refundId || payload?.refundId));
     });
+    const refundRecoveryPayload = refundRecoveryRecord
+        ? readControlPayload(refundRecoveryRecord)
+        : {};
+    const refundRecoveryProcessor = _safeTrim(refundRecoveryPayload?.recoveryProcessor).toUpperCase();
+    const refundRecovery = refundRecoveryRecord &&
+        refundRecoveryProcessor &&
+        refundRecoveryProcessor !== "MANUAL"
+        ? refundRecoveryRecord
+        : null;
 
     let fiscalLedgerStatus = "MANUAL_REVIEW_REQUIRED";
     let sync;
@@ -1202,11 +1201,10 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
         );
     } else if (paymentStatus === "FULLY_REFUNDED" || paymentStatus === "PARTIALLY_REFUNDED") {
         fiscalLedgerStatus = refundRecovery ? "PENDING_RECOVERY" : "MANUAL_REVIEW_REQUIRED";
-        const refundPayload = refundRecovery ? readControlPayload(refundRecovery) : {};
         sync = await _markCitasRefundedByBookingIds(
             bookingIds,
             normalizedOrderId,
-            _safeTrim(refundRecovery?.refundId || refundPayload?.refundId) || null,
+            _safeTrim(refundRecoveryRecord?.refundId || refundRecoveryPayload?.refundId) || null,
             paymentStatus === "FULLY_REFUNDED",
             traceId,
             fiscalLedgerStatus,
