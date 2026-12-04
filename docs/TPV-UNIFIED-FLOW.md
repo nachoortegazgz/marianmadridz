@@ -122,7 +122,7 @@ Las operaciones sincronizadas se serializan en el cliente para evitar lecturas/e
 
 El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. La autorización y la idempotencia siguen perteneciendo al backend.
 
-**Verificación:** sincronización central y contratos incorporados en main mediante PR #875; fallback de bootstrap y documentación mediante PR #876. No hay evidencia de ejecución CI para estos commits. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes.
+**Verificación histórica:** sincronización central y contratos incorporados mediante PR #875; fallback de bootstrap y documentación mediante PR #876. La frase «No hay evidencia de ejecución CI» describía el corte original del 2026-12-02 y ya no es el estado de CI del código TPV: consultar [STATE-NOW](STATE-NOW.md) para el run del HEAD actual. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes.
 
 ## 9. Inicialización de caja y contratos CMS — 2026-12-02
 
