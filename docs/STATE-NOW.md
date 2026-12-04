@@ -1,17 +1,19 @@
 # Estado actual del proyecto — Marian Madrid
 
-**Corte verificado:** 2026-12-04 04:20 UTC  
+**Corte verificado:** 2026-12-04 04:35 UTC  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
-**HEAD:** `c796a9dfdb10455b8e222546d6a3b2d8472069a2`  
+**Código funcional base verificado:** `c796a9dfdb10455b8e222546d6a3b2d8472069a2`  
+**Consolidación documental:** PR #911 · merge commit `7da0d15611ffa94e3980522777a02dc763aabbe5`  
 **Release:** NO-GO comercial  
 **QA:** sitio único `https://www.marianmadrid.es`, Published y sin actividad comercial real, según confirmación expresa del propietario y [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.
 
 ## 1. Resumen ejecutivo
 
-- [Verificado en GitHub] PR #909 y #910 están integradas en `main`. #909 corrigió expectativas obsoletas de clasificación temporal/marcador y autorización de DTO/caja en tests; no cambió las reglas de autorización productiva. #910 alineó documentación.
+- [Verificado en GitHub] PR #909, #910 y #911 están integradas en `main`. #909 corrigió expectativas obsoletas de clasificación temporal/marcador y autorización de DTO/caja en tests; no cambió las reglas de autorización productiva. #910 alineó documentación. #911 consolidó el estado, directrices, índice, readiness y archivo documental, y creó la matriz Gemini.
 - [Verificado en GitHub Actions] En el HEAD actual, Backend offline quality gates SUCCESS (run [47265830685](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47265830685)) y Secret scanning SUCCESS (run [47265830663](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47265830663)).
 - [Verificado en logs del workflow] Layer 1: 40 suites / 492 PASS / 0 FAIL. Layer 2: 18 suites / 291 PASS / 0 FAIL. Suite completa: 110 suites / 996 PASS / 0 FAIL. Verificaciones Wix SDK y ESLint SUCCESS.
-- [Verificado en GitHub] No había PR abiertas en el repositorio al consultar el corte.
+- [Verificado en GitHub Actions, post-merge PR #911] Backend offline quality gates SUCCESS (run [47267549945](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47267549945)); Secret scanning SUCCESS (run [47267549941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47267549941)). Los logs del backend registran Layer 1: 40/492/0; Layer 2: 18/291/0; suite completa: 110/996/0.
+- [Verificado en GitHub] PR #911 está MERGED. El merge commit de la consolidación documental es `7da0d15611ffa94e3980522777a02dc763aabbe5`.
 - [No comprobado en este corte] No se ejecutó Wix Preview/Runtime autenticado después de los cambios de documentación/tests #909/#910. No se hicieron escrituras Wix, reservas, pagos, devoluciones ni cierres en esta intervención.
 - [No comprobado] La sincronización del SHA de GitHub con el código cargado/publicado en Wix no está acreditada. Published describe el sitio QA, no demuestra que este HEAD esté desplegado.
 
@@ -22,7 +24,8 @@
 | Elemento | Estado y evidencia |
 |---|---|
 | PR #909 | MERGED; corrección de tests de marcador explícito, DTO seguro y roles TPV. SHA de PR `c383e8427944ace6eb883f8f9674deaf91484314`; merge `be882cea778697d571f3e18c8966ef948f975684`. |
-| PR #910 | MERGED; actualización de `docs/STATE-NOW.md`. SHA de PR `d6a325c02a5c5e500a7e9bfc3d47a72809d3d245`; integrada antes del HEAD actual. |
+| PR #910 | MERGED; actualización de estado tras PR #909. SHA de PR `d6a325c02a5c5e500a7e9bfc3d47a72809d3d245`. |
+| PR #911 | MERGED; consolidación documental, archivo de snapshots obsoletos y matriz Gemini. Merge `7da0d15611ffa94e3980522777a02dc763aabbe5`; workflows post-merge Backend y Secret scanning SUCCESS. |
 | PR #907/#908 | Fallaron Layer 1 por tests que aún esperaban el corte UTC 2027 y `operationTimestamp`; no era un fallo de Runtime. PR #907 Runtime E2E SUCCESS es evidencia histórica de ese run, no aceptación de HEAD actual. |
 | Código productivo | Los PR #909/#910 no modificaron lógica productiva TPV; #909 actualizó tests y #910 documentación. |
 
