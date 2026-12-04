@@ -7,10 +7,10 @@
 
 ## Resumen ejecutivo
 
-- CI del SHA auditado: Backend offline quality gates SUCCESS; Secret scanning SUCCESS.
-- Suite offline: 107 suites, 967 PASS, 0 FAIL, según workflow del SHA auditado.
-- Pull requests abiertas en el corte inicial: 0. Después se abrieron PR #889 (documentación/backlog) y PR #890 (conciliación TPV); ambas siguen sujetas a revisión y no están fusionadas.
-- Issues abiertas: 22. Ninguna se cierra, edita, etiqueta ni reprioriza como parte de esta auditoría.
+- CI del SHA `4a72c2cc`: [Backend offline quality gates — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703742); [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703557). El resultado de 107 suites / 967 PASS pertenece al baseline anterior, no se atribuye al SHA actual.
+- Pull requests abiertas: 0. PR #889/#890 y PR #894–#902 están fusionadas.
+- Issues abiertas: 22. La revisión no cerró ninguna porque las candidatas con código corregido aún mantienen criterios de aceptación Runtime, conciliación o integración externa. #791 ya estaba cerrada.
+- Se dejó el resultado en [#442](https://github.com/nachoortegazgz/marianmadridz/issues/442) y se actualizó [#173](https://github.com/nachoortegazgz/marianmadridz/issues/173): Capa 3 ya tiene implementación versionada; su configuración y entrega SharePoint siguen sin acreditarse.
 - TPV-31: paginación de movimientos/auditoría conectada en código y cubierta por CI offline; Runtime pendiente.
 - TPV-3: el ciclo de venta pendiente ha avanzado en código; la aceptación de read-back, pago/cancelación, inventario y auditoría en Runtime sigue pendiente.
 - El lock común de CajaActual (#525) está integrado mediante PR #528; falta concurrencia Wix Runtime.
@@ -29,10 +29,11 @@
 - [x] Contrastar el contenido y criterios de aceptación de las 22 issues con su historial disponible, commits/PR citados y estado de CI.
 - [x] Registrar una auditoría individual con estado, evidencia, riesgo y siguiente acción por issue.
 - [x] Diferenciar implementación integrada, validación offline y aceptación Wix Runtime.
-- [ ] En una intervención posterior y con evidencia por issue, actualizar comentarios, etiquetas, prioridades o estados. Esta auditoría no altera ninguna issue.
+- [x] Revalidar inventario tras las fusiones #898–#902; comentar el resultado en #442 y corregir en #173 la afirmación obsoleta de que no existe implementación Capa 3.
+- [x] Mantener abiertas las issues con gates explícitos pendientes; #791 ya estaba cerrada.
 - [ ] Mantener revisión incremental tras cada hito y revisión global antes de release.
 
-**Criterio de salida:** inventario de 22 issues documentado; ninguna issue modificada; tareas de implementación separadas de aceptación Runtime; inconsistencias de PR y referencias antiguas identificadas.
+**Criterio de salida:** inventario de 22 issues revalidado y documentado; comentarios de seguimiento actualizados; no cerrar una issue solo por merge/CI si su criterio incluye Runtime, conciliación o validación externa.
 
 ### Fase 1 — Preparación y control del entorno QA Wix
 
@@ -129,14 +130,12 @@ Formato mínimo de seguimiento por issue:
 
 Cadencia: tras cada PR funcional, al cierre de cada fase y antes de cada release. No cerrar por commit o CI si el criterio requiere Runtime, validación fiscal o aprobación externa.
 
-## Evidencia del corte
+## Evidencia del baseline técnico inicial
 
-- HEAD: `34053155d35466bcc535d7d3ce08b436b8693381`.
+- HEAD: `34053155d35466bcc535d7d3ce08b436b8693381` (snapshot inicial, no HEAD actual).
 - [Backend offline quality gates — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47042372723).
 - [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47042372666).
 - Resultado de CI reportado: 107 suites / 967 PASS / 0 FAIL.
-- PR abiertas: 0.
-- Issues abiertas: 22.
 - Sitio Wix Published, pero clasificado como QA único por SSOT del propietario; no existe un segundo sitio QA designado.
 - Site Data Usage 03-12-2026: 13 colecciones nativas, LIVE 268 elementos / 328.444 bytes, SANDBOX 0 elementos / 0 bytes. No confundir almacén LIVE del sitio QA con producción comercial.
 
@@ -186,6 +185,16 @@ El propietario confirma que el inventario y las cantidades de caja del sitio son
 **Efectos externos que siguen deshabilitados:** cargos bancarios reales, correos/SMS a clientes, triggers de automatización que puedan notificar, remisiones AEAT, firma fiscal productiva y hardware. Pagos manuales/offline simulados, devoluciones de prueba, inventario ficticio, conteos y cierres X/Z sí forman parte de QA.
 
 Esta directriz actualiza la regla documental anterior que condicionaba de forma genérica las escrituras sintéticas a demostrar separación CMS LIVE/SANDBOX. La separación del data plane de Preview se registra para trazabilidad, pero no se utiliza para bloquear las pruebas en el sitio QA autorizado.
+
+## Revalidación de repositorio y backlog — 2026-12-03 21:15 UTC
+
+- `main` en `4a72c2cc5293376d0bd761de656ff5bfea18c07d`; PR #898–#902 fusionadas.
+- GitHub Actions en ese SHA: Backend offline quality gates y Secret scanning SUCCESS (runs [47203703742](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703742) y [47203703557](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703557)).
+- Inventario: 22 issues abiertas, 0 PR abiertas. No se cerró ninguna; las que tienen fixes integrados conservan gates Runtime, conciliación o externos. #791 ya estaba cerrada.
+- Comentarios de seguimiento: [#442](https://github.com/nachoortegazgz/marianmadridz/issues/442) registra la revisión; [#173](https://github.com/nachoortegazgz/marianmadridz/issues/173) documenta que `exportService.web.js`, `sharePointGraph.js` e `integrationOutbox.js` implementan preparación, transporte/read-back y outbox, con configuración/entrega real aún pendientes.
+- Wix CLI publicó el código del SHA `4a72c2cc`; Editor advirtió de cambios visuales más recientes. No se acredita sincronización de esos cambios ni ejecución Preview/Runtime.
+- El cambio posterior de `#html1.txt` rechaza también mensajes entrantes si no se resuelve el origen padre; se cubre en contrato offline. No se ha publicado ese cambio ni validado en navegador Wix.
+- No se invocaron Microsoft Graph/WebMethods ni se escribieron datos Wix en esta revisión.
 
 
 > **Política QA prioritaria:** aplicar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) para identidad única de cliente, automatizaciones, trazabilidad y ciclo completo X/Z. Las referencias a contactos sintéticos alternativos, Sandbox obligatorio o bloqueo absoluto de notificaciones quedan supersedidas.

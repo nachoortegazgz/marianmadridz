@@ -68,6 +68,20 @@ Las prioridades que aparecen a continuación son las registradas en el contenido
 - No se declara Sandbox acreditado.
 - No se declara GO de producción.
 
+## Revalidación GitHub y código — 2026-12-03 21:15 UTC
+
+La matriz anterior refleja el baseline `34053155d35466bcc535d7d3ce08b436b8693381`. Se revalidó el backlog tras actualizarse `main`:
+
+- **HEAD actual:** `4a72c2cc5293376d0bd761de656ff5bfea18c07d`; PR #898–#902 fusionadas.
+- **CI del SHA actual:** Backend offline quality gates SUCCESS ([run 47203703742](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703742)); Secret scanning SUCCESS ([run 47203703557](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47203703557)).
+- **Inventario:** 22 issues abiertas, 0 PR abiertas. No se cerró ninguna; las que tienen código corregido aún requieren aceptación Runtime, conciliación o evidencia externa. #791 ya estaba cerrada.
+- Se añadió el resultado de revisión en [#442](https://github.com/nachoortegazgz/marianmadridz/issues/442).
+- Se actualizó [#173](https://github.com/nachoortegazgz/marianmadridz/issues/173): la afirmación de que no existe implementación en `src/` está supersedida. `exportService.web.js`, `sharePointGraph.js` e `integrationOutbox.js` están presentes; la configuración de tenant, permisos, entrega efectiva y read-back en SharePoint/Power Automate siguen pendientes de acreditación. No se invocó Microsoft Graph.
+- Las correcciones rápidas #898–#902 están integradas. Esto no sustituye los gates Runtime asociados a #291, #164, #159, #525, #290, #441 y #237.
+- Wix CLI publicó el SHA `4a72c2cc`, con advertencia de cambios de diseño más recientes en Editor. La publicación no acredita sincronización del widget en Editor ni Runtime.
+
+Esta revalidación actualiza el estado de #173 y #442; no cambia el criterio de cierre de las demás issues ni autoriza cerrar por el mero hecho de que una corrección de código esté fusionada.
+
 
 ## Addendum de evidencia Wix — 2026-12-03
 
