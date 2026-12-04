@@ -78,7 +78,7 @@ let parentOrigin = "";
 
 function madridDateParts(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return{year:+v.year,month:+v.month,day:+v.day}}const todayMadrid=madridDateParts();
 
-const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),requestSequence:0,latestAvailability:0,bridgeId:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false};
+const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false};
 let handshakeTimer=null,handshakeCount=0,bookingTimer=null,contextTimer=null;
 
 const el=id=>document.getElementById(id);const text=(v,f="")=>String(v??"").trim()||f;const num=(v,f=0)=>{if(v===null||v===undefined||v==="")return f;const n=Number(v);return Number.isFinite(n)?n:f};const makeMessageId=p=>`${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -182,8 +182,13 @@ function renderService(){
 function renderAddons(){
   const c=el("addonsTopContainer");c.replaceChildren();
   const o=addonOptions();
-  /* Solo resetea si está vacío para no perder selección en re-context. */
-  if(state.addons.size===0)state.addons=new Set(normalizeAddOnIds(state.service?.addOnIds));
+  /* Inicializa defaults solo al cambiar de servicio. Un conjunto vacío
+     puede ser una selección explícita del cliente y debe conservarse. */
+  const serviceKey=text(state.service?.serviceId||state.service?._id||state.service?.id);
+  if(state.addonsServiceId!==serviceKey){
+    state.addons=new Set(normalizeAddOnIds(state.service?.addOnIds));
+    state.addonsServiceId=serviceKey;
+  }
   if(!o.length){c.innerHTML='<div class="hint">No hay complementos adicionales para este servicio.</div>';return}
   o.forEach(x=>{const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");l.className="addon-item";i.type="checkbox";i.value=x.id;i.checked=state.addons.has(x.id);s.textContent=`${x.name} (+${money(x.price)})`;i.onchange=()=>{i.checked?state.addons.add(x.id):state.addons.delete(x.id);state.selectedDay="";clearSlots("Los complementos han cambiado. Selecciona un día.");renderCalendar();updateSummary();requestDays()};l.append(i,s);c.appendChild(l)})
 }

@@ -25,6 +25,7 @@ const adminHtml = read("#htmlAdmin.txt");
 const bridge = read("src/public/widgetBridge.js");
 const adminPage = read("src/pages/ZONA MARIAN.gn7mx.js");
 const calendarPage = read("src/pages/Calendario de reservas 2.q39h6.js");
+const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/cajas.web.js");
 
 test("HTML component snapshots contain syntactically valid JavaScript", () => {
@@ -240,4 +241,29 @@ test("admin cashier session remains readable when closed; Z close is guarded unl
 test("ONLYSTAFF page source and HTML widget are retired", () => {
   assert.equal(existsSync(join(root, "src/pages/ZONA STAFF.mvf3f.js")), false);
   assert.equal(existsSync(join(root, "#htmlOnlyStaff.txt")), false);
+});
+
+test("TPV parent-origin allowlist includes the Wix parastorage parent host", () => {
+  const tpvHtml = read("#htmlTPV.txt");
+  assert.ok(tpvHtml.includes('.parastorage.com'));
+});
+
+test("calendar preserves an intentionally empty add-on selection across same-service re-context", () => {
+  assert.ok(calendarHtml.includes("addonsServiceId"));
+  assert.ok(calendarHtml.includes("if(state.addonsServiceId!==serviceKey)"));
+  assert.ok(!calendarHtml.includes("if(state.addons.size===0)state.addons="));
+});
+
+test("service widget restores booking action after bfcache navigation unless outcome is uncertain", () => {
+  assert.ok(serviceHtml.includes("pageshow"));
+  assert.ok(serviceHtml.includes("state.bookingUncertain || state.completed"));
+  assert.ok(serviceHtml.includes("state.bookingStarted = false"));
+  assert.ok(serviceHtml.includes("button.disabled = false"));
+});
+
+test("service catalog entry can route by a valid serviceId without a public slug", () => {
+  assert.ok(servicePage.includes("if (slug) query.set"));
+  assert.ok(!servicePage.includes("no tiene un slug válido"));
+  assert.ok(!servicePage.includes("no tiene un slug público válido"));
+  assert.ok(!serviceHtml.includes("!validReference || !slug"));
 });
