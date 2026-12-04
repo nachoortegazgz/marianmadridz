@@ -908,8 +908,8 @@ issues: [],
 };
 
 try {
-// MapaStaff sigue siendo la fuente de autorización de roles TPV;
-// Bookings Staff API aporta el directorio nativo y los resourceId.
+// MapaStaff conserva datos fiscales/negocio y mapeos opcionales de personal;
+// ya no participa en la autorización del TPV, que aplica Wix Permissions.Admin.
 const criticalCols = [
 BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
