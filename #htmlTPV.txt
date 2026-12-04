@@ -287,7 +287,7 @@ body {
       <option value="">Sin asignar</option>
     </select>
 
-    <button id="openCash" class="btn primary" data-requires-tpv-write>Abrir caja</button>
+    <button id="openCash" class="btn primary">Abrir caja</button>
   </div>
 
   <!-- Contenido principal -->
@@ -314,9 +314,9 @@ body {
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
         <div class="operations-grid">
-          <button id="cashIn" class="btn" data-requires-tpv-write>Entrada de efectivo</button>
-          <button id="cashOut" class="btn" data-requires-tpv-write>Salida de efectivo</button>
-          <button id="refund" class="btn danger" data-requires-tpv-write>Devolución en efectivo</button>
+          <button id="cashIn" class="btn">Entrada de efectivo</button>
+          <button id="cashOut" class="btn">Salida de efectivo</button>
+          <button id="refund" class="btn danger">Devolución en efectivo</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
@@ -395,7 +395,7 @@ body {
           <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
         </div>
 
-        <button id="saveSale" class="btn primary" data-requires-tpv-write style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
+        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
           Registrar venta pendiente
         </button>
       </section>
@@ -406,7 +406,7 @@ body {
   <!-- Barra inferior: Control X y Cierre Z -->
   <div class="bottom-bar">
     <button id="ticketX" class="btn warning">Control X</button>
-    <button id="ticketZ" class="btn danger" data-requires-tpv-write>Cierre Z</button>
+    <button id="ticketZ" class="btn danger">Cierre Z</button>
   </div>
 
 </div>
@@ -699,7 +699,6 @@ body {
     "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
     "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
   ]);
-  const PERMANENTLY_DISABLED = new Set();
 
   /* ---------- Toast ---------- */
   let toastTimer;
@@ -1048,8 +1047,7 @@ body {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
-      element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
-        (requiresSession && !isOpen);
+      element.disabled = state.busy || (requiresSession && !isOpen);
     });
     $("saveSale").disabled = state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
