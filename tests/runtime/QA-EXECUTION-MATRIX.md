@@ -1,6 +1,6 @@
 # Matriz de ejecución QA realista — Marian Madrid
 
-**Versión:** 2026-12-03  
+**Versión:** 2026-12-04  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
 **Destino funcional único:** `https://www.marianmadrid.es` (sitio QA Published designado).  
 **Objetivo:** comprobar los flujos completos antes de habilitar actividad comercial real, sin construir una segunda lógica de negocio.
@@ -26,7 +26,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 
 | ID | Área | Escenario realista | Verificación obligatoria | Límite/estado |
 |---|---|---|---|---|
-| QA-001 | Identidad | Cliente QA único; staff autorizado con roles ADMIN, GESTION y ESTILISTA. | Identidad backend, rol, permisos efectivos, ownership y denegación de acciones no autorizadas. | Preview Admin no acredita permisos de cajero/miembro. |
+| QA-001 | Acceso TPV nativo | Un miembro del sitio con cualquier rol asignado y otro miembro sin rol. | En Wix, comprobar que el primero ve la entrada/página TPV y el segundo no. Separadamente, comprobar que los WebMethods TPV usan `Permissions.SiteMember` y que las operaciones visibles funcionan con el miembro autorizado. | No exigir denegación por rol en llamada directa al WebMethod: Wix no propaga los roles de visibilidad de página. Un miembro autenticado sin rol podría invocarlo directamente si conoce el contrato. Preview Admin no acredita la visibilidad por rol. |
 | QA-010 | Agenda simple | Consultar disponibilidad, reservar servicio/profesional, confirmar, consultar, reprogramar y cancelar. | Booking nativo + proyección `CitasF2`, mismo cliente, staff, servicio, estado, fechas y trazas; read-back. | Notificaciones solo tras auditar destinatario. |
 | QA-011 | Agenda dual | Fase F1 → gap/exposición → F2 con el mismo profesional. | Dos fases relacionadas, duración/gap, slots liberados durante exposición, bloqueo de solapamientos, locks, idempotencia y atomicidad/recuperación. | No crear reserva F2 huérfana ni duplicar F1. |
 | QA-012 | Agenda fallos | Doble envío, timeout incierto, cancelación/reprogramación concurrente y fallo entre Bookings/CMS. | Una única reserva lógica, recuperación trazable, sin liberar lock de resultado incierto y sin proyección falsa. | No resolver reservas pagadas históricas automáticamente. |
@@ -47,7 +47,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 
 ## 3. Orden recomendado de ejecución
 
-1. **Preflight read-only:** destino, SHA, identidad/rol, caja, sesión, Bookings, Orders, inventario, automatizaciones y modo test de pagos.
+1. **Preflight read-only:** destino, SHA, identidad, visibilidad nativa de página TPV por rol, caja, sesión, Bookings, Orders, inventario, automatizaciones y modo test de pagos.
 2. **Agenda:** casos simples y duales, primero éxito y luego cancelación/reprogramación y fallos controlados.
 3. **Catálogo e inventario:** artículos ficticios y efectos nativos Wix.
 4. **TPV:** efectivo, tarjeta simulada, Bizum simulado, pago mixto, pendiente, rechazo, timeout y reintento.
