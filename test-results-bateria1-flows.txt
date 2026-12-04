@@ -1,0 +1,69 @@
+
+> test:e2e
+> jest --forceExit
+
+  console.log
+    ✅ Using cached tests configs
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:61:21)
+
+  console.log
+    🌐 Branch ID: main
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:64:17)
+
+  console.log
+    🌐 Site Revision: 1234567890abcdef
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:65:17)
+
+  console.log
+    ✅ Branch config initialized in 19ms
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:67:17)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 346ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 374ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 410ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+PASS src/e2e.test.js
+  Wix E2E Tests with Member Auth
+    ✓ should load homepage successfully with member auth (1920 ms)
+    ✓ should have h1 element with member session (1218 ms)
+    ✓ should have main content area with authenticated session (1445 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        5.065 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
