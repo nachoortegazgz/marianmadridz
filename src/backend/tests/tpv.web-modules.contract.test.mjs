@@ -1248,3 +1248,16 @@ test("TPV system health checks the MapaStaff authorization collection", async ()
     assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.doesNotMatch(crons, /MAPA_STAFF retirado|coleccion esta muerta/);
 });
+
+
+test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is read-only", async () => {
+    const crons = await source("crons.js");
+    assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.match(crons, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    const nightly = crons.slice(
+        crons.indexOf("export async function verifyNightlyZClosing"),
+        crons.indexOf("export async function cleanExpiredBookingControl"),
+    );
+    assert.match(nightly, /NIGHTLY_Z_CLOSING_MANUAL_REQUIRED/);
+    assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
+});
