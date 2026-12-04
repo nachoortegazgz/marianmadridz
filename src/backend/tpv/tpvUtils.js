@@ -290,3 +290,11 @@ export function resolveTpvSalePaymentStatus(paymentSelection) {
         String(payment?.paymentStatus || "").trim().toUpperCase() === "PAID"
     ) ? "PAID" : "NOT_PAID";
 }
+
+export function makeTpvPhysicalLedgerLockId() {
+    const digest = createHash("sha256")
+        .update("TPV_PHYSICAL_LEDGER_SEQUENCE", "utf8")
+        .digest("hex")
+        .slice(0, 32);
+    return "TPVL" + digest;
+}

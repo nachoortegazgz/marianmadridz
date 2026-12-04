@@ -33,6 +33,7 @@ import {
     stableSerialize,
     makeTpvRefundLockId,
     makeTpvSessionLockId,
+    makeTpvPhysicalLedgerLockId,
     makeTpvTransactionId,
     toMinorUnits,
 } from "backend/tpv/tpvUtils";
@@ -1214,89 +1215,100 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         return withCajaActualProjectionLock(
             "TPV_SESSION:" + key,
             async (lock) => {
-                const caja = await _getCajaActual();
-                if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
-                const currentSession = _sessionFromCaja(caja);
-                const legacyProjection = _isLegacyUnverifiedProjection(caja);
-                if (currentSession) {
-                    assertTpvCajaIntegrity(caja);
-                } else if (!legacyProjection) {
-                    assertTpvCajaIntegrity(caja, { allowBootstrap: true });
-                }
-                const existing = await findByIdempotencyKey(collection, key);
-                if (existing?.sessionId === record.sessionId) return assertSameRequest(existing, fingerprint);
-                const recordMetadata = await createTpvRecordMetadata();
-                Object.assign(record, recordMetadata);
-                if (caja.closedAt == null && currentSession) {
-                    throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
-                }
-                const updated = _sessionCajaPatch(caja, record, fingerprint);
-                await assertFiscalLedgerLock(lock);
-                const saved = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
-                return { item: _sessionFromCaja(saved), replayed: false };
+                return withTpvScopedLock({
+        lockId: makeTpvPhysicalLedgerLockId(),
+        controlType: CONTROL_TYPE.TPV_PHYSICAL_LEDGER_LOCK,
+        dedupePrefix: "TPV_LEDGER:",
+        scopeField: "ledger",
+        scopeId: "PHYSICAL",
+        traceId,
+        operation: async () => {
+            const caja = await _getCajaActual();
+                        if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
+                        const currentSession = _sessionFromCaja(caja);
+                        const legacyProjection = _isLegacyUnverifiedProjection(caja);
+                        if (currentSession) {
+                            assertTpvCajaIntegrity(caja);
+                        } else if (!legacyProjection) {
+                            assertTpvCajaIntegrity(caja, { allowBootstrap: true });
+                        }
+                        const existing = await findByIdempotencyKey(collection, key);
+                        if (existing?.sessionId === record.sessionId) return assertSameRequest(existing, fingerprint);
+                        const recordMetadata = await createTpvRecordMetadata();
+                        Object.assign(record, recordMetadata);
+                        if (caja.closedAt == null && currentSession) {
+                            throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
+                        }
+                        const updated = _sessionCajaPatch(caja, record, fingerprint);
+                        await assertFiscalLedgerLock(lock);
+                        const saved = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+                        return { item: _sessionFromCaja(saved), replayed: false };
+                    }
+                );
             }
-        );
-    }
 
-    const caja = await _getCajaActual();
-    assertTpvCajaIntegrity(caja);
-    const existing = await findByIdempotencyKey(collection, key);
-    if (existing) {
-        const replay = assertSameRequest(existing, fingerprint);
-        await _projectPersistedTpvEvent(
-            collection, existing, existing._id, existing.hash, key, true
-        );
-        return replay;
-    }
+            const caja = await _getCajaActual();
+            assertTpvCajaIntegrity(caja);
+            const existing = await findByIdempotencyKey(collection, key);
+            if (existing) {
+                const replay = assertSameRequest(existing, fingerprint);
+                await _projectPersistedTpvEvent(
+                    collection, existing, existing._id, existing.hash, key, true
+                );
+                return replay;
+            }
 
-    const latestPage = await queryItems({
-        dataCollectionId: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-        filter: wql.eq("recordSource", TPV_LEDGER_SOURCE),
-        sort: ["sequenceNumber DESC"],
-        limit: 1,
-        consistency: CONSISTENCY.STRONG,
+            const latestPage = await queryItems({
+                dataCollectionId: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+                filter: wql.eq("recordSource", TPV_LEDGER_SOURCE),
+                sort: ["sequenceNumber DESC"],
+                limit: 1,
+                consistency: CONSISTENCY.STRONG,
+            });
+            const latestPhysicalRecord = latestPage.items[0] || null;
+            const previousSequence = latestPhysicalRecord ? Number(latestPhysicalRecord.sequenceNumber) : 0;
+            const previousHash = latestPhysicalRecord ? String(latestPhysicalRecord.hash || "") : TPV_GENESIS_HASH;
+            if (latestPhysicalRecord && (
+                !Number.isSafeInteger(previousSequence) || previousSequence <= 0 ||
+                !/^[a-f0-9]{64}$/i.test(previousHash)
+            )) {
+                throw new Error("TPV_PHYSICAL_LEDGER_CHAIN_BROKEN");
+            }
+            const recordMetadata = await createTpvRecordMetadata();
+            Object.assign(record, recordMetadata);
+            const physicalRecord = {
+                ...record,
+                sequenceNumber: previousSequence + 1,
+                previousRecordHash: previousHash,
+            };
+            const ledgerItem = _buildTpvLedgerItem(collection, key, physicalRecord, fingerprint);
+            let saved;
+            try {
+                saved = await insertItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, ledgerItem);
+            } catch (error) {
+                if (!_isDuplicateTpvKeyError(error)) throw error;
+                const winner = await findByIdempotencyKey(collection, key);
+                if (!winner) throw error;
+                const replay = assertSameRequest(winner, fingerprint);
+                await _projectPersistedTpvEvent(
+                    collection, winner, winner._id, winner.hash, key, true
+                );
+                return replay;
+            }
+
+            const item = _virtualRecord({
+                ...ledgerItem,
+                _id: saved?._id || ledgerItem._id,
+                _createdDate: saved?._createdDate || new Date(),
+                _updatedDate: saved?._updatedDate || new Date(),
+            });
+            await _projectPersistedTpvEvent(
+                collection, record, item._id, item.hash, key, false
+            );
+            return { item, replayed: false };
+        },
+        errorPrefix: "TPV_LEDGER_SEQUENCE",
     });
-    const latestPhysicalRecord = latestPage.items[0] || null;
-    const previousSequence = latestPhysicalRecord ? Number(latestPhysicalRecord.sequenceNumber) : 0;
-    const previousHash = latestPhysicalRecord ? String(latestPhysicalRecord.hash || "") : TPV_GENESIS_HASH;
-    if (latestPhysicalRecord && (
-        !Number.isSafeInteger(previousSequence) || previousSequence <= 0 ||
-        !/^[a-f0-9]{64}$/i.test(previousHash)
-    )) {
-        throw new Error("TPV_PHYSICAL_LEDGER_CHAIN_BROKEN");
-    }
-    const recordMetadata = await createTpvRecordMetadata();
-    Object.assign(record, recordMetadata);
-    const physicalRecord = {
-        ...record,
-        sequenceNumber: previousSequence + 1,
-        previousRecordHash: previousHash,
-    };
-    const ledgerItem = _buildTpvLedgerItem(collection, key, physicalRecord, fingerprint);
-    let saved;
-    try {
-        saved = await insertItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, ledgerItem);
-    } catch (error) {
-        if (!_isDuplicateTpvKeyError(error)) throw error;
-        const winner = await findByIdempotencyKey(collection, key);
-        if (!winner) throw error;
-        const replay = assertSameRequest(winner, fingerprint);
-        await _projectPersistedTpvEvent(
-            collection, winner, winner._id, winner.hash, key, true
-        );
-        return replay;
-    }
-
-    const item = _virtualRecord({
-        ...ledgerItem,
-        _id: saved?._id || ledgerItem._id,
-        _createdDate: saved?._createdDate || new Date(),
-        _updatedDate: saved?._updatedDate || new Date(),
-    });
-    await _projectPersistedTpvEvent(
-        collection, record, item._id, item.hash, key, false
-    );
-    return { item, replayed: false };
 }
 
 export async function queryTpvRecords(collection, filter, options = {}) {
