@@ -948,6 +948,7 @@ async function dispatch(message) {
             return validarVentaBorrador({
                 lineas,
                 pagos: normalizeSalePayments(payload.payments),
+                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         }
         case "SALE_REGISTER": {
@@ -999,6 +1000,7 @@ async function dispatch(message) {
                 lineas,
                 pagos: normalizeSalePayments(payload.payments),
                 contactId: optionalString(payload.contactId, 64) || null,
+                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         }
         case "SALE_READBACK": {

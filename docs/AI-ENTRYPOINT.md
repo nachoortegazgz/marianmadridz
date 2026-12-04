@@ -56,8 +56,8 @@ Wix Apps govern native domains. Wix CMS is SSOT for custom project entities. Git
 - Fiscal, accounting, labor and finalized cash-close records are append-only; rectify with new traceable records/events.
 - No silent fallback turning invalid input/provider failure into success, empty data or zero when that masks a fault.
 - Do not delete records, purge evidence or remove code without proving non-use and preserving traceability.
-- Under the project rule, records predating official production deployment in 2027 are synthetic; this does not authorize destructive mutation.
-- During tests: no real payments, refunds, fiscal submissions, notifications or external economic effects. Never reuse open CajaActual singleton or historical ledgers as fixtures.
+- Synthetic records are identified only by the canonical shared marker `PRUEBA-AAAAMMDD-0000XXX`; date is never a classification rule.
+- During tests: use the canonical marker and one shared classifier; adapters/fixtures replace external effects, not domain logic. Never reuse open CajaActual singleton or historical ledgers as fixtures.\n- Golden rule: pause once for a concrete obstacle, explain its effect and alternative, then after owner confirmation continue through a compliant alternative. Never repeat the same block or abandon the task; preserve real authorization, integrity and external-effect controls inside the alternative.
 
 ## 5. Evidence vocabulary
 

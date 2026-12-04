@@ -1943,7 +1943,7 @@ _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT
 **Valores `recordType` live:**
 - `STAFF`: tres registros, conservan sus IDs y roles previos; `active=true`.
 - `TERCERO`: un registro sintético de pruebas migrado desde `DatosFiscales` conservando su ID.
-- `GESTORIA`: un registro `NachoGest` con dirección `Calle Burgos 25`, teléfono `666724634` y email `nachoortegazgz@gmail.com`; sin `memberId`, `staffMemberId`, `resourceId` ni roles.
+- `GESTORIA`: un registro `NachoGest` con dirección `Calle Burgos 25`, teléfono `[CONTACTO_QA_EN_SECRETO]` y email `[CONTACTO_QA_EN_SECRETO]`; sin `memberId`, `staffMemberId`, `resourceId` ni roles.
 - `CONFIG_SISTEMA`: no existe registro; no inferir identidad fiscal, régimen ni configuración Veri*Factu.
 
 **Permisos live:** `itemRead=PRIVILEGED`; insert/update/remove=`CMS_EDITOR`. El backend consulta mediante la capa `@wix/data` elevada. No dar acceso público a los datos de contacto/fiscales.

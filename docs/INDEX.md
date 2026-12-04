@@ -6,12 +6,15 @@
 ## Documentos rectores
 
 - [STATE-NOW](STATE-NOW.md): estado, evidencia fechada y pendientes. Fuente del estado actual.
+- [Política QA vigente — pruebas completas](QA-TESTING-POLICY.md): sitio QA Published, cliente único mediante secretos, automatizaciones, trazabilidad, ciclos completos y tickets X/Z.
+- [Matriz de ejecución QA realista](../tests/runtime/QA-EXECUTION-MATRIX.md): preflight, agenda simple/dual, TPV, pagos simulados, stock, devoluciones, X/Z, notificaciones, fiscalidad, criterios de parada y GO.
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura, autoridad e invariantes.
 - Directriz transversal obligatoria en PROJECT-CANON: cero bloqueos silenciosos; normalización determinista cuando proceda y error/log detallado, correlacionado y accionable para cada rechazo o salida anticipada.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato TPV, bloqueos y errores.
 - [Consolidación TPV 28-11-2026](TPV-PROJECT-CONSOLIDATION-2026-11-28.md): estado integrado/parcial/pendiente, evidencias CI, snapshot Wix, prioridades y runbook de ejecución.
 - [RELEASE-READINESS](RELEASE-READINESS.md): gates por contexto y condiciones GO.
 - [Checklist de tareas pendientes para despliegue](DEPLOYMENT-PENDING-CHECKLIST.md): prioridades pendientes consolidadas y gates de aceptación; el detalle TPV continúa en su checklist específico.
+- [Checklist de correcciones rápidas](QUICK-FIXES-CHECKLIST.md): 6 correcciones de código bajo riesgo, verificadas contra `main`; no acredita aceptación Runtime.
 - [Auditoría individual de issues abiertas — 03-12-2026](audits/2026-12-03-open-issues-deployment-audit.md): estado, evidencia y acción siguiente para las 22 issues del corte.
 - [Baseline Wix QA read-only — 03-12-2026](audits/2026-12-03-wix-readonly-qa-baseline.md): CMS, Bookings, Orders, caja, automatizaciones y límites de la consulta.
 - [Auditoría de frontera temporal TPV 2027](audits/2026-12-03-tpv-date-boundary-audit.md): brecha transversal pendiente antes de producción 2027.

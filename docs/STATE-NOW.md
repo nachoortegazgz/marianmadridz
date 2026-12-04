@@ -1,4 +1,18 @@
+## Revisión 2 — clasificación por marcador y norma de oro (2026-12-04)
+
+- [Decisión vigente del propietario] Se retira `<2027-01-01=TEST / >=2027-01-01=REAL`. El único criterio sintético/real es `PRUEBA-AAAAMMDD-0000XXX`, reconocido por un helper compartido por escritores y lectores. La fecha nunca determina la clasificación.
+- [Decisión vigente del propietario] Hasta la apertura comercial, todos los registros operativos creados en el sitio QA llevan el marcador; después, solo los registros sintéticos.
+- [Norma de oro] Un obstáculo concreto se comunica una sola vez con su efecto y alternativa. Tras confirmación del propietario, se continúa por una vía compatible; no se repite el bloqueo ni se abandona la tarea. Los efectos externos prohibidos se sustituyen por simulaciones/adaptadores.
+- [Verificado en código de esta rama] Se ha retirado la bifurcación temporal del helper `qaRecordMarker`; el marcador solo se aplica cuando llega explícitamente como dato. El runner TPV genera un marcador por operación y lo transmite por `tpvPageController` hasta los writers, que lo conservan en conceptos de venta/pedido/ledger.
+- [Pendiente de implementación] La clasificación por marcador aún debe conectarse a todos los lectores, exportaciones, Bookings y reportes; la persistencia estructurada de `testRunId`, SHA y entorno en cada entidad debe contrastarse con el esquema CMS real. No declarar cobertura transversal ni PASS Runtime hasta ejecutarlo.
+
 # Estado vigente — alineación TPV (2026-12-03)
+
+> **Lectura documental:** los bloques fechados anteriores son snapshots de auditorías y ejecuciones pasadas. Cualquier frase histórica del tipo «no mutar», «no ejecutar escrituras», «solo read-only», «Sandbox obligatorio» o «no notificaciones» describe exclusivamente aquella intervención y no constituye una orden actual. Para la ejecución nueva rige QA-TESTING-POLICY y los gates vigentes del workflow. Las prohibiciones de efectos externos no autorizados siguen activas.
+
+> **Política QA prioritaria (03-12-2026):** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) sustituye las restricciones históricas de Sandbox obligatorio, clientes sintéticos alternativos, prohibición general de escrituras QA y notificaciones completamente bloqueadas cuando contradigan la autorización del propietario. El sitio designado es `www.marianmadrid.es` Published. Las pruebas deben usar el contacto único guardado en secretos, trazabilidad estructurada, control de automatizaciones y ciclo completo X/Z. La existencia de esta política no acredita adaptación del runner ni ejecución Runtime.
+> Las entradas posteriores que describen gates `data_isolation_confirmed`, Sandbox obligatorio, clientes sintéticos alternativos o bloqueo total de notificaciones son snapshots históricos de sus ejecuciones/PR y no directrices actuales. Para nuevas pruebas prevalece exclusivamente QA-TESTING-POLICY y el workflow vigente `wix-tpv-preview.yml` (gates `confirm_writes`, `qa_site_confirmed`, `external_effects_guarded`).
+
 
 Lista consolidada de pendientes de despliegue: [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). El checklist específico de TPV mantiene la matriz detallada.
 
@@ -142,7 +156,7 @@ Ver decisión detallada en [baseline Hito 4 — actualización 03-12](audits/202
 ## Bloqueos restantes para aceptación Runtime / comercial
 
 1. Ejecutar el workflow autenticado `wix-tpv-preview.yml` con URL Preview y `STORAGE_STATE_B64` válido. Esta integración no dispone de acción para despachar `workflow_dispatch` ni invocar directamente WebMethods Velo autenticados.
-2. Confirmar que Preview usa aislamiento real de CMS y de efectos Wix Apps antes de autorizar pruebas con escrituras.
+2. Confirmar el sitio QA designado y el alcance de escrituras autorizado. Registrar LIVE/SANDBOX cuando pueda verificarse, sin exigir Sandbox. Auditar por separado efectos de Wix Apps y automatizaciones antes de cada caso.
 3. Ejecutar primero read-only autenticado; validar identidad USER/MEMBER y bridge real.
 4. Solo tras demostrar aislamiento, ejecutar E2E de apertura, lectura de sesión, movimientos, auditoría y proyección. No abrir caja en el sitio Published como sustituto de Preview.
 5. Mantener las tres compensaciones `PENDING_RECOVERY` sin reintento hasta conciliación fiscal/manual y conservar los ledgers append-only.
@@ -206,7 +220,7 @@ Auditoría detallada: `docs/audits/2026-12-02-tpv-cms-contracts.md`.
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (identidad TPV)**
 > Main anterior a esta PR: `c9c1efd0f9f4a7b8be4b6a3d02da18608f7de813`. PR #848, #850 y #851 integradas. Ticket X detecta devoluciones incompletas, declara `totalOperations`/`truncated:false` tras consultas exhaustivas y no afirma integridad global (`NO_KNOWN_INCIDENTS`).
 > Auditoría Wix: Marian, Andrea y Alba están `DISCONNECTED`. Esta PR añade diagnóstico explícito `STAFF_IDENTITY_NOT_CONNECTED` sin conceder acceso ni sustituir el vínculo Bookings por email/nombre. Acción manual sigue siendo conectar los perfiles desde Bookings > Personal.
-> Wix Runtime y E2E autenticado siguen NO EJECUTADOS; el sitio está Published. No habilitar escrituras reales ni declarar Fase 1 cerrada.
+> Wix Runtime y E2E autenticado siguen NO EJECUTADOS; el sitio está Published. Las escrituras persistentes de QA están autorizadas por `QA-TESTING-POLICY`; esta autorización no equivale a habilitar operaciones comerciales/productivas. No declarar Fase 1 cerrada hasta obtener evidencia Runtime.
 > ---
 
 > **ACTUALIZACIÓN AUTORITATIVA — 02-12-2026 (Fase 1)**
@@ -393,7 +407,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 
 - **main probado:** `41bd4401fd08b4b6e3d61aedaccf49b3bc8af4a6`.
 - **Workflow:** [Wix TPV Editor Preview E2E — run #46304127795](https://github.com/nachoortegazgz/marianmadridz/actions/runs/46304127795), ejecución manual #13, `workflow_dispatch`.
-- **Parámetros efectivos:** URL Preview TPV del sitio Marian Madrid; `mode=read-only`; `confirm_writes=NO`; `data_isolation_confirmed=NO`. La validación de site binding y URL pasó. El gate de escrituras quedó omitido, como corresponde.
+- **Parámetros efectivos:** URL Preview TPV del sitio Marian Madrid; `mode=read-only`; `confirm_writes=NO`; `data_isolation_confirmed=NO` (parámetros históricos de esa ejecución). La validación de site binding y URL pasó. El gate de escrituras quedó omitido, como corresponde; no representa la política QA aprobada el 03-12.
 - **CLI_API_KEY:** [verificado en runtime de GitHub Actions]. El paso `Authenticate Wix CLI for Sites` completó; el log informa `Wix CLI is logged in to account nachoortegazgz`, y `wix whoami` se ejecutó. No se muestra ni se registra el secreto.
 - **STORAGE_STATE_B64:** [verificado ausente]. El paso `Decode authenticated browser state` terminó con error explícito `Missing STORAGE_STATE_B64`.
 - **Resultado global del workflow:** FAILURE por falta de ese secret. Playwright no se instaló, el smoke/E2E no se ejecutó y no hay resultado `PASS_READ_ONLY`. No es un fallo del TPV ni del CLI; es una dependencia de autenticación de navegador no configurada.
@@ -448,7 +462,7 @@ Detalle: [readiness Hito 2 — reservas y pagos nativos](audits/2026-11-29-hito2
 
 
 
-**Datos sensibles y pruebas:** utilizar placeholders realistas para datos sensibles. Excepción acotada autorizada por el propietario: Nacho Ortega es cliente de prueba; `nachoortegazgz@gmail.com` y `666724634` son contactos seguros para ese fixture. No ampliar esta excepción a otros datos ni registrar payloads completos; ver PROJECT-CANON.
+**Datos sensibles y pruebas:** la identidad única de cliente de pruebas y sus secretos se rigen por [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No publicar valores de contacto. Usar secretos de entorno y minimizar PII en logs/evidencias.
 
 Métrica exigida: 100 % de condiciones bloqueantes/early return observables con error y log correlacionados; 100 % de datos esperados aplicables contabilizados como persistidos, rechazados con causa o pendientes explícitos. Esta directriz no elimina validaciones justificadas ni autoriza datos ficticios.
 
@@ -656,7 +670,7 @@ Estas evidencias corresponden a los HEAD de las PR indicadas. No demuestran Wix 
 - Workflow canónico: `.github/workflows/wix-tpv-preview.yml`; runner: `scripts/wix-preview-tpv-e2e.mjs`.
 - Lanzamiento manual desde GitHub Actions con URL HTTPS de Wix Editor Preview.
 - `mode=read-only` predeterminado: handshake, estado, permisos/capacidades y lecturas de ledger/auditoría; termina antes de cualquier WebMethod de escritura.
-- `mode=e2e` requiere `confirm_writes=YES` y `data_isolation_confirmed=YES`. La segunda confirmación exige revisar destino de CMS Preview y efectos Live potenciales de Wix Apps; no es una verificación automática de aislamiento.
+- [Histórico del workflow en esa ejecución] `mode=e2e` requería `confirm_writes=YES` y `data_isolation_confirmed=YES`. Ese gate queda supersedido por la política QA vigente y por la propuesta #896; no utilizarlo como requisito actual de Sandbox.
 - Una sesión preexistente ABIERTA no se cierra, adopta ni modifica.
 - El flujo E2E puede crear pedidos Wix y registrar Add Payments offline; no captura tarjeta ni recauda dinero físicamente. Revisar los efectos Live de Orders/Bookings antes de autorizar.
 - El workflow instala Wix CLI for Sites y ejecuta `wix login` + `wix whoami` con `CLI_API_KEY`; requiere además `STORAGE_STATE_B64` para Playwright.
@@ -760,7 +774,7 @@ El inventario y protocolo seguro están documentados. No se han alterado ni ejec
 
 **[Verificado en Wix GetSiteContext, 2026-12-01]** Marian Madrid está en estado **Draft**, Editor clásico, Velo habilitado, EUR / Europe-Madrid. La lectura actual prevalece sobre referencias históricas que indicaban Published.
 
-Hito 3 queda **PARCIAL — NO CERRADO**. #210 sí está cerrado. #261 tiene permisos aplicados y releídos, pero falta identidad/Writer Runtime; #290 tiene implementación y cobertura offline, pero falta Runtime; #520 tiene inventario y protocolo, pero falta run log/estadísticas. No publicar el sitio, no disparar automatizaciones, no crear datos financieros de prueba ni mutar CMS para forzar un PASS. Esos pasos requieren un entorno Runtime QA controlado que actualmente no está disponible.
+**Snapshot histórico de Hito 3 (01-12-2026; no es una instrucción operativa vigente):** Hito 3 quedó PARCIAL por falta de Runtime en aquella fecha. Las frases de ese snapshot que ordenan no crear datos de prueba o no mutar CMS quedan supersedidas por `QA-TESTING-POLICY.md` (03-12-2026). La auditoría de automatizaciones y los límites de efectos externos sí siguen vigentes; las pruebas de escritura ahora se ejecutan en el sitio QA designado mediante writers canónicos y gates explícitos.
 
 No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos de caja, cierres ni comunicaciones externas.
 
@@ -779,7 +793,7 @@ No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos 
 - Aplicaciones instaladas: Wix Bookings, Wix Stores Catalog V3, Wix Gift Cards, Wix Invoices V1, Wix Payments, Wix Members Area, Wix Forms & Payments, Wix Blog y Promote SEO.
 - Esta lectura actual sustituye las anotaciones anteriores de estado Draft. No se publicó ni modificó el sitio en esta intervención.
 - No se ha comprobado el estado de activación/verificación de Wix Payments ni la disponibilidad real de POS/SumUp en esta cuenta.
-- Cualquier prueba que cree Orders, Bookings, pagos o dispare automatizaciones puede tener efectos en el sitio publicado. Mantener escrituras E2E pendientes hasta comprobar aislamiento y destino de notificaciones.
+- [Regla vigente] Las escrituras E2E en el sitio QA designado están autorizadas por el propietario mediante writers canónicos. Antes de cada caso, confirmar modo test de pagos y auditar/neutralizar los efectos concretos de Wix Apps y automatizaciones; no exigir aislamiento CMS Sandbox. Si un destinatario o efecto no puede controlarse, omitir solo ese caso.
 
 ### Hito 4 — INICIADO / EN CURSO
 - [x] Issue #791 creada: decisión de alcance y simplificación del TPV.
@@ -799,7 +813,7 @@ No se realizaron pagos, bookings, pedidos, refunds, escrituras CMS, movimientos 
 - Hito 1 continúa parcial: falta evidencia del HTML Component efectivo, sesión de navegador autenticada, `STORAGE_STATE_B64` y artefacto read-only correlacionado con SHA.
 - Hito 2 continúa parcial: #188, #523 y #416 mantienen Writer F1/F2, Members Area, reconciliación y compensaciones pendientes.
 - Hito 3 continúa parcial: #261 y #290 necesitan aceptación Runtime; #520 necesita inspección read-only del historial de automatizaciones.
-- #525 mantiene pendiente concurrencia Runtime de CajaActual; #435 mantiene pendiente prueba de aislamiento Sandbox frente a Live.
+- #525 mantiene pendiente concurrencia Runtime de CajaActual. #435 queda como auditoría técnica del comportamiento Preview/Sandbox/Live, no como gate que impida escrituras en el sitio QA designado.
 - Ningún issue se cierra por esta auditoría. No se han ejecutado pagos, refunds, pedidos, bookings, escrituras CMS, movimientos, cierres ni notificaciones.
 
 
@@ -819,7 +833,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 
 **Criterio:** no cerrar hitos por código integrado o documentación. Mantener los pendientes Runtime y financieros explícitos.
 
-- **Gates transversales:** #435 (aislamiento Sandbox/Live), #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos; no se sustituyen con CI offline.
+- **Gates transversales:** #525 (concurrencia Runtime de CajaActual) y #434 (release NO-GO) permanecen abiertos. #435 conserva valor de documentación técnica de data plane, pero no bloquea QA por exigir Sandbox. CI offline no sustituye Runtime.
 
 
 ## Snapshot autoritativo Wix Runtime — 01-12-2026 05:52 Europe/Madrid
@@ -866,7 +880,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - El sitio está Published. Cualquier E2E con escrituras, notificaciones o triggers debe esperar a un aislamiento QA demostrado; no usar la URL pública como sustituto de Preview.
 
 ### Estado de aceptación
-**NO-GO comercial/operativo se mantiene.** El siguiente paso técnicamente válido es Runtime autenticado read-only; después, y solo con aislamiento Sandbox demostrado, E2E sintético de caja/ventas/X/Z. Las tres compensaciones y las reservas históricas no se reintentan ni rectifican automáticamente.
+**NO-GO comercial/operativo se mantiene.** El siguiente paso es Runtime autenticado: primero preflight read-only y, tras confirmar sitio QA, modo test y efectos externos controlados, E2E con escrituras canónicas autorizadas. No se exige demostrar aislamiento Sandbox. Las tres compensaciones y las reservas históricas no se reintentan ni rectifican automáticamente.
 
 
 ---
@@ -967,7 +981,7 @@ Detalle: [auditoría de ejecución Hitos 1–3](audits/2026-12-01-hitos-1-3-exec
 - [Workflow TPV — run 47123357072] Contrato estático SUCCESS; autenticación, storage state y ejecución E2E fueron SKIPPED. [No ejecutado] No se ha realizado todavía un cierre X/Z ni un E2E autenticado con escrituras Wix. El contrato offline no demuestra el comportamiento de Wix Runtime.
 
 ### Bloqueos transversales que permanecen
-- Clasificación temporal común `< 2027-01-01` TEST / `>= 2027-01-01` REAL no implementada en todos los escritores/lectores TPV y fiscales.
+- [SUPERSEDED 2026-12-04] La clasificación por fecha queda retirada; el criterio único vigente es el marcador `PRUEBA-AAAAMMDD-0000XXX` reconocido por helper compartido.todos los escritores/lectores TPV y fiscales.
 - Aceptación Runtime: identidad/roles, reservas simples/duales, venta/pago offline, stock Wix Stores, devolución, caja, cierre X/Z y read-back.
 - Automatizaciones Wix activas: no ejecutar casos que disparen emails/notificaciones hasta controlar destinatarios y efectos.
 - Compensaciones fiscales históricas `PENDING_RECOVERY` y reservas pagadas canceladas: no reintentar ni corregir automáticamente.

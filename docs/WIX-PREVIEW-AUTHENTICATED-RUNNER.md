@@ -55,7 +55,9 @@ Inputs:
 - `preview_url`: URL HTTPS del Preview abierto desde Wix Editor/Local Editor. Obligatoria.
 - `mode`: `read-only` por defecto; `e2e` solo para la batería con escrituras.
 - `confirm_writes`: `NO` por defecto. Para E2E, `YES` autoriza expresamente las escrituras.
-- `data_isolation_confirmed`: `NO` por defecto. Para E2E, `YES` confirma que se ha revisado el destino de CMS Preview y los posibles efectos Live de Wix Apps (Orders/Bookings).
+- `qa_site_confirmed`: `NO` por defecto. Para E2E, `YES` confirma el sitio QA designado por el propietario.
+- `external_effects_guarded`: `NO` por defecto. Para E2E, `YES` confirma que el caso no puede generar efectos externos no autorizados y que las automatizaciones/destinatarios aplicables están controlados.
+- No se exige `data_isolation_confirmed` ni CMS Sandbox como requisito general. Prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md): notificaciones únicamente al cliente QA autorizado.
 
 El workflow no crea el Preview ni publica el sitio. Autentica Wix CLI for Sites con `CLI_API_KEY` y requiere `WIX_STORAGE_STATE_B64` para Playwright.
 

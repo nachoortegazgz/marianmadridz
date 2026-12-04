@@ -36,7 +36,8 @@ $env:WIX_STORAGE_STATE_PATH = (Join-Path (Get-Location) ".local/wix-preview-stor
 $env:WIX_TPV_E2E_REPORT = (Join-Path $env:TEMP "wix-tpv-edge-report.json")
 $env:WIX_TPV_E2E_MODE = "read-only"
 $env:WIX_TPV_E2E_ALLOW_WRITES = "NO"
-$env:WIX_TPV_DATA_ISOLATION_CONFIRMED = "NO"
+$env:WIX_TPV_QA_SITE_CONFIRMED = "NO"
+$env:WIX_TPV_EXTERNAL_EFFECTS_GUARDED = "NO"
 $env:PLAYWRIGHT_CHANNEL = "msedge"
 
 node scripts/wix-preview-tpv-e2e.mjs
