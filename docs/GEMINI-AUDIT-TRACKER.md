@@ -1,7 +1,7 @@
 # Seguimiento de auditoría — AUDITORI GEMINI H2O
 
 **Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
-**HEAD de código contrastado en esta revisión:** `1ad97b001190aa0db8b31a4a294abba323e6f1b7` (2026-12-04; documentación sincronizada en commits posteriores). CI del nuevo HEAD pendiente de resultado; los runs históricos citados más abajo no validan estos cambios recientes. Ver [STATE-NOW](STATE-NOW.md).  
+**HEAD de código contrastado en esta revisión:** `6f3896d325fa24b03a3fbad4dba9d8b76e9974a9` (2026-12-04; documentación sincronizada en commits posteriores). CI de este HEAD en ejecución; los runs históricos citados más abajo no validan estos cambios recientes. Ver [STATE-NOW](STATE-NOW.md).  
 **Estado del inventario:** las filas G/W/P/B/T/E/L/QA son hipótesis de la auditoría histórica, no bugs confirmados. Los estados de los puntos ya contrastados aparecen en cada fila y en los addenda fechados. Las filas que siguen como «Pendiente» no se han cerrado por inferencia ni por aparecer en la auditoría.
 
 ## Protocolo de cierre de cada punto
