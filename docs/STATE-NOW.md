@@ -3,9 +3,9 @@
 **Corte:** 2026-12-04 · **Release:** NO-GO comercial.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04`.  
 **PR:** [#927 — delegar visibilidad TPV en roles nativos Wix](https://github.com/nachoortegazgz/marianmadridz/pull/927) · abierta, sin merge.  
-**HEAD de código con CI offline verificado:** `df120a88f270797079b1f0c683cdf4e18145da8e`.  
+**HEAD de código con CI offline verificado:** `df120a88f270797079b1f0c683cdf4e18145da8e`. **HEAD documental actual:** consultar PR #927; el CI del HEAD documental final está en ejecución.  
 **Último commit documental al actualizar el tracker:** `4a0293f56b5c693487e257150b4fdfc5c3a7199f`. Los cambios posteriores a `df120a88` son documentales; requieren sus propios checks, no alteran el resultado de tests de código en `df120a88`.  
-**Base PR/main observada:** `e962752127c65d3ebd59ed2d0609fe0003f54501`. La comparación mostró divergencia con main; revisar la actualización de base antes de integrar.
+**Base actual de PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La última comparación GitHub mostró la rama adelantada y sin commits por detrás; revisar siempre el dato actual antes de integrar.
 
 ## 1. Decisión SSOT de acceso TPV — 2026-12-04
 
