@@ -1225,7 +1225,8 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
     assert.match(widget, /applyNativeWixContext\(context\);/);
     assert.doesNotMatch(widget, /id="refresh(?:Permissions|Access)"/);
     assert.doesNotMatch(widget, /requestContextRefresh|refreshPermissions|refreshAccess/);
-    assert.match(widget, /id="refund" class="btn danger" data-requires-tpv-write/);
+    assert.match(widget, /id="refund" class="btn danger"/);
+    assert.doesNotMatch(widget, /data-requires-tpv-write/);
     assert.match(widget, /width:80mm/);
     assert.doesNotMatch(widget, /CASHIER_BOOTSTRAP|id="simulatePayment"/);
 
