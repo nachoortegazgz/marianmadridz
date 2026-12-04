@@ -2135,11 +2135,15 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
         if (ledgerOk) {
             if (bookingIds.length) {
                 await _executeWithRetry(async () => {
-                    await _markCitasPaidByBookingIds(
+                    const sync = await _markCitasPaidByBookingIds(
                         bookingIds,
                         orderId,
-                        traceId
+                        traceId,
+                        "RECORDED"
                     );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
                 }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
             }
             if (eventId) {
