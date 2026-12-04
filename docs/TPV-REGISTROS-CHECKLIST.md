@@ -243,7 +243,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - **TPV-31 / P1:** integración y recorrido paginado verificados en código/CI offline. No se ha ejecutado Preview/Runtime ni medido el tiempo con datos reales del CMS.
 - **TPV-34 / P1:** el contrato Wix `widgetElement.onMessage` no aporta un `MessageEvent.origin` autenticable. Los tests verifican la política del bridge y el transporte Wix, pero no convierten ese transporte en una validación de origen estricta.
 - **TPV-38 / P1:** test contractual de selección dinámica del medio; no existe aún prueba de comportamiento para los tres métodos que verifique el evento de auditoría persistido ni prueba de presentación de `auditPersisted/auditErrorCode`.
-- **Roles:** hay tests de identidad y de guards de WebMethods, pero no una matriz E2E por cada rol y cada acción con cuentas Wix reales.
+- **Acceso TPV nativo (supersede matriz rol × acción):** falta probar en Wix que un miembro con cualquier rol asignado ve y opera la página TPV y que un miembro sin rol no ve la entrada. No exigir un rechazo del WebMethod por rol.
 
 **Interpretación:** PASS significa que las suites offline ejecutadas pasaron en mocks/contratos. No significa que cada requisito tenga un test individual dedicado ni que Wix Runtime, CMS, Orders, pagos, stock o Preview estén verificados. Los puntos anteriores permanecen abiertos y el estado productivo sigue **NO-GO**.
 
