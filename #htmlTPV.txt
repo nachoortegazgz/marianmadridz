@@ -451,15 +451,13 @@ body {
 
    MODELO DE ACCESO
    ----------------
-   - El HTML NO concede permisos. accessState se deriva del MM_CONTEXT
-     real del backend (permissionsStatus / operationalWritesAvailable /
-     capabilities) y acepta un bloque opcional data.permissions si el
-     backend lo incorpora en el futuro.
-   - Estados cerrados: UNKNOWN / ALLOWED / READ_ONLY / DENIED.
-   - READ_ONLY permite consultar (catálogo, clientes, caja, auditoría,
-     exportaciones) aunque operationalWritesAvailable sea false.
-   - Toda operación de escritura se valida en call() antes de enviarse
-     (assertCanOperate). El backend vuelve a validar siempre.
+   - Wix controla el acceso al componente y a cada WebMethod TPV mediante
+     Permissions.Admin (propietario y colaboradores del sitio).
+   - El backend TPV no consulta MapaStaff, memberId, rolWebsite ni subjectType
+     para conceder o denegar operativa.
+   - El HTML no implementa autorización por rol ni modo de solo lectura.
+   - Se mantienen validaciones de negocio, sesión de caja, catálogo, importes,
+     idempotencia, locks, auditoría y conciliación.
    ============================================================ */
 (function () {
   "use strict";
@@ -745,9 +743,9 @@ body {
     // Compatibility transport key: this value is a native Wix Contacts _id.
     customerIdentityId: null,
     customerLabel: null,
-    operationalWritesAvailable: false,
-    // [FIX-3] Estado inicial explícito de permisos (fail-closed hasta MM_CONTEXT).
-    permissionsStatus: "UNKNOWN",
+    operationalWritesAvailable: true,
+    // El control de acceso lo aplica Wix; el handshake solo inicializa datos.
+    permissionsStatus: "NATIVE_WIX",
     saleQuote: null,
     quoteLoading: false,
     quoteError: null,
@@ -1113,13 +1111,11 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
-    $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      false;
+    $("openCash").disabled = state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
-      const requiresWrite = element.hasAttribute("data-requires-tpv-write");
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
         (requiresSession && !isOpen);
     });
@@ -3037,7 +3033,7 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
   // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
   function applyContextPermissions(context) {
     const data = context?.payload || context?.data || context || {};
-    state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
+    state.permissionsStatus = "NATIVE_WIX";
     accessState = deriveAccessFromContext(context);
     state.permissions = accessState;
     state.operationalWritesAvailable = true;
