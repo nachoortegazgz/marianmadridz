@@ -93,3 +93,30 @@ test("BOOKING-PAYMENT-03 Wix refund projection is persisted before fiscal rectif
     assert.match(orderUpdated, /_markCitasRefundedByBookingIds/);
     assert.match(orderUpdated, /refundBookingLineAmounts/);
 });
+
+test("BOOKING-PAYMENT-05 verified non-WEB orders repair operational payment state without automatic fiscal recovery", () => {
+    const reconciliation = section(
+        events,
+        "export async function reconcilePendingCitasPaymentProjectionInternal",
+        "// WEBHOOK: BOOKING CONFIRMED"
+    );
+    assert.match(reconciliation, /channelType === "UNVERIFIED"/);
+    assert.match(reconciliation, /const webFiscalEligible = channelType === "WEB"/);
+    assert.doesNotMatch(reconciliation, /channelResolution\.channelType !== "WEB"/);
+
+    const paidBranch = section(
+        reconciliation,
+        'if (["PAID", "FULLY_PAID", "PAID_FULL"].includes(paymentStatus))',
+        '} else if (paymentStatus === "FULLY_REFUNDED"'
+    );
+    assert.match(paidBranch, /if \(webFiscalEligible\)/);
+    assert.match(paidBranch, /_markCitasPaidByBookingIds\(/);
+
+    const refundBranch = section(
+        reconciliation,
+        '} else if (paymentStatus === "FULLY_REFUNDED"',
+        '} else {\n        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_NOT_PAID_OR_REFUNDED")'
+    );
+    assert.match(refundBranch, /webFiscalEligible && refundRecovery/);
+    assert.match(refundBranch, /_markCitasRefundedByBookingIds\(/);
+});
