@@ -318,7 +318,8 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
                 "HTML widget must receive " + type + "_RES");
         }
     }
-    assert.match(controller, /staff: accessOnly \? null : staffResult/);
+    assert.match(controller, /staff: staffResult/);
+    assert.doesNotMatch(controller, /accessOnly|refreshScope/);
     assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
     assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)/);
