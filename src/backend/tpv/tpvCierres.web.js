@@ -70,7 +70,7 @@ async function persistTpvSessionClose({
 }
 
 export const obtenerResumenCaja = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-session-summary");
 
@@ -120,7 +120,7 @@ export const obtenerResumenCaja = webMethod(
 );
 
 export const generarTicketX = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-ticket-x");
 
@@ -240,7 +240,7 @@ export const generarTicketX = webMethod(
 );
 
 export const generarCierreZ = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-ticket-z");
