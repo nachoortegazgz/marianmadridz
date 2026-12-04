@@ -1,8 +1,13 @@
 {
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@wix/eslint-plugin-cli": "1.0.2",
     "eslint": "8.25.0",
-    "react": "18.3.1"
+    "jest": "^29.7.0",
+    "puppeteer": "^21.6.1",
+    "puppeteer-velo-test-kit": "github:wix-incubator/puppeteer-velo-test-kit",
+    "react": "18.3.1",
+    "wix-preview-tester": "git+https://github.com/hand-dot/wix-preview-tester.git"
   },
   "dependencies": {
     "@wix/bookings": "1.0.1704",
@@ -27,7 +32,9 @@
     "verify:wix-ecom-cart-v2": "node scripts/verify-wix-ecom-cart-v2.mjs",
     "verify:wix-ecom-order-transactions": "node scripts/verify-wix-ecom-order-transactions.mjs",
     "wix": "wix",
-    "verify:wix-tpv-native-sdk": "node scripts/verify-wix-tpv-native-sdk.mjs"
+    "verify:wix-tpv-native-sdk": "node scripts/verify-wix-tpv-native-sdk.mjs",
+    "refresh-test-configs": "wix-preview-tester refreshTestsConfigs",
+    "test:e2e": "jest"
   },
   "overrides": {
     "cross-spawn": "7.1.0"

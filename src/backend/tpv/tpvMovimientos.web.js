@@ -95,24 +95,6 @@ export const registrarMovimientoCaja = webMethod(
                 ? (await resolveAuthorizedProfessional(requestedProfessionalId)).resourceId
                 : null;
 
-            if (paymentMethod !== TPV_PAYMENT_METHOD.EFECTIVO) throw new Error("TPV_CASH_MOVEMENT_REQUIRES_CASH");
-            const amountMinor = toMinorUnits(input.amount, "CASH_MOVEMENT");
-            if (amountMinor <= 0) throw new Error("TPV_CASH_MOVEMENT_AMOUNT_INVALID");
-            const reason = String(input.reason || "").trim();
-            if (reason.length < 3 || reason.length > 500) throw new Error("TPV_REASON_REQUIRED");
-            const key = normalizeClientIdempotencyKey(input.idempotencyKey);
-            const requestedProfessionalId = String(input.profesionalId || "").trim();
-            const profesionalId = requestedProfessionalId
-                ? (await resolveAuthorizedProfessional(requestedProfessionalId)).resourceId
-                : null;
-            const requestedSessionId = sessionIdFromInput(input);
-            const session = await latestOpenTpvSession();
-            if (!session) {
-                const latest = await latestTpvSession();
-                throw new Error(latest?.status === "CERRADA" ? "TPV_SESSION_CLOSED" : "TPV_SESSION_NOT_OPEN");
-            }
-            if (requestedSessionId !== session.sessionId) throw new Error("TPV_SESSION_MISMATCH");
-
             return await withTpvSessionLock(session.sessionId, traceId, async () => {
                 const activeSession = await latestOpenTpvSession();
                 if (!activeSession || activeSession.sessionId !== session.sessionId) {
