@@ -93,16 +93,16 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 La decisión vigente del propietario elimina la autorización personalizada por roles o identidades de personal. Cada WebMethod de los diez módulos TPV usa `Permissions.SiteMember`, que Wix documenta para miembros autenticados del sitio. `Permissions.SiteMember` cubre cualquier miembro autenticado, no evalúa roles. La página TPV debe usar permisos nativos Wix para mostrar el acceso solo a miembros con cualquier rol asignado. Wix no documenta un permiso de WebMethod que replique automáticamente esa regla de página: una llamada directa al WebMethod desde otro miembro autenticado no queda filtrada por el rol de página.
 
 - El backend TPV no consulta `MapaStaff`, `memberId`, `rolWebsite`, `subjectType` ni el estado de colaborador para conceder o denegar operativa.
-- `getMyCajeroContext` y `getTpvOperatorContext` generan únicamente atribución de auditoría/limitación de tasa. Si no se obtiene el subject del token, usan la clave compartida `WIX_ADMIN`; no bloquean la operación por identidad.
+- `getMyCajeroContext` y `getTpvOperatorContext` generan únicamente atribución de auditoría/limitación de tasa. Si no se obtiene el subject del token, usan la clave compartida `WIX_SITE_MEMBER`; no bloquean la operación por identidad.
 - `MapaStaff` conserva usos de negocio independientes: configuración fiscal, datos de personal y mapeo opcional de recursos. No es una tabla de autorización TPV.
 - El HTML no implementa estados DENIED/READ_ONLY ni bloqueos de escritura por rol/capability. Wix aplica el permiso en cada llamada; la UI conserva validaciones de negocio y estado de caja.
 - Se mantienen allowlist + nonce del puente, rate limiting, validación de datos, idempotencia, locks, auditoría, conciliación y writers canónicos.
 
 **Verificación de código:** los diez módulos TPV declaran `Permissions.SiteMember`; los contextos de operador ya no leen `MapaStaff` ni validan rol/tipo de sujeto; controlador/widget no aplican una segunda autorización. Deben verificarse por separado el acceso a la página por roles y la invocación de WebMethods en Wix Runtime. Miembros sin rol pueden invocar WebMethods mediante llamada directa si están autenticados; Wix no ofrece un permiso de WebMethod basado en los roles de visibilidad de página.
 
-## Sincronización automática del estado TPV — 2026-12-02
+## Nota histórica supersedida — 2026-12-02
 
-La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
+La autorización por identidad y `MapaStaff` descrita en este apartado quedó eliminada por la decisión del propietario del 2026-12-04. `MapaStaff` no autoriza el uso del TPV.
 
 - Identidades `MEMBER`: se admite el acceso cuando existe exactamente un registro `MapaStaff`, su `resourceId` es un GUID válido y `rolWebsite` se normaliza a uno de los tres roles funcionales. Se aceptan `ADMIN`/`ROL ADMIN`/`ADMIN ROL`, `GESTION`/`ROL GESTION`/`GESTION ROL` y `ESTILISTA`/`ROL ESTILISTA`/`ESTILISTA ROL`. La consulta CMS read-only observó `ADMIN ROL` y `ESTILISTA ROL` en los registros STAFF actuales.
 - La autorización ya no depende de la lista fija `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`; el rol se obtiene del registro único de `MapaStaff` asociado al `memberId`.
