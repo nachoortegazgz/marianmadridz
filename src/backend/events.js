@@ -2743,11 +2743,34 @@ async function _handleWixEcom_onOrderUpdated(eventPayload) {
             });
         }
 
+        const verifiedPaymentStatus = String(verifiedOrder?.paymentStatus || "").trim().toUpperCase();
+        const refundBookingIds = _normalizeBookingIds(
+            (Array.isArray(verifiedOrder?.lineItems) ? verifiedOrder.lineItems : [])
+                .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+                .map((item) => item?.catalogReference?.catalogItemId)
+        );
+        const refundBookingLineAmounts = _getBookingLineAmountMap(verifiedOrder);
+        if (refundBookingIds.length) {
+            await _executeWithRetry(async () => {
+                const sync = await _markCitasRefundedByBookingIds(
+                    refundBookingIds,
+                    orderId,
+                    null,
+                    verifiedPaymentStatus === "FULLY_REFUNDED",
+                    traceId,
+                    "PENDING",
+                    refundBookingLineAmounts
+                );
+                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                    throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                }
+            }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+        }
         const refundResult = await processOrderRefundTransactions(
             orderId,
             verifiedOrder?.currency,
             traceId,
-            _getBookingLineAmountMap(verifiedOrder)
+            refundBookingLineAmounts
         );
         await markEventAsProcessed(eventId, "ORDER_UPDATED", traceId);
         return { status: "OK", orderId, ...refundResult };
