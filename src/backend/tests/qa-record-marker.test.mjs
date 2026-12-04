@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasPruebaMarker, isPruebaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { getPruebaMarker, hasPruebaMarker, isPruebaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 
 const marker = "PRUEBA-20261204-00A1B2C";
 
@@ -8,6 +8,7 @@ test("the canonical marker is the only synthetic-record classifier", () => {
     assert.equal(isPruebaMarker(marker), true);
     assert.equal(isPruebaMarker("PRUEBA-20261204-00A1B2"), false);
     assert.equal(isPruebaMarker("PRUEBA-20261204-00A1B2C-extra"), false);
+    assert.equal(getPruebaMarker(marker + " Corte y peinado"), marker);
     assert.equal(hasPruebaMarker({ concept: marker + " Corte y peinado" }), true);
     assert.equal(hasPruebaMarker({ appointmentNote: marker + " Reserva" }), true);
     assert.equal(hasPruebaMarker({ operationDescription: "Venta real" }), false);
