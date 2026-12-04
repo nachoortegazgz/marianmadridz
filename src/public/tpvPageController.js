@@ -207,7 +207,7 @@ const ERROR_CATALOG = Object.freeze({
     TPV_PAYMENT_LEDGER_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     ACCESS_DENIED: Object.freeze({
         message: "El usuario no tiene permisos para esta operación.",
-        solution: "Solicita un rol autorizado para el TPV.",
+        solution: "Comprueba que tu sesión de miembro está activa y que la página TPV tiene el acceso nativo configurado en Wix. Si persiste, facilita el traceId al administrador.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
