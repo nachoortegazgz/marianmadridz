@@ -2,12 +2,12 @@ import { getMyCajeroContext } from "backend/security";
 
 /**
  * Resolves audit and rate-limit attribution for TPV operations.
- * Authorization is native Wix webMethod(Permissions.Admin); this module does
+ * Authorization is native Wix webMethod(Permissions.SiteMember); this module does
  * not inspect MapaStaff, member roles, collaborator status or Bookings staff.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getMyCajeroContext(traceId);
-    const actorId = String(identity?.actorId || "WIX_ADMIN").trim() || "WIX_ADMIN";
+    const actorId = String(identity?.actorId || "WIX_SITE_MEMBER").trim() || "WIX_SITE_MEMBER";
     const operatorId = String(identity?.operatorId || actorId).trim() || actorId;
 
     return Object.freeze({
