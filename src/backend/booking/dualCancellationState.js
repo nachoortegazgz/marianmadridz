@@ -4,7 +4,7 @@ export function assessDualCancellationState({
     f1ProjectionStatus,
     f2ProjectionStatus,
 }) {
-    const normalize = (value) => _safeTrim(value).toUpperCase();
+    const normalize = (value) => String(value == null ? "" : value).trim().toUpperCase();
     const statuses = {
         f1NativeStatus: normalize(f1NativeStatus),
         f2NativeStatus: normalize(f2NativeStatus),
