@@ -201,6 +201,13 @@ export function assertUpdateAllowed(collection, item) {
         throw _appendOnlyError(collection, "UPDATE");
     }
 
+    if (collection === BUSINESS_COLLECTIONS.MAPA_STAFF) {
+        if (item.recordType !== RECORD_TYPE.CONFIG_SISTEMA || item._id !== "CONFIG_SISTEMA_FISCAL") {
+            throw _policyError("CMS_UPDATE_MAPA_STAFF_CONFIG_ONLY");
+        }
+        return;
+    }
+
     if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) {
         if (!item._id) {
             throw _policyError("CMS_UPDATE_ID_REQUIRED");

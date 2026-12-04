@@ -72,7 +72,7 @@ test("retired custom inventory collections are excluded from the canonical CMS a
         assert.equal(DATA_ACCESS_WRITE_POLICY[policyName].includes("MovimientosInventario"), false);
     }
     assert.equal(DATA_ACCESS_WRITE_POLICY.insertCollections.includes(C.MAPA_STAFF), true);
-    assert.equal(DATA_ACCESS_WRITE_POLICY.updateCollections.includes(C.MAPA_STAFF), false);
+    assert.equal(DATA_ACCESS_WRITE_POLICY.updateCollections.includes(C.MAPA_STAFF), true);
     assert.equal(DATA_ACCESS_WRITE_POLICY.removeCollections.includes(C.MAPA_STAFF), false);
 });
 
@@ -354,4 +354,22 @@ test("bulk insert remains disabled during isolated-site mutation window", () => 
     assert.throws(() => assertBulkMutationDisabled("BULK_INSERT"), {
         code: "CMS_BULK_INSERT_DISABLED_NO_APPROVED_CONSUMERS",
     });
+});
+
+
+test("MapaStaff updates are limited to the canonical CONFIG_SISTEMA singleton", () => {
+    assert.doesNotThrow(() => assertUpdateAllowed(C.MAPA_STAFF, {
+        _id: "CONFIG_SISTEMA_FISCAL",
+        recordType: RECORD_TYPE.CONFIG_SISTEMA,
+    }));
+    for (const recordType of [RECORD_TYPE.STAFF, RECORD_TYPE.TERCERO, RECORD_TYPE.GESTORIA]) {
+        assert.throws(() => assertUpdateAllowed(C.MAPA_STAFF, {
+            _id: "record-1",
+            recordType,
+        }), /DATA_ACCESS_ERROR/);
+    }
+    assert.throws(() => assertUpdateAllowed(C.MAPA_STAFF, {
+        _id: "wrong-config-id",
+        recordType: RECORD_TYPE.CONFIG_SISTEMA,
+    }), /DATA_ACCESS_ERROR/);
 });
