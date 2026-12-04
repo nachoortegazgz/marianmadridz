@@ -134,6 +134,7 @@ export const BUSINESS_COLLECTIONS = Object.freeze({
   COMPLEMENTOS_CATALOGO: "ComplementosCatalogo",
   CONTROL_OPERATIVO: "ControlOperativo",
   HISTORICO_CIERRES_Z: "HistoricoCierresZ",
+  HISTORICO_CIERRES_INVENTARIO: "HistoricoCierresInventario",
   LIBRO_ASIENTOS_CONTABLES_DETALLE: "LibroAsientosContablesDetalle",
   MAPA_STAFF: "MapaStaff",
   MOVIMIENTOS_CAJA: "MovimientosCaja",

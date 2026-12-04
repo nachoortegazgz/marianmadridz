@@ -30,6 +30,13 @@ FIXES HEREDADOS v5014: SAGA-36..SAGA-45.
 
 import { bookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
+
+// BUG-003: Use createBookingElevated exclusively (SAGA-SDK-ID-03).
+// The current _createBookingWithSelectiveElevation does a two-step approach:
+//   1. bookings.createBooking() then on ACCESS_DENIED: auth.elevate(bookings.createBooking)
+// This causes duplicated logic and inconsistent behavior.
+// Fix: Always use the elevated version via auth.elevate(bookings.createBooking).
+const createBookingElevated = auth.elevate(bookings.createBooking);
 import { query as dalQuery, insertItem as dalInsert } from "backend/dataAccess";
 import {
     BUSINESS_COLLECTIONS,
