@@ -1362,13 +1362,12 @@ body {
         sale.orderPersisted === true && !hasPaymentIntent &&
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
-        state.session?.operationalStatus === "ABIERTA" &&
-        true;
+        state.session?.operationalStatus === "ABIERTA";
       const canResolvePayment = sale.orderPersisted === true &&
         sale.status !== "CANCELADA" &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-                (hasPaymentIntent
+        (hasPaymentIntent
           ? sale.requiresReconciliation === true || paymentStatus !== "PAID" || sale.ledgerPersisted !== true
           : sale.requiresReconciliation !== true && paymentStatus !== "PAID");
       container.innerHTML = `
@@ -2990,13 +2989,9 @@ body {
       contextWaitTimer = null;
     }
 
-    // Apply permissions for the initial handshake and refresh alike. The
+    // Apply native Wix context and session data for the initial handshake or refresh.
     contextEstablished = true;
     applyNativeWixContext(context);
-    // Unblock the operation that requested this ACCESS refresh only after the
-    // new authorization state has been applied.
-    const pendingContextRefresh = pendingContextRefreshes.get(data.messageId);
-    if (pendingContextRefresh) pendingContextRefresh.resolve(context);
 
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
@@ -3006,7 +3001,7 @@ body {
     $("connLabel").textContent = connected
       ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · Acceso Wix autorizado")
       : "Conectando con Wix";
-    // Apply the effective permissions even when the context arrives as a denied fallback.
+    // Keep controls aligned with session state even when optional bootstrap data is degraded.
     updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
@@ -3035,9 +3030,8 @@ body {
       updateControlAvailability();
       if (configurationUnavailable) {
         error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
-      } else if (context.data?.refreshScope !== "ACCESS") {
-        // Automatic ACCESS refreshes are silent; only explicit full refreshes toast.
-        toast("Permisos, operador y estado de caja actualizados.");
+      } else {
+        toast("Contexto y estado de caja actualizados.");
       }
       return;
     }
