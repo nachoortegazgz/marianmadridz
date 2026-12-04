@@ -445,7 +445,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
         );
         const hasRealTpvMovements = await _hasRealLedgerRows(
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-            wql.eq("source", TPV_LEDGER_SOURCE)
+            wql.eq("recordSource", TPV_LEDGER_SOURCE)
         );
         if (hasRealTransactions || hasRealTpvMovements) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
