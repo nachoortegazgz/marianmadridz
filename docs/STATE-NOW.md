@@ -3,9 +3,9 @@
 **Corte:** 2026-12-04 · **Release:** NO-GO comercial.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04`.  
 **PR:** [#927 — delegar visibilidad TPV en roles nativos Wix](https://github.com/nachoortegazgz/marianmadridz/pull/927) · abierta, sin merge.  
-**HEAD de código con CI offline verificado:** `0d08ee3ec2fa7f7f2c3b3d5614122399f8ab9886`. **HEAD de rama:** consultar PR #927; los workflows del SHA indicado terminaron SUCCESS.  
-Los cambios posteriores a `df120a88` incluyen limpieza de código TPV: retirada de la ruta obsoleta `ACCESS`/`refreshScope`, eliminación de la referencia no declarada `pendingContextRefreshes`, limpieza de marcadores de escritura sin consumidor y corrección de atribución `isCollaborator: null`. El CI del HEAD actual está pendiente.  
-**Base actual de PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La última comparación GitHub mostró la rama adelantada y sin commits por detrás; revisar siempre el dato actual antes de integrar.
+**HEAD de código:** `2f3e9cfba46e67a3d53f3b2fb25a7a52fbb48fd0` (código y contratos actuales; CI offline en ejecución en el último chequeo).  
+Se mantienen las limpiezas TPV ya documentadas y se incorporan: separación de pago operativo frente a estado fiscal/SIF en webhooks de Bookings/eCommerce; actualización de `CitasF2.totalAmount` desde el importe de la línea Bookings de Wix Orders; reconciliación cron de proyecciones históricas `PENDING_LEDGER`; migración del Cierre Z del panel Admin al writer TPV v3; allowlist sin wildcard y handshake con nonce criptográfico.  
+**Base PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La comparación GitHub mantiene la rama sin commits por detrás; revalidar antes de integrar.
 
 ## 1. Decisión SSOT de acceso TPV — 2026-12-04
 
@@ -39,7 +39,8 @@ Los cambios posteriores a `df120a88` incluyen limpieza de código TPV: retirada 
 - **Secret scanning:** SUCCESS · run [47317728491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47317728491).
 - **Workflow TPV Preview/Published QA:** SUCCESS como contrato estático sin credenciales Wix · run [47317728570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47317728570). Se omitieron (SKIPPED) los pasos de URL Runtime, autorización de E2E, browser state, instalación de Playwright y ejecución autenticada. **No es Runtime PASS.**
 
-**No comprobado:** configuración real de permisos de página en Wix, sincronización Git↔Wix, SHA publicado, CMS vivo, Bookings/Orders, inventario, automatizaciones, pagos PSP, devoluciones externas, impresión/hardware y ejecución Preview/Published autenticada.
+**Comprobado parcialmente en Wix:** lectura CMS/Orders en modo solo lectura el 2026-12-04; ver sección 3. No se modificaron registros.  
+**No comprobado:** configuración real de permisos de página, sincronización Git↔Wix y SHA desplegado, Bookings Runtime, inventario/automatizaciones, PSP, devoluciones externas, impresión/hardware y ejecución Preview/Published autenticada.
 
 ## 3. Informe adjunto — simulación estática E2E
 
@@ -48,26 +49,43 @@ Fuente incorporada: informe adjunto por el propietario (`Texto pegado.txt`). El 
 | Hallazgo | Estado vigente |
 |---|---|
 | CORR-01 — `callRaw/options.skipAccessRefresh` | NO REPRODUCIBLE en el HTML actual. |
-| CORR-02 — configuración fiscal ausente y asiento económico/fiscal | PENDIENTE P0. Mantener fail-closed fiscal; separar persistencia/recuperación económica con trazabilidad, sin presentar un asiento fiscal no realizado como éxito. |
+| CORR-02 — configuración fiscal ausente y asiento económico/fiscal | **CORREGIDO EN CÓDIGO para webhooks nuevos + reconciliador cron**: paymentStatus refleja el estado Wix PAID/REFUNDED; `meta.fiscalLedgerStatus` conserva PENDING/RECORDED/PENDING_RECOVERY/MANUAL_REVIEW_REQUIRED; `CitasF2.totalAmount` se actualiza desde la línea Bookings. Fiscal/SIF sigue fail-closed; CI/Runtime y recuperación histórica pendientes. |
 | CORR-03 — lock de proyección CajaActual | CORREGIDO EN CÓDIGO; CI offline PASS; Runtime pendiente. |
-| CORR-04 — origen/nonce y contrato Z de `#htmlAdmin.txt` | PENDIENTE P0. Verificar bridge, allowlist, nonce, tipo de mensaje y writer legacy/v3. |
-| CORR-05 — exportación legacy `exportarMovimientos` | PENDIENTE P1. Trazar consumidores, filtros y paginación antes de retirar o modificar. |
+| CORR-04 — origen/nonce y contrato Z de `#htmlAdmin.txt` | **CORREGIDO EN CÓDIGO**: allowlist explícita sin wildcard, nonce criptográfico ecoado, bridgeId/version/messageId/requestId y Cierre Z por writer TPV v3 con sesión, efectivo contado, motivo e idempotencia. Wix Runtime pendiente. |
+| CORR-05 — exportación legacy `exportarMovimientos` | **PARCIAL**: no se encuentra consumidor en el repositorio; las rutas activas son exportaciones keyset. Mantener el endpoint legacy hasta rastrear posibles consumidores externos en Wix. |
 | CORR-06 — botón muestra hora F2 | CORREGIDO EN CÓDIGO; CI offline PASS; Runtime pendiente. |
 | CORR-07 — add-ons en disponibilidad/reserva | CORREGIDO EN CÓDIGO + contratos offline; Bookings Runtime pendiente. |
 | CORR-08 — placeholder de profesional preferido | CORREGIDO EN CÓDIGO; CI offline PASS; Runtime pendiente. |
 
-Las cifras del informe sobre `CitasF2`, automatizaciones activas e inventario no se han vuelto a consultar en Wix CMS/Dashboard y no se usan como métricas actuales.
+Las cifras del informe adjunto no se reutilizan como métricas actuales. El 2026-12-04 se hizo una lectura directa de CMS y Wix Orders, sin escrituras:
+
+### 3.1 Snapshot vivo de CMS y pedidos — 2026-12-04
+
+| Recurso | Lectura verificada | Consecuencia |
+|---|---|---|
+| `CitasF2` | 17 registros; 2 `PENDING_LEDGER`. Ambos tienen `totalAmount=0`. | Proyección económica pendiente de reconciliar. |
+| Wix Order #10032 | `PAID`, total 92,45 €; incluye una línea Bookings de 18,15 € y dos líneas Store. | Su recuperación fiscal está clasificada como `MANUAL/UNSUPPORTED_ORDER_COMPOSITION`. |
+| Wix Order #10033 | `FULLY_REFUNDED`, línea Bookings de 18,15 €. | Existe compensación de reembolso con `ORIGINAL_ORDER_LEDGER_MISSING`; requiere revisión manual. |
+| `ControlOperativo` | 109 registros; 3 compensaciones `PENDING_RECOVERY`. | Una recuperación Bookings-only automática; una composición mixta manual; una rectificación de reembolso sin processor configurado. |
+| `MapaStaff` | 5 registros; no existe `CONFIG_SISTEMA_FISCAL`. | SIF fiscal permanece bloqueado por configuración ausente. |
+| `TransaccionesTPV` / `MovimientosCaja` | 0 / 0 registros. | No hay ciclo de venta TPV v3 acreditado en CMS. |
+| `CajaActual` | 1 singleton: `recordNature=PRUEBA`, `cashRegisterStatus=OPEN`, `sessionId=null`, apertura/esperado/contado 0 €. | Proyección huérfana; puede impedir abrir sesión TPV v3. No editar directamente: reconciliar mediante writer/lock canónico. |
+| `HistoricoCierresZ` | 1 registro. | No acredita por sí solo un cierre TPV v3 válido. |
+
+Los dos pedidos citados son evidencia de discrepancia entre el estado de pago/refund de Wix y la proyección `CitasF2`; no se han corregido directamente. El nuevo webhook y el cron pueden reconciliar el estado operativo y el importe de la línea Bookings, sin afirmar que el asiento fiscal esté realizado.
+
+
 
 ## 4. Pendientes priorizados
 
 ### P0 — cerrar integridad y flujos principales
 
-1. **CORR-02:** diseñar y probar separación entre persistencia económica operativa y asiento fiscal/SIF. Preservar el fail-closed fiscal, recuperación explícita, idempotencia, ledger y conciliación.
-2. **CORR-04:** revisar `#htmlAdmin.txt` → página/controlador → `widgetBridge.js` → `cajas.web.js`/TPV v3. Resolver allowlist, nonce, origen disponible, payload y correspondencia `Z_CLOSING/TICKET_Z`; impedir doble writer.
+1. **CORR-02:** desplegar y ejecutar webhook/cron; comprobar que las dos proyecciones pendientes pasan a PAID/REFUNDED con importe correcto y estado fiscal separado. Resolver las tres compensaciones; configurar SIF solo tras validación normativa.
+2. **CORR-04:** ejecutar handshake Admin en Wix Preview/Published y Cierre Z TPV v3 con sesión real, recuento físico, motivo de diferencia, idempotencia y read-back. Código corregido; aceptación Runtime pendiente.
 3. **Reservas simples y duales:** probar Bookings V2 F1 → gap/exposición → F2, atomicidad, locks, compensaciones, cancelación/reprogramación y recuperación ante fallo parcial.
 4. **CORR-07 Runtime:** verificar en Bookings real los add-ons seleccionados, desmarcado intencional, recálculo de precio/duración y disponibilidad al cambiar fecha/franja; comprobar persistencia en ambas fases.
 5. **Conciliación Bookings ↔ CitasF2:** comparar reservas, cancelaciones y estados; revisar automatizaciones y webhooks antes de ejecutar escrituras o notificaciones.
-6. **TPV Runtime completo:** apertura → ventas/pagos soportados → movimientos → devolución en efectivo → Ticket X → Ticket Z → exportación → read-back de CMS/Orders/ledger/auditoría.
+6. **TPV Runtime completo:** primero resolver la proyección huérfana `CajaActual OPEN/sessionId=null` mediante el flujo canónico; después apertura → ventas/pagos soportados → movimientos → devolución en efectivo → Ticket X → Ticket Z → exportación → read-back CMS/Orders/ledger/auditoría.
 
 ### P1 — integraciones y operación
 
