@@ -1,6 +1,6 @@
 ## Consolidación vigente 2026-12-04 — post-merge
 
-**HEAD main:** `517615e178287001b883a63448f08d174cf31908` (docs-only PR #929) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · PR #927 MERGED.  
+**HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (docs-only PR #929) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · PR #927 MERGED.  
 **CI offline:** 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292; Wix SDK, ESLint y secret scanning SUCCESS.  
 **Runtime:** no acreditado; los pasos autenticados del workflow de PR quedaron SKIPPED.  
 **Operaciones:** #416 sigue P0; 3 compensaciones pendientes, 2 proyecciones CitasF2 pendientes y CajaActual legacy no canónica.  
