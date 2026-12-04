@@ -1,8 +1,9 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama principal:** `main` · **Trabajo activo:** PR #927 (`fix/tpv-native-wix-admin-access-2026-12-04`)  
+**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama principal:** `main` · **HEAD:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
-**Estado:** consultar `STATE-NOW.md` para HEAD/checks vigentes; CI offline verificado en el último HEAD de código identificado; Wix Runtime no acreditado; release comercial NO-GO.
+**Estado:** CI offline 116 suites / 1.028 PASS / 0 FAIL; Runtime no acreditado; #416/#209/#211/#164 abiertos; release comercial NO-GO.  
+**Plan vigente:** [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
 
 ## Decisión TPV vigente
 
