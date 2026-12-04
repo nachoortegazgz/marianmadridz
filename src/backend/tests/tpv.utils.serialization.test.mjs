@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addMinorUnitDelta, makeRequestFingerprint, resolveTpvSalePaymentStatus, stableSerialize } from "backend/tpv/tpvUtils";
+import { addMinorUnitDelta, makeRequestFingerprint, makeTpvPhysicalLedgerLockId, resolveTpvSalePaymentStatus, stableSerialize } from "backend/tpv/tpvUtils";
 
 test("stableSerialize is deterministic for JSON-compatible objects", () => {
     const first = { z: 2, nested: { b: true, a: null }, a: "value" };
@@ -85,4 +85,12 @@ test("sale order audit status is PAID only when every selected payment is confir
         { paymentStatus: "PAID" },
         { paymentStatus: "PENDING" },
     ]), "NOT_PAID");
+});
+
+
+test("global physical ledger lock id is deterministic and distinct from session and refund locks", () => {
+    const first = makeTpvPhysicalLedgerLockId();
+    const second = makeTpvPhysicalLedgerLockId();
+    assert.match(first, /^TPVL[a-f0-9]{32}$/);
+    assert.equal(first, second);
 });

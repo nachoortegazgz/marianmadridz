@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { assertTpvSessionLockOwnership } from "../tpv/tpvSessionLockCore.js";
 
 const lock = {
@@ -40,4 +41,24 @@ test("physical ledger writes reject missing, expired or foreign session locks", 
         ...lock,
         status: "RELEASED",
     }, context), { message: "TPV_SESSION_LOCK_REQUIRED" });
+});
+
+
+test("physical ledger sequence allocation and append execute under the global CAS lock", async () => {
+    const [repository, config] = await Promise.all([
+        readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
+        readFile(new URL("../internalConfig.js", import.meta.url), "utf8"),
+    ]);
+    const start = repository.indexOf("export async function insertTpvEvent");
+    const end = repository.indexOf("export async function queryTpvRecords", start);
+    const writer = repository.slice(start, end);
+    const physicalStart = writer.indexOf("return withTpvScopedLock({");
+    const physicalBlock = writer.slice(physicalStart);
+    assert.match(writer, /assertTpvSessionLockOwnership\(sessionLock/);
+    assert.match(physicalBlock, /controlType: CONTROL_TYPE\.TPV_PHYSICAL_LEDGER_LOCK/);
+    assert.match(physicalBlock, /scopeField: "ledger"/);
+    assert.match(physicalBlock, /sort: \["sequenceNumber DESC"\]/);
+    assert.match(physicalBlock, /insertItem\(BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA, ledgerItem\)/);
+    assert.match(config, /TPV_PHYSICAL_LEDGER_LOCK: "TPV_PHYSICAL_LEDGER_LOCK"/);
+    assert.match(config, /\[CONTROL_TYPE\.TPV_PHYSICAL_LEDGER_LOCK\]/);
 });
