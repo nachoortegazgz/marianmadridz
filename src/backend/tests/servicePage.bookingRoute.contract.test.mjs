@@ -45,3 +45,16 @@ test("SERVICE-ROUTE-03 pricing plan purchase requires an authenticated member se
   assert.match(pageSource, /checkout\.startOnlinePurchase/);
   assert.ok(pageSource.indexOf("const memberReady = await ensureMemberSession()") < pageSource.indexOf("checkout.startOnlinePurchase"));
 });
+
+
+test("SERVICE-ROUTE-04 acknowledges MM_BOOK before calendar navigation and requires the bridge id", () => {
+  assert.match(pageSource, /component: "htmlWidgetCustomService"/);
+  assert.match(pageSource, /requireBridgeId: true/);
+  assert.match(pageSource, /message\.bridgeId !== bridge\.bridgeId/);
+  const bookingStart = pageSource.indexOf("const bookingUrl =");
+  const successIndex = pageSource.indexOf('status: "SUCCESS"', bookingStart);
+  const navigationIndex = pageSource.indexOf("await location.to(", bookingStart);
+  assert.ok(bookingStart >= 0 && successIndex > bookingStart);
+  assert.ok(navigationIndex > successIndex,
+    "the widget must receive MM_BOOK SUCCESS before navigation starts");
+});

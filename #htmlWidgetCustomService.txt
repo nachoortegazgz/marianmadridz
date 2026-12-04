@@ -41,7 +41,6 @@ const MESSAGE_TYPES = Object.freeze({
   READY: "MM_READY",
   CONTEXT: "MM_CONTEXT",
   AVAIL: "MM_AVAIL",
-  SELECT: "MM_SELECT",
   BOOK: "MM_BOOK",
   NAV: "MM_NAV"
 });
@@ -80,6 +79,9 @@ const state = {
   slug: "",
   currency: CONFIG.DEFAULT_CURRENCY,
   price: 0,
+  baseDurationMinutes: 0,
+  sessionCount: 0,
+  primaryActionLabel: "Reservar cita",
   addOnOptions: [],
   selectedAddonIds: new Set(),
   selectedAddOns: [],
@@ -299,6 +301,15 @@ function normalizeRecommendation(value) {
 
 function updatePrice() {
   const extras = state.selectedAddOns.reduce((total, addon) => total + addon.price, 0);
+  const totalDuration = state.baseDurationMinutes +
+    state.selectedAddOns.reduce((total, addon) => total + addon.durationMinutes, 0);
+  const durationLabel = state.catalogEntryType === "PRICING_PLAN"
+    ? (state.sessionCount === 1 ? "1 sesión incluida" : `${state.sessionCount} sesiones incluidas`)
+    : (totalDuration > 0 ? `${totalDuration} min` : "Consultar");
+  el("serviceDuration").textContent = durationLabel;
+  el("bookingDuration").textContent = state.catalogEntryType === "PRICING_PLAN"
+    ? durationLabel
+    : `Duración aproximada: ${durationLabel}`;
   el("servicePrice").textContent = formatPrice(state.price + extras);
   const summary = el("extrasSummary");
   if (!state.selectedAddOns.length) {
@@ -436,6 +447,14 @@ function renderService(service) {
   state.slug = slug;
   state.currency = /^[A-Z]{3}$/.test(currency) ? currency : CONFIG.DEFAULT_CURRENCY;
   state.price = Math.max(0, number(service.price));
+  state.baseDurationMinutes = duration;
+  state.sessionCount = Number.isSafeInteger(Number(service.sessionCount)) && Number(service.sessionCount) > 0
+    ? Number(service.sessionCount)
+    : 0;
+  state.primaryActionLabel = clean(
+    service.primaryActionLabel,
+    catalogEntryType === "PRICING_PLAN" ? "Comprar bono" : "Reservar cita"
+  );
   state.addOnOptions = (Array.isArray(service.addOnOptions) ? service.addOnOptions : [])
     .slice(0, CONFIG.MAX_ADDONS)
     .map(normalizeAddOn)
@@ -448,6 +467,13 @@ function renderService(service) {
   const durationLabel = duration > 0 ? `${duration} min` : "Consultar";
   el("serviceDuration").textContent = durationLabel;
   el("bookingDuration").textContent = `Duración aproximada: ${durationLabel}`;
+  el("btnBookNow").textContent = state.primaryActionLabel;
+  el(".booking-label").textContent = catalogEntryType === "PRICING_PLAN"
+    ? "Precio del bono"
+    : "Precio desde";
+  el(".booking-assurance").textContent = catalogEntryType === "PRICING_PLAN"
+    ? "Bono de sesiones para utilizar en Marian Madrid."
+    : "Cancelación sin coste hasta 24 h antes.";
 
   // El backend lee ServiciosCatalogo.mainMedia y normalmente lo proyecta a URL.
   // normalizeImage también resuelve el formato wix:image://v1/... cuando llega sin convertir.
@@ -465,7 +491,7 @@ function renderService(service) {
 
   const button = el("btnBookNow");
   button.disabled = false;
-  button.textContent = "Continuar reserva";
+  button.textContent = state.primaryActionLabel;
   hideError();
   return true;
 }
@@ -585,7 +611,7 @@ function handleBookReply(payload) {
     state.bookingStarted = false;
     if (button) {
       button.disabled = false;
-      button.textContent = "Continuar reserva";
+      button.textContent = state.primaryActionLabel;
     }
     console.warn("[service-widget] MM_BOOK respondido con error:", error);
     showError(clean(error.message, "No se pudo iniciar la reserva. Inténtalo de nuevo."));
@@ -665,6 +691,10 @@ function handleIncomingMessage(event) {
   }
 
   if (type === MESSAGE_TYPES.BOOK) {
+    if (!state.bridgeId || clean(message.bridgeId) !== state.bridgeId) {
+      console.warn("[service-widget] MM_BOOK rechazado: bridgeId no válido");
+      return;
+    }
     handleBookReply(message.payload);
     return;
   }
@@ -750,14 +780,13 @@ function initialize() {
   );
 
   window.addEventListener("pageshow", (event) => {
-    if (!event.persisted || state.bookingUncertain || state.completed) return;
+    if (!event.persisted || !state.contextReceived || !state.bookingStarted) return;
     clearTimeout(bookTimer);
-    state.bookingStarted = false;
-    state.bookingTimedOut = false;
+    bookTimer = null;
     const button = el("btnBookNow");
-    if (button && state.contextReceived) {
-      button.disabled = false;
-      button.textContent = "Continuar reserva";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Reserva iniciada";
     }
   });
 
