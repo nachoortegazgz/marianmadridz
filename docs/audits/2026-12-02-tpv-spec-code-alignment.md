@@ -276,3 +276,19 @@ La documentación oficial Wix indica que Test Mode convierte en test order el pe
 **Fuentes oficiales Wix:** [Test Orders](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders) (Test Mode, campo `demo`, limitación de Create Order y efectos de los test orders); [Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order) (pedidos POS/manuales, Add Payments, inventario y notificaciones).
 
 **Estado:** análisis de código y documentación oficial completado. No se ejecutó venta, checkout, Add Payments, devolución, automatización ni escritura CMS en Wix.
+
+
+---
+
+## Addendum de supersesión — decisión del propietario 2026-12-04
+
+Este documento es un snapshot histórico de la revisión del 2026-12-02. Sus conclusiones sobre autorización TPV por roles, `MapaStaff`, tipo `USER/MEMBER`, colaborador, `TPV_OPERATOR_ROLES` o capacidades diferenciadas **quedaron supersedidas** por la decisión expresa del propietario del 2026-12-04 y por la implementación de la rama `fix/tpv-native-wix-admin-access-2026-12-04`.
+
+Contrato vigente:
+- Página TPV: visibilidad nativa Wix para cualquier rol asignado; miembros sin rol no ven la entrada.
+- WebMethods TPV v3: `Permissions.SiteMember`; sin segunda autorización por rol en código.
+- `getMyCajeroContext()`: atribución/rate limit, no autorización.
+- `MapaStaff`: directorio/mapeo funcional, no autorización TPV.
+- Límite aceptado: Wix no traslada roles de página a WebMethods; cualquier miembro autenticado puede invocar directamente un método si conoce su contrato.
+
+No utilizar las secciones anteriores de este informe como criterio de autorización actual. Ver [STATE-NOW](../STATE-NOW.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [TPV backend README](../../src/backend/tpv/README.md).
