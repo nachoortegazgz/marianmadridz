@@ -10,7 +10,7 @@
 - [x] **Cerrar issue #791 (Hito 4).** La decisión de TPV propio + datáfono externo ya estaba documentada; el issue está `closed` en GitHub.
 - [x] **Exponer en la UI del TPV el fallo específico de persistencia de auditoría.** Corregido en `6fb826b` (PR #899, "fix(tpv): expose audit persistence failures"), con cobertura añadida en `tpv-ui.qa-source.test.mjs`.
 - [x] **Diferenciar explícitamente el hash interno de ledger del hash/huella AEAT.** Resuelto en `d525b58` (PR #900, "refactor(tpv): distinguish ledger digest from AEAT Huella"), con contrato dedicado en `fiscal-chain-separation.contract.test.mjs`.
-- [x] **Validar campos obligatorios al crear registros `TPV_TEST_RUN`.** Resuelto en `476c954` (PR #901, "fix(qa): require reproducible TPV test-run metadata").
+- [x] **Retirar persistencia de `TPV_TEST_RUN` como lógica de QA paralela.** PR #941 elimina el enum/validador de nuevas escrituras; los 13 registros CMS históricos se conservan append-only y sin mutación.
 - [x] **Revisar wildcard `"*"` en el bridge del widget TPV/calendario.** Calendario corregido antes (`6ce9883`); la pieza restante (bridge de confirmación de reserva) se corrige en `4a72c2c` (PR #902, "fix(booking): restrict confirmation bridge origin"). Verificado: `#htmlTPV.txt` no contiene `postMessage` con destino `"*"`.
 
 ## Resultado
