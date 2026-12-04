@@ -110,7 +110,7 @@ La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`
 
 ## 12. Documentos que deben alinearse
 
-Esta política supersede criterios de clasificación por fecha. Alinear `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `DEPLOYMENT-PENDING-CHECKLIST.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
+Esta política supersede criterios de clasificación por fecha. Mantener alineados `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. `DEPLOYMENT-PENDING-CHECKLIST.md` es solo una redirección de compatibilidad; no usarla como checklist. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
 
 
 ## 13. Ejecución por lotes y validación de artefactos
