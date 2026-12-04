@@ -272,24 +272,6 @@ async function _getEmisorFiscal() {
 // EVENT STRUCTURE VALIDATION
 // ============================================================================
 
-function validateEventStructure(event, requiredFields) {
-    if (!event || typeof event !== "object") {
-        log.warn("EVENT_INVALID_STRUCTURE", { hasEvent: !!event });
-        return false;
-    }
-    for (const field of requiredFields) {
-        const value = field.split(".").reduce((obj, key) => obj?.[key], event);
-        if (value === undefined || value === null) {
-            log.warn("EVENT_MISSING_FIELD", {
-                field,
-                eventId: event.metadata?.id,
-            });
-            return false;
-        }
-    }
-    return true;
-}
-
 /**
  * Normalize the Wix Bookings V2 Velo/SDK backend event contract.
  * Wix invokes backend/events.js handlers with event.metadata + event.entity.

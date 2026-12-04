@@ -185,19 +185,6 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     return staff;
 }
 
-function _resolveMappedWebsiteRole(staff) {
-    if (!staff || typeof staff !== "object") return "";
-    const rawRole = _safeString(staff.rolWebsite).trim();
-    if (rawRole) {
-        // An explicit but unsupported role is denied; it never falls back to
-        // the legacy resource allowlist.
-        return _normalizeTpvOperatorRole(rawRole);
-    }
-    // Legacy compatibility only when the CMS role is empty.
-    const resourceId = _safeString(staff.resourceId);
-    return STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || "";
-}
-
 function _readStaffRole(staff) {
     if (!staff || typeof staff !== "object") return "";
     const role = _normalizeTpvOperatorRole(staff.roleWebsite);
