@@ -110,7 +110,7 @@ function mapProduct(product) {
 }
 
 export const buscarClientesTPV = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-customer-search");
 
@@ -140,7 +140,7 @@ export const buscarClientesTPV = webMethod(
 );
 
 export const obtenerReservasClienteTPV = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-customer-bookings");
 
@@ -193,7 +193,7 @@ export const obtenerReservasClienteTPV = webMethod(
 );
 
 export const obtenerServicios = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-services-read");
 
@@ -266,7 +266,7 @@ export const obtenerServicios = webMethod(
 );
 
 export const obtenerStaff = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async () => {
         const traceId = makeTraceId("tpv-staff-read");
 
@@ -297,7 +297,7 @@ export const obtenerStaff = webMethod(
 );
 
 export const obtenerProductos = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-products-read");
 
@@ -402,7 +402,7 @@ export const obtenerProductos = webMethod(
 );
 
 export const obtenerVariantesProducto = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId(
             "tpv-product-variants-read"
