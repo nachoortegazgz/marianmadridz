@@ -25,6 +25,9 @@ test("BOOKING-PAYMENT-01 Wix payment status is independent from fiscal ledger st
     assert.match(paidProjection, /meta\.fiscalLedgerStatus === fiscalLedgerStatus/);
     assert.match(paidProjection, /fiscalLedgerStatus,/);
     assert.match(paidProjection, /fiscalLedgerUpdatedAt: new Date\(\)/);
+    assert.match(paidProjection, /totalAmount: lineAmountCents \/ 100/);
+    assert.match(events, /function _getBookingLineAmountMap\(order\)/);
+    assert.match(events, /totalPriceAfterTax\?\.amount/);
     assert.doesNotMatch(events, /_markCitasPendingLedgerByBookingIds/);
 });
 
@@ -63,4 +66,13 @@ test("BOOKING-PAYMENT-03 Wix refund projection is persisted before fiscal rectif
     assert.match(refundProcessor, /"MANUAL_REVIEW_REQUIRED"/);
     assert.match(refundProcessor, /"RECORDED"/);
     assert.match(refundProcessor, /REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE/);
+    assert.match(payment, /refundBookingLineAmounts/);
+    assert.match(payment, /"PENDING"/);
+    const orderUpdated = section(
+        events,
+        "async function _handleWixEcom_onOrderUpdated",
+        "// WEBHOOK: ORDER CANCELED"
+    );
+    assert.match(orderUpdated, /_markCitasRefundedByBookingIds/);
+    assert.match(orderUpdated, /refundBookingLineAmounts/);
 });
