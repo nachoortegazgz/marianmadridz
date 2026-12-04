@@ -909,7 +909,7 @@ issues: [],
 
 try {
 // MapaStaff conserva datos fiscales/negocio y mapeos opcionales de personal;
-// ya no participa en la autorización del TPV, que aplica Wix Permissions.Admin.
+// ya no participa en la autorización del TPV, que aplica Wix Permissions.SiteMember.
 const criticalCols = [
 BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
