@@ -932,47 +932,6 @@ async function _markCitasPaidByBookingIds(
     };
 }
 
-async function _markCitasPendingLedgerByBookingIds(bookingIds, orderId, traceId) {
-    const { allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
-    const results = await Promise.allSettled(
-        ids.map((bookingId) =>
-            _updateCitaSafe(
-                bookingId,
-                (cita) => {
-                    const legacyMeta = cita.meta || {};
-                    const meta = _withoutCanonicalCitaMeta(legacyMeta);
-                    const currentPaymentState = String(
-                        cita[BOOKING_FIELDS.PAYMENT_STATUS] || legacyMeta.paymentStatus || ""
-                    ).toUpperCase();
-                    if (currentPaymentState === PAYMENT_STATUS.PAID) return null;
-                    return {
-                        ...cita,
-                        [BOOKING_FIELDS.PAYMENT_STATUS]:
-                            PAYMENT_STATUS.PENDING_LEDGER,
-                        [BOOKING_FIELDS.ORDER_ID]: orderId || null,
-                        meta: {
-                            ...meta,
-                            fechaPagoRecibido: new Date(),
-                        },
-                    };
-                },
-                traceId,
-                "events_markPendingLedger"
-            )
-        )
-    );
-
-    const failures = results.filter((r) => r.status === "rejected");
-    if (failures.length > 0) {
-        log.warn("Some citas failed to update pending ledger status", {
-            traceId,
-            orderId,
-            totalIds: ids.length,
-            failedCount: failures.length,
-        });
-    }
-}
-
 /**
  * Repairs only the CitasF2 payment projection after verifying the paid Wix
  * order and its single existing ORDER ledger movement. Never creates a second
@@ -2568,6 +2527,19 @@ async function processCompletedEcommerceRefund(orderId, refundId, refundAmount, 
                 "REFUND_HISTORY_INCOMPLETE",
             ]);
             if (nonRetryableRefundErrors.has(refundErrorCode)) {
+                await _executeWithRetry(async () => {
+                    const sync = await _markCitasRefundedByBookingIds(
+                        linkedBookingIds,
+                        orderId,
+                        refundId,
+                        fullyRefunded,
+                        traceId,
+                        "MANUAL_REVIEW_REQUIRED"
+                    );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
+                }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
                 await logAuditEventWithTimeout(
                     "REFUND_REJECTED_INTEGRITY",
                     "ERROR",
@@ -2596,6 +2568,19 @@ async function processCompletedEcommerceRefund(orderId, refundId, refundAmount, 
                     eventResult?.error?.message ||
                     "REFUND_LEDGER_REGISTRATION_FAILED",
             });
+            await _executeWithRetry(async () => {
+                const sync = await _markCitasRefundedByBookingIds(
+                    linkedBookingIds,
+                    orderId,
+                    refundId,
+                    fullyRefunded,
+                    traceId,
+                    "PENDING_RECOVERY"
+                );
+                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                    throw new Error("REFUND_PAYMENT_STATE_FISCAL_STATUS_UPDATE_INCOMPLETE");
+                }
+            }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
             await logAuditEventWithTimeout(
                 "REFUND_LEDGER_REGISTRATION_FAILED",
                 "ERROR",
@@ -2610,13 +2595,19 @@ async function processCompletedEcommerceRefund(orderId, refundId, refundAmount, 
 
 
 
-        await _markCitasRefundedByBookingIds(
-            linkedBookingIds,
-            orderId,
-            refundId,
-            fullyRefunded,
-            traceId
-        );
+        await _executeWithRetry(async () => {
+            const sync = await _markCitasRefundedByBookingIds(
+                linkedBookingIds,
+                orderId,
+                refundId,
+                fullyRefunded,
+                traceId,
+                "RECORDED"
+            );
+            if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+            }
+        }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
 
         return { status: "OK" };
     } catch (error) {
