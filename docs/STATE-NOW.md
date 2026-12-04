@@ -1,9 +1,9 @@
 # Consolidación vigente — 2026-12-04
 
-**HEAD main:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED · **Release:** NO-GO comercial.  
+**HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (PR #929, docs-only) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED · **Release:** NO-GO comercial.  
 **CI post-merge:** 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292. Wix SDK checks, ESLint y secret scanning SUCCESS.  
 **Wix Runtime autenticado:** no acreditado. El workflow TPV de PR #927 omitió URL Runtime, autenticación, browser state y E2E.  
-**Issues abiertas:** #416 P0, #209 P0, #211 P1 y #164 P1. PR #928 es un informe histórico basado en `cf5af4b`, no en el HEAD actual.
+**Issues abiertas:** #416 P0, #209 P0, #211 P1 y #164 P1. PR #928 quedó cerrada como supersedida por PR #929.
 
 **Wix CMS read-only:** ControlOperativo 109 (3 compensaciones PENDING_RECOVERY); CitasF2 17 (2 PENDING_LEDGER con totalAmount=0; 6 amountReconciliationRequired); CajaActual singleton PRUEBA/OPEN, snapshotSource ONLINE, sin sessionId/runtime metadata y apertura/cierre/esperado/contado 0; TransaccionesTPV 0; MovimientosCaja 0; MapaStaff.recordType=CONFIG_SISTEMA: 0 filas; ID singleton esperado CONFIG_SISTEMA_FISCAL.
 
@@ -13,7 +13,7 @@
 
 **Runner/CLI:** `.github/workflows/wix-tpv-preview.yml` usa `STORAGE_STATE_B64`, no `WIX_STORAGE_STATE_B64`; no instala/autentica Wix CLI ni consume `CLI_API_KEY`. El procedimiento local correcto es Wix CLI for Sites: `wix dev` / `npm run dev`, `wix login`, `wix whoami`; publicar solo tras GO con Latest commit from origin/main.
 
-El plan y checklist vigentes están en [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md). El contenido histórico de este documento queda subordinado a esta consolidación.
+El plan y checklist vigentes están en [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md). PR #929 (docs-only) se fusionó con CI offline 116 suites / 1.028 PASS / 0 FAIL y secret scanning SUCCESS. PR #930 es otra actualización documental sin cambios funcionales. El contenido histórico de este documento queda subordinado a esta consolidación.
 ---
 
 # Estado actual del proyecto — Marian Madrid
