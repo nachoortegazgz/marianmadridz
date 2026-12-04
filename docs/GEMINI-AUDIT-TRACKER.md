@@ -111,7 +111,7 @@
 
 ## Resultado de la auditoría
 
-**No se ha aplicado ningún parche de esta auditoría en esta intervención.** Los IDs anteriores son backlog de análisis; algunos pueden estar ya corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Actualizar esta matriz solo con evidencia del HEAD y, cuando corresponda, Wix Runtime.
+**No se aplican automáticamente los parches propuestos por la auditoría original.** Los IDs anteriores son hipótesis; algunos pueden estar corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Los estados de esta matriz se actualizan únicamente con evidencia del HEAD y, cuando corresponda, Wix Runtime.
 
 
 ## H. Escenarios de prueba propuestos en la auditoría
@@ -148,7 +148,7 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 | CORR-04 | `#htmlAdmin.txt`: validar origen de mensajes y contrato de Cierre Z (`Z_CLOSING` frente a `TICKET_Z`) | Confirmado en código: el widget adopta `e.origin` como destino y usa `PARENT_ORIGIN || '*'`; no hay allowlist explícita en el HTML. `src/pages/ZONA MARIAN.gn7mx.js` sí tiene allowlist de tipos y bridgeId, y mapea `Z_CLOSING` al writer legacy `registerZClosing()`. Debe decidirse si el cierre Admin es un flujo legado separado o si debe migrarse al cierre TPV v3; verificar origen/nonce y evitar doble writer. | **PENDIENTE P0** |
 | CORR-05 | Exportación legacy `exportarMovimientos`: filtrado/paginación | Revisar el método legacy, su consumidor y cobertura; no confundirlo con `exportarMovimientosCaja` (keyset). | **PENDIENTE P1** |
 | CORR-06 | `#html1.txt`: botón de slot muestra hora F2 | Corregido en rama: el botón muestra solo la hora de inicio F1; se mantiene `slotF2` en el payload de reserva dual. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
-| CORR-07 | Add-ons: persistencia y recálculo al cambiar fecha o desmarcar | Trazar ficha → `#html1` → calendario → `processDualBooking`; verificar precio/duración y payload con tests y Runtime. | **PENDIENTE P0** |
+| CORR-07 | Add-ons: persistencia y recálculo al cambiar fecha o desmarcar | `#html1.txt`, `reservas.web.js`, `bookingCore` y tests `htmlComponents.source-contract` / `booking.core.concurrency` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: selección vacía intencional, invalidación de disponibilidad, transporte `addOnIds` y persistencia F1/F2 cubiertos; Bookings Runtime pendiente. |
 | CORR-08 | Placeholder de preferencias: «profesional preferido» | Corregido en rama: el placeholder ya no promete elegir profesional preferido; sustituido por preferencias/información relevante. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
 
 ### Otros puntos del informe que quedan en backlog
@@ -157,7 +157,7 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 - **Checkout Tienda / Test Mode:** comprobar si el pedido de prueba afecta inventario real y qué eventos dispara. No ejecutar compras sin verificar antes automatizaciones, stock y efectos externos.
 - **TPV presencial:** confirmar en Runtime pago mixto, bonos/tarjetas regalo, devoluciones no efectivo, cobro/cancelación de pendientes, reapertura tras Z y read-back. Las limitaciones del informe se consideran hipótesis hasta contrastarlas con el contrato actual.
 - **Runner local:** verificar conectividad de npm, Playwright instalado y fingerprint del código publicado. No confundir CI estático con Runtime.
-- **Orden de trabajo propuesto:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) CORR-07 y conciliación de add-ons; (4) conciliación Bookings/CitasF2 y automatizaciones; (5) ciclo TPV y tienda en Runtime. CORR-06 y CORR-08 están parcheados en la rama y CI offline PASS; Runtime pendiente.
+- **Orden de trabajo vigente:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) conciliación Bookings/CitasF2, add-ons y automatizaciones Runtime; (4) ciclo TPV y tienda en Runtime. CORR-03, CORR-06, CORR-07 y CORR-08 están corregidos en código y cubiertos offline; Runtime pendiente.
 
 **Regla de cierre:** el informe no acredita ejecución Runtime. Cada hallazgo se cierra con SHA, test/run y evidencia Wix cuando dependa de Wix; no se acepta como hecho actual una observación histórica del CMS o del Dashboard.
 
