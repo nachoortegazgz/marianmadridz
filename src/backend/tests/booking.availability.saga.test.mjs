@@ -197,34 +197,6 @@ test('BUTIL-AMOUNT-04 missing base price is flagged for reconciliation', () => {
 });
 
 // ---------------------------------------------------------------------------
-// DURACION FASE VINCULADA (F2) con guardia de ciclos
-// ---------------------------------------------------------------------------
-
-test('BUTIL-F2DUR-01 requires explicit positive phase2Duration (no fallback)', async () => {
-  const svc = (data) => async () => ({ status: 'SUCCESS', data });
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ phase2Duration: 45, totalDuration: 90 })), 45);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ totalDuration: 90 })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ phase1Duration: 30 })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ phase2Duration: 0, totalDuration: 90 })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({})), 0);
-});
-
-test('BUTIL-F2DUR-02 cycle in visited set returns 0 without calling service', async () => {
-  let called = 0;
-  const fn = async () => { called += 1; return { status: 'SUCCESS', data: { phase2Duration: 10 } }; };
-  const visited = new Set([GUID_1]);
-  const out = await BU.resolveLinkedPhase2Duration(GUID_1, 't', visited, fn);
-  assert.strictEqual(out, 0);
-  assert.strictEqual(called, 0, 'guarda de ciclo: sin llamada al catalogo');
-});
-
-test('BUTIL-F2DUR-03 non-GUID or failing service fn degrade to 0 (never throws)', async () => {
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration('texto', 't', new Set(), async () => ({ status: 'SUCCESS', data: {} })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), async () => { throw new Error('boom'); }), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), null), 0);
-});
-
-// ---------------------------------------------------------------------------
 // BOOKING CORE: bookedAddOns body shape (SAGA-14: nivel raiz, no en slot)
 // ---------------------------------------------------------------------------
 

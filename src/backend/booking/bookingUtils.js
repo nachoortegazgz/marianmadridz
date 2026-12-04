@@ -19,8 +19,6 @@ FIXES APLICADOS v5009.0-UTILS06-FINAL:
   UTILS-10: resolveNativeAddOnIds renombrado a resolveAddOnIds. El alias
             deprecado fue ELIMINADO (CERO-DEUDA H-07, 2026-10-20): cero
             consumidores en src/. SSOT unico: resolveAddOnIds.
-  UTILS-11: resolveLinkedPhase2Duration no muta el Set recibido.
-  UTILS-12: resolveLinkedPhase2Duration acepta logger opcional inyectable.
             Sin logger, no se registra nada (capa pura).
   UTILS-13: getResourceIdsFromSlot exige staffResourceTypeId explicito.
             Sin el, devuelve [] (fail-closed).
@@ -344,68 +342,6 @@ export function _rankResourcesByLoad(candidateIds, minutesByResourceId, namesByR
 // ============================================================================
 // CATALOGO: DURACION DE LA FASE VINCULADA (F2)
 // ============================================================================
-
-export async function resolveLinkedPhase2Duration(
-    linkedPhases,
-    traceId,
-    visited,
-    getServiceFn,
-    logger = null
-) {
-    const linkedId = _safeTrim(linkedPhases);
-    if (!_looksLikeGuid(linkedId)) return 0;
-    if (typeof getServiceFn !== "function") return 0;
-
-    const report = function (message, data) {
-        if (logger && typeof logger.warn === "function") {
-            logger.warn(message, data);
-        }
-    };
-
-    const seen = new Set(
-        visited instanceof Set ? Array.from(visited) : []
-    );
-
-    if (seen.has(linkedId)) {
-        report("resolveLinkedPhase2Duration: ciclo detectado en linkedPhases", {
-            traceId: traceId,
-            linkedPhases: linkedId
-        });
-        return 0;
-    }
-
-    seen.add(linkedId);
-
-    try {
-        const result = await getServiceFn(linkedId);
-        if (!result || result.status !== "SUCCESS" || !result.data) {
-            report("resolveLinkedPhase2Duration: servicio F2 no resuelto", {
-                traceId: traceId,
-                linkedPhases: linkedId,
-                status: (result && result.status) || null
-            });
-            return 0;
-        }
-
-        const linked = result.data;
-
-        const declared = Number(linked.phase2Duration);
-        if (Number.isFinite(declared) && declared > 0) return declared;
-
-        report("resolveLinkedPhase2Duration: servicio F2 sin phase2Duration valida", {
-            traceId: traceId,
-            linkedPhases: linkedId
-        });
-        return 0;
-    } catch (error) {
-        report("resolveLinkedPhase2Duration: fallo al consultar el catalogo", {
-            traceId: traceId,
-            linkedPhases: linkedId,
-            error: (error && error.message) || String(error)
-        });
-        return 0;
-    }
-}
 
 // ============================================================================
 // ADD-ONS (UTILS-09/10)
