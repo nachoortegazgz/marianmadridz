@@ -190,17 +190,6 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     return staff;
 }
 
-function _normalizeWebsiteRole(value) {
-    const raw = _safeString(value).trim().toUpperCase();
-    if (!raw) return "";
-    // The live CMS stores the role as "ADMIN ROL", "GESTION ROL" or
-    // "ESTILISTA ROL". The canonical role is the value without the " ROL"
-    // suffix; no other alias is accepted. The Wix site owner is resolved
-    // separately as subjectType USER, not through this CMS field.
-    const normalized = raw.replace(/\s+ROL$/, "").trim();
-    return Object.values(ROL_WEBSITE).includes(normalized) ? normalized : "";
-}
-
 function _resolveMappedWebsiteRole(staff) {
     if (!staff || typeof staff !== "object") return "";
     const rawRole = _safeString(staff.rolWebsite).trim();
