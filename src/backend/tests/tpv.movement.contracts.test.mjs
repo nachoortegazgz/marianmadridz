@@ -80,6 +80,27 @@ test("TPV movement failure preserves the pre-existing persisted flag", () => {
     assert.equal(result.recoverable, true);
 });
 
+test("cash movement input validation and professional lookup happen before the session lock", async () => {
+    const source = await readFile(new URL("../tpv/tpvMovimientos.web.js", import.meta.url), "utf8");
+    const start = source.indexOf("export const registrarMovimientoCaja");
+    const end = source.indexOf("export const obtenerMovimientosCaja", start);
+    const block = source.slice(start, end);
+    const lockIndex = block.indexOf("withTpvSessionLock(");
+    for (const expression of [
+        'toMinorUnits(input.amount, "CASH_MOVEMENT")',
+        "normalizeClientIdempotencyKey(input.idempotencyKey)",
+        "resolveAuthorizedProfessional(requestedProfessionalId)",
+    ]) {
+        assert.ok(block.indexOf(expression) >= 0, expression + " exists");
+        assert.ok(block.indexOf(expression) < lockIndex, expression + " is outside the lock");
+    }
+});
+
+test("cash movement reader filters Ticket Z records by the requested session", async () => {
+    const source = await readFile(new URL("../tpv/tpvMovimientos.web.js", import.meta.url), "utf8");
+    assert.match(source, /queryTpvRecords\(\s*TPV_COLLECTIONS\.TICKET_Z,\s*wql\.eq\("sessionId", sessionId\)\s*\)/);
+});
+
 test("TPV production modules use the shared movement response contracts", async () => {
     const [movements, repository] = await Promise.all([
         readFile(new URL("../tpv/tpvMovimientos.web.js", import.meta.url), "utf8"),

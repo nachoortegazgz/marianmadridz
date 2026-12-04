@@ -762,12 +762,10 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
     );
 }
 
-function _shouldProject(collection, record) {
-    if (collection === TPV_COLLECTIONS.PAGOS ||
+function _shouldProject(collection) {
+    return collection === TPV_COLLECTIONS.PAGOS ||
         collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA ||
-        collection === TPV_COLLECTIONS.TICKET_Z) return true;
-    return collection === TPV_COLLECTIONS.VENTAS &&
-        record?.status === "CONFIRMADA";
+        collection === TPV_COLLECTIONS.TICKET_Z;
 }
 
 async function _projectPersistedTpvEvent(collection, record, recordId, hash, idempotencyKey, replayed) {

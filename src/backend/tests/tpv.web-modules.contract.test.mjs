@@ -459,6 +459,18 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     assert.match(html, /keyedAction\("TICKET_Z",\s*"TICKET_Z"/);
 });
 
+test("TPV repository does not project the prohibited commercial VENTAS collection", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const projection = repository.slice(
+        repository.indexOf("function _shouldProject"),
+        repository.indexOf("async function _projectPersistedTpvEvent")
+    );
+    assert.match(projection, /TPV_COLLECTIONS\.PAGOS/);
+    assert.match(projection, /TPV_COLLECTIONS\.MOVIMIENTOS_CAJA/);
+    assert.match(projection, /TPV_COLLECTIONS\.TICKET_Z/);
+    assert.doesNotMatch(projection, /TPV_COLLECTIONS\.VENTAS/);
+});
+
 test("TPV refund payment projection reduces tender totals without increasing sale count", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const paymentProjection = repository.slice(

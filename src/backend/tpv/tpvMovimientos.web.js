@@ -86,11 +86,6 @@ export const registrarMovimientoCaja = webMethod(
             }
             if (requestedSessionId !== session.sessionId) throw new Error("TPV_SESSION_MISMATCH");
 
-            return await withTpvSessionLock(session.sessionId, traceId, async () => {
-                const activeSession = await latestOpenTpvSession();
-                if (!activeSession || activeSession.sessionId !== session.sessionId) {
-                    throw new Error("TPV_SESSION_CLOSED");
-                }
             const amountMinor = toMinorUnits(input.amount, "CASH_MOVEMENT");
             if (amountMinor <= 0) throw new Error("TPV_CASH_MOVEMENT_AMOUNT_INVALID");
             const reason = String(input.reason || "").trim();
@@ -100,7 +95,13 @@ export const registrarMovimientoCaja = webMethod(
             const profesionalId = requestedProfessionalId
                 ? (await resolveAuthorizedProfessional(requestedProfessionalId)).resourceId
                 : null;
-            const { item, replayed } = await insertTpvEvent(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, key, {
+
+            return await withTpvSessionLock(session.sessionId, traceId, async () => {
+                const activeSession = await latestOpenTpvSession();
+                if (!activeSession || activeSession.sessionId !== session.sessionId) {
+                    throw new Error("TPV_SESSION_CLOSED");
+                }
+                const { item, replayed } = await insertTpvEvent(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, key, {
                 sessionId: session.sessionId,
                 movementType,
                 amountMinor,
@@ -165,7 +166,10 @@ export const obtenerMovimientosCaja = webMethod(
             }
             const sessionId = sessionIdFromInput(input);
             const latestSession = await latestTpvSession();
-            const closures = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, undefined);
+            const closures = await queryTpvRecords(
+                TPV_COLLECTIONS.TICKET_Z,
+                wql.eq("sessionId", sessionId)
+            );
             const operationalStatus = resolveCashSessionOperationalStatus(latestSession, closures, sessionId);
             const ledger = await queryTpvOperationalLedgerRecords({
                 sessionId,
