@@ -375,7 +375,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
-    assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
+    assert.doesNotMatch(html, /PERMANENTLY_DISABLED|data-requires-tpv-write/);
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\|[\s\S]*requiresSession && !isOpen/);
