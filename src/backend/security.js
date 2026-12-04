@@ -1,17 +1,16 @@
 /*
 MODULE: backend/security.js
-RESPONSIBILITY: resolve authenticated Wix TPV operators from Essentials token
-identity and canonical staff-role configuration; enforce a distributed GCRA
-rate limiter backed by atomic Wix Data conditional bulk patches.
+RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
+enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
+bulk patches. TPV access is enforced by native Wix webMethod(Permissions.Admin).
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
 using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
 */
 
 /*
-Legacy website-role checks still resolve Bookings staff identity through
-Wix Members and the native Staff API. TPV authorization uses the active
-Essentials token subject and the MapaStaff memberId/rolWebsite mapping;
-resourceId is optional attribution, not the authorization key.
+Legacy website-role helpers remain available to their non-TPV consumers.
+TPV operator context is attribution-only: native Wix Permissions.Admin
+controls access; no MapaStaff, role or collaborator lookup grants TPV access.
 */
 
 import { members } from "@wix/members";
@@ -52,9 +51,7 @@ const log = logger;
 // BLOQUE 1 - CONSTANTES
 // =============================================================================
 
-// La identidad TPV se resuelve por el subject autenticado. Los roles canónicos
-// proceden de MapaStaff.rolWebsite; STAFF.WEBSITE_ROLE_BY_RESOURCE_ID queda
-// solo como compatibilidad para fichas antiguas sin rol explícito.
+// Estos roles pertenecen a los helpers legacy de personal/website; no autorizan TPV.
 
 // Only canonical roles from internalConfig can reach these guards. No role is
 // inferred from arbitrary fields returned by the Bookings Staff API.
@@ -64,9 +61,7 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
     ROL_WEBSITE.ESTILISTA,
 ]);
 
-// Roles autorizados para operar el TPV: ventas, movimientos, bootstrap,
-// apertura/cierre de sesión, arqueos y tickets X/Z. La identidad y el rol
-// se resuelven siempre en backend mediante el miembro Wix autenticado.
+// Roles utilizados por el helper legacy isCajero(); no se consultan desde TPV.
 const TPV_OPERATOR_ROLES = Object.freeze([
     ROL_WEBSITE.ADMIN,
     ROL_WEBSITE.GESTION,
