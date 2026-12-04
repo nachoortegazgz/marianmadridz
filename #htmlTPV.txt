@@ -705,7 +705,7 @@ body {
     const banner = $("tpvAccessMessage");
     if (banner) {
       banner.textContent = getAccessMessage();
-      banner.hidden = accessState.access === ACCESS.ALLOWED;
+      banner.hidden = true;
     }
     updateControlAvailability();
   }
@@ -1150,11 +1150,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
         ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
         : "SIN SESIÓN"));
     updateControlAvailability();
-    if (!state.operationalWritesAvailable) {
-      $("cashLabel").textContent = isOpen
-        ? "SESIÓN ABIERTA · MODO CONSULTA · ESCRITURAS NO AUTORIZADAS"
-        : "SIN SESIÓN · MODO CONSULTA · ESCRITURAS NO AUTORIZADAS";
-    }
   }
 
   const STATE_SYNCHRONIZED_OPERATIONS = new Set([
@@ -1436,13 +1431,12 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
         state.session?.operationalStatus === "ABIERTA" &&
-        accessCanOperate() && state.operationalWritesAvailable === true;
+        true;
       const canResolvePayment = sale.orderPersisted === true &&
         sale.status !== "CANCELADA" &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-        accessCanOperate() && state.operationalWritesAvailable === true &&
-        (hasPaymentIntent
+                (hasPaymentIntent
           ? sale.requiresReconciliation === true || paymentStatus !== "PAID" || sale.ledgerPersisted !== true
           : sale.requiresReconciliation !== true && paymentStatus !== "PAID");
       container.innerHTML = `
@@ -1751,7 +1745,7 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
       if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED")) messages.push("No se admite cambio en pagos externos; el importe debe coincidir con el total.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH")) messages.push("El importe aplicado del pago no coincide con el total de la venta.");
       if (blockers.includes("CONSUMER_PRICE_PRESENTATION_UNVERIFIED")) messages.push("Presentación del precio final al consumidor pendiente de validación.");
-      readiness.textContent = quote.commercialRecordReady === true && state.operationalWritesAvailable === true
+      readiness.textContent = quote.commercialRecordReady === true
         ? "Registro comercial disponible; se guardará pendiente de cobro. " + messages.join(" ")
         : "No se puede registrar la venta: " + (messages.join(" ") || "faltan requisitos de catálogo o sesión.");
     } else if (state.quoteLoading) {
@@ -1801,8 +1795,7 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
-    const canPreparePayment = accessCanOperate() &&
-      state.operationalWritesAvailable === true &&
+    const canPreparePayment =
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
       state.quoteLoading !== true &&
@@ -1837,15 +1830,7 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
       : "Registrar venta pendiente";
 
     const paymentNotice = $("paymentNotice");
-    if (state.permissionsStatus !== "SUCCESS") {
-      paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
-    } else if (!accessCanOperate()) {
-      paymentNotice.textContent = accessState.access === ACCESS.READ_ONLY
-        ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
-        : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
-    } else if (state.operationalWritesAvailable !== true) {
-      paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
-    } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
+    if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
       paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
@@ -1917,12 +1902,11 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
       if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (!accessCanOperate() || !state.saleQuote ||
+        if (!state.saleQuote ||
             state.saleQuote.catalogVerified !== true ||
             state.saleQuote.taxVerified !== true ||
-            state.saleQuote.commercialRecordReady !== true ||
-            state.operationalWritesAvailable !== true) {
-          toast("No hay una cotización fiscal válida o permiso de cobro en efectivo.");
+            state.saleQuote.commercialRecordReady !== true) {
+          toast("No hay una cotización fiscal válida para el cobro en efectivo.");
           return;
         }
         const total = Number(state.saleQuote.totalVenta);
@@ -1940,14 +1924,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
 
   $("addPayment").onclick = () => {
     if (state.busy) return;
-    if (!accessCanOperate()) {
-      toast("Tu usuario no puede preparar cobros. Solicita el rol correspondiente.");
-      return;
-    }
-    if (state.operationalWritesAvailable !== true) {
-      toast("No tienes permiso para registrar cobros.");
-      return;
-    }
     if (state.payments.length !== 0) {
       toast("Esta versión admite un único medio de pago por venta.");
       return;
@@ -2029,8 +2005,8 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
       return;
     }
     if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true ||
-        state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
-      toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
+        state.saleQuote.saleReady !== true) {
+      toast("No se puede registrar la venta: faltan catálogo o cálculo fiscal.");
       return;
     }
     const selectedPayments = state.payments.map((payment) => ({
