@@ -19,7 +19,7 @@ No hay interruptores globales de escritura por entorno ni gates fiscales genéri
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
-Un fallo detiene la operación afectada antes de persistir cuando corresponda; no deshabilita módulos ajenos.
+Un fallo de precondición devuelve error estructurado y recuperable para la operación afectada; no deshabilita módulos ajenos. Norma de oro del asistente: pausa única ante el obstáculo concreto, comunica efecto y alternativa y, tras confirmación del propietario, continúa por la alternativa compatible sin repetir el mismo bloqueo.
 
 ## 3. Datos y persistencia
 
@@ -33,7 +33,7 @@ Un fallo detiene la operación afectada antes de persistir cuando corresponda; n
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Identidad transaccional:
+Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.\n\nIdentidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
 - PR #667 exige `transactionId` (1–128 caracteres) en `registrarEventoEconomico()`, y lo usa para deduplicación y recuperación de insert incierto. Se eliminaron fallbacks por secuencia y recuperación por `traceId`.
 - El resto de writers se clasificará en una matriz por dominio: transactionId, clave de idempotencia propia o no aplicabilidad justificada. No imponer una regla ciega a eventos no económicos.
