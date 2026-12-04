@@ -1,14 +1,29 @@
-> **ACTUALIZACIÓN CONSOLIDADA — 2026-12-04.** Estado vivo: [STATE-NOW](STATE-NOW.md). `main` = `48edda3a`; CI SUCCESS: 118 suites / 1.057 PASS / 0 FAIL, ESLint y secret scan SUCCESS. PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) MERGED (`c6fc0fb`). PR [#941](https://github.com/nachoortegazgz/marianmadridz/pull/941) abierta; HEAD `dc09504a` verificado: 118 suites / 1.056 PASS / 0 FAIL, ESLint SUCCESS, contrato TPV estático y Gitleaks SUCCESS. El workflow TPV no tiene credenciales Wix y no acredita Runtime. Release: **NO-GO comercial**.
+> **ACTUALIZACIÓN CONSOLIDADA — 2026-12-04 22:46 CET.** Fuente de estado: [STATE-NOW](STATE-NOW.md). `main` = `a1faa35bbbaf4a5b74fa9c4016e91dc0e9305014`. PR #941 MERGED; PR [#942](https://github.com/nachoortegazgz/marianmadridz/pull/942) abierta, todavía sin ejecución Preview. Backend quality gates de main FAILED en `Audit dependencies` (1 HIGH, 7 MODERATE, 0 CRITICAL); secret scan SUCCESS. No hay un nuevo PASS de suite completa en este HEAD. Release: **NO-GO comercial**.
 >
-> **Consolidación de `bugstpv.md` y auditorías posteriores.** El adjunto del 28-11 es evidencia histórica, no una lista vigente de bugs. Corregidos en código/CI o superados por el contrato actual: orderId raíz en conciliación Bookings; idempotencia de webhooks de refund; paginación de crons; regex de zona horaria; doble liberación de locks; ciclo de clave `tpv_key_SALE` para PENDING persistido; exportaciones keyset conectadas al controlador; cierre Z TPV unificado con movimiento/proyección; estados de venta compatibles; capabilities y errores de auditoría. Se elimina ahora el simulador puro de pagos y su test aislado: no tenía WebMethod ni consumidores operativos; la prueba no validaba el flujo de venta real. Mantener como pendientes de Runtime: TPV-3 venta→cobro/cancelación→read-back, TPV-34 límite de `event.origin` del wrapper Wix, TPV-38 prueba de auditoría por medio y los flujos de devolución externa/proveedor. Descuentos, tarifa libre, bonos, gift cards y split tender siguen fuera del alcance V1 deliberadamente. El WebMethod legacy `exportarMovimientos` y sus helpers offset/1000 se retiran en PR #941: el controlador solo consume `exportarMovimientosCaja` keyset y no hay consumidores internos del endpoint antiguo. `TPV_TEST_RUN`/`TPV_TEST_SESSION_LOCK` dejan de admitir nuevas escrituras; los 13 registros QA históricos permanecen intactos. E-02 sigue abierto: no filtrar marcadores `PRUEBA` hasta definir política y validar cada lector.
+> **Hito 1 — apertura Preview.** Fondo de cajón confirmado: **300,00 €**. El modo `session-open` de PR #942 exige ese importe explícito, ejecuta la apertura desde UI y termina tras read-back; no se ha ejecutado. No asumir que la sesión está abierta.
 >
-> **Ledgers y bloqueos.** `MovimientosCaja` sigue siendo colección física compartida, separada por `recordSource=TPV_LEDGER`; `cajas.web.js`, `eventLog.js` y `fiscalAggregator.web.js` excluyen TPV de la cadena fiscal, mientras el writer TPV consulta exclusivamente su origen. `CajaActual.sequenceCounters` se preserva. El lock global TPV serializa solo los append físicos necesarios para la secuencia/hash; el lock de sesión limita concurrencia a la sesión y el lock de proyección protege la actualización corta del singleton compartido. Las lecturas no adquieren esos locks. No hay un gate global que bloquee consultas, reservas o preparación de ventas. No existen métricas Runtime de contención/latencia; no eliminar los locks sin sustituir la garantía de secuencia y CAS.
+> **Hito 2 — reservas y registro CitasF2.** Auditoría Wix read-only: 17/17 proyecciones tienen los campos requeridos y formatos válidos; cuatro pares duales cumplen mismo profesional y gap configurado. No se acepta el flujo E2E: seis estados CitasF2 divergen de Bookings nativo, seis registros SIMPLE carecen de identidad/evidencia de privacidad completa, dos reservas nativas activas no tienen proyección, y no hay evidencia live de canal ONLINE ni add-ons. No existe marcador BOOKING_CANCELED en los 19 WEBHOOK_EVENT consultados. [Informe detallado](qa/2026-12-04-bookings-live-readonly-audit.md).
 >
-> **#416 — estado Wix read-only 04-12-2026.** `CajaActual`: una fila `PRUEBA/OPEN/ONLINE`, sin sesión ni metadatos TPV v3; `ControlOperativo`: 119 filas, 3 compensaciones fiscales pendientes; `CitasF2`: 17 filas, 2 proyecciones `PENDING_LEDGER` de 0 €; `TransaccionesTPV` y `MovimientosCaja`: 0 filas; `MapaStaff`: 5 filas, sin `CONFIG_SISTEMA`. Pedidos POS correlacionados previamente: #10033 `FULLY_REFUNDED` (18,15 €) y #10032 `PAID` (92,45 €). No se han ejecutado writers ni crons.
+> **Cuenta atrás — máximo 10 hitos.**
 >
-> **Siguiente hito técnico.** La ruta canónica ya existe: tras autenticar operador y validar la previsualización, `abrirSesionCaja()` ejecuta `reconcileUnverifiedPruebaCajaActual()` bajo lock; solo normaliza el singleton exacto `PRUEBA/OPEN/ONLINE`, sin sesión y con cero transacciones/movimientos TPV, preserva identidad/contadores/resumen histórico, hace read-back y exige `CANONICAL_BOOTSTRAP/CERRADA/canStartSession=true`. Después inicializa y abre sesión con el importe confirmado, registra apertura y auditoría. No llamar al writer por REST ni editar CMS directamente. El paso Runtime requiere operador autorizado y el importe de apertura real de la prueba; no se inventa ese importe.
+> | Hito | Alcance | Estado |
+> |---:|---|---|
+> | 1 | Apertura Preview con 300,00 € y read-back de caja/sesión/ledger | EN CURSO |
+> | 2 | Reserva simple/dual, miembro, disponibilidad, profesional, gap y CitasF2 100 % | EN CURSO |
+> | 3 | Cancelación, reprogramación, webhooks y reconciliación Bookings↔CitasF2 | BLOQUEADO |
+> | 4 | Venta TPV, cobro y cancelación con read-back | PENDIENTE |
+> | 5 | Movimientos, arqueo X, cierre Z, exportación y auditoría | PENDIENTE |
+> | 6 | Devoluciones, Orders y compensaciones | PENDIENTE |
+> | 7 | Roles, permisos, configuración y automatizaciones | PENDIENTE |
+> | 8 | SIF/Veri*Factu y facturación | PENDIENTE |
+> | 9 | Hardware, Published smoke y monitorización | PENDIENTE |
+> | 10 | Capa externa M365/SharePoint/Power Automate y evidencia hash/read-back | FASE FINAL — [CAPA_EXTERNA_PLAN.md](CAPA_EXTERNA_PLAN.md) |
 >
-> **Orden de despliegue.** 1) Preview autenticado: apertura controlada y read-back de CajaActual/ledger; 2) venta pendiente → cobro offline o cancelación → read-back Orders/CMS; 3) movimientos, X, Z y exportación paginada; 4) reservas duales/calendario; 5) compensaciones fiscales bajo revisión individual; 6) SIF/Veri*Factu, Capa 3, hardware y aprobación expresa. No ejecutar el cron global mientras mezcle compensaciones fiscales pendientes.
+> **Regla de aceptación.** PASS requiere 100 % de campos necesarios en la colección correcta, formato/tipo correcto, identidad autorizada, estado coherente con la fuente nativa y read-back del flujo completo. Tests offline o DOM superficial no acreditan E2E. No crear/cancelar reservas en Published ni ejecutar reconciliadores hasta confirmar aislamiento y autorizar escrituras.
+>
+> **Ledgers y bloqueos.** `MovimientosCaja` sigue siendo colección física compartida, separada por `recordSource=TPV_LEDGER`; los lectores fiscales excluyen TPV y el writer TPV consulta su origen. `CajaActual.sequenceCounters` se preserva. El lock global serializa solo los append físicos necesarios; los locks de sesión y proyección limitan sus ámbitos. No hay un gate global que bloquee consultas, reservas o preparación de ventas. No existen métricas Runtime de contención/latencia.
+>
+> **#416 — estado Wix read-only 04-12.** `CajaActual`: una fila `PRUEBA/OPEN/ONLINE`, sin sesión ni metadatos TPV v3; `ControlOperativo`: 119 filas, 3 compensaciones `PENDING_RECOVERY`; `CitasF2`: 17 filas, 2 `PENDING_LEDGER`; `TransaccionesTPV` y `MovimientosCaja`: 0 filas. No se han ejecutado writers, crons ni cobros.
 >
 > **Uso de este plan:** conservar procedimientos técnicos históricos que sigan vigentes, pero no reutilizar SHA, ramas, métricas o snapshots de las secciones posteriores como estado actual. La fuente de estado es [STATE-NOW](STATE-NOW.md); los criterios de aceptación están en [RELEASE-READINESS](RELEASE-READINESS.md).
 >
@@ -16,10 +31,10 @@
 >
 # Plan de cierre del MVP y checklist de despliegue — Marian Madrid
 
-**Corte verificado:** 2026-12-04 12:56 UTC  
+**Corte verificado:** 2026-12-04 22:46 CET  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7`  
-**Rama de ejecución:** `fix/mvp-hardening` · [PR #931](https://github.com/nachoortegazgz/marianmadridz/pull/931) (SHA vigente en la cabecera de la PR).  
+**HEAD main verificado:** `a1faa35bbbaf4a5b74fa9c4016e91dc0e9305014`  
+**Rama de actualización documental:** `audit/bookings-e2e-live-2026-12-04` · los cambios de esta revisión no despliegan código a Wix.  
 **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d`  
 **PR #927:** MERGED por squash; **PRs abiertas antes de esta intervención:** 0.  
 **Release:** NO-GO comercial.  
