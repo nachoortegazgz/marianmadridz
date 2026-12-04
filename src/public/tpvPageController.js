@@ -219,13 +219,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    CAJERO_ROLE_REQUIRED: Object.freeze({
-        message: "Se requiere un rol autorizado de TPV.",
-        solution: "Asocia el miembro a un rol operativo de TPV.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_INVALID_INPUT: Object.freeze({
         message: "La solicitud de venta no contiene datos válidos.",
         solution: "Comprueba la sesión, la clave UUID v4 y las líneas de producto.",
