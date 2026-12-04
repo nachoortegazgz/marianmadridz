@@ -151,10 +151,9 @@ export const validarVentaBorrador = webMethod(
                 totalVenta: prepared.totalVenta,
             });
 
-            const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, operationTimestamp, "VENTA TPV"),
+                concepto: withPruebaPrefix(line.concepto, venta?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -692,7 +691,7 @@ export const registrarVenta = webMethod(
             const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, operationTimestamp, "VENTA TPV"),
+                concepto: withPruebaPrefix(line.concepto, input?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
