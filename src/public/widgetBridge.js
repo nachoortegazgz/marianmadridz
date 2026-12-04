@@ -347,20 +347,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
                     component: "htmlTPV",
                     protocolVersion: PROTOCOL_VERSION,
                     contextRefresh: message?.payload?.[REFRESH_READY_FLAG] === true,
-                    access: "DENIED",
-                    canRead: false,
-                    canOperate: false,
-                    permissions: {
-                        access: "DENIED",
-                        canRead: false,
-                        canOperate: false,
-                        roles: [],
-                        isCollaborator: null,
-                        reason: cause?.code || code
-                    },
-                    permissionsStatus: "ERROR",
-                    operationalWritesAvailable: false,
-                    operationalWritesUnavailableReason: cause?.code || code
+                    contextStatus: "UNAVAILABLE"
                 },
                 error: {
                     code: cause?.code || code,
