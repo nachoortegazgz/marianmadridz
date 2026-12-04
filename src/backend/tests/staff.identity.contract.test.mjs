@@ -343,12 +343,12 @@ test('SECURITY-TPV-AUTH-01 TPV operator helper supplies attribution only; Wix co
   assert.equal(member.operatorResourceId, null);
   assert.equal(member.rolWebsite, null);
 
-  // The helper does not decide access; Wix Permissions.Admin rejects callers
-  // outside its native owner/collaborator policy before this handler is invoked.
+  // The helper does not decide access; Wix Permissions.SiteMember limits calls to logged-in
+  // members. Native page permissions hide the TPV entry from members without a role.
   mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '' };
   const unattributed = await security.getMyCajeroContext('tpv-visitor-not-authorized-by-helper');
-  assert.equal(unattributed.operatorId, 'WIX_ADMIN');
-  assert.equal(unattributed.actorId, 'WIX_ADMIN');
+  assert.equal(unattributed.operatorId, 'WIX_SITE_MEMBER');
+  assert.equal(unattributed.actorId, 'WIX_SITE_MEMBER');
 
   mocks.auth._tokenInfo = null;
   mocks.wixData._reset();
