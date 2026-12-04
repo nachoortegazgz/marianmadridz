@@ -169,12 +169,19 @@ test("admin widget requires its negotiated bridge ID after READY", () => {
   assert.match(adminPage, /requireBridgeId:\s*true/);
   assert.match(bridge, /const requireBridgeId = settings\.requireBridgeId === true/);
   assert.match(bridge, /safeMessageId\(source\.bridgeId\) !== bridgeId/);
-  assert.match(adminHtml, /bridgeId = String\(msg\.bridgeId \|\| ''\)/);
+  assert.match(adminHtml, /const incomingBridgeId = String\(msg\.bridgeId \|\| ''\)\.trim\(\)/);
+  assert.match(adminHtml, /bridgeId = incomingBridgeId/);
+  assert.doesNotMatch(adminHtml, /PARENT_ORIGIN \|\| '\*'/);
+  assert.match(adminHtml, /function resolveParentOrigin\(\)/);
+  assert.match(adminHtml, /HANDSHAKE_NONCE/);
+  assert.match(adminHtml, /context\.nonce !== HANDSHAKE_NONCE/);
+  assert.match(adminPage, /nonce: handshakeNonce/);
 });
 
 test("admin C3 widget uses the versioned bridge and exposes only the outbox workflow", () => {
   assert.match(adminHtml, /version:\s*1/);
-  assert.match(adminHtml, /messageId:\s*'admin-/);
+  assert.match(adminHtml, /const messageId = 'admin-/);
+  assert.match(adminHtml, /requestId: messageId/);
   assert.match(adminHtml, /EXTERNAL_PREPARE_RES/);
   assert.match(adminHtml, /EXTERNAL_EVENTS_RES/);
   assert.match(adminHtml, /EXTERNAL_DELIVER_RES/);
@@ -232,7 +239,10 @@ test("admin fallback hides unsupported capabilities and ticket output uses text 
 test("admin cashier session remains readable when closed; Z close is guarded unless open", () => {
   assert.match(adminPage, /enableCashier:\s*cashierRes\?\.status === "SUCCESS"/);
   assert.doesNotMatch(adminPage, /enableCashier:\s*true/);
-  assert.match(adminPage, /cashierRes\?\.status === "SUCCESS" \? cashierRes\.data : null/);
+  assert.match(adminPage, /cashierState\?\.status === "SUCCESS" \? cashierState\.data : null/);
+  assert.match(adminPage, /obtenerEstadoCaja\(\)/);
+  assert.match(adminPage, /generarCierreZ\(/);
+  assert.doesNotMatch(adminPage, /registerZClosing|getCashierState/);
   assert.match(adminHtml, /btnZClosing\.disabled = state\.cashRegisterStatus !== 'ABIERTA'/);
 });
 
@@ -246,6 +256,31 @@ test("ONLYSTAFF page source and HTML widget are retired", () => {
 test("TPV parent-origin allowlist includes the Wix parastorage parent host", () => {
   const tpvHtml = read("#htmlTPV.txt");
   assert.ok(tpvHtml.includes('.parastorage.com'));
+});
+
+test("dual booking slots show only phase-one start time while preserving the F2 payload", () => {
+  const renderStart = calendarHtml.indexOf("function renderSlots(raw){");
+  const renderEnd = calendarHtml.indexOf("\nfunction buildBookingPayload", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  const renderer = calendarHtml.slice(renderStart, renderEnd);
+  assert.match(renderer, /p\.textContent=slotTime\(slotStart\(s\)\)/);
+  assert.doesNotMatch(renderer, /slotF2|slot-subtime|F2 /);
+  const payloadStart = calendarHtml.indexOf("function buildBookingPayload()");
+  const payloadEnd = calendarHtml.indexOf("\nfunction confirmBooking", payloadStart);
+  assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
+  assert.match(calendarHtml.slice(payloadStart, payloadEnd), /slotF2:b/);
+});
+
+test("booking preferences do not promise preferred-professional assignment", () => {
+  assert.doesNotMatch(calendarHtml, /profesional preferido/i);
+  assert.match(calendarHtml, /placeholder="Anota preferencias o información relevante para tu cita/);
+  assert.match(calendarHtml, /resourceId:null/);
+});
+
+test("selected add-ons are sent to both day and slot availability requests", () => {
+  assert.match(calendarHtml, /action:"days",[\s\S]*?addOnIds:normalizeAddOnIds\(\[\.\.\.state\.addons\]\)/);
+  assert.match(calendarHtml, /action:"slots",[\s\S]*?addOnIds:normalizeAddOnIds\(\[\.\.\.state\.addons\]\)/);
+  assert.match(calendarHtml, /i\.onchange=\(\)=>\{i\.checked\?state\.addons\.add\(x\.id\):state\.addons\.delete\(x\.id\);state\.selectedDay="";clearSlots/);
 });
 
 test("calendar preserves an intentionally empty add-on selection across same-service re-context", () => {

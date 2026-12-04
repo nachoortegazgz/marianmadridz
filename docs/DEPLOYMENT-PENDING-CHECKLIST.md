@@ -1,5 +1,7 @@
 # Plan de despliegue y checklist de aceptación
 
+> **SNAPSHOT HISTÓRICO 2026-12-03 — revalidado parcialmente el 2026-12-04.** Los SHA, cifras CI, número de issues/PRs y lista de identidades de este documento pertenecen al corte indicado y no son métricas actuales. Para estado vivo consultar [STATE-NOW](STATE-NOW.md). La decisión de acceso TPV por roles nativos Wix y los pendientes CORR-02/04/05/07 están actualizados en el addendum final.
+
 **Corte:** 2026-12-03 · **Rama base:** `main` · **SHA auditado:** `34053155d35466bcc535d7d3ce08b436b8693381`
 **Estado:** CI offline verde; **NO-GO para despliegue comercial**. Según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md` y la directriz expresa del propietario, `www.marianmadrid.es` es el QA único del proyecto, sin actividad comercial real y con datos sintéticos. No se requiere un segundo sitio. El estado Published es metadato de publicación, no clasificación comercial del entorno. El almacén Wix CMS LIVE/SANDBOX debe seguir distinguiéndose del entorno funcional QA.
 **Política QA y matriz de ejecución:** [QA-TESTING-POLICY](QA-TESTING-POLICY.md) · [QA-EXECUTION-MATRIX](../tests/runtime/QA-EXECUTION-MATRIX.md). Estos documentos sustituyen restricciones históricas de Sandbox obligatorio y bloqueo general de escrituras QA.
@@ -66,8 +68,8 @@
 4. [ ] Probar auditoría de EFECTIVO, TARJETA y BIZUM, incluyendo resultado persistido/error visible.
 5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
 6. [ ] Verificar devolución, reimpresión y conciliación del pedido sin duplicar movimientos.
-7. [ ] Validar roles ADMIN/GESTION/ESTILISTA y errores estructurados con `traceId`.
-8. [ ] Implementar un helper único compartido que reconozca `PRUEBA-AAAAMMDD-0000XXX` en escritores y lectores. Retirar toda clasificación por fecha, entorno o flag cliente; cubrir reservas, ventas, pagos simulados, movimientos, devoluciones, cierres, exportaciones y auditoría.
+7. [ ] Verificar en Wix la visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; comprobar operativa con el primero. Los WebMethods usan `Permissions.SiteMember`; no probar RBAC por rol ni denegación directa por rol.
+8. [~] Helper único `src/backend/qaRecordMarker.js` implementado y usado por `bookingSaga.js`, `tpvVentas.web.js` y `tpvRepository.js`; la fecha no clasifica. **Pendiente:** conectar/validar el clasificador en lectores, exportaciones, reportes y demás proyecciones; comprobar que no se mezclan registros marcados/no marcados. Contratos offline parciales; Runtime pendiente.
 
 **Issues:** #525, #416, #435, #441. Checklist funcional TPV: [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md).
 
@@ -107,7 +109,7 @@
 
 - [ ] Congelar SHA candidato y asociar artefactos CI.
 - [ ] CI offline completa, lint, contratos SDK y secret scanning verdes en ese SHA.
-- [ ] Completar E2E Runtime aplicable con evidencia por rol y operación.
+- [ ] Completar E2E Runtime aplicable; para TPV, evidencia de visibilidad de página con/sin rol y operación con miembro con rol. No crear una matriz backend rol × acción.
 - [ ] Verificar CMS, Bookings, Orders, pagos, stock y proyecciones con read-back.
 - [ ] Revisar automatizaciones y destinatarios/efectos externos.
 - [ ] Confirmar conciliación financiera/fiscal y aprobación profesional donde corresponda.
@@ -210,3 +212,58 @@ El gate anterior `data_isolation_confirmed=YES` que exigía acreditar CMS Previe
 El runner informa por separado la clasificación QA del sitio y el data plane CMS; este último queda `UNVERIFIED_BY_RUNNER` y no se presume LIVE/SANDBOX. Si se detecta un efecto externo concreto no neutralizado, el asistente pausa una sola vez, informa al propietario y, tras su confirmación, implementa una alternativa simulada/aislada; no repite el bloqueo ni abandona el objetivo. `bridge-smoke` sigue siendo el default y `read-only` termina antes de writers. `e2e` requiere workflow_dispatch autenticado y storage state válido.
 
 Referencia: [Política de autorización de escrituras Runtime TPV](audits/2026-12-03-runtime-write-gate-policy.md).
+
+## Addendum vigente — 2026-12-04
+
+Este checklist conserva el inventario de despliegue del 03-12. El estado actual, SHA y checks están en [STATE-NOW](STATE-NOW.md); el PR #927 está abierto y no equivale a despliegue.
+
+### Acceso TPV nativo
+
+- La página TPV debe ser visible para cualquier miembro con cualquier rol asignado y no visible para miembros sin rol.
+- Los diez WebMethods TPV v3 usan `Permissions.SiteMember`. No duplicar autorización por rol en backend/HTML ni usar `MapaStaff` para conceder o denegar operativa.
+- Límite aceptado: un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato; Wix no propaga los roles de página al WebMethod.
+- Verificar por separado visibilidad de página y frontera de WebMethods en Runtime. No ejecutar matriz rol × acción.
+
+### Pendientes añadidos/confirmados
+
+1. **P0 CORR-02 — código corregido, aceptación pendiente:** nuevos webhooks separan `CitasF2.paymentStatus` del estado fiscal en `meta.fiscalLedgerStatus`; el importe se toma de `totalPriceAfterTax.amount` de la línea Bookings. Cron incorporado para reconciliar históricos `PENDING_LEDGER` desde Wix Orders. Falta ejecutar el cron/webhook en Runtime y resolver las 3 compensaciones; `CONFIG_SISTEMA_FISCAL` no existe y el SIF sigue fail-closed.
+2. **P0 CORR-04 — código corregido, Runtime pendiente:** `#htmlAdmin.txt` usa allowlist HTTPS, nonce criptográfico, bridgeId/version/messageId/requestId y no usa wildcard. El panel Admin usa `obtenerEstadoCaja()` + `generarCierreZ()` TPV v3 con recuento físico y clave idempotente. Falta ejecutar handshake y Cierre Z en Wix Runtime.
+3. **P0 CORR-07:** código y contratos offline corregidos; validar add-ons, precio/duración, disponibilidad y persistencia F1/F2 en Bookings Runtime.
+4. **P1 CORR-05:** no hay consumidor interno del export legacy en el repositorio; mantenerlo hasta rastrear llamadas desde páginas/automatizaciones Wix externas. La exportación keyset sigue activa.
+5. **P1 E-02 — marcador:** abierto; writers principales usan el marcador compartido, pero `hasPruebaMarker()` no tiene consumidores operativos verificados en readers/exports/reportes. Definir política y probarla antes de añadir filtros.
+6. Conciliar Bookings ↔ CitasF2, cancelaciones y automatizaciones; comprobar efectos de Test Mode en Orders/inventario.
+7. Ejecutar TPV Runtime completo. Antes, resolver por writer/lock canónico la proyección `CajaActual PRUEBA/OPEN/sessionId=null`; después apertura, venta, pagos V1, movimientos, devolución de efectivo, X/Z, exportación y read-back.
+8. Verificar impresión/hardware, Capa 3/SharePoint y SIF/Veri*Factu con fuentes oficiales antes de GO.
+9. Revisar las advertencias de dependencias CI (`glob@7.2.3` y `url.parse`); trazar origen directo/transitivo y planificar actualización compatible. No realizar upgrades masivos de Wix SDK.
+
+### Snapshot vivo CMS/Orders — lectura de solo lectura 2026-12-04
+
+- `CitasF2`: 17 filas, 2 `PENDING_LEDGER`, ambas con `totalAmount=0`. Order #10032 está PAID (92,45 €, Booking line 18,15 € + Store); #10033 está FULLY_REFUNDED (Booking line 18,15 €).
+- `ControlOperativo`: 109 filas y 3 compensaciones pendientes: #10033 pago Bookings-only (`EVENT_LOG_ORDER`), #10033 refund sin processor (`ORIGINAL_ORDER_LEDGER_MISSING`), #10032 pago mixto manual (`UNSUPPORTED_ORDER_COMPOSITION`).
+- `MapaStaff`: 5 filas, sin `CONFIG_SISTEMA_FISCAL`. `TransaccionesTPV` y `MovimientosCaja`: 0 filas.
+- `CajaActual`: 1 registro `PRUEBA`, `OPEN`, sin `sessionId`, `projectionStatus` ni `canStartSession`; apertura/esperado 0 €, `countedCash` ausente. Por la condición de `obtenerEstadoCaja()`, el estado puede bloquear apertura v3 hasta reconciliarlo por código canónico.
+- No se hicieron escrituras, reintentos, cobros ni cierres en Wix. Ver [STATE-NOW](STATE-NOW.md) para detalle y estado CI.
+
+No se ha acreditado Wix Runtime, configuración de permisos de página, sincronización Git↔Wix ni publicación del HEAD de esta rama. El proyecto continúa NO-GO comercial.
+
+## Addendum de auditoría externa y backlog — 2026-12-04
+
+### Baseline main y correcciones ya integradas
+
+El informe aportado compara c796a9d → cf5af4b, atribuye a PR #912–#926 las correcciones integradas y declara npm test local en cf5af4b: 114 suites / 1.017 PASS / 0 FAIL. Esta evidencia es offline, no Wix Runtime. La corrección de expectativas UTC-2027 obsoletas de #907/#908 se atribuye a #909; no mantenerla como bug abierto.
+
+### Pendientes que deben mantenerse en el release gate
+
+- [ ] **P0 — PR #927 / reembolso:** el ReferenceError de bookingLineAmounts se observó en el HEAD intermedio b09882e. En el HEAD revisado de esta rama la función processCompletedEcommerceRefund ya declara bookingLineAmounts = {} [Verificado en código]. Verificar los call-sites, el mapa real de importes por Booking y ambos caminos de refund antes de merge. CI del HEAD final obligatorio.
+- [ ] **P1 — #164:** ejecutar en navegador real/Wix Preview la validación MessageEvent.source, origen allowlist y caso de iframe hermano. El código descrito en main ya valida e.source === window.parent; issue sigue abierta solo para QA Runtime. No usar wildcard.
+- [ ] **P0 — #416:** reconciliar compensaciones fiscales pendientes y singleton CajaActual con read-back de CMS y ledger, writer/lock canónico e idempotencia. Prohibido descartar/reintentar a ciegas.
+- [ ] **P1 — #211:** campaña E2E autenticada Bookings + Wix Payments + agentes externos; separar pruebas offline de operaciones reales. Proteger cargos, notificaciones y remisiones.
+- [ ] **P0 — #209:** SIF/Veri*Factu: contrato de huellas, vectores oficiales, configuración, certificado/representación, cliente AEAT y parser; fail-closed hasta validación.
+- [ ] **P1 — PII del informe:** localizar el documento original, revisar la copia entregable y verificar la redacción de identificadores/datos personales. Evidencia por archivo y versión.
+- [ ] **P1 — marcador de fecha:** inspeccionar el artefacto generado y confirmar que el marcador sustituyó realmente la fecha/campo temporal; comprobar que no queda el literal anterior y que readers/export/reportes lo interpretan.
+
+### Revalidación CI de la rama #927
+
+En el HEAD 6238df7, backend quality gates: 116 suites / 1.027 PASS / 1 FAIL (ReferenceError: page is not defined en admin-tpv-zclosing.contract.test.mjs). Se corrigió el test en 85ae45c; falta CI posterior al arreglo. Layer 1: 40/504/0; Layer 2: 18/292/0. El workflow Runtime en verde no acredita ejecución E2E autenticada si sus jobs operativos se omiten por guardas.
+
+No fusionar ni declarar MVP comercial hasta CI verde del HEAD final, Runtime E2E, conciliación #416 y gate fiscal #209 resueltos.

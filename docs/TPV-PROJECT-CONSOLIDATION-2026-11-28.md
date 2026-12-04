@@ -1,4 +1,6 @@
-# Consolidación del proyecto Marian Madrid — 2026-11-28
+# Consolidación histórica del proyecto Marian Madrid — 2026-11-28
+
+> **SNAPSHOT HISTÓRICO.** Este documento conserva el estado y las decisiones observadas el 28-11-2026 (Draft, roles/capacidades y CI de aquel corte). No usar sus SHA, métricas, estado de publicación, permisos o propuestas como estado vigente. Prevalecen [STATE-NOW](STATE-NOW.md), [PROJECT-CANON](PROJECT-CANON.md), [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) y [RELEASE-READINESS](RELEASE-READINESS.md).
 
 **Repositorio:** https://github.com/nachoortegazgz/marianmadridz  
 **Rama de referencia:** `main`  

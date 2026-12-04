@@ -25,7 +25,7 @@ El sitio está designado como QA Published por el propietario. **El proyecto con
 
 ## Invariantes
 - Wix Apps gobierna dominios nativos; Wix CMS gobierna entidades propias; GitHub gobierna código versionado; SharePoint custodia evidencias.
-- Frontend presenta; backend autoriza, valida y persiste.
+- Frontend presenta; Wix aplica permisos nativos de página/WebMethod y backend valida, autoriza donde corresponde y persiste.
 - Una sola lógica de dominio. Fixtures/adaptadores solo sustituyen efectos externos.
 - Marcador `PRUEBA-AAAAMMDD-0000XXX` como único clasificador sintético.
 - Sin cargos bancarios reales, remisiones AEAT ni comunicaciones a terceros durante QA.

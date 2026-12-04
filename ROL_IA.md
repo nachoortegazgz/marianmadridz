@@ -8,6 +8,6 @@ Antes de trabajar:
 3. Aplicar [docs/QA-TESTING-POLICY.md](docs/QA-TESTING-POLICY.md).
 4. Consultar el contrato del módulo afectado y la documentación oficial Wix/BOE/AEAT correspondiente.
 
-Reglas esenciales: el propietario es SSOT de alcance y prioridades; una sola lógica de dominio; marcador explícito `PRUEBA-AAAAMMDD-0000XXX`; permisos en backend; idempotencia, locks y ledgers append-only; cero efectos externos no autorizados; no inventar APIs ni métricas; distinguir CI offline de Wix Runtime; entregar diagnóstico, parche completo, impacto E2E y verificación literal.
+Reglas esenciales: el propietario es SSOT de alcance y prioridades; una sola lógica de dominio; marcador explícito `PRUEBA-AAAAMMDD-0000XXX`; autorización en controles nativos Wix/backend, nunca en HTML; **excepción TPV:** página visible a cualquier rol asignado y WebMethods TPV v3 con `Permissions.SiteMember`, sin RBAC duplicado por rol/MapaStaff; idempotencia, locks y ledgers append-only; cero efectos externos no autorizados; no inventar APIs ni métricas; distinguir CI offline de Wix Runtime; entregar diagnóstico, parche completo, impacto E2E y verificación literal.
 
 No copiar aquí reglas alternativas ni snapshots de estado. Si existe contradicción, PROJECT-DIRECTIVES y la política QA vigente prevalecen en su dominio.

@@ -1,17 +1,16 @@
 /*
 MODULE: backend/security.js
-RESPONSIBILITY: resolve authenticated Wix TPV operators from Essentials token
-identity and canonical staff-role configuration; enforce a distributed GCRA
-rate limiter backed by atomic Wix Data conditional bulk patches.
+RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
+enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
+bulk patches. TPV access is enforced by native Wix webMethod(Permissions.SiteMember).
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
 using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
 */
 
 /*
-Legacy website-role checks still resolve Bookings staff identity through
-Wix Members and the native Staff API. TPV authorization uses the active
-Essentials token subject and the MapaStaff memberId/rolWebsite mapping;
-resourceId is optional attribution, not the authorization key.
+Legacy website-role helpers remain available to their non-TPV consumers.
+TPV operator context is attribution-only: native Wix Permissions.SiteMember
+controls access; no MapaStaff, role or collaborator lookup grants TPV access.
 */
 
 import { members } from "@wix/members";
@@ -52,9 +51,7 @@ const log = logger;
 // BLOQUE 1 - CONSTANTES
 // =============================================================================
 
-// La identidad TPV se resuelve por el subject autenticado. Los roles canónicos
-// proceden de MapaStaff.rolWebsite; STAFF.WEBSITE_ROLE_BY_RESOURCE_ID queda
-// solo como compatibilidad para fichas antiguas sin rol explícito.
+// Estos roles pertenecen a los helpers legacy de personal/website; no autorizan TPV.
 
 // Only canonical roles from internalConfig can reach these guards. No role is
 // inferred from arbitrary fields returned by the Bookings Staff API.
@@ -64,9 +61,7 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
     ROL_WEBSITE.ESTILISTA,
 ]);
 
-// Roles autorizados para operar el TPV: ventas, movimientos, bootstrap,
-// apertura/cierre de sesión, arqueos y tickets X/Z. La identidad y el rol
-// se resuelven siempre en backend mediante el miembro Wix autenticado.
+// Roles utilizados por el helper legacy isCajero(); no se consultan desde TPV.
 const TPV_OPERATOR_ROLES = Object.freeze([
     ROL_WEBSITE.ADMIN,
     ROL_WEBSITE.GESTION,
@@ -620,58 +615,33 @@ export async function requireAdmin(traceId = null) {
 }
 
 export async function getMyCajeroContext(traceId = null) {
-    let tokenInfo;
+    // Wix webMethod(Permissions.SiteMember) limits calls to logged-in site members;
+    // native page visibility controls the page audience. This helper supplies audit/rate-limit
+    // attribution only; it never checks subject type, role or MapaStaff.
+    let tokenInfo = null;
     try {
         tokenInfo = await auth.getTokenInfo();
     } catch (cause) {
-        const error = new Error("TPV_IDENTITY_PROVIDER_UNAVAILABLE");
-        error.code = "TPV_IDENTITY_PROVIDER_UNAVAILABLE";
-        error.traceId = traceId || null;
-        error.cause = cause;
-        throw error;
+        log.error("TPV operator attribution unavailable; using shared Wix key", {
+            traceId: traceId || null,
+            errorCode: String(cause?.code || cause?.message || "TOKEN_INFO_UNAVAILABLE"),
+        });
     }
-    const subjectType = String(tokenInfo?.subjectType || "UNKNOWN").toUpperCase();
+
     const subjectId = _safeString(tokenInfo?.subjectId);
-
-    if (tokenInfo?.active !== true ||
-        !subjectId ||
-        !_isValidGuid(subjectId) ||
-        !["USER", "MEMBER"].includes(subjectType)) {
-        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_AUTHENTICATED_MEMBER_REQUIRED");
-    }
-
-    const mappingResult = await queryItems({
-        dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
-        filter: wql.and(
-            wql.eq("recordType", RECORD_TYPE.STAFF),
-            wql.eq("memberId", subjectId)
-        ),
-        limit: 2,
-        consistency: CONSISTENCY.STRONG,
-    });
-    const mappings = mappingResult.items || [];
-    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
-
-    const staff = mappings[0];
-    const resourceId = _safeString(staff.resourceId);
-    const role = _resolveMappedWebsiteRole(staff);
-    if (!Object.values(ROL_WEBSITE).includes(role) ||
-        !TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
-    }
-
+    const operatorId = subjectId || "WIX_SITE_MEMBER";
     return Object.freeze({
-        actorId: subjectId,
-        operatorId: subjectId,
-        operatorResourceId: _isValidGuid(resourceId) ? resourceId : null,
-        profesionalId: _isValidGuid(resourceId) ? resourceId : null,
-        operatorDisplayName: _safeString(staff.displayName) || null,
-        rolWebsite: role,
+        actorId: operatorId,
+        operatorId,
+        operatorResourceId: null,
+        profesionalId: null,
+        operatorDisplayName: null,
+        rolWebsite: null,
         contactId: null,
-        memberId: subjectId,
-        staffRecordId: _safeString(staff._id) || null,
-        isCollaborator: subjectType === "USER",
-        identityResolved: true,
+        memberId: null,
+        staffRecordId: null,
+        isCollaborator: null,
+        identityResolved: Boolean(subjectId),
     });
 }
 

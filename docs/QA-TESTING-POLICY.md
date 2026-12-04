@@ -63,7 +63,7 @@ No utilizar contactos de clientas, proveedores, empleados u otros terceros. No r
 ## 6. Retirar bloqueos y fricciones innecesarias
 
 - Eliminar gates redundantes que no eviten un efecto externo concreto.
-- Mantener autenticación, roles, permisos, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo.
+- Mantener autenticación, permisos nativos Wix, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo. En TPV, la página aplica roles nativos de visibilidad y los WebMethods usan `Permissions.SiteMember`; no se duplica RBAC por rol en código.
 - La fricción se limita a evitar cargos reales, notificaciones a terceros, remisión fiscal real, firma fiscal productiva y alteración destructiva de ledgers históricos.
 - No utilizar fecha, estado Published, CMS LIVE/SANDBOX o ausencia de una segunda web como bloqueo general del QA designado.
 - Ante dependencias no disponibles, utilizar alternativa simulada o manual trazable.
@@ -72,7 +72,7 @@ No utilizar contactos de clientas, proveedores, empleados u otros terceros. No r
 
 Cada registro marcado completa el ciclo real previsto: reserva → confirmación → ejecución → cobro/cancelación → conciliación → cierre. Sin atajos de dominio ni inserciones directas.
 
-Usar WebMethods, DAL y writers canónicos con autenticación backend, roles, validación, locks, idempotencia, auditoría y read-back. No adoptar sesiones de caja ni registros históricos ajenos al `testRunId`.
+Usar WebMethods, DAL y writers canónicos con autenticación backend, permisos nativos aplicables, validación, locks, idempotencia, auditoría y read-back. En TPV, no exigir rol `MapaStaff` ni `requireCajero`; la visibilidad de página y la autorización `SiteMember` son controles distintos. No adoptar sesiones de caja ni registros históricos ajenos al `testRunId`.
 
 ## 8. Conteos y cierres X/Z
 

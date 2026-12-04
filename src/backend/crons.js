@@ -79,6 +79,7 @@ import { _completeTransaction, cancelBookingElevated, _updateCitaSafe } from "ba
 import {
     reconcileUnknownTransaction,
     reconcilePaidCitasFromLedgerInternal,
+    reconcilePendingCitasPaymentProjectionInternal,
     reconcileConfirmedNativeBookingProjectionInternal,
 } from "backend/events";
 
@@ -560,6 +561,55 @@ throw new Error(`Unsupported compensation kind: ${kind || "UNKNOWN"}`);
 * CRON-09/10: contadores precisos. Solo incrementa tras éxito confirmado.
 * CRON-14: eliminada referencia a COLLECTIONS.ALERTAS_OPERATIVAS.
 */
+async function _recoverPendingCitasPaymentProjections(batchSize, traceId) {
+    const summary = { recovered: 0, failed: 0, manualRequired: 0, skipped: 0, errors: [] };
+    const pending = await dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
+        .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_LEDGER)
+        .ascending("_createdDate")
+        .limit(batchSize)
+        .find({ consistencyMode: "strong" });
+    const rows = Array.isArray(pending?.items) ? pending.items : [];
+    const orderIds = new Set();
+    for (const row of rows) {
+        const orderId = _safeTrim(row?.[BOOKING_FIELDS.ORDER_ID]);
+        if (!orderId) {
+            summary.manualRequired++;
+            if (summary.errors.length < 10) {
+                summary.errors.push({ bookingId: row?.[BOOKING_FIELDS.BOOKING_ID] || null, error: "CITAS_PENDING_LEDGER_ORDER_ID_MISSING" });
+            }
+            continue;
+        }
+        orderIds.add(orderId);
+    }
+
+    for (const orderId of orderIds) {
+        try {
+            const outcome = await withTimeout(
+                () => reconcilePendingCitasPaymentProjectionInternal(orderId, traceId),
+                API_TIMEOUT_MS * 2,
+                "cron:citasPaymentProjectionRecovery"
+            );
+            if (outcome?.skipped) {
+                summary.skipped++;
+            } else if (outcome?.fiscalLedgerStatus === "MANUAL_REVIEW_REQUIRED") {
+                summary.manualRequired++;
+                summary.recovered++;
+            } else {
+                summary.recovered++;
+            }
+        } catch (error) {
+            summary.failed++;
+            if (summary.errors.length < 10) {
+                summary.errors.push({
+                    orderId,
+                    error: String(error?.message || "CITAS_PAYMENT_PROJECTION_RECOVERY_FAILED").slice(0, 240),
+                });
+            }
+        }
+    }
+    return summary;
+}
+
 async function _recoverPendingPaymentStateAlerts(batchSize, traceId) {
     const summary = { recovered: 0, failed: 0, manualRequired: 0, errors: [] };
     const alerts = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
@@ -634,6 +684,9 @@ const result = {
 paymentStatesRecovered: 0,
 paymentStatesFailed: 0,
 paymentStatesManualRequired: 0,
+citasPaymentProjectionsRecovered: 0,
+citasPaymentProjectionsFailed: 0,
+citasPaymentProjectionsManualRequired: 0,
 processed: 0,
 failed: 0,
 manualRequired: 0,
@@ -651,6 +704,14 @@ result.paymentStatesFailed = paymentStateRecovery.failed;
 result.paymentStatesManualRequired = paymentStateRecovery.manualRequired;
 if (paymentStateRecovery.errors.length) {
 result.errors.push(...paymentStateRecovery.errors.slice(0, 10));
+}
+
+const citasProjectionRecovery = await _recoverPendingCitasPaymentProjections(batchSize, traceId);
+result.citasPaymentProjectionsRecovered = citasProjectionRecovery.recovered;
+result.citasPaymentProjectionsFailed = citasProjectionRecovery.failed;
+result.citasPaymentProjectionsManualRequired = citasProjectionRecovery.manualRequired;
+if (citasProjectionRecovery.errors.length) {
+result.errors.push(...citasProjectionRecovery.errors.slice(0, 10));
 }
 
 const queryResults = await Promise.all(
@@ -908,8 +969,8 @@ issues: [],
 };
 
 try {
-// MapaStaff sigue siendo la fuente de autorización de roles TPV;
-// Bookings Staff API aporta el directorio nativo y los resourceId.
+// MapaStaff conserva datos fiscales/negocio y mapeos opcionales de personal;
+// ya no participa en la autorización del TPV, que aplica Wix Permissions.SiteMember.
 const criticalCols = [
 BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,

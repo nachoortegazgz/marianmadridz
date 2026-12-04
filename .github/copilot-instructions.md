@@ -7,7 +7,7 @@ Wix Editor clásico + Velo + JavaScript SDK V2. Wix Apps own native domains; Wix
 
 ## Engineering
 - One business-logic path across QA and production. Fixtures/adapters replace external effects only, never domain rules.
-- Backend owns authorization, validation, pricing, tax calculation, idempotency, locks and persistence. Never trust HTML for identity, roles, prices, totals or capabilities.
+- Backend owns domain validation, pricing, tax calculation, idempotency, locks and persistence; authorization uses the native Wix boundary for each domain. Never trust HTML for identity, prices, totals or capabilities. **TPV v3 exception:** page visibility is configured natively for any assigned site role; TPV WebMethods use `Permissions.SiteMember`; do not add role/MapaStaff checks in backend or widget. Wix does not propagate page roles to WebMethods, so any authenticated member can invoke a method directly if they know its contract.
 - Use canonical DAL/hooks and writers. No direct CMS bypasses.
 - Keep money in integer minor units/canonical helpers. Preserve append-only ledgers and finalized closes.
 - Treat uncertain external writes as uncertain; use read-back and recovery, not blind retries.

@@ -300,38 +300,27 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
 
 // TODO(#416): Add registrarVenta idempotency, product-not-found and Draft Order integration tests when the test environment is available.
  // Local verification was blocked: git clone could not resolve github.com (DNS); npm view @wix/ecom@1.0.2539 timed out.
-test("every exposed TPV WebMethod checks backend role authorization before repository access", async () => {
-    const protectedMethods = [
-        ["tpvCaja.web.js", ["obtenerEstadoCaja", "abrirSesionCaja"]],
-        ["tpvMovimientos.web.js", ["registrarMovimientoCaja", "obtenerMovimientosCaja"]],
-        ["tpvVentas.web.js", ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV"]],
-        ["tpvCierres.web.js", ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"]],
-        ["tpvExport.web.js", ["exportarMovimientos", "exportarMovimientosCaja", "exportarAuditoriaTPV"]],
-        ["tpvUtils.web.js", ["obtenerConfiguracionTPV"]],
-        ["tpvPermisos.web.js", ["obtenerPermisosTPV"]],
-        ["tpvAuditoria.web.js", ["obtenerAuditoriaTPV"]],
+test("every TPV WebMethod delegates access to native Wix Permissions.SiteMember", async () => {
+    const files = [
+        "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
+        "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",
+        "tpvPermisos.web.js", "tpvRefunds.web.js", "tpvUtils.web.js",
+        "tpvVentas.web.js",
     ];
-    const repositoryAccess = /(?:latestOpenTpvSession|insertTpvEvent|appendTpvAudit|queryTpvRecords|queryTpvLedgerRecords|queryTpvOperationalLedgerRecords|queryHistoricalTpvLedgerRecords|withTpvSessionLock|withTpvSaleLock|listTpvIdentities|getTpvIdentity|wql\.)/;
-
-    for (const [fileName, methodNames] of protectedMethods) {
+    for (const fileName of files) {
         const source = await readFile(new URL("../tpv/" + fileName, import.meta.url), "utf8");
-        assert.match(source, /require(?:Admin|Cajero|TpvOperator)|getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, fileName + " must retain backend role authorization");
-        for (const methodName of methodNames) {
-            const declaration = "export const " + methodName + " = webMethod(";
-            const start = source.indexOf(declaration);
-            assert.notEqual(start, -1, fileName + " must expose " + methodName);
-            const nextExport = source.indexOf("\nexport const ", start + declaration.length);
-            const block = source.slice(start, nextExport < 0 ? source.length : nextExport);
-            const authorization = block.search(/await require(?:Admin|Cajero|TpvOperator)\(|await getMyCajeroContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
-            assert.notEqual(authorization, -1, methodName + " must authorize on the server");
-            const access = block.search(repositoryAccess);
-            assert.ok(access < 0 || authorization < access, methodName + " must authorize before repository access");
+        const declarations = Array.from(source.matchAll(/^export const (\w+) = webMethod\(/gm), (match) => match[1]);
+        assert.ok(declarations.length > 0, fileName + " must expose WebMethods");
+        for (const methodName of declarations) {
+            const block = getWebMethodSource(source, methodName);
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/, methodName + " must use Wix native SiteMember permission");
+            assert.doesNotMatch(block, /Permissions\.Anyone/, methodName + " must not use a public access gate");
         }
     }
 });
 
 
-test("every exported TPV WebMethod has an explicit runtime policy classification", async () => {
+test("every exported TPV WebMethod has an explicit domain/attribution policy classification", async () => {
     const policies = {
         "tpvCaja.web.js": {
             guarded: ["obtenerEstadoCaja", "abrirSesionCaja"],
@@ -354,7 +343,7 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
             guarded: ["exportarMovimientos", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
         },
         "tpvPermisos.web.js": {
-            guarded: ["obtenerPermisosTPV"],
+            informational: ["obtenerPermisosTPV"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
@@ -377,6 +366,7 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
         const expected = [
             ...(policy.guarded || []),
             ...(policy.readOnly || []),
+            ...(policy.informational || []),
             ...Object.keys(policy.disabled || {}),
         ].sort();
         const exported = Array.from(source.matchAll(/^export const (\w+) = webMethod\(/gm), (match) => match[1]).sort();
@@ -388,6 +378,12 @@ test("every exported TPV WebMethod has an explicit runtime policy classification
             assert.notEqual(authorization, -1, methodName + " must authorize on the backend");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || authorization < firstWrite, methodName + " must authorize before writes");
+        }
+
+        for (const methodName of policy.informational || []) {
+            const block = getWebMethodSource(source, methodName);
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
+            assert.doesNotMatch(block, /getMyCajeroContext|getTpvOperatorContext|enforceTpvRateLimit|MapaStaff/);
         }
 
         for (const methodName of policy.readOnly || []) {

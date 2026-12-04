@@ -201,7 +201,7 @@ test("TPV bridge queues a refresh received while context bootstrap is in flight"
     }
 });
 
-test("TPV bridge returns explicit denied context without retrying permanent authorization failures", async () => {
+test("TPV bridge reports context failures without inventing custom permission state", async () => {
     const harness = createWidgetHarness();
     const bridgeErrors = [];
     let contextCalls = 0;
@@ -225,8 +225,9 @@ test("TPV bridge returns explicit denied context without retrying permanent auth
         assert.equal(harness.posted[0].type, MESSAGE_TYPES.CONTEXT);
         assert.equal(harness.posted[0].payload.nonce, "nonce-denied");
         assert.equal(harness.posted[0].payload.status, "ERROR");
-        assert.equal(harness.posted[0].payload.data.access, "DENIED");
-        assert.equal(harness.posted[0].payload.data.permissions.canRead, false);
+        assert.equal(harness.posted[0].payload.data.contextStatus, "UNAVAILABLE");
+        assert.equal(Object.prototype.hasOwnProperty.call(harness.posted[0].payload.data, "access"), false);
+        assert.equal(Object.prototype.hasOwnProperty.call(harness.posted[0].payload.data, "permissions"), false);
         assert.ok(bridgeErrors.includes("WIDGET_CONTEXT_FAILED"));
     } finally {
         bridge.destroy();
@@ -282,7 +283,6 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         "src/backend/tpv/tpvAuditoria.web.js": ["obtenerAuditoriaTPV"],
         "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerStaff", "obtenerVariantesProducto", "buscarClientesTPV"],
         "src/backend/tpv/tpvUtils.web.js": ["obtenerConfiguracionTPV"],
-        "src/backend/tpv/tpvPermisos.web.js": ["obtenerPermisosTPV"],
     };
     for (const [path, names] of Object.entries(modules)) {
         const content = await source(path);
@@ -318,8 +318,9 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
                 "HTML widget must receive " + type + "_RES");
         }
     }
-    assert.match(controller, /staff: accessOnly \? null : staffResult/);
-    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
+    assert.match(controller, /staff: staffResult/);
+    assert.doesNotMatch(controller, /accessOnly|refreshScope/);
+    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
     assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)/);
     assert.match(html, /loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
@@ -356,7 +357,9 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /roles: staff\.rolWebsite \? \[staff\.rolWebsite\] : \[\]/);
+    assert.match(permissions, /roles: \[\]/);
+    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
@@ -367,16 +370,15 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": true"));
     assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
-    assert.match(html, /!state\.operationalWritesAvailable/);
+    assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
-    assert.match(html, /const PERMANENTLY_DISABLED = new Set\(\)/);
+    assert.doesNotMatch(html, /PERMANENTLY_DISABLED|data-requires-tpv-write/);
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
-    assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\) \|\| state\.busy \|\|[\s\S]*requiresWrite \? !accessCanOperate\(\) : !accessState\.canRead/);
-    assert.match(html, /element\.disabled = PERMANENTLY_DISABLED\.has\(id\)/);
+    assert.match(html, /element\.disabled = state\.busy \|\| \(requiresSession && !isOpen\)/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
@@ -395,7 +397,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
-    assert.match(html, /MODO CONSULTA/);
+    assert.doesNotMatch(html, /MODO CONSULTA|accessState|canOperate/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
     assert.match(sales, /PENDING_PAYMENT/);
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
@@ -412,7 +414,7 @@ test("TPV reads CajaActual on startup and bootstraps only through explicit SESSI
     const html = await source("#htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
-    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?refreshCashState\(\{ skipAccessRefresh: true \}\)\.catch/);
+    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?refreshCashState\(\)\.catch/);
     assert.match(html, /context\?\.data\?\.bootstrap/);
     assert.doesNotMatch(html, /CASHIER_BOOTSTRAP|projectionStatus === "NOT_INITIALIZED"|capabilities\?\.issueTicketZ === true/);
     assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
@@ -526,7 +528,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /configurationError: config\.error \|\| null/);
     assert.match(html, /Conectado · configuración parcial/);
     assert.match(html, /configurationUnavailable/);
-    assert.match(controller, /permissions:\s*\{/);
+    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
     assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
     assert.match(bridge, /function isPermanentContextError\(error\)/);
@@ -605,7 +607,7 @@ test("TPV acknowledges READY before loading context and keeps the UI deadline al
     assert.match(html, /context\.status === "PENDING"[\s\S]*?context\.data\?\.contextTimeoutMs[\s\S]*?waitTimeoutMs/);
     assert.match(html, /TPV_CONTEXT_LOAD_TIMEOUT/);
     const pendingHandlerStart = html.indexOf('if (context.status === "PENDING"');
-    const permissionsApply = html.indexOf("applyContextPermissions(context)", pendingHandlerStart);
+    const permissionsApply = html.indexOf("applyNativeWixContext(context)", pendingHandlerStart);
     assert.ok(pendingHandlerStart >= 0 && permissionsApply > pendingHandlerStart);
     assert.match(html.slice(pendingHandlerStart, permissionsApply), /return;/);
     assert.doesNotMatch(html.slice(pendingHandlerStart, permissionsApply), /initializeWidgetAfterHandshake/);
@@ -772,7 +774,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /Apertura de caja: sesión, movimiento, recibo y continuidad/);
     assert.match(html, /Usuario autenticado: /);
     assert.match(html, /Operador de sesión: /);
-    assert.match(html, /call\("CASHIER_STATE", \{\}, "CASHIER_STATE_RES"(?:, \{ skipAccessRefresh: true \})?\)/);
+    assert.match(html, /call\("CASHIER_STATE", \{\}, "CASHIER_STATE_RES"\)/);
     assert.match(html, /expectedSessionId,/);
     assert.match(controller, /TPV_SESSION_PREVIEW_REQUIRED/);
     assert.match(controller, /expectedSessionId,/);
@@ -862,18 +864,18 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 });
 
 
-test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
+test("TPV applies native Wix context before starting bootstrap", async () => {
     const html = await source("#htmlTPV.txt");
     const handlerStart = html.indexOf('window.addEventListener("message", (event)');
     const handlerEnd = html.indexOf("  /* ---------- Inicialización ---------- */", handlerStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
     const handler = html.slice(handlerStart, handlerEnd);
-    const applyIndex = handler.indexOf("applyContextPermissions(context);");
+    const applyIndex = handler.indexOf("applyNativeWixContext(context);");
     const connectedIndex = handler.indexOf("const connected =");
     assert.ok(applyIndex >= 0 && connectedIndex > applyIndex,
         "initial context permissions are applied before connected/refresh branching");
-    assert.equal((handler.match(/applyContextPermissions\(context\);/g) || []).length, 1,
-        "permissions are applied once for each accepted MM_CONTEXT");
-    assert.match(html, /state\.permissions = accessState;/);
-    assert.match(html, /accessCanOperate\(\) && data\.operationalWritesAvailable === true/);
+    assert.equal((handler.match(/applyNativeWixContext\(context\);/g) || []).length, 1,
+        "native Wix context is applied once for each accepted MM_CONTEXT");
+    assert.doesNotMatch(html, /state\.permissions = accessState|accessCanOperate|operationalWritesAvailable|accessState/);
+    assert.match(html, /function applyNativeWixContext\(context\)/);
 });

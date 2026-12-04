@@ -32,8 +32,8 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - No ejecutar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni comunicaciones a terceros durante QA.
 - Simular éxito, rechazo, error, timeout, respuesta parcial y recuperación de proveedores externos con contratos fieles.
 - Revisar automatizaciones y destinatario efectivo antes de provocar eventos; aplicar la política de QA para el único contacto autorizado.
-- Autorización siempre en backend. No confiar en rol, identidad, precios, impuestos, totales o capabilities enviados por HTML.
-- Mantener validación de identidad y rol para los sujetos Wix que el contrato admita (`USER` colaborador/propietario y `MEMBER` autorizado); no abrir WebMethods sin guarda de servidor.
+- La autorización debe residir en la frontera nativa Wix o backend que corresponda; nunca decidirla en HTML. No confiar en identidad, precios, impuestos, totales o capabilities enviados por el navegador.
+- El TPV personalizado se protege exclusivamente con permisos nativos Wix `Permissions.SiteMember` en cada WebMethod: cualquier miembro autenticado puede invocar los métodos; la página TPV debe permanecer restringida por permisos nativos de Wix a miembros con cualquier rol asignado. No consultar `MapaStaff`, `memberId`, `rolWebsite`, `subjectType` ni condición de colaborador para conceder o denegar acceso TPV. `MapaStaff` conserva sus usos de negocio (fiscalidad y mapeo opcional de recursos), no autorización.
 - `postMessage`: origen permitido validado y nonce/correlación; nunca usar `targetOrigin: "*"` como solución.
 - Importes monetarios en céntimos enteros/helpers canónicos. Idempotencia, locks con liberación segura, recuperación de incertidumbre y ledgers append-only.
 - No borrar ni sobrescribir movimientos contabilizados, auditoría o cierres finalizados. Rectificar con nuevos registros trazables.

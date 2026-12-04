@@ -32,7 +32,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] Ejecutar cobro efectivo completo en Runtime, confirmar efectivo físico y conciliar caja.
 - [ ] Integrar terminal/proveedor de tarjeta si se requiere automatizar autorización/cobro. El flujo actual de tarjeta/Bizum es manual: `addPayments` solo registra el pago offline y no sustituye al proveedor.
 - [ ] Completar Runtime y conciliación de devoluciones: el código admite la ruta de devolución en efectivo con confirmación física; devoluciones de tarjeta/Bizum externas siguen fuera de alcance. Cancelación de pedidos pagados y recibo/factura requieren validación específica.
-- [ ] Probar permisos con miembros/cajeros reales; Preview Admin no acredita roles productivos.
+- [ ] Probar visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; Preview Admin no acredita esa visibilidad. No probar denegación WebMethod por rol, ya que `Permissions.SiteMember` permite cualquier miembro autenticado.
 
 ## 1. Matriz original de 40 bloqueos
 
@@ -74,18 +74,18 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **TPV-36 — Catálogo sin precio** (Integridad). El catálogo bloquea líneas sin precio válido; el precio procede de catálogo Wix. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-37 — Error de catálogo por `traceId`** (Desalineado (Corregido)). Corregido en la auditoría estática de origen; falta prueba runtime/Preview.
 - [ ] **TPV-38 — Auditoría sin trazabilidad — PARCIAL.** `appendSalePaymentAudit()` toma el medio desde los datos de pago/registro y no fija `EFECTIVO`; el flujo de resolución reintenta auditorías de venta, pedido y pago y mantiene la conciliación bloqueada si falla alguna. La UI expone `auditPersisted/auditErrorCode` y separa el error de pago. Sigue faltando una prueba de comportamiento que ejecute EFECTIVO, TARJETA y BIZUM y compruebe cada evento persistido; Runtime pendiente.
-- [x] **TPV-39 — Operación sin permiso** (Seguridad). Los WebMethods validan rol/permisos en backend antes de acceder al repositorio. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-39 — Frontera de acceso TPV** (Seguridad). Los WebMethods de los diez módulos TPV v3 usan `Permissions.SiteMember`; no consultan roles, `MapaStaff` ni `requireCajero` para autorizar. La visibilidad de la página TPV se configura nativamente en Wix para cualquier rol asignado y oculta la entrada a miembros sin rol. Wix no propaga ese rol al WebMethod: un miembro autenticado sin rol podría invocarlo directamente si conoce el contrato. No añadir un segundo gate RBAC en código por decisión del propietario. Código + CI offline PASS; configuración de página y Runtime pendientes.
 - [x] **TPV-40 — Contexto Wix no autorizado (`onContextReady`)** (Seguridad). El contexto del widget se acepta solo desde el transporte/origen autorizado y con handshake válido. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 
 ## 2. Bugs críticos de ciclo de venta y caja
 
 - [x] **B1 — `PENDING` conocido e idempotencia — CORREGIDO EN CÓDIGO + CI OFFLINE.** Una intención ya persistida libera la clave local para el siguiente ticket; un resultado incierto conserva la clave y requiere reconciliación/read-back. El ciclo de cobro/cancelación de la intención sigue pendiente en TPV-3.
 - [x] **B2 — Cierre Z con ventas pendientes**. Por decisión del propietario (03-12-2026), no se permite cerrar mientras haya ventas pendientes. El writer consulta el resumen bajo lock y rechaza el cierre con `TPV_PENDING_SALES_PREVENT_CLOSE`; no considera cobrado el pedido `NOT_PAID`. El cobro/cancelación y read-back de pedidos pendientes siguen siendo necesarios para liberar el cierre. Código + prueba offline; Runtime pendiente.
-- [x] **B3 — B3. `ReferenceError` en `exportarAuditoriaTPV` — CORREGIDO EN CÓDIGO.** El WebMethod usa `resolveTpvContext()` y rate limit `TPV_READ`; ya no depende de `requireAdmin`. La exportación está disponible para los tres roles TPV autorizados conforme a la política común. Runtime pendiente.
+- [x] **B3 — `ReferenceError` en `exportarAuditoriaTPV` — CORREGIDO EN CÓDIGO.** El WebMethod usa `getMyCajeroContext()` solo para atribución y rate limit `TPV_READ`; no depende de `requireAdmin` ni de roles TPV. El acceso al WebMethod lo gobierna `Permissions.SiteMember`; Runtime pendiente.
 - [x] **B4 — B4. Inconsistencia de estados `"CONFIRMED"` vs `"CONFIRMADA"` en ventas**. Unificar enum de estados de venta en repositorio, proyección, exportación y auditoría. Lectores y exportación aceptan el estado canónico `CONFIRMADA` y el legado `CONFIRMED`; el writer persiste importes fiscales en céntimos. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B5 — B5. `registrarVenta` bloquea cualquier venta que incluya productos**. Permitir productos si variante, stock/política y pedido Wix están confirmados; no bloquear por bandera fija. Catálogo Stores valida variante/precio y Wix Orders gestiona la línea/stock; no existe bloqueo global de PRODUCTO. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B6 — B6. El cliente seleccionado en el TPV se descarta al guardar la venta**. Propagar customerIdentityId por widget, controller y registrarVenta; revalidar contacto en servidor. `contactId` llega al WebMethod, se valida con `resolveTpvContact`, entra en el fingerprint y se asocia al pedido Wix; no se duplica PII en el ledger TPV. Código + CI offline PASS (PR #718); Runtime pendiente.
-- [x] **B7 — B7. `obtenerPermisosTPV` deshabilita funciones que el backend ya implementa**. Capabilities derivadas de rol/permisos reales. `issueTicketZ`, exportación y ruta de devolución en efectivo disponibles según rol; devolución externa de tarjeta/Bizum e impresión física siguen pendientes de integración/validación. Código + CI offline; Runtime pendiente.
+- [x] **B7 — `obtenerPermisosTPV` deshabilita funciones implementadas**. El descriptor devuelve las mismas capabilities para cualquier miembro autenticado (`Permissions.SiteMember`); no deriva permisos de rol. Los flags variables corresponden a políticas globales de notificaciones/hardware. La devolución sigue limitada a efectivo; devolución externa de tarjeta/Bizum e impresión/hardware físico requieren integración/validación. Código + CI offline; Runtime pendiente.
 - [x] **B8 — B8. Dos flujos incompatibles para cerrar la caja (`SESSION_CLOSE` vs `TICKET_Z`)**. Consolidar SESSION_CLOSE y TICKET_Z en una única transacción de cierre idempotente. Retirado el endpoint duplicado `cerrarSesionCaja`, el mensaje `SESSION_CLOSE` y la capability `closeSession`; Ticket Z es el único cierre físico y crea movimiento CIERRE + proyección CajaActual. Código + CI offline PASS en SHA `6e94e5415f241622b5fcc7584698e2b0358289a6`; Runtime pendiente.
 - [x] **B9 — B9. `buildTpvSessionSummary` consulta `VENTA_LINEAS` de forma insegura**. Filtrar líneas por sesión/venta y verificar totales de cierre. El resumen toma `lineas` del snapshot `TransaccionesTPV`, valida `totalMinor` y filtra pagos por `sessionId` raíz/payload; no escanea una colección histórica de líneas. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B10 — B10. `obtenerEstadoCaja` carece de `try/catch`**. Normalizar errores de lectura de caja y devolver error accionable. `obtenerEstadoCaja` ya encapsula lectura de proyección y resumen en try/catch y devuelve error estructurado con traceId. Código + CI offline PASS (PR #718); Runtime pendiente.
@@ -178,7 +178,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 4. **Exportación paginada:** corregida en código y contrato offline. `tpvExport.web.js` sirve las exportaciones activas por cursor; controlador y widget están conectados, y los WebMethods antiguos de lectura amplia se retiraron. Falta validar en Preview/Runtime y con el volumen real del CMS.
 5. **Fallback de origen wildcard — CORREGIDO EN CÓDIGO + CI OFFLINE.** El hallazgo histórico de `#htmlTPV.txt::resolveParentOrigin()` quedó supersedido: TPV falla cerrado con origen no resuelto. El widget de calendario (`#html1.txt`) también elimina el fallback configurable, exige HTTPS y dominio permitido, y rechaza el envío si no resuelve un target. `widget.handshake.contract.test.mjs`: 4/4 PASS; Wix Preview/Runtime pendiente.
 6. **Validación de event.origin condicionada al transporte:** el HTML comprueba `event.source` y valida el origen cuando el evento lo expone. El bridge Wix `widgetElement.onMessage` omite `event.origin` porque su wrapper no lo documenta como campo autenticable. El nonce y la autorización backend siguen siendo controles, pero el punto no es un PASS de validación estricta de origen.
-7. **Política de roles:** el merge de #884 normaliza las variantes ADMIN/GESTION/ESTILISTA y alinea las capabilities TPV comunes para operadores autorizados; no es correcto documentar exportación de auditoría ADMIN-only. Esto no acredita autorización ni comportamiento en Wix Runtime.
+7. **Política de roles (HISTÓRICA, SUPERSEDIDA 2026-12-04):** el merge de #884 normalizó valores de roles para helpers/consumidores legacy. La decisión actual elimina la autorización personalizada por roles en TPV v3; ver Addendum 2026-12-04 al final. No utilizar esta fila como contrato actual de acceso TPV.
 
 ### Elementos que sí se confirman en código
 
@@ -243,7 +243,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - **TPV-31 / P1:** integración y recorrido paginado verificados en código/CI offline. No se ha ejecutado Preview/Runtime ni medido el tiempo con datos reales del CMS.
 - **TPV-34 / P1:** el contrato Wix `widgetElement.onMessage` no aporta un `MessageEvent.origin` autenticable. Los tests verifican la política del bridge y el transporte Wix, pero no convierten ese transporte en una validación de origen estricta.
 - **TPV-38 / P1:** test contractual de selección dinámica del medio; no existe aún prueba de comportamiento para los tres métodos que verifique el evento de auditoría persistido ni prueba de presentación de `auditPersisted/auditErrorCode`.
-- **Roles:** hay tests de identidad y de guards de WebMethods, pero no una matriz E2E por cada rol y cada acción con cuentas Wix reales.
+- **Acceso TPV nativo (supersede matriz rol × acción):** falta probar en Wix que un miembro con cualquier rol asignado ve y opera la página TPV y que un miembro sin rol no ve la entrada. No exigir un rechazo del WebMethod por rol.
 
 **Interpretación:** PASS significa que las suites offline ejecutadas pasaron en mocks/contratos. No significa que cada requisito tenga un test individual dedicado ni que Wix Runtime, CMS, Orders, pagos, stock o Preview estén verificados. Los puntos anteriores permanecen abiertos y el estado productivo sigue **NO-GO**.
 
@@ -292,7 +292,7 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 | TPV-36 | PASS offline | Preparación rechaza precio ausente/no positivo y payload exige precio válido. |
 | TPV-37 | PARCIAL | Error normalization pasa; no hay prueba dedicada que fuerce fallo de catálogo y compruebe el `traceId` devuelto extremo a extremo. |
 | TPV-38 | PARCIAL | Test contractual impide hardcodear EFECTIVO; falta test behavioral de los tres métodos que verifique el evento persistido y la UI de `auditErrorCode`. |
-| TPV-39 | PASS offline contractual | `tpv.qa.persistence.policy.test.mjs` verifica guards backend; `staff.identity.contract.test.mjs` prueba identidad/rol asignado. Falta matriz Runtime rol × acción. |
+| TPV-39 | PASS offline contractual | `tpv.qa.persistence.policy.test.mjs` verifica `Permissions.SiteMember` en WebMethods TPV v3. Falta Runtime de visibilidad de página con miembro con rol y miembro sin rol; no existe matriz de autorización por rol en cada acción. |
 | TPV-40 | PASS offline contractual | Handshake/contexto y denegación explícita pasan; no sustituye prueba de sesión Wix real. |
 
 ### Hallazgos cruzados B1–B11: cobertura offline
@@ -301,11 +301,11 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 |---|---|---|
 | B1 — PENDING/idempotencia | PASS offline | Clave conocida liberada; ciclo de cobro/cancelación posterior sigue en TPV-3. |
 | B2 — Cierre Z con ventas pendientes | PASS offline | Ticket Z queda bloqueado hasta resolver cada pedido pendiente; no clasifica pedidos `NOT_PAID` como cobrados. |
-| B3 — Exportación de auditoría / autorización | PASS offline contractual | WebMethod usa contexto TPV autorizado y la exportación paginada activa de TPV-31; Runtime pendiente. |
+| B3 — Exportación de auditoría / autorización | PASS offline contractual | WebMethod usa `Permissions.SiteMember`, contexto solo de atribución y exportación paginada activa de TPV-31; Runtime pendiente. |
 | B4 — Estados CONFIRMED/CONFIRMADA | PASS offline | Lectores/resumen y writer usan estados canónicos/compatibles. |
 | B5 — Productos bloqueados | PASS offline | Productos/variantes nativos se preparan y se envían a Wix Orders; stock real no comprobado. |
 | B6 — Cliente seleccionado | PARCIAL | Contrato de payload/contacto existe; falta prueba end-to-end con contacto real y read-back del pedido. |
-| B7 — Capabilities por rol | PASS offline contractual | La UI no aplica gates por función; los WebMethods conservan autorización backend. |
+| B7 — Capabilities comunes | PASS offline contractual | La UI no aplica gates por rol; los WebMethods usan `Permissions.SiteMember` y el descriptor entrega capabilities comunes. Runtime pendiente. |
 | B8 — Dos rutas de cierre | PASS offline | Ticket Z es la única ruta de cierre físico, idempotente y con reparación de proyección. |
 | B9 — Resumen/VENTA_LINEAS | PASS offline contractual | Resumen deriva de snapshots y filtra por sesión; no consulta la colección histórica insegura. |
 | B10 — Errores de estado de caja | PASS offline contractual | Errores normalizados con traceId y metadata accionable. |
@@ -332,3 +332,37 @@ Detalle: [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-sessio
 - Las escrituras E2E siguen requiriendo autenticación, URL, storage state, fixture, SHA, identidad/rol, `testRunId`, `traceId` y read-back.
 - No ejecutar un flujo que pueda disparar cargos reales, remisiones AEAT, firma fiscal productiva o hardware. Las notificaciones solo pueden dirigirse al cliente QA autorizado, después de auditar trigger y destinatario efectivo; los demás destinos deben neutralizarse. Las ocho automatizaciones `PREINSTALLED` activas de #520 requieren revisión individual.
 - [No ejecutado] No se ha despachado `workflow_dispatch` ni se ha completado un E2E autenticado por esta intervención.
+
+## Addendum 2026-12-04 — acceso nativo Wix
+
+La decisión del propietario sustituye cualquier criterio histórico de autorización TPV por rol:
+
+- Cualquier rol asignado en Wix permite ver la página TPV; miembros sin rol no deben ver su entrada.
+- Los WebMethods TPV v3 usan `Permissions.SiteMember`. No se añade autorización por `ADMIN/GESTION/ESTILISTA`, `MapaStaff`, tipo `USER/MEMBER` ni colaborador.
+- La visibilidad de la página no se transmite como permiso de WebMethod. Una llamada directa desde otro miembro autenticado sigue siendo técnicamente posible; esta limitación se acepta por la decisión de no duplicar RBAC.
+- Los helpers legacy `isCajero/requireCajero` se conservan para consumidores antiguos ajenos al flujo TPV v3; no deben volver a conectarse al controlador TPV personalizado.
+- La verificación en Wix debe comprobar visibilidad de página con una cuenta con rol y otra sin rol, y operativa TPV desde la primera. No debe usar una llamada directa fallida por rol como criterio de aceptación del WebMethod.
+
+
+### Addendum 2026-12-04 — sustitución de la matriz de roles TPV
+
+La prueba histórica `rol × acción` deja de ser criterio de aceptación para la TPV personalizada. La prueba vigente es `visibilidad de página por rol`:
+- Miembro con cualquier rol asignado: la página/entrada TPV debe ser visible y operativa.
+- Miembro sin rol asignado: la página/entrada TPV no debe ser visible.
+- WebMethods: `Permissions.SiteMember`; cualquier miembro autenticado puede invocarlos directamente. La visibilidad de página no se propaga al WebMethod.
+- No añadir filtros de rol en código ni consultar `MapaStaff` para conceder o denegar operativa TPV.
+
+## Addendum — auditoría de main y bugs abiertos de release (2026-12-04)
+
+El informe de auditoría aportado registra main en cf5af4b, con PR #912–#926 integradas desde c796a9d, y npm test local de 114 suites / 1.017 PASS / 0 FAIL. Es evidencia offline aportada, no prueba de Wix Runtime. #907/#908 quedaron reconciliadas por #909 al retirar expectativas de corte UTC-2027 obsoletas.
+
+### Pendientes transversales que afectan al cierre TPV/MVP
+
+- [ ] **#416 P0:** reconciliar compensaciones PENDING_RECOVERY y singleton CajaActual antes de writers económicos/fiscales. Reconstruir cada origen, verificar ledger original, idempotencia, locks y read-back. No cerrar caja ni descartar registros a ciegas.
+- [ ] **#927 P0 — reembolso:** el fallo bookingLineAmounts is not defined se reportó para el HEAD intermedio b09882e. En el HEAD revisado de esta rama processCompletedEcommerceRefund declara bookingLineAmounts = {} [Verificado en código]; aún debe verificarse que los call-sites entregan el mapa por Booking y que los tests cubren refund exitoso y MANUAL_REVIEW_REQUIRED. No fusionar hasta CI verde.
+- [ ] **#211 P1:** ejecutar E2E autenticado Bookings/Payments/agentes, incluyendo replays, webhooks, inventario, ledger y notificaciones con efectos externos controlados.
+- [ ] **#164 P1:** validar en Wix Preview/navegador MessageEvent.source, allowlist y iframe hermano. El código de main ya contiene el rechazo de source distinto de window.parent; pendiente Runtime, no reintroducir wildcard.
+- [ ] **Marcador QA P1:** verificar artefacto final, sustitución efectiva de la fecha y consumo por readers/export/reportes; los writers con helper no acreditan el ciclo completo.
+- [ ] **PII P1:** verificar redacción del documento fuente y versión de entrega, sin copiar datos personales a logs, issues ni fixtures.
+
+El release permanece NO-GO hasta resolver #416, CI final de #927 y pruebas Runtime de reservas/TPV; el gate fiscal #209 permanece independiente y obligatorio antes de facturación productiva/Veri*Factu.

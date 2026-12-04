@@ -170,3 +170,8 @@ Este registro se conserva como evidencia histórica de la propuesta de mantenimi
 - Las referencias de este documento a PR #708, HEAD `796e8eaf...` y CI del 28-11 son históricas. No trasladar esos resultados al HEAD actual.
 
 **Fuente de estado actual:** `docs/STATE-NOW.md` y `docs/DEPLOYMENT-PENDING-CHECKLIST.md`.
+
+
+## Addendum de supersedencia de acceso TPV — 2026-12-04
+
+Las referencias de este registro a guards TPV por rol, `requireTpvOperator`, `isCajero` o capacidades diferenciadas son históricas y no describen la TPV v3 vigente. El propietario decidió que la página TPV use visibilidad nativa Wix para cualquier rol asignado y que los WebMethods TPV v3 usen `Permissions.SiteMember`, sin un segundo filtro por rol en código. `MapaStaff` no autoriza el TPV. El límite de invocación directa de un WebMethod por cualquier miembro autenticado queda documentado en [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md). No reutilizar esta propuesta del 28-11 como especificación de autorización actual.

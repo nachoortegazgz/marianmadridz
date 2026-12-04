@@ -1,8 +1,8 @@
 # Seguimiento de auditoría — AUDITORI GEMINI H2O
 
 **Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
-**HEAD contra el que debe revalidarse:** `c796a9dfdb10455b8e222546d6a3b2d8472069a2` (2026-12-04).  
-**Estado inicial de esta matriz:** todos los puntos quedan **PENDIENTES DE ANÁLISIS CONTRA HEAD ACTUAL**. La auditoría contiene inspecciones parciales, propuestas y snapshots anteriores; no se aceptan sus diagnósticos ni sus parches como hechos actuales sin contraste.
+**HEAD de código contrastado en esta revisión:** `6f3896d325fa24b03a3fbad4dba9d8b76e9974a9` (2026-12-04; documentación sincronizada en commits posteriores). CI de este HEAD en ejecución; los runs históricos citados más abajo no validan estos cambios recientes. Ver [STATE-NOW](STATE-NOW.md).  
+**Estado del inventario:** las filas G/W/P/B/T/E/L/QA son hipótesis de la auditoría histórica, no bugs confirmados. Los estados de los puntos ya contrastados aparecen en cada fila y en los addenda fechados. Las filas que siguen como «Pendiente» no se han cerrado por inferencia ni por aparecer en la auditoría.
 
 ## Protocolo de cierre de cada punto
 1. Inspeccionar el archivo/símbolo en el SHA actual y sus productores/consumidores.
@@ -15,26 +15,26 @@
 
 | ID | Punto que debe analizarse | Archivos/símbolos citados por Gemini | Estado |
 |---|---|---|---|
-| G-01 | Aplicación de permisos en `MM_CONTEXT` y estado `accessState` | `#htmlTPV.txt`, `applyContextPermissions`, listener `MM_CONTEXT` | Pendiente |
-| G-02 | Cálculo de `operationalWritesAvailable` y duplicación de `canOperate` | `#htmlTPV.txt`, handler de contexto | Pendiente |
-| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt`, `refreshPermissions`, `refreshAccess` | Pendiente |
-| G-04 | Restos de corte temporal 2027 y simulador de pago en UI | `#htmlTPV.txt`, `initializeWidgetAfterHandshake`, `simulatePayment` | Pendiente |
-| G-05 | Disponibilidad real de EFECTIVO/TARJETA/BIZUM y validación de importes/cambio | `#htmlTPV.txt`, `PAYMENT_METHODS`, `addPayment` | Pendiente |
-| G-06 | Gate de devolución, doble asignación disabled, impresión del último ticket y retención de idempotencia al fallar read-back | `#htmlTPV.txt`, `refund`, `updateControlAvailability`, `printLast`, `openCash` | Pendiente |
-| G-07 | Permisos declarados en WebMethods TPV y autorización en primera línea dentro de try/catch | `*.web.js` TPV, `Permissions.SiteMember`, `requireTpvOperator` | Pendiente |
-| G-08 | Identificación backend de colaboradores/propietarios `USER` y miembros `MEMBER`; mapeo `MapaStaff` | `security.js`, `getMyCajeroContext`, `auth.getTokenInfo()` | Pendiente |
-| G-09 | Envelope de permisos, tratamiento de errores y capacidad de impresión | `tpvPermisos.web.js`, `getTpvOperatorContext`, `printReceipt` | Pendiente |
-| G-10 | Coherencia entre `requireCajero` y `requireTpvOperator` en auditoría | `tpvAuditoria.web.js`, seguridad TPV | Pendiente |
-| G-11 | Normalización de medios de pago y clasificación de errores de conciliación | `tpvPageController.js`, `normalizeSalePayments`, `ERROR_CATALOG` | Pendiente |
-| G-12 | Handshake, nonce, bridgeId, origen y tratamiento de respuestas ACCESS_DENIED | `widgetBridge.js`, `tpvPageController.js`, `TPV.yl5th.js` | Pendiente |
+| G-01 | Aplicación de permisos en `MM_CONTEXT` y estado `accessState` | `#htmlTPV.txt`, listener `MM_CONTEXT` | **OBSOLETO**: la UI ya no mantiene `accessState`; `MM_CONTEXT` alimenta el contexto operativo, no un gate de autorización. Contrato offline PASS; Runtime pendiente. |
+| G-02 | Cálculo de `operationalWritesAvailable` y duplicación de `canOperate` | `#htmlTPV.txt`, handler de contexto | **OBSOLETO** como gate de acceso: el widget no consulta `canOperate`, `accessState` ni `operationalWritesAvailable` para autorizar. La disponibilidad de escritura depende del estado de caja y validaciones de dominio. |
+| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt`, `tpvPageController.js` | **CORREGIDO/OBSOLETO**: no existen los botones/funciones de refresco de permisos; se eliminó además `refreshScope=ACCESS`, `accessOnly`, el acceso no declarado `pendingContextRefreshes`, los atributos `data-requires-tpv-write` y el Set vacío `PERMANENTLY_DISABLED`. Los refrescos restantes son de contexto completo y no autorización. Contratos offline actualizados; Runtime pendiente. |
+| G-04 | Restos de corte temporal 2027 y simulador de pago en UI | `#htmlTPV.txt`, `tpvPageController.js` | **NO REPRODUCIBLE EN UI ACTUAL**: no se encuentra `simulatePayment` ni un control de simulación en la TPV; la política vigente excluye clasificación por fecha. La revisión de consumidores del helper offline `tpvPaymentSimulator.js` queda pendiente. |
+| G-05 | Disponibilidad real de EFECTIVO/TARJETA/BIZUM y validación de importes/cambio | `#htmlTPV.txt`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | **PARCIAL EN CÓDIGO**: EFECTIVO/TARJETA/BIZUM se admiten; TARJETA/BIZUM requieren referencia y confirmación externa, Wix registra offline y no captura; split tender no soportado. Runtime/terminal externo pendientes. |
+| G-06 | Gate de devolución, doble asignación disabled, impresión del último ticket y retención de idempotencia al fallar read-back | `#htmlTPV.txt`, `tpvRefunds.web.js`, `tpvPageController.js` | **PARCIAL**: devolución de efectivo conectada y condicionada por sesión/contrato; tarjeta/Bizum no reembolsables desde TPV; retención de idempotencia tras read-back incierto cubierta offline. Impresión física y comportamiento Runtime pendientes. |
+| G-07 | Permisos declarados en WebMethods TPV y autorización en primera línea dentro de try/catch | `src/backend/tpv/*.web.js` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: los diez módulos TPV v3 usan `Permissions.SiteMember`; no aplican RBAC por rol. La visibilidad de página por roles debe verificarse aparte en Wix Runtime. |
+| G-08 | Identificación backend de colaboradores/propietarios `USER` y miembros `MEMBER`; mapeo `MapaStaff` | `security.js::getMyCajeroContext` | **CORREGIDO POR DECISIÓN SSOT**: el contexto TPV usa `auth.getTokenInfo()` solo para atribución; no clasifica USER/MEMBER, rol, colaborador ni `MapaStaff`. Los helpers legacy de personal siguen separados. |
+| G-09 | Envelope de permisos, tratamiento de errores y capacidad de impresión | `tpvPermisos.web.js`, `tpvOperatorContext.js` | **PARCIAL**: descriptor común (`roles: []`, `role: null`, `canOperate: true`) no consumido por el controlador TPV actual; mantener como compatibilidad hasta rastrear consumidores externos. Contexto de atribución sin gate; `isCollaborator: null`; impresión/hardware Runtime no acreditados. |
+| G-10 | Coherencia entre `requireCajero` y `requireTpvOperator` en auditoría | `tpvAuditoria.web.js`, seguridad TPV | **CORREGIDO EN CÓDIGO + CI OFFLINE**: auditoría usa contexto de miembro y rate limit; no exige `requireCajero`. Los helpers legacy no forman parte del flujo TPV v3. |
+| G-11 | Normalización de medios de pago y clasificación de errores de conciliación | `tpvPageController.js`, `normalizeSalePayments`, catálogo de errores | **PARCIAL**: el controlador normaliza EFECTIVO/TARJETA/BIZUM y errores accionables; falta completar evidencia por medio y read-back en Runtime. |
+| G-12 | Handshake, nonce, bridgeId, origen y tratamiento de respuestas ACCESS_DENIED | `widgetBridge.js`, `tpvPageController.js`, `#htmlTPV.txt` | **PARCIAL**: protocolo, nonce, bridgeId y allowlist están implementados; el wrapper Wix `onMessage` no expone `event.origin` autenticable. No declarar validación estricta de origen en todos los transportes; Preview pendiente. |
 | G-13 | Propagación de traceId y política de re-apertura/múltiples sesiones tras Ticket Z | `tpvCaja.web.js`, `errorResult`, `sessionId` | Pendiente |
 | G-14 | Locks, liberación en error, bootstrap singleton, idempotencia y estado inicial de caja | `tpvRepository.js`, `fiscalLedgerLock.js`, `CajaActual` | Pendiente |
 | G-15 | Guardas de autorización fuera de try/catch en endpoints de catálogo | `tpvCatalogo.web.js`, seis WebMethods citados | Pendiente |
 | G-16 | Coherencia de visibilidad de productos entre catálogo y preparación de venta | `tpvSalePreparation.js`, `tpvCatalogo.web.js`, `visibleInPos` | Pendiente |
 | G-17 | Tipos de servicio Bookings y configuración fiscal ausente | `tpvSalePreparation.js`, `APPOINTMENT`, `CLASS`, `taxSettings` | Pendiente |
 | G-18 | Fila de staff nativa desfasada: excluir/advertir sin bloquear todo el catálogo, preservando validación al vender | `tpvNativeDirectory.js`, `listAuthorizedProfessionals`, `MapaStaff` | Pendiente |
-| G-19 | Métodos de pago admitidos en contrato de escritura y validación de cambio | `tpvSalePreparationCore.js`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | Pendiente |
-| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | Pendiente |
+| G-19 | Métodos de pago admitidos en contrato de escritura y validación de cambio | `tpvSalePreparationCore.js`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: V1 admite EFECTIVO/TARJETA/BIZUM, exige confirmación/referencia externa para los dos últimos y rechaza split tender; captura PSP y Runtime pendientes. |
+| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | **OBSOLETO COMO FLUJO OPERATIVO**: no existe `tpvPaymentSimulation.web.js`, el controlador/widget no exponen `PAYMENT_SIMULATE` y el helper `tpvPaymentSimulator.js` queda como doble puro para tests offline, sin Orders/Payments/CMS. |
 | G-21 | Asociación de ventas de servicios con reserva/slot real Bookings y pedido eCommerce | `tpvVentas.web.js`, `tpvNativeCommerce.js`, Bookings V2 | Pendiente |
 | G-22 | Preservación de código/mensaje técnico controlado en errores TPV | `tpvError.js`, normalización de errores | Pendiente |
 
@@ -47,7 +47,7 @@
 | W-03 | Coincidencia de `bridgeId` y `usePeerBridgeId` entre widget/controlador | `#htmlTPV.txt`, `tpvPageController.js` |
 | W-04 | Payload de Cierre Z del panel Admin y compatibilidad con contrato actual | `#htmlAdmin.txt`, `cajas.web.js` y TPV v3 |
 | W-05 | Errores de `CASHIER_STATE_RES` y timeout/cold start | `#htmlAdmin.txt` |
-| W-06 | Estado vacío intencional de add-ons frente a inicialización por defecto | `#html1.txt` |
+| W-06 | Estado vacío intencional de add-ons frente a inicialización por defecto | `#html1.txt` — **CORREGIDO EN CÓDIGO + CI OFFLINE**: selección vacía intencional conservada; Runtime pendiente |
 | W-07 | Nombre sin apellidos y normalización de `lastName` | `#html1.txt` |
 | W-08 | Variables CSS duplicadas y coherencia de tokens | `#html1.txt`, `#htmlWidgetCustomService.txt` |
 | W-09 | Restauración del botón al volver desde bfcache | `#htmlWidgetCustomService.txt` |
@@ -109,9 +109,20 @@
 | L-03 | Afirmaciones de plazos legales y modificaciones normativas citadas en auditoría | Verificar texto consolidado BOE y criterios AEAT actuales antes de incorporarlas |
 | L-04 | Propuesta de proveedor Verifacti, endpoints, precios, límites, QR y representación | No contratar ni integrar por recomendación del documento; validar documentación/condiciones oficiales actuales |
 
+
+## Snapshot CMS/Orders de solo lectura — 2026-12-04
+
+- `CitasF2`: 17 filas; 2 `PENDING_LEDGER`; ambas con `totalAmount=0`. Los pedidos vinculados son #10032 (`PAID`, 92,45 €, línea Bookings 18,15 € + Store) y #10033 (`FULLY_REFUNDED`, línea Bookings 18,15 €).
+- `ControlOperativo`: 109 filas; 3 compensaciones `PENDING_RECOVERY`: #10033 pago Bookings-only (`EVENT_LOG_ORDER`), #10033 reembolso sin processor (`ORIGINAL_ORDER_LEDGER_MISSING`) y #10032 pago mixto manual (`UNSUPPORTED_ORDER_COMPOSITION`).
+- `MapaStaff`: 5 filas; no existe `CONFIG_SISTEMA_FISCAL`. `TransaccionesTPV` y `MovimientosCaja`: 0 filas.
+- `CajaActual`: singleton `PRUEBA` con `OPEN`, `sessionId=null`, `projectionStatus=null`, `canStartSession=null`, apertura/esperado 0 € y `countedCash` ausente. El código de `obtenerEstadoCaja()` no permite abrir sesión si la proyección sigue OPEN sin inicializar/cerrar; requiere reconciliación canónica, no edición CMS directa.
+- No se ejecutó ninguna escritura CMS, reintento de compensación, cobro ni cierre. La lectura no acredita sincronización Git↔Wix ni runtime.
+
+**E-02 sigue abierto:** `qaRecordMarker.js` etiqueta writers, pero `hasPruebaMarker()` no tiene consumidores operativos verificados en readers/exports/reportes. No añadir filtros de forma ciega hasta definir y probar la política de inclusión/exclusión de registros PRUEBA.
+
 ## Resultado de la auditoría
 
-**No se ha aplicado ningún parche de esta auditoría en esta intervención.** Los IDs anteriores son backlog de análisis; algunos pueden estar ya corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Actualizar esta matriz solo con evidencia del HEAD y, cuando corresponda, Wix Runtime.
+**No se aplican automáticamente los parches propuestos por la auditoría original.** Los IDs anteriores son hipótesis; algunos pueden estar corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Los estados de esta matriz se actualizan únicamente con evidencia del HEAD y, cuando corresponda, Wix Runtime.
 
 
 ## H. Escenarios de prueba propuestos en la auditoría
@@ -134,3 +145,51 @@ Estos escenarios se registran como casos a revisar y adaptar al contrato actual;
 ## I. Estado de análisis
 
 La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto se cierra por estar descrito como «corregido» en la propia auditoría. Actualizar cada fila con resultado, SHA, evidencia y fecha al realizar su revisión.
+
+
+## J. Informe adjunto — simulación estática E2E (2026-12-04)
+
+**Fuente:** informe adjunto por el propietario en esta conversación (`Texto pegado.txt`). El propio informe declara que es un *dry-run* estático sobre código leído y que no ejecuta navegador, Node/Playwright ni Wix Runtime. Sus datos CMS, automatizaciones y resultados de checkout son observaciones del corte del informe, no estado vivo acreditado en esta revisión.
+
+| CORR | Hallazgo del informe | Revisión contra la rama `fix/tpv-native-wix-admin-access-2026-12-04` | Estado |
+|---|---|---|---|
+| CORR-01 | `#htmlTPV.txt`: `callRaw` lee `options.skipAccessRefresh` sin declarar `options` | La función actual es `callRaw(type, payload, responseType)`; su cuerpo no referencia `options` ni `skipAccessRefresh`. El fallo descrito no se reproduce en el archivo actual. | **NO REPRODUCIBLE** |
+| CORR-02 | `eventLog.js`: falta `CONFIG_SISTEMA_FISCAL`; `FISCAL_CONFIG_MISSING` detiene el asiento fiscal de pagos online | `registrarEventoEconomico()` conserva el fail-closed SIF. Código actualizado: Wix Orders gobierna `CitasF2.paymentStatus` PAID/REFUNDED independientemente del asiento; `meta.fiscalLedgerStatus` registra `PENDING`, `RECORDED`, `PENDING_RECOVERY`, `NOT_REQUIRED` o `MANUAL_REVIEW_REQUIRED`. Se copia `totalPriceAfterTax.amount` de la línea Bookings a `CitasF2.totalAmount`. Cron nuevo reconcilia históricos `PENDING_LEDGER` desde Wix Orders y no fabrica asientos fiscales. Configuración SIF ausente y ejecución Runtime pendiente. | **CORREGIDO EN CÓDIGO; CI/RUNTIME PENDIENTE** |
+| CORR-03 | `eventLog.js`: proyección `CajaActual` llama sin compartir `ledgerLock` | Corregido en esta rama: `updateCajaActualFromMovement(cabecera, traceId, ledgerLock)`. Test de contrato ampliado en `fiscalLedgerWriters.locking.test.mjs`. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
+| CORR-04 | `#htmlAdmin.txt`: validar origen de mensajes y contrato de Cierre Z (`Z_CLOSING` frente a `TICKET_Z`) | Corregido: allowlist explícita de orígenes HTTPS, sin wildcard; nonce criptográfico de 24 bytes ecoado por Velo; comprobación de `source`, `origin`, versión, bridgeId, messageId y requestId. El panel Admin usa `obtenerEstadoCaja()` + `generarCierreZ()` TPV v3 con sessionId, countedCash, differenceReason e idempotencyKey. | **CORREGIDO EN CÓDIGO; CI/RUNTIME PENDIENTE** |
+| CORR-05 | Exportación legacy `exportarMovimientos`: filtrado/paginación | El escaneo de referencias del repositorio no encuentra consumidores internos; `exportarMovimientosCaja` mantiene la ruta keyset activa. No eliminar el método legacy hasta rastrear llamadas desde páginas/automatizaciones Wix externas al repositorio. | **PARCIAL P1** |
+| CORR-06 | `#html1.txt`: botón de slot muestra hora F2 | Corregido en rama: el botón muestra solo la hora de inicio F1; se mantiene `slotF2` en el payload de reserva dual. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
+| CORR-07 | Add-ons: persistencia y recálculo al cambiar fecha o desmarcar | `#html1.txt`, `reservas.web.js`, `bookingCore` y tests `htmlComponents.source-contract` / `booking.core.concurrency` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: selección vacía intencional, invalidación de disponibilidad, transporte `addOnIds` y persistencia F1/F2 cubiertos; Bookings Runtime pendiente. |
+| CORR-08 | Placeholder de preferencias: «profesional preferido» | Corregido en rama: el placeholder ya no promete elegir profesional preferido; sustituido por preferencias/información relevante. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
+
+### Otros puntos del informe que quedan en backlog
+
+- **Reserva/cancelación:** comprobar paridad actual Bookings V2 ↔ `CitasF2`, especialmente las citas que el informe describía como desincronizadas. Las cifras 6/17 y 8 automatizaciones ACTIVE son datos del corte del informe, no se han vuelto a consultar en Wix CMS/Dashboard.
+- **Checkout Tienda / Test Mode:** comprobar si el pedido de prueba afecta inventario real y qué eventos dispara. No ejecutar compras sin verificar antes automatizaciones, stock y efectos externos.
+- **TPV presencial:** confirmar en Runtime pago mixto, bonos/tarjetas regalo, devoluciones no efectivo, cobro/cancelación de pendientes, reapertura tras Z y read-back. Las limitaciones del informe se consideran hipótesis hasta contrastarlas con el contrato actual.
+- **Runner local:** verificar conectividad de npm, Playwright instalado y fingerprint del código publicado. No confundir CI estático con Runtime.
+- **Orden de trabajo vigente:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) conciliación Bookings/CitasF2, add-ons y automatizaciones Runtime; (4) ciclo TPV y tienda en Runtime. CORR-03, CORR-06, CORR-07 y CORR-08 están corregidos en código y cubiertos offline; Runtime pendiente.
+
+**Regla de cierre:** el informe no acredita ejecución Runtime. Cada hallazgo se cierra con SHA, test/run y evidencia Wix cuando dependa de Wix; no se acepta como hecho actual una observación histórica del CMS o del Dashboard.
+
+
+## K. Revisión cruzada y limpieza documental — 2026-12-04
+
+### Resultados contrastados
+
+- **G-01/G-02:** el modelo anterior `accessState/canOperate` dejó de ser la frontera de autorización. La UI TPV actual no aplica ese gate; no reintroducirlo.
+- **G-03:** botones/funciones duplicados, rama `ACCESS`, `accessOnly`, `pendingContextRefreshes`, `data-requires-tpv-write` y `PERMANENTLY_DISABLED` eliminados; solo queda refresco completo de contexto y bloqueo de controles por sesión/ocupación.
+- **G-04:** el simulador de pago no está expuesto en la UI TPV; no se encontró corte temporal de acceso/QA en el widget. Falta revisar consumidores del helper offline separado.
+- **G-05/G-06/G-09/G-11/G-12:** parciales con límites explícitos; no se elevan a Runtime PASS. `tpvPermisos.web.js` no lo consume el controlador actual; no eliminarlo hasta revisar integraciones externas.
+- **G-19:** medios de pago V1 y cambio validados en código/CI; captura externa PSP y Runtime pendientes.
+- **G-20:** el WebMethod/bridge de simulación paralela no existe en el flujo actual; el helper puro se conserva para tests offline.
+- **E-02:** `qaRecordMarker.js` aplica marcadores en Booking Saga, ventas TPV y movimientos; `hasPruebaMarker()` no tiene consumidores de lectura fuera de tests. Queda pendiente integrar/verificar clasificación en lectores, exportaciones, reportes y proyecciones.
+- **G-07/G-08/G-10:** código TPV v3 alineado con `Permissions.SiteMember` y atribución sin RBAC. La visibilidad por rol de la página es una configuración nativa Wix aún no verificada en Runtime.
+- **CORR-07:** corregido en código y cubierto offline: `#html1.txt` → `reservas.web.js` → `bookingCore`; selección, disponibilidad y persistencia de add-ons F1/F2. Falta aceptación real Bookings.
+- **Documentación obsoleta identificada:** `src/backend/tpv/README.md` describía autorización por `MapaStaff`/roles y se reemplazó. La checklist TPV-39/B3/B7 y QA-001 se alinearon con la decisión del propietario. La auditoría de alineación 2026-12-02 se conserva como snapshot histórico, no como contrato vigente.
+
+### Pendientes que siguen abiertos
+
+CORR-02 (separación económica/fiscal y recuperación), CORR-04 (origen/nonce y contrato Z de Admin), CORR-05 (export legacy), conciliación Bookings ↔ CitasF2/automatizaciones, revisión de efectos de Test Mode/inventario, pagos externos y devoluciones no efectivo, Runtime E2E, CMS real, hardware/impresión y revisión normativa SIF/Veri*Factu.
+
+La revisión de conversaciones anteriores no devolvió resultados indexados; esta actualización se apoya en el repositorio y las fuentes de código/documentación disponibles en el HEAD indicado, no en una afirmación de haber recuperado todos los chats históricos.

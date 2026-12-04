@@ -193,7 +193,52 @@
 
       const VALID_TYPES = new Set(Object.values(MESSAGE_TYPES));
 
-      let PARENT_ORIGIN = null;
+      const PARENT_ORIGIN_ALLOWLIST = Object.freeze([
+        'https://marianmadrid.es',
+        'https://www.marianmadrid.es'
+      ]);
+      const TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+        '.wix.com',
+        '.wixsite.com',
+        '.editorx.com',
+        '.parastorage.com'
+      ]);
+      function isTrustedParentOrigin(candidate) {
+        try {
+          const parsed = new URL(candidate);
+          if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+          const origin = parsed.origin.toLowerCase();
+          const hostname = parsed.hostname.toLowerCase();
+          return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
+            TRUSTED_WIX_PARENT_SUFFIXES.some((suffix) =>
+              hostname === suffix.slice(1) || hostname.endsWith(suffix)
+            );
+        } catch (_) {
+          return false;
+        }
+      }
+      function resolveParentOrigin() {
+        const candidates = [window.location?.ancestorOrigins?.[0], document.referrer];
+        for (const candidate of candidates) {
+          if (!candidate) continue;
+          try {
+            const origin = new URL(candidate).origin;
+            if (origin && origin !== 'null' && isTrustedParentOrigin(origin)) return origin;
+          } catch (_) {}
+        }
+        return null;
+      }
+      let PARENT_ORIGIN = resolveParentOrigin();
+      function createHandshakeNonce() {
+        const cryptoApi = window.crypto;
+        if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+          throw new Error('ADMIN_SECURE_RANDOM_UNAVAILABLE');
+        }
+        const bytes = new Uint8Array(24);
+        cryptoApi.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      }
+      const HANDSHAKE_NONCE = createHandshakeNonce();
       let traceId = 'admin_widget_' + Date.now().toString(36);
       let bridgeId = '';
       let messageSequence = 0;
@@ -223,16 +268,30 @@
       let externalTransportConfigured = false;
 
 
+      function isSafeMessageId(value) {
+        return typeof value === 'string' &&
+          value.length > 0 &&
+          value.length <= 160 &&
+          /^[a-zA-Z0-9._:-]+$/.test(value);
+      }
+
       function send(type, payload={}) {
         try {
+          if (!PARENT_ORIGIN) {
+            const originError = new Error('ADMIN_PARENT_ORIGIN_UNAVAILABLE');
+            originError.code = 'ADMIN_PARENT_ORIGIN_UNAVAILABLE';
+            throw originError;
+          }
           messageSequence += 1;
+          const messageId = 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36);
           window.parent.postMessage({
             version: 1,
             type,
-            messageId: 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36),
+            messageId,
+            requestId: messageId,
             ...(bridgeId ? { bridgeId } : {}),
             payload: { ...payload, traceId }
-          }, PARENT_ORIGIN || '*');
+          }, PARENT_ORIGIN);
         } catch (error) {
           console.error('[admin-widget] No se pudo enviar mensaje al controlador Velo.', error);
           if (type === MESSAGE_TYPES.EXTERNAL_PREPARE) {
@@ -331,9 +390,9 @@
         cashSessionCash.textContent = money(cash.amount);
         cashSessionCard.textContent = money(card.amount);
         cashSessionBizum.textContent = money(bizum.amount);
-        cashSessionCashCount.textContent = String(Number(cash.ticketCount) || 0) + ' movimientos';
-        cashSessionCardCount.textContent = String(Number(card.ticketCount) || 0) + ' movimientos';
-        cashSessionBizumCount.textContent = String(Number(bizum.ticketCount) || 0) + ' movimientos';
+        cashSessionCashCount.textContent = cash.ticketCount == null ? '— movimientos' : String(Number(cash.ticketCount) || 0) + ' movimientos';
+        cashSessionCardCount.textContent = card.ticketCount == null ? '— movimientos' : String(Number(card.ticketCount) || 0) + ' movimientos';
+        cashSessionBizumCount.textContent = bizum.ticketCount == null ? '— movimientos' : String(Number(bizum.ticketCount) || 0) + ' movimientos';
 
         cashSessionMetaBody.replaceChildren();
         appendDetailRow(cashSessionMetaBody, 'Estado de sesión', state.cashRegisterStatus);
@@ -341,13 +400,13 @@
         appendDetailRow(cashSessionMetaBody, 'Apertura', formatInstant(state.openedAt));
         appendDetailRow(cashSessionMetaBody, 'Responsable cierre', state.closedByName || state.closedBy);
         appendDetailRow(cashSessionMetaBody, 'Cierre', formatInstant(state.closedAt));
-        appendDetailRow(cashSessionMetaBody, 'Efectivo físico actual', money(state.cashAmount));
+        appendDetailRow(cashSessionMetaBody, 'Efectivo neto registrado', money(state.cashAmount));
         appendDetailRow(cashSessionMetaBody, 'Efectivo esperado', money(state.expectedCash));
 
         cashLastOperationBody.replaceChildren();
         const op = state.lastOperation;
         if (!op) {
-          cashLastOperationBody.textContent = 'Sin operaciones presenciales trazables en esta sesión.';
+          cashLastOperationBody.textContent = 'El resumen TPV v3 no incluye el detalle de la última operación.';
           return;
         }
         appendDetailRow(cashLastOperationBody, 'Operación', op.movementType);
@@ -384,9 +443,33 @@
       }
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
       btnZClosing.addEventListener('click', () => {
-        if (!confirm('¿Confirmas el Cierre Z Diario? Cierra la jornada fiscal.')) return;
+        const sessionId = String(contextData?.cashierState?.sessionId || '').trim();
+        if (!sessionId) {
+          err('No hay una sesión TPV v3 abierta identificada. Actualiza el estado de caja.');
+          return;
+        }
+        const rawCountedCash = window.prompt('Introduce el efectivo contado físicamente en euros (ej. 300,00):');
+        if (rawCountedCash === null) return;
+        const countedCash = Number(String(rawCountedCash).trim().replace(',', '.'));
+        if (!Number.isFinite(countedCash) || countedCash < 0) {
+          err('El efectivo contado debe ser un importe válido igual o superior a cero.');
+          return;
+        }
+        const differenceReason = window.prompt('Motivo de la diferencia (déjalo vacío si el efectivo coincide):');
+        if (differenceReason === null) return;
+        const idempotencyKey = createOperationUuid();
+        if (!idempotencyKey) {
+          err('No se pudo generar una clave segura para el cierre. Recarga la página e inténtalo de nuevo.');
+          return;
+        }
+        if (!confirm('¿Confirmas el Cierre Z de la sesión ' + sessionId + '? La caja quedará cerrada.')) return;
         setLoading(btnZClosing, true);
-        send(MESSAGE_TYPES.Z_CLOSING, { confirm: true });
+        send(MESSAGE_TYPES.Z_CLOSING, {
+          sessionId,
+          countedCash,
+          differenceReason: differenceReason.trim(),
+          idempotencyKey
+        });
       });
 
       /* ── Fiscal ── */
@@ -528,12 +611,26 @@
 
         switch (type) {
           case 'CASHIER_STATE_RES':
-            if (ok) renderCashier(data);
+            if (ok) {
+              if (contextData) contextData.cashierState = data;
+              renderCashier(data);
+            } else {
+              err(error?.message || 'No se pudo consultar el estado de caja.');
+            }
             break;
           case 'Z_CLOSING_RES':
             setLoading(btnZClosing, false);
-            if (ok) { info('Cierre Z Diario completado.'); renderTicket(data?.ticket || data); send(MESSAGE_TYPES.CASHIER_STATE, {}); }
-            else err(error?.message || 'Error en Cierre Z.');
+            if (ok) {
+              info('Cierre Z TPV v3 completado.');
+              renderTicket({
+                title: 'TICKET Z',
+                ticketNumber: data?.reportId,
+                concept: 'Cierre de sesión ' + String(data?.sessionId || ''),
+                amount: data?.countedCash,
+                traceId: payload.traceId || msg.traceId || null
+              });
+              send(MESSAGE_TYPES.CASHIER_STATE, {});
+            } else err(error?.message || 'Error en Cierre Z.');
             break;
           case 'FISCAL_SUMMARY_RES':
             setLoading(btnFiscalSummary, false);
@@ -600,16 +697,54 @@
         const msg = e?.data || {};
         const type = String(msg.type || '').trim().toUpperCase();
         if (!type || !VALID_TYPES.has(type)) return;
-        if (e.source !== window.parent) return;
-        if (e.origin && e.origin !== 'null') PARENT_ORIGIN = e.origin;
+        if (e.source !== window.parent || msg.version !== 1) return;
+        const incomingOrigin = String(e.origin || '');
+        if (incomingOrigin && incomingOrigin !== 'null') {
+          if (!isTrustedParentOrigin(incomingOrigin)) return;
+          if (PARENT_ORIGIN && incomingOrigin !== PARENT_ORIGIN) return;
+          PARENT_ORIGIN = incomingOrigin;
+        } else if (!PARENT_ORIGIN) {
+          return;
+        }
         if (type === MESSAGE_TYPES.READY) return;
-        if (type === MESSAGE_TYPES.CONTEXT) { bridgeId = String(msg.bridgeId || ''); applyContext(msg.payload || {}); return; }
+        if (!isSafeMessageId(msg.messageId) || !isSafeMessageId(msg.requestId)) return;
+        if (type === MESSAGE_TYPES.CONTEXT) {
+          const incomingBridgeId = String(msg.bridgeId || '').trim();
+          const context = msg.payload || {};
+          if (!incomingBridgeId ||
+              context.nonce !== HANDSHAKE_NONCE ||
+              context.component !== 'htmlAdmin' ||
+              context.protocolVersion !== 1) return;
+          bridgeId = incomingBridgeId;
+          applyContext(context);
+          return;
+        }
+        if (!bridgeId || String(msg.bridgeId || '') !== bridgeId) return;
         handleResponse(msg);
       });
 
-      send(MESSAGE_TYPES.READY, { traceId });
-      setTimeout(() => { if (!contextData) send(MESSAGE_TYPES.READY, { traceId }); }, 600);
-      setTimeout(() => { if (!contextData) send(MESSAGE_TYPES.READY, { traceId }); }, 1800);
+      send(MESSAGE_TYPES.READY, {
+        component: 'htmlAdmin',
+        protocolVersion: 1,
+        nonce: HANDSHAKE_NONCE,
+        traceId
+      });
+      setTimeout(() => {
+        if (!contextData) send(MESSAGE_TYPES.READY, {
+          component: 'htmlAdmin',
+          protocolVersion: 1,
+          nonce: HANDSHAKE_NONCE,
+          traceId
+        });
+      }, 600);
+      setTimeout(() => {
+        if (!contextData) send(MESSAGE_TYPES.READY, {
+          component: 'htmlAdmin',
+          protocolVersion: 1,
+          nonce: HANDSHAKE_NONCE,
+          traceId
+        });
+      }, 1800);
 
       fallbackTimer = setTimeout(() => {
         if (!contextData) {

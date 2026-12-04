@@ -20,7 +20,6 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
-import { obtenerPermisosTPV } from "backend/tpv/tpvPermisos.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
 const REQUEST_TYPES = Object.freeze([
@@ -208,7 +207,7 @@ const ERROR_CATALOG = Object.freeze({
     TPV_PAYMENT_LEDGER_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     ACCESS_DENIED: Object.freeze({
         message: "El usuario no tiene permisos para esta operación.",
-        solution: "Solicita un rol autorizado para el TPV.",
+        solution: "Comprueba que tu sesión de miembro está activa y que la página TPV tiene el acceso nativo configurado en Wix. Si persiste, facilita el traceId al administrador.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
@@ -216,13 +215,6 @@ const ERROR_CATALOG = Object.freeze({
     STAFF_IDENTITY_NOT_CONNECTED: Object.freeze({
         message: "Los perfiles de personal de Wix Bookings no están vinculados a cuentas de usuario.",
         solution: "En Wix > Bookings > Personal, conecta Marian, Andrea y Alba con sus respectivas cuentas Wix. Después vuelve a cargar la TPV.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
-    CAJERO_ROLE_REQUIRED: Object.freeze({
-        message: "Se requiere un rol autorizado de TPV.",
-        solution: "Asocia el miembro a un rol operativo de TPV.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
@@ -1132,12 +1124,6 @@ export function initializeTpvPage(widget) {
         contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
         contextAttemptTimeoutMs: PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS,
         onContextReady: async (readyMessage) => {
-            // An ACCESS refresh re-reads only authorization and cash state; the
-            // catalog/staff bootstrap is kept from the initial handshake.
-            const refreshScope = String(readyMessage?.payload?.refreshScope || "").toUpperCase() === "ACCESS"
-                ? "ACCESS"
-                : "FULL";
-            const accessOnly = refreshScope === "ACCESS";
             const readContextSource = async (operation, fallbackCode) => {
                 try {
                     return envelope(await operation());
@@ -1154,57 +1140,21 @@ export function initializeTpvPage(widget) {
             };
             const [
                 configResult,
-                permissionsResult,
                 cashierStateResult,
                 servicesResult,
                 productsResult,
                 staffResult,
             ] = await Promise.all([
-                accessOnly ? null : readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
-                // UI-only capability display; backend WebMethods independently authorize each operation.
-                readContextSource(obtenerPermisosTPV, "TPV_PERMISSIONS_UNAVAILABLE"),
+                readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
-                accessOnly ? null : readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
-                accessOnly ? null : readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                accessOnly ? null : readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
+                readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
+                readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
+                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
-            const config = accessOnly
-                ? { status: "NOT_READ", data: null, error: null }
-                : envelope(configResult);
-            const permissions = envelope(permissionsResult);
-            const permissionsReady = permissions.status === "SUCCESS";
-            const permissionsData = permissionsReady && permissions.data &&
-                typeof permissions.data === "object"
-                ? permissions.data
-                : {};
-            const permissionsAccess = permissionsData.access ||
-                (permissionsReady
-                    ? (permissionsData.canOperate === true &&
-                        permissionsData.operationalWritesAvailable === true
-                        ? "ALLOWED"
-                        : permissionsData.canRead === true
-                            ? "READ_ONLY"
-                            : "DENIED")
-                    : "DENIED");
-            const effectiveAccess = permissionsReady ? permissionsAccess : "DENIED";
-            const canRead = permissionsReady && permissionsData.canRead === true;
-            const canOperate = permissionsReady &&
-                effectiveAccess === "ALLOWED" &&
-                permissionsData.canOperate === true &&
-                permissionsData.operationalWritesAvailable === true;
-            const roles = Array.isArray(permissionsData.roles)
-                ? permissionsData.roles
-                    .map((role) => String(role).trim().toUpperCase())
-                    .filter(Boolean)
-                    .slice(0, 20)
-                : [];
-            const capabilities = canOperate || canRead
-                ? (permissionsData.capabilities &&
-                    typeof permissionsData.capabilities === "object"
-                    ? permissionsData.capabilities
-                    : {})
-                : {};
+            const config = envelope(configResult);
+            // Wix evaluates Permissions.SiteMember before the WebMethod handler.
+            // A successful cashier-state bootstrap is the runtime proof of access.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
             // Configuration health is reported separately from authorization and transport health.
             const contextStatus = "SUCCESS";
@@ -1216,43 +1166,17 @@ export function initializeTpvPage(widget) {
                     component: "htmlTPV",
                     protocolVersion: PROTOCOL_VERSION,
                     contextRefresh: readyMessage?.payload?.refresh === true,
-                    refreshScope,
                     currency: config.status === "SUCCESS" ? config.data?.currency : null,
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    role: permissionsReady ? (permissionsData.role || roles[0] || "UNKNOWN") : "UNKNOWN",
-                    identityKind: permissionsReady ? (permissionsData.identityKind || null) : null,
-                    access: effectiveAccess,
-                    canRead,
-                    canOperate,
-                    permissions: {
-                        access: effectiveAccess,
-                        canRead,
-                        canOperate,
-                        roles,
-                        role: permissionsReady ? (permissionsData.role || roles[0] || null) : null,
-                        identityKind: permissionsReady ? (permissionsData.identityKind || null) : null,
-                        isCollaborator: typeof permissionsData.isCollaborator === "boolean"
-                            ? permissionsData.isCollaborator
-                            : null,
-                        reason: permissionsReady
-                            ? (permissionsData.reason || permissionsData.operationalWritesUnavailableReason || null)
-                            : (permissions.error?.code || "TPV_PERMISSIONS_UNAVAILABLE"),
-                    },
-                    capabilities,
-                    permissionsStatus: permissions.status,
-                    operationalWritesAvailable: canOperate,
-                    operationalWritesUnavailableReason: canOperate
-                        ? null
-                        : (permissionsData.operationalWritesUnavailableReason ||
-                            permissions.error?.code ||
-                            "TPV_OPERATIONAL_WRITES_UNAVAILABLE"),
+                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
+                    cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
-                        services: accessOnly ? null : servicesResult,
-                        products: accessOnly ? null : productsResult,
-                        staff: accessOnly ? null : staffResult,
+                        services: servicesResult,
+                        products: productsResult,
+                        staff: staffResult,
                     },
                 },
                 error: null,

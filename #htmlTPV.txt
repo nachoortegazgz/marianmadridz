@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- El backend es la autoridad final de permisos y operaciones TPV. -->
+<!-- Wix aplica permisos nativos; backend TPV valida el dominio y persiste operaciones. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -275,7 +275,6 @@ body {
   </header>
 
   <!-- [ACC-2] Banner de acceso: la interfaz nunca se oculta; se explica el motivo -->
-  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Comprobando permisos…</p>
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
@@ -288,7 +287,7 @@ body {
       <option value="">Sin asignar</option>
     </select>
 
-    <button id="openCash" class="btn primary" data-requires-tpv-write>Abrir caja</button>
+    <button id="openCash" class="btn primary">Abrir caja</button>
   </div>
 
   <!-- Contenido principal -->
@@ -315,9 +314,9 @@ body {
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
         <div class="operations-grid">
-          <button id="cashIn" class="btn" data-requires-tpv-write>Entrada de efectivo</button>
-          <button id="cashOut" class="btn" data-requires-tpv-write>Salida de efectivo</button>
-          <button id="refund" class="btn danger" data-requires-tpv-write>Devolución en efectivo</button>
+          <button id="cashIn" class="btn">Entrada de efectivo</button>
+          <button id="cashOut" class="btn">Salida de efectivo</button>
+          <button id="refund" class="btn danger">Devolución en efectivo</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
@@ -396,7 +395,7 @@ body {
           <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
         </div>
 
-        <button id="saveSale" class="btn primary" data-requires-tpv-write style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
+        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
           Registrar venta pendiente
         </button>
       </section>
@@ -407,7 +406,7 @@ body {
   <!-- Barra inferior: Control X y Cierre Z -->
   <div class="bottom-bar">
     <button id="ticketX" class="btn warning">Control X</button>
-    <button id="ticketZ" class="btn danger" data-requires-tpv-write>Cierre Z</button>
+    <button id="ticketZ" class="btn danger">Cierre Z</button>
   </div>
 
 </div>
@@ -451,15 +450,13 @@ body {
 
    MODELO DE ACCESO
    ----------------
-   - El HTML NO concede permisos. accessState se deriva del MM_CONTEXT
-     real del backend (permissionsStatus / operationalWritesAvailable /
-     capabilities) y acepta un bloque opcional data.permissions si el
-     backend lo incorpora en el futuro.
-   - Estados cerrados: UNKNOWN / ALLOWED / READ_ONLY / DENIED.
-   - READ_ONLY permite consultar (catálogo, clientes, caja, auditoría,
-     exportaciones) aunque operationalWritesAvailable sea false.
-   - Toda operación de escritura se valida en call() antes de enviarse
-     (assertCanOperate). El backend vuelve a validar siempre.
+   - Wix controla el acceso al componente y a cada WebMethod TPV mediante
+     Permissions.SiteMember (miembros autenticados); la visibilidad de la página TPV se controla en Wix.
+   - El backend TPV no consulta MapaStaff, memberId, rolWebsite ni subjectType
+     para conceder o denegar operativa.
+   - El HTML no implementa autorización por rol ni modo de solo lectura.
+   - Se mantienen validaciones de negocio, sesión de caja, catálogo, importes,
+     idempotencia, locks, auditoría y conciliación.
    ============================================================ */
 (function () {
   "use strict";
@@ -639,94 +636,7 @@ body {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  /* ---------- [ACC-1] Modelo de acceso cerrado ---------- */
-  const ACCESS = Object.freeze({
-    UNKNOWN: "UNKNOWN",
-    ALLOWED: "ALLOWED",
-    READ_ONLY: "READ_ONLY",
-    DENIED: "DENIED"
-  });
-
-  let accessState = {
-    access: ACCESS.UNKNOWN,
-    canRead: false,
-    canOperate: false,
-    roles: [],
-    role: null,
-    identityKind: null,
-    isCollaborator: false,
-    reason: null
-  };
-
-  function normalizeAccessValue(value) {
-    const text = String(value ?? "").trim().toUpperCase();
-    return Object.prototype.hasOwnProperty.call(ACCESS, text) ? text : ACCESS.UNKNOWN;
-  }
-
-  // Deriva el acceso del MM_CONTEXT REAL del controlador. Si el backend
-  // incorpora un bloque permissions (access/canRead/canOperate/roles/
-  // isCollaborator), se normaliza y se usa; nunca se concede nada localmente.
-  //  Tolerancia de envoltura: payload || data || contexto plano.
-  function deriveAccessFromContext(context) {
-    const data = context?.payload || context?.data || context || {};
-    const explicit = data.permissions && typeof data.permissions === "object" ? data.permissions : null;
-    const connected = (context?.status === "SUCCESS" || data.status === "SUCCESS") &&
-      data.component === "htmlTPV" &&
-      data.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    const permissionsOk = data.permissionsStatus === "SUCCESS";
-    const writesAvailable = data.operationalWritesAvailable === true;
-
-    let access;
-    if (explicit) {
-      access = normalizeAccessValue(explicit.access);
-      if (access === ACCESS.UNKNOWN) {
-        access = connected && permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED;
-      }
-    } else {
-      access = !connected ? ACCESS.DENIED
-        : (permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED);
-    }
-
-    let canRead = explicit ? explicit.canRead === true : (connected && permissionsOk);
-    let canOperate = explicit ? explicit.canOperate === true : (connected && permissionsOk && writesAvailable);
-
-    // Coherencia de estados cerrados: DENIED no lee datos; READ_ONLY no opera;
-    // ALLOWED sin canOperate degrada a READ_ONLY.
-    if (access === ACCESS.DENIED) { canRead = false; canOperate = false; }
-    if (access === ACCESS.READ_ONLY) { canOperate = false; }
-    if (access === ACCESS.ALLOWED && !canOperate) { access = ACCESS.READ_ONLY; }
-    if (access === ACCESS.UNKNOWN) { canRead = false; canOperate = false; }
-
-    return {
-      access,
-      canRead,
-      canOperate,
-      roles: Array.isArray(explicit?.roles)
-        ? explicit.roles.map((role) => String(role).trim().toUpperCase()).filter(Boolean).slice(0, 20)
-        : [],
-      role: explicit?.role ? String(explicit.role).trim().toUpperCase() : null,
-      identityKind: explicit?.identityKind ? String(explicit.identityKind).trim().toUpperCase() : null,
-      isCollaborator: explicit?.isCollaborator === true,
-      reason: explicit?.reason || context?.error?.code ||
-        (connected && !permissionsOk ? "PERMISSIONS_" + String(data.permissionsStatus || "UNKNOWN") : null)
-    };
-  }
-
-  function accessCanOperate() {
-    return accessState.access === ACCESS.ALLOWED && accessState.canOperate === true;
-  }
-
-  // [ACC-3] Proteccion de ejecucion: se invoca en call() para TODA escritura.
-  function assertCanOperate() {
-    if (!accessCanOperate()) {
-      const error = new Error("TPV_OPERATION_NOT_ALLOWED");
-      error.code = "TPV_OPERATION_NOT_ALLOWED";
-      error.userMessage = accessState.access === ACCESS.READ_ONLY
-        ? "Acceso de solo lectura: tu usuario puede consultar, pero no realizar esta operación."
-        : "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.";
-      throw error;
-    }
-  }
+  // Wix native webMethod(Permissions.SiteMember) limits calls to logged-in members; native Wix page permissions control role-based page visibility.
 
   // [ACC-5] Errores permanentes de acceso: no se reintentan.
   function isPermanentAccessError(source) {
@@ -736,50 +646,10 @@ body {
       "ACCESS_DENIED",
       "FORBIDDEN",
       "UNAUTHORIZED",
-      "CAJERO_ROLE_REQUIRED",
-      "CAJERO ROLE REQUIRED",
-      "TPV_CONTEXT_REQUIRED"
     ].some((value) => text.includes(value));
   }
 
-  function accessReasonText(reason) {
-    const key = String(reason || "").toUpperCase();
-    if (key === "TPV_MEMBER_ROLE_REQUIRED") {
-      return "Esta cuenta es miembro del sitio, pero no tiene un rol TPV asignado.";
-    }
-    if (key === "TPV_AUTHENTICATED_MEMBER_REQUIRED") {
-      return "No se ha podido identificar una cuenta de miembro autenticada.";
-    }
-    return "";
-  }
-
-  function getAccessMessage() {
-    if (accessState.access === ACCESS.READ_ONLY) {
-      return "Acceso de solo lectura: puedes consultar catálogo, caja y auditoría, pero no registrar operaciones.";
-    }
-    if (accessState.access === ACCESS.DENIED) {
-      const detail = accessReasonText(accessState.reason);
-      const reason = accessState.reason && !detail ? " Motivo: " + accessState.reason + "." : "";
-      return (detail || "Tu cuenta no está autorizada para operar el TPV.") +
-        " El acceso requiere ser miembro del sitio con un rol TPV asignado (ADMIN ROL, GESTION ROL o ESTILISTA ROL) o ser el propietario del sitio (Owner)." +
-        reason;
-    }
-    return "Comprobando permisos…";
-  }
-
-  // La interfaz nunca se oculta. Este render NO fija disabled
-  // permanente: updateControlAvailability() es la fuente unica de verdad y
-  // reactiva los controles cuando los permisos mejoran tras un refresh.
-  function renderAccessState() {
-    const banner = $("tpvAccessMessage");
-    if (banner) {
-      banner.textContent = getAccessMessage();
-      banner.hidden = accessState.access === ACCESS.ALLOWED;
-    }
-    updateControlAvailability();
-  }
-
-  /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
+    /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
     "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
@@ -812,9 +682,6 @@ body {
     // Compatibility transport key: this value is a native Wix Contacts _id.
     customerIdentityId: null,
     customerLabel: null,
-    operationalWritesAvailable: false,
-    // [FIX-3] Estado inicial explícito de permisos (fail-closed hasta MM_CONTEXT).
-    permissionsStatus: "UNKNOWN",
     saleQuote: null,
     quoteLoading: false,
     quoteError: null,
@@ -832,7 +699,6 @@ body {
     "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
     "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
   ]);
-  const PERMANENTLY_DISABLED = new Set();
 
   /* ---------- Toast ---------- */
   let toastTimer;
@@ -904,7 +770,7 @@ body {
       TPV_SESSION_REQUIRED: "No hay una sesión de caja seleccionada. Actualiza el estado de caja y abre una sesión antes de operar.",
       TPV_SESSION_PREVIEW_REQUIRED: "La apertura necesita una previsualización vigente de CajaActual. Actualiza el estado de caja e inténtalo de nuevo.",
       TPV_SESSION_PREVIEW_STALE: "La fecha o sesión ha cambiado desde la previsualización. Actualiza CajaActual y vuelve a abrir la caja.",
-      TPV_SESSION_OPEN_NOT_ALLOWED: "El backend no autoriza una nueva apertura. Comprueba el estado de la sesión y tu rol de usuario.",
+      TPV_SESSION_OPEN_NOT_ALLOWED: "No se puede abrir otra sesión. Comprueba el estado de CajaActual y vuelve a consultar el estado de caja.",
       TPV_TICKET_X_RESULT_INCOMPLETE: "El backend no ha devuelto los datos completos del control X. No se ha generado un comprobante.",
       TPV_SESSION_OPENED_AT_INVALID: "La fecha de apertura guardada en CajaActual no es válida. Revisa la sesión antes de continuar.",
       TPV_SESSION_NOT_OPEN: "No existe una sesión de caja abierta. Consulta el estado y abre una sesión cuando el backend autorice la operación.",
@@ -916,21 +782,17 @@ body {
       TPV_RECONCILIATION_FAILED: "No se puede cerrar la caja porque los movimientos no cuadran. Revisa el resumen y los movimientos pendientes.",
       TPV_IDEMPOTENCY_KEY_INVALID: "No se ha podido validar la clave de operación. No repitas la acción; actualiza la página y consulta el estado antes de reintentar.",
       TPV_CASH_REGISTER_INTEGRITY_FAILED: "La integridad de la sesión de caja no se puede verificar. La operación se ha bloqueado para proteger los datos; facilita este código a soporte.",
-      TPV_CONTEXT_REQUIRED: "No se ha podido identificar de forma segura al operador o al sitio. Cierra sesión y vuelve a entrar; si continúa, contacta con soporte.",
       TPV_TIMEOUT: "La operación ha tardado demasiado y su resultado podría estar pendiente. No la repitas hasta actualizar el estado de caja.",
-      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga de permisos y datos no terminó. Actualiza la página antes de operar.",
+      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga del TPV no terminó. Actualiza la página antes de operar.",
       TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
       TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
-      TPV_OPERATION_NOT_ALLOWED: "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.",
-      TPV_READ_NOT_ALLOWED: "Tu usuario no tiene permiso de consulta en el TPV. Solicita acceso al administrador.",
       TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED: "Confirma que el efectivo se ha recibido antes de registrar el pago.",
       TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED: "Confirma el pago solo después de comprobar que el datáfono o Bizum lo aprobó.",
       TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED: "Introduce una referencia externa válida antes de registrar el pago.",
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
-      ACCESS_DENIED: "Tu usuario no tiene permisos para esta operación. Solicita el rol correspondiente al administrador.",
-      CAJERO_ROLE_REQUIRED: "Tu usuario no tiene rol de cajero en el mapa de personal. Solicita el rol al administrador.",
+      ACCESS_DENIED: "Wix no ha permitido invocar la operación. Revisa los permisos nativos del sitio para este usuario.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
@@ -1018,27 +880,6 @@ body {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
-    }
-    const isWrite = WRITE_OPERATIONS.has(type);
-    // Refresh authorization before every operation. ACCESS re-reads only
-    // permissions + cash state; the full bootstrap stays on the handshake.
-    // Writes fail closed if the refresh cannot be confirmed; reads may use the
-    // last known context because every backend WebMethod re-authorizes.
-    if (!options.skipAccessRefresh) {
-      try {
-        await refreshContext("ACCESS");
-      } catch (refreshError) {
-        if (isWrite) {
-          throw normalizeError(refreshError, "TPV_CONTEXT_REFRESH_FAILED");
-        }
-      }
-    }
-    // [ACC-3] Toda escritura (y la simulacion, que exige rol de operador en
-    // backend) se protege ANTES de enviarse. El backend vuelve a validar.
-    if (isWrite) {
-      assertCanOperate();
-    } else if (!accessState.canRead) {
-      throw normalizeError({ code: "TPV_READ_NOT_ALLOWED" });
     }
     return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
@@ -1201,18 +1042,14 @@ body {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
-    $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || !accessCanOperate();
+    $("openCash").disabled = state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
-      const requiresWrite = element.hasAttribute("data-requires-tpv-write");
-      element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
-        (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
-        (requiresSession && !isOpen);
+      element.disabled = state.busy || (requiresSession && !isOpen);
     });
-    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || !accessCanOperate() ||
+    $("saveSale").disabled = state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
@@ -1243,11 +1080,6 @@ body {
         ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
         : "SIN SESIÓN"));
     updateControlAvailability();
-    if (!state.operationalWritesAvailable) {
-      $("cashLabel").textContent = isOpen
-        ? "SESIÓN ABIERTA · MODO CONSULTA · ESCRITURAS NO AUTORIZADAS"
-        : "SIN SESIÓN · MODO CONSULTA · ESCRITURAS NO AUTORIZADAS";
-    }
   }
 
   const STATE_SYNCHRONIZED_OPERATIONS = new Set([
@@ -1528,13 +1360,11 @@ body {
         sale.orderPersisted === true && !hasPaymentIntent &&
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
-        state.session?.operationalStatus === "ABIERTA" &&
-        accessCanOperate() && state.operationalWritesAvailable === true;
+        state.session?.operationalStatus === "ABIERTA";
       const canResolvePayment = sale.orderPersisted === true &&
         sale.status !== "CANCELADA" &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-        accessCanOperate() && state.operationalWritesAvailable === true &&
         (hasPaymentIntent
           ? sale.requiresReconciliation === true || paymentStatus !== "PAID" || sale.ledgerPersisted !== true
           : sale.requiresReconciliation !== true && paymentStatus !== "PAID");
@@ -1649,7 +1479,6 @@ body {
 
     function collectPendingSale(sale) {
       if (state.busy || !sale?.orderPersisted) return;
-      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
       const existingPayment = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
       const paymentFields = existingPayment ? "" : `
         <label class="status">Medio de pago
@@ -1765,7 +1594,6 @@ body {
 
     function cancelPendingSale(sale) {
       if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
-      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
       openModal(
         "Cancelar pedido pendiente",
         `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
@@ -1844,7 +1672,7 @@ body {
       if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED")) messages.push("No se admite cambio en pagos externos; el importe debe coincidir con el total.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH")) messages.push("El importe aplicado del pago no coincide con el total de la venta.");
       if (blockers.includes("CONSUMER_PRICE_PRESENTATION_UNVERIFIED")) messages.push("Presentación del precio final al consumidor pendiente de validación.");
-      readiness.textContent = quote.commercialRecordReady === true && state.operationalWritesAvailable === true
+      readiness.textContent = quote.commercialRecordReady === true
         ? "Registro comercial disponible; se guardará pendiente de cobro. " + messages.join(" ")
         : "No se puede registrar la venta: " + (messages.join(" ") || "faltan requisitos de catálogo o sesión.");
     } else if (state.quoteLoading) {
@@ -1894,8 +1722,7 @@ body {
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
-    const canPreparePayment = accessCanOperate() &&
-      state.operationalWritesAvailable === true &&
+    const canPreparePayment =
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
       state.quoteLoading !== true &&
@@ -1930,15 +1757,7 @@ body {
       : "Registrar venta pendiente";
 
     const paymentNotice = $("paymentNotice");
-    if (state.permissionsStatus !== "SUCCESS") {
-      paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
-    } else if (!accessCanOperate()) {
-      paymentNotice.textContent = accessState.access === ACCESS.READ_ONLY
-        ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
-        : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
-    } else if (state.operationalWritesAvailable !== true) {
-      paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
-    } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
+    if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
       paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro.";
     } else if (state.busy) {
       paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
@@ -2010,12 +1829,11 @@ body {
       if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (!accessCanOperate() || !state.saleQuote ||
+        if (!state.saleQuote ||
             state.saleQuote.catalogVerified !== true ||
             state.saleQuote.taxVerified !== true ||
-            state.saleQuote.commercialRecordReady !== true ||
-            state.operationalWritesAvailable !== true) {
-          toast("No hay una cotización fiscal válida o permiso de cobro en efectivo.");
+            state.saleQuote.commercialRecordReady !== true) {
+          toast("No hay una cotización fiscal válida para el cobro en efectivo.");
           return;
         }
         const total = Number(state.saleQuote.totalVenta);
@@ -2033,14 +1851,6 @@ body {
 
   $("addPayment").onclick = () => {
     if (state.busy) return;
-    if (!accessCanOperate()) {
-      toast("Tu usuario no puede preparar cobros. Solicita el rol correspondiente.");
-      return;
-    }
-    if (state.operationalWritesAvailable !== true) {
-      toast("No tienes permiso para registrar cobros.");
-      return;
-    }
     if (state.payments.length !== 0) {
       toast("Esta versión admite un único medio de pago por venta.");
       return;
@@ -2112,7 +1922,6 @@ body {
 
   /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
   async function persistSale() {
-    assertCanOperate();
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
@@ -2122,8 +1931,8 @@ body {
       return;
     }
     if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true ||
-        state.saleQuote.saleReady !== true || state.operationalWritesAvailable !== true) {
-      toast("No se puede registrar la venta: faltan catálogo, cálculo fiscal o permiso de escritura.");
+        state.saleQuote.saleReady !== true) {
+      toast("No se puede registrar la venta: faltan catálogo o cálculo fiscal.");
       return;
     }
     const selectedPayments = state.payments.map((payment) => ({
@@ -2221,7 +2030,6 @@ body {
   }
 
   $("saveSale").onclick = () => {
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     if (state.payments.length === 1) {
       const payment = state.payments[0];
       if (payment.method === "EFECTIVO") {
@@ -2282,10 +2090,9 @@ body {
 
   $("openCash").onclick = async () => {
     if (state.busy) return;
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     setBusy(true);
     try {
-      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
+      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
       renderSession(current);
       const preview = current?.nextSessionPreview;
       if (current?.canOpenSession !== true || !preview?.sessionId || !preview?.operationDate) {
@@ -2329,7 +2136,7 @@ body {
         let openedSessionId = null;
         let confirmed = null;
         try {
-          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
+          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
           renderSession(latest);
           if (latest?.canOpenSession !== true ||
               latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
@@ -2411,7 +2218,6 @@ body {
   /* ---------- Entrada / Salida de efectivo ---------- */
   function openCashMovement(type) {
     try {
-      assertCanOperate();
       assertOpenCashSession();
     } catch (accessError) { error(accessError); return; }
     openModal(
@@ -2955,7 +2761,6 @@ body {
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
     try {
-      assertCanOperate();
       assertOpenCashSession();
     } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
@@ -3069,7 +2874,7 @@ body {
       state.staff = staff.data.items;
       renderProfessionals();
     } else {
-      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES", { skipAccessRefresh: true }).then((data) => {
+      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
         state.staff = data.items || [];
         renderProfessionals();
       }).catch((e) => error(e));
@@ -3078,7 +2883,7 @@ body {
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
     } else {
-      refreshCashState({ skipAccessRefresh: true }).catch((e) => error(e));
+      refreshCashState().catch((e) => error(e));
     }
 
   }
@@ -3121,18 +2926,11 @@ body {
     }, HANDSHAKE_RETRY_MS);
   }
 
-  // [UX-1] Actualizacion de permisos sin recargar: re-handshake local.
-  // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
-  // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
-  function applyContextPermissions(context) {
+  // El contexto MM_CONTEXT actualiza datos de sesión y catálogo; Wix controla el acceso.
+  function applyNativeWixContext(context) {
     const data = context?.payload || context?.data || context || {};
-    state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
-    accessState = deriveAccessFromContext(context);
-    state.permissions = accessState;
-    state.operationalWritesAvailable =
-      accessCanOperate() && data.operationalWritesAvailable === true;
-    renderAccessState();
     renderPaymentSummary();
+    updateControlAvailability();
   }
 
   window.addEventListener("message", (event) => {
@@ -3168,7 +2966,7 @@ body {
         context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION) {
       if (!contextWaitTimer) {
         $("connStatus").className = "dot";
-        $("connLabel").textContent = "Cargando permisos y datos…";
+        $("connLabel").textContent = "Cargando TPV y datos…";
         const contextTimeoutMs = Number(context.data?.contextTimeoutMs);
         const waitTimeoutMs = (Number.isFinite(contextTimeoutMs) && contextTimeoutMs > 0
           ? contextTimeoutMs
@@ -3189,27 +2987,19 @@ body {
       contextWaitTimer = null;
     }
 
-    // Apply permissions for the initial handshake and refresh alike. The
-    // initial MM_CONTEXT must not leave accessState stuck at UNKNOWN/DENIED.
+    // Apply native Wix context and session data for the initial handshake or refresh.
     contextEstablished = true;
-    applyContextPermissions(context);
-    // Unblock the operation that requested this ACCESS refresh only after the
-    // new authorization state has been applied.
-    const pendingContextRefresh = pendingContextRefreshes.get(data.messageId);
-    if (pendingContextRefresh) pendingContextRefresh.resolve(context);
+    applyNativeWixContext(context);
 
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
-    const roleSuffix = state.permissions?.role ? " · " + state.permissions.role : "";
     $("connLabel").textContent = connected
-      ? (configurationUnavailable ? "Conectado · configuración parcial" + roleSuffix :
-        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" + roleSuffix :
-        state.permissions?.canRead ? "Conectado · Solo lectura" + roleSuffix : "Conectado · Acceso denegado")
-      : "No autorizado";
-    // Apply the effective permissions even when the context arrives as a denied fallback.
+      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · Acceso Wix autorizado")
+      : "Conectando con Wix";
+    // Keep controls aligned with session state even when optional bootstrap data is degraded.
     updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
@@ -3221,7 +3011,7 @@ body {
       if (cashier?.status === "SUCCESS" && cashier.data) {
         renderSession(cashier.data);
       } else {
-        refreshCashState({ skipAccessRefresh: true }).catch((refreshError) => error(refreshError));
+        refreshCashState().catch((refreshError) => error(refreshError));
       }
 
       const staff = bootstrap.staff;
@@ -3238,9 +3028,8 @@ body {
       updateControlAvailability();
       if (configurationUnavailable) {
         error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
-      } else if (context.data?.refreshScope !== "ACCESS") {
-        // Automatic ACCESS refreshes are silent; only explicit full refreshes toast.
-        toast("Permisos, operador y estado de caja actualizados.");
+      } else {
+        toast("Contexto y estado de caja actualizados.");
       }
       return;
     }
@@ -3259,7 +3048,6 @@ body {
   function init() {
     $("connStatus").className = "dot";
     $("connLabel").textContent = "Conectando…";
-    renderAccessState();
     updateControlAvailability();
     sendHandshake();
   }

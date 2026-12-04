@@ -932,7 +932,7 @@ export async function registrarEventoEconomico(input) {
     // Update the operational cash-register projection as part of the online
     // payment flow. A persisted fiscal movement with a pending cash projection
     // must be reported as PARTIAL, never as a fully completed operation.
-    const cashProjection = await updateCajaActualFromMovement(cabecera, traceId);
+    const cashProjection = await updateCajaActualFromMovement(cabecera, traceId, ledgerLock);
 
     // 9. Proyeccion secundaria - NUNCA propaga errores al caller
     let projectionStatus = cashProjection?.status === "SUCCESS"

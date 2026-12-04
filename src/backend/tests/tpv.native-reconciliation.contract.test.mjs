@@ -50,7 +50,7 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
     assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
-test("TPV identity is resolved from the authenticated Wix member, not client-supplied actor IDs", async () => {
+test("TPV operator attribution uses the authenticated Wix token without staff-role authorization", async () => {
     const [security, operatorContext, context, catalog, directory, controller, html] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -61,33 +61,33 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
     ]);
 
-    assert.match(security, /members\.getCurrentMember\(\)/);
-    assert.match(security, /findStaffByContactId\(contactId/);
-    assert.match(security, /function _normalizeTpvOperatorRole\(value\)/);
-    assert.match(security, /ADMIN: Object\.freeze\(\[\"ADMIN\", \"ROL ADMIN\", \"ADMIN ROL\"\]\)/);
-    assert.match(security, /GESTION: Object\.freeze\(\[\"GESTION\", \"ROL GESTION\", \"GESTION ROL\"\]\)/);
-    assert.match(security, /ESTILISTA: Object\.freeze\(\[\"ESTILISTA\", \"ROL ESTILISTA\", \"ESTILISTA ROL\"\]\)/);
-    assert.match(security, /const role = _resolveMappedWebsiteRole\(staff\)/);
-    assert.match(security, /isCollaborator: subjectType === "USER"/);
-    assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
-    assert.match(operatorContext, /const actorId = String\(staff\?\.actorId/);
-    assert.match(operatorContext, /const operatorId = String\(staff\?\.operatorId/);
-    assert.match(operatorContext, /const operatorResourceId = String\(staff\?\.profesionalId/);
-    assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*actorId,[\s\S]*operatorId,[\s\S]*operatorResourceId,/);
-    assert.match(operatorContext, /rolWebsite: staff\.rolWebsite/);
-    assert.doesNotMatch(operatorContext, /getMyStaffContext/);
+    const start = security.indexOf("export async function getMyCajeroContext");
+    const end = security.indexOf("\nexport async function requireTpvOperator", start);
+    assert.ok(start >= 0 && end > start);
+    const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
+    assert.match(attribution, /auth\.getTokenInfo\(\)/);
+    assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
+    assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
+    assert.match(attribution, /memberId: null/);
+    assert.match(attribution, /rolWebsite: null/);
+    assert.match(attribution, /isCollaborator: null/);
+    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
+
+    assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
+    assert.match(operatorContext, /const actorId = String\(identity\?\.actorId \|\| "WIX_SITE_MEMBER"\)/);
+    assert.match(operatorContext, /const operatorId = String\(identity\?\.operatorId \|\| actorId\)/);
+    assert.match(operatorContext, /operatorResourceId: null/);
+    assert.doesNotMatch(operatorContext, /if\s*\(|getMyStaffContext/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
     assert.doesNotMatch(operatorContext, /input\.operatorId|payload\.operatorId/);
+
+    // Staff/resource directory remains a business selector, not an access gate.
     assert.match(directory, /profesionalId: resourceId/);
     assert.match(catalog, /items: await listAuthorizedProfessionals\(\)/);
     assert.match(directory, /filter: wql\.eq\("recordType", RECORD_TYPE\.STAFF\)/);
-    assert.match(operatorContext, /const operatorResourceId = String\(staff\?\.profesionalId/);
-    assert.match(operatorContext, /return Object\.freeze\(\{[\s\S]*operatorResourceId,/);
-
-    // The UI selects the MapaStaff/Wix Bookings resourceId. The backend actor
-    // context is independently resolved from the authenticated Wix member.
     assert.match(html, /state\.profesionalId = person \? person\.profesionalId : null/);
     assert.match(controller, /profesionalId: optionalString\(line\.profesionalId, 160\)/);
+
     const caja = await source("tpv/tpvCaja.web.js");
     const sales = await source("tpv/tpvVentas.web.js");
     assert.ok(controller.includes('import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web"'));
@@ -111,7 +111,7 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV role guards and session lifecycle are explicit backend contracts", async () => {
+test("TPV WebMethods use native SiteMember permission and preserve session lifecycle invariants", async () => {
     const [security, permissions, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvPermisos.web.js"),
@@ -122,25 +122,27 @@ test("TPV role guards and session lifecycle are explicit backend contracts", asy
         source("tpv/tpvRepository.js"),
     ]);
 
-    assert.match(security, /TPV_OPERATOR_ROLES/);
-    assert.match(security, /ROL_WEBSITE\.ESTILISTA/);
-    assert.match(security, /TPV_OPERATOR_ROLES = Object\.freeze\([\s\S]*ROL_WEBSITE\.ADMIN,[\s\S]*ROL_WEBSITE\.GESTION,[\s\S]*ROL_WEBSITE\.ESTILISTA/);
     assert.match(security, /export async function requireTpvOperator/);
+    const requireStart = security.indexOf("export async function requireTpvOperator");
+    const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
+    assert.ok(requireStart >= 0 && requireEnd > requireStart);
+    assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
+    assert.doesNotMatch(security.slice(requireStart, requireEnd), /if\s*\(|isAdmin|requireCajero/);
+
+    assert.match(permissions, /Permissions\.SiteMember/);
+    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
     assert.ok(permissions.includes("registerCashMovement: true"));
     assert.match(permissions, /requestRefund: true/);
     assert.ok(permissions.includes("issueTicketX: true"));
     assert.match(permissions, /issueTicketZ: true/);
-    assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
+    assert.doesNotMatch(permissions, /getTpvOperatorContext/);
     assert.match(permissions, /operationalWritesAvailable: true/);
-    assert.match(permissions, /getTpvOperatorContext\(traceId\)/);
-    assert.match(permissions, /normalizeTpvError\(error, "TPV_PERMISSION_READ_FAILED"\)/);
-    assert.match(permissions, /isCollaborator: staff.isCollaborator === true/);
-    assert.match(permissions, /const capabilities = \{/);
 
-    for (const writer of [cash, closures]) {
-        assert.match(writer, /Permissions\.Anyone/);
+    for (const writer of [cash, closures, movements]) {
+        assert.match(writer, /Permissions\.SiteMember/);
+        assert.doesNotMatch(writer, /Permissions\.(?:Admin|Anyone)/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(

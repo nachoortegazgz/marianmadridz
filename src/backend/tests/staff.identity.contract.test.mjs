@@ -322,177 +322,34 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-AUTH-01 accepts Wix users and resolves Members by login role from MapaStaff', async () => {
+test('SECURITY-TPV-AUTH-01 TPV operator helper supplies attribution only; Wix controls access', async () => {
   const security = await import('../security.js');
   const userId = '66666666-6666-4666-8666-666666666666';
   const memberId = '77777777-7777-4777-8777-777777777777';
-  const stylistResourceId = '07f7344f-e7e4-4c53-854b-47fd82ac8d40';
-  const scheduleId = '55555555-5555-4555-8555-555555555555';
-  const staffMemberId = '88888888-8888-4888-8888-888888888888';
 
   mocks.wixData._reset();
-  mocks.wixData._seed('MapaStaff', [{
-    _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    recordType: 'STAFF',
-    staffMemberId,
-    resourceId: stylistResourceId,
-    scheduleId,
-    memberId: userId,
-    rolWebsite: 'ESTILISTA ROL',
-  }]);
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId };
   const collaborator = await security.getMyCajeroContext('tpv-wix-user');
-  assert.equal(collaborator.isCollaborator, true);
-  assert.equal(collaborator.rolWebsite, 'ESTILISTA');
-  assert.equal(collaborator.operatorResourceId, stylistResourceId);
-  assert.equal(collaborator.memberId, userId);
+  assert.equal(collaborator.actorId, userId);
+  assert.equal(collaborator.operatorId, userId);
+  assert.equal(collaborator.operatorResourceId, null);
+  assert.equal(collaborator.rolWebsite, null);
+  assert.equal(collaborator.isCollaborator, null);
 
-  mocks.wixData._reset();
-  await assert.rejects(security.getMyCajeroContext('tpv-wix-user-without-role'), { code: 'ACCESS_DENIED' });
-
-  const seedMember = (overrides = {}) => {
-    mocks.wixData._reset();
-    mocks.wixData._seed('MapaStaff', [{
-      _id: '99999999-9999-4999-8999-999999999999',
-      recordType: 'STAFF',
-      staffMemberId,
-      resourceId: stylistResourceId,
-      scheduleId,
-      memberId,
-      rolWebsite: 'ADMIN ROL',
-      ...overrides,
-    }]);
-    mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
-  };
-
-  // The login-linked CMS role is authoritative; the legacy resource map does
-  // not override an explicit role.
-  seedMember({ rolWebsite: 'ADMIN ROL' });
-  const admin = await security.getMyCajeroContext('tpv-member-admin');
-  assert.equal(admin.isCollaborator, false);
-  assert.equal(admin.rolWebsite, 'ADMIN');
-  assert.equal(admin.operatorResourceId, stylistResourceId);
-  assert.equal(admin.profesionalId, stylistResourceId);
-  assert.equal(admin.operatorId, memberId);
-
-  // GESTION can operate without a Bookings resource.
-  seedMember({ resourceId: '', rolWebsite: 'GESTION ROL' });
-  const manager = await security.getMyCajeroContext('tpv-member-gestion');
-  assert.equal(manager.rolWebsite, 'GESTION');
-  assert.equal(manager.operatorResourceId, null);
-
-  // An unmapped resource is not a denial when the login role is valid.
-  seedMember({ resourceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', rolWebsite: 'ADMIN ROL' });
-  const unmappedAdmin = await security.getMyCajeroContext('tpv-member-unmapped-resource');
-  assert.equal(unmappedAdmin.rolWebsite, 'ADMIN');
-  assert.equal(unmappedAdmin.operatorResourceId, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
-
-  // Legacy rows without a CMS role keep the resource allowlist.
-  seedMember({ rolWebsite: '' });
-  const legacy = await security.getMyCajeroContext('tpv-member-legacy-resource');
-  assert.equal(legacy.rolWebsite, 'ESTILISTA');
-
-  // An explicit unsupported role never falls back to the resource allowlist.
-  seedMember({ rolWebsite: 'STAFF ROL' });
-  await assert.rejects(security.getMyCajeroContext('tpv-member-unsupported-role'), {
-    code: 'ACCESS_DENIED',
-    reason: 'TPV_MEMBER_ROLE_REQUIRED',
-  });
-
-  // A member with more than one MapaStaff row is ambiguous and fails closed.
-  mocks.wixData._reset();
-  mocks.wixData._seed('MapaStaff', [{
-    _id: '99999999-9999-4999-8999-999999999999',
-    recordType: 'STAFF',
-    staffMemberId,
-    resourceId: stylistResourceId,
-    scheduleId,
-    memberId,
-    rolWebsite: 'ADMIN ROL',
-  }]);
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
-  const operator = await security.getMyCajeroContext('tpv-member-staff');
-  assert.equal(operator.isCollaborator, false);
-  assert.equal(operator.rolWebsite, 'ADMIN');
-  assert.equal(operator.operatorResourceId, stylistResourceId);
-  assert.equal(operator.profesionalId, stylistResourceId);
-  assert.equal(operator.operatorId, memberId);
+  const member = await security.getMyCajeroContext('tpv-wix-member');
+  assert.equal(member.actorId, memberId);
+  assert.equal(member.operatorId, memberId);
+  assert.equal(member.operatorResourceId, null);
+  assert.equal(member.rolWebsite, null);
 
-  mocks.wixData._reset();
-  const gestionResourceId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-  mocks.wixData._seed('MapaStaff', [{
-    _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-    recordType: 'STAFF',
-    staffMemberId,
-    resourceId: gestionResourceId,
-    scheduleId,
-    memberId,
-    rolWebsite: 'ROL GESTION',
-  }]);
-  const gestion = await security.getMyCajeroContext('tpv-member-gestion');
-  assert.equal(gestion.rolWebsite, 'GESTION');
-  assert.equal(gestion.operatorResourceId, gestionResourceId);
-  assert.equal(gestion.operatorId, memberId);
+  // The helper does not decide access; Wix Permissions.SiteMember limits calls to logged-in
+  // members. Native page permissions hide the TPV entry from members without a role.
+  mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '' };
+  const unattributed = await security.getMyCajeroContext('tpv-visitor-not-authorized-by-helper');
+  assert.equal(unattributed.operatorId, 'WIX_SITE_MEMBER');
+  assert.equal(unattributed.actorId, 'WIX_SITE_MEMBER');
 
-  mocks.wixData._reset();
-  const nonStaffResourceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  mocks.wixData._seed('MapaStaff', [{
-    _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    recordType: 'STAFF',
-    staffMemberId,
-    resourceId: nonStaffResourceId,
-    scheduleId,
-    memberId,
-    rolWebsite: 'ESTILISTA ROL',
-  }]);
-  const stylist = await security.getMyCajeroContext('tpv-member-stylist');
-  assert.equal(stylist.rolWebsite, 'ESTILISTA');
-  assert.equal(stylist.operatorResourceId, nonStaffResourceId);
-
-  const roleAliases = [
-    ['ROL ADMIN', 'ADMIN'],
-    ['GESTION ROL', 'GESTION'],
-    ['ROL ESTILISTA', 'ESTILISTA'],
-  ];
-  for (const [storedRole, expectedRole] of roleAliases) {
-    mocks.wixData._reset();
-    mocks.wixData._seed('MapaStaff', [{
-      _id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-      recordType: 'STAFF',
-      staffMemberId,
-      resourceId: nonStaffResourceId,
-      scheduleId,
-      memberId,
-      rolWebsite: storedRole,
-    }]);
-    const aliasOperator = await security.getMyCajeroContext('tpv-member-role-alias');
-    assert.equal(aliasOperator.rolWebsite, expectedRole, storedRole);
-    assert.equal(aliasOperator.operatorResourceId, nonStaffResourceId);
-  }
-
-  mocks.wixData._reset();
-  mocks.wixData._seed('MapaStaff', [{
-    _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-    recordType: 'STAFF',
-    staffMemberId,
-    resourceId: nonStaffResourceId,
-    scheduleId,
-    memberId,
-    rolWebsite: 'CLIENTE',
-  }]);
-  await assert.rejects(security.getMyCajeroContext('tpv-member-invalid-role'), { code: 'ACCESS_DENIED' });
-
-  mocks.auth._tokenInfo = { active: true, subjectType: 'VISITOR', subjectId: userId };
-  await assert.rejects(security.getMyCajeroContext('tpv-visitor'), {
-    code: 'ACCESS_DENIED',
-    reason: 'TPV_AUTHENTICATED_MEMBER_REQUIRED',
-  });
-  mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
-  await assert.rejects(security.getMyCajeroContext('tpv-unknown'), {
-    code: 'ACCESS_DENIED',
-    reason: 'TPV_AUTHENTICATED_MEMBER_REQUIRED',
-  });
-
-  mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
+  mocks.auth._tokenInfo = null;
   mocks.wixData._reset();
 });
