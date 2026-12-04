@@ -898,7 +898,7 @@ test("TPV HTML normalizes solution fallback and advertises external card and Biz
 
 test("widget bridge refresh invokes context publication without sending a READY message to the iframe", async () => {
     const bridgeSource = await source("src/public/widgetBridge.js");
-    assert.match(bridgeSource, /const component = String\(settings\.component \|\| "htmlTPV"\)\.trim\(\)/);
+    assert.match(bridgeSource, /const component = String\(settings\.component \|\| "widget"\)\.trim\(\)/);
     assert.match(bridgeSource, /component,\s*protocolVersion: PROTOCOL_VERSION,\s*nonce: lastReadyNonce/);
     assert.match(bridgeSource, /return publishContext\(Object\.freeze\(\{/);
     const start = bridgeSource.indexOf("refreshContext()");

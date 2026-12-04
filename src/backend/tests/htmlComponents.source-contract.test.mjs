@@ -342,3 +342,15 @@ test("service widget updates total duration with selected add-ons and renders Pr
 test("service widget validates bridgeId before accepting an MM_BOOK response", () => {
   assert.match(serviceHtml, /if \(!state\.bridgeId \|\| clean\(message\.bridgeId\) !== state\.bridgeId\)/);
 });
+
+
+test("every page consumer identifies its widget component in bridge options", () => {
+  for (const [source, component] of [
+    [read("src/public/tpvPageController.js"), "htmlTPV"],
+    [adminPage, "htmlAdmin"],
+    [calendarPage, "html1"],
+    [servicePage, "htmlWidgetCustomService"],
+  ]) {
+    assert.match(source, new RegExp("component: \\"" + component + "\\""));
+  }
+});
