@@ -10,7 +10,8 @@ using atomic conditional bulkPatch compare-and-set. Fail closed on storage error
 /*
 Legacy website-role checks still resolve Bookings staff identity through
 Wix Members and the native Staff API. TPV authorization uses the active
-Essentials token subject and the MapaStaff memberId/resourceId mapping.
+Essentials token subject and the MapaStaff memberId/rolWebsite mapping;
+resourceId is optional attribution, not the authorization key.
 */
 
 import { members } from "@wix/members";
@@ -50,8 +51,9 @@ const log = logger;
 // BLOQUE 1 - CONSTANTES
 // =============================================================================
 
-// La identidad se resuelve por el contactId de una cuenta de staff conectada.
-// Los roles proceden exclusivamente de STAFF.WEBSITE_ROLE_BY_RESOURCE_ID.
+// La identidad TPV se resuelve por el subject autenticado. Los roles canónicos
+// proceden de MapaStaff.rolWebsite; STAFF.WEBSITE_ROLE_BY_RESOURCE_ID queda
+// solo como compatibilidad para fichas antiguas sin rol explícito.
 
 // Only canonical roles from internalConfig can reach these guards. No role is
 // inferred from arbitrary fields returned by the Bookings Staff API.
@@ -132,10 +134,11 @@ function _createRateLimitStorageError(cause) {
     return error;
 }
 
-function _createAccessDeniedError(requiredRole) {
+function _createAccessDeniedError(requiredRole, reason = null) {
     const error = new Error(`ACCESS_DENIED: ${requiredRole} role required`);
     error.code = "ACCESS_DENIED";
     error.requiredRole = requiredRole;
+    if (reason) error.reason = reason;
     return error;
 }
 
@@ -184,6 +187,30 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
         return null;
     }
     return staff;
+}
+
+function _normalizeWebsiteRole(value) {
+    const raw = _safeString(value).trim().toUpperCase();
+    if (!raw) return "";
+    // The live CMS stores the role as "ADMIN ROL", "GESTION ROL" or
+    // "ESTILISTA ROL". The canonical role is the value without the " ROL"
+    // suffix; no other alias is accepted. The Wix site owner is resolved
+    // separately as subjectType USER, not through this CMS field.
+    const normalized = raw.replace(/\s+ROL$/, "").trim();
+    return Object.values(ROL_WEBSITE).includes(normalized) ? normalized : "";
+}
+
+function _resolveMappedWebsiteRole(staff) {
+    if (!staff || typeof staff !== "object") return "";
+    const rawRole = _safeString(staff.rolWebsite).trim();
+    if (rawRole) {
+        // An explicit but unsupported role is denied; it never falls back to
+        // the legacy resource allowlist.
+        return _normalizeWebsiteRole(rawRole);
+    }
+    // Legacy compatibility only when the CMS role is empty.
+    const resourceId = _safeString(staff.resourceId);
+    return STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || "";
 }
 
 function _readStaffRole(staff) {
@@ -620,7 +647,7 @@ export async function getMyCajeroContext(traceId = null) {
         !subjectId ||
         !_isValidGuid(subjectId) ||
         !["USER", "MEMBER"].includes(subjectType)) {
-        throw _createAccessDeniedError("TPV_OPERATOR");
+        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_AUTHENTICATED_MEMBER_REQUIRED");
     }
 
     const mappingResult = await queryItems({
@@ -633,7 +660,7 @@ export async function getMyCajeroContext(traceId = null) {
         consistency: CONSISTENCY.STRONG,
     });
     const mappings = mappingResult.items || [];
-    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR");
+    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
 
     const staff = mappings[0];
     const resourceId = _safeString(staff.resourceId);

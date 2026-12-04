@@ -651,6 +651,8 @@ body {
     canRead: false,
     canOperate: false,
     roles: [],
+    role: null,
+    identityKind: null,
     isCollaborator: false,
     reason: null
   };
@@ -701,6 +703,8 @@ body {
       roles: Array.isArray(explicit?.roles)
         ? explicit.roles.map((role) => String(role).trim().toUpperCase()).filter(Boolean).slice(0, 20)
         : [],
+      role: explicit?.role ? String(explicit.role).trim().toUpperCase() : null,
+      identityKind: explicit?.identityKind ? String(explicit.identityKind).trim().toUpperCase() : null,
       isCollaborator: explicit?.isCollaborator === true,
       reason: explicit?.reason || context?.error?.code ||
         (connected && !permissionsOk ? "PERMISSIONS_" + String(data.permissionsStatus || "UNKNOWN") : null)
@@ -737,13 +741,27 @@ body {
     ].some((value) => text.includes(value));
   }
 
+  function accessReasonText(reason) {
+    const key = String(reason || "").toUpperCase();
+    if (key === "TPV_MEMBER_ROLE_REQUIRED") {
+      return "Esta cuenta es miembro del sitio, pero no tiene un rol TPV asignado.";
+    }
+    if (key === "TPV_AUTHENTICATED_MEMBER_REQUIRED") {
+      return "No se ha podido identificar una cuenta de miembro autenticada.";
+    }
+    return "";
+  }
+
   function getAccessMessage() {
     if (accessState.access === ACCESS.READ_ONLY) {
       return "Acceso de solo lectura: puedes consultar catálogo, caja y auditoría, pero no registrar operaciones.";
     }
     if (accessState.access === ACCESS.DENIED) {
-      const reason = accessState.reason ? " Motivo: " + accessState.reason + "." : "";
-      return "Tu usuario puede ver el TPV, pero no puede realizar operaciones." + reason;
+      const detail = accessReasonText(accessState.reason);
+      const reason = accessState.reason && !detail ? " Motivo: " + accessState.reason + "." : "";
+      return (detail || "Tu cuenta no está autorizada para operar el TPV.") +
+        " El acceso requiere ser miembro del sitio con un rol TPV asignado (ADMIN ROL, GESTION ROL o ESTILISTA ROL) o ser el propietario del sitio (Owner)." +
+        reason;
     }
     return "Comprobando permisos…";
   }
@@ -998,15 +1016,28 @@ body {
   function callRaw(type, payload, responseType) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
-      return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
+      throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
+    }
+    const isWrite = WRITE_OPERATIONS.has(type);
+    // Refresh authorization before every operation. ACCESS re-reads only
+    // permissions + cash state; the full bootstrap stays on the handshake.
+    // Writes fail closed if the refresh cannot be confirmed; reads may use the
+    // last known context because every backend WebMethod re-authorizes.
+    if (!options.skipAccessRefresh) {
+      try {
+        await refreshContext("ACCESS");
+      } catch (refreshError) {
+        if (isWrite) {
+          throw normalizeError(refreshError, "TPV_CONTEXT_REFRESH_FAILED");
+        }
+      }
     }
     // [ACC-3] Toda escritura (y la simulacion, que exige rol de operador en
     // backend) se protege ANTES de enviarse. El backend vuelve a validar.
-    if (WRITE_OPERATIONS.has(type)) {
-      try { assertCanOperate(); }
-      catch (accessError) { return Promise.reject(accessError); }
+    if (isWrite) {
+      assertCanOperate();
     } else if (!accessState.canRead) {
-      return Promise.reject(normalizeError({ code: "TPV_READ_NOT_ALLOWED" }));
+      throw normalizeError({ code: "TPV_READ_NOT_ALLOWED" });
     }
     return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
@@ -2253,7 +2284,7 @@ body {
     try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     setBusy(true);
     try {
-      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
       renderSession(current);
       const preview = current?.nextSessionPreview;
       if (current?.canOpenSession !== true || !preview?.sessionId || !preview?.operationDate) {
@@ -2297,7 +2328,7 @@ body {
         let openedSessionId = null;
         let confirmed = null;
         try {
-          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
           renderSession(latest);
           if (latest?.canOpenSession !== true ||
               latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
@@ -3035,7 +3066,7 @@ body {
       state.staff = staff.data.items;
       renderProfessionals();
     } else {
-      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
+      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES", { skipAccessRefresh: true }).then((data) => {
         state.staff = data.items || [];
         renderProfessionals();
       }).catch((e) => error(e));
@@ -3044,7 +3075,7 @@ body {
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
     } else {
-      refreshCashState().catch((e) => error(e));
+      refreshCashState({ skipAccessRefresh: true }).catch((e) => error(e));
     }
 
   }
@@ -3157,17 +3188,23 @@ body {
 
     // Apply permissions for the initial handshake and refresh alike. The
     // initial MM_CONTEXT must not leave accessState stuck at UNKNOWN/DENIED.
+    contextEstablished = true;
     applyContextPermissions(context);
+    // Unblock the operation that requested this ACCESS refresh only after the
+    // new authorization state has been applied.
+    const pendingContextRefresh = pendingContextRefreshes.get(data.messageId);
+    if (pendingContextRefresh) pendingContextRefresh.resolve(context);
 
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
+    const roleSuffix = state.permissions?.role ? " · " + state.permissions.role : "";
     $("connLabel").textContent = connected
-      ? (configurationUnavailable ? "Conectado · configuración parcial" :
-        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
-        state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
+      ? (configurationUnavailable ? "Conectado · configuración parcial" + roleSuffix :
+        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" + roleSuffix :
+        state.permissions?.canRead ? "Conectado · Solo lectura" + roleSuffix : "Conectado · Acceso denegado")
       : "No autorizado";
     // Apply the effective permissions even when the context arrives as a denied fallback.
     updateControlAvailability();
@@ -3181,7 +3218,7 @@ body {
       if (cashier?.status === "SUCCESS" && cashier.data) {
         renderSession(cashier.data);
       } else {
-        refreshCashState().catch((refreshError) => error(refreshError));
+        refreshCashState({ skipAccessRefresh: true }).catch((refreshError) => error(refreshError));
       }
 
       const staff = bootstrap.staff;
@@ -3198,8 +3235,9 @@ body {
       updateControlAvailability();
       if (configurationUnavailable) {
         error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
-      } else {
-        toast(state.permissions?.reason || "Permisos, operador y estado de caja actualizados.");
+      } else if (context.data?.refreshScope !== "ACCESS") {
+        // Automatic ACCESS refreshes are silent; only explicit full refreshes toast.
+        toast("Permisos, operador y estado de caja actualizados.");
       }
       return;
     }
