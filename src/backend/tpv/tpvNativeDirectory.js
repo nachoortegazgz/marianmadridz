@@ -225,8 +225,12 @@ export async function listAuthorizedProfessionals() {
             });
             continue;
         }
-        if (!GUID_RE.test(resourceId) || mappingsByResourceId.has(resourceId)) {
-            throw new Error("TPV_STAFF_MAPPING_AMBIGUOUS");
+        if (!GUID_RE.test(resourceId)) {
+            logger.warn("TPV MapaStaff mapping omitted because resourceId is invalid", {
+                staffRecordId: _cleanText(mapping?._id, 64) || null,
+                resourceId: resourceId || null,
+            });
+            continue;
         }
         const mappedStaffMemberId = _cleanText(mapping?.staffMemberId, 64);
         if (!GUID_RE.test(mappedStaffMemberId) ||
@@ -238,6 +242,9 @@ export async function listAuthorizedProfessionals() {
                 nativeStaffMemberId: _cleanText(native?._id, 64) || null,
             });
             continue;
+        }
+        if (mappingsByResourceId.has(resourceId)) {
+            throw new Error("TPV_STAFF_MAPPING_AMBIGUOUS");
         }
         mappingsByResourceId.set(resourceId, mapping);
     }
