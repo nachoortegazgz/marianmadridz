@@ -2,14 +2,14 @@
 MODULE: backend/security.js
 RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
 enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
-bulk patches. TPV access is enforced by native Wix webMethod(Permissions.Admin).
+bulk patches. TPV access is enforced by native Wix webMethod(Permissions.SiteMember).
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
 using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
 */
 
 /*
 Legacy website-role helpers remain available to their non-TPV consumers.
-TPV operator context is attribution-only: native Wix Permissions.Admin
+TPV operator context is attribution-only: native Wix Permissions.SiteMember
 controls access; no MapaStaff, role or collaborator lookup grants TPV access.
 */
 
