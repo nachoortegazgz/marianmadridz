@@ -1,15 +1,16 @@
 # Estado actual del proyecto — Marian Madrid
 
-**Última revisión GitHub:** 2026-12-04 18:10 UTC  
-**Repositorio:** `nachoortegazgz/marianmadridz` · **Rama:** `main`  
-**HEAD revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3`  
+**Última revisión GitHub:** 2026-12-04  
+**Repositorio:** `nachoortegazgz/marianmadridz`  
+**HEAD main al cierre de PR #936:** `086b7abb3d8e22f947981e9351c5bdede877c78c` (consolidación documental)  
+**Baseline funcional revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3` (sin cambios funcionales en PR #936)  
 **Decisión:** **NO-GO comercial**. El código integrado supera CI offline; la aceptación Wix Runtime, la conciliación operativa y la habilitación fiscal no están acreditadas.
 
 > Este documento es la única fuente de estado resumido. Los informes con fecha, SHA o snapshots anteriores son evidencia histórica, no estado vivo. Revalidar GitHub y Wix antes de cada intervención.
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] `main` = `41c3354f75c249fb5d29a07eab356b20a16711f3`.
+- [Verificado en GitHub] La base funcional inspeccionada fue `41c3354f75c249fb5d29a07eab356b20a16711f3`; la PR documental #936 se integró después como `086b7abb3d8e22f947981e9351c5bdede877c78c`.
 - [Verificado en GitHub] No hay pull requests abiertas en el repositorio.
 - [CI ejecutado] Backend offline quality gates: [run 47383701957](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383701957) — `completed / success`.
 - [CI ejecutado] Secret scanning: [run 47383702063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383702063) — `completed / success`.
