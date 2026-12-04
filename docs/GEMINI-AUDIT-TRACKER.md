@@ -1,0 +1,114 @@
+# Seguimiento de auditoría — AUDITORI GEMINI H2O
+
+**Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
+**HEAD contra el que debe revalidarse:** `c796a9dfdb10455b8e222546d6a3b2d8472069a2` (2026-12-04).  
+**Estado inicial de esta matriz:** todos los puntos quedan **PENDIENTES DE ANÁLISIS CONTRA HEAD ACTUAL**. La auditoría contiene inspecciones parciales, propuestas y snapshots anteriores; no se aceptan sus diagnósticos ni sus parches como hechos actuales sin contraste.
+
+## Protocolo de cierre de cada punto
+1. Inspeccionar el archivo/símbolo en el SHA actual y sus productores/consumidores.
+2. Buscar tests, PRs y commits posteriores a la fecha de la auditoría.
+3. Contrastar la firma/semántica de APIs con documentación oficial Wix y la normativa con BOE/AEAT cuando aplique.
+4. Reproducir el caso con test focalizado; usar Wix Runtime si depende de comportamiento de Wix, permisos, CMS, Orders, Bookings, automatizaciones o navegador.
+5. Registrar resultado: **CORREGIDO**, **PENDIENTE**, **NO REPRODUCIBLE**, **OBSOLETO** o **DESCARTADO**. Adjuntar SHA, evidencia, test/run y decisión. No implementar automáticamente el parche sugerido.
+
+## A. Hallazgos iniciales del widget y módulos TPV
+
+| ID | Punto que debe analizarse | Archivos/símbolos citados por Gemini | Estado |
+|---|---|---|---|
+| G-01 | Aplicación de permisos en `MM_CONTEXT` y estado `accessState` | `#htmlTPV.txt`, `applyContextPermissions`, listener `MM_CONTEXT` | Pendiente |
+| G-02 | Cálculo de `operationalWritesAvailable` y duplicación de `canOperate` | `#htmlTPV.txt`, handler de contexto | Pendiente |
+| G-03 | Duplicidad y coherencia de botones de refresco de permisos | `#htmlTPV.txt`, `refreshPermissions`, `refreshAccess` | Pendiente |
+| G-04 | Restos de corte temporal 2027 y simulador de pago en UI | `#htmlTPV.txt`, `initializeWidgetAfterHandshake`, `simulatePayment` | Pendiente |
+| G-05 | Disponibilidad real de EFECTIVO/TARJETA/BIZUM y validación de importes/cambio | `#htmlTPV.txt`, `PAYMENT_METHODS`, `addPayment` | Pendiente |
+| G-06 | Gate de devolución, doble asignación disabled, impresión del último ticket y retención de idempotencia al fallar read-back | `#htmlTPV.txt`, `refund`, `updateControlAvailability`, `printLast`, `openCash` | Pendiente |
+| G-07 | Permisos declarados en WebMethods TPV y autorización en primera línea dentro de try/catch | `*.web.js` TPV, `Permissions.SiteMember`, `requireTpvOperator` | Pendiente |
+| G-08 | Identificación backend de colaboradores/propietarios `USER` y miembros `MEMBER`; mapeo `MapaStaff` | `security.js`, `getMyCajeroContext`, `auth.getTokenInfo()` | Pendiente |
+| G-09 | Envelope de permisos, tratamiento de errores y capacidad de impresión | `tpvPermisos.web.js`, `getTpvOperatorContext`, `printReceipt` | Pendiente |
+| G-10 | Coherencia entre `requireCajero` y `requireTpvOperator` en auditoría | `tpvAuditoria.web.js`, seguridad TPV | Pendiente |
+| G-11 | Normalización de medios de pago y clasificación de errores de conciliación | `tpvPageController.js`, `normalizeSalePayments`, `ERROR_CATALOG` | Pendiente |
+| G-12 | Handshake, nonce, bridgeId, origen y tratamiento de respuestas ACCESS_DENIED | `widgetBridge.js`, `tpvPageController.js`, `TPV.yl5th.js` | Pendiente |
+| G-13 | Propagación de traceId y política de re-apertura/múltiples sesiones tras Ticket Z | `tpvCaja.web.js`, `errorResult`, `sessionId` | Pendiente |
+| G-14 | Locks, liberación en error, bootstrap singleton, idempotencia y estado inicial de caja | `tpvRepository.js`, `fiscalLedgerLock.js`, `CajaActual` | Pendiente |
+| G-15 | Guardas de autorización fuera de try/catch en endpoints de catálogo | `tpvCatalogo.web.js`, seis WebMethods citados | Pendiente |
+| G-16 | Coherencia de visibilidad de productos entre catálogo y preparación de venta | `tpvSalePreparation.js`, `tpvCatalogo.web.js`, `visibleInPos` | Pendiente |
+| G-17 | Tipos de servicio Bookings y configuración fiscal ausente | `tpvSalePreparation.js`, `APPOINTMENT`, `CLASS`, `taxSettings` | Pendiente |
+| G-18 | Fila de staff nativa desfasada: excluir/advertir sin bloquear todo el catálogo, preservando validación al vender | `tpvNativeDirectory.js`, `listAuthorizedProfessionals`, `MapaStaff` | Pendiente |
+| G-19 | Métodos de pago admitidos en contrato de escritura y validación de cambio | `tpvSalePreparationCore.js`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | Pendiente |
+| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | Pendiente |
+| G-21 | Asociación de ventas de servicios con reserva/slot real Bookings y pedido eCommerce | `tpvVentas.web.js`, `tpvNativeCommerce.js`, Bookings V2 | Pendiente |
+| G-22 | Preservación de código/mensaje técnico controlado en errores TPV | `tpvError.js`, normalización de errores | Pendiente |
+
+## B. Widgets HTML y puente — inventario W-01…W-12
+
+| ID | Punto que debe analizarse | Área |
+|---|---|---|
+| W-01 | Sufijos de origen Wix admitidos y compatibilidad real de `.parastorage.com` | `#htmlTPV.txt` |
+| W-02 | Origen opaco/referrer ausente en HtmlComponent; resolver sin wildcard y sin romper Preview | Widgets HTML y `widgetBridge.js` |
+| W-03 | Coincidencia de `bridgeId` y `usePeerBridgeId` entre widget/controlador | `#htmlTPV.txt`, `tpvPageController.js` |
+| W-04 | Payload de Cierre Z del panel Admin y compatibilidad con contrato actual | `#htmlAdmin.txt`, `cajas.web.js` y TPV v3 |
+| W-05 | Errores de `CASHIER_STATE_RES` y timeout/cold start | `#htmlAdmin.txt` |
+| W-06 | Estado vacío intencional de add-ons frente a inicialización por defecto | `#html1.txt` |
+| W-07 | Nombre sin apellidos y normalización de `lastName` | `#html1.txt` |
+| W-08 | Variables CSS duplicadas y coherencia de tokens | `#html1.txt`, `#htmlWidgetCustomService.txt` |
+| W-09 | Restauración del botón al volver desde bfcache | `#htmlWidgetCustomService.txt` |
+| W-10 | Dependencia de `slug` cuando existe serviceId/pricingPlanId válido | `#htmlWidgetCustomService.txt` |
+| W-11 | Sanitización de nombres de archivo, calendario dual/DTSTAMP y error de handshake visible | `#html2.txt` |
+| W-12 | Capacidades UI deshabilitadas, bonos/tarjeta regalo/otros e impresión de recibo | `#htmlTPV.txt` |
+
+## C. Páginas y rutas — inventario P-01…P-04
+
+| ID | Punto que debe analizarse | Área |
+|---|---|---|
+| P-01 | Páginas de Mis reservas/calendario/formulario/masterPage vacías y backend de autogestión sin frontend | `src/pages/*`, `citasManager.web.js` |
+| P-02 | URL de retorno de error y lectura del parámetro en calendario activo | `ConfirmacionReserva.q5vps.js`, rutas de calendario |
+| P-03 | Dependencia de slug con serviceId válido | `Pagina de servicio 2.xnfr4.js` |
+| P-04 | Duplicidad de páginas/rutas antiguas y nuevas, enlaces SEO/menús/correos | páginas públicas y navegación Wix |
+
+## D. Bookings V2 — inventario B-01…B-06
+
+| ID | Punto que debe analizarse | Área |
+|---|---|---|
+| B-01 | Cita F2 huérfana cuando checkout ONLINE queda abandonado | `bookingSaga.js`, `crons.js`, compensaciones |
+| B-02 | Dependencias legacy en crons, salud del sistema y colecciones/cierres | `crons.js`, `cajas.web.js`, `HISTORICO_CIERRES_Z`, `MapaStaff` |
+| B-03 | Identidad/contacto que `cartV2.createCart` no enlaza síncronamente en Preview | `bookingCore.js`, checkout |
+| B-04 | Normalización de duraciones, fuente de phase2Duration y GUIDs de add-ons | `reservas.web.js`, `bookingUtils.js`, `bookingSaga.js` |
+| B-05 | Proyecciones CitasF2 desfasadas respecto a Bookings nativo y ejecución de crons | `CitasF2`, `events.js`, `crons.js` |
+| B-06 | Momento de autenticación/login para reservas SERVICE frente a PRICING_PLAN | página de servicio y `citasManager.web.js` |
+
+## E. TPV v3 — inventario T-01…T-12
+
+| ID | Punto que debe analizarse | Área |
+|---|---|---|
+| T-01 | Doble escritor legacy/v3 sobre CajaActual, MovimientosCaja y cierres | `cajas.web.js` frente a `src/backend/tpv/*` |
+| T-02 | Enlace TPV↔Bookings: bookingId/pairToken, pago, CitasF2 y parejas duales | controlador, `tpvVentas.web.js`, `tpvNativeDirectory.js`, eventos |
+| T-03 | Resolución de identidad, rol y resourceId para ADMIN/GESTION/ESTILISTA | `security.js`, `tpvOperatorContext.js`, `MapaStaff` |
+| T-04 | Paginación completa de catálogo de servicios y límite de página | `tpvSalePreparation.js`, `resolveServices` |
+| T-05 | Filtro servidor/WQL y volumen de consulta de auditoría | `tpvAuditoria.web.js`, `ControlOperativo` |
+| T-06 | Capabilities diferenciadas por rol y consolidación de resolutores de contexto | `tpvPermisos.web.js`, `tpvContext.js`, `tpvOperatorContext.js` |
+| T-07 | TTL/caché de catálogo y paginación de servicios | `tpvCatalogo.web.js` |
+| T-08 | Filtros de exportación y cobertura de movimientos manuales/operativos | `tpvExport.web.js` |
+| T-09 | Aritmética en céntimos en proyección de caja | `tpvRepository.js`, `_writeCajaProjection` |
+| T-10 | Idempotencia/replay y lock de cierre Z; código muerto | `tpvCierres.web.js`, `generarCierreZ` |
+| T-11 | Multi-IVA, split tender, devoluciones TARJETA/BIZUM, descuentos y tarifa personalizada | contrato V1, refunds y commerce |
+| T-12 | Compensaciones PENDING_RECOVERY y read-back de pedidos/pagos | `ControlOperativo`, Orders y ledger |
+
+## F. Capa Externa y Runtime — inventario E-01…E-03
+
+| ID | Punto que debe analizarse | Área |
+|---|---|---|
+| E-01 | Dossier/bridge externo con nombres de colección, cierres y módulo de secretos legacy | `CAPA EXTERNA.MD`, `capa3GraphBridge.js` |
+| E-02 | Clasificador marcador en writers, readers, Bookings, exports y reportes; restos del corte temporal | lectores/reportes/documentación |
+| E-03 | Límite/semántica de Orders POS, aislamiento Test Mode, stock, automatizaciones y runner Runtime autenticado | Wix eCommerce, automatizaciones, workflow Preview |
+
+## G. Revisión normativa incluida en la auditoría
+
+| ID | Punto que debe analizarse | Regla |
+|---|---|---|
+| L-01 | Tipos de documento, registros de alta/anulación, cadena de huellas, QR y eventos SIF | Contrastar cada afirmación con BOE/AEAT vigentes; no aceptar URLs, tamaños o requisitos por copia de auditoría |
+| L-02 | Comparativa de SIF propio, librerías open source, proveedor API, app Wix o ERP | Evaluar contratos, responsabilidad, custodia, integración y costes con fuentes primarias |
+| L-03 | Afirmaciones de plazos legales y modificaciones normativas citadas en auditoría | Verificar texto consolidado BOE y criterios AEAT actuales antes de incorporarlas |
+| L-04 | Propuesta de proveedor Verifacti, endpoints, precios, límites, QR y representación | No contratar ni integrar por recomendación del documento; validar documentación/condiciones oficiales actuales |
+
+## Resultado de la auditoría
+
+**No se ha aplicado ningún parche de esta auditoría en esta intervención.** Los IDs anteriores son backlog de análisis; algunos pueden estar ya corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Actualizar esta matriz solo con evidencia del HEAD y, cuando corresponda, Wix Runtime.
