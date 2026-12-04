@@ -773,7 +773,7 @@ test("TPV exports expose only the active keyset route; legacy offset export is r
     const exportModule = await source("tpv/tpvExport.web.js");
     const permissions = await source("tpv/tpvPermisos.web.js");
     assert.doesNotMatch(exportModule, /export const exportarMovimientos = webMethod/);
-    assert.doesNotMatch(exportModule, /PAGE_SIZE|offset: rawCursor|EXPORT_FIELDS|parseDate\(/);
+    assert.doesNotMatch(exportModule, /(^|\W)PAGE_SIZE(\W|$)|offset: rawCursor|EXPORT_FIELDS|parseDate\(/);
     assert.match(exportModule, /const ACTIVE_EXPORT_PAGE_SIZE = 250/);
     assert.match(exportModule, /export const exportarMovimientosCaja = webMethod/);
     assert.match(exportModule, /queryTpvExportRecordsPage\(/);
