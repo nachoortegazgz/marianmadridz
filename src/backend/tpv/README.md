@@ -1,7 +1,7 @@
 # TPV v3 — mapa técnico vigente
 
 **Ámbito:** TPV personalizada servida por `#htmlTPV.txt` y `src/public/tpvPageController.js`.  
-**Estado:** código y CI offline PASS en el HEAD documentado en `docs/STATE-NOW.md`; Wix Runtime no aceptado; release comercial NO-GO.
+**Estado:** código actualizado en la rama documentada en `docs/STATE-NOW.md`; CI del HEAD candidato pendiente; Wix Runtime no aceptado; release comercial NO-GO.
 
 ## 1. Frontera de acceso — decisión vigente del propietario
 
@@ -50,6 +50,14 @@ Los helpers legacy `isCajero()` / `requireCajero()` siguen existiendo para consu
 - `CajaActual`: proyección de sesión.
 - `ControlOperativo`: locks, deduplicación y auditoría técnica.
 - `HistoricoCierresZ`: cierres con contrato de integridad propio.
+
+## 5. Panel Admin y Cierre Z
+
+- `src/pages/ZONA MARIAN.gn7mx.js` obtiene el estado mediante `obtenerEstadoCaja()` y ejecuta el cierre mediante `generarCierreZ()` de TPV v3. No importa ni invoca `registerZClosing()` ni `getCashierState()` legacy.
+- `#htmlAdmin.txt` exige origen HTTPS en allowlist, nonce criptográfico, `bridgeId`, versión, `messageId` y `requestId`; no utiliza `postMessage('*')`.
+- El cierre requiere `sessionId`, efectivo contado físicamente (`countedCash`), motivo de diferencia e `idempotencyKey`. Un `confirm: true` sin importe contado ya no constituye un cierre.
+- El resumen diferencia `Efectivo neto registrado` de `Efectivo esperado`; el valor de movimientos no se presenta como conteo físico.
+- La aceptación de este flujo sigue pendiente de Wix Runtime autenticado y read-back del cierre.
 
 ## 5. Límites y aceptación
 
