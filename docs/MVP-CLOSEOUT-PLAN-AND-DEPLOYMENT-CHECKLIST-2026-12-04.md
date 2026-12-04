@@ -2,7 +2,7 @@
 
 **Corte verificado:** 2026-12-04  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main actual:** `517615e178287001b883a63448f08d174cf31908` (PR #929 docs-only)  
+**HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (PR #929 docs-only)  
 **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d`  
 **PR #927:** MERGED por squash.  
 **Release:** NO-GO comercial.  
