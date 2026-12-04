@@ -856,41 +856,33 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
 });
 
 
-test("PRUEBA concept marker follows the single UTC 2027 boundary without changing production labels", () => {
-    assert.equal(
-        withPruebaPrefix("Corte y peinado", new Date("2026-12-31T23:59:59.999Z")),
-        "PRUEBA-Corte y peinado"
-    );
-    assert.equal(
-        withPruebaPrefix("PRUEBA-Corte y peinado", new Date("2026-12-31T23:59:59.999Z")),
-        "PRUEBA-Corte y peinado"
-    );
-    assert.equal(
-        withPruebaPrefix("Corte y peinado", new Date("2027-01-01T00:00:00.000Z")),
-        "Corte y peinado"
-    );
-    assert.equal(
-        withPruebaPrefix("", new Date("2026-12-03T12:00:00.000Z"), "RESERVA"),
-        "PRUEBA-RESERVA"
-    );
+test("PRUEBA classification uses the explicit canonical marker and never a date boundary", () => {
+    const marker = "PRUEBA-20261204-00A1B2C";
+    assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
+    assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
+    assert.equal(withPruebaPrefix("Corte y peinado", ""), "Corte y peinado");
+    assert.equal(withPruebaPrefix("", marker, "RESERVA"), marker + " RESERVA");
+    assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-BAD"), /QA_RECORD_MARKER_INVALID/);
     assert.throws(
-        () => withPruebaPrefix("Reserva", "fecha-invalida"),
-        /QA_RECORD_TIMESTAMP_INVALID/
+        () => withPruebaPrefix("PRUEBA-20261203-00A1B2C Reserva", marker),
+        /QA_RECORD_MARKER_CONFLICT/
     );
 });
 
-test("booking and TPV writers share the PRUEBA marker and preserve operation-level trace correlation", async () => {
+test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
     const [booking, sales, repository, marker] = await Promise.all([
         source("booking/bookingSaga.js"),
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
         source("qaRecordMarker.js"),
     ]);
-    assert.match(booking, /withPruebaPrefix\([\s\S]*?appointmentNote/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, operationTimestamp, "VENTA TPV"\)/);
+    assert.match(booking, /withPruebaPrefix\([\s\S]*?recordMarker/);
+    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, venta\?\.recordMarker/);
+    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, input\?\.recordMarker/);
     assert.match(repository, /const traceId = String\(record\.traceId \|\| ""\)\.trim\(\) \|\|/);
-    assert.match(repository, /operationDescription: withPruebaPrefix\(/);
-    assert.match(marker, /2027-01-01T00:00:00\.000Z/);
+    assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
+    assert.match(marker, /PRUEBA_MARKER_PATTERN/);
+    assert.doesNotMatch(marker, /2027-01-01T00:00:00\.000Z|QA_TEST_CUTOFF_MS/);
 });
 
 test("Capa 3 export rejects incomplete fiscal source rows", () => {
