@@ -1121,6 +1121,7 @@ export function initializeTpvPage(widget) {
     if (previous) previous.destroy();
 
     const bridge = createWidgetBridge(widget, {
+                   component: "htmlTPV",
         allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, ...REQUEST_TYPES],
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
         usePeerBridgeId: true,

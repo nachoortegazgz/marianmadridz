@@ -1829,6 +1829,7 @@ $w.onReady(() => {
 
     try {
         bridge = createWidgetBridge(widget, {
+                 component: "html1",
             traceId,
             // Booking iframe compatibility exception: opaque origin only; message types and backend booking/member checks remain enforced.
             allowOpaqueOrigin: true,

@@ -692,7 +692,9 @@ $w.onReady(async () => {
         bridge = createWidgetBridge(
             widget,
             {
+                component: "htmlWidgetCustomService",
                 traceId,
+                requireBridgeId: true,
                 // Booking iframe compatibility exception: opaque origin only; backend service/member checks remain enforced.
                 allowOpaqueOrigin: true,
                 handshakeTimeoutMs: 45000,
@@ -741,6 +743,20 @@ $w.onReady(async () => {
                             message
                         );
 
+                    if (
+                        type === MESSAGE_TYPES.BOOK &&
+                        (!bridge || message.bridgeId !== bridge.bridgeId)
+                    ) {
+                        reply(MESSAGE_TYPES.BOOK, {
+                            status: "ERROR",
+                            error: {
+                                code: "WIDGET_BRIDGE_ID_INVALID",
+                                message: "La solicitud de reserva no pertenece a esta sesión del widget."
+                            }
+                        });
+                        return;
+                    }
+
                     if (!resolvedService) {
                         if (
                             type ===
@@ -787,6 +803,14 @@ $w.onReady(async () => {
                                     resolvedService,
                                     payload
                                 );
+
+                            reply(MESSAGE_TYPES.BOOK, {
+                                status: "SUCCESS",
+                                data: {
+                                    serviceId: resolvedService.serviceId,
+                                    bookingUrl
+                                }
+                            });
 
                             await location.to(
                                 bookingUrl
