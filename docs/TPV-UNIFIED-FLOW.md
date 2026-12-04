@@ -2,20 +2,20 @@
 
 > **Pruebas QA:** para identidad del cliente, notificaciones, marcado `PRUEBA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
-**Vigencia:** 2026-12-02. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-04. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## 1. Runtime único
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. Backend resuelve identidad, autorización, catálogo, importes, impuestos, validación, idempotencia, persistencia y recuperación.
+Frontend presenta/orquesta. Wix aplica la autorización nativa de acceso a los WebMethods; backend gestiona atribución operativa, catálogo, importes, impuestos, validación, idempotencia, persistencia y recuperación.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Sí bloquea la operación concreta:** identidad/autorización inválida; configuración requerida para esa operación; campos/tipos/importes/secuencia/hash inválidos; catálogo/precio no verificable; falta de lock, idempotencia o concurrencia segura; destino de escritura no aislado.
+- **Wix bloquea la invocación:** cuando el caller no es propietario/colaborador autorizado por `Permissions.Admin`. Una vez invocado el WebMethod, el dominio bloquea solo por sus precondiciones: configuración requerida para esa operación; campos/tipos/importes/secuencia/hash inválidos; catálogo/precio no verificable; falta de lock, idempotencia o concurrencia segura; destino de escritura no aislado.
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -58,7 +58,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Guards de configuración, identidad y autorización dentro de la frontera try/catch del WebMethod.
+- Validaciones de dominio y configuración dentro de la frontera try/catch del WebMethod. Wix evalúa `Permissions.Admin` antes de ejecutar el handler.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
@@ -88,7 +88,19 @@ Contrato de pagos V1 (PR #864):
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
 
-## Autorización de acceso TPV por rol — 2026-12-02
+## Autorización de acceso TPV mediante Wix nativo — 2026-12-04
+
+La decisión vigente del propietario elimina la autorización personalizada por roles o identidades de personal. Cada WebMethod de los diez módulos TPV usa `Permissions.Admin`, que Wix documenta para propietarios y colaboradores del sitio. `Permissions.SiteMember` solo cubre miembros del sitio y `Permissions.Anyone` permitiría llamadas de cualquier visitante.
+
+- El backend TPV no consulta `MapaStaff`, `memberId`, `rolWebsite`, `subjectType` ni el estado de colaborador para conceder o denegar operativa.
+- `getMyCajeroContext` y `getTpvOperatorContext` generan únicamente atribución de auditoría/limitación de tasa. Si no se obtiene el subject del token, usan la clave compartida `WIX_ADMIN`; no bloquean la operación por identidad.
+- `MapaStaff` conserva usos de negocio independientes: configuración fiscal, datos de personal y mapeo opcional de recursos. No es una tabla de autorización TPV.
+- El HTML no implementa estados DENIED/READ_ONLY ni bloqueos de escritura por rol/capability. Wix aplica el permiso en cada llamada; la UI conserva validaciones de negocio y estado de caja.
+- Se mantienen allowlist + nonce del puente, rate limiting, validación de datos, idempotencia, locks, auditoría, conciliación y writers canónicos.
+
+**Verificación de código:** los diez módulos TPV declaran `Permissions.Admin`; los contextos de operador ya no leen `MapaStaff` ni validan rol/tipo de sujeto; controlador/widget no aplican una segunda autorización. La aceptación de propietarios/colaboradores y el rechazo de visitantes debe verificarse en Wix Preview/Runtime; CI offline no acredita el permiso efectivo del sitio.
+
+## Sincronización automática del estado TPV — 2026-12-02
 
 La autorización de operador se resuelve exclusivamente en backend mediante `auth.getTokenInfo()` y el registro único `MapaStaff` asociado al `memberId` autenticado.
 
@@ -130,7 +142,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` puede ser null para identidad Wix `USER` ADMIN sin recurso Bookings; `operatorId` sigue siendo obligatorio y la autorización continúa resolviéndose en backend. El esquema CMS refleja esa distinción.
+- `operatorResourceId` puede ser null cuando no hay profesional Bookings asociado. `operatorId` se usa para atribución y rate limit, no para conceder permisos. El acceso lo gobierna `Permissions.Admin` nativo Wix.
 
 
 ## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03
