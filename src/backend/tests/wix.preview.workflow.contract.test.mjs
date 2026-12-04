@@ -76,9 +76,9 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site[\s\S]*?default: NO/);
     assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
-    assert.match(runner, /\["bridge-smoke", "read-only", "e2e"\]/);
+    assert.match(runner, /\["bridge-smoke", "read-only", "session-open", "e2e"\]/);
     assert.match(runner, /report\.result = "PASS_BRIDGE_SMOKE"/);
-    assert.match(runner, /readOnly: executionMode !== "e2e"/);
+    assert.match(runner, /readOnly: !writeMode/);
     assert.match(runner, /executionMode === "bridge-smoke"/);
     assert.match(runner, /waitUntil: "commit"/);
     assert.doesNotMatch(runner, /waitUntil: "domcontentloaded"/);
@@ -207,6 +207,28 @@ test("Wix PR validation is credential-free and authenticated Runtime is manual-o
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.mode }}"));
 });
 
+
+test("WIX-PREVIEW-14 session-open mode uses an explicit counted amount and stops after the opening read-back", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const runner = await readFile(runnerUrl, "utf8");
+
+    assert.match(workflow, /- session-open/);
+    assert.match(workflow, /opening_cash:[\s\S]*?required: false[\s\S]*?type: string/);
+    assert.match(workflow, /inputs\.mode == 'session-open'/);
+    assert.match(workflow, /WIX_TPV_OPENING_CASH: \$\{\{ inputs\.opening_cash \}\}/);
+    assert.match(runner, /const writeMode = executionMode === "session-open" \|\| executionMode === "e2e"/);
+    assert.match(runner, /const openingCashInput = process\.env\.WIX_TPV_OPENING_CASH/);
+    assert.match(runner, /parseOpeningCash\(openingCashInput\)/);
+    assert.match(runner, /report\.result = "PASS_SESSION_OPEN"/);
+    assert.match(runner, /SESSION_OPEN did not confirm persistent read-back/);
+    assert.match(runner, /CASHIER_STATE_AFTER_SESSION_OPEN/);
+    assert.ok(
+        runner.indexOf('if (executionMode === "session-open")') <
+        runner.indexOf('phase = "cash-movement"'),
+        "session-open must return before cash movements"
+    );
+    assert.doesNotMatch(runner, /fill\("300,00"\)|30100|openingCashMinor: 30000/);
+});
 
 test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox selection", async () => {
     const workflow = await readFile(workflowUrl, "utf8");

@@ -1,57 +1,43 @@
 # Release readiness — Marian Madrid
 
-**Revisión:** 2026-12-04 · **HEAD revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3`  
+**Corte:** 2026-12-04 21:05 CET · **main:** `479cc1defe66985050817ec1998189304798e6ce`  
 **Veredicto global: NO-GO comercial.**
 
-El código versionado supera los gates offline en el HEAD revisado. No existe evidencia suficiente para aceptar el MVP en Wix Runtime ni para operar comercialmente.
+El sitio Wix está Published y Velo activo, pero no se ha verificado el fingerprint Git↔Wix ni ejecutado Preview autenticado. CI offline SUCCESS no equivale a aceptación Runtime.
 
 ## Matriz de aceptación
 
-| Dominio | Estado | Evidencia necesaria para aceptar |
+| Dominio | Estado actual | Evidencia necesaria |
 |---|---|---|
-| Capa 0 — seguridad, DAL, validación y persistencia | CI offline PASS | Runtime de WebMethods, permisos, errores, persistencia, locks e idempotencia |
-| Capa 1 — Bookings simples/duales | Implementación integrada; Runtime no comprobado | Crear, confirmar, cancelar y reprogramar F1/F2; gap, profesional, compensación y read-back |
-| Capa 2 — TPV/caja | Implementación integrada; Runtime no comprobado | Apertura, venta, medios de pago, movimientos, refund, X/Z, ledger físico, read-back y conciliación |
-| Capa 3 — auditoría/exportación | Parcial / transporte no comprobado | Exportación, custodia, permisos y recepción efectiva |
-| Fiscal/SIF/Veri*Factu | No habilitado | Requisitos BOE/AEAT, vectores oficiales, configuración aprobada, cadena, remisión y recuperación |
-| Git↔Wix | No comprobado | SHA/fingerprint real en Editor/Published y correspondencia con main |
-| Hardware | No comprobado | Impresora, cajón y lector físicos en flujo real |
+| Capa 0 — seguridad, DAL, validación y persistencia | CI offline SUCCESS | WebMethods en Runtime, permisos, errores, locks, idempotencia y persistencia |
+| Capa 1 — Bookings simples/duales | Código integrado; Runtime pendiente | F1/F2, gap, mismo profesional, add-ons, pagos nativos, cancelación/reprogramación y read-back |
+| Capa 2 — TPV/caja | Código integrado; Runtime pendiente | Apertura, venta, cobro offline, movimientos, devoluciones, X/Z, exportación, auditoría y read-back |
+| Capa 3 — auditoría/exportación | Outbox y transporte Graph en código; conexión pendiente | Identidad, secretos, permisos, site/drive, entrega, descarga, SHA-256, acuse y aceptación |
+| Fiscal/SIF/Veri*Factu | NO habilitado | Decisión #209, configuración aprobada, pruebas oficiales, cadena, remisión y recuperación |
+| Git↔Wix | No comprobado | SHA/fingerprint en Editor/Published |
+| Hardware | No comprobado | Impresora, cajón y lector en flujo real |
+| SharePoint / M365 | Estructura base creada; Runtime no comprobado | Cierre de la fase 10 del plan de despliegue |
 
-## Evidencia CI vigente
+## Hito actual 1/10 — Preview controlado
 
-- Backend offline quality gates: [run 47383701957](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383701957) — SUCCESS.
-- Secret scanning: [run 47383702063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383702063) — SUCCESS.
-- Suite: `119 suites / 1.060 PASS / 0 FAIL`.
-- Wix SDK checks y `npm run lint`: SUCCESS.
+El código main contiene la ruta de reconciliación del singleton legacy, pero se detectó que el estado de solo lectura no habilitaba el botón de apertura para el singleton exacto `PRUEBA/OPEN/ONLINE`. La corrección de elegibilidad estricta y el modo manual `session-open` con efectivo contado explícito están en PR [#942](https://github.com/nachoortegazgz/marianmadridz/pull/942), CI offline PASS (118 suites / 1.060 PASS / 0 FAIL; ESLint SUCCESS; contrato TPV estático 15 PASS / 0 FAIL; secret scan SUCCESS), abierta y aún no integrada en main.
 
-Esto acredita únicamente los gates ejecutados por GitHub Actions. No equivale a Wix Preview/Runtime, prueba de navegador, conciliación CMS, aceptación fiscal ni GO comercial.
+Criterios de aceptación de apertura:
+1. Operador autenticado y autorizado; `CASHIER_STATE` muestra el día/sesión esperada y permite abrir.
+2. Se introduce el efectivo físico contado; no se reutiliza el importe de la proyección legacy.
+3. `SESSION_OPEN` reconcilia el singleton exacto bajo lock y crea sesión, movimiento `APERTURA` y auditoría.
+4. Read-back confirma sesión `ABIERTA`, importe y claves de idempotencia, movimiento/auditoría correlacionados y `CajaActual=CANONICAL/ABIERTA` con el mismo `sessionId`.
+5. Si el resultado es incierto, no se reintenta a ciegas; se consulta estado persistido y se recupera por idempotencia.
 
-## Bloqueadores
+## Condiciones no negociables
 
-- [#416 P0](https://github.com/nachoortegazgz/marianmadridz/issues/416): compensaciones y singleton de caja; exige snapshot read-only actual y reconciliación canónica trazable.
-- [#209 P0](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu; mantener fail-closed hasta completar y aprobar el sistema.
-- [#211 P1](https://github.com/nachoortegazgz/marianmadridz/issues/211): Bookings + Payments + agentes externos; E2E autenticado pendiente.
-- [#164 P1](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge del calendario; E2E navegador pendiente.
+- No ejecutar el cron global de compensaciones hasta clasificar/reconciliar individualmente los 2 casos `CitasF2` y 3 compensaciones pendientes (#416).
+- No modificar CMS directamente ni llamar al writer de reconciliación por REST.
+- No declarar fiscalidad SIF/Veri*Factu conforme sin completar #209 y validar requisitos oficiales.
+- No declarar SharePoint operativo por tener carpetas creadas: la fase final exige Graph E2E, read-back, checksum y control de permisos.
+- Mantener NO-GO hasta superar los gates Runtime, fiscales y de operación aplicables.
 
-## Gates obligatorios de salida
+## Cuenta atrás
 
-1. Identificar el SHA/fingerprint realmente instalado en Wix.
-2. Ejecutar E2E autenticado de reservas simples/duales y calendario.
-3. Resolver #416 con lectura previa, writer/lock canónico, read-back y conciliación; no editar ledgers.
-4. Completar ciclo TPV en el sitio QA con datos sintéticos identificables y sin efectos externos reales.
-5. Acreditar Orders/Payments, cancelaciones, devoluciones y automatizaciones sin duplicados ni estados huérfanos.
-6. Completar Capa 3, exportaciones y pruebas de hardware aplicables.
-7. Resolver #209 con fuentes BOE/AEAT vigentes, vectores oficiales y aprobación del titular/asesoría. No enviar datos fiscales reales durante QA.
-8. Registrar SHA, entorno, identidad/rol, caso, traceId/testRunId, resultado, read-back y logs seguros.
-9. Obtener aprobación expresa del propietario antes de cualquier GO comercial.
+La secuencia completa de 10 hitos, con responsables y criterios de aceptación, está en [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md). La Capa Externa SharePoint/M365 es el hito 10 y fase final integral; no bloquea por sí sola la apertura diaria del MVP TPV/agenda si no se convierte en requisito contractual de lanzamiento.
 
-## Reglas de interpretación
-
-- CI, lint, mocks y tests offline no prueban Wix Runtime.
-- Preview/Runtime no acredita por sí solo conformidad fiscal ni operación comercial completa.
-- Un pedido no demuestra pago recibido; un estado Wix PAID no demuestra conciliación física de caja.
-- No borrar ledgers, movimientos contabilizados ni cierres. Rectificaciones append-only.
-- No ejecutar reconciliadores, crons ni writers sobre CMS con snapshots históricos o sin correlación del origen.
-- No habilitar remisión AEAT, firma fiscal ni cobros reales por el mero hecho de que CI esté verde.
-
-**Decisión:** mantener NO-GO comercial hasta cerrar todos los gates aplicables y obtener aprobación expresa.

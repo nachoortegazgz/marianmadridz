@@ -6,6 +6,31 @@ function isRecord(value) {
 }
 
 /**
+ * Read-only eligibility predicate for the one legacy PRUEBA CajaActual shape
+ * that SESSION_OPEN may reconcile. The writer rechecks this scope and ledger
+ * emptiness under lock before changing the singleton.
+ */
+export function isLegacyPruebaCajaActualReconciliable(caja, {
+    singletonId,
+    singletonKey,
+} = {}) {
+    if (!isRecord(caja) || !singletonId || !singletonKey) return false;
+    const runtime = isRecord(caja.conceptOperations) &&
+        isRecord(caja.conceptOperations.tpvRuntime)
+        ? caja.conceptOperations.tpvRuntime
+        : {};
+    const sequenceCounters = caja.sequenceCounters;
+    return String(caja._id || "") === String(singletonId) &&
+        String(caja.singletonKey || "") === String(singletonKey) &&
+        caja.recordNature === "PRUEBA" &&
+        caja.cashRegisterStatus === "OPEN" &&
+        caja.snapshotSource === "ONLINE" &&
+        !String(caja.sessionId || "").trim() &&
+        !String(runtime.sessionId || "").trim() &&
+        (sequenceCounters == null || isRecord(sequenceCounters));
+}
+
+/**
  * Single canonical empty CajaActual shape shared by first bootstrap and
  * migration of the unverified legacy PRUEBA singleton.
  */
