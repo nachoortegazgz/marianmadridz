@@ -2,7 +2,8 @@
 
 Este addendum prevalece sobre los cortes anteriores.
 
-- **main:** `da07b8f84066d4f3deef3ddf7c545254eb66d7ba`.
+- **HEAD funcional de main antes de esta actualización documental:** `da07b8f84066d4f3deef3ddf7c545254eb66d7ba`.
+- **Actualización documental:** PR #935, solo este documento y `STATE-NOW.md`; no modifica código funcional.
 - **CI post-merge:** Backend offline quality gates SUCCESS (run `47383029979`); Secret scanning SUCCESS (run `47383029910`).
 - **Backend:** 119 suites / 1.060 PASS / 0 FAIL; Layer 1 40/524; Layer 2 18/292.
 - **Wix SDK contracts:** Cart V2, Order Transactions, Wix Data bulkPatch y TPV SDK SUCCESS.

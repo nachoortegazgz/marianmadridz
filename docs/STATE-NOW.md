@@ -2,8 +2,9 @@
 
 **Este bloque prevalece sobre cualquier SHA, estado de PR o conclusión contradictoria en el histórico de este documento.**
 
-- **main:** `da07b8f84066d4f3deef3ddf7c545254eb66d7ba` (GitHub Branch API).
-- **PR abiertas:** 0 al corte. PR #934 fusionada; PR #933 fusionada; PR #932 cerrada sin merge; PR #931 documental fusionada.
+- **HEAD funcional de main antes de esta actualización documental:** `da07b8f84066d4f3deef3ddf7c545254eb66d7ba` (GitHub Branch API).
+- **PR funcionales abiertas en ese corte:** 0. PR #934 fusionada; PR #933 fusionada; PR #932 cerrada sin merge; PR #931 documental fusionada.
+- **Esta actualización documental:** PR #935, limitada a `STATE-NOW.md` y `RELEASE-READINESS.md`; no modifica código funcional.
 - **CI post-merge main:** Backend offline quality gates SUCCESS, run `47383029979`; Secret scanning SUCCESS, run `47383029910`.
 - **Salida literal del backend CI:** `TOTAL: suites=119 pass=1060 fail=0 failedSuites=0`; Layer 1: 40 suites / 524 PASS / 0 FAIL; Layer 2: 18 suites / 292 PASS / 0 FAIL.
 - **SDK:** Wix eCommerce Cart V2, Order Transactions, Wix Data bulkPatch y TPV SDK checks SUCCESS.
