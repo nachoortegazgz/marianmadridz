@@ -413,14 +413,19 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
 test("TPV reads CajaActual on startup and bootstraps only through explicit SESSION_OPEN", async () => {
     const html = await source("#htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
+    const core = await source("src/backend/tpv/tpvCajaReconciliationCore.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
     assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?refreshCashState\(\)\.catch/);
     assert.match(html, /context\?\.data\?\.bootstrap/);
     assert.doesNotMatch(html, /CASHIER_BOOTSTRAP|projectionStatus === "NOT_INITIALIZED"|capabilities\?\.issueTicketZ === true/);
-    assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
-    assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
-    assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /^\s{12}sessionId:/m);
-    assert.match(repository, /salesCount: 0/);
+    assert.match(repository, /buildCanonicalTpvCajaBootstrap\(/);
+    assert.match(core, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
+    assert.match(core, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
+    const bootstrapStart = core.indexOf("export function buildCanonicalTpvCajaBootstrap(");
+    const bootstrapEnd = core.indexOf("\nexport function buildCanonicalPruebaCajaProjection", bootstrapStart);
+    const bootstrap = core.slice(bootstrapStart, bootstrapEnd);
+    assert.doesNotMatch(bootstrap, /^\s{8}sessionId:/m);
+    assert.match(bootstrap, /salesCount: 0/);
     assert.match(html, /async function executeSynchronizedCall\(type, payload, responseType\)[\s\S]*?await refreshCashState\(\);[\s\S]*?result = await callRaw\(type, payload, responseType\);[\s\S]*?await refreshCashState\(\)/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?return await fn\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
