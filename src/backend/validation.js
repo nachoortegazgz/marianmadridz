@@ -428,7 +428,7 @@ function assertMapaStaffFiscalRecord(item, { partial = false } = {}) {
         if (!partial && (!hasTaxId || !hasLegalName)) {
             throw new Error("SCHEMA_VIOLATION: MapaStaff CONFIG_SISTEMA requires taxId and legalName");
         }
-        if (item.taxId && _safeTrim(item.taxId).toUpperCase() !== "SYNTHETIC_TEST_ES" && !isValidNifOrEuVat(item.taxId)) {
+        if (item.taxId && !isValidNifOrEuVat(item.taxId)) {
             throw new Error("SCHEMA_VIOLATION: MapaStaff.taxId must be valid NIF/NIE/CIF/VAT-UE");
         }
         if (item.legalName != null && item.legalName !== "" && !String(item.legalName).trim()) {

@@ -3,7 +3,6 @@
  * RESPONSIBILITY: Admin-only, idempotent upsert/read of the CONFIG_SISTEMA_FISCAL
  * singleton in MapaStaff. This stores issuer identity only; it does not
  * complete SIF metadata or enable fiscal writers.
- * SYNTHETIC_TEST_ES is accepted only as an explicit non-production QA identity.
  */
 import { webMethod, Permissions } from "wix-web-module";
 import {
@@ -19,7 +18,6 @@ import { makeTraceId } from "public/mmUtils";
 
 const MAPA_STAFF = BUSINESS_COLLECTIONS.MAPA_STAFF;
 const CONFIG_ID = "CONFIG_SISTEMA_FISCAL";
-const SYNTHETIC_TAX_ID = "SYNTHETIC_TEST_ES";
 const log = logger;
 
 function _actionable(code, userMessage, technicalDetail, traceId) {
@@ -52,7 +50,7 @@ function _normalizeInput(taxId, legalName, traceId) {
             normalizedTraceId
         );
     }
-    if (normalizedTaxId !== SYNTHETIC_TAX_ID && !isValidNifOrEuVat(normalizedTaxId)) {
+    if (!isValidNifOrEuVat(normalizedTaxId)) {
         throw _actionable(
             "FISCAL_CONFIG_INVALID_TAX_ID",
             "El identificador fiscal no supera la validación.",
@@ -144,16 +142,6 @@ export const upsertFiscalSystemConfig = webMethod(
         const input = _normalizeInput(taxId, legalName, traceId);
         try {
             const existing = await _readConfig(input.traceId);
-            if (existing?.taxId && existing.taxId !== SYNTHETIC_TAX_ID &&
-                input.taxId === SYNTHETIC_TAX_ID) {
-                throw _actionable(
-                    "FISCAL_CONFIG_SYNTHETIC_DOWNGRADE_DENIED",
-                    "No se puede sustituir una identidad fiscal real por un marcador sintético.",
-                    "A real issuer taxId cannot be downgraded to SYNTHETIC_TEST_ES.",
-                    input.traceId
-                );
-            }
-
             const record = _buildConfigSistemaRecord({ ...input, productionActivationAt }, existing);
             const unchanged = existing &&
                 existing.taxId === record.taxId &&

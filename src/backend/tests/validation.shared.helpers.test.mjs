@@ -130,26 +130,3 @@ test("VALIDATION-CLOCK-IDENTITY-01 requires Wix GUID resourceId and memberId", (
         /valid GUID memberId/
     );
 });
-
-
-test("VALIDATION-FISCAL-CONFIG-QA-01 allows synthetic issuer sentinel only on CONFIG_SISTEMA", () => {
-    const config = {
-        _id: "CONFIG_SISTEMA_FISCAL",
-        recordType: "CONFIG_SISTEMA",
-        taxId: "SYNTHETIC_TEST_ES",
-        legalName: "Emisor sintético QA",
-        thirdPartyType: null,
-        schemaVersion: 1,
-        traceId: "trace-synthetic-config",
-    };
-    assert.equal(V.isValidNifOrEuVat("SYNTHETIC_TEST_ES"), false);
-    assert.equal(V.assertMapaStaffRecord(config), true);
-    assert.throws(() => V.assertMapaStaffRecord({
-        recordType: "TERCERO",
-        taxId: "SYNTHETIC_TEST_ES",
-        legalName: "Tercero sintético",
-        thirdPartyType: "CLIENTE",
-        schemaVersion: 1,
-        traceId: "trace-synthetic-third-party",
-    }), /valid taxId/);
-});
