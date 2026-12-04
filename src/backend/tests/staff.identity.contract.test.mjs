@@ -334,7 +334,7 @@ test('SECURITY-TPV-AUTH-01 TPV operator helper supplies attribution only; Wix co
   assert.equal(collaborator.operatorId, userId);
   assert.equal(collaborator.operatorResourceId, null);
   assert.equal(collaborator.rolWebsite, null);
-  assert.equal(collaborator.isCollaborator, false);
+  assert.equal(collaborator.isCollaborator, null);
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
   const member = await security.getMyCajeroContext('tpv-wix-member');
