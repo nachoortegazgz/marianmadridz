@@ -1,18 +1,17 @@
-## Segunda corrección de CI — Layer 2 — 2026-12-04
+## Corrección de CI completada e integrada — 2026-12-04
 
-- [Verificado en GitHub Actions, PR #909, run 47265055672] Layer 1 pasó: 40 suites, 492 PASS, 0 FAIL. Layer 2 detectó dos tests obsoletos: DTO-05 esperaba que ESTILISTA no pudiera consultar el DTO fiscal de recibo; FLOW-SEC-04 esperaba que solo ADMIN pudiera operar la caja.
-- Causa: ambos tests contradicen el contrato de acceso TPV integrado: ADMIN y ESTILISTA están incluidos en TPV_OPERATOR_ROLES; getMovimientoByBooking aplica requireCajero y proyecta únicamente campos seguros de recibo.
-- [Corrección preparada en esta PR] DTO-05 valida el acceso autorizado de ESTILISTA y que payloadFiscal, previousRecordHash e internalNotes no se filtran. FLOW-SEC-04 valida el acceso tanto de ADMIN como de ESTILISTA.
-- [Pendiente] GitHub Actions debe volver a ejecutar Layer 1, Layer 2, suite completa y ESLint con estos cambios. No se modifica la autorización productiva para hacer pasar el test; se actualizan las expectativas obsoletas.
+- [Verificado en GitHub Actions, PR #909, SHA c383e8427944ace6eb883f8f9674deaf91484314] Backend offline quality gates SUCCESS: Layer 1 = 40 suites / 492 PASS / 0 FAIL; Layer 2 = 18 suites / 291 PASS / 0 FAIL; suite completa = 110 suites / 996 PASS / 0 FAIL; verificaciones SDK y ESLint SUCCESS.
+- [Verificado en GitHub Actions] Secret scanning SUCCESS. Runs finales PR: Backend `47265374865`; Secret scanning `47265374862`.
+- [Integrado en main] PR #909 merged mediante squash; merge commit `be882cea778697d571f3e18c8966ef948f975684`.
+- Las correcciones sustituyen contratos temporales obsoletos por el marcador explícito y alinean DTO-05/FLOW-SEC-04 con los roles TPV ADMIN y ESTILISTA, sin cambiar la autorización productiva.
+- [Verificado en GitHub Actions, merge commit `be882cea778697d571f3e18c8966ef948f975684`] Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, verificaciones SDK y ESLint); Secret scanning SUCCESS. Run Backend `47265529845`; run Secret scanning `47265529841`.
 
-## Corrección de workflows fallidos — 2026-12-04
+## Diagnóstico de PRs anteriores — 2026-12-04
 
-- [Verificado en GitHub Actions] PR #907 y PR #908 integraron código/documentación, pero su workflow **Backend offline quality gates** falló en Layer 1. Ambos fallos apuntan a la misma suite `src/backend/tests/tpv.web-modules.contract.test.mjs`.
-- Causa 1: el test seguía llamando `withPruebaPrefix` con `Date`/timestamp y esperaba el corte UTC 2027, contrato retirado por la revisión 2.
-- Causa 2: el test esperaba `operationTimestamp` en el writer de venta, aunque el código usa el marcador explícito `recordMarker`.
-- [Corrección preparada en PR] Se sustituyen esas expectativas por pruebas del marcador canónico explícito, rechazo de marcadores inválidos/conflictivos, ausencia de clasificación temporal y propagación del marcador en Booking/TPV/ledger.
-- El E2E Runtime de PR #907 fue SUCCESS; no se atribuye el fallo a Runtime. El workflow de PR #908 también falló en la misma suite.
-- [Pendiente] Ejecutar de nuevo Backend offline quality gates, Layer 2, suite completa y ESLint en el nuevo SHA. No declarar PASS hasta que GitHub Actions publique resultados.
+- PR #907 y PR #908: Backend offline quality gates FAIL en Layer 1 por dos expectativas antiguas de `tpv.web-modules.contract.test.mjs`: corte UTC 2027 y uso de `operationTimestamp`.
+- PR #907 Runtime E2E SUCCESS; no se atribuye a Runtime el fallo de CI.
+- PR #909 corrige y cubre los dos contratos temporales; la primera ejecución identificó además dos expectativas de autorización obsoletas en Layer 2. Ambas se corrigieron en los tests sin modificar las reglas productivas.
+- PR #909 queda integrada en `main` con los workflows PR SUCCESS descritos arriba.
 
 ## Revisión 2 — clasificación por marcador y norma de oro (2026-12-04)
 
