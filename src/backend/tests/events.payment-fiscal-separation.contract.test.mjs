@@ -47,6 +47,23 @@ test("BOOKING-PAYMENT-02 verified Wix PAID projection is persisted before fiscal
     assert.match(payment, /queueFiscalRecovery\(/);
 });
 
+test("BOOKING-PAYMENT-04 cron repairs historical pending projections from authoritative Wix Orders", async () => {
+    const crons = await readFile(resolve(root, "src/backend/crons.js"), "utf8");
+    const reconciliation = section(
+        events,
+        "export async function reconcilePendingCitasPaymentProjectionInternal",
+        "// WEBHOOK: BOOKING CONFIRMED"
+    );
+    assert.match(reconciliation, /PAYMENT_STATUS\.PENDING_LEDGER/);
+    assert.match(reconciliation, /_resolveVerifiedOrderChannel/);
+    assert.match(reconciliation, /_getBookingLineAmountMap/);
+    assert.match(reconciliation, /"PENDING_RECOVERY"/);
+    assert.match(reconciliation, /"MANUAL_REVIEW_REQUIRED"/);
+    assert.match(crons, /reconcilePendingCitasPaymentProjectionInternal/);
+    assert.match(crons, /BUSINESS_COLLECTIONS\.CITAS_F2/);
+    assert.match(crons, /PAYMENT_STATUS\.PENDING_LEDGER/);
+});
+
 test("BOOKING-PAYMENT-03 Wix refund projection is persisted before fiscal rectification", () => {
     const payment = section(
         events,
