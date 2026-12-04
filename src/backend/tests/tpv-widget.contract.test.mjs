@@ -874,7 +874,7 @@ test("TPV applies native Wix context before starting bootstrap", async () => {
     const connectedIndex = handler.indexOf("const connected =");
     assert.ok(applyIndex >= 0 && connectedIndex > applyIndex,
         "initial context permissions are applied before connected/refresh branching");
-    assert.equal((handler.match(/applyNativeWixContext\\(context\\);/g) || []).length, 1,
+    assert.equal((handler.match(/applyNativeWixContext\(context\);/g) || []).length, 1,
         "native Wix context is applied once for each accepted MM_CONTEXT");
     assert.doesNotMatch(html, /state\.permissions = accessState|accessCanOperate|operationalWritesAvailable|accessState/);
     assert.match(html, /function applyNativeWixContext\(context\)/);
