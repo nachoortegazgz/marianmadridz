@@ -1,5 +1,7 @@
 # TPV profesional — arquitectura objetivo y plan de ejecución
 
+> **DOCUMENTO DE DISEÑO HISTÓRICO — corte 2026-11-28.** No usar como contrato autónomo del HEAD actual. Prevalecen `docs/TPV-UNIFIED-FLOW.md`, `docs/PROJECT-CANON.md` y `docs/STATE-NOW.md`. La decisión de acceso TPV del 2026-12-04 supersede las referencias de este documento a autorización por roles.
+
 **Fecha:** 2026-11-28  
 **Estado:** arquitectura objetivo + implementación incremental en `feat/tpv-native-wix-commerce-2026-11-28`. La documentación oficial Wix/BOE gobierna los contratos; este documento no sustituye las especificaciones vigentes.  
 **Objetivo:** una TPV profesional, nativa en su integración, con el mínimo código propio y trazabilidad completa de cada operación.
@@ -21,7 +23,7 @@
 **[No comprobado — Runtime/Preview]** No se ha ejecutado todavía el flujo contra Wix Preview. La creación real de Orders, Add Payments, la reducción de inventario y los read-backs de CMS/Orders solo se considerarán validados después de ejecutar el workflow y revisar sus evidencias.
 
 **Pendiente antes de GO productivo**
-- Ejecutar Preview E2E y probar autorización con usuarios/cajeros reales; Preview usa rol Admin.
+- Ejecutar Preview E2E y probar visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; Preview Admin no acredita esa visibilidad.
 - Probar la rama de cobro en efectivo y su conciliación de caja en Runtime.
 - Elegir e integrar el proveedor/terminal real de tarjeta.
 - Implementar devolución/reembolso nativo y su ledger inverso.
@@ -158,7 +160,7 @@ Un reembolso solicitado, programado o pendiente no es un reembolso completado. D
 - El TPV necesita un único SIF responsable de serie/número, expedición, registros de facturación, conservación, rectificación y, cuando corresponda, remisión AEAT.
 - El RD 1619/2012 permite factura simplificada hasta 400 € con carácter general y hasta 3.000 € para operaciones enumeradas, entre ellas peluquería y servicios de institutos de belleza. La aplicación concreta a cada servicio/operación debe confirmarse con asesoría fiscal.
 - El RDL 43/2026, publicado el 25-11-2026, modificó el calendario del RD 1007/2023. La disposición final cuarta remite el plazo general a 24 meses desde la entrada en vigor de la orden ministerial prevista en el RD 238/2026. La documentación fiscal del proyecto calcula el 06-10-2028 por la entrada en vigor de la Orden HAC/1028/2026; mantener ese calendario sujeto al ámbito/exclusiones y revisión profesional.
-- La fecha anterior a 2027 puede identificar datos históricos de prueba por convención del proyecto, pero no convierte por sí sola una operación real en sintética ni exime de obligaciones legales. Las pruebas deben usar fixtures inequívocos, sin cobros reales y con adaptadores externos interceptados.
+- La fecha no clasifica registros como sintéticos o reales. Usar exclusivamente el marcador canónico `PRUEBA-AAAAMMDD-0000XXX` y metadatos de trazabilidad; las pruebas mantienen el mismo código/reglas de dominio y sustituyen solo efectos externos.
 - Wix Invoices API no está disponible todavía para todos los sitios; la documentación indica error 428 cuando el sitio no ha sido migrado. Además, las facturas tipo ORDER las crea Wix eCommerce, no la API standalone. No crear una factura standalone adicional para el mismo pedido.
 - Wix Invoices no se declara SIF conforme por el mero hecho de generar un PDF. Debe acreditarse la solución fiscal elegida, su declaración responsable y la integración oficial correspondiente.
 
@@ -258,3 +260,12 @@ Pruebas obligatorias de fallo: timeout después de Create Order, Add Payments ac
 - La auditoría CMS del 28-11-2026 documenta 34 pedidos, 8 pagos y 1 refund nativos en la lectura histórica, pero no se deben asumir esos recuentos como actuales ni reintentar recuperaciones sin reconciliar.
 
 Estos puntos son hallazgos de código/documentación, no pruebas Runtime.
+
+
+## Addendum — decisión de acceso TPV y clasificación QA (2026-12-04)
+
+- La página TPV se muestra a cualquier miembro con cualquier rol asignado; los miembros sin rol no ven la entrada. Esta configuración es nativa Wix.
+- Los WebMethods TPV v3 usan `Permissions.SiteMember`; no se duplica RBAC por rol en código ni se usa `MapaStaff` como autorización.
+- Wix no propaga roles de visibilidad de página a WebMethods. Un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce el contrato; este límite está aceptado por el propietario.
+- No existe clasificación de prueba por fecha. Solo el marcador canónico compartido identifica registros sintéticos.
+- Este addendum no acredita Runtime ni despliegue. Ver [STATE-NOW](STATE-NOW.md) y [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md).
