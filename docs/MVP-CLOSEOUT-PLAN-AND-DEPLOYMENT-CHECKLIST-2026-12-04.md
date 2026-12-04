@@ -159,7 +159,7 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 - [ ] **#209 P0:** SIF/Veri*Factu y configuración fiscal.
 - [ ] **#211 P1:** Bookings + Payments + agentes E2E autenticado.
 - [ ] **#164 P1:** código de bridge corregido; Runtime pendiente.
-- [ ] **PR #928:** informe de auditoría histórico basado en `cf5af4b`; no fusionar sin addendum post-merge. Este documento la sustituye.
+- [ ] **PR #928:** informe histórico basado en `cf5af4b`; queda supersedido por esta consolidación. Cerrar como obsoleto una vez integrada esta PR.
 
 ## 6. Criterio final
 
@@ -170,3 +170,11 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 - **GO comercial:** NO-GO en este corte.
 
 **Regla de evidencia:** [Verificado en código] ≠ [CI offline] ≠ [Runtime/Preview] ≠ [No comprobado]. Ninguna casilla Runtime se marca por tests offline, documentación o consultas CMS.
+
+
+## Referencias oficiales Wix CLI for Sites
+
+- [Configurar Git Integration y Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/setting-up-git-integration-wix-cli-for-sites).
+- [Comandos Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands).
+- [Probar código en Local Editor](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/test-your-code-in-the-local-editor).
+- [Configurar GitHub Actions con Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/set-up-github-actions-with-wix-cli-for-sites).
