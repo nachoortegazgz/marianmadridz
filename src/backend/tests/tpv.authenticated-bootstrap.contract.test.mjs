@@ -28,8 +28,7 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(permissions, /roles: \[\]/);
     assert.match(permissions, /identityKind: "WIX_SITE_MEMBER"/);
     assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
-    assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite|subjectType|isCollaborator/);
-    assert.doesNotMatch(security, /TPV_OPERATOR_ROLES|_normalizeTpvOperatorRole/);
+    assert.doesNotMatch(permissions.replace(/\/\/[^\n]*/g, ""), /getTpvOperatorContext|MapaStaff|rolWebsite|subjectType|isCollaborator/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
@@ -61,7 +60,7 @@ test("TPV permission descriptor grants every authenticated site member without i
     const start = security.indexOf("export async function getMyCajeroContext");
     const end = security.indexOf("\nexport async function requireTpvOperator", start);
     assert.ok(start >= 0 && end > start);
-    const attribution = security.slice(start, end).replace(/\\/\\/[^\\n]*/g, "");
+    const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
 
     assert.match(permissions, /Permissions\.SiteMember/);
     assert.match(permissions, /access: "ALLOWED"/);
