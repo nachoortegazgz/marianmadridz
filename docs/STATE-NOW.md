@@ -3,7 +3,7 @@
 **Corte:** 2026-12-04 · **Release:** NO-GO comercial.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04`.  
 **PR:** [#927 — delegar visibilidad TPV en roles nativos Wix](https://github.com/nachoortegazgz/marianmadridz/pull/927) · abierta, sin merge.  
-**HEAD de código:** `1ad97b001190aa0db8b31a4a294abba323e6f1b7` (código y contratos actuales; CI del HEAD pendiente de resultado).  
+**HEAD de código:** `6f3896d325fa24b03a3fbad4dba9d8b76e9974a9` (código y contratos actuales; CI del HEAD en ejecución).  
 Se mantienen las limpiezas TPV ya documentadas y se incorporan: separación de pago operativo frente a estado fiscal/SIF en webhooks de Bookings/eCommerce; actualización de `CitasF2.totalAmount` desde el importe de la línea Bookings de Wix Orders; reconciliación cron de proyecciones históricas `PENDING_LEDGER`; migración del Cierre Z del panel Admin al writer TPV v3; allowlist sin wildcard y handshake con nonce criptográfico.  
 **Base PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La comparación GitHub mantiene la rama sin commits por detrás; revalidar antes de integrar.
 
