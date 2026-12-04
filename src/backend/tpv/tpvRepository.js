@@ -23,7 +23,9 @@ import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import {
 
+    addMinorUnitDelta,
     assertTpvCajaIntegrity,
+    fromMinorUnits,
     getTpvRuntimeState,
     normalizeIdempotencyKey,
     stableSerialize,
@@ -694,35 +696,43 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
             }
             if (collection === TPV_COLLECTIONS.PAGOS) {
                 const method = String(record.paymentMethod || "").toUpperCase();
-                const amount = Number(record.amountMinor || 0) / 100;
+                const amountMinor = Number(record.amountMinor ?? 0);
+                if (!Number.isSafeInteger(amountMinor)) throw new Error("TPV_PROJECTION_MINOR_UNITS_INVALID");
                 // A refund is a negative tender event, not a new sale.
                 if (record.status !== "REEMBOLSO_CONFIRMADO") {
                     next.salesCount = Number(caja.salesCount || 0) + 1;
                 }
-                if (method === "EFECTIVO") next.cashAmount = Number(caja.cashAmount || 0) + amount;
-                else if (method === "TARJETA") next.cardAmount = Number(caja.cardAmount || 0) + amount;
-                else if (method === "BIZUM") next.bizumAmount = Number(caja.bizumAmount || 0) + amount;
-                else next.otherAmount = Number(caja.otherAmount || 0) + amount;
-                next.expectedCash = Number(next.cashAmount || 0);
+                if (method === "EFECTIVO") next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, amountMinor, "CASH_AMOUNT");
+                else if (method === "TARJETA") next.cardAmount = addMinorUnitDelta(caja.cardAmount || 0, amountMinor, "CARD_AMOUNT");
+                else if (method === "BIZUM") next.bizumAmount = addMinorUnitDelta(caja.bizumAmount || 0, amountMinor, "BIZUM_AMOUNT");
+                else next.otherAmount = addMinorUnitDelta(caja.otherAmount || 0, amountMinor, "OTHER_AMOUNT");
+                next.expectedCash = next.cashAmount;
             }
             if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA) {
                 const type = String(record.movementType || "").toUpperCase();
-                const amount = Number(record.amountMinor || 0) / 100;
-                if (type === "ENTRADA") next.cashAmount = Number(caja.cashAmount || 0) + amount;
-                if (type === "SALIDA" || type === "RETIRADA") next.cashAmount = Number(caja.cashAmount || 0) - amount;
+                const amountMinor = Number(record.amountMinor ?? 0);
+                if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) {
+                    throw new Error("TPV_PROJECTION_MINOR_UNITS_INVALID");
+                }
+                if (type === "APERTURA" || type === "ENTRADA") {
+                    next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, amountMinor, "CASH_AMOUNT");
+                }
+                if (type === "SALIDA" || type === "RETIRADA") {
+                    next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, -amountMinor, "CASH_AMOUNT");
+                }
                 if (type === "APERTURA") {
                     next.lastOperationType = "TPV_SESSION_OPEN";
-                    next.lastOperationAmount = amount;
+                    next.lastOperationAmount = fromMinorUnits(amountMinor);
                     next.lastOperationPaymentMethod = "EFECTIVO";
                 }
-                next.expectedCash = Number(next.cashAmount || 0);
+                next.expectedCash = next.cashAmount;
             }
             if (collection === TPV_COLLECTIONS.TICKET_Z) {
                 next.closedAt = record.generatedAt || now;
                 next.closedBy = record.operatorId || record.actorId || null;
-                next.countedCash = Number(record.totals?.countedCashMinor || 0) / 100;
-                next.expectedCash = Number(record.totals?.expectedCashMinor || 0) / 100;
-                next.difference = Number(record.totals?.differenceMinor || 0) / 100;
+                next.countedCash = fromMinorUnits(Number(record.totals?.countedCashMinor || 0));
+                next.expectedCash = fromMinorUnits(Number(record.totals?.expectedCashMinor || 0));
+                next.difference = fromMinorUnits(Number(record.totals?.differenceMinor || 0));
                 next.differenceReason = String(record.totals?.differenceReason || "");
                 next.lastOperationType = "TPV_SESSION_CLOSE";
             } else if (
@@ -1217,9 +1227,12 @@ export async function queryTpvRecords(collection, filter, options = {}) {
     if (collection === TPV_COLLECTIONS.AUDITORIA) {
         const pageSize = Math.min(1000, Math.max(1, Math.floor(Number(options.limit || 1000))));
         const maxRecords = Math.max(pageSize, Math.floor(Number(options.maxRecords || 10000)));
+        const auditFilter = filter
+            ? wql.and(wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT), filter)
+            : wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT);
         let page = await queryItems({
             dataCollectionId: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
-            filter: wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT),
+            filter: auditFilter,
             sort: ["processedAt DESC"],
             limit: pageSize,
             consistency: CONSISTENCY.STRONG,

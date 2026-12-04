@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { makeRequestFingerprint, stableSerialize } from "backend/tpv/tpvUtils";
+import { addMinorUnitDelta, makeRequestFingerprint, stableSerialize } from "backend/tpv/tpvUtils";
 
 test("stableSerialize is deterministic for JSON-compatible objects", () => {
     const first = { z: 2, nested: { b: true, a: null }, a: "value" };
@@ -60,4 +60,13 @@ test("makeRequestFingerprint hashes only valid canonical payloads", () => {
     assert.match(fingerprint, /^[a-f0-9]{64}$/);
     assert.equal(fingerprint, makeRequestFingerprint({ a: 1, b: 2 }));
     assert.throws(() => makeRequestFingerprint([undefined]), /TPV_FINGERPRINT_UNSUPPORTED_VALUE/);
+});
+
+
+test("minor-unit projection adds and subtracts cents without floating-point accumulation", () => {
+    assert.equal(addMinorUnitDelta(0.1, 20, "CASH"), 0.3);
+    assert.equal(addMinorUnitDelta(300.1, -10, "CASH"), 300);
+    assert.equal(addMinorUnitDelta(0, 30000, "CASH"), 300);
+    assert.throws(() => addMinorUnitDelta(0.1, -11, "CASH"), /TPV_MINOR_UNITS_NEGATIVE_CASH/);
+    assert.throws(() => addMinorUnitDelta(0.1, 0.1, "CASH"), /TPV_MINOR_UNITS_INVALID_CASH/);
 });

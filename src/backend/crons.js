@@ -905,9 +905,10 @@ issues: [],
 };
 
 try {
-// CRON-P2-01: MAPA_STAFF retirado (no existe en internalConfig v12; la
-// coleccion esta muerta - staff.js v9 usa Bookings Staff API).
+// MapaStaff sigue siendo la fuente de autorización de roles TPV;
+// Bookings Staff API aporta el directorio nativo y los resourceId.
 const criticalCols = [
+BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.CITAS_F2,
 BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
 BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,

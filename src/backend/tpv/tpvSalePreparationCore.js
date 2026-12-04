@@ -9,6 +9,42 @@ function fail(code) {
     throw error;
 }
 
+export async function collectTpvServicesPaged(queryServices, baseQuery = {}, options = {}) {
+    if (typeof queryServices !== "function") fail("TPV_SERVICE_QUERY_REQUIRED");
+    const pageSize = Number(options.pageSize ?? 100);
+    const maxPages = Number(options.maxPages ?? 20);
+    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 ||
+        !Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 100) {
+        fail("TPV_SERVICE_CATALOG_PAGING_INVALID");
+    }
+    const services = [];
+    let offset = 0;
+    for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
+        const result = await queryServices({
+            ...baseQuery,
+            paging: { ...(baseQuery.paging || {}), limit: pageSize, offset },
+        }, {});
+        const pageItems = Array.isArray(result?.services) ? result.services : [];
+        const metadata = result?.pagingMetadata || {};
+        const total = Number(metadata.total);
+        const totalKnown = metadata.total !== undefined &&
+            Number.isSafeInteger(total) && total >= 0;
+        services.push(...pageItems);
+        const hasNext = typeof metadata.hasNext === "boolean"
+            ? metadata.hasNext
+            : metadata.tooManyToCount === true ||
+                (totalKnown && services.length < total) ||
+                pageItems.length === pageSize;
+        if (!hasNext) {
+            if (totalKnown && services.length !== total) fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
+            return services;
+        }
+        if (pageItems.length === 0) fail("TPV_SERVICE_CATALOG_PAGE_INCOMPLETE");
+        offset += pageItems.length;
+    }
+    fail("TPV_SERVICE_CATALOG_PAGE_LIMIT_EXCEEDED");
+}
+
 export function normalizeTpvSaleLineRequests(lines) {
     if (!Array.isArray(lines) || lines.length === 0 || lines.length > 100) {
         fail("TPV_LINES_REQUIRED_OR_LIMIT_EXCEEDED");
