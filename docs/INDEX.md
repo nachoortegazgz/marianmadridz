@@ -9,7 +9,7 @@
 - [PROJECT-CANON](PROJECT-CANON.md): autoridad, arquitectura e invariantes.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato TPV.
 - [RELEASE-READINESS](RELEASE-READINESS.md): criterios de aceptación y GO/NO-GO.
-- [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md): consolidación, plan inteligente de cierre y checklist vigente.
+- [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md): plan maestro vigente, checklist, ejecución por micro-lotes, reglas de pares, Packet Runtime y Prompts 0–5.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): matriz obligatoria para analizar cada punto de la auditoría original en raíz.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): snapshot físico CMS; no es lectura live.
 - [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.

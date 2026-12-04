@@ -1,3 +1,23 @@
+# Addendum operativo vigente — 2026-12-04, verificado después del merge documental
+
+**Este bloque prevalece sobre cualquier SHA, estado de PR o conclusión contradictoria más abajo en el histórico de este archivo.**
+
+- **main:** 85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7 (verificado mediante GitHub Branch API).
+- **PR abiertas:** 0 al corte consultado. PR #927 figura integrada en el historial del main actual; no mantener la afirmación histórica de que sigue abierta.
+- **Issues relevantes abiertas:** #416 P0, #209 P0, #211 P1 y #164 P1.
+- **CI del SHA main:** Backend offline quality gates SUCCESS, run 47338930799; Secret scanning SUCCESS, run 47338930755.
+- **Salida literal npm test en CI:** TOTAL: suites=116 pass=1028 fail=0 failedSuites=0. Layer 1: 40 suites / 504 PASS / 0 FAIL. Layer 2: 18 suites / 292 PASS / 0 FAIL.
+- **SDK:** verificaciones Wix eCommerce Cart V2, Order Transactions y TPV SDK completadas SUCCESS.
+- **ESLint:** npm run lint completado SUCCESS en el mismo job.
+- **Runtime Wix:** [No comprobado] en este corte; el CI anterior no sustituye Preview/Published autenticado.
+- **Cambios de esta intervención:** rama fix/mvp-hardening creada desde main; commit documental ad142fb0ff2d45ec4aeda9d54b8d5c0212cf1efe. No se modificó código funcional, CMS, Wix, automatizaciones, pedidos, pagos, reservas ni ledgers. No se ejecutó npm test local ni ESLint local.
+
+El snapshot CMS de este documento continúa siendo una lectura read-only fechada y no se presume actualizado por el mero cambio documental. Antes de ejecutar cualquier writer o job debe obtenerse una nueva lectura de las entidades afectadas y seguir el plan maestro.
+
+Plan de ejecución, lotes atómicos y Prompts 0–5: [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
+
+---
+
 # Consolidación vigente — 2026-12-04
 
 **HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (PR #929, docs-only) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED · **Release:** NO-GO comercial.  

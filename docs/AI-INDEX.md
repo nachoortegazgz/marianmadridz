@@ -22,3 +22,8 @@
 - Abrir el archivo fuente y el código vigente antes de aceptar un diagnóstico histórico.
 - Un punto de auditoría no se considera bug confirmado hasta contrastarlo con el HEAD actual.
 - Actualizar los documentos rectores solo cuando cambie el estado, decisión o contrato; no duplicar métricas.
+
+
+## Ejecución por lotes y prompts
+
+La autoridad de ejecución está en [Plan maestro de cierre, apartados 7–8](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md): inventario, lotes 1A/1B/1C, reglas de pares, test RED → patch → verificación, Packet Runtime y Prompts 0–5. No copiar los prompts a documentos secundarios.
