@@ -12,7 +12,7 @@ CMS LIVE/SANDBOX describe el almacén técnico de Wix; no decide si el sitio tie
 2. `qa_site_confirmed=YES`: confirmar que el destino es el sitio QA designado y que todos los datos/identidades usados son ficticios.
 3. `external_effects_guarded=YES`: confirmar que el caso no puede generar cargos bancarios, emails/SMS a terceros, notificaciones no controladas, remisiones AEAT, firma fiscal productiva ni operaciones de hardware. Las notificaciones al único cliente QA autorizado son admisibles solo tras verificar el destinatario efectivo. Las automatizaciones Wix relevantes deben estar revisadas o quedar fuera del flujo.
 
-Los tres valores son gates manuales; el workflow no puede demostrar por sí mismo la veracidad de estas confirmaciones. Si no se puede garantizar el control de efectos externos de una operación concreta, esa operación se omite aunque el sitio sea QA.
+Los tres valores son gates manuales; el workflow no puede demostrar por sí mismo la veracidad de estas confirmaciones. Si se detecta un efecto externo concreto no neutralizado, se aplica la Norma de oro: pausa única, comunicación del efecto y alternativa; tras confirmación del propietario, continuar mediante simulación/adaptador/aislamiento. No repetir el bloqueo ni abandonar el objetivo; nunca producir el efecto externo prohibido.
 
 ## Evidencia del runner
 
@@ -38,4 +38,4 @@ Agenda/reservas, colecciones CMS, inventario ficticio, ventas y pagos manuales/o
 
 ## Supersedencia — política QA del propietario (2026-12-03)
 
-La política operativa completa es [QA-TESTING-POLICY](../QA-TESTING-POLICY.md). La clasificación funcional QA corresponde a `www.marianmadrid.es` Published. No exigir Sandbox como condición general. Para flujos con cliente identificado se usa exclusivamente la identidad QA almacenada en secretos. Las notificaciones pueden dirigirse únicamente a ese contacto después de auditar el trigger y destinatario efectivo; las ocho automatizaciones `PREINSTALLED` de #520 requieren revisión individual. Este documento no autoriza contactos de terceros ni efectos bancarios/fiscales reales.
+La política operativa completa es [QA-TESTING-POLICY](../QA-TESTING-POLICY.md), revisión 2 (2026-12-04), que sustituye la clasificación temporal por marcador único y establece la Norma de oro. La clasificación funcional QA corresponde a `www.marianmadrid.es` Published. No exigir Sandbox como condición general. Para flujos con cliente identificado se usa exclusivamente la identidad QA almacenada en secretos. Las notificaciones pueden dirigirse únicamente a ese contacto después de auditar el trigger y destinatario efectivo; las ocho automatizaciones `PREINSTALLED` de #520 requieren revisión individual. Este documento no autoriza contactos de terceros ni efectos bancarios/fiscales reales.
