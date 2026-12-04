@@ -15,7 +15,7 @@
 | Versión | Identificar SHA de GitHub y confirmar qué código está sincronizado/guardado en Wix Editor clásico. | No atribuir el resultado al SHA si no puede correlacionarse. |
 | Pago | Comprobar modo test de Wix Payments/pasarela. Verificar que no puede cursarse un cargo/captura real. | No ejecutar ningún caso de pago. |
 | Cliente | Resolver `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` desde secretos sin imprimirlos. Usar únicamente la identidad QA autorizada para operaciones que requieren cliente. | Omitir los casos que requieren cliente; no sustituir la identidad. |
-| Automatizaciones | Revisar individualmente las ocho automatizaciones `PREINSTALLED` activas de #520: trigger, acción y destinatario efectivo. Controlar también efectos nativos de Wix Apps. | No ejecutar los casos que puedan disparar una automatización no controlada. |
+| Automatizaciones | Consultar en Wix Dashboard la lista actual de automatizaciones activas y revisar trigger, acción y destinatario efectivo. El recuento de ocho `PREINSTALLED` de la auditoría #520 es histórico y no está revalidado. Controlar también efectos nativos de Wix Apps. | No ejecutar los casos que puedan disparar una automatización no controlada. |
 | Caja y datos | Read-only inicial de caja, sesión, reservas, pedidos, inventario y registros relacionados. No adoptar sesiones anteriores. | Conciliar o aislar la incidencia antes de iniciar. |
 | Trazabilidad | Crear `testRunId`, SHA completo, `traceId` inicial, identidad/rol, fixture y timestamp Europe/Madrid. | No iniciar escrituras si no puede atribuirse la ejecución. |
 | Concurrencia | Una sola batería escritora a la vez; locks e idempotencia activos. | No paralelizar sesiones de caja. |
