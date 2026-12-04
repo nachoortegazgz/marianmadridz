@@ -69,7 +69,7 @@
 5. [ ] Probar exportación paginada de movimientos y auditoría con más de una página, cursor final, fallo de página, cursor repetido y cambios concurrentes.
 6. [ ] Verificar devolución, reimpresión y conciliación del pedido sin duplicar movimientos.
 7. [ ] Verificar en Wix la visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; comprobar operativa con el primero. Los WebMethods usan `Permissions.SiteMember`; no probar RBAC por rol ni denegación directa por rol.
-8. [ ] Implementar un helper único compartido que reconozca `PRUEBA-AAAAMMDD-0000XXX` en escritores y lectores. Retirar toda clasificación por fecha, entorno o flag cliente; cubrir reservas, ventas, pagos simulados, movimientos, devoluciones, cierres, exportaciones y auditoría.
+8. [~] Helper único `src/backend/qaRecordMarker.js` implementado y usado por `bookingSaga.js`, `tpvVentas.web.js` y `tpvRepository.js`; la fecha no clasifica. **Pendiente:** conectar/validar el clasificador en lectores, exportaciones, reportes y demás proyecciones; comprobar que no se mezclan registros marcados/no marcados. Contratos offline parciales; Runtime pendiente.
 
 **Issues:** #525, #416, #435, #441. Checklist funcional TPV: [TPV-REGISTROS-CHECKLIST](TPV-REGISTROS-CHECKLIST.md).
 
