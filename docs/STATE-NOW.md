@@ -85,6 +85,7 @@ Las cifras del informe sobre `CitasF2`, automatizaciones activas e inventario no
 15. Reconciliar todos los puntos pendientes de `GEMINI-AUDIT-TRACKER.md`, `TPV-REGISTROS-CHECKLIST.md` y `RELEASE-READINESS.md`; cada cierre con archivo/símbolo, SHA, test/run y evidencia Runtime cuando aplique.
 16. Rastrear consumidores externos de `obtenerPermisosTPV`: el controlador TPV actual no consume el descriptor `tpvPermisos.web.js`; conservarlo como compatibilidad hasta demostrar que puede retirarse.
 17. Completar revisión de PR #927, checks del HEAD final y merge controlado. La última comparación observada mostró la rama adelantada y sin commits por detrás; revalidar antes de integrar. No declarar merge ni despliegue.
+18. Revisar warnings de dependencias del CI (`glob@7.2.3` deprecado y uso de `url.parse` deprecado); identificar dependencia directa/transitiva y planificar actualización compatible con Wix SDK, sin upgrades masivos. El workflow de auditoría pasó, pero no se dispone de un conteo de advisories en el log.
 
 ## 5. Reglas vigentes de verificación
 
