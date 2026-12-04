@@ -274,7 +274,7 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.match(widget, /operatorLabel/);
     assert.match(widget, /operationalStatus === "CERRADA"/);
     assert.match(widget, /canOpenSession = state\.session\?\.canOpenSession/);
-    assert.match(widget, /await refreshCashState\(\)/);
+    assert.match(widget, /await refreshCashState\(/);
     assert.doesNotMatch(widget, /SIMULATED_SUCCESS/);
 });
 
@@ -288,12 +288,30 @@ test.todo("Wix Preview: verify audit coverage for writes, reads, exports, printi
 test.todo("Published negative test: native payments, fiscal writes and VeriFactu QR remain unavailable until their release gates are approved");
 
 
-test("TPV sale success reports the verified cash, card or Bizum method", async () => {
-    const [sales, nativeCommerce] = await Promise.all([
+test("TPV sale success reports and audits the verified cash, card or Bizum method", async () => {
+    const [sales, nativeCommerce, writeContract] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvNativeCommerce.js"),
+        source("tpv/tpvWriteV1Contract.js"),
     ]);
     assert.match(sales, /medioPago: payment\.medioPago \|\| "EFECTIVO"/);
     assert.match(sales, /paymentMethod !== TPV_PAYMENT_METHOD\.EFECTIVO/);
     assert.match(nativeCommerce, /amountMinor !== order\.totalMinor/);
+
+    const auditStart = sales.indexOf("async function appendSalePaymentAudit");
+    const auditEnd = sales.indexOf("export const registrarVenta", auditStart);
+    assert.ok(auditStart > -1 && auditEnd > auditStart, "appendSalePaymentAudit must exist");
+    const paymentAudit = sales.slice(auditStart, auditEnd);
+    assert.match(
+        paymentAudit,
+        /const paymentMethod = String\(payment\.medioPago \|\| record\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
+    );
+    assert.match(paymentAudit, /SUPPORTED_WRITE_V1_PAYMENT_METHODS\.includes\(paymentMethod\)/);
+    assert.match(paymentAudit, /paymentMethod,/);
+    assert.doesNotMatch(paymentAudit, /paymentMethod:\s*"EFECTIVO"/);
+
+    assert.match(writeContract, /export const SUPPORTED_WRITE_V1_PAYMENT_METHODS = Object\.freeze\(\[/);
+    for (const method of ["EFECTIVO", "TARJETA", "BIZUM"]) {
+        assert.match(writeContract, new RegExp(`"${method}"`));
+    }
 });

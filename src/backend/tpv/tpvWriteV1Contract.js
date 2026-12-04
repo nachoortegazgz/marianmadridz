@@ -1,6 +1,6 @@
 import { toMinorUnits } from "backend/tpv/tpvUtils";
 
-const SUPPORTED_WRITE_V1_PAYMENT_METHODS = new Set([
+export const SUPPORTED_WRITE_V1_PAYMENT_METHODS = Object.freeze([
     "EFECTIVO",
     "TARJETA",
     "BIZUM",
@@ -53,7 +53,7 @@ export function getTpvWriteV1Blockers({ lineas, pagos, totalVenta } = {}) {
     } else if (Array.isArray(pagos) && pagos.length === 1) {
         const payment = pagos[0];
         const method = String(payment?.medioPago || "").trim().toUpperCase();
-        if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.has(method)) {
+        if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(method)) {
             blockers.push("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED");
         }
         if (["TARJETA", "BIZUM"].includes(method)) {

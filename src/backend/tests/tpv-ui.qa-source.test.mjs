@@ -11,17 +11,20 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script);
     assert.doesNotThrow(() => new Script(script));
-    for (const id of ["refreshPermissions", "refreshAccess", "openCash", "tabServicios", "tabProductos", "tabPersonalizada", "refreshCatalog", "professionalSelect", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
+    for (const id of ["openCash", "tabServicios", "tabProductos", "tabPersonalizada", "refreshCatalog", "professionalSelect", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
         assert.ok(html.includes('id="' + id + '"'), "missing visible POS control " + id);
     }
+    assert.doesNotMatch(html, /id="refreshPermissions"|id="refreshAccess"/);
     assert.doesNotMatch(script, /partialCount|PARTIAL_CASH_COUNT|Arqueo parcial/);
     for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
-    assert.match(script, /\$\("refreshPermissions"\)\.onclick = requestContextRefresh/);
-    assert.match(script, /\$\("refreshAccess"\)\.onclick = requestContextRefresh/);
+    assert.match(script, /function refreshContext\(scope = "ACCESS"\)/);
+    assert.match(script, /await refreshContext\("ACCESS"\)/);
+    assert.match(script, /refreshScope: scope/);
+    assert.doesNotMatch(script, /requestContextRefresh/);
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
-    const messageHandlerEnd = script.indexOf('  $("refreshPermissions").onclick', messageHandlerStart);
+    const messageHandlerEnd = script.indexOf('  /* ---------- Inicialización ---------- */', messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
     assert.match(messageHandler, /applyContextPermissions\(context\);[\s\S]*?const connected =/);
     assert.equal((messageHandler.match(/applyContextPermissions\(context\);/g) || []).length, 1);
@@ -47,7 +50,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(html, /id="printLast" class="btn"[^>]*title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador"/);
     assert.match(html, /Reimprimir último comprobante/);
     assert.doesNotMatch(script, /La venta registrada permanece pendiente de pago/);
-    assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
     assert.match(script, /state\.staff = data\.items \|\| \[\]/);
     for (const dynamicId of ["searchCustomers", "customerResults", "clearCustomer", "variantChoice", "printOpeningTicket", "printTicketX"]) {
         assert.ok(html.includes('id="' + dynamicId + '"'), "missing dynamic POS control " + dynamicId);

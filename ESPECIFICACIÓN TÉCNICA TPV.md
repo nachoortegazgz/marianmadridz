@@ -1055,6 +1055,7 @@ Cada escritura relevante registra en `ControlOperativo` (`appendTpvAudit`):
 - Sesión.
 - Fecha y hora.
 - Importe, cuando aplica.
+- Medio de pago real (`paymentMethod`), cuando aplica.
 - Resultado.
 - Motivo.
 - Clave de idempotencia.
@@ -1233,9 +1234,11 @@ ADMIN | GESTION | ESTILISTA
 
 Resolución:
 
-- `USER` activo → colaborador (`ADMIN`).
-- `MEMBER` activo → resuelto por `MapaStaff.memberId`; rol desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`.
-- `VISITOR`, inactivo, sin GUID o mapeo ambiguo → `ACCESS_DENIED`.
+- `USER` activo → propietario/colaborador Wix (`ADMIN`).
+- `MEMBER` activo → resuelto por `MapaStaff.memberId`; rol desde `MapaStaff.rolWebsite`. El CMS almacena `ADMIN ROL`, `GESTION ROL` y `ESTILISTA ROL`; el sufijo ` ROL` se elimina para obtener el rol canónico (`ADMIN`, `GESTION` o `ESTILISTA`).
+- `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` solo se usa como compatibilidad cuando `MapaStaff.rolWebsite` está vacío. Un rol explícito no permitido no cae a la allowlist de recursos.
+- `resourceId` es opcional para autorizar; si es un GUID válido se usa como `operatorResourceId` / `profesionalId`.
+- `VISITOR`, inactivo, sin GUID, sin ficha única en `MapaStaff` o con rol no permitido → `ACCESS_DENIED`.
 
 > **Límite real:** `obtenerPermisosTPV` devuelve el mismo conjunto completo de capacidades a cualquier operador autorizado. El rol decide el acceso (operador / no operador), no qué operaciones puede ejecutar. No existe un rol auditor ni una matriz de capacidades por rol.
 

@@ -258,7 +258,6 @@ body {
         <div class="status">
           <span id="connStatus" class="dot"></span>
           <span id="connLabel">Conectando…</span>
-          <button id="refreshPermissions" class="btn" type="button">Actualizar permisos</button>
         </div>
       </div>
     </div>
@@ -282,7 +281,6 @@ body {
       <option value="">Sin asignar</option>
     </select>
 
-    <button id="refreshAccess" class="btn" type="button" title="Vuelve a solicitar el contexto y los permisos sin recargar la página">Actualizar permisos</button>
     <button id="openCash" class="btn primary" data-requires-tpv-write>Abrir caja</button>
   </div>
 
@@ -645,6 +643,8 @@ body {
     canRead: false,
     canOperate: false,
     roles: [],
+    role: null,
+    identityKind: null,
     isCollaborator: false,
     reason: null
   };
@@ -695,6 +695,8 @@ body {
       roles: Array.isArray(explicit?.roles)
         ? explicit.roles.map((role) => String(role).trim().toUpperCase()).filter(Boolean).slice(0, 20)
         : [],
+      role: explicit?.role ? String(explicit.role).trim().toUpperCase() : null,
+      identityKind: explicit?.identityKind ? String(explicit.identityKind).trim().toUpperCase() : null,
       isCollaborator: explicit?.isCollaborator === true,
       reason: explicit?.reason || context?.error?.code ||
         (connected && !permissionsOk ? "PERMISSIONS_" + String(data.permissionsStatus || "UNKNOWN") : null)
@@ -731,13 +733,27 @@ body {
     ].some((value) => text.includes(value));
   }
 
+  function accessReasonText(reason) {
+    const key = String(reason || "").toUpperCase();
+    if (key === "TPV_MEMBER_ROLE_REQUIRED") {
+      return "Esta cuenta es miembro del sitio, pero no tiene un rol TPV asignado.";
+    }
+    if (key === "TPV_AUTHENTICATED_MEMBER_REQUIRED") {
+      return "No se ha podido identificar una cuenta de miembro autenticada.";
+    }
+    return "";
+  }
+
   function getAccessMessage() {
     if (accessState.access === ACCESS.READ_ONLY) {
       return "Acceso de solo lectura: puedes consultar catálogo, caja y auditoría, pero no registrar operaciones.";
     }
     if (accessState.access === ACCESS.DENIED) {
-      const reason = accessState.reason ? " Motivo: " + accessState.reason + "." : "";
-      return "Tu usuario puede ver el TPV, pero no puede realizar operaciones." + reason;
+      const detail = accessReasonText(accessState.reason);
+      const reason = accessState.reason && !detail ? " Motivo: " + accessState.reason + "." : "";
+      return (detail || "Tu cuenta no está autorizada para operar el TPV.") +
+        " El acceso requiere ser miembro del sitio con un rol TPV asignado (ADMIN ROL, GESTION ROL o ESTILISTA ROL) o ser el propietario del sitio (Owner)." +
+        reason;
     }
     return "Comprobando permisos…";
   }
@@ -978,18 +994,31 @@ body {
   function operationTimeoutMs(type) {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
   }
-  function call(type, payload, responseType) {
+  async function call(type, payload, responseType, options = {}) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
     if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
-      return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
+      throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
+    }
+    const isWrite = WRITE_OPERATIONS.has(type);
+    // Refresh authorization before every operation. ACCESS re-reads only
+    // permissions + cash state; the full bootstrap stays on the handshake.
+    // Writes fail closed if the refresh cannot be confirmed; reads may use the
+    // last known context because every backend WebMethod re-authorizes.
+    if (!options.skipAccessRefresh) {
+      try {
+        await refreshContext("ACCESS");
+      } catch (refreshError) {
+        if (isWrite) {
+          throw normalizeError(refreshError, "TPV_CONTEXT_REFRESH_FAILED");
+        }
+      }
     }
     // [ACC-3] Toda escritura (y la simulacion, que exige rol de operador en
     // backend) se protege ANTES de enviarse. El backend vuelve a validar.
-    if (WRITE_OPERATIONS.has(type)) {
-      try { assertCanOperate(); }
-      catch (accessError) { return Promise.reject(accessError); }
+    if (isWrite) {
+      assertCanOperate();
     } else if (!accessState.canRead) {
-      return Promise.reject(normalizeError({ code: "TPV_READ_NOT_ALLOWED" }));
+      throw normalizeError({ code: "TPV_READ_NOT_ALLOWED" });
     }
     return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
@@ -1199,8 +1228,8 @@ body {
     }
   }
 
-  async function refreshCashState() {
-    const session = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+  async function refreshCashState(options = {}) {
+    const session = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", options);
     renderSession(session);
     return session;
   }
@@ -1218,7 +1247,8 @@ body {
     try {
       const result = await fn();
       try {
-        await refreshCashState();
+        // The operation already refreshed access; this read only re-renders caja.
+        await refreshCashState({ skipAccessRefresh: true });
       } catch (refreshError) {
         error(refreshError);
         toast("La operación terminó, pero no se pudo actualizar el estado de caja. Consulta la operación antes de repetirla.");
@@ -1909,7 +1939,7 @@ body {
     try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     setBusy(true);
     try {
-      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
       renderSession(current);
       const preview = current?.nextSessionPreview;
       if (current?.canOpenSession !== true || !preview?.sessionId || !preview?.operationDate) {
@@ -1953,7 +1983,7 @@ body {
         let openedSessionId = null;
         let confirmed = null;
         try {
-          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
           renderSession(latest);
           if (latest?.canOpenSession !== true ||
               latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
@@ -1970,7 +2000,7 @@ body {
           openedSessionId = opened?.sessionId;
           if (!openedSessionId) throw new Error("TPV_SESSION_OPEN_NOT_CONFIRMED");
 
-          confirmed = await refreshCashState();
+          confirmed = await refreshCashState({ skipAccessRefresh: true });
           if (confirmed?.operationalStatus !== "ABIERTA" ||
               confirmed?.sessionId !== openedSessionId ||
               confirmed?.authenticatedOperatorId !== authenticatedOperatorId ||
@@ -2060,7 +2090,7 @@ body {
             movement?.operationalStatus !== "ABIERTA") {
           throw new Error("TPV_CASH_MOVEMENT_NOT_CONFIRMED");
         }
-        await refreshCashState();
+        await refreshCashState({ skipAccessRefresh: true });
         toast(type === "ENTRADA" ? "Entrada registrada." : "Salida registrada.");
       }
     );
@@ -2118,7 +2148,7 @@ body {
         return { keepOpen: true };
       }
       try {
-        await refreshCashState();
+        await refreshCashState({ skipAccessRefresh: true });
       } catch (refreshError) {
         error(refreshError);
       }
@@ -2564,7 +2594,7 @@ body {
           closed?.sessionId !== state.session?.sessionId) {
         throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
       }
-      const refreshed = await refreshCashState();
+      const refreshed = await refreshCashState({ skipAccessRefresh: true });
       if (refreshed?.operationalStatus !== "CERRADA" ||
           refreshed?.sessionId !== closed.sessionId) {
         throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
@@ -2644,7 +2674,7 @@ body {
       state.staff = staff.data.items;
       renderProfessionals();
     } else {
-      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
+      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES", { skipAccessRefresh: true }).then((data) => {
         state.staff = data.items || [];
         renderProfessionals();
       }).catch((e) => error(e));
@@ -2653,7 +2683,7 @@ body {
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
     } else {
-      refreshCashState().catch((e) => error(e));
+      refreshCashState({ skipAccessRefresh: true }).catch((e) => error(e));
     }
 
   }
@@ -2696,44 +2726,80 @@ body {
     }, HANDSHAKE_RETRY_MS);
   }
 
-  // [UX-1] Actualizacion de permisos sin recargar: re-handshake local.
-  // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
-  // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
-  function requestContextRefresh() {
-    if (state.busy) return;
-    handshakeAttempts = 0;
-    if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
-    $("connStatus").className = "dot";
-    $("connLabel").textContent = "Conectando…";
-    accessState = { access: ACCESS.UNKNOWN, canRead: false, canOperate: false, roles: [], isCollaborator: false, reason: null };
-    renderAccessState();
-    try {
-      postToParent({
-        type: "MM_READY",
-        version: BRIDGE_PROTOCOL_VERSION,
-        bridgeId: BRIDGE_ID,
-        payload: {
-          component: "htmlTPV",
-          protocolVersion: BRIDGE_PROTOCOL_VERSION,
-          nonce: HANDSHAKE_NONCE,
-          bridgeId: BRIDGE_ID,
-          refresh: true
-        },
-        nonce: HANDSHAKE_NONCE,
-        messageId: "tpv-ready-" + randomToken(),
-      });
-      handshakeTimer = setTimeout(() => {
-        handshakeTimer = null;
-        $("connStatus").className = "dot error";
-        $("connLabel").textContent = "Sin conexión con Wix";
-        toast("No se recibió contexto actualizado. Reintenta o recarga la página.");
-      }, 15000);
-      toast("Solicitando contexto y permisos actualizados…");
-    } catch (originError) {
-      error(originError);
-    }
+  // [CTX-1] Refresco automatico de acceso: antes de cada operacion se
+  // re-solicita solo permisos + estado de caja. El bootstrap completo sigue
+  // reservado al handshake inicial.
+  const CONTEXT_REFRESH_TIMEOUT_MS = 12000;
+  let contextEstablished = false;
+  const pendingContextRefreshes = new Map();
+  let activeRefresh = null;
+
+  function scopeCovers(available, required) {
+    return available === "FULL" || available === required;
   }
-  $("refreshAccess").onclick = requestContextRefresh;
+
+  function refreshContext(scope = "ACCESS") {
+    const requiredScope = scope === "FULL" ? "FULL" : "ACCESS";
+    // During the initial handshake the bootstrap context already loads.
+    if (!contextEstablished) return Promise.resolve();
+    // Coalesce concurrent requests; a FULL refresh also satisfies ACCESS.
+    if (activeRefresh && scopeCovers(activeRefresh.scope, requiredScope)) {
+      return activeRefresh.promise;
+    }
+    const previous = activeRefresh
+      ? activeRefresh.promise.catch(() => {})
+      : Promise.resolve();
+    const entry = { scope: requiredScope, promise: null };
+    entry.promise = previous.then(() => performContextRefresh(requiredScope));
+    activeRefresh = entry;
+    const settle = () => { if (activeRefresh === entry) activeRefresh = null; };
+    entry.promise.then(settle, settle);
+    return entry.promise;
+  }
+
+  function performContextRefresh(scope) {
+    return new Promise((resolve, reject) => {
+      const messageId = "tpv-context-" + randomToken();
+      let settled = false;
+      let refreshTimer = null;
+      const finish = (callback, value) => {
+        if (settled) return;
+        settled = true;
+        pendingContextRefreshes.delete(messageId);
+        if (refreshTimer) clearTimeout(refreshTimer);
+        callback(value);
+      };
+      refreshTimer = setTimeout(() => {
+        const timeoutError = new Error("TPV_CONTEXT_REFRESH_TIMEOUT");
+        timeoutError.code = "TPV_CONTEXT_REFRESH_TIMEOUT";
+        timeoutError.userMessage = "No se pudo confirmar el estado de acceso con Wix.";
+        finish(reject, timeoutError);
+      }, CONTEXT_REFRESH_TIMEOUT_MS);
+      pendingContextRefreshes.set(messageId, {
+        resolve: (context) => finish(resolve, context),
+        reject: (cause) => finish(reject, cause),
+      });
+      try {
+        postToParent({
+          type: "MM_READY",
+          version: BRIDGE_PROTOCOL_VERSION,
+          bridgeId: BRIDGE_ID,
+          payload: {
+            component: "htmlTPV",
+            protocolVersion: BRIDGE_PROTOCOL_VERSION,
+            nonce: HANDSHAKE_NONCE,
+            bridgeId: BRIDGE_ID,
+            refresh: true,
+            refreshScope: scope
+          },
+          nonce: HANDSHAKE_NONCE,
+          messageId,
+        });
+      } catch (originError) {
+        finish(reject, originError);
+      }
+    });
+  }
 
   function applyContextPermissions(context) {
     const data = context?.payload || context?.data || context || {};
@@ -2779,17 +2845,23 @@ body {
 
     // Apply permissions for the initial handshake and refresh alike. The
     // initial MM_CONTEXT must not leave accessState stuck at UNKNOWN/DENIED.
+    contextEstablished = true;
     applyContextPermissions(context);
+    // Unblock the operation that requested this ACCESS refresh only after the
+    // new authorization state has been applied.
+    const pendingContextRefresh = pendingContextRefreshes.get(data.messageId);
+    if (pendingContextRefresh) pendingContextRefresh.resolve(context);
 
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
+    const roleSuffix = state.permissions?.role ? " · " + state.permissions.role : "";
     $("connLabel").textContent = connected
-      ? (configurationUnavailable ? "Conectado · configuración parcial" :
-        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" :
-        state.permissions?.canRead ? "Conectado · Solo lectura" : "Conectado · Acceso denegado")
+      ? (configurationUnavailable ? "Conectado · configuración parcial" + roleSuffix :
+        state.operationalWritesAvailable ? "Conectado · Operaciones autorizadas" + roleSuffix :
+        state.permissions?.canRead ? "Conectado · Solo lectura" + roleSuffix : "Conectado · Acceso denegado")
       : "No autorizado";
     // Apply the effective permissions even when the context arrives as a denied fallback.
     updateControlAvailability();
@@ -2802,7 +2874,7 @@ body {
       if (cashier?.status === "SUCCESS" && cashier.data) {
         renderSession(cashier.data);
       } else {
-        refreshCashState().catch((refreshError) => error(refreshError));
+        refreshCashState({ skipAccessRefresh: true }).catch((refreshError) => error(refreshError));
       }
 
       const staff = bootstrap.staff;
@@ -2814,8 +2886,9 @@ body {
       updateControlAvailability();
       if (configurationUnavailable) {
         error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
-      } else {
-        toast(state.permissions?.reason || "Permisos, operador y estado de caja actualizados.");
+      } else if (context.data?.refreshScope !== "ACCESS") {
+        // Automatic ACCESS refreshes are silent; only explicit full refreshes toast.
+        toast("Permisos, operador y estado de caja actualizados.");
       }
       return;
     }
@@ -2829,8 +2902,6 @@ body {
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
     }
   });
-
-  $("refreshPermissions").onclick = requestContextRefresh;
 
   /* ---------- Inicialización ---------- */
   function init() {

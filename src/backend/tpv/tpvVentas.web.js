@@ -5,7 +5,7 @@ import { validateSaleDraft } from "backend/tpv/tpvValidation";
 import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/tpv/tpvEnvelope";
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
-import { getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
+import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
 import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -301,7 +301,7 @@ async function persistSaleOfflinePayment(record, traceId) {
     if (!originalPayment) return { record: current, errorCode: null };
 
     const paymentMethod = String(originalPayment.medioPago || "").trim().toUpperCase();
-    if (![TPV_PAYMENT_METHOD.EFECTIVO, TPV_PAYMENT_METHOD.TARJETA, TPV_PAYMENT_METHOD.BIZUM].includes(paymentMethod)) {
+    if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
         return { record: current, errorCode: "TPV_PAYMENT_METHOD_UNSUPPORTED" };
     }
     const externalReference = String(originalPayment.externalReference || "").trim();
@@ -592,6 +592,10 @@ async function appendSalePaymentAudit(record, traceId) {
     if (!payment?.paymentId || !payment?.ledgerMovementId) {
         throw new Error("TPV_PAYMENT_AUDIT_REFERENCES_MISSING");
     }
+    const paymentMethod = String(payment.medioPago || record.medioPago || "").trim().toUpperCase();
+    if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
+        throw new Error("TPV_PAYMENT_AUDIT_PAYMENT_METHOD_INVALID");
+    }
     return appendTpvAudit({
         idempotencyKey: record._id + ":PAYMENT_AUDIT",
         action: "PAGO_TPV_CONFIRMADO",
@@ -607,7 +611,7 @@ async function appendSalePaymentAudit(record, traceId) {
             amountTenderedMinor: toMinorUnits(payment.importe ?? payment.importeAplicado),
             changeMinor: toMinorUnits(payment.importeCambio || 0),
             amountAppliedMinor: payment.amountMinor,
-            paymentMethod: "EFECTIVO",
+            paymentMethod,
             paymentStatus: payment.paymentStatus,
             currency: record.currency,
         },

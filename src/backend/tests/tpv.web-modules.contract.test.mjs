@@ -1144,7 +1144,11 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
 
     assert.match(widget, /applyContextPermissions\(context\);/);
-    assert.ok(widget.includes('$("refreshPermissions").onclick = requestContextRefresh;'));
+    assert.match(widget, /async function call\(type, payload, responseType, options = \{\}\)/);
+    assert.match(widget, /await refreshContext\("ACCESS"\)/);
+    assert.match(widget, /refreshScope: scope/);
+    assert.match(widget, /skipAccessRefresh: true/);
+    assert.doesNotMatch(widget, /refreshPermissions|refreshAccess|requestContextRefresh/);
     assert.match(widget, /id="refund" class="btn danger" data-requires-tpv-write/);
     assert.match(widget, /width:80mm/);
     assert.doesNotMatch(widget, /CASHIER_BOOTSTRAP|id="simulatePayment"/);

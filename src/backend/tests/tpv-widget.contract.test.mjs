@@ -316,8 +316,8 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
                 "HTML widget must receive " + type + "_RES");
         }
     }
-    assert.match(controller, /staff: staffResult/);
-    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(controller, /staff: accessOnly \? null : staffResult/);
+    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
     assert.match(html, /state\.staff = data\.items \|\| \[\]/);
     assert.match(html, /renderCatalog\(services\.data\.items\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
@@ -353,7 +353,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /roles: \[staff\.rolWebsite\]/);
+    assert.match(permissions, /roles: staff\.rolWebsite \? \[staff\.rolWebsite\] : \[\]/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
     assert.match(permissions, /openSession: true/);
@@ -409,14 +409,14 @@ test("TPV reads CajaActual on startup and bootstraps only through explicit SESSI
     const html = await source("#htmlTPV.txt");
     const repository = await source("src/backend/tpv/tpvRepository.js");
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
-    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?refreshCashState\(\)\.catch/);
+    assert.match(html, /async function initializeWidgetAfterHandshake\(context\)[\s\S]*?refreshCashState\(\{ skipAccessRefresh: true \}\)\.catch/);
     assert.match(html, /context\?\.data\?\.bootstrap/);
     assert.doesNotMatch(html, /CASHIER_BOOTSTRAP|projectionStatus === "NOT_INITIALIZED"|capabilities\?\.issueTicketZ === true/);
     assert.match(repository, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
     assert.match(repository, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
     assert.doesNotMatch(repository.slice(repository.indexOf("const bootstrap ="), repository.indexOf("let insertError")), /^\s{12}sessionId:/m);
     assert.match(repository, /salesCount: 0/);
-    assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\)/);
+    assert.match(html, /async function runOperation\(fn\)[\s\S]*?const result = await fn\(\);[\s\S]*?await refreshCashState\(\{ skipAccessRefresh: true \}\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
     assert.match(html, /id="refreshCatalog"/);
     assert.match(html, /\$\("refreshCatalog"\)\.onclick = \(\) => loadCatalog/);
@@ -718,7 +718,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(html, /Apertura de caja: sesión, movimiento, recibo y continuidad/);
     assert.match(html, /Usuario autenticado: /);
     assert.match(html, /Operador de sesión: /);
-    assert.match(html, /call\("CASHIER_STATE", \{\}, "CASHIER_STATE_RES"\)/);
+    assert.match(html, /call\("CASHIER_STATE", \{\}, "CASHIER_STATE_RES"(?:, \{ skipAccessRefresh: true \})?\)/);
     assert.match(html, /expectedSessionId,/);
     assert.match(controller, /TPV_SESSION_PREVIEW_REQUIRED/);
     assert.match(controller, /expectedSessionId,/);
@@ -811,7 +811,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 test("TPV applies permissions from the initial MM_CONTEXT before starting bootstrap", async () => {
     const html = await source("#htmlTPV.txt");
     const handlerStart = html.indexOf('window.addEventListener("message", (event)');
-    const handlerEnd = html.indexOf('  $("refreshPermissions").onclick', handlerStart);
+    const handlerEnd = html.indexOf('  /* ---------- Inicialización ---------- */', handlerStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "MM_CONTEXT handler exists");
     const handler = html.slice(handlerStart, handlerEnd);
     const applyIndex = handler.indexOf("applyContextPermissions(context);");
