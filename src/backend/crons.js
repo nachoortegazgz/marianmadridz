@@ -10,7 +10,9 @@ STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 CORRECCIONES v5012-DUAL-PAIR-STRICT-RECONCILIATION:
 DUAL-RECONCILE-01 (P1): reconcileInconsistentDualPairs solo marca RECONCILED
 cuando existen exactamente F1+F2, relacion, mismo pedido/estado/importe,
-un unico movimiento ORDER vinculado y ambas reservas nativas en Wix.
+un unico movimiento ORDER vinculado, ambas reservas nativas existen y el
+estado de cancelacion nativo coincide con ambas proyecciones CMS. Un F1
+cancelado con F2 activo (o estado no verificable) permanece REPAIR_REQUIRED.
 
 CORRECCIONES v5011-CRON-PARITY:
 AUDIT-NZ-01 (P0): verifyNightlyZClosing es observacional. Comprueba Z_<dia>
@@ -52,6 +54,7 @@ import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateIt
 import { bookings, extendedBookings } from "@wix/bookings";
 import { orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
+import { assessDualCancellationState } from "backend/booking/dualCancellationState";
 import {
 BUSINESS_COLLECTIONS,
 OPERATIONAL_COLLECTIONS,
@@ -1429,14 +1432,47 @@ continue;
 
 let f1Exists = false;
 let f2Exists = false;
+let f1NativeStatus = "";
+let f2NativeStatus = "";
 try {
-const f1Booking = await withTimeout(getBookingElevated(f1BookingId), API_TIMEOUT_MS, "getBookingF1");
-f1Exists = Boolean(f1Booking?.booking?.id || f1Booking?.booking?._id);
+const f1Response = await withTimeout(getBookingElevated(f1BookingId), API_TIMEOUT_MS, "getBookingF1");
+const f1Booking = f1Response?.booking || f1Response?.data?.booking || f1Response?.data || null;
+f1Exists = Boolean(f1Booking?.id || f1Booking?._id);
+f1NativeStatus = _safeTrim(f1Booking?.status || f1Booking?.bookingStatus || "").toUpperCase();
 } catch (_) {}
 try {
-const f2Booking = await withTimeout(getBookingElevated(f2BookingId), API_TIMEOUT_MS, "getBookingF2");
-f2Exists = Boolean(f2Booking?.booking?.id || f2Booking?.booking?._id);
+const f2Response = await withTimeout(getBookingElevated(f2BookingId), API_TIMEOUT_MS, "getBookingF2");
+const f2Booking = f2Response?.booking || f2Response?.data?.booking || f2Response?.data || null;
+f2Exists = Boolean(f2Booking?.id || f2Booking?._id);
+f2NativeStatus = _safeTrim(f2Booking?.status || f2Booking?.bookingStatus || "").toUpperCase();
 } catch (_) {}
+
+const cancellationState = assessDualCancellationState({
+f1NativeStatus,
+f2NativeStatus,
+f1ProjectionStatus: f1Cita?.bookingStatus,
+f2ProjectionStatus: f2Cita?.bookingStatus,
+});
+if (!cancellationState.verified || !cancellationState.consistent) {
+result.failed++;
+if (result.errors.length < 10) result.errors.push({
+pairToken,
+reason: cancellationState.verified
+? "DUAL_CANCELLATION_STATUS_MISMATCH"
+: "DUAL_CANCELLATION_STATUS_UNVERIFIED",
+f1NativeStatus: cancellationState.f1NativeStatus,
+f2NativeStatus: cancellationState.f2NativeStatus,
+f1ProjectionStatus: cancellationState.f1ProjectionStatus,
+f2ProjectionStatus: cancellationState.f2ProjectionStatus,
+});
+log.warn("reconcileInconsistentDualPairs: cancellation state not consistent", {
+pairToken,
+f1NativeStatus: cancellationState.f1NativeStatus,
+f2NativeStatus: cancellationState.f2NativeStatus,
+traceId,
+});
+continue;
+}
 
 if (f1Exists && f2Exists) {
 const updatedPayload = {
@@ -1445,6 +1481,7 @@ f1Exists, f2Exists,
 verified: {
 pairRows: pairRows.length, f1BookingId, f2BookingId, orderId: f1OrderId,
 paymentStatus: f1PaymentStatus, amount: f1Amount,
+cancellationState,
 movementId: movement._id, transactionId: movement.transactionId,
 },
 };
