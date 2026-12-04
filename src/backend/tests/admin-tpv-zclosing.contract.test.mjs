@@ -28,7 +28,10 @@ test("Admin cash panel uses TPV v3 state and the canonical Z writer", async () =
 });
 
 test("Admin HTML bridge never posts to wildcard and binds replies to the parent bridge", async () => {
-    const html = await read("#htmlAdmin.txt");
+    const [page, html] = await Promise.all([
+        read("src/pages/ZONA MARIAN.gn7mx.js"),
+        read("#htmlAdmin.txt"),
+    ]);
     assert.match(html, /function resolveParentOrigin\(\)/);
     assert.match(html, /PARENT_ORIGIN_ALLOWLIST/);
     assert.match(html, /HANDSHAKE_NONCE/);
