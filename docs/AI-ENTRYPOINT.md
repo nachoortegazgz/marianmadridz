@@ -1,6 +1,6 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama principal:** `main` · **HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (docs-only PR #929) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
+**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7` · **Rama de trabajo:** `fix/mvp-hardening` · **HEAD documental:** `520fcac6fe260c957fe66ac40788b3ee8c6ee9b7` · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
 **Estado:** CI offline 116 suites / 1.028 PASS / 0 FAIL; Runtime no acreditado; #416/#209/#211/#164 abiertos; release comercial NO-GO.  
 **Plan vigente:** [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).

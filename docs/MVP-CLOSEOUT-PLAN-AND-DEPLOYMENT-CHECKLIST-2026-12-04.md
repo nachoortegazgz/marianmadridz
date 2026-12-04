@@ -1,10 +1,11 @@
 # Plan de cierre del MVP y checklist de despliegue — Marian Madrid
 
-**Corte verificado:** 2026-12-04  
+**Corte verificado:** 2026-12-04 12:56 UTC  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (PR #929 docs-only)  
+**HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7`  
+**Rama de ejecución:** `fix/mvp-hardening` (HEAD documental actual: `520fcac6fe260c957fe66ac40788b3ee8c6ee9b7`).  
 **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d`  
-**PR #927:** MERGED por squash.  
+**PR #927:** MERGED por squash; **PRs abiertas en main:** 0 al corte.  
 **Release:** NO-GO comercial.  
 **Sitio QA designado:** `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` · Wix Editor clásico + Velo · EUR / Europe-Madrid.
 

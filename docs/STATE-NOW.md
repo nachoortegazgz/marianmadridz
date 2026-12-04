@@ -10,7 +10,7 @@
 - **SDK:** verificaciones Wix eCommerce Cart V2, Order Transactions y TPV SDK completadas SUCCESS.
 - **ESLint:** npm run lint completado SUCCESS en el mismo job.
 - **Runtime Wix:** [No comprobado] en este corte; el CI anterior no sustituye Preview/Published autenticado.
-- **Cambios de esta intervención:** rama fix/mvp-hardening creada desde main; commit documental ad142fb0ff2d45ec4aeda9d54b8d5c0212cf1efe. No se modificó código funcional, CMS, Wix, automatizaciones, pedidos, pagos, reservas ni ledgers. No se ejecutó npm test local ni ESLint local.
+- **Cambios de esta intervención:** rama fix/mvp-hardening creada desde main; commits documentales ad142fb0ff2d45ec4aeda9d54b8d5c0212cf1efe y 520fcac6fe260c957fe66ac40788b3ee8c6ee9b7. No se modificó código funcional, CMS, Wix, automatizaciones, pedidos, pagos, reservas ni ledgers. No se ejecutó npm test local ni ESLint local.
 
 El snapshot CMS de este documento continúa siendo una lectura read-only fechada y no se presume actualizado por el mero cambio documental. Antes de ejecutar cualquier writer o job debe obtenerse una nueva lectura de las entidades afectadas y seguir el plan maestro.
 
