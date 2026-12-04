@@ -46,7 +46,7 @@ function madridDayKey(date = new Date()) {
 }
 
 export const obtenerEstadoCaja = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async () => {
         const traceId = makeTraceId("tpv-session-read");
         try {
@@ -155,7 +155,7 @@ export const obtenerEstadoCaja = webMethod(
     }
 );
 export const abrirSesionCaja = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-session-open");
