@@ -169,7 +169,10 @@ test("admin widget requires its negotiated bridge ID after READY", () => {
   assert.match(adminPage, /requireBridgeId:\s*true/);
   assert.match(bridge, /const requireBridgeId = settings\.requireBridgeId === true/);
   assert.match(bridge, /safeMessageId\(source\.bridgeId\) !== bridgeId/);
-  assert.match(adminHtml, /bridgeId = String\(msg\.bridgeId \|\| ''\)/);
+  assert.match(adminHtml, /const incomingBridgeId = String\(msg\.bridgeId \|\| ''\)\.trim\(\)/);
+  assert.match(adminHtml, /bridgeId = incomingBridgeId/);
+  assert.doesNotMatch(adminHtml, /PARENT_ORIGIN \|\| '\*'/);
+  assert.match(adminHtml, /function resolveParentOrigin\(\)/);
 });
 
 test("admin C3 widget uses the versioned bridge and exposes only the outbox workflow", () => {
@@ -232,7 +235,10 @@ test("admin fallback hides unsupported capabilities and ticket output uses text 
 test("admin cashier session remains readable when closed; Z close is guarded unless open", () => {
   assert.match(adminPage, /enableCashier:\s*cashierRes\?\.status === "SUCCESS"/);
   assert.doesNotMatch(adminPage, /enableCashier:\s*true/);
-  assert.match(adminPage, /cashierRes\?\.status === "SUCCESS" \? cashierRes\.data : null/);
+  assert.match(adminPage, /cashierState\?\.status === "SUCCESS" \? cashierState\.data : null/);
+  assert.match(adminPage, /obtenerEstadoCaja\(\)/);
+  assert.match(adminPage, /generarCierreZ\(/);
+  assert.doesNotMatch(adminPage, /registerZClosing|getCashierState/);
   assert.match(adminHtml, /btnZClosing\.disabled = state\.cashRegisterStatus !== 'ABIERTA'/);
 });
 
