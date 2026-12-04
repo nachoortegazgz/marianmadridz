@@ -134,3 +134,29 @@ Estos escenarios se registran como casos a revisar y adaptar al contrato actual;
 ## I. Estado de análisis
 
 La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto se cierra por estar descrito como «corregido» en la propia auditoría. Actualizar cada fila con resultado, SHA, evidencia y fecha al realizar su revisión.
+
+
+## J. Informe adjunto — simulación estática E2E (2026-12-04)
+
+**Fuente:** informe adjunto por el propietario en esta conversación (`Texto pegado.txt`). El propio informe declara que es un *dry-run* estático sobre código leído y que no ejecuta navegador, Node/Playwright ni Wix Runtime. Sus datos CMS, automatizaciones y resultados de checkout son observaciones del corte del informe, no estado vivo acreditado en esta revisión.
+
+| CORR | Hallazgo del informe | Revisión contra la rama `fix/tpv-native-wix-admin-access-2026-12-04` | Estado |
+|---|---|---|---|
+| CORR-01 | `#htmlTPV.txt`: `callRaw` lee `options.skipAccessRefresh` sin declarar `options` | La función actual es `callRaw(type, payload, responseType)`; su cuerpo no referencia `options` ni `skipAccessRefresh`. El fallo descrito no se reproduce en el archivo actual. | **NO REPRODUCIBLE** |
+| CORR-02 | `eventLog.js`: falta `CONFIG_SISTEMA_FISCAL`; `FISCAL_CONFIG_MISSING` detiene el asiento fiscal de pagos online | `registrarEventoEconomico()` conserva el fail-closed de configuración SIF. No se debe eliminar ese control ni inventar datos fiscales. Falta diseñar/separar persistencia económica operativa y obligación fiscal, con recuperación explícita y sin declarar éxito fiscal. | **PENDIENTE P0** |
+| CORR-03 | `eventLog.js`: proyección `CajaActual` llama sin compartir `ledgerLock` | Corregido en esta rama: `updateCajaActualFromMovement(cabecera, traceId, ledgerLock)`. Test de contrato ampliado en `fiscalLedgerWriters.locking.test.mjs`. | **CORREGIDO EN RAMA; CI PENDIENTE** |
+| CORR-04 | `#htmlAdmin.txt`: validar origen de mensajes y contrato de Cierre Z (`Z_CLOSING` frente a `TICKET_Z`) | Requiere inspección completa de productor, consumidor, allowlist, nonce y WebMethod real. No se aplica el parche propuesto sin reconciliar el contrato del Panel Admin. | **PENDIENTE P0** |
+| CORR-05 | Exportación legacy `exportarMovimientos`: filtrado/paginación | Revisar el método legacy, su consumidor y cobertura; no confundirlo con `exportarMovimientosCaja` (keyset). | **PENDIENTE P1** |
+| CORR-06 | `#html1.txt`: botón de slot muestra hora F2 | Revisar renderizador de slots y datos recibidos; corregir UX sin alterar disponibilidad ni duración de la reserva dual. | **PENDIENTE P1** |
+| CORR-07 | Add-ons: persistencia y recálculo al cambiar fecha o desmarcar | Trazar ficha → `#html1` → calendario → `processDualBooking`; verificar precio/duración y payload con tests y Runtime. | **PENDIENTE P0** |
+| CORR-08 | Placeholder de preferencias: «profesional preferido» | Eliminar o sustituir el texto solo tras verificar todos los campos y mensajes de reserva; la asignación del profesional se mantiene conforme a la decisión vigente del proyecto. | **PENDIENTE P2** |
+
+### Otros puntos del informe que quedan en backlog
+
+- **Reserva/cancelación:** comprobar paridad actual Bookings V2 ↔ `CitasF2`, especialmente las citas que el informe describía como desincronizadas. Las cifras 6/17 y 8 automatizaciones ACTIVE son datos del corte del informe, no se han vuelto a consultar en Wix CMS/Dashboard.
+- **Checkout Tienda / Test Mode:** comprobar si el pedido de prueba afecta inventario real y qué eventos dispara. No ejecutar compras sin verificar antes automatizaciones, stock y efectos externos.
+- **TPV presencial:** confirmar en Runtime pago mixto, bonos/tarjetas regalo, devoluciones no efectivo, cobro/cancelación de pendientes, reapertura tras Z y read-back. Las limitaciones del informe se consideran hipótesis hasta contrastarlas con el contrato actual.
+- **Runner local:** verificar conectividad de npm, Playwright instalado y fingerprint del código publicado. No confundir CI estático con Runtime.
+- **Orden de trabajo propuesto:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) CORR-06/07/08; (4) conciliación Bookings/CitasF2 y automatizaciones; (5) ciclo TPV y tienda en Runtime.
+
+**Regla de cierre:** el informe no acredita ejecución Runtime. Cada hallazgo se cierra con SHA, test/run y evidencia Wix cuando dependa de Wix; no se acepta como hecho actual una observación histórica del CMS o del Dashboard.
