@@ -50,6 +50,7 @@ test("unverified PRUEBA CajaActual transitions to a canonical closed bootstrap w
     assert.equal(runtime.sessionId, null);
     assert.equal(runtime.legacyProjection.recordNature, "PRUEBA");
     assert.equal(runtime.legacyProjection.ownerTokenPresent, false);
+    assert.equal(runtime.legacyProjection.ownerTokenFingerprint, null);
     assertTpvCajaIntegrity(updated, { allowBootstrap: true });
 });
 

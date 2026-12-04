@@ -492,7 +492,6 @@ export async function initializeTpvCaja(traceId = null) {
         const now = new Date();
         const bootstrap = {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
-            recordNature: null,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
             // Explicit empty-session metadata: session identity lives in the runtime envelope.

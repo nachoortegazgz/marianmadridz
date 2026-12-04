@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 
 function isRecord(value) {
@@ -44,9 +45,13 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         ...(isRecord(previousRuntime.legacyProjection) ? previousRuntime.legacyProjection : {}),
         recordNature,
         ownerTokenPresent: ownerTokenValue.length > 0,
+        ownerTokenFingerprint: ownerTokenValue
+            ? createHash("sha256").update(ownerTokenValue, "utf8").digest("hex")
+            : null,
         cashRegisterStatus: caja.cashRegisterStatus,
         snapshotSource: caja.snapshotSource,
         sessionId: sessionId ?? null,
+        runtimeSessionId: runtime?.sessionId ?? null,
         previousTraceId: caja.traceId ?? null,
         reconciledAt: timestamp,
         reconciliationTraceId: normalizedTraceId,

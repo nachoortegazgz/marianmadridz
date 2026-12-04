@@ -11,7 +11,7 @@ test("CajaActual bootstrap initializes every business field in the current CMS s
         [...match[1].matchAll(/^\s{12}([A-Za-z_$][\w$]*)\s*:/gm)].map((entry) => entry[1])
     );
     const expectedBusinessFields = [
-        "recordNature", "recordTimestamp", "singletonKey", "closedAt", "closedBy",
+        "recordTimestamp", "singletonKey", "closedAt", "closedBy",
         "cierreZReference", "openedAt", "openedBy", "operationDateHour",
         "cashRegisterStatus", "openingCashAmount", "openingCardAmount",
         "openingBizumAmount", "openingOtherAmount", "cashAmount", "cardAmount",
@@ -37,6 +37,8 @@ test("CajaActual bootstrap initializes every business field in the current CMS s
         [],
         "the empty singleton must explicitly initialize every business field; Wix system fields are platform-generated"
     );
+    assert.doesNotMatch(match[1], /recordNature\s*:/);
+    assert.doesNotMatch(match[1], /ownerToken\s*:/);
     assert.match(match[1], /snapshotUpdatedAt:\s*\[\]/);
     assert.match(match[1], /sequenceCounters:\s*\{\}/);
     assert.match(match[1], /paymentBreakdown:\s*\{\}/);
