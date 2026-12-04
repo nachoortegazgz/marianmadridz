@@ -39,3 +39,13 @@ La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENT
 - Se archivaron los snapshots de estado, readiness, entrada IA, handoffs y dossiers raíz sustituidos. Los archivos originales se conservan como blobs históricos bajo `docs/archive/2026-12/`.
 - La directriz común vigente es [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md); la política QA vigente es [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.
 - La matriz [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) es el backlog de contraste punto a punto; no convierte los diagnósticos originales en bugs confirmados.
+
+
+## Limpieza documental — 2026-12-04, revisión post-PR #935
+
+- `STATE-NOW.md` y `RELEASE-READINESS.md` se consolidan como documentos actuales breves; ya no acumulan addenda repetidos de cada merge.
+- `AI-ENTRYPOINT.md`, `INDEX.md` y `README.md` se alinean con el HEAD revisado y apuntan a una única fuente de estado.
+- `DEPLOYMENT-PENDING-CHECKLIST.md` se conserva como redirección de compatibilidad; su checklist anterior se retiró porque contenía SHA, métricas e inventarios CMS obsoletos.
+- El plan maestro conserva sus tareas y prompts, pero su nuevo encabezado declara históricos los snapshots y cabeceras previos. No usar esos datos para mutaciones CMS.
+- No se borran auditorías, snapshots fechados, contratos ni decisiones técnicas que aportan trazabilidad. Los documentos históricos no deben cargarse como instrucciones activas.
+- Esta revisión documental no cambia código, CMS, Wix Runtime, automatizaciones, pedidos, pagos, reservas ni ledgers.
