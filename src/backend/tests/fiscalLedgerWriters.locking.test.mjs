@@ -130,7 +130,8 @@ test("FISCAL-CHAIN-09 CajaActual projections and TPV Sandbox share the fiscal lo
   assert.match(cajas, /_updateCajaActual\(existingMovement, traceId, ledgerLock\)/);
   assert.match(cajas, /_updateCajaActual\(saved, traceId, ledgerLock\)/);
   assert.match(cajas, /updateCajaActualFromMovement\(movement, traceId, sharedLock = null\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);\n  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
+  assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
+  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
 
   assert.match(tpv, /async function withCajaActualProjectionLock\(/);
   assert.match(tpv, /acquireFiscalLedgerLock\(traceId/);
