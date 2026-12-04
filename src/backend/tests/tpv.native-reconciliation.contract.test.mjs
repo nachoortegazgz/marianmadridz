@@ -67,7 +67,7 @@ test("TPV identity is resolved from the authenticated Wix member, not client-sup
     assert.match(security, /ADMIN: Object\.freeze\(\[\"ADMIN\", \"ROL ADMIN\", \"ADMIN ROL\"\]\)/);
     assert.match(security, /GESTION: Object\.freeze\(\[\"GESTION\", \"ROL GESTION\", \"GESTION ROL\"\]\)/);
     assert.match(security, /ESTILISTA: Object\.freeze\(\[\"ESTILISTA\", \"ROL ESTILISTA\", \"ESTILISTA ROL\"\]\)/);
-    assert.match(security, /const role = _normalizeTpvOperatorRole\(staff\.rolWebsite\)/);
+    assert.match(security, /const role = _resolveMappedWebsiteRole\(staff\)/);
     assert.match(security, /isCollaborator: subjectType === "USER"/);
     assert.match(operatorContext, /getMyCajeroContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = String\(staff\?\.actorId/);
@@ -343,7 +343,7 @@ test("TPV sale success reports and audits the verified cash, card or Bizum metho
         /const paymentMethod = String\(payment\.medioPago \|\| record\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
     );
     assert.match(paymentAudit, /SUPPORTED_WRITE_V1_PAYMENT_METHODS\.includes\(paymentMethod\)/);
-    assert.match(paymentAudit, /paymentMethod,/);
+    assert.match(paymentAudit, /paymentMethod: payment\.medioPago \|\| payment\.paymentMethod \|\| record\.medioPago \|\| null,/);
     assert.doesNotMatch(paymentAudit, /paymentMethod:\s*"EFECTIVO"/);
 
     assert.match(writeContract, /export const SUPPORTED_WRITE_V1_PAYMENT_METHODS = Object\.freeze\(\[/);

@@ -32,7 +32,7 @@ test("TPV authenticated bootstrap delivers CajaActual session, services, product
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
     assert.match(widget, /state\.catalogKind === "PRODUCTS"/);
     assert.match(widget, /applyCatalogBootstrap\(bootstrap\)/);
-    assert.match(widget, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
+    assert.match(widget, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
     assert.match(widget, /state\.staff = data\.items \|\| \[\]/);
     assert.match(widget, /refreshCashState\(\{ skipAccessRefresh: true \}\)\.catch/);
 });
