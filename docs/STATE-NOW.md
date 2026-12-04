@@ -10,7 +10,7 @@
 ## 1. Decisión SSOT de acceso TPV — 2026-12-04
 
 - La visibilidad de la página TPV se configura exclusivamente con permisos nativos de página Wix: cualquier miembro con cualquier rol asignado puede ver el acceso; los miembros sin rol no deben verlo.
-- Los diez WebMethods TPV v3 usan `Permissions.SiteMember`. El código TPV v3 no filtra por `ADMIN/GESTION/ESTILISTA`, `MapaStaff`, tipo `USER/MEMBER` ni condición de colaborador.
+- Los WebMethods de los diez módulos TPV v3 usan `Permissions.SiteMember`. El código TPV v3 no filtra por `ADMIN/GESTION/ESTILISTA`, `MapaStaff`, tipo `USER/MEMBER` ni condición de colaborador.
 - `getMyCajeroContext()` obtiene `auth.getTokenInfo()` para atribución y rate limit, no para autorizar. `MapaStaff` conserva funciones de negocio y mapeo de profesionales, no autorización TPV.
 - **Límite técnico que se acepta:** Wix no propaga los roles de visibilidad de página a WebMethods. Un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato, aunque no vea la página. No añadir un segundo RBAC en backend por decisión expresa del propietario.
 - La visibilidad de página debe comprobarse en Wix Runtime con dos cuentas: miembro con rol (acceso visible) y miembro sin rol (acceso oculto). La invocación directa y `Permissions.SiteMember` se validan como frontera separada.
