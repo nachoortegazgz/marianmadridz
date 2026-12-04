@@ -1,3 +1,19 @@
+## Revalidación de estado — 2026-12-04, main 85d3b628
+
+Este addendum prevalece sobre la cabecera de corte anterior y los estados de PR históricos de este documento.
+
+- main verificado: 85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7.
+- CI del SHA: Backend offline quality gates SUCCESS (run 47338930799); secret scanning SUCCESS (run 47338930755).
+- Log literal de suite: 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292.
+- Wix SDK checks y ESLint SUCCESS en el job de backend.
+- PR abiertas: 0 al corte; issues P0/P1 #416, #209, #211 y #164 continúan abiertas.
+- Wix Runtime autenticado: [No comprobado]. El éxito offline no cierra aceptación funcional.
+- Decisión global: NO-GO comercial. El MVP de código tiene gates offline verdes; no se acredita MVP funcional, fiscal ni despliegue Wix.
+
+La intervención documental actual no cambia código, CMS ni Wix Runtime. Consultar el plan maestro para el orden de lotes y Prompts 0–5. Antes de ejecutar writers o crons en el sitio QA, obtener snapshot read-only actual y trazar el origen de cada registro.
+
+---
+
 ## Consolidación vigente 2026-12-04 — post-merge
 
 **HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (docs-only PR #929) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · PR #927 MERGED.  
@@ -21,7 +37,7 @@ La evidencia vigente de GitHub/CI se registra en [STATE-NOW](STATE-NOW.md). La p
 
 | Capa / dominio | Estado actual | Evidencia necesaria para cerrar |
 |---|---|---|
-| Capa 0 — seguridad, validación, DAL, errores, persistencia | Código y contratos actualizados; CI del HEAD candidato pendiente; Runtime no acreditado | CI completo del HEAD y validación de WebMethods reales |
+| Capa 0 — seguridad, validación, DAL, errores, persistencia | Código y contratos actualizados; CI del SHA 85d3b628 SUCCESS; Runtime no acreditado | CI completo del HEAD y validación de WebMethods reales |
 | Capa 1 — Bookings V2 simples/duales | Implementación en repo; aceptación Runtime actual no acreditada | Crear/confirmar/cancelar/reprogramar ambas fases con gap, locks, compensación y read-back |
 | Capa 2 — TPV/caja | Código actualizado; Runtime E2E no acreditado. `CajaActual` está OPEN sin `sessionId`, por lo que puede bloquear apertura v3 | Reconciliar proyección huérfana por writer/lock canónico; apertura, venta, pago, movimientos, devoluciones, X/Z, read-back y conciliación |
 | Capa 3 — auditoría/exportación | Parcial; transporte externo no acreditado | Exportación completa, custodia SharePoint, permisos y evidencia |

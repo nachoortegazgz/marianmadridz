@@ -1,6 +1,6 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama principal:** `main` · **HEAD main al abrir PR #930:** `517615e178287001b883a63448f08d174cf31908` (docs-only PR #929) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
+**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **HEAD main verificado:** `85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7` · **Rama de trabajo:** `fix/mvp-hardening` · **PR documental:** [#931](https://github.com/nachoortegazgz/marianmadridz/pull/931) · **Baseline funcional:** `fa4d457c384e8f617865badce6260cf911c4cd7d` · **PR #927:** MERGED.  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
 **Estado:** CI offline 116 suites / 1.028 PASS / 0 FAIL; Runtime no acreditado; #416/#209/#211/#164 abiertos; release comercial NO-GO.  
 **Plan vigente:** [MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
@@ -34,3 +34,34 @@ La página TPV usa visibilidad nativa Wix: cualquier miembro con cualquier rol a
 
 ## Método
 Consultar HEAD, PRs y workflows actuales antes de intervenir. Inspeccionar código productor y consumidor. Corregir causas raíz con cambios mínimos. Ejecutar pruebas proporcionales y revisar diff/checks del SHA final. No inventar APIs, rutas, colecciones, métricas o resultados. Etiquetar evidencia como código, CI/offline, Wix Runtime o no comprobada. No declarar GO por CI offline.
+
+
+## Protocolo de trabajo IA por lotes — 2026-12-04
+
+**HEAD main verificado al actualizar:** 85d3b6283cc14370a4f1f87a0c4e0c2d3d7049c7.  
+**Rama de ejecución documental y próximos lotes:** fix/mvp-hardening.  
+**PRs abiertas antes de crear esta PR:** 0; esta intervención documental se tramita en PR #931. **Issues P0/P1 relevantes abiertas:** #416, #209, #211 y #164.  
+**CI del SHA 85d3b628:** Backend offline quality gates SUCCESS (run 47338930799), Secret scanning SUCCESS (run 47338930755). El log literal de backend registra TOTAL: suites=116 pass=1028 fail=0 failedSuites=0; Layer 1 40 suites / 504 PASS / 0 FAIL; Layer 2 18 suites / 292 PASS / 0 FAIL; SDK checks y npm run lint completados con éxito. Es evidencia CI del SHA indicado, no una ejecución local de esta sesión ni Wix Runtime.
+
+### Obligación por sesión
+
+1. Una tarea atómica, máximo 2–4 archivos acoplados.
+2. Adjuntar productor y consumidor del contrato en el mismo prompt.
+3. Exigir Contrato → Test RED → Patch mínimo → Comando → Diff → Commit.
+4. No asumir rutas: inventario git ls-files primero.
+5. Etiquetar cada afirmación con el protocolo de certeza vigente.
+6. Consultar el plan maestro para Prompt 0–5, reglas de pares, scripts HTML y packet Runtime.
+7. No modificar Wix ni CMS desde el trabajo de documentación. No declarar MVP funcional o comercial.
+
+### Orden inmediato
+
+- 0 Inventario real del checkout y matriz de tests.
+- 1A Backend TPV en sublotes.
+- 1B HTML/Bridge/Controlador/Servicio en sublotes.
+- 1C limpieza y contratos E-02.
+- 2 Wix CLI/Editor, roles nativos y automatizaciones.
+- 3 Reconciliación CMS por writers/jobs canónicos.
+- 4 Runtime E2E Bookings, calendario, TPV y Admin.
+- 5 SIF/Veri*Factu, Capa 3, hardware y decisión de release.
+
+El estado detallado, incluidos los datos CMS y sus lagunas, permanece en STATE-NOW.md y RELEASE-READINESS.md.

@@ -111,3 +111,17 @@ La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`
 ## 12. Documentos que deben alinearse
 
 Esta política supersede criterios de clasificación por fecha. Alinear `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `DEPLOYMENT-PENDING-CHECKLIST.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
+
+
+## 13. Ejecución por lotes y validación de artefactos
+
+El protocolo detallado está centralizado en el plan maestro, apartados 7–8. Esta política añade los controles QA para cada lote:
+
+- Los tests usan el marcador PRUEBA-AAAAMMDD-0000XXX y el helper compartido; la fecha no clasifica registros.
+- La lógica de dominio es única para datos marcados/no marcados. Adaptadores sustituyen únicamente efectos externos irreversibles.
+- El test de regresión debe demostrar RED/GREEN sin escribir ledger fiscal productivo ni llamar PSP/AEAT reales.
+- Toda escritura QA usa writers canónicos, permisos, locks, idempotencia, auditoría, testRunId, traceId, SHA y read-back.
+- Los scripts embebidos en #html*.txt se extraen y validan con node --check/ESLint tras confirmar sus rutas reales en Git. La validación sintáctica no sustituye Preview.
+- No reutilizar sesiones singleton o datos de otros testRunId; investigar y reconciliar antes de operar.
+- El packet Runtime incorpora SHA desplegado, IDs técnicos, payload/respuesta, error literal y read-back sin PII.
+- Al cerrar un lote, documentar por separado [Ejecutado en CI/offline] y [Ejecutado en Wix Preview/Runtime]. Ninguna casilla Runtime se marca con mocks, test unitario, lint o CI estática.

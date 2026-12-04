@@ -73,3 +73,31 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - Trabajar de forma autónoma y eficiente dentro del alcance autorizado; evitar preguntas si el repositorio y las decisiones previas ya contienen la respuesta.
 - Si falta un dato esencial, preguntar una sola cosa concreta. Si hay un obstáculo material, explicarlo una vez con alternativa y continuar por la vía autorizada.
 - La auditoría Gemini es una fuente de hipótesis y puntos de revisión, no una lista de bugs confirmados. Cada punto debe analizarse contra el HEAD vigente y cerrarse como corregido, pendiente, no reproducible, obsoleto o descartado con evidencia.
+
+
+## 10. Método de ejecución por micro-lotes (obligatorio)
+
+Para acelerar sin aumentar regresiones, cada sesión trabaja un solo lote atómico de 2–4 archivos acoplados como máximo. No se combinan backend, HTML, CMS y Runtime en un mismo parche. Los lotes se ejecutan en fix/mvp-hardening y se integran mediante PR.
+
+Cierre obligatorio de cada lote:
+1. Contrato e invariantes.
+2. Test de regresión que demuestre RED sobre el SHA base cuando el bug sea reproducible.
+3. Patch mínimo con diff completo.
+4. Test focalizado mediante el runner realmente disponible; después npm test y npm run lint cuando corresponda.
+5. Revisión de diff y consumidores.
+6. Commit separado, SHA y CI.
+7. Actualización del estado sin trasladar PASS offline a Runtime.
+
+No afirmar que se ejecutó un comando si solo se redactó. No inventar npm run test:filter: inspeccionar src/backend/tests/run-all.mjs y el mecanismo de carga para determinar el comando focalizado correcto.
+
+La regla de pares de contrato, la extracción/sintaxis de scripts #html*.txt, el Packet de Fallo Runtime y los prompts aprobados están en los apartados 7–8 del plan maestro.
+
+## 11. Invariantes adicionales para asistentes de código
+
+- Prohibido || 0, || "", return true o defaults que conviertan dato ausente/ambiguo en importe, texto o éxito. Validar y emitir error tipado/accionable.
+- No usar wix-data legacy en backend nuevo; confirmar paquetes SDK V2 y DAL vigente antes de importar.
+- No escribir ownerToken ni recordNature en raíz cuando la política de datos lo prohíba. No asumir un campo alternativo para archivarlos sin leer esquema, hooks y consumidores.
+- eventLog.js permanece fail-closed. No relajar configuración fiscal ni escritores SIF.
+- postMessage conserva allowlist, validación de source, nonce, bridgeId y correlación; nunca wildcard.
+- Reutilizar helpers SSOT; eliminar validadores duplicados solo tras verificar compatibilidad y consumidores.
+- No marcar producción lista por npm test o ESLint. GO exige gates por capa y evidencia Wix Runtime/fiscal/propietario según corresponda.
