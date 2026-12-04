@@ -11,7 +11,7 @@
 ## 1. Estado verificable de GitHub
 
 - [Verificado en GitHub] `main` apunta a `f0ee1363b7c1f2006f4ef4ed7a984b441e4d8ee4`; commits recientes incluyen la reconciliación de proyecciones de pagos Bookings y el saneamiento del singleton `CajaActual`.
-- [Verificado en GitHub] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) abierta sobre `main`; incluye depuración de siete símbolos/helpers sin consumidores y actualización de estado. CI verde en el HEAD anterior `6f015587`; la ejecución del commit actual queda pendiente.
+- [Verificado en GitHub] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) abierta sobre `main`; incluye depuración de seis símbolos muertos y actualización de estado. CI verde en el HEAD anterior `6f015587`; la ejecución del commit actual queda pendiente.
 - [CI ejecutado] Backend quality gates: [run 47392643190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643190) — `completed / success`; log literal: `TOTAL: suites=119 pass=1062 fail=0 failedSuites=0`; `npm run lint` SUCCESS.
 - [CI ejecutado] Secret scanning: [run 47392643122](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643122) — `completed / success`.
 - [No comprobado] Ejecución local de `npm test`/ESLint en un checkout local.
