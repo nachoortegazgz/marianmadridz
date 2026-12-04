@@ -126,3 +126,41 @@ Los dos pedidos citados son evidencia de discrepancia entre el estado de pago/re
 
 
 **Nota de CI:** un run intermedio falló únicamente porque `staff.identity.contract.test.mjs` aún esperaba `isCollaborator === false`. La decisión de no clasificar esa condición quedó reflejada como `null`; el test se corrigió y el run final indicado arriba pasó con 0 fallos.
+
+## Addendum de auditoría de backlog — 2026-12-04
+
+### Baseline de main y correcciones integradas
+
+El informe de auditoría aportado por el propietario compara c796a9d con cf5af4b e identifica las PR #912–#926 como integradas en main. El informe declara ejecución local de npm test: 114 suites / 1.017 PASS / 0 FAIL en cf5af4b. Se conserva como evidencia aportada; no se atribuye a Runtime Wix ni se presenta como ejecución realizada en esta intervención.
+
+- #912 documentación post-merge #911.
+- #913–#915 autorización TPV, puente async e identidad/directorio staff.
+- #916 add-ons, bfcache y slug.
+- #917 export ICS dual y confirmación.
+- #918 paginación Bookings y proyecciones ledger.
+- #919 idempotencia de apertura con read-back.
+- #920 crons TPV y Z nocturno read-only.
+- #921 configuración fiscal P0.
+- #922 Writer V2 elevado para reservas.
+- #923 seeder CONFIG_SISTEMA y singleton.
+- #924 identidad USER/MEMBER.
+- #925 reconciliación de pares duales cancelados.
+- #926 retirada de helper F2 contradictorio.
+
+Aclaración: el fallo de tests asociado a #907/#908 se atribuye a expectativas obsoletas del corte UTC-2027, corregidas por #909; no se clasifica como fallo Runtime.
+
+### Backlog añadido y reconciliado
+
+1. **P0 PR #927 — bookingLineAmounts en processCompletedEcommerceRefund:** el informe identificó un ReferenceError en el HEAD intermedio b09882e. En el HEAD revisado de esta rama, la función declara el parámetro bookingLineAmounts = {}, por lo que la referencia libre descrita ya no está presente [Verificado en código]. Sigue pendiente comprobar que todos los call-sites pasan el mapa de importes correcto y que los tests cubren tanto reembolso fiscal exitoso como MANUAL_REVIEW_REQUIRED. No fusionar hasta CI verde del HEAD final.
+2. **P1 issue #164 — bridge del calendario:** el código de main descrito en la issue ya valida e.source === window.parent y origen confiable. No queda como corrección de código rápida; queda pendiente E2E en navegador/Wix Preview, incluido iframe hermano del mismo origen confiable. No relajar allowlist ni usar *.
+3. **P0 issue #416 — compensaciones y singleton de caja:** reconstruir el origen de cada compensación PENDING_RECOVERY, comprobar ledger original, idempotencia y estado real de CajaActual; reconciliar mediante writers/locks canónicos. No descartar ni reintentar a ciegas ni cerrar caja antes de read-back.
+4. **P1 issue #211 — campaña E2E Bookings/Payments/agentes externos:** ejecutar con identidad autenticada y efectos externos protegidos. Distinguir fixture/offline de pedido, pago, webhook y automatización reales. No completar checkout no manual si puede generar cargo real.
+5. **P0 issue #209 — SIF/Veri*Factu:** completar contrato común de huellas, vectores oficiales, configuración fiscal, certificado/representación, cliente AEAT/parser y validación normativa. Mantener fail-closed y no activar remisiones productivas antes de aprobación.
+6. **P1 — privacidad del informe:** revisar el documento original con PII y confirmar que la copia/versión entregable está redactada; no inferirlo por el nombre del archivo ni por una mención en el informe. Registrar archivo, versión y comprobación de campos identificativos.
+7. **P1 — marcador de pruebas:** verificar sobre el artefacto real que el marcador sustituyó la fecha/campo temporal esperado y que no quedó la fecha literal anterior. Comprobar writers y readers/export/reportes; no marcar cerrado solo por inspección del template.
+
+### CI de esta rama — último corte observado
+
+En el HEAD 6238df7b4c9779d15dd43dce1af54cf3c1d1c98d, el workflow Backend offline quality gates falló: 116 suites / 1.027 PASS / 1 FAIL. Las capas 1 y 2 terminaron con 40 suites / 504 PASS / 0 FAIL y 18 suites / 292 PASS / 0 FAIL. El único fallo identificado fue ReferenceError: page is not defined en admin-tpv-zclosing.contract.test.mjs; se corrigió cargando src/pages/ZONA MARIAN.gn7mx.js en el test (commit posterior 85ae45c). CI del commit correctivo y del siguiente HEAD documental aún debe reejecutarse. Secret scanning y el workflow Runtime figuran en verde, pero ese estado no demuestra E2E autenticado ni aceptación Runtime.
+
+**Estado:** NO-GO comercial. PR #927 sigue abierta y no fusionada. Ninguna de las issues #164/#416/#211/#209 se considera cerrada por este addendum.
