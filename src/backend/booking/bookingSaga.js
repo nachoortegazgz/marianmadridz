@@ -31,12 +31,6 @@ FIXES HEREDADOS v5014: SAGA-36..SAGA-45.
 import { bookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 
-// BUG-003: Use createBookingElevated exclusively (SAGA-SDK-ID-03).
-// The current _createBookingWithSelectiveElevation does a two-step approach:
-//   1. bookings.createBooking() then on ACCESS_DENIED: auth.elevate(bookings.createBooking)
-// This causes duplicated logic and inconsistent behavior.
-// Fix: Always use the elevated version via auth.elevate(bookings.createBooking).
-const createBookingElevated = auth.elevate(bookings.createBooking);
 import { query as dalQuery, insertItem as dalInsert } from "backend/dataAccess";
 import {
     BUSINESS_COLLECTIONS,
@@ -101,6 +95,10 @@ import {
     _getServiceBySlugOrIdInternal,
     _resolveStaffForSlotInternal,
 } from "backend/reservas.web.js";
+
+
+// Elevate only the Bookings V2 writer call; public entry points validate identity and payload.
+const createBookingElevated = auth.elevate(bookings.createBooking);
 
 const log = logger;
 
@@ -510,47 +508,19 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
 }
 
 // =============================================================================
-// BLOCK 5 - SELECTIVE ELEVATION
+// BLOCK 5 - ELEVATED BOOKINGS WRITER
 // =============================================================================
-async function _createBookingWithSelectiveElevation(booking, options, traceId) {
+async function _createBookingElevated(booking, options) {
     const safeBooking = JSON.parse(JSON.stringify(booking));
     const safeOptions = options
         ? JSON.parse(JSON.stringify(options))
         : options;
 
-    try {
-        return await withTimeout(
-            function () {
-                return bookings.createBooking(safeBooking, safeOptions);
-            },
-            BOOKING_CREATION_TIMEOUT_MS,
-            "createBooking"
-        );
-    } catch (err) {
-        const code = _safeTrim(
-            (err && err.code) ||
-                (err &&
-                    err.details &&
-                    err.details.applicationError &&
-                    err.details.applicationError.code)
-        ).toUpperCase();
-        const isAccessDenied =
-            code === "ACCESS_DENIED" ||
-            String((err && err.message) || "").toUpperCase().indexOf("ACCESS_DENIED") >= 0;
-
-        if (!isAccessDenied) throw err;
-
-        log.info("Elevating createBooking due to ACCESS_DENIED", {
-            traceId: traceId,
-        });
-        return await withTimeout(
-            function () {
-                return auth.elevate(bookings.createBooking)(safeBooking, safeOptions);
-            },
-            BOOKING_CREATION_TIMEOUT_MS,
-            "createBooking:elevated"
-        );
-    }
+    return withTimeout(
+        () => createBookingElevated(safeBooking, safeOptions),
+        BOOKING_CREATION_TIMEOUT_MS,
+        "createBooking:elevated"
+    );
 }
 
 // =============================================================================
@@ -1845,7 +1815,7 @@ export async function executeBookingSaga(unsafePayload) {
                 }
                 let resF1;
                 try {
-                    resF1 = await _createBookingWithSelectiveElevation(
+                    resF1 = await _createBookingElevated(
                         bookingBodyF1,
                         undefined,
                         traceId
@@ -1929,7 +1899,7 @@ export async function executeBookingSaga(unsafePayload) {
                     }
                     let resF2;
                     try {
-                        resF2 = await _createBookingWithSelectiveElevation(
+                        resF2 = await _createBookingElevated(
                             bookingBodyF2,
                             undefined,
                             traceId
