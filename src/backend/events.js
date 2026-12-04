@@ -1109,9 +1109,13 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
     }
 
     const channelResolution = await _resolveVerifiedOrderChannel(order, normalizedOrderId, traceId);
-    if (channelResolution.channelType !== "WEB") {
-        throw new Error("CITAS_PAYMENT_PROJECTION_NON_WEB_ORDER");
+    const channelType = _safeTrim(channelResolution.channelType).toUpperCase();
+    if (!channelType || channelType === "UNVERIFIED") {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_CHANNEL_UNVERIFIED");
     }
+    // Wix Orders is authoritative for the operational payment state regardless
+    // of sales channel. Only verified WEB orders may enter automatic fiscal recovery.
+    const webFiscalEligible = channelType === "WEB";
     const verifiedOrder = channelResolution.order || order;
     const paymentStatus = _safeTrim(verifiedOrder.paymentStatus).toUpperCase();
     const bookingIds = _normalizeBookingIds(
@@ -1167,29 +1171,31 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
     let fiscalLedgerStatus = "MANUAL_REVIEW_REQUIRED";
     let sync;
     if (["PAID", "FULLY_PAID", "PAID_FULL"].includes(paymentStatus)) {
-        const expectedAmount = resolveOrderLedgerAmount(verifiedOrder);
-        if (Number.isFinite(expectedAmount) && expectedAmount <= 0) {
-            fiscalLedgerStatus = "NOT_REQUIRED";
-        } else {
-            const ledgerResult = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                .eq("transactionId", `ORDER-${normalizedOrderId}`)
-                .limit(2)
-                .find(STRONG_READ);
-            const movements = Array.isArray(ledgerResult?.items) ? ledgerResult.items : [];
-            if (movements.length === 1) {
-                const recovered = await reconcilePaidCitasFromLedgerInternal({
-                    orderId: normalizedOrderId,
-                    transactionId: `ORDER-${normalizedOrderId}`,
-                    cashMovementId: movements[0]?._id,
-                }, traceId);
-                return {
-                    ...recovered,
-                    paymentStatus,
-                    fiscalLedgerStatus: "RECORDED",
-                };
-            }
-            if (movements.length === 0 && paymentRecovery) {
-                fiscalLedgerStatus = "PENDING_RECOVERY";
+        if (webFiscalEligible) {
+            const expectedAmount = resolveOrderLedgerAmount(verifiedOrder);
+            if (Number.isFinite(expectedAmount) && expectedAmount <= 0) {
+                fiscalLedgerStatus = "NOT_REQUIRED";
+            } else {
+                const ledgerResult = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                    .eq("transactionId", `ORDER-${normalizedOrderId}`)
+                    .limit(2)
+                    .find(STRONG_READ);
+                const movements = Array.isArray(ledgerResult?.items) ? ledgerResult.items : [];
+                if (movements.length === 1) {
+                    const recovered = await reconcilePaidCitasFromLedgerInternal({
+                        orderId: normalizedOrderId,
+                        transactionId: `ORDER-${normalizedOrderId}`,
+                        cashMovementId: movements[0]?._id,
+                    }, traceId);
+                    return {
+                        ...recovered,
+                        paymentStatus,
+                        fiscalLedgerStatus: "RECORDED",
+                    };
+                }
+                if (movements.length === 0 && paymentRecovery) {
+                    fiscalLedgerStatus = "PENDING_RECOVERY";
+                }
             }
         }
         sync = await _markCitasPaidByBookingIds(
@@ -1200,7 +1206,9 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
             bookingLineAmounts
         );
     } else if (paymentStatus === "FULLY_REFUNDED" || paymentStatus === "PARTIALLY_REFUNDED") {
-        fiscalLedgerStatus = refundRecovery ? "PENDING_RECOVERY" : "MANUAL_REVIEW_REQUIRED";
+        fiscalLedgerStatus = webFiscalEligible && refundRecovery
+            ? "PENDING_RECOVERY"
+            : "MANUAL_REVIEW_REQUIRED";
         sync = await _markCitasRefundedByBookingIds(
             bookingIds,
             normalizedOrderId,
@@ -1221,12 +1229,14 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
         log.warn("CITAS_PAYMENT_PROJECTION_RECONCILED_FISCAL_MANUAL", {
             orderId: normalizedOrderId,
             paymentStatus,
+            channelType,
             traceId,
         });
     }
     return {
         orderId: normalizedOrderId,
         paymentStatus,
+        channelType,
         fiscalLedgerStatus,
         bookingIds,
         updatedCount: sync.updatedCount,
