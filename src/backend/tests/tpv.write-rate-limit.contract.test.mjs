@@ -79,9 +79,8 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
     }
 
     const permissions = await methodBlock("../tpv/tpvPermisos.web.js", "obtenerPermisosTPV");
-    const identityIndex = permissions.indexOf("await getTpvOperatorContext(traceId)");
-    const limiterIndex = permissions.indexOf('await enforceTpvRateLimit(staff.operatorId, traceId, "TPV_READ")');
-    assert.notEqual(identityIndex, -1);
-    assert.notEqual(limiterIndex, -1);
-    assert.ok(limiterIndex > identityIndex);
+    assert.match(permissions, /webMethod\(\s*Permissions\.Admin/);
+    assert.match(permissions, /canOperate: true/);
+    assert.match(permissions, /authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION"/);
+    assert.doesNotMatch(permissions, /getTpvOperatorContext|enforceTpvRateLimit/);
 });
