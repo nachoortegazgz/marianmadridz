@@ -1,7 +1,7 @@
 # Seguimiento de auditoría — AUDITORI GEMINI H2O
 
 **Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
-**HEAD de código contrastado en esta revisión:** `df120a88f270797079b1f0c683cdf4e18145da8e` (2026-12-04). El HEAD documental posterior y sus workflows se registran en [STATE-NOW](STATE-NOW.md).  
+**HEAD de código contrastado en esta revisión:** `0d08ee3ec2fa7f7f2c3b3d5614122399f8ab9886` (2026-12-04). CI offline SUCCESS: run `47317728335`; Secret scanning SUCCESS: `47317728491`; QA estática SUCCESS: `47317728570` (pasos Wix Runtime omitidos). Ver [STATE-NOW](STATE-NOW.md).  
 **Estado del inventario:** las filas G/W/P/B/T/E/L/QA son hipótesis de la auditoría histórica, no bugs confirmados. Los estados de los puntos ya contrastados aparecen en cada fila y en los addenda fechados. Las filas que siguen como «Pendiente» no se han cerrado por inferencia ni por aparecer en la auditoría.
 
 ## Protocolo de cierre de cada punto
