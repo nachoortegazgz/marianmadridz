@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { findPendingTpvRefunds } from "../tpv/tpvRefundCore.js";
+import { canonicalizeTpvRefundLineItems } from "../tpv/tpvRefundCore.js";
+import { makeRequestFingerprint } from "../tpv/tpvUtils.js";
 
 const sessionId = "TPV-SESSION-20261202";
 const refundId = "11111111-1111-4111-8111-111111111111";
@@ -118,4 +120,23 @@ test("refund with no allocations or unsupported payment method remains pending",
     };
     assert.equal(reconcile([noAllocations]).length, 1);
     assert.equal(reconcile([unsupported]).length, 1);
+});
+
+
+test("refund request fingerprint is stable when lineItems arrive in a different order", () => {
+    const first = [
+        { lineItemId: "33333333-3333-4333-8333-333333333333", quantity: 1 },
+        { lineItemId: "11111111-1111-4111-8111-111111111111", quantity: 2 },
+    ];
+    const replay = [
+        { lineItemId: "11111111-1111-4111-8111-111111111111", quantity: 2 },
+        { lineItemId: "33333333-3333-4333-8333-333333333333", quantity: 1 },
+    ];
+    const firstCanonical = canonicalizeTpvRefundLineItems(first);
+    const replayCanonical = canonicalizeTpvRefundLineItems(replay);
+    assert.deepEqual(replayCanonical, firstCanonical);
+    assert.equal(
+        makeRequestFingerprint({ saleId: "sale-1", sessionId, lineItems: replayCanonical, expectedAmountMinor: 1250 }),
+        makeRequestFingerprint({ saleId: "sale-1", sessionId, lineItems: firstCanonical, expectedAmountMinor: 1250 }),
+    );
 });

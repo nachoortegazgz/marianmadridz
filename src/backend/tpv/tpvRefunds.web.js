@@ -23,6 +23,7 @@ import {
     makeTpvPayload,
 } from "backend/tpv/tpvUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
+import { canonicalizeTpvRefundLineItems } from "backend/tpv/tpvRefundCore";
 import { wql } from "backend/dataAccess";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,17 +82,15 @@ function normalizeRefundLineItems(value) {
     if (!Array.isArray(value) || value.length === 0 || value.length > 300) {
         throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
     }
-    const seen = new Set();
-    return value.map((entry) => {
+    const normalized = value.map((entry) => {
         const lineItemId = String(entry?.lineItemId || "").trim();
         const quantity = Number(entry?.quantity);
-        if (!UUID.test(lineItemId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
-            seen.has(lineItemId)) {
+        if (!UUID.test(lineItemId) || !Number.isSafeInteger(quantity) || quantity < 1) {
             throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
         }
-        seen.add(lineItemId);
         return { lineItemId, quantity };
     });
+    return canonicalizeTpvRefundLineItems(normalized);
 }
 
 async function requireOpenSession(sessionId) {
@@ -172,7 +171,7 @@ async function calculateRefund(sale, payment, lineItems) {
         currency: calculated.currency,
         amountMinor: calculated.amountMinor,
         amount: fromMinorUnits(calculated.amountMinor),
-        lineItems: calculated.lineItems,
+        lineItems: canonicalizeTpvRefundLineItems(calculated.lineItems),
         summary: calculated.summary,
     };
 }
@@ -315,7 +314,9 @@ export const solicitarDevolucionTPV = webMethod(
                     }
                     calculated = {
                         amountMinor: Number(existingIntent.amountMinor),
-                        lineItems: existingIntent.payload?.lineItems || lineItems,
+                        lineItems: canonicalizeTpvRefundLineItems(
+                            existingIntent.payload?.lineItems || lineItems
+                        ),
                         currency: existingIntent.payload?.currency || "EUR",
                     };
                     if (!wixConfirmed && !existingFinal && wixStarting) {
@@ -324,6 +325,7 @@ export const solicitarDevolucionTPV = webMethod(
                             saleId,
                             sessionId,
                             amountMinor: calculated.amountMinor,
+                            paymentMethod,
                             traceId,
                             outcomeUnknown: true,
                             sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),
@@ -453,6 +455,7 @@ export const solicitarDevolucionTPV = webMethod(
                                 saleId,
                                 sessionId,
                                 amountMinor,
+                                paymentMethod,
                                 traceId,
                                 outcomeUnknown: true,
                                 sourceError: new Error("TPV_REFUND_RECONCILIATION_REQUIRED"),

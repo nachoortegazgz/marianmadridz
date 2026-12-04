@@ -1,4 +1,21 @@
 const TERMINAL_REFUND_STATES = new Set(["CANCELADO", "RECHAZADO"]);
+
+export function canonicalizeTpvRefundLineItems(lineItems) {
+    if (!Array.isArray(lineItems) || lineItems.length === 0 || lineItems.length > 300) {
+        throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
+    }
+    const seen = new Set();
+    return lineItems.map((item) => {
+        const lineItemId = String(item?.lineItemId || "").trim();
+        const quantity = Number(item?.quantity);
+        if (!lineItemId || !Number.isSafeInteger(quantity) || quantity < 1 || seen.has(lineItemId)) {
+            throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
+        }
+        seen.add(lineItemId);
+        return { lineItemId, quantity };
+    }).sort((left, right) => left.lineItemId < right.lineItemId ? -1 :
+        left.lineItemId > right.lineItemId ? 1 : 0);
+}
 const CONFIRMED_REFUND_STATE = "CONFIRMADO";
 
 function sessionOf(record) {
