@@ -66,7 +66,7 @@ Un punto no se cierra por lectura de auditoría, test unitario aislado ni CI. Ca
 
 ## 6. Continuidad de intervención e informe adjunto — 2026-12-04
 
-**Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04` · **PR:** #927 · **HEAD de esta actualización:** `e11a89604943000d1dc06a599b7979afd5cc6716`. La rama no está integrada en `main`.
+**Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04` · **PR:** #927 · **HEAD de esta actualización:** `7028de44775c39721873d59d11c376b55453d91c`. La rama no está integrada en `main`.
 
 - Se mantiene la decisión SSOT del propietario: acceso a la página TPV por permisos nativos de Wix para cualquier rol asignado; miembros sin rol no ven la entrada. Los WebMethods TPV usan `Permissions.SiteMember` y no duplican autorización por rol, `MapaStaff`, tipo de sujeto o condición de colaborador.
 - Límite Wix documentado: `Permissions.SiteMember` admite cualquier miembro autenticado. La visibilidad nativa de la página no se hereda como autorización de WebMethod; un miembro autenticado sin rol podría invocar directamente un método si conoce su contrato. No se ha añadido filtro de rol en backend por decisión expresa del propietario.
