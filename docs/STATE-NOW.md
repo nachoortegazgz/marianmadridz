@@ -11,7 +11,7 @@
 ## 1. Estado verificable de GitHub
 
 - [Verificado en GitHub] `main` apunta a `48edda3a`; CI SUCCESS: 118 suites / 1.057 PASS / 0 FAIL, ESLint SUCCESS y secret scan SUCCESS.
-- [Verificado en GitHub] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) MERGED en `c6fc0fb`; PR [#941](https://github.com/nachoortegazgz/marianmadridz/pull/941) abierta con limpieza del export legacy y retirada de persistencia QA paralela. CI del HEAD de PR pendiente. Ninguno de estos checks acredita Wix Runtime.
+- [Verificado en GitHub] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) MERGED en `c6fc0fb`; PR [#941](https://github.com/nachoortegazgz/marianmadridz/pull/941) abierta. HEAD `dc09504a`: 118 suites / 1.056 PASS / 0 FAIL, ESLint SUCCESS, contrato TPV estático SUCCESS (14 PASS / 0 FAIL) y Gitleaks SUCCESS. No acredita Wix Runtime.
 - [CI ejecutado] Backend quality gates: [run 47392643190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643190) — `completed / success`; log literal: `TOTAL: suites=119 pass=1062 fail=0 failedSuites=0`; `npm run lint` SUCCESS.
 - [CI ejecutado] Secret scanning: [run 47392643122](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643122) — `completed / success`.
 - [No comprobado] Ejecución local de `npm test`/ESLint en un checkout local.
