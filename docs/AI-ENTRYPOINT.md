@@ -1,8 +1,12 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama:** `main`  
+**Vigencia:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama principal:** `main` · **Trabajo activo:** PR #927 (`fix/tpv-native-wix-admin-access-2026-12-04`)  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
-**Estado:** CI offline en verde en el HEAD registrado; aceptación Wix Runtime no acreditada; release comercial NO-GO.
+**Estado:** consultar `STATE-NOW.md` para HEAD/checks vigentes; CI offline verificado en el último HEAD de código identificado; Wix Runtime no acreditado; release comercial NO-GO.
+
+## Decisión TPV vigente
+
+La página TPV usa visibilidad nativa Wix: cualquier miembro con cualquier rol asignado puede verla; miembros sin rol no ven la entrada. Los diez WebMethods TPV v3 usan `Permissions.SiteMember`; no añadir RBAC por rol/MapaStaff en HTML o backend. Wix no propaga los roles de página a WebMethods: cualquier miembro autenticado puede invocar directamente un método si conoce su contrato. Ver `STATE-NOW.md` y `TPV-UNIFIED-FLOW.md`.
 
 ## Lectura obligatoria
 1. [STATE-NOW](STATE-NOW.md) — estado y pendientes vigentes.
