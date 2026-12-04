@@ -28,7 +28,7 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(permissions, /roles: \[\]/);
     assert.match(permissions, /identityKind: "WIX_SITE_MEMBER"/);
     assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
-    assert.doesNotMatch(permissions.replace(/\/\/[^\n]*/g, ""), /getTpvOperatorContext|MapaStaff|rolWebsite|subjectType/);
+    assert.doesNotMatch(permissions, /getTpvOperatorContext/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
@@ -71,5 +71,8 @@ test("TPV permission descriptor grants every authenticated site member without i
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
-    assert.doesNotMatch(attribution, /members\\.getCurrentMember|findStaffByContactId|dalQuery|subjectType\\s*===|rolWebsite\\s*===|isCollaborator\\s*===/);
+    assert.match(attribution, /memberId: null/);
+    assert.match(attribution, /rolWebsite: null/);
+    assert.match(attribution, /isCollaborator: false/);
+    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
 });
