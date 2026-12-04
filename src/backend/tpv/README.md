@@ -13,7 +13,7 @@
 
 ### Identidad y atribución
 
-`security.js::getMyCajeroContext()` obtiene `auth.getTokenInfo()` para atribución y rate limiting. No busca miembros, personal, roles ni colaboradores y no concede ni deniega acceso. Si no puede obtener el subjectId, utiliza una identidad compartida de atribución y registra el problema.
+`security.js::getMyCajeroContext()` obtiene `auth.getTokenInfo()` para atribución y rate limiting. No busca miembros, personal, roles ni colaboradores y no concede ni deniega acceso; `isCollaborator` queda null (desconocido), no false. Si no puede obtener `subjectId`, utiliza la clave compartida `WIX_SITE_MEMBER`, que agrupa el rate limit; verificar en Runtime que cada miembro devuelve un subjectId estable.
 
 `tpvOperatorContext.js` normaliza `operatorId`, `actorId` y `operatorResourceId`; el recurso puede ser null. La atribución no es autorización.
 
@@ -26,7 +26,7 @@ Los helpers legacy `isCajero()` / `requireCajero()` siguen existiendo para consu
 - `#htmlTPV.txt`: interfaz, validación de interacción y puente HTML Component. No decide autorización por rol.
 - `src/public/tpvPageController.js`: valida y normaliza mensajes; enruta exclusivamente a módulos `backend/tpv/*.web.js`.
 - `src/public/widgetBridge.js`: transporte, correlación, bridgeId, protocolo, nonce y política de origen para Html Components.
-- `src/backend/tpv/tpvPermisos.web.js`: descriptor informativo de capacidades comunes; no resuelve roles.
+- `src/backend/tpv/tpvPermisos.web.js`: descriptor informativo de capabilities comunes, sin autorización por rol. El controlador TPV actual ya no lo consume; se conserva como contrato de compatibilidad hasta rastrear consumidores externos y decidir su retirada.
 - `src/backend/tpv/tpvOperatorContext.js` y `src/backend/security.js`: contexto de atribución/rate limit.
 - `tpvRepository.js`: ledger físico, proyección, locks, idempotencia y read-back.
 - `tpvVentas.web.js`, `tpvCaja.web.js`, `tpvMovimientos.web.js`, `tpvCierres.web.js`, `tpvRefunds.web.js`, `tpvExport.web.js`, `tpvAuditoria.web.js`, `tpvCatalogo.web.js` y `tpvUtils.web.js`: operaciones de dominio y lectura.
