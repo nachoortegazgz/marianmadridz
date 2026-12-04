@@ -1124,12 +1124,6 @@ export function initializeTpvPage(widget) {
         contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
         contextAttemptTimeoutMs: PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS,
         onContextReady: async (readyMessage) => {
-            // An ACCESS refresh re-reads only authorization and cash state; the
-            // catalog/staff bootstrap is kept from the initial handshake.
-            const refreshScope = String(readyMessage?.payload?.refreshScope || "").toUpperCase() === "ACCESS"
-                ? "ACCESS"
-                : "FULL";
-            const accessOnly = refreshScope === "ACCESS";
             const readContextSource = async (operation, fallbackCode) => {
                 try {
                     return envelope(await operation());
@@ -1151,16 +1145,14 @@ export function initializeTpvPage(widget) {
                 productsResult,
                 staffResult,
             ] = await Promise.all([
-                accessOnly ? null : readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
+                readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
-                accessOnly ? null : readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
-                accessOnly ? null : readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                accessOnly ? null : readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
+                readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
+                readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
+                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
-            const config = accessOnly
-                ? { status: "NOT_READ", data: null, error: null }
-                : envelope(configResult);
+            const config = envelope(configResult);
             // Wix evaluates Permissions.SiteMember before the WebMethod handler.
             // A successful cashier-state bootstrap is the runtime proof of access.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
@@ -1174,7 +1166,6 @@ export function initializeTpvPage(widget) {
                     component: "htmlTPV",
                     protocolVersion: PROTOCOL_VERSION,
                     contextRefresh: readyMessage?.payload?.refresh === true,
-                    refreshScope,
                     currency: config.status === "SUCCESS" ? config.data?.currency : null,
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
@@ -1183,9 +1174,9 @@ export function initializeTpvPage(widget) {
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
-                        services: accessOnly ? null : servicesResult,
-                        products: accessOnly ? null : productsResult,
-                        staff: accessOnly ? null : staffResult,
+                        services: servicesResult,
+                        products: productsResult,
+                        staff: staffResult,
                     },
                 },
                 error: null,
