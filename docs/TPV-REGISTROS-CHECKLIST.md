@@ -375,7 +375,7 @@ El release permanece NO-GO hasta resolver #416, CI final de #927 y pruebas Runti
 - [x] CI offline post-merge: 116 suites / 1.028 PASS / 0 FAIL; Layer 1 40/504; Layer 2 18/292.
 - [ ] Runtime autenticado omitido en el workflow de PR; no marcar PASS.
 - [ ] #416: 3 compensaciones PENDING_RECOVERY, 2 CitasF2 PENDING_LEDGER y CajaActual LEGACY_UNVERIFIED (OPEN/ONLINE sin sessionId/runtime metadata).
-- [ ] #209: CONFIG_SISTEMA y CONFIG_SISTEMA_FISCAL inexistentes (WDE0025).
+- [ ] #209: MapaStaff.recordType=CONFIG_SISTEMA: 0 filas; ID singleton esperado CONFIG_SISTEMA_FISCAL; esquema SIF incompleto.
 - [ ] #211: Bookings/Payments E2E pendiente.
 - [ ] #164: source/origin corregidos en código; navegador/Wix Preview pendiente.
 - [ ] Wix Automations: 8 activas; 7 bloqueadas para cambio de estado y 1 modificable. No disparar triggers de miembros/suscripciones sin control de destinatario.
