@@ -1,5 +1,5 @@
 > **Consolidación vigente 2026-12-04:** ver [plan y checklist de cierre MVP](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md). El snapshot histórico de este archivo no describe el HEAD actual: main=`fa4d457c384e8f617865badce6260cf911c4cd7d`, PR #927 MERGED, CI offline 116 suites / 1.028 PASS / 0 FAIL. Runtime sigue sin acreditarse; release NO-GO.  
-> Diagnóstico CMS read-only actual: 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER; CajaActual PRUEBA/OPEN/ONLINE sin sessionId ni metadatos TPV runtime; TransaccionesTPV y MovimientosCaja vacías; CONFIG_SISTEMA y CONFIG_SISTEMA_FISCAL inexistentes. No ejecutar reconciliación destructiva ni escribir directamente en CMS.
+> Diagnóstico CMS read-only actual: 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER; CajaActual PRUEBA/OPEN/ONLINE sin sessionId ni metadatos TPV runtime; TransaccionesTPV y MovimientosCaja vacías; MapaStaff no contiene el singleton recordType=CONFIG_SISTEMA (ID esperado CONFIG_SISTEMA_FISCAL). No ejecutar reconciliación destructiva ni escribir directamente en CMS.
 
 # Plan de despliegue y checklist de aceptación
 
