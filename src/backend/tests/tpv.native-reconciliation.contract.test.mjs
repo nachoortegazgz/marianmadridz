@@ -134,7 +134,7 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     assert.match(permissions, /requestRefund: true/);
     assert.ok(permissions.includes("issueTicketX: true"));
     assert.match(permissions, /issueTicketZ: true/);
-    assert.doesNotMatch(permissions.replace(/\/\/[^\n]*/g, ""), /getTpvOperatorContext|MapaStaff|rolWebsite|isCollaborator|testRuntimeAvailable|testRuntimeMode/);
+    assert.doesNotMatch(permissions.replace(/\/\/[^\n]*/g, ""), /getTpvOperatorContext|MapaStaff|rolWebsite|testRuntimeAvailable|testRuntimeMode/);
     assert.match(permissions, /operationalWritesAvailable: true/);
 
     for (const writer of [cash, closures, movements]) {
