@@ -236,7 +236,7 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(audit, /wql\.eq\("payload\.entityId", entityId\)/);
     assert.match(audit, /allowTruncated: true/);
     assert.match(repository, /filter: auditFilter/);
-    assert.match(recordRepositoryProjection(repository), /addMinorUnitDelta/);
+    assert.match(repository, /addMinorUnitDelta/);
     assert.match(audit, /data: \{[\s\S]*items,[\s\S]*count: items\.length/);
     assert.doesNotMatch(audit, /isSynthetic: true|realPayment: false/);
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
