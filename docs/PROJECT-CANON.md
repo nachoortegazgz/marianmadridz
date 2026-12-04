@@ -1,6 +1,6 @@
 # Canon de arquitectura
 
-**Vigencia:** 2026-11-28.  
+**Vigencia:** 2026-12-04 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
 **Estado:** ACTIVE.  
 El estado operativo se consulta en [STATE-NOW](STATE-NOW.md); los gates en [RELEASE-READINESS](RELEASE-READINESS.md); el contrato TPV en [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). La guía consultiva IA está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
