@@ -636,7 +636,7 @@ body {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  // Wix native webMethod(Permissions.SiteMember) is the sole TPV access boundary.
+  // Wix native webMethod(Permissions.SiteMember) limits calls to logged-in members; native Wix page permissions control role-based page visibility.
 
   // [ACC-5] Errores permanentes de acceso: no se reintentan.
   function isPermanentAccessError(source) {
