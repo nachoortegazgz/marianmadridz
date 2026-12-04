@@ -620,58 +620,33 @@ export async function requireAdmin(traceId = null) {
 }
 
 export async function getMyCajeroContext(traceId = null) {
-    let tokenInfo;
+    // Authorization is enforced by Wix webMethod(Permissions.Admin), which
+    // admits site owners and collaborators. This helper supplies audit/rate-limit
+    // attribution only; it never checks subject type, role or MapaStaff.
+    let tokenInfo = null;
     try {
         tokenInfo = await auth.getTokenInfo();
     } catch (cause) {
-        const error = new Error("TPV_IDENTITY_PROVIDER_UNAVAILABLE");
-        error.code = "TPV_IDENTITY_PROVIDER_UNAVAILABLE";
-        error.traceId = traceId || null;
-        error.cause = cause;
-        throw error;
+        log.error("TPV operator attribution unavailable; using shared Wix key", {
+            traceId: traceId || null,
+            errorCode: String(cause?.code || cause?.message || "TOKEN_INFO_UNAVAILABLE"),
+        });
     }
-    const subjectType = String(tokenInfo?.subjectType || "UNKNOWN").toUpperCase();
+
     const subjectId = _safeString(tokenInfo?.subjectId);
-
-    if (tokenInfo?.active !== true ||
-        !subjectId ||
-        !_isValidGuid(subjectId) ||
-        !["USER", "MEMBER"].includes(subjectType)) {
-        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_AUTHENTICATED_MEMBER_REQUIRED");
-    }
-
-    const mappingResult = await queryItems({
-        dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
-        filter: wql.and(
-            wql.eq("recordType", RECORD_TYPE.STAFF),
-            wql.eq("memberId", subjectId)
-        ),
-        limit: 2,
-        consistency: CONSISTENCY.STRONG,
-    });
-    const mappings = mappingResult.items || [];
-    if (mappings.length !== 1) throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
-
-    const staff = mappings[0];
-    const resourceId = _safeString(staff.resourceId);
-    const role = _resolveMappedWebsiteRole(staff);
-    if (!Object.values(ROL_WEBSITE).includes(role) ||
-        !TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
-    }
-
+    const operatorId = subjectId || "WIX_ADMIN";
     return Object.freeze({
-        actorId: subjectId,
-        operatorId: subjectId,
-        operatorResourceId: _isValidGuid(resourceId) ? resourceId : null,
-        profesionalId: _isValidGuid(resourceId) ? resourceId : null,
-        operatorDisplayName: _safeString(staff.displayName) || null,
-        rolWebsite: role,
+        actorId: operatorId,
+        operatorId,
+        operatorResourceId: null,
+        profesionalId: null,
+        operatorDisplayName: null,
+        rolWebsite: null,
         contactId: null,
-        memberId: subjectId,
-        staffRecordId: _safeString(staff._id) || null,
-        isCollaborator: subjectType === "USER",
-        identityResolved: true,
+        memberId: null,
+        staffRecordId: null,
+        isCollaborator: false,
+        identityResolved: Boolean(subjectId),
     });
 }
 
