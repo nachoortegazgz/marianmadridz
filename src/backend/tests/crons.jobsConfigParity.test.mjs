@@ -517,16 +517,16 @@ test('CRON-DUAL-RECONCILE-02 only reconciles a fully consistent dual pair and un
   }]);
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
     { _id: 'f1-row', pairToken, bookingType: IC.BOOKING_TYPE.DUAL_F1, bookingId: f1Id,
-      orderId, paymentStatus: 'PAID', totalAmount: 45.5, cashMovementId: movementId },
+      orderId, bookingStatus: 'CONFIRMED', paymentStatus: 'PAID', totalAmount: 45.5, cashMovementId: movementId },
     { _id: 'f2-row', pairToken, bookingType: IC.BOOKING_TYPE.DUAL_F2, bookingId: f2Id,
-      orderId, paymentStatus: 'PAID', totalAmount: 0, cashMovementId: movementId,
+      orderId, bookingStatus: 'CONFIRMED', paymentStatus: 'PAID', totalAmount: 0, cashMovementId: movementId,
       meta: { linkedF1BookingId: f1Id } },
   ]);
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
     _id: movementId, transactionId: 'ORDER-' + orderId, orderId,
     totalAmount: 45.5, linkedBookingIds: [f1Id, f2Id],
   }]);
-  mocks.sdk['bookings::getBooking'] = async id => ({ booking: { id } });
+  mocks.sdk['bookings::getBooking'] = async id => ({ booking: { id, status: 'CONFIRMED' } });
 
   const result = await CR.reconcileInconsistentDualPairs();
   const flag = (wixDataMock._store.get(C) || []).find(row => row._id === flagId);
@@ -866,4 +866,45 @@ test('CRON-FISCAL-ALERT-05 verifies ONLINE EventLog movements with the EventLog 
   const alert = (wixDataMock._store.get(C) || [])
     .find(row => row._id === 'legacy-fiscal-chain-alert');
   assert.equal(alert.status, IC.CONTROL_STATUS.RESOLVED);
+});
+
+
+test('CRON-DUAL-RECONCILE-03 keeps a partially canceled dual pair in REPAIR_REQUIRED', async () => {
+  wixDataMock._reset();
+  const C = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+  const pairToken = 'pair-partial-cancel';
+  const orderId = 'order-partial-cancel';
+  const f1Id = '33333333-3333-4333-8333-333333333333';
+  const f2Id = '44444444-4444-4444-8444-444444444444';
+  const movementId = 'cash-movement-partial-cancel';
+  const flagId = 'dual-flag-partial-cancel';
+  wixDataMock._seed(C, [{
+    _id: flagId,
+    controlType: IC.CONTROL_TYPE.SYSTEM_FLAG,
+    dedupeKey: 'test:dual-flag-partial-cancel',
+    traceId: 'trace-dual-flag-partial-cancel',
+    payload: { reason: 'DUAL_BOOKING_CANCELLATION_MISMATCH', status: 'REPAIR_REQUIRED', pairToken },
+  }]);
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
+    { _id: 'f1-canceled', pairToken, bookingType: IC.BOOKING_TYPE.DUAL_F1, bookingId: f1Id,
+      orderId, bookingStatus: 'CANCELED', paymentStatus: 'PAID', totalAmount: 45.5, cashMovementId: movementId },
+    { _id: 'f2-active', pairToken, bookingType: IC.BOOKING_TYPE.DUAL_F2, bookingId: f2Id,
+      orderId, bookingStatus: 'CONFIRMED', paymentStatus: 'PAID', totalAmount: 0, cashMovementId: movementId,
+      meta: { linkedF1BookingId: f1Id } },
+  ]);
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
+    _id: movementId, transactionId: 'ORDER-' + orderId, orderId,
+    totalAmount: 45.5, linkedBookingIds: [f1Id, f2Id],
+  }]);
+  mocks.sdk['bookings::getBooking'] = async id => ({
+    booking: { id, status: id === f1Id ? 'CANCELED' : 'CONFIRMED' },
+  });
+
+  const result = await CR.reconcileInconsistentDualPairs();
+  const flag = (wixDataMock._store.get(C) || []).find(row => row._id === flagId);
+  assert.equal(result.reconciled, 0);
+  assert.equal(result.failed, 1);
+  assert.equal(flag.payload.status, 'REPAIR_REQUIRED');
+  assert.equal(flag.payload.verified, undefined);
+  delete mocks.sdk['bookings::getBooking'];
 });
