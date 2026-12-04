@@ -1073,7 +1073,7 @@ test("TPV sale writer and readback use the shared canonical daily session ID val
     assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 4);
     assert.match(utils, /if \(TPV_SESSION_GUID\.test\(candidate\)\) return true/);
     assert.match(utils, /date\.getUTCFullYear\(\) === year/);
-});;
+});
 
 
 test("TPV sale readback returns the reconciliation fields consumed by the widget", async () => {
