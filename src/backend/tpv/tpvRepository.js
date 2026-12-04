@@ -1167,7 +1167,6 @@ function _matchesFilter(record, filter) {
 }
 
 export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerType } = {}) {
-
     // Derive the ledger from the destination collection; callers cannot downgrade a fiscal guard.
     const derivedLedgerType = collection === TPV_COLLECTIONS.AUDITORIA ? "audit" : "physical";
     if (ledgerType !== undefined && ledgerType !== derivedLedgerType) {
@@ -1193,10 +1192,10 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
     const key = normalizeIdempotencyKey(idempotencyKey);
     const record = { ...data };
     const fingerprint = _fingerprintOf(record);
+    const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
+    const traceId = String(record.traceId || record.payload?.traceId || "").trim();
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
-        const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
-        const traceId = String(record.traceId || record.payload?.traceId || "").trim();
         const lockId = makeTpvSessionLockId(sessionId);
         const sessionLock = await getItem(
             OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
@@ -1215,7 +1214,33 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         return withCajaActualProjectionLock(
             "TPV_SESSION:" + key,
             async (lock) => {
-                return withTpvScopedLock({
+                const caja = await _getCajaActual();
+                if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
+                const currentSession = _sessionFromCaja(caja);
+                const legacyProjection = _isLegacyUnverifiedProjection(caja);
+                if (currentSession) {
+                    assertTpvCajaIntegrity(caja);
+                } else if (!legacyProjection) {
+                    assertTpvCajaIntegrity(caja, { allowBootstrap: true });
+                }
+                const existing = await findByIdempotencyKey(collection, key);
+                if (existing?.sessionId === record.sessionId) {
+                    return assertSameRequest(existing, fingerprint);
+                }
+                const recordMetadata = await createTpvRecordMetadata();
+                Object.assign(record, recordMetadata);
+                if (caja.closedAt == null && currentSession) {
+                    throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
+                }
+                const updated = _sessionCajaPatch(caja, record, fingerprint);
+                await assertFiscalLedgerLock(lock);
+                const saved = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+                return { item: _sessionFromCaja(saved), replayed: false };
+            }
+        );
+    }
+
+    return withTpvScopedLock({
         lockId: makeTpvPhysicalLedgerLockId(),
         controlType: CONTROL_TYPE.TPV_PHYSICAL_LEDGER_LOCK,
         dedupePrefix: "TPV_LEDGER:",
@@ -1223,30 +1248,6 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         scopeId: "PHYSICAL",
         traceId,
         operation: async () => {
-            const caja = await _getCajaActual();
-                        if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
-                        const currentSession = _sessionFromCaja(caja);
-                        const legacyProjection = _isLegacyUnverifiedProjection(caja);
-                        if (currentSession) {
-                            assertTpvCajaIntegrity(caja);
-                        } else if (!legacyProjection) {
-                            assertTpvCajaIntegrity(caja, { allowBootstrap: true });
-                        }
-                        const existing = await findByIdempotencyKey(collection, key);
-                        if (existing?.sessionId === record.sessionId) return assertSameRequest(existing, fingerprint);
-                        const recordMetadata = await createTpvRecordMetadata();
-                        Object.assign(record, recordMetadata);
-                        if (caja.closedAt == null && currentSession) {
-                            throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
-                        }
-                        const updated = _sessionCajaPatch(caja, record, fingerprint);
-                        await assertFiscalLedgerLock(lock);
-                        const saved = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
-                        return { item: _sessionFromCaja(saved), replayed: false };
-                    }
-                );
-            }
-
             const caja = await _getCajaActual();
             assertTpvCajaIntegrity(caja);
             const existing = await findByIdempotencyKey(collection, key);
