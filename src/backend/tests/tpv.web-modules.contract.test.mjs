@@ -1319,3 +1319,10 @@ test("BUG-VENTAS-03 propagates an idempotency conflict found during catalog-erro
     assert.match(sales, /const recoveryErrorCode = _safeTpvErrorCode\(recoveryError, "TPV_SALE_RECOVERY_FAILED"\)/);
     assert.match(sales, /if \(recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT"\)[\s\S]*?persisted: true, retryable: false, traceId/);
 });;;
+
+
+test("TPV controller classifies global ledger contention as retryable and uncertain release as reconciliation", async () => {
+    const controller = await source("public/tpvPageController.js");
+    assert.match(controller, /TPV_LEDGER_SEQUENCE_IN_PROGRESS:[\\s\\S]*?retryable: true,[\\s\\S]*?requiresReconciliation: false/);
+    assert.match(controller, /TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED:[\\s\\S]*?requiresReconciliation: true/);
+});

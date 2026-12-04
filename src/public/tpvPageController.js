@@ -141,6 +141,27 @@ const SIMPLE_VALIDATION_ERROR = Object.freeze({
 });
 
 const ERROR_CATALOG = Object.freeze({
+    TPV_LEDGER_SEQUENCE_IN_PROGRESS: Object.freeze({
+        message: "El libro físico de caja está procesando otra operación.",
+        solution: "Espera a que termine y reintenta una sola vez con la misma clave idempotente.",
+        recoverable: true,
+        retryable: true,
+        requiresReconciliation: false,
+    }),
+    TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED: Object.freeze({
+        message: "No se pudo confirmar la liberación del bloqueo del libro de caja.",
+        solution: "No repitas la operación a ciegas; comprueba el ledger y el traceId.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_LEDGER_SEQUENCE_OPERATION_AND_LOCK_RELEASE_FAILED: Object.freeze({
+        message: "La operación del libro de caja terminó con un error de persistencia o bloqueo.",
+        solution: "Reconcilia la clave idempotente, la secuencia física y la proyección antes de reintentar.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
     TPV_VALUE_TOO_LONG: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_LINE_TYPE: SIMPLE_VALIDATION_ERROR,
     TPV_CATALOG_ITEM_ID_INVALID: SIMPLE_VALIDATION_ERROR,
