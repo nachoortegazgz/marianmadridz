@@ -74,6 +74,6 @@ test("TPV permission descriptor grants every authenticated site member without i
     assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
     assert.match(attribution, /memberId: null/);
     assert.match(attribution, /rolWebsite: null/);
-    assert.match(attribution, /isCollaborator: false/);
+    assert.match(attribution, /isCollaborator: null/);
     assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
 });
