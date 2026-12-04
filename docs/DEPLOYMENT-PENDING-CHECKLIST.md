@@ -234,5 +234,6 @@ Este checklist conserva el inventario de despliegue del 03-12. El estado actual,
 5. Conciliar Bookings ↔ CitasF2, cancelaciones y automatizaciones; comprobar efectos de Test Mode en Orders/inventario.
 6. Ejecutar TPV Runtime completo con apertura, venta, pagos V1, movimientos, devolución de efectivo, X/Z, exportación y read-back.
 7. Verificar impresión/hardware, Capa 3/SharePoint y SIF/Veri*Factu con fuentes oficiales antes de GO.
+8. Revisar las advertencias de dependencias CI (`glob@7.2.3` y `url.parse`); trazar origen directo/transitivo y planificar actualización compatible. No realizar upgrades masivos de Wix SDK.
 
 No se ha acreditado Wix Runtime, configuración de permisos de página, sincronización Git↔Wix ni publicación del HEAD de esta rama. El proyecto continúa NO-GO comercial.
