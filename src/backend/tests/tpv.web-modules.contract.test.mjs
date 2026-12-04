@@ -1278,7 +1278,7 @@ test("TPV WebMethods use native Wix SiteMember permission; page role visibility 
         security.indexOf("export async function requireTpvOperator"),
     );
     assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|subjectType|TPV_MEMBER_ROLE_REQUIRED|TPV_AUTHENTICATED_MEMBER_REQUIRED/);
-    assert.match(identity, /WIX_ADMIN/);
+    assert.match(identity, /WIX_SITE_MEMBER/);
     assert.doesNotMatch(operatorContext, /MAPA_STAFF|rolWebsite.*===|isCollaborator.*===/);
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
     assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
