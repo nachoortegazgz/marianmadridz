@@ -245,3 +245,25 @@ Este checklist conserva el inventario de despliegue del 03-12. El estado actual,
 - No se hicieron escrituras, reintentos, cobros ni cierres en Wix. Ver [STATE-NOW](STATE-NOW.md) para detalle y estado CI.
 
 No se ha acreditado Wix Runtime, configuración de permisos de página, sincronización Git↔Wix ni publicación del HEAD de esta rama. El proyecto continúa NO-GO comercial.
+
+## Addendum de auditoría externa y backlog — 2026-12-04
+
+### Baseline main y correcciones ya integradas
+
+El informe aportado compara c796a9d → cf5af4b, atribuye a PR #912–#926 las correcciones integradas y declara npm test local en cf5af4b: 114 suites / 1.017 PASS / 0 FAIL. Esta evidencia es offline, no Wix Runtime. La corrección de expectativas UTC-2027 obsoletas de #907/#908 se atribuye a #909; no mantenerla como bug abierto.
+
+### Pendientes que deben mantenerse en el release gate
+
+- [ ] **P0 — PR #927 / reembolso:** el ReferenceError de bookingLineAmounts se observó en el HEAD intermedio b09882e. En el HEAD revisado de esta rama la función processCompletedEcommerceRefund ya declara bookingLineAmounts = {} [Verificado en código]. Verificar los call-sites, el mapa real de importes por Booking y ambos caminos de refund antes de merge. CI del HEAD final obligatorio.
+- [ ] **P1 — #164:** ejecutar en navegador real/Wix Preview la validación MessageEvent.source, origen allowlist y caso de iframe hermano. El código descrito en main ya valida e.source === window.parent; issue sigue abierta solo para QA Runtime. No usar wildcard.
+- [ ] **P0 — #416:** reconciliar compensaciones fiscales pendientes y singleton CajaActual con read-back de CMS y ledger, writer/lock canónico e idempotencia. Prohibido descartar/reintentar a ciegas.
+- [ ] **P1 — #211:** campaña E2E autenticada Bookings + Wix Payments + agentes externos; separar pruebas offline de operaciones reales. Proteger cargos, notificaciones y remisiones.
+- [ ] **P0 — #209:** SIF/Veri*Factu: contrato de huellas, vectores oficiales, configuración, certificado/representación, cliente AEAT y parser; fail-closed hasta validación.
+- [ ] **P1 — PII del informe:** localizar el documento original, revisar la copia entregable y verificar la redacción de identificadores/datos personales. Evidencia por archivo y versión.
+- [ ] **P1 — marcador de fecha:** inspeccionar el artefacto generado y confirmar que el marcador sustituyó realmente la fecha/campo temporal; comprobar que no queda el literal anterior y que readers/export/reportes lo interpretan.
+
+### Revalidación CI de la rama #927
+
+En el HEAD 6238df7, backend quality gates: 116 suites / 1.027 PASS / 1 FAIL (ReferenceError: page is not defined en admin-tpv-zclosing.contract.test.mjs). Se corrigió el test en 85ae45c; falta CI posterior al arreglo. Layer 1: 40/504/0; Layer 2: 18/292/0. El workflow Runtime en verde no acredita ejecución E2E autenticada si sus jobs operativos se omiten por guardas.
+
+No fusionar ni declarar MVP comercial hasta CI verde del HEAD final, Runtime E2E, conciliación #416 y gate fiscal #209 resueltos.
