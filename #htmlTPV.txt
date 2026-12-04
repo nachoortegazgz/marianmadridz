@@ -275,7 +275,6 @@ body {
   </header>
 
   <!-- [ACC-2] Banner de acceso: la interfaz nunca se oculta; se explica el motivo -->
-  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Acceso gestionado por Wix</p>
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
@@ -637,50 +636,7 @@ body {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  /* ---------- [ACC-1] Modelo de acceso cerrado ---------- */
-  const ACCESS = Object.freeze({
-    UNKNOWN: "UNKNOWN",
-    ALLOWED: "ALLOWED",
-    READ_ONLY: "READ_ONLY",
-    DENIED: "DENIED"
-  });
-
-  let accessState = {
-    access: ACCESS.UNKNOWN,
-    canRead: false,
-    canOperate: false,
-    roles: [],
-    role: null,
-    identityKind: null,
-    isCollaborator: false,
-    reason: null
-  };
-
-  function normalizeAccessValue(value) {
-    const text = String(value ?? "").trim().toUpperCase();
-    return Object.prototype.hasOwnProperty.call(ACCESS, text) ? text : ACCESS.UNKNOWN;
-  }
-
-  // Deriva el acceso del MM_CONTEXT REAL del controlador. Si el backend
-  // incorpora un bloque permissions (access/canRead/canOperate/roles/
-  // isCollaborator), se normaliza y se usa; nunca se concede nada localmente.
-  //  Tolerancia de envoltura: payload || data || contexto plano.
-  function deriveAccessFromContext(context) {
-    const data = context?.payload || context?.data || context || {};
-    const connected = (context?.status === "SUCCESS" || data.status === "SUCCESS") &&
-      data.component === "htmlTPV" &&
-      data.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    return {
-      access: connected ? ACCESS.ALLOWED : ACCESS.UNKNOWN,
-      canRead: connected, canOperate: connected, roles: [], role: null,
-      identityKind: "WIX_ADMIN", isCollaborator: null, reason: null
-    };
-  }
-
-  function accessCanOperate() { return true; }
-
-  // Wix native webMethod(Permissions.Admin) enforces access server-side.
-  function assertCanOperate() { return true; }
+  // Wix native webMethod(Permissions.Admin) is the sole TPV access boundary.
 
   // [ACC-5] Errores permanentes de acceso: no se reintentan.
   function isPermanentAccessError(source) {
@@ -696,21 +652,7 @@ body {
     ].some((value) => text.includes(value));
   }
 
-  function getAccessMessage() { return ""; }
-
-  // La interfaz nunca se oculta. Este render NO fija disabled
-  // permanente: updateControlAvailability() es la fuente unica de verdad y
-  // reactiva los controles cuando los permisos mejoran tras un refresh.
-  function renderAccessState() {
-    const banner = $("tpvAccessMessage");
-    if (banner) {
-      banner.textContent = getAccessMessage();
-      banner.hidden = true;
-    }
-    updateControlAvailability();
-  }
-
-  /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
+    /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
     "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
@@ -743,9 +685,6 @@ body {
     // Compatibility transport key: this value is a native Wix Contacts _id.
     customerIdentityId: null,
     customerLabel: null,
-    operationalWritesAvailable: true,
-    // El control de acceso lo aplica Wix; el handshake solo inicializa datos.
-    permissionsStatus: "NATIVE_WIX",
     saleQuote: null,
     quoteLoading: false,
     quoteError: null,
@@ -1550,7 +1489,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
 
     function collectPendingSale(sale) {
       if (state.busy || !sale?.orderPersisted) return;
-      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
       const existingPayment = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
       const paymentFields = existingPayment ? "" : `
         <label class="status">Medio de pago
@@ -1666,7 +1604,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
 
     function cancelPendingSale(sale) {
       if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
-      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
       openModal(
         "Cancelar pedido pendiente",
         `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
@@ -1995,7 +1932,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
 
   /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
   async function persistSale() {
-    assertCanOperate();
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
@@ -2104,7 +2040,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
   }
 
   $("saveSale").onclick = () => {
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     if (state.payments.length === 1) {
       const payment = state.payments[0];
       if (payment.method === "EFECTIVO") {
@@ -2165,7 +2100,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
 
   $("openCash").onclick = async () => {
     if (state.busy) return;
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
     setBusy(true);
     try {
       const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
@@ -2294,7 +2228,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
   /* ---------- Entrada / Salida de efectivo ---------- */
   function openCashMovement(type) {
     try {
-      assertCanOperate();
       assertOpenCashSession();
     } catch (accessError) { error(accessError); return; }
     openModal(
@@ -2838,7 +2771,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
     try {
-      assertCanOperate();
       assertOpenCashSession();
     } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
@@ -3004,17 +2936,11 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
     }, HANDSHAKE_RETRY_MS);
   }
 
-  // [UX-1] Actualizacion de permisos sin recargar: re-handshake local.
-  // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
-  // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
-  function applyContextPermissions(context) {
+  // El contexto MM_CONTEXT actualiza datos de sesión y catálogo; Wix controla el acceso.
+  function applyNativeWixContext(context) {
     const data = context?.payload || context?.data || context || {};
-    state.permissionsStatus = "NATIVE_WIX";
-    accessState = deriveAccessFromContext(context);
-    state.permissions = accessState;
-    state.operationalWritesAvailable = true;
-    renderAccessState();
     renderPaymentSummary();
+    updateControlAvailability();
   }
 
   window.addEventListener("message", (event) => {
@@ -3072,9 +2998,8 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
     }
 
     // Apply permissions for the initial handshake and refresh alike. The
-    // initial MM_CONTEXT must not leave accessState stuck at UNKNOWN/DENIED.
     contextEstablished = true;
-    applyContextPermissions(context);
+    applyNativeWixContext(context);
     // Unblock the operation that requested this ACCESS refresh only after the
     // new authorization state has been applied.
     const pendingContextRefresh = pendingContextRefreshes.get(data.messageId);
@@ -3138,7 +3063,6 @@ widget callRaw access checks    return new Promise((resolve, reject) => {
   function init() {
     $("connStatus").className = "dot";
     $("connLabel").textContent = "Conectando…";
-    renderAccessState();
     updateControlAvailability();
     sendHandshake();
   }
