@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- El backend es la autoridad final de permisos y operaciones TPV. -->
+<!-- Wix aplica permisos nativos; backend TPV valida el dominio y persiste operaciones. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -2095,7 +2095,7 @@ body {
     if (state.busy) return;
     setBusy(true);
     try {
-      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
+      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
       renderSession(current);
       const preview = current?.nextSessionPreview;
       if (current?.canOpenSession !== true || !preview?.sessionId || !preview?.operationDate) {
@@ -2139,7 +2139,7 @@ body {
         let openedSessionId = null;
         let confirmed = null;
         try {
-          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES", { skipAccessRefresh: true });
+          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
           renderSession(latest);
           if (latest?.canOpenSession !== true ||
               latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
@@ -2877,7 +2877,7 @@ body {
       state.staff = staff.data.items;
       renderProfessionals();
     } else {
-      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES", { skipAccessRefresh: true }).then((data) => {
+      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
         state.staff = data.items || [];
         renderProfessionals();
       }).catch((e) => error(e));
@@ -2886,7 +2886,7 @@ body {
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
     } else {
-      refreshCashState({ skipAccessRefresh: true }).catch((e) => error(e));
+      refreshCashState().catch((e) => error(e));
     }
 
   }
@@ -3018,7 +3018,7 @@ body {
       if (cashier?.status === "SUCCESS" && cashier.data) {
         renderSession(cashier.data);
       } else {
-        refreshCashState({ skipAccessRefresh: true }).catch((refreshError) => error(refreshError));
+        refreshCashState().catch((refreshError) => error(refreshError));
       }
 
       const staff = bootstrap.staff;
