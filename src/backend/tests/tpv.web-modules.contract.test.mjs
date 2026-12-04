@@ -1283,7 +1283,7 @@ test("TPV WebMethods use native Wix SiteMember permission; page role visibility 
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
     assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
     assert.doesNotMatch(widget, /refreshContext\("ACCESS"\)/);
-    assert.match(controller, /WIX_NATIVE_WEB_METHOD_PERMISSION/);
+    assert.match(controller, /WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER/);
 
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
