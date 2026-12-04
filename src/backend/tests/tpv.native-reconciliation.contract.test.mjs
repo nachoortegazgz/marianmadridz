@@ -70,7 +70,7 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
     assert.match(attribution, /memberId: null/);
     assert.match(attribution, /rolWebsite: null/);
-    assert.match(attribution, /isCollaborator: false/);
+    assert.match(attribution, /isCollaborator: null/);
     assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
