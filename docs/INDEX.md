@@ -29,4 +29,9 @@
 - [Contrato conciliación de sesión TPV](audits/2026-12-03-tpv-session-reconciliation-contract.md).
 
 ## Histórico
+- [STATE-NOW histórico hasta 2026-12-04](archive/2026-12/STATE-NOW-HISTORY-THROUGH-2026-12-04.md).
+- [RELEASE-READINESS histórico hasta 2026-12-03](archive/2026-12/RELEASE-READINESS-HISTORY-THROUGH-2026-12-03.md).
+- [AI-ENTRYPOINT histórico hasta 2026-12-02](archive/2026-12/AI-ENTRYPOINT-HISTORY-THROUGH-2026-12-02.md).
+- [Handoff 2026-12-01](archive/2026-12/NEXT-SESSION-2026-12-01.md) y [handoff 2026-12-02](archive/2026-12/NEXT-SESSION-2026-12-02.md).
+
 Los snapshots, handoffs, auditorías y planes con fechas anteriores se conservan como evidencia histórica. No son directrices operativas ni estado actual salvo referencia explícita desde STATE-NOW.

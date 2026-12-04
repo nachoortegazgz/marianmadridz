@@ -112,3 +112,25 @@
 ## Resultado de la auditoría
 
 **No se ha aplicado ningún parche de esta auditoría en esta intervención.** Los IDs anteriores son backlog de análisis; algunos pueden estar ya corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Actualizar esta matriz solo con evidencia del HEAD y, cuando corresponda, Wix Runtime.
+
+
+## H. Escenarios de prueba propuestos en la auditoría
+
+Estos escenarios se registran como casos a revisar y adaptar al contrato actual; no se deben ejecutar literalmente sin validar el estado de Wix, los importes, el marcador y los efectos externos.
+
+| ID | Escenario descrito por Gemini | Comprobación obligatoria |
+|---|---|---|
+| QA-01 | Apertura de sesión con fondo inicial y lectura de caja | Writer canónico, sesión/operador, movimiento APERTURA, proyección CajaActual y read-back |
+| QA-02 | Venta de servicio cobrada en efectivo | Reserva/servicio, pedido, pago confirmado, cambio, ledger y efectivo esperado |
+| QA-03 | Venta de producto cobrada con tarjeta externa | Referencia externa, pago registrado sin captura PSP, Orders y desglose de cierre |
+| QA-04 | Venta combinada servicio + producto/variante cobrada por Bizum | Línea de servicio/Bookings, producto/stock, un pedido, pago, ledger y proyección |
+| QA-05 | Venta pendiente sin pago | Pedido NOT_PAID/intención pendiente, ausencia de movimiento físico y bloqueo de Z hasta resolver |
+| QA-06 | Entrada y salida manual de efectivo | Validación de motivos, céntimos, auditoría, ledger y saldo proyectado |
+| QA-07 | Arqueo parcial + Ticket X | Importe esperado/contado/diferencia, registro auditable y sesión aún abierta |
+| QA-08 | Devolución negativa/positiva y exportaciones CSV | Rechazo explícito sin mutación, devolución válida según medio, exportación completa y trazabilidad |
+| QA-09 | Ticket Z con diferencia justificada y bloqueo post-cierre | Motivo obligatorio, snapshot append-only, movimiento CIERRE, CajaActual cerrada y rechazo de nueva venta |
+| QA-10 | Cuadre final del simulacro (fondo, ventas, pendiente, entradas/salidas, efectivo, citas) | Recalcular desde el ledger y los read-backs actuales; no copiar saldos esperados de la auditoría sin validar el caso y el contrato |
+
+## I. Estado de análisis
+
+La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto se cierra por estar descrito como «corregido» en la propia auditoría. Actualizar cada fila con resultado, SHA, evidencia y fecha al realizar su revisión.

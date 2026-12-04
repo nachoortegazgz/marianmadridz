@@ -3,7 +3,7 @@
 **Corte verificado:** 2026-12-04 04:20 UTC  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **HEAD:** `c796a9dfdb10455b8e222546d6a3b2d8472069a2`  
-**Release:** <badge>NO-GO comercial</badge>  
+**Release:** NO-GO comercial  
 **QA:** sitio único `https://www.marianmadrid.es`, Published y sin actividad comercial real, según confirmación expresa del propietario y [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.
 
 ## 1. Resumen ejecutivo
