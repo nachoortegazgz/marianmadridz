@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const events = await readFile(resolve(root, "src/backend/events.js"), "utf8");
+
+function section(source, startToken, endToken) {
+    const start = source.indexOf(startToken);
+    assert.ok(start >= 0, "missing section: " + startToken);
+    const end = source.indexOf(endToken, start + startToken.length);
+    assert.ok(end > start, "missing section end: " + endToken);
+    return source.slice(start, end);
+}
+
+test("BOOKING-PAYMENT-01 Wix payment status is independent from fiscal ledger status", () => {
+    const paidProjection = section(
+        events,
+        "async function _markCitasPaidByBookingIds(",
+        "/**\n * Repairs only the CitasF2 payment projection"
+    );
+    assert.match(paidProjection, /PAYMENT_STATUS\.PAID/);
+    assert.match(paidProjection, /meta\.fiscalLedgerStatus === fiscalLedgerStatus/);
+    assert.match(paidProjection, /fiscalLedgerStatus,/);
+    assert.match(paidProjection, /fiscalLedgerUpdatedAt: new Date\(\)/);
+    assert.doesNotMatch(events, /_markCitasPendingLedgerByBookingIds/);
+});
+
+test("BOOKING-PAYMENT-02 verified Wix PAID projection is persisted before fiscal/SIF write", () => {
+    const payment = section(
+        events,
+        "async function _handleWixEcom_onOrderPaymentStatusUpdated",
+        "// WIX ECOMMERCE TRANSACTION PROCESSORS"
+    );
+    const paidProjectionIndex = payment.indexOf('_markCitasPaidByBookingIds(\n                    bookingIds,\n                    orderId,\n                    traceId,\n                    "PENDING"');
+    const fiscalWriteIndex = payment.indexOf("registrarEventoEconomico(fiscalPayload)");
+    assert.ok(paidProjectionIndex >= 0, "Wix paid state must be persisted independently");
+    assert.ok(fiscalWriteIndex > paidProjectionIndex, "fiscal write must follow operational payment projection");
+    assert.match(payment, /"MANUAL_REVIEW_REQUIRED"/);
+    assert.match(payment, /"RECORDED"/);
+    assert.match(payment, /"PENDING_RECOVERY"/);
+    assert.match(payment, /queueFiscalRecovery\(/);
+});
+
+test("BOOKING-PAYMENT-03 Wix refund projection is persisted before fiscal rectification", () => {
+    const payment = section(
+        events,
+        "async function _handleWixEcom_onOrderPaymentStatusUpdated",
+        "// WIX ECOMMERCE TRANSACTION PROCESSORS"
+    );
+    const refundProjectionIndex = payment.indexOf('_markCitasRefundedByBookingIds(\n                        refundBookingIds');
+    const fiscalProcessorIndex = payment.indexOf("processOrderRefundTransactions(orderId");
+    assert.ok(refundProjectionIndex >= 0);
+    assert.ok(fiscalProcessorIndex > refundProjectionIndex);
+    const refundProcessor = section(
+        events,
+        "async function processOrderRefundTransactions",
+        "// Stable Velo order-updated fallback"
+    );
+    assert.match(refundProcessor, /"PENDING_RECOVERY"/);
+    assert.match(refundProcessor, /"MANUAL_REVIEW_REQUIRED"/);
+    assert.match(refundProcessor, /"RECORDED"/);
+    assert.match(refundProcessor, /REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE/);
+});
