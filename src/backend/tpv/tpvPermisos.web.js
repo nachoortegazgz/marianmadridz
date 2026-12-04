@@ -23,7 +23,7 @@ const TPV_CAPABILITIES = Object.freeze({
 });
 
 export const obtenerPermisosTPV = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async () => {
         const traceId = makeTraceId("tpv-permissions");
         return {
@@ -34,7 +34,7 @@ export const obtenerPermisosTPV = webMethod(
                 canOperate: true,
                 roles: [],
                 role: null,
-                identityKind: "WIX_ADMIN",
+                identityKind: "WIX_SITE_MEMBER",
                 isCollaborator: null,
                 reason: null,
                 capabilities: TPV_CAPABILITIES,
