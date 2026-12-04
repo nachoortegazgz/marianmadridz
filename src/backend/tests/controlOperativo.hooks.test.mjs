@@ -171,34 +171,6 @@ describe("ControlOperativo hooks", () => {
     }
   });
 
-  it("requires reproducibility metadata for new TPV_TEST_RUN records", () => {
-    const validRun = {
-      ...base(CONTROL_TYPE.TPV_TEST_RUN),
-      payload: {
-        testRunId: "tpv-run-2026-12-03-01",
-        commitSha: "a".repeat(40),
-        environment: "WIX_PREVIEW_LIVE_CMS",
-        fixtureId: "tpv-fixture-01",
-      },
-    };
-    assert.deepEqual(ControlOperativo_beforeInsert(validRun), validRun);
-
-    for (const [field, value, message] of [
-      ["testRunId", "", /payload requires testRunId/],
-      ["commitSha", "not-a-commit-sha", /requires a full commitSha/],
-      ["environment", "", /payload requires environment/],
-      ["fixtureId", "", /payload requires fixtureId/],
-    ]) {
-      assert.throws(
-        () => ControlOperativo_beforeInsert({
-          ...validRun,
-          payload: { ...validRun.payload, [field]: value },
-        }),
-        message
-      );
-    }
-  });
-
   it("merges partial updates with the persisted record before validating", async () => {
     const original = {
       _id: "lock-1",
@@ -392,7 +364,7 @@ describe("ControlOperativo hooks", () => {
       "SLOT_LOCK", "WEBHOOK_CLAIM", "WEBHOOK_EVENT", "IDEMPOTENCY", "RATE_LIMIT",
       "SYSTEM_FLAG", "DEDUPE_KEY", "LEDGER_IDEMPOTENCY",
       "COMPENSATION", "ALERT", "DAYS_CACHE", "DUAL_CACHE",
-      "DISPLAY_TOKEN", "TPV_AUDIT_EVENT", "TPV_PHYSICAL_LEDGER_LOCK", "TPV_REFUND_LOCK", "TPV_SESSION_LOCK", "TPV_TEST_RUN", "TPV_TEST_SESSION_LOCK",
+      "DISPLAY_TOKEN", "TPV_AUDIT_EVENT", "TPV_PHYSICAL_LEDGER_LOCK", "TPV_REFUND_LOCK", "TPV_SESSION_LOCK",
     ];
     assert.deepEqual(Object.values(CONTROL_TYPE).sort(), expected.sort());
   });

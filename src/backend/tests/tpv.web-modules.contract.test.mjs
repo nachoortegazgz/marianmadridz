@@ -429,7 +429,7 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     for (const method of [
         "obtenerEstadoCaja", "abrirSesionCaja",
         "validarVentaBorrador", "registrarVenta", "registrarMovimientoCaja",
-        "generarTicketX", "generarCierreZ", "exportarMovimientos",
+        "generarTicketX", "generarCierreZ",
         "obtenerResumenCaja", "obtenerAuditoriaTPVLista", "obtenerConfiguracionTPV",
         "obtenerServicios", "obtenerProductos", "obtenerVariantesProducto",
         "obtenerStaff", "buscarClientesTPV",
@@ -624,7 +624,7 @@ test("TPV physical, commercial and audit ledgers are separated from the fiscal g
     assert.match(repository, /TPV_PHYSICAL_LEDGER_CHAIN_BROKEN/);
     assert.match(repository, /sequenceNumber: previousSequence \+ 1/);
     assert.doesNotMatch(validation, /historicalTpvLedgerRecord|SYNTHETIC|REAL/);
-    assert.match(validation, /item\.controlType === CONTROL_TYPE\.TPV_TEST_RUN/);
+    assert.doesNotMatch(validation, /TPV_TEST_RUN|TPV_TEST_SESSION_LOCK/);
     assert.match(movements, /queryTpvOperationalLedgerRecords\(\{[\s\S]*?sessionId,[\s\S]*?limit,[\s\S]*?movementTypes:/);
     assert.match(repository, /page = await page\.next\(\)/);
     assert.match(repository, /TPV_LEDGER_SCAN_LIMIT_EXCEEDED/);

@@ -340,7 +340,7 @@ test("every exported TPV WebMethod has an explicit domain/attribution policy cla
             guarded: ["obtenerConfiguracionTPV"],
         },
         "tpvExport.web.js": {
-            guarded: ["exportarMovimientos", "exportarMovimientosCaja", "exportarAuditoriaTPV"],
+            guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
         },
         "tpvPermisos.web.js": {
             informational: ["obtenerPermisosTPV"],
