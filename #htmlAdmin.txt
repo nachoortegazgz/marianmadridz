@@ -400,7 +400,7 @@
         appendDetailRow(cashSessionMetaBody, 'Apertura', formatInstant(state.openedAt));
         appendDetailRow(cashSessionMetaBody, 'Responsable cierre', state.closedByName || state.closedBy);
         appendDetailRow(cashSessionMetaBody, 'Cierre', formatInstant(state.closedAt));
-        appendDetailRow(cashSessionMetaBody, 'Efectivo físico actual', money(state.cashAmount));
+        appendDetailRow(cashSessionMetaBody, 'Efectivo neto registrado', money(state.cashAmount));
         appendDetailRow(cashSessionMetaBody, 'Efectivo esperado', money(state.expectedCash));
 
         cashLastOperationBody.replaceChildren();
