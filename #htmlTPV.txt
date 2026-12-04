@@ -646,9 +646,6 @@ body {
       "ACCESS_DENIED",
       "FORBIDDEN",
       "UNAUTHORIZED",
-      "CAJERO_ROLE_REQUIRED",
-      "CAJERO ROLE REQUIRED",
-      "TPV_CONTEXT_REQUIRED"
     ].some((value) => text.includes(value));
   }
 
@@ -786,21 +783,17 @@ body {
       TPV_RECONCILIATION_FAILED: "No se puede cerrar la caja porque los movimientos no cuadran. Revisa el resumen y los movimientos pendientes.",
       TPV_IDEMPOTENCY_KEY_INVALID: "No se ha podido validar la clave de operación. No repitas la acción; actualiza la página y consulta el estado antes de reintentar.",
       TPV_CASH_REGISTER_INTEGRITY_FAILED: "La integridad de la sesión de caja no se puede verificar. La operación se ha bloqueado para proteger los datos; facilita este código a soporte.",
-      TPV_CONTEXT_REQUIRED: "No se ha podido identificar de forma segura al operador o al sitio. Cierra sesión y vuelve a entrar; si continúa, contacta con soporte.",
       TPV_TIMEOUT: "La operación ha tardado demasiado y su resultado podría estar pendiente. No la repitas hasta actualizar el estado de caja.",
-      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga de permisos y datos no terminó. Actualiza la página antes de operar.",
+      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga del TPV no terminó. Actualiza la página antes de operar.",
       TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
       TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
-      TPV_OPERATION_NOT_ALLOWED: "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.",
-      TPV_READ_NOT_ALLOWED: "Tu usuario no tiene permiso de consulta en el TPV. Solicita acceso al administrador.",
       TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED: "Confirma que el efectivo se ha recibido antes de registrar el pago.",
       TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED: "Confirma el pago solo después de comprobar que el datáfono o Bizum lo aprobó.",
       TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED: "Introduce una referencia externa válida antes de registrar el pago.",
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
-      ACCESS_DENIED: "Tu usuario no tiene permisos para esta operación. Solicita el rol correspondiente al administrador.",
-      CAJERO_ROLE_REQUIRED: "Tu usuario no tiene rol de cajero en el mapa de personal. Solicita el rol al administrador.",
+      ACCESS_DENIED: "Wix no ha permitido invocar la operación. Revisa los permisos nativos del sitio para este usuario.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
