@@ -21,6 +21,7 @@ import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TY
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
+import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
 import {
 
     addMinorUnitDelta,
@@ -1089,6 +1090,23 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
     const key = normalizeIdempotencyKey(idempotencyKey);
     const record = { ...data };
     const fingerprint = _fingerprintOf(record);
+
+    if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
+        const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
+        const traceId = String(record.traceId || record.payload?.traceId || "").trim();
+        const lockId = makeTpvSessionLockId(sessionId);
+        const sessionLock = await getItem(
+            OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+            lockId,
+            CONSISTENCY.STRONG
+        );
+        assertTpvSessionLockOwnership(sessionLock, {
+            sessionId,
+            traceId,
+            controlType: CONTROL_TYPE.TPV_SESSION_LOCK,
+            now: Date.now(),
+        });
+    }
 
     if (collection === TPV_COLLECTIONS.SESIONES_CAJA) {
         return withCajaActualProjectionLock(
