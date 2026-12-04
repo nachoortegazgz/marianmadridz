@@ -22,7 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { buildCanonicalPruebaCajaProjection } from "backend/tpv/tpvCajaReconciliationCore";
+import { buildCanonicalPruebaCajaProjection, buildCanonicalTpvCajaBootstrap } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -507,96 +507,12 @@ export async function initializeTpvCaja(traceId = null) {
         }
 
         const now = new Date();
-        const bootstrap = {
+        const bootstrap = buildCanonicalTpvCajaBootstrap({
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
-            cashRegisterStatus: "CERRADA",
-            // Explicit empty-session metadata: session identity lives in the runtime envelope.
-            openedAt: null,
-            closedAt: null,
-            closedBy: null,
-            cierreZReference: null,
-            openedBy: null,
-            openingCashAmount: 0,
-            openingCardAmount: 0,
-            openingBizumAmount: 0,
-            openingOtherAmount: 0,
-            cashAmount: 0,
-            cardAmount: 0,
-            bizumAmount: 0,
-            otherAmount: 0,
-            expectedCash: 0,
-            countedCash: 0,
-            difference: 0,
-            differenceReason: null,
-            salesCount: 0,
-            cashMovementId: null,
-            lastMovementAt: null,
-            lastOperationId: null,
-            lastOperationType: null,
-            lastOperationAmount: 0,
-            lastOperationPaymentMethod: null,
-            lastOperationAt: null,
-            lastOperationStatus: null,
-            operationDateHour: null,
-            amountReceived: 0,
-            changeReturned: 0,
-            paymentStatus: "NOT_APPLICABLE",
-            paymentMethod: null,
-            paymentBreakdown: {},
-            posIntegrationStatus: "NO_ENVIADO",
-            ticketSyncStatus: "NO_ENVIADO",
-            posPaymentStatus: "NOT_APPLICABLE",
-            posPaymentMethod: null,
-            posPaymentProvider: null,
-            posAmount: 0,
-            posCurrency: "EUR",
-            posPaidAt: null,
-            ticketNumber: null,
-            ticketIssuedAt: null,
-            ticketType: null,
-            ticketSeries: null,
-            lineItems: {},
-            conceptQuantities: {},
-            customerName: null,
-            customerTaxId: null,
-            customerAddress: null,
-            netPrice: 0,
-            discountAmount: 0,
-            roundingAmount: 0,
-            taxableBaseTotal: 0,
-            appliedTax: 0,
-            taxTotal: 0,
-            ticketTotal: 0,
-            fiscalText: null,
-            verifactuReference: null,
-            verificationQr: null,
-            ticketXControlReference: null,
-            orderId: null,
-            checkoutId: null,
-            paymentId: null,
-            transactionId: null,
-            paymentReference: null,
-            contactId: null,
-            catalogItemId: null,
-            serviceId: null,
-            bookingId: null,
-            snapshotUpdatedAt: [],
-            sequenceCounters: {},
-            ticketSequence: 0,
-            snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
-            conceptOperations: {
-                tpvRuntime: {
-                    sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
-                    siteId: TPV_RUNTIME_POLICY.SITE_ID,
-                    ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
-                    schemaVersion: TPV_RUNTIME_POLICY.SCHEMA_VERSION,
-                    sessionId: null,
-                },
-            },
             traceId: bootstrapTraceId,
-            recordTimestamp: now,
-        };
+            now,
+        });
 
         let insertError = null;
         try {

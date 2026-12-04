@@ -5,6 +5,124 @@ function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+/**
+ * Single canonical empty CajaActual shape shared by first bootstrap and
+ * migration of the unverified legacy PRUEBA singleton.
+ */
+export function buildCanonicalTpvCajaBootstrap({
+    _id,
+    singletonKey,
+    _owner,
+    _createdDate,
+    traceId,
+    now = new Date(),
+    sequenceCounters = {},
+    legacyProjection = null,
+} = {}) {
+    const normalizedTraceId = String(traceId || "").trim();
+    const timestamp = now instanceof Date ? now : new Date(now);
+    if (!_id || !singletonKey || !normalizedTraceId || Number.isNaN(timestamp.getTime())) {
+        throw new Error("TPV_CASH_REGISTER_BOOTSTRAP_INPUT_INVALID");
+    }
+    if (!isRecord(sequenceCounters)) {
+        throw new Error("TPV_SHARED_SEQUENCE_COUNTERS_INVALID");
+    }
+
+    return {
+        _id: String(_id),
+        singletonKey: String(singletonKey),
+        ...(_owner ? { _owner } : {}),
+        ...(_createdDate ? { _createdDate } : {}),
+        cashRegisterStatus: "CERRADA",
+        openedAt: null,
+        closedAt: null,
+        closedBy: null,
+        cierreZReference: null,
+        openedBy: null,
+        openingCashAmount: 0,
+        openingCardAmount: 0,
+        openingBizumAmount: 0,
+        openingOtherAmount: 0,
+        cashAmount: 0,
+        cardAmount: 0,
+        bizumAmount: 0,
+        otherAmount: 0,
+        expectedCash: 0,
+        countedCash: 0,
+        difference: 0,
+        differenceReason: null,
+        salesCount: 0,
+        cashMovementId: null,
+        lastMovementAt: null,
+        lastOperationId: null,
+        lastOperationType: null,
+        lastOperationAmount: 0,
+        lastOperationPaymentMethod: null,
+        lastOperationAt: null,
+        lastOperationStatus: null,
+        operationDateHour: null,
+        amountReceived: 0,
+        changeReturned: 0,
+        paymentStatus: "NOT_APPLICABLE",
+        paymentMethod: null,
+        paymentBreakdown: {},
+        posIntegrationStatus: "NO_ENVIADO",
+        ticketSyncStatus: "NO_ENVIADO",
+        posPaymentStatus: "NOT_APPLICABLE",
+        posPaymentMethod: null,
+        posPaymentProvider: null,
+        posAmount: 0,
+        posCurrency: "EUR",
+        posPaidAt: null,
+        ticketNumber: null,
+        ticketIssuedAt: null,
+        ticketType: null,
+        ticketSeries: null,
+        lineItems: {},
+        conceptQuantities: {},
+        customerName: null,
+        customerTaxId: null,
+        customerAddress: null,
+        netPrice: 0,
+        discountAmount: 0,
+        roundingAmount: 0,
+        taxableBaseTotal: 0,
+        appliedTax: 0,
+        taxTotal: 0,
+        ticketTotal: 0,
+        fiscalText: null,
+        verifactuReference: null,
+        verificationQr: null,
+        ticketXControlReference: null,
+        orderId: null,
+        checkoutId: null,
+        paymentId: null,
+        transactionId: null,
+        paymentReference: null,
+        contactId: null,
+        catalogItemId: null,
+        serviceId: null,
+        bookingId: null,
+        snapshotUpdatedAt: [],
+        sequenceCounters: { ...sequenceCounters },
+        ticketSequence: 0,
+        snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
+        conceptOperations: {
+            tpvRuntime: {
+                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+                siteId: TPV_RUNTIME_POLICY.SITE_ID,
+                ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
+                schemaVersion: TPV_RUNTIME_POLICY.SCHEMA_VERSION,
+                sessionId: null,
+                ...(isRecord(legacyProjection) ? { legacyProjection } : {}),
+            },
+        },
+        traceId: normalizedTraceId,
+        recordTimestamp: timestamp,
+        _updatedDate: timestamp,
+    };
+}
+
 export function buildCanonicalPruebaCajaProjection(caja, {
     traceId,
     now,
@@ -19,35 +137,29 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         Number.isNaN(timestamp.getTime())) {
         throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
     }
+
     const runtime = caja.conceptOperations?.tpvRuntime;
     if (String(caja.sessionId || "").trim() || String(runtime?.sessionId || "").trim()) {
         throw new Error("TPV_CASH_REGISTER_CANONICAL_SESSION_EXISTS");
     }
 
-    const {
-        ownerToken,
-        recordNature,
-        sessionId,
-        projectionStatus,
-        canStartSession,
-        ...cleanCaja
-    } = caja;
+    const ownerTokenValue = caja.ownerToken === undefined || caja.ownerToken === null
+        ? ""
+        : String(caja.ownerToken);
+    const sequenceCounters = caja.sequenceCounters == null ? {} : caja.sequenceCounters;
+    if (!isRecord(sequenceCounters)) {
+        throw new Error("TPV_SHARED_SEQUENCE_COUNTERS_INVALID");
+    }
+
     const previousConceptOperations = isRecord(caja.conceptOperations)
         ? caja.conceptOperations
         : {};
     const previousRuntime = isRecord(previousConceptOperations.tpvRuntime)
         ? previousConceptOperations.tpvRuntime
         : {};
-    const ownerTokenValue = ownerToken === undefined || ownerToken === null
-        ? ""
-        : String(ownerToken);
-    const sequenceCounters = caja.sequenceCounters == null ? {} : caja.sequenceCounters;
-    if (!isRecord(sequenceCounters)) {
-        throw new Error("TPV_SHARED_SEQUENCE_COUNTERS_INVALID");
-    }
     const legacyProjection = {
         ...(isRecord(previousRuntime.legacyProjection) ? previousRuntime.legacyProjection : {}),
-        recordNature,
+        recordNature: caja.recordNature,
         ownerTokenPresent: ownerTokenValue.length > 0,
         ownerTokenFingerprint: ownerTokenValue
             ? createHash("sha256").update(ownerTokenValue, "utf8").digest("hex")
@@ -66,9 +178,17 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         countedCash: caja.countedCash ?? null,
         difference: caja.difference ?? null,
         salesCount: caja.salesCount ?? null,
-        sessionId: sessionId ?? null,
+        sessionId: caja.sessionId ?? null,
         runtimeSessionId: runtime?.sessionId ?? null,
         previousTraceId: caja.traceId ?? null,
+        openedAt: caja.openedAt ?? null,
+        closedAt: caja.closedAt ?? null,
+        openedBy: caja.openedBy ?? null,
+        closedBy: caja.closedBy ?? null,
+        cierreZReferencePresent: Boolean(caja.cierreZReference),
+        ticketMarkersPresent: Boolean(
+            caja.ticketNumber || caja.ticketXControlReference || caja.verifactuReference
+        ),
         lastOperationId: caja.lastOperationId ?? null,
         lastOperationType: caja.lastOperationType ?? null,
         lastOperationAmount: caja.lastOperationAmount ?? null,
@@ -82,45 +202,14 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         reconciliationTraceId: normalizedTraceId,
     };
 
-    return {
-        ...cleanCaja,
-        cashRegisterStatus: "CERRADA",
-        snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
-        openingCashAmount: 0,
-        openingCardAmount: 0,
-        openingBizumAmount: 0,
-        openingOtherAmount: 0,
-        cashAmount: 0,
-        cardAmount: 0,
-        bizumAmount: 0,
-        otherAmount: 0,
-        expectedCash: 0,
-        countedCash: 0,
-        difference: 0,
-        salesCount: 0,
-        differenceReason: null,
-        cashMovementId: null,
-        lastMovementAt: null,
-        lastOperationId: null,
-        lastOperationType: null,
-        lastOperationAmount: 0,
-        lastOperationPaymentMethod: null,
-        lastOperationAt: null,
-        lastOperationStatus: null,
-        sequenceCounters: { ...sequenceCounters },
-        conceptOperations: {
-            ...previousConceptOperations,
-            tpvRuntime: {
-                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
-                siteId: TPV_RUNTIME_POLICY.SITE_ID,
-                ledgerVersion: TPV_RUNTIME_POLICY.LEDGER_VERSION,
-                schemaVersion: TPV_RUNTIME_POLICY.SCHEMA_VERSION,
-                sessionId: null,
-                legacyProjection,
-            },
-        },
+    return buildCanonicalTpvCajaBootstrap({
+        _id: caja._id,
+        singletonKey: caja.singletonKey,
+        _owner: caja._owner,
+        _createdDate: caja._createdDate,
         traceId: normalizedTraceId,
-        recordTimestamp: timestamp,
-        _updatedDate: timestamp,
-    };
+        now: timestamp,
+        sequenceCounters,
+        legacyProjection,
+    });
 }

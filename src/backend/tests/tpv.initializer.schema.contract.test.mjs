@@ -3,12 +3,20 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("CajaActual bootstrap initializes every business field in the current CMS schema", async () => {
-    const source = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
-    const match = source.match(/const bootstrap = \{([\s\S]*?)\n        \};/);
-    assert.ok(match, "initializeTpvCaja bootstrap object must exist");
+    const [source, core] = await Promise.all([
+        readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
+        readFile(new URL("../tpv/tpvCajaReconciliationCore.js", import.meta.url), "utf8"),
+    ]);
+    const start = core.indexOf("export function buildCanonicalTpvCajaBootstrap(");
+    const end = core.indexOf("\nexport function buildCanonicalPruebaCajaProjection", start);
+    assert.ok(start >= 0 && end > start, "shared CajaActual bootstrap builder must exist");
+    const builder = core.slice(start, end);
+    const match = builder.match(/return \{([\s\S]*?)\n    \};/);
+    assert.ok(match, "canonical bootstrap object must exist in the shared builder");
+    assert.match(source, /buildCanonicalTpvCajaBootstrap\(/);
 
     const keys = new Set(
-        [...match[1].matchAll(/^\s{12}([A-Za-z_$][\w$]*)\s*:/gm)].map((entry) => entry[1])
+        [...match[1].matchAll(/^\s{8}([A-Za-z_$][\w$]*)\s*:/gm)].map((entry) => entry[1])
     );
     const expectedBusinessFields = [
         "recordTimestamp", "singletonKey", "closedAt", "closedBy",
@@ -40,7 +48,7 @@ test("CajaActual bootstrap initializes every business field in the current CMS s
     assert.doesNotMatch(match[1], /recordNature\s*:/);
     assert.doesNotMatch(match[1], /ownerToken\s*:/);
     assert.match(match[1], /snapshotUpdatedAt:\s*\[\]/);
-    assert.match(match[1], /sequenceCounters:\s*\{\}/);
+    assert.match(match[1], /sequenceCounters:\s*\{ \.\.\.sequenceCounters \}/);
     assert.match(match[1], /paymentBreakdown:\s*\{\}/);
     assert.match(match[1], /cashRegisterStatus:\s*"CERRADA"/);
     assert.match(match[1], /openingCashAmount:\s*0/);

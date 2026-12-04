@@ -101,3 +101,71 @@ test("CajaActual reconciliation rejects a different record nature, state or cano
         message: "TPV_CASH_REGISTER_CANONICAL_SESSION_EXISTS",
     });
 });
+
+test("legacy CajaActual CMS placeholders are cleared into the same canonical bootstrap shape", () => {
+    const createdDate = new Date("2026-12-04T00:10:34.654Z");
+    const legacy = {
+        ...fixture(),
+        _owner: "site-owner",
+        _createdDate: createdDate,
+        conceptOperations: [],
+        openedAt: new Date("2026-12-04T00:11:34.665Z"),
+        closedAt: new Date("2026-12-04T00:11:34.665Z"),
+        openedBy: "SISTEMA",
+        closedBy: "SISTEMA",
+        cierreZReference: "PENDIENTE",
+        ticketNumber: "NONE",
+        ticketXControlReference: "PRUEBA-20261204-000001-TICKETXCONTROLREFERENCE",
+        verifactuReference: "PENDIENTE",
+        orderId: "PRUEBA-20261204-000001-ORDERID",
+        paymentId: "PRUEBA-20261204-000001-PAYMENTID",
+        transactionId: "PRUEBA-20261204-000001-TRANSACTIONID",
+        paymentReference: "PRUEBA-20261204-000001-PAYMENTREFERENCE",
+        customerName: "SIN_CLIENTE",
+        customerTaxId: "NONE",
+        customerAddress: "NONE",
+        paymentStatus: "NOT_APPLICABLE",
+        paymentMethod: "NONE",
+        paymentBreakdown: { cash: 0, card: 0 },
+        posIntegrationStatus: "NOT_CONFIGURED",
+        ticketSyncStatus: "NOT_APPLICABLE",
+        lineItems: [],
+        conceptQuantities: [],
+    };
+    const updated = buildCanonicalPruebaCajaProjection(legacy, {
+        traceId: "tpv-caja-live-shape-416",
+        now: new Date("2026-12-04T18:00:00.000Z"),
+    });
+
+    assert.equal(updated._id, legacy._id);
+    assert.equal(updated._owner, legacy._owner);
+    assert.equal(updated._createdDate, createdDate);
+    assert.equal(updated.openedAt, null);
+    assert.equal(updated.closedAt, null);
+    assert.equal(updated.openedBy, null);
+    assert.equal(updated.closedBy, null);
+    assert.equal(updated.cierreZReference, null);
+    assert.equal(updated.ticketNumber, null);
+    assert.equal(updated.ticketXControlReference, null);
+    assert.equal(updated.verifactuReference, null);
+    assert.equal(updated.orderId, null);
+    assert.equal(updated.paymentId, null);
+    assert.equal(updated.transactionId, null);
+    assert.equal(updated.paymentReference, null);
+    assert.equal(updated.customerName, null);
+    assert.equal(updated.customerTaxId, null);
+    assert.equal(updated.customerAddress, null);
+    assert.equal(updated.paymentStatus, "NOT_APPLICABLE");
+    assert.equal(updated.paymentMethod, null);
+    assert.deepEqual(updated.paymentBreakdown, {});
+    assert.equal(updated.posIntegrationStatus, "NO_ENVIADO");
+    assert.equal(updated.ticketSyncStatus, "NO_ENVIADO");
+    assert.deepEqual(updated.lineItems, {});
+    assert.deepEqual(updated.conceptQuantities, {});
+    assert.equal(updated.ticketSequence, 0);
+    assert.deepEqual(updated.sequenceCounters, legacy.sequenceCounters);
+    assert.deepEqual(updated.conceptOperations.tpvRuntime.legacyProjection.openedAt, legacy.openedAt);
+    assert.deepEqual(updated.conceptOperations.tpvRuntime.legacyProjection.closedAt, legacy.closedAt);
+    assert.equal(updated.conceptOperations.tpvRuntime.legacyProjection.ticketMarkersPresent, true);
+    assertTpvCajaIntegrity(updated, { allowBootstrap: true });
+});
