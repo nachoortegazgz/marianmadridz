@@ -85,3 +85,11 @@ La batería TPV no acredita reservas Bookings simples/duales. #211 requiere un r
 - Las automatizaciones Wix se han reconsultado: 8 activas; 7 bloqueadas para cambio de estado y 1 modificable. Los emails nativos de Bookings requieren auditoría separada.
 - El workflow manual actual no usa `CLI_API_KEY`; la integración CLI local es un procedimiento del desarrollador.
 - El runner E2E TPV no cubre toda la matriz de Bookings, pagos, automatizaciones, hardware y Capa 3.
+
+
+## Referencias oficiales
+
+- [Wix CLI for Sites — setup](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/setting-up-git-integration-wix-cli-for-sites).
+- [Wix CLI for Sites — commands](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands).
+- [Local Editor](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/test-your-code-in-the-local-editor).
+- [GitHub Actions](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/set-up-github-actions-with-wix-cli-for-sites).
