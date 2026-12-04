@@ -164,11 +164,14 @@ $w.onReady(async () => {
         slug: "administracion",
         traceId,
 
-        onContextReady: async () => {
+        onContextReady: async (message) => {
+            const handshakeNonce = String(message?.payload?.nonce || "").trim();
+            if (!handshakeNonce) throw new Error("ADMIN_HANDSHAKE_NONCE_REQUIRED");
             const cashierRes = await obtenerEstadoCaja().catch(() => null);
             const cashierState = mapTpvCashierState(cashierRes);
 
             return {
+                nonce: handshakeNonce,
                 memberName:
                     member.profile?.nickname ||
                     member.contactDetails?.firstName ||
