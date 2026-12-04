@@ -149,7 +149,7 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 | CORR-05 | Exportación legacy `exportarMovimientos`: filtrado/paginación | Revisar el método legacy, su consumidor y cobertura; no confundirlo con `exportarMovimientosCaja` (keyset). | **PENDIENTE P1** |
 | CORR-06 | `#html1.txt`: botón de slot muestra hora F2 | Corregido en rama: el botón muestra solo la hora de inicio F1; se mantiene `slotF2` en el payload de reserva dual. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
 | CORR-07 | Add-ons: persistencia y recálculo al cambiar fecha o desmarcar | Trazar ficha → `#html1` → calendario → `processDualBooking`; verificar precio/duración y payload con tests y Runtime. | **PENDIENTE P0** |
-| CORR-08 | Placeholder de preferencias: «profesional preferido» | Corregido en rama: el placeholder ya no promete elegir profesional preferido; sustituido por preferencias/información relevante. Test de contrato añadido. | **CORREGIDO EN RAMA; CI/RUNTIME PENDIENTE** |
+| CORR-08 | Placeholder de preferencias: «profesional preferido» | Corregido en rama: el placeholder ya no promete elegir profesional preferido; sustituido por preferencias/información relevante. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
 
 ### Otros puntos del informe que quedan en backlog
 
@@ -157,6 +157,6 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 - **Checkout Tienda / Test Mode:** comprobar si el pedido de prueba afecta inventario real y qué eventos dispara. No ejecutar compras sin verificar antes automatizaciones, stock y efectos externos.
 - **TPV presencial:** confirmar en Runtime pago mixto, bonos/tarjetas regalo, devoluciones no efectivo, cobro/cancelación de pendientes, reapertura tras Z y read-back. Las limitaciones del informe se consideran hipótesis hasta contrastarlas con el contrato actual.
 - **Runner local:** verificar conectividad de npm, Playwright instalado y fingerprint del código publicado. No confundir CI estático con Runtime.
-- **Orden de trabajo propuesto:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) CORR-07 y conciliación de add-ons; (4) conciliación Bookings/CitasF2 y automatizaciones; (5) ciclo TPV y tienda en Runtime. CORR-06 y CORR-08 están parcheados en la rama, pendientes de CI/Runtime.
+- **Orden de trabajo propuesto:** (1) CORR-02 y recuperación económica/fiscal; (2) CORR-04 y CORR-05; (3) CORR-07 y conciliación de add-ons; (4) conciliación Bookings/CitasF2 y automatizaciones; (5) ciclo TPV y tienda en Runtime. CORR-06 y CORR-08 están parcheados en la rama y CI offline PASS; Runtime pendiente.
 
 **Regla de cierre:** el informe no acredita ejecución Runtime. Cada hallazgo se cierra con SHA, test/run y evidencia Wix cuando dependa de Wix; no se acepta como hecho actual una observación histórica del CMS o del Dashboard.
