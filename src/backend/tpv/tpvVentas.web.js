@@ -9,7 +9,7 @@ import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backe
 import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
-import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
+import { isValidTpvSessionId, resolveTpvSalePaymentStatus, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
@@ -580,7 +580,7 @@ async function appendSaleOrderAudit(record, traceId) {
             orderId: record.orderId,
             externalOrderId: record._id,
             orderStatus: "APPROVED",
-            paymentStatus: record.paymentSelection?.[0]?.paymentStatus || "NOT_PAID",
+            paymentStatus: resolveTpvSalePaymentStatus(record.paymentSelection),
             currency: record.currency,
         },
     });

@@ -283,3 +283,10 @@ export function makeTpvPayload(payload = {}) {
     };
 }
 
+
+export function resolveTpvSalePaymentStatus(paymentSelection) {
+    if (!Array.isArray(paymentSelection) || paymentSelection.length === 0) return "NOT_PAID";
+    return paymentSelection.every((payment) =>
+        String(payment?.paymentStatus || "").trim().toUpperCase() === "PAID"
+    ) ? "PAID" : "NOT_PAID";
+}
