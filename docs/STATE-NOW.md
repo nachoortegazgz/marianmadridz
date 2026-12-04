@@ -1,3 +1,12 @@
+## Corrección de workflows fallidos — 2026-12-04
+
+- [Verificado en GitHub Actions] PR #907 y PR #908 integraron código/documentación, pero su workflow **Backend offline quality gates** falló en Layer 1. Ambos fallos apuntan a la misma suite `src/backend/tests/tpv.web-modules.contract.test.mjs`.
+- Causa 1: el test seguía llamando `withPruebaPrefix` con `Date`/timestamp y esperaba el corte UTC 2027, contrato retirado por la revisión 2.
+- Causa 2: el test esperaba `operationTimestamp` en el writer de venta, aunque el código usa el marcador explícito `recordMarker`.
+- [Corrección preparada en PR] Se sustituyen esas expectativas por pruebas del marcador canónico explícito, rechazo de marcadores inválidos/conflictivos, ausencia de clasificación temporal y propagación del marcador en Booking/TPV/ledger.
+- El E2E Runtime de PR #907 fue SUCCESS; no se atribuye el fallo a Runtime. El workflow de PR #908 también falló en la misma suite.
+- [Pendiente] Ejecutar de nuevo Backend offline quality gates, Layer 2, suite completa y ESLint en el nuevo SHA. No declarar PASS hasta que GitHub Actions publique resultados.
+
 ## Revisión 2 — clasificación por marcador y norma de oro (2026-12-04)
 
 - [Decisión vigente del propietario] Se retira `<2027-01-01=TEST / >=2027-01-01=REAL`. El único criterio sintético/real es `PRUEBA-AAAAMMDD-0000XXX`, reconocido por un helper compartido por escritores y lectores. La fecha nunca determina la clasificación.
