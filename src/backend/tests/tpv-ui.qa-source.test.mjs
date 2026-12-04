@@ -20,7 +20,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
         assert.ok(script.includes('"' + type + '"'), "missing widget operation " + type);
     }
     assert.doesNotMatch(html, /id="refresh(?:Permissions|Access)"/);
-    assert.doesNotMatch(script, /requestContextRefresh|refreshPermissions|refreshAccess/);
+    assert.doesNotMatch(script, /requestContextRefresh|refreshPermissions|refreshAccess|pendingContextRefreshes|refreshScope/);
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
     const messageHandlerEnd = script.indexOf("  /* ---------- Inicialización ---------- */", messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
