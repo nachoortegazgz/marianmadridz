@@ -1,3 +1,10 @@
+## Segunda corrección de CI — Layer 2 — 2026-12-04
+
+- [Verificado en GitHub Actions, PR #909, run 47265055672] Layer 1 pasó: 40 suites, 492 PASS, 0 FAIL. Layer 2 detectó dos tests obsoletos: DTO-05 esperaba que ESTILISTA no pudiera consultar el DTO fiscal de recibo; FLOW-SEC-04 esperaba que solo ADMIN pudiera operar la caja.
+- Causa: ambos tests contradicen el contrato de acceso TPV integrado: ADMIN y ESTILISTA están incluidos en TPV_OPERATOR_ROLES; getMovimientoByBooking aplica requireCajero y proyecta únicamente campos seguros de recibo.
+- [Corrección preparada en esta PR] DTO-05 valida el acceso autorizado de ESTILISTA y que payloadFiscal, previousRecordHash e internalNotes no se filtran. FLOW-SEC-04 valida el acceso tanto de ADMIN como de ESTILISTA.
+- [Pendiente] GitHub Actions debe volver a ejecutar Layer 1, Layer 2, suite completa y ESLint con estos cambios. No se modifica la autorización productiva para hacer pasar el test; se actualizan las expectativas obsoletas.
+
 ## Corrección de workflows fallidos — 2026-12-04
 
 - [Verificado en GitHub Actions] PR #907 y PR #908 integraron código/documentación, pero su workflow **Backend offline quality gates** falló en Layer 1. Ambos fallos apuntan a la misma suite `src/backend/tests/tpv.web-modules.contract.test.mjs`.
