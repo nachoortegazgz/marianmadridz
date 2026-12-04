@@ -63,4 +63,4 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after SiteMember context and re
     assert.match(block, /Permissions\.SiteMember/);
     assert.match(repository, /if \(caja\.recordNature !== "PRUEBA"\)[\s\S]*?NOT_LEGACY_PRUEBA_PROJECTION/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
-});;
+});
