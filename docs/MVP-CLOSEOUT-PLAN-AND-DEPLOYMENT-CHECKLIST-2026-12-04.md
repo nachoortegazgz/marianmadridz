@@ -1,3 +1,11 @@
+> **ACTUALIZACIÓN DE ESTADO — 2026-12-04 18:10 UTC.** Este encabezado prevalece sobre las cabeceras, SHA, ramas, PR, cifras y estados operativos de las secciones históricas que siguen. HEAD main revisado: `41c3354f75c249fb5d29a07eab356b20a16711f3`. Backend offline quality gates SUCCESS (run [47383701957](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383701957)); secret scanning SUCCESS (run [47383702063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383702063)); suite literal: `119 suites / 1.060 PASS / 0 FAIL`; SDK checks y ESLint SUCCESS. No hay PR abiertas. Issues abiertas: #416 P0, #209 P0, #211 P1 y #164 P1. **NO-GO comercial.** Wix Runtime/Preview, SHA desplegado, Wix CLI y snapshot CMS posterior a PR #934: [No comprobado]. No se ejecutaron escrituras CMS ni operaciones Wix en esta revisión.
+>
+> **Uso de este plan:** conservar las tareas, reglas de pares, prompts y procedimientos técnicos que sigan vigentes. Los snapshots CMS, cabeceras, ramas y cifras de CI de los apartados posteriores describen cortes anteriores; no reutilizarlos como estado actual. La fuente de estado es [STATE-NOW](STATE-NOW.md); los criterios de aceptación están en [RELEASE-READINESS](RELEASE-READINESS.md).
+>
+> **Orden vigente:** 1) lectura CMS read-only nueva y correlación de #416; 2) reconciliación controlada por writer/lock canónico y read-back; 3) E2E TPV autenticado; 4) reservas duales/calendario; 5) SIF/Veri*Factu, Capa 3, hardware y aprobación de release. No ejecutar jobs ni writers sobre la base de snapshots históricos.
+>
+> ---
+>
 # Plan de cierre del MVP y checklist de despliegue — Marian Madrid
 
 **Corte verificado:** 2026-12-04 12:56 UTC  
