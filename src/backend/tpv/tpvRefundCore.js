@@ -1,3 +1,5 @@
+import { TPV_PAYMENT_METHOD } from "backend/internalConfig";
+
 const TERMINAL_REFUND_STATES = new Set(["CANCELADO", "RECHAZADO"]);
 
 export function canonicalizeTpvRefundLineItems(lineItems) {
@@ -64,7 +66,6 @@ export function findPendingTpvRefunds({
     payments = [],
     movements = [],
     sessionId,
-    paymentMethods = [],
 } = {}) {
     const session = String(sessionId || "").trim();
     if (!session || !Array.isArray(refundRecords) ||
@@ -85,7 +86,7 @@ export function findPendingTpvRefunds({
         groups.set(refundId, group);
     }
 
-    const allowedMethods = new Set(paymentMethods);
+    const allowedMethods = new Set([TPV_PAYMENT_METHOD.EFECTIVO]);
     const pending = [];
     for (const [refundId, records] of groups) {
         const confirmed = records.filter((record) => record?.status === CONFIRMED_REFUND_STATE);

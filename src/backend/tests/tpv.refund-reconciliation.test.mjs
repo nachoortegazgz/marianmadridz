@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { findPendingTpvRefunds } from "../tpv/tpvRefundCore.js";
 import { canonicalizeTpvRefundLineItems } from "../tpv/tpvRefundCore.js";
 import { makeRequestFingerprint } from "../tpv/tpvUtils.js";
 
 const sessionId = "TPV-SESSION-20261202";
 const refundId = "11111111-1111-4111-8111-111111111111";
-const paymentMethods = ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"];
 
 function intent(status = "PENDIENTE") {
     return {
@@ -47,7 +47,7 @@ function movement() {
 }
 
 function reconcile(refundRecords, payments = [], movements = []) {
-    return findPendingTpvRefunds({ refundRecords, payments, movements, sessionId, paymentMethods });
+    return findPendingTpvRefunds({ refundRecords, payments, movements, sessionId });
 }
 
 test("pending refund intent blocks Z before compensating events are written", () => {
@@ -139,4 +139,27 @@ test("refund request fingerprint is stable when lineItems arrive in a different 
         makeRequestFingerprint({ saleId: "sale-1", sessionId, lineItems: replayCanonical, expectedAmountMinor: 1250 }),
         makeRequestFingerprint({ saleId: "sale-1", sessionId, lineItems: firstCanonical, expectedAmountMinor: 1250 }),
     );
+});
+
+
+test("V1 refund reconciliation rejects a non-cash refund even when matching compensation rows exist", () => {
+    const cardRefund = {
+        ...confirmed(),
+        payload: {
+            sessionId,
+            allocations: [{ paymentMethod: "TARJETA", amountMinor: 1250 }],
+        },
+    };
+    const cardPayment = { ...payment(), paymentMethod: "TARJETA" };
+    const cardMovement = { ...movement(), movementType: "DEVOLUCION_TARJETA" };
+    assert.equal(reconcile([cardRefund], [cardPayment], [cardMovement]).length, 1);
+});
+
+test("refund writer explicitly rejects external refund confirmation and persists cash-only movements", async () => {
+    const source = await readFile(new URL("../tpv/tpvRefunds.web.js", import.meta.url), "utf8");
+    assert.match(source, /paymentMethod !== TPV_PAYMENT_METHOD\.EFECTIVO/);
+    assert.match(source, /TPV_REFUND_EXTERNAL_METHOD_UNSUPPORTED/);
+    assert.match(source, /movementType: "DEVOLUCION_EFECTIVO"/);
+    assert.doesNotMatch(source, /if \(paymentMethod === TPV_PAYMENT_METHOD\.EFECTIVO\)/);
+    assert.doesNotMatch(source, /paymentMethod === TPV_PAYMENT_METHOD\.EFECTIVO \?/);
 });

@@ -1710,7 +1710,6 @@ export async function getPendingTpvRefunds(sessionId) {
         payments,
         movements,
         sessionId,
-        paymentMethods: Object.values(TPV_PAYMENT_METHOD),
     });
 }
 
