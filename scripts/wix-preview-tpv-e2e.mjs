@@ -732,6 +732,8 @@ async function run() {
     };
 
     report.pendingSale = {
+        recordMarker: pendingSaleMarker,
+        testRunId,
         idempotencyKey: pendingSale.idempotencyKey,
         orderId: pendingSale.orderId,
         orderPersisted: pendingSale.orderPersisted,
@@ -778,6 +780,8 @@ async function run() {
     assert.ok(cashSale.paymentId, "Wix offline cash paymentId missing");
     assert.ok(cashSale.ledgerMovementId, "TPV cash payment ledgerMovementId missing");
     report.cashSale = {
+        recordMarker: cashSaleMarker,
+        testRunId,
         idempotencyKey: cashSaleIdempotencyKey,
         orderId: cashSale.orderId,
         paymentId: cashSale.paymentId,
@@ -853,6 +857,8 @@ async function run() {
         assert.equal(readback.paymentSelection[0].externalPaymentConfirmed, true);
         assert.equal(readback.paymentSelection[0].confirmed, true);
         return {
+            recordMarker,
+            testRunId,
             idempotencyKey,
             orderId: sale.orderId,
             paymentId: sale.paymentId,
