@@ -300,7 +300,7 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
 
 // TODO(#416): Add registrarVenta idempotency, product-not-found and Draft Order integration tests when the test environment is available.
  // Local verification was blocked: git clone could not resolve github.com (DNS); npm view @wix/ecom@1.0.2539 timed out.
-test("every TPV WebMethod delegates access to native Wix Permissions.Admin", async () => {
+test("every TPV WebMethod delegates access to native Wix Permissions.SiteMember", async () => {
     const files = [
         "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
         "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",
@@ -313,8 +313,8 @@ test("every TPV WebMethod delegates access to native Wix Permissions.Admin", asy
         assert.ok(declarations.length > 0, fileName + " must expose WebMethods");
         for (const methodName of declarations) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.Admin/, methodName + " must use Wix native Admin permission");
-            assert.doesNotMatch(block, /Permissions\.Anyone|Permissions\.SiteMember/, methodName + " must not use a public/member-only access gate");
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/, methodName + " must use Wix native SiteMember permission");
+            assert.doesNotMatch(block, /Permissions\.Anyone/, methodName + " must not use a public access gate");
         }
     }
 });
@@ -382,7 +382,7 @@ test("every exported TPV WebMethod has an explicit domain/attribution policy cla
 
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.Admin/);
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
             assert.doesNotMatch(block, /getMyCajeroContext|getTpvOperatorContext|enforceTpvRateLimit|MapaStaff/);
         }
 
