@@ -11,7 +11,7 @@ import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { withPruebaPrefix } from "backend/qaRecordMarker";
+import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -151,10 +151,9 @@ export const validarVentaBorrador = webMethod(
                 totalVenta: prepared.totalVenta,
             });
 
-            const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, operationTimestamp, "VENTA TPV"),
+                concepto: withPruebaPrefix(line.concepto, venta?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -370,6 +369,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
             draftOrderReason: "TPV_PAYMENT_LEDGER_PENDING",
         }, { consistency: CONSISTENCY.STRONG });
 
+        const paymentRecordMarker = getPruebaMarker(current.lineas?.[0]?.concepto);
         const ledger = await insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
             current._id + ":PAYMENT:" + paymentMethod,
@@ -384,7 +384,8 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                     ? null
                     : originalPayment.externalPaymentConfirmed === true,
                 amountMinor,
-                concept: "Cobro TPV " + paymentMethod + " " + current._id,
+                concept: (paymentRecordMarker ? paymentRecordMarker + " " : "") +
+                    "Cobro TPV " + paymentMethod + " " + current._id,
                 operatorResourceId: current.operatorResourceId || null,
                 operatorId: current.operatorId || null,
                 traceId: current.traceId || traceId,
@@ -692,7 +693,7 @@ export const registrarVenta = webMethod(
             const operationTimestamp = new Date();
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, operationTimestamp, "VENTA TPV"),
+                concepto: withPruebaPrefix(line.concepto, input?.recordMarker || "", "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -798,8 +799,15 @@ export const registrarVenta = webMethod(
                     if (customerContactId && buyer.contactId !== customerContactId) {
                         throw new Error("TPV_CUSTOMER_CONTACT_MISMATCH");
                     }
+                    const orderPrepared = {
+                        ...prepared,
+                        lineas: prepared.lineas.map((line, index) => ({
+                            ...line,
+                            concepto: lineas[index].concepto,
+                        })),
+                    };
                     const nativeOrder = await createTpvNativeOrder(
-                        prepared,
+                        orderPrepared,
                         buyer,
                         idempotencyKey,
                         saved.createdAt

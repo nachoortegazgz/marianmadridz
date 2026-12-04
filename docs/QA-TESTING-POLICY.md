@@ -108,8 +108,6 @@ Usar WebMethods, DAL y writers canónicos con autenticación backend, roles, val
 
 La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`](../tests/runtime/QA-EXECUTION-MATRIX.md). Es el checklist de casos y criterios de aceptación; este documento sigue siendo la autoridad de las condiciones generales de QA.
 
-## 11. Documentos y código que deben alinearse
-
 ## 12. Documentos que deben alinearse
 
 Esta política supersede criterios de clasificación por fecha. Alinear `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `DEPLOYMENT-PENDING-CHECKLIST.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
