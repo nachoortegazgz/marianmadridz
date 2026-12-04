@@ -33,8 +33,8 @@
 | G-16 | Coherencia de visibilidad de productos entre catálogo y preparación de venta | `tpvSalePreparation.js`, `tpvCatalogo.web.js`, `visibleInPos` | Pendiente |
 | G-17 | Tipos de servicio Bookings y configuración fiscal ausente | `tpvSalePreparation.js`, `APPOINTMENT`, `CLASS`, `taxSettings` | Pendiente |
 | G-18 | Fila de staff nativa desfasada: excluir/advertir sin bloquear todo el catálogo, preservando validación al vender | `tpvNativeDirectory.js`, `listAuthorizedProfessionals`, `MapaStaff` | Pendiente |
-| G-19 | Métodos de pago admitidos en contrato de escritura y validación de cambio | `tpvSalePreparationCore.js`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | Pendiente |
-| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | Pendiente |
+| G-19 | Métodos de pago admitidos en contrato de escritura y validación de cambio | `tpvSalePreparationCore.js`, `tpvWriteV1Contract.js`, `tpvVentas.web.js` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: V1 admite EFECTIVO/TARJETA/BIZUM, exige confirmación/referencia externa para los dos últimos y rechaza split tender; captura PSP y Runtime pendientes. |
+| G-20 | Existencia y consumidores del módulo de simulación de pago paralelo | `tpvPaymentSimulation.web.js`, `tpvPaymentSimulator.js` | **OBSOLETO COMO FLUJO OPERATIVO**: no existe `tpvPaymentSimulation.web.js`, el controlador/widget no exponen `PAYMENT_SIMULATE` y el helper `tpvPaymentSimulator.js` queda como doble puro para tests offline, sin Orders/Payments/CMS. |
 | G-21 | Asociación de ventas de servicios con reserva/slot real Bookings y pedido eCommerce | `tpvVentas.web.js`, `tpvNativeCommerce.js`, Bookings V2 | Pendiente |
 | G-22 | Preservación de código/mensaje técnico controlado en errores TPV | `tpvError.js`, normalización de errores | Pendiente |
 
@@ -47,7 +47,7 @@
 | W-03 | Coincidencia de `bridgeId` y `usePeerBridgeId` entre widget/controlador | `#htmlTPV.txt`, `tpvPageController.js` |
 | W-04 | Payload de Cierre Z del panel Admin y compatibilidad con contrato actual | `#htmlAdmin.txt`, `cajas.web.js` y TPV v3 |
 | W-05 | Errores de `CASHIER_STATE_RES` y timeout/cold start | `#htmlAdmin.txt` |
-| W-06 | Estado vacío intencional de add-ons frente a inicialización por defecto | `#html1.txt` |
+| W-06 | Estado vacío intencional de add-ons frente a inicialización por defecto | `#html1.txt` — **CORREGIDO EN CÓDIGO + CI OFFLINE**: selección vacía intencional conservada; Runtime pendiente |
 | W-07 | Nombre sin apellidos y normalización de `lastName` | `#html1.txt` |
 | W-08 | Variables CSS duplicadas y coherencia de tokens | `#html1.txt`, `#htmlWidgetCustomService.txt` |
 | W-09 | Restauración del botón al volver desde bfcache | `#htmlWidgetCustomService.txt` |
@@ -170,6 +170,8 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 - **G-03:** botones/funciones duplicados de refresco no existen en el HTML actual; contratos offline los prohíben.
 - **G-04:** el simulador de pago no está expuesto en la UI TPV; no se encontró corte temporal de acceso/QA en el widget. Falta revisar consumidores del helper offline separado.
 - **G-05/G-06/G-09/G-11/G-12:** parciales con límites explícitos; no se elevan a Runtime PASS.
+- **G-19:** medios de pago V1 y cambio validados en código/CI; captura externa PSP y Runtime pendientes.
+- **G-20:** el WebMethod/bridge de simulación paralela no existe en el flujo actual; el helper puro se conserva para tests offline.
 - **G-07/G-08/G-10:** código TPV v3 alineado con `Permissions.SiteMember` y atribución sin RBAC. La visibilidad por rol de la página es una configuración nativa Wix aún no verificada en Runtime.
 - **CORR-07:** corregido en código y cubierto offline: `#html1.txt` → `reservas.web.js` → `bookingCore`; selección, disponibilidad y persistencia de add-ons F1/F2. Falta aceptación real Bookings.
 - **Documentación obsoleta identificada:** `src/backend/tpv/README.md` describía autorización por `MapaStaff`/roles y se reemplazó. La checklist TPV-39/B3/B7 y QA-001 se alinearon con la decisión del propietario. La auditoría de alineación 2026-12-02 se conserva como snapshot histórico, no como contrato vigente.
