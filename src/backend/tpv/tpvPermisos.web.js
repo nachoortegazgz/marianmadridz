@@ -41,7 +41,7 @@ export const obtenerPermisosTPV = webMethod(
                 permissions: TPV_CAPABILITIES,
                 operationalWritesAvailable: true,
                 operationalWritesUnavailableReason: null,
-                authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION",
+                authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
             },
             error: null,
             traceId,
