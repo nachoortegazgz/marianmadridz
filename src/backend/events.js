@@ -1074,6 +1074,167 @@ export async function reconcilePaidCitasFromLedgerInternal(recoveryData, traceId
     };
 }
 
+/**
+ * Repairs historical CitasF2 payment projections from the authoritative Wix
+ * Order without waiting for fiscal/SIF persistence. Fiscal state remains
+ * explicit in meta and is never represented as a successful ledger write.
+ */
+export async function reconcilePendingCitasPaymentProjectionInternal(
+    orderId,
+    traceId = makeTraceId("citas-payment-projection-recovery")
+) {
+    const normalizedOrderId = _safeTrim(orderId);
+    if (!_looksLikeGuid(normalizedOrderId)) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_ID_INVALID");
+    }
+
+    const pendingResult = await dalQuery(CITAS_COL)
+        .eq(BOOKING_FIELDS.ORDER_ID, normalizedOrderId)
+        .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_LEDGER)
+        .limit(20)
+        .find(STRONG_READ);
+    const pendingRows = Array.isArray(pendingResult?.items) ? pendingResult.items : [];
+    if (!pendingRows.length) {
+        return { orderId: normalizedOrderId, skipped: true, reason: "NO_PENDING_CITAS_PROJECTION" };
+    }
+
+    const orderResponse = await withTimeout(
+        getOrderElevated(normalizedOrderId),
+        API_TIMEOUT_MS,
+        "citasPaymentProjectionRecovery:getOrder"
+    );
+    const order = orderResponse?.order || orderResponse;
+    if (!order || _safeTrim(order.id || order._id) !== normalizedOrderId) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_MISSING");
+    }
+
+    const channelResolution = await _resolveVerifiedOrderChannel(order, normalizedOrderId, traceId);
+    if (channelResolution.channelType !== "WEB") {
+        throw new Error("CITAS_PAYMENT_PROJECTION_NON_WEB_ORDER");
+    }
+    const verifiedOrder = channelResolution.order || order;
+    const paymentStatus = _safeTrim(verifiedOrder.paymentStatus).toUpperCase();
+    const bookingIds = _normalizeBookingIds(
+        (Array.isArray(verifiedOrder.lineItems) ? verifiedOrder.lineItems : [])
+            .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+            .map((item) => item?.catalogReference?.catalogItemId)
+    );
+    if (!bookingIds.length) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_BOOKING_LINES_MISSING");
+    }
+
+    const { allIds: relatedBookingIds } = await _expandBookingIdsWithPair(bookingIds);
+    const orderProjectionIds = new Set(relatedBookingIds);
+    if (pendingRows.some((row) =>
+        !orderProjectionIds.has(_safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID]))
+    )) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_BOOKING_LINK_MISMATCH");
+    }
+
+    const bookingLineAmounts = _getBookingLineAmountMap(verifiedOrder);
+    const [byOrder, byPayloadOrder] = await Promise.all([
+        dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+            .eq("controlType", CONTROL_TYPE.COMPENSATION)
+            .eq("orderId", normalizedOrderId)
+            .limit(10)
+            .find(STRONG_READ),
+        dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+            .eq("controlType", CONTROL_TYPE.COMPENSATION)
+            .eq("payload.orderId", normalizedOrderId)
+            .limit(10)
+            .find(STRONG_READ),
+    ]);
+    const recoveryRows = [
+        ...(byOrder?.items || []),
+        ...(byPayloadOrder?.items || []),
+    ];
+    const matchingRecoveries = recoveryRows.filter((row) => {
+        const payload = readControlPayload(row);
+        const rowOrderId = _safeTrim(row?.orderId || payload?.orderId);
+        const status = _safeTrim(row?.status || payload?.status).toUpperCase();
+        return rowOrderId === normalizedOrderId &&
+            ["PENDING", "RETRYING", "PENDING_RECOVERY"].includes(status);
+    });
+    const paymentRecovery = matchingRecoveries.find((row) => {
+        const payload = readControlPayload(row);
+        return _safeTrim(payload?.recoveryProcessor).toUpperCase() === "EVENT_LOG_ORDER" &&
+            _safeTrim(payload?.recoveryScope).toUpperCase() === "BOOKINGS_ONLY";
+    });
+    const refundRecovery = matchingRecoveries.find((row) => {
+        const payload = readControlPayload(row);
+        return Boolean(_safeTrim(row?.refundId || payload?.refundId));
+    });
+
+    let fiscalLedgerStatus = "MANUAL_REVIEW_REQUIRED";
+    let sync;
+    if (["PAID", "FULLY_PAID", "PAID_FULL"].includes(paymentStatus)) {
+        const expectedAmount = resolveOrderLedgerAmount(verifiedOrder);
+        if (Number.isFinite(expectedAmount) && expectedAmount <= 0) {
+            fiscalLedgerStatus = "NOT_REQUIRED";
+        } else {
+            const ledgerResult = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                .eq("transactionId", `ORDER-${normalizedOrderId}`)
+                .limit(2)
+                .find(STRONG_READ);
+            const movements = Array.isArray(ledgerResult?.items) ? ledgerResult.items : [];
+            if (movements.length === 1) {
+                const recovered = await reconcilePaidCitasFromLedgerInternal({
+                    orderId: normalizedOrderId,
+                    transactionId: `ORDER-${normalizedOrderId}`,
+                    cashMovementId: movements[0]?._id,
+                }, traceId);
+                return {
+                    ...recovered,
+                    paymentStatus,
+                    fiscalLedgerStatus: "RECORDED",
+                };
+            }
+            if (movements.length === 0 && paymentRecovery) {
+                fiscalLedgerStatus = "PENDING_RECOVERY";
+            }
+        }
+        sync = await _markCitasPaidByBookingIds(
+            bookingIds,
+            normalizedOrderId,
+            traceId,
+            fiscalLedgerStatus,
+            bookingLineAmounts
+        );
+    } else if (paymentStatus === "FULLY_REFUNDED" || paymentStatus === "PARTIALLY_REFUNDED") {
+        fiscalLedgerStatus = refundRecovery ? "PENDING_RECOVERY" : "MANUAL_REVIEW_REQUIRED";
+        const refundPayload = refundRecovery ? readControlPayload(refundRecovery) : {};
+        sync = await _markCitasRefundedByBookingIds(
+            bookingIds,
+            normalizedOrderId,
+            _safeTrim(refundRecovery?.refundId || refundPayload?.refundId) || null,
+            paymentStatus === "FULLY_REFUNDED",
+            traceId,
+            fiscalLedgerStatus,
+            bookingLineAmounts
+        );
+    } else {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_NOT_PAID_OR_REFUNDED");
+    }
+
+    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_UPDATE_INCOMPLETE");
+    }
+    if (fiscalLedgerStatus === "MANUAL_REVIEW_REQUIRED") {
+        log.warn("CITAS_PAYMENT_PROJECTION_RECONCILED_FISCAL_MANUAL", {
+            orderId: normalizedOrderId,
+            paymentStatus,
+            traceId,
+        });
+    }
+    return {
+        orderId: normalizedOrderId,
+        paymentStatus,
+        fiscalLedgerStatus,
+        bookingIds,
+        updatedCount: sync.updatedCount,
+    };
+}
+
 // ============================================================================
 // WEBHOOK: BOOKING CONFIRMED
 // ============================================================================
