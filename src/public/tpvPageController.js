@@ -1161,7 +1161,7 @@ export function initializeTpvPage(widget) {
             const config = accessOnly
                 ? { status: "NOT_READ", data: null, error: null }
                 : envelope(configResult);
-            // Wix evaluates Permissions.Admin before the WebMethod handler.
+            // Wix evaluates Permissions.SiteMember before the WebMethod handler.
             // A successful cashier-state bootstrap is the runtime proof of access.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
             // Configuration health is reported separately from authorization and transport health.
@@ -1179,7 +1179,7 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_ADMIN",
+                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
