@@ -1217,7 +1217,7 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
 
     assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
-    assert.match(controller, /permissions: \{[\s\S]*?access: effectiveAccess,[\s\S]*?canRead,[\s\S]*?canOperate/);
+    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(controller, /cashierStateStatus: cashierStateResult\?\.status/);
     assert.match(controller, /WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER/);
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
