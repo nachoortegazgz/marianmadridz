@@ -1,62 +1,229 @@
 /*
  * MODULE: backend/migrations/seedFiscalSystemConfig.web.js
- * RESPONSIBILITY: Idempotent seed/upsert of the singleton fiscal system
- * configuration record (CONFIG_SISTEMA_FISCAL) in MapaStaff.
- * STANDARDS: Wix Velo Web Method, backend-only, idempotent by deterministic _id.
- *            Does not invent taxId or legalName; requires explicit values.
- *            Safe to re-run; never mutates existing STAFF/TERCERO/GESTORIA rows.
- * OFFICIAL REFERENCES:
- *  - Wix Data insert/update: https://dev.wix.com/docs/velo/apis/wix-data/wix-data.insert
- *  - Web Methods: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+ * RESPONSIBILITY: Admin-only, idempotent upsert/read of the CONFIG_SISTEMA_FISCAL
+ * singleton in MapaStaff. This stores issuer identity only; it does not
+ * complete SIF metadata or enable fiscal writers.
+ * SYNTHETIC_TEST_ES is accepted only as an explicit non-production QA identity.
  */
-
-import { webMethod } from "wix-backend";
-import { Permissions } from "wix-backend";
+import { webMethod, Permissions } from "wix-web-module";
 import {
+    query as dalQuery,
     insertItem as dalInsert,
     updateItem as dalUpdate,
-    queryItems as dalQuery,
-    CONSISTENCY,
 } from "backend/dataAccess";
-import {
-    BUSINESS_COLLECTIONS,
-    RECORD_TYPE,
-    SDK_CONFIG,
-} from "backend/internalConfig";
-import { assertMapaStaffRecord } from "backend/validation";
+import { BUSINESS_COLLECTIONS, RECORD_TYPE } from "backend/internalConfig";
+import { assertMapaStaffRecord, isValidNifOrEuVat } from "backend/validation";
 import { createActionableError } from "backend/errors/actionableError";
 import { logger } from "backend/logger";
 import { makeTraceId } from "public/mmUtils";
 
 const MAPA_STAFF = BUSINESS_COLLECTIONS.MAPA_STAFF;
 const CONFIG_ID = "CONFIG_SISTEMA_FISCAL";
-
+const SYNTHETIC_TAX_ID = "SYNTHETIC_TEST_ES";
 const log = logger;
 
-function _validateNifOrEuVat(value) {
-    if (!value || typeof value !== "string") return false;
-    const v = value.trim().toUpperCase();
-    // Valores claramente sintéticos para pruebas QA (periodo < 2027)
-    if (v === "SYNTHETIC_TEST_ES") return true;
-    const nifPattern = /^[NABCEFGHJKLMNPQRSUVW]\d{7}[A-Z0-9]$/i;
-    const niePattern = /^[XYZ]\d{7}[A-Z]$/i;
-    const cifPattern = /^[ABCDEFGHJKLMNPQRSUVW]\d{7}[A-Z0-9]$/i;
-    const euVatPattern = /^[A-Z]{2}[A-Z0-9]{1,12}$/;
-    return nifPattern.test(v) || niePattern.test(v) || cifPattern.test(v) || euVatPattern.test(v);
+function _actionable(code, userMessage, technicalDetail, traceId) {
+    return createActionableError({
+        code,
+        userMessage,
+        technicalDetail,
+        remediation: [
+            "Revisar el registro CONFIG_SISTEMA_FISCAL en MapaStaff.",
+            "Usar únicamente datos fiscales verificados por el titular o su asesoría.",
+            "No habilitar los escritores fiscales hasta completar y certificar la configuración SIF.",
+        ],
+        contextSnapshot: { collection: MAPA_STAFF, configId: CONFIG_ID, traceId },
+        retryable: false,
+    });
 }
 
-function _buildConfigSistemaRecord({ taxId, legalName, traceId, productionActivationAt }) {
+function _normalizeInput(taxId, legalName, traceId) {
+    const normalizedTaxId = typeof taxId === "string" ? taxId.trim().toUpperCase() : "";
+    const normalizedLegalName = typeof legalName === "string" ? legalName.trim() : "";
+    const normalizedTraceId = typeof traceId === "string" && traceId.trim()
+        ? traceId.trim()
+        : makeTraceId("seed-fiscal-config");
+
+    if (!normalizedTaxId || !normalizedLegalName) {
+        throw _actionable(
+            "FISCAL_CONFIG_INPUT_REQUIRED",
+            "El identificador fiscal y la razón social son obligatorios.",
+            "taxId and legalName must be supplied explicitly.",
+            normalizedTraceId
+        );
+    }
+    if (normalizedTaxId !== SYNTHETIC_TAX_ID && !isValidNifOrEuVat(normalizedTaxId)) {
+        throw _actionable(
+            "FISCAL_CONFIG_INVALID_TAX_ID",
+            "El identificador fiscal no supera la validación.",
+            "taxId does not pass the shared NIF/NIE/CIF/VAT-UE validator.",
+            normalizedTraceId
+        );
+    }
+    return { taxId: normalizedTaxId, legalName: normalizedLegalName, traceId: normalizedTraceId };
+}
+
+function _buildConfigSistemaRecord({ taxId, legalName, traceId, productionActivationAt }, existing = null) {
     const now = new Date();
-    return {
+    const record = {
+        ...(existing || {}),
         _id: CONFIG_ID,
         recordType: RECORD_TYPE.CONFIG_SISTEMA,
-        taxId: taxId.trim(),
-        legalName: legalName.trim(),
+        taxId,
+        legalName,
         thirdPartyType: null,
         schemaVersion: 1,
-        traceId: String(traceId || makeTraceId("seed-fiscal-config")),
-        _createdDate: now,
+        traceId,
+        _createdDate: existing?._createdDate || now,
         _updatedDate: now,
-        ...(productionActivationAt ? { productionActivationAt: new Date(productionActivationAt) } : {}),
+    };
+
+    if (productionActivationAt !== undefined) {
+        const activationDate = productionActivationAt instanceof Date
+            ? productionActivationAt
+            : new Date(productionActivationAt);
+        if (!productionActivationAt || Number.isNaN(activationDate.getTime())) {
+            throw _actionable(
+                "FISCAL_CONFIG_ACTIVATION_DATE_INVALID",
+                "La fecha de activación indicada no es válida.",
+                "productionActivationAt must be a valid date when supplied.",
+                traceId
+            );
+        }
+        record.productionActivationAt = activationDate;
+    }
+    assertMapaStaffRecord(record);
+    return record;
+}
+
+async function _readConfig(traceId) {
+    const result = await dalQuery(MAPA_STAFF)
+        .eq("recordType", RECORD_TYPE.CONFIG_SISTEMA)
+        .limit(2)
+        .consistent()
+        .find();
+    const items = result?.items || [];
+
+    if (items.length > 1) {
+        throw _actionable(
+            "FISCAL_CONFIG_NOT_UNIQUE",
+            "Hay más de una configuración fiscal de sistema.",
+            "Expected one CONFIG_SISTEMA record; found " + items.length + ".",
+            traceId
+        );
+    }
+    if (items.length === 1 && items[0]._id !== CONFIG_ID) {
+        throw _actionable(
+            "FISCAL_CONFIG_ID_NON_CANONICAL",
+            "La configuración fiscal no utiliza el identificador singleton esperado.",
+            "CONFIG_SISTEMA must use _id CONFIG_SISTEMA_FISCAL.",
+            traceId
+        );
+    }
+    return items[0] || null;
+}
+
+function _toAdminDto(record) {
+    if (!record) return null;
+    return {
+        _id: record._id,
+        recordType: record.recordType,
+        taxId: record.taxId || "",
+        legalName: record.legalName || "",
+        thirdPartyType: null,
+        schemaVersion: Number(record.schemaVersion) || 1,
+        traceId: record.traceId || "",
+        productionActivationAt: record.productionActivationAt || null,
+        fechaInicioVerifactu: record.fechaInicioVerifactu || null,
     };
 }
+
+export const upsertFiscalSystemConfig = webMethod(
+    Permissions.Admin,
+    async (taxId, legalName, traceId, productionActivationAt) => {
+        const input = _normalizeInput(taxId, legalName, traceId);
+        try {
+            const existing = await _readConfig(input.traceId);
+            if (existing?.taxId && existing.taxId !== SYNTHETIC_TAX_ID &&
+                input.taxId === SYNTHETIC_TAX_ID) {
+                throw _actionable(
+                    "FISCAL_CONFIG_SYNTHETIC_DOWNGRADE_DENIED",
+                    "No se puede sustituir una identidad fiscal real por un marcador sintético.",
+                    "A real issuer taxId cannot be downgraded to SYNTHETIC_TEST_ES.",
+                    input.traceId
+                );
+            }
+
+            const record = _buildConfigSistemaRecord({ ...input, productionActivationAt }, existing);
+            const unchanged = existing &&
+                existing.taxId === record.taxId &&
+                existing.legalName === record.legalName &&
+                (existing.productionActivationAt?.getTime?.() || null) ===
+                    (record.productionActivationAt?.getTime?.() || null);
+
+            if (unchanged) {
+                return { ok: true, created: false, updated: false, data: _toAdminDto(existing), traceId: input.traceId };
+            }
+
+            const saved = existing
+                ? await dalUpdate(MAPA_STAFF, record)
+                : await dalInsert(MAPA_STAFF, record);
+
+            return {
+                ok: true,
+                created: !existing,
+                updated: Boolean(existing),
+                data: _toAdminDto(saved || record),
+                traceId: input.traceId,
+            };
+        } catch (error) {
+            log.error("FISCAL_CONFIG_UPSERT_FAILED", {
+                traceId: input.traceId,
+                code: error?.code || "FISCAL_CONFIG_UPSERT_FAILED",
+                message: error?.message || "Unknown error",
+            });
+            if (error?.name === "ActionableError") throw error;
+            throw _actionable(
+                "FISCAL_CONFIG_UPSERT_FAILED",
+                "No se pudo guardar la configuración fiscal.",
+                error?.message || "Unknown MapaStaff upsert error.",
+                input.traceId
+            );
+        }
+    }
+);
+
+export const getFiscalSystemConfig = webMethod(
+    Permissions.Admin,
+    async (traceId) => {
+        const normalizedTraceId = typeof traceId === "string" && traceId.trim()
+            ? traceId.trim()
+            : makeTraceId("read-fiscal-config");
+        try {
+            const record = await _readConfig(normalizedTraceId);
+            if (!record) {
+                throw _actionable(
+                    "FISCAL_CONFIG_MISSING",
+                    "No existe la configuración fiscal del sistema.",
+                    "MapaStaff has no CONFIG_SISTEMA singleton.",
+                    normalizedTraceId
+                );
+            }
+            assertMapaStaffRecord(record);
+            return { ok: true, data: _toAdminDto(record), traceId: normalizedTraceId };
+        } catch (error) {
+            log.error("FISCAL_CONFIG_READ_FAILED", {
+                traceId: normalizedTraceId,
+                code: error?.code || "FISCAL_CONFIG_READ_FAILED",
+                message: error?.message || "Unknown error",
+            });
+            if (error?.name === "ActionableError") throw error;
+            throw _actionable(
+                "FISCAL_CONFIG_READ_FAILED",
+                "No se pudo leer la configuración fiscal.",
+                error?.message || "Unknown MapaStaff read error.",
+                normalizedTraceId
+            );
+        }
+    }
+);
