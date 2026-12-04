@@ -29,8 +29,8 @@ export function buildCanonicalTpvCajaBootstrap({
     }
 
     return {
-        _id,
-        singletonKey,
+        _id: String(_id),
+        singletonKey: String(singletonKey),
         ...(_owner ? { _owner } : {}),
         ...(_createdDate ? { _createdDate } : {}),
         cashRegisterStatus: "CERRADA",
