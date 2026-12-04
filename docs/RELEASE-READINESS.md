@@ -1,3 +1,23 @@
+## Revalidación vigente — 2026-12-04, post-merge PR #934
+
+Este addendum prevalece sobre los cortes anteriores.
+
+- **main:** `da07b8f84066d4f3deef3ddf7c545254eb66d7ba`.
+- **CI post-merge:** Backend offline quality gates SUCCESS (run `47383029979`); Secret scanning SUCCESS (run `47383029910`).
+- **Backend:** 119 suites / 1.060 PASS / 0 FAIL; Layer 1 40/524; Layer 2 18/292.
+- **Wix SDK contracts:** Cart V2, Order Transactions, Wix Data bulkPatch y TPV SDK SUCCESS.
+- **ESLint:** `npm run lint` SUCCESS.
+- **PR #934:** MERGED; corrección de los fallos de CI de #933 y endurecimiento del reconciliador `CajaActual`.
+- **PR abiertas:** 0. Issues abiertas: #416 P0, #209 P0, #211 P1 y #164 P1.
+- **Wix Runtime / Preview autenticado:** [No comprobado]. El workflow de PR valida sintaxis y contratos estáticos; el E2E autenticado requiere ejecución manual con credenciales y sitio QA confirmado.
+- **Wix CLI / SHA desplegado:** [No comprobado]. No se ha acreditado sincronización del HEAD GitHub con Editor/Published.
+- **CMS:** sin mutaciones en esta intervención; el último snapshot read-only previo sigue siendo histórico, no una lectura viva nueva.
+- **Veredicto:** **NO-GO comercial**. Los gates offline están verdes; no se acredita el MVP funcional, la aceptación Runtime, la conciliación productiva ni la habilitación fiscal.
+
+No confundir el CI verde con ejecución local: no se completó un clone local ni se ejecutaron localmente `npm test` o ESLint. No se ejecutó Wix Preview/Published E2E ni Wix CLI.
+
+---
+
 ## Revalidación de estado — 2026-12-04, main 85d3b628
 
 Este addendum prevalece sobre la cabecera de corte anterior y los estados de PR históricos de este documento.

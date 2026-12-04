@@ -1,3 +1,40 @@
+# Addendum operativo vigente — 2026-12-04, post-merge PR #934
+
+**Este bloque prevalece sobre cualquier SHA, estado de PR o conclusión contradictoria en el histórico de este documento.**
+
+- **main:** `da07b8f84066d4f3deef3ddf7c545254eb66d7ba` (GitHub Branch API).
+- **PR abiertas:** 0 al corte. PR #934 fusionada; PR #933 fusionada; PR #932 cerrada sin merge; PR #931 documental fusionada.
+- **CI post-merge main:** Backend offline quality gates SUCCESS, run `47383029979`; Secret scanning SUCCESS, run `47383029910`.
+- **Salida literal del backend CI:** `TOTAL: suites=119 pass=1060 fail=0 failedSuites=0`; Layer 1: 40 suites / 524 PASS / 0 FAIL; Layer 2: 18 suites / 292 PASS / 0 FAIL.
+- **SDK:** Wix eCommerce Cart V2, Order Transactions, Wix Data bulkPatch y TPV SDK checks SUCCESS.
+- **ESLint:** `npm run lint` completado SUCCESS en el mismo job.
+- **PR #934 pre-merge:** Backend offline quality gates SUCCESS (run `47382781884`), Secret scanning SUCCESS (`47382781874`) y workflow Wix PR SUCCESS (`47382781864`). Este último solo ejecuta sintaxis/contratos estáticos; no es Preview/Runtime autenticado.
+- **PR #933:** fusionada en `a8eb0d99ab3a1564215e6e8f6c22e0b98a4357a3` pese a Backend offline quality gates FAILURE. PR #934 corrigió los contratos fallidos y endureció el writer de reconciliación antes de cerrar el lote.
+- **PR #932:** cerrada sin merge; su trabajo de backend quedó incluido en #933. No reabrir ni fusionar su rama.
+- **Wix Runtime autenticado:** [No comprobado]. No se ejecutó workflow_dispatch, Preview, Published E2E ni Playwright autenticado.
+- **Wix CLI / sincronización Editor:** [No comprobado]. No se ejecutó `wix dev`, `wix whoami` ni despliegue. No se afirma que el SHA de GitHub esté instalado en Wix.
+- **CMS / pedidos / pagos / reservas / automatizaciones:** sin mutaciones en esta intervención. No se ejecutaron compensaciones ni jobs.
+- **Clone local:** no se completó un checkout local; los cambios se realizaron mediante la integración GitHub. No se afirma ejecución local de `npm test` o ESLint.
+
+## Correcciones incorporadas por PR #934
+
+1. Reconciliación `CajaActual`: el filtro de ledger usa `recordSource: TPV_LEDGER_SOURCE`, que coincide con el writer físico `_buildTpvLedgerItem`. El filtro previo por `source` podía omitir movimientos reales y producir un falso cero.
+2. El reconciliador exige el `_id` y `singletonKey` canónicos antes de modificar el singleton.
+3. Los importes y contadores monetarios que el bootstrap normaliza a cero quedan archivados en `conceptOperations.tpvRuntime.legacyProjection`; no se pierde el snapshot legado.
+4. Contratos corregidos para el enum `TPV_PHYSICAL_LEDGER_LOCK`, el reconciliador de caja, el controller de ventas, widgets, compensaciones y refund session-lock.
+
+## Bloqueos que permanecen
+
+- **#416 P0:** sigue abierta. El código de reconciliación está endurecido, pero no se ha ejecutado en Wix Runtime ni se ha modificado `CajaActual`. El último snapshot CMS read-only citado más abajo no se considera actualizado por el merge.
+- **#209 P0:** SIF/Veri*Factu sigue fail-closed y no está certificado/operativo. No activar emisión productiva.
+- **#211 P1:** Bookings + Wix Payments + agentes externos sin campaña E2E autenticada.
+- **#164 P1:** bridge del calendario sin E2E real en navegador/Wix Preview.
+- **Release:** **NO-GO comercial**. CI offline verde no acredita aceptación Runtime, conciliación real, despliegue Wix ni cumplimiento fiscal.
+
+Antes de ejecutar cualquier writer o job, obtener un snapshot read-only actual de las entidades afectadas y seguir el plan maestro y sus gates.
+
+---
+
 # Addendum operativo vigente — 2026-12-04, verificado después del merge documental
 
 **Este bloque prevalece sobre cualquier SHA, estado de PR o conclusión contradictoria más abajo en el histórico de este archivo.**
