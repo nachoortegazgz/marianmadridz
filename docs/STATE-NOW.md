@@ -92,10 +92,10 @@ Un punto no se cierra por lectura de auditoría, test unitario aislado ni CI. Ca
 
 ### Verificación CI del HEAD `aa5ba8bdb0f959eaf8e7a30a4970c8155827d49f`
 
-- **Backend offline quality gates:** SUCCESS · run `47313007054`.
+- **Backend offline quality gates:** SUCCESS · run `47313321965`.
 - **Layer 1:** 40 suites · 504 PASS · 0 FAIL.
 - **Layer 2:** 18 suites · 292 PASS · 0 FAIL.
 - **Suite completa:** 114 suites · 1.021 PASS · 0 FAIL.
-- **Secret scanning:** SUCCESS · run `47313006987`.
-- **Workflow Preview/Published QA:** validación estática SUCCESS · run `47313006995`. Los pasos que requieren Wix Runtime URL, autorización E2E, browser state y Playwright autenticado figuran como SKIPPED. No es Runtime PASS.
+- **Secret scanning:** SUCCESS · run `47313321993`.
+- **Workflow Preview/Published QA:** validación estática SUCCESS · run `47313322001`. Los pasos que requieren Wix Runtime URL, autorización E2E, browser state y Playwright autenticado figuran como SKIPPED. No es Runtime PASS.
 - **Wix Preview/Published, CMS vivo, configuración de roles de página y despliegue:** NO COMPROBADO.
