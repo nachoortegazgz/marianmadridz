@@ -180,7 +180,8 @@ test("admin widget requires its negotiated bridge ID after READY", () => {
 
 test("admin C3 widget uses the versioned bridge and exposes only the outbox workflow", () => {
   assert.match(adminHtml, /version:\s*1/);
-  assert.match(adminHtml, /messageId:\s*'admin-/);
+  assert.match(adminHtml, /const messageId = 'admin-/);
+  assert.match(adminHtml, /requestId: messageId/);
   assert.match(adminHtml, /EXTERNAL_PREPARE_RES/);
   assert.match(adminHtml, /EXTERNAL_EVENTS_RES/);
   assert.match(adminHtml, /EXTERNAL_DELIVER_RES/);
