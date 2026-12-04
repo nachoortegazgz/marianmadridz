@@ -1,7 +1,7 @@
 # AI-ENTRYPOINT — Marian Madrid
 
 **Revisión:** 2026-12-04 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
-**Estado GitHub revisado:** main `41c3354f75c249fb5d29a07eab356b20a16711f3`; CI offline y secret scanning SUCCESS; 0 PR abiertas.  
+**Baseline funcional revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3`; consolidación documental PR #936: `086b7abb3d8e22f947981e9351c5bdede877c78c`. CI offline y secret scanning SUCCESS en el baseline; 0 PR abiertas tras el merge.  
 **Release:** NO-GO comercial. Runtime Wix, sincronización Git↔Wix y conciliación CMS actual no comprobados.
 
 ## Orden de lectura
