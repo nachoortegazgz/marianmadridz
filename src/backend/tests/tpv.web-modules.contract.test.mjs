@@ -1220,7 +1220,7 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
     assert.match(controller, /WIX_NATIVE_WEB_METHOD_PERMISSION/);
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
 
-    assert.match(widget, /applyContextPermissions\(context\);/);
+    assert.match(widget, /applyNativeWixContext\(context\);/);
     assert.doesNotMatch(widget, /id="refresh(?:Permissions|Access)"/);
     assert.doesNotMatch(widget, /requestContextRefresh|refreshPermissions|refreshAccess/);
     assert.match(widget, /id="refund" class="btn danger" data-requires-tpv-write/);
@@ -1279,7 +1279,7 @@ test("TPV access is delegated to native Wix Admin permissions, never MapaStaff r
     assert.match(identity, /WIX_ADMIN/);
     assert.doesNotMatch(operatorContext, /MAPA_STAFF|rolWebsite.*===|isCollaborator.*===/);
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
-    assert.match(widget, /function assertCanOperate\(\) \{ return true; \}/);
+    assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
     assert.doesNotMatch(widget, /refreshContext\("ACCESS"\)/);
     assert.match(controller, /WIX_NATIVE_WEB_METHOD_PERMISSION/);
 
