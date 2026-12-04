@@ -841,3 +841,408 @@ next.cashAmount = fromMinorUnits(
 
 
 
+Para tu arquitectura (**Wix Classic + Velo + TPV v3 propio + Wix Bookings v2**), hay dos datos de partida clave a **4 de diciembre de 2026**:
+
+1. **Marco legal vigente hoy:** El **Real Decreto-ley 43/2026, de 24 de noviembre** (BOE 25/11/2026) amplió el plazo de adaptación de los SIF para los **obligados tributarios usuarios** hasta **antes del 6 de octubre de 2028**. Para fabricantes/comercializadores sigue en vigor desde el 29/07/2025. Aun así, todo sistema adaptado al **RD 1007/2023 + Orden HAC/1177/2024** puede operar voluntariamente antes de esa fecha.
+2. **Limitación nativa de Wix:** **Wix no implementa de forma nativa SIF, encadenamiento SHA-256 AEAT, firma XAdES ni remisión Veri\*Factu**. Su módulo de facturas solo genera PDFs/CSV manuales, lo que no cumple el RD 1007/2023.
+
+A continuación tienes el análisis técnico de las **4 vías de implementación** sobre tu código actual.
+
+---
+
+## 1. Requisitos Técnicos Comunes que Debe Cumplir tu TPV (`RD 1007/2023` + `Orden HAC/1177/2024`)
+
+Independientemente del proveedor elegido, todo ticket o factura emitido desde `src/backend/tpv/` debe garantizar:
+* **Tipos de documento en salón:** Factura simplificada (**`F2`**, tiques habituales), factura completa (**`F1`**, cuando el cliente aporta NIF/razón social), rectificativas (**`R5`** / **`R1`**, devoluciones en `tpvRefunds.web.js`) y registro de anulación (`RegistroAnulacion`), nunca borrando ni reescribiendo registros previos.
+* **Cadena SHA-256 oficial AEAT:** Cada `RegistroAlta` / `RegistroAnulacion` incluye la huella SHA-256 calculada sobre los campos exactos del diseño de registro AEAT y encadenada con la huella anterior (distinta del hash interno de integridad actual de tu repo).
+* **Código QR tributario (`Orden HAC/1177/2024`, art. 21):**
+  * **URL de cotejo oficial:**
+    * Producción VERI\*FACTU: `https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR` (`ValidarQRNoVerifactu` si es sin envío).
+    * Pruebas AEAT: `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR`.
+  * **Parámetros GET:** `nif` (emisor), `numserie` (serie+número ≤ 60 chars ASCII), `fecha` (`DD-MM-AAAA`), `importe` (total con punto decimal y hasta 2 decimales, sin separador de miles).
+  * **Formato físico en `#htmlTPV.txt` (`@media print`):** estándar **ISO/IEC 18004**, corrección de errores **nivel `M`**, zona silenciosa mínima de 4 módulos, tamaño impreso entre **`30 × 30 mm` y `40 × 40 mm`**, rótulo `"QR tributario:"` encima y leyenda `"Factura verificable en la sede electrónica de la AEAT"` o `"VERI*FACTU"` (solo si hay envío a la AEAT).
+* **Registro de eventos del SIF:** Arranque, parada, anomalías y exportación (además de la **Declaración Responsable** visible en el sistema).
+
+---
+
+## 2. Comparativa de las 4 Vías sobre Wix Classic + Velo
+
+### Vía 1 — Implementación Propia ("Nativa" Velo + Microservicio Node.js) + API Oficial AEAT
+*(Art. 7.a RD 1007/2023: "SIF desarrollado internamente por quien expida las facturas")*
+
+* **Por qué NO puede resolverse 100% dentro de Wix Velo:**
+  * El envío oficial **VERI\*FACTU** a la AEAT (`https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`) es **SOAP 1.1 (document/literal) sobre HTTPS con autenticación mTLS mediante certificado electrónico cualificado** (`.pfx`/`.p12`).
+  * La modalidad **NO VERI\*FACTU** exige **firma electrónica XAdES** en local de cada XML de factura y evento.
+  * Wix Velo tiene timeouts cortos (~15 s), `wix-fetch` (`node-fetch`) está pensado para HTTPS estándar sin gestión cómoda de mTLS PKCS#12 ni librerías nativas de validación XSD (`libxmljs2`) o firma XMLDSig/XAdES.
+* **Arquitectura correcta si desarrollas SIF propio:**
+  1. **En Wix Velo (`src/backend/tpv/`):** `fiscalLedgerLock.js` asigna la serie/número correlativo sin saltos, guarda el borrador/documento en `TransaccionesTPV` y genera o solicita el QR.
+  2. **Microservicio externo propio en Node.js (UE — Cloud Run / Fly.io / VPS):** recibe JSON firmado (HMAC/Bearer desde `secretAccess.js`) desde Velo, guarda el certificado `.pfx` de la empresa en el vault del servidor, construye y valida el XML contra los XSD oficiales, calcula la huella AEAT, firma (si aplica) y envía por SOAP mTLS al WSDL oficial de la AEAT (respetando el parámetro `tiempoEsperaEnvio` de la respuesta SOAP y encolando reintentos si la AEAT devuelve fallo temporal).
+  3. **Base de respaldo inmutable fuera de Wix (recomendado):** Postgres/almacenamiento externo con la cadena XML + CSV AEAT, ya que Wix CMS no impide a un administrador editar colecciones desde el Dashboard de Wix.
+* **Pros y contras:**
+  * **Pro:** Cero cuotas a intermediarios SaaS; control total integrado en `#htmlTPV.txt`.
+  * **Contra / Riesgo:** Asumes el mantenimiento ante cambios de XSD/WSDL AEAT, la custodia segura del `.pfx`, y debes emitir **tu propia Declaración Responsable** como productor interno (sujeto al régimen sancionador del art. 201 bis LGT si el software permite alteraciones).
+
+---
+
+### Vía 2 — Suministrador Externo Open Source (Integrado en tu Microservicio Node.js)
+* **Proyectos Open Source disponibles en Node.js / TypeScript:**
+  * **`@doscientos/verifactu` (`github.com/doscientos-es/verifactu`):** toolkit agnóstico para Node.js que implementa `RegistroAlta`, `RegistroAnulacion`, validación contra XSD oficial AEAT, cálculo de huella SHA-256 SIF, envío SOAP y `buildQrUrl()` con diseño pensado para patrón *outbox/ledger*.
+  * **`alediator/verifactu-tools`:** genera tipos y cliente SOAP desde el WSDL oficial de la AEAT (`wsdl-tsclient`) y valida XML contra `SuministroLR.xsd` / `RespuestaSuministro.xsd` (`libxmljs2`).
+  * **`zarpilla/verifactu-node-lib`:** generación de registros, anulaciones, encadenado y QR en JS/TS.
+  * **`mrwolf99/verifactu-postgres`:** sellado de cadena SHA-256 directamente en PostgreSQL.
+* **Cómo encaja:** Se despliega en el mismo microservicio Node.js externo de la Vía 1; ahorra escribir desde cero el mapeo XML/XSD/SOAP de la AEAT.
+* **Advertencia clave:** Las librerías open source aceleran la parte técnica, pero **ningún proyecto open source firma por ti la Declaración Responsable ni hace de Colaborador Social AEAT**; sigues necesitando tu certificado digital en el servidor y tu Declaración Responsable como SIF propio.
+
+---
+
+### Vía 3 — Suministrador Externo Comercial (API Colaborador Social / App Wix / ERP)
+Aquí existen tres opciones con encaje muy diferente en tu proyecto:
+
+1. **API REST de Colaborador Social AEAT (ej. Verifacti API, Irene Solutions API, FacturaHub) — *La más pragmática para tu TPV custom*:**
+   * **Funcionamiento:** Desde `tpvVentas.web.js` y `tpvRefunds.web.js`, llamas vía `wix-fetch` (`POST JSON` con API Key en `@wix/secrets`). El proveedor calcula la huella, encadena, genera el XML, envía a la AEAT en calidad de Colaborador Social (firmas un apoderamiento en Sede AEAT; no tienes que alojar certificados `.pfx` en servidores) y te responde al instante con el **QR en Base64 / URL** y el hash para imprimirlo en `#htmlTPV.txt`.
+   * **Ventaja para Marian Madrid:** Conservas tu TPV v3 + flujo dual Bookings v2 intactos, evitas SOAP/XSD/mTLS y el proveedor asume la **Declaración Responsable del motor Veri\*Factu**.
+2. **App de Wix App Market (ej. *Verifactu by Truewidgets*):**
+   * **Funcionamiento:** Escucha pedidos pagados de Wix Stores/eCom, emite factura simplificada `F2` o completa `F1`, envía PDF con QR por email al comprador y genera rectificativas ante reembolsos.
+   * **Fricción para tu caso:** Está orientada a **ecommerce online (Wix Stores)** con envío diferido por email; en un salón presencial con caja física (`#htmlTPV.txt`) necesitas generar el **QR síncronamente al entregar el ticket en mostrador**, además de validar cómo trata líneas de Wix Bookings v2 y devoluciones `externalRefund`.
+3. **ERP externo homologado vía API (ej. Holded):**
+   * Tu TPV delega la emisión de factura/ticket en el ERP vía REST y recupera el PDF/QR. A cambio, reemplaza también el puente de exportación de `CAPA EXTERNA.MD` integrando directamente con gestoría.
+
+---
+
+### Vía 4 — Organismo Oficial (Aplicación Gratuita VERI\*FACTU de la AEAT + Portal de Pruebas)
+* **Qué ofrece la AEAT sin coste:**
+  * **Aplicación gratuita VERI\*FACTU** en Sede Electrónica (acceso con Cl@ve, certificado o DNIe, sin límite de facturas).
+  * **Portal de Pruebas externas** para validar envíos SOAP (`prewww2.aeat.es`) antes de salir a producción.
+* **Por qué NO puede sustituir a tu TPV (``, ``, ``):**
+  * **No tiene API** para integrarse con Wix ni con `#htmlTPV.txt` (es un formulario web manual).
+  * **No emite tiques / facturas simplificadas (`F2`)**: exige siempre destinatario completo identificado (1 por factura), inviable para el volumen diario de clientes de peluquería.
+  * **No permite exportar registros** si más adelante cambias a otro software.
+
+---
+
+## 3. Diseño de Integración Recomendado en tu Repositorio (`src/backend/tpv/`)
+
+Sea cual sea tu elección entre **Vía 1+2 (Microservicio Node + `@doscientos/verifactu`)** o **Vía 3.1 (API Colaborador Social)**, el patrón limpio en tu código actual es exactamente el mismo:
+
+```text
+tpvVentas.web.js / tpvRefunds.web.js
+  ├─ 1. withTpvSessionLock (fiscalLedgerLock.js)
+  ├─ 2. Asignar serie/número correlativo único (ej. T2026-000123 / R2026-000012)
+  ├─ 3. Confirmar orden eCom POS + actualizar Booking/CitasF2
+  ├─ 4. tpvFiscalAdapter.js (NO bloquea el cobro si AEAT/API tiene latencia o caída temporal):
+  │      ├─ Llama a API externa (Microservicio Node mTLS o API Colaborador Social)
+  │      ├─ Recibe { qrUrl, qrBase64, fiscalHash, aeatCsv, fiscalStatus }
+  │      └─ Si falla red/timeout: persiste estado FISCAL_PENDING_RETRY en ControlOperativo (outbox)
+  │         para que crons.js reintente manteniendo el orden de cadena
+  ├─ 5. Guardar datos fiscales + QR en TransaccionesTPV (inmutable)
+  └─ 6. Devolver { qrUrl, qrBase64, fiscalLegend } al puente -> #htmlTPV.txt (@media print 30-40mm)
+```
+
+### Puntos críticos a respetar en tu repo antes de activar en producción
+1. **Separar entorno `PRUEBAS` vs `PRODUCCIÓN`:** Los QR generados contra `prewww2.aeat.es` (o API en modo test) apuntan al entorno de pruebas de la AEAT y **nunca** deben entregarse a clientes reales. Conecta el marcador `PRUEBA-AAAAMMDD-0000XXX` al `tpvFiscalAdapter.js` para que cualquier operación de QA apunte estrictamente al endpoint de pruebas (o *mock* sin remisión real).
+2. **Inmutabilidad real de registros:** Si optas por SIF propio (Vía 1/2), el Reglamento prohíbe que un usuario pueda editar o borrar facturas expedidas; dado que en Wix Dashboard un propietario podría editar colecciones CMS manualmente, custodiar la copia XML sellada + log de eventos fuera de Wix (Postgres/SharePoint `WORM`) refuerza la trazabilidad exigida.
+3. **Resolución previa de bloqueos de tu TPV:** Antes de conectar Veri\*Factu (especialmente por las rectificativas `R1`/`R5` y el desglose de tipos impositivos en XML), conviene cerrar en tu TPV v3 el enlace con `bookingId`/`CitasF2` y decidir la apertura de multi-IVA y devoluciones de tarjeta/Bizum para que la factura rectificativa coincida exactamente con el medio cobrado.
+
+---
+
+### Decisión práctica según tu prioridad
+* **Máxima rapidez, mínimo riesgo técnico y sin gestionar `.pfx` / SOAP / Declaración Responsable propia:** **Vía 3.1** (API REST de Colaborador Social AEAT conectada desde un único `tpvFiscalAdapter.js` en Velo).
+* **Cero dependencias de cuotas SaaS y control total del código:** **Vía 1 + 2** (Microservicio Node.js en la UE usando `@doscientos/verifactu` + certificado `.pfx` + Postgres externo + Portal de Pruebas AEAT), validando primero con tu asesor fiscal la Declaración Responsable de autoproducción (art. 7.a RRSIF).
+* **Plazo actual:** Con el **RDL 43/2026** dispones hasta **antes del 6 de octubre de 2028** para adaptación obligatoria, margen suficiente para diseñar `tpvFiscalAdapter.js` limpio y probarlo en el Portal de Pruebas AEAT sin prisas.
+
+
+La opción **más segura legalmente, más fácil de mantener en Wix Classic + Velo y sin riesgo de certificados ni SOAP/mTLS** es integrar una **API REST de Colaborador Social de la AEAT en modalidad VERI\*FACTU** directamente desde el backend de tu TPV (`src/backend/tpv/`).
+
+Tomando como referencia técnica **Verifacti API** (por tener documentación pública completa, entorno gratuito de pruebas con NIF de test, gestión online de representación AEAT sin certificado digital y precio público transparente desde **14,99 €/mes + IVA** por NIF activo en producción ``, ``), este modelo te da:
+1. **Cero gestión de certificados `.pfx`, mTLS, XML, XSD ni colas AEAT en Velo:** el proveedor actúa como **Colaborador Social de la AEAT** con su propio certificado cualificado tras firmar el modelo normalizado de representación ``, ``, ``.
+2. **QR tributario síncrono al instante en caja (`< 1 s`):** tu `tpvVentas.web.js` envía un `POST` JSON y recibe inmediatamente `url`, `qr` (PNG en Base64) y `huella` para imprimir el ticket en `#htmlTPV.txt`, mientras la remisión oficial a la AEAT se ejecuta en segundo plano ``, ``.
+3. **Soporte nativo para peluquería/salón:** tickets simplificados (**`F2`**), facturas completas (**`F1`** con validación previa en censo AEAT), canje (**`F3`**) y devoluciones rectificativas (**`R5`** / **`R1`**) ``, ``, ``.
+4. **Cobertura de Declaración Responsable mixta:** el proveedor aporta su Declaración Responsable de componente externo (`GET /verifactu/declaracion`) y plantilla adaptada para la tuya ``, ``. *(Nota: puedes aplicar el mismo patrón adaptador con alternativas REST equivalentes de Colaborador Social en España como FacturaHub o Irene Solutions si quieres comparar condiciones).*
+
+---
+
+## 1. Enlaces Oficiales Verificados
+
+### Proveedor API (Verifacti)
+* **Guía rápida paso a paso:** `https://www.verifacti.com/recursos/guia-rapida` ``, ``
+* **Documentación técnica API Verifactu (endpoints, estados, idempotencia):** `https://www.verifacti.com/docs` ``, ``
+* **Documentación API NIFs, Representación y Webhooks:** `https://www.verifacti.com/nifs-docs` ``, ``
+* **Ejemplo oficial Factura Simplificada (`F2`):** `https://www.verifacti.com/recursos/ejemplos/verifactu/factura-simplificada` ``
+* **Modelo de representación y firma online:** `https://www.verifacti.com/api-gestion-nifs/modelo-de-representacion` ``, ``
+* **Declaración responsable:** `https://www.verifacti.com/api-verifactu/declaracion-responsable` ``
+* **Precios:** `https://www.verifacti.com/precios` ``, ``
+* **Panel / API Keys:** `https://app.verifacti.com/ajustes?tab=api-key` ``
+* **URL Base API (test y producción usan la misma URL):** `https://api.verifacti.com` ``, ``
+
+### AEAT y Wix Velo
+* **Sede Electrónica AEAT — Sistemas Informáticos de Facturación (SIF) y VERI\*FACTU / Registro de apoderamientos y Colaboración Social (Resolución 18/12/2024):** `https://sede.agenciatributaria.gob.es` ``, ``
+* **Wix Secrets Manager (`wix-secrets-backend.v2` → `getSecretValue`, sustituye al deprecado `getSecret`):** `https://dev.wix.com/docs/velo` ``, ``
+* **Wix Fetch (`wix-fetch`) y HTTP Functions (`backend/http-functions.js`):** `https://dev.wix.com/docs/velo` ``, ``
+
+---
+
+## 2. Configuración Paso a Paso en tu Repositorio Wix Classic + Velo
+
+### Paso 1 — Alta gratuita y entorno de pruebas (0 €)
+1. Crea cuenta gratuita en Verifacti (`https://www.verifacti.com/recursos/guia-rapida`) ``.
+2. Dentro del panel verás una empresa de pruebas preconfigurada con el NIF de test **`B75777847`** que envía directamente al **entorno de pruebas de la AEAT** ``.
+3. Copia su API key de pruebas (empieza por **`vf_test_...`**) ``, ``.
+
+---
+
+### Paso 2 — Guardar secretos en Wix Secrets Manager
+En el **Dashboard de Wix → Developer Tools → Secrets Manager**, crea ``:
+* `VERIFACTI_API_KEY`: pega tu clave `vf_test_...` (solo la cambiarás por `vf_prod_...` al salir a producción) ``.
+* `VERIFACTI_WEBHOOK_SECRET`: genera una cadena aleatoria larga (32+ bytes) para firmar/verificar los webhooks entrantes ``.
+
+> **Importante en tu repo:** Usa siempre `getSecretValue` de `wix-secrets-backend.v2` (integrado en tu `src/backend/secretAccess.js`) ``, ``. No guardes nunca la API Key en CMS (`MapaStaff`), código ni `#htmlTPV.txt` ``.
+
+---
+
+### Paso 3 — Configurar series correlativas y reglas fiscales en TPV v3
+Antes de enviar llamadas, ajusta estas 4 reglas obligatorias de Verifactu + AEAT sobre tu `src/backend/tpv/`:
+
+1. **Numeración correlativa sin saltos bajo lock (`fiscalLedgerLock.js`):**
+   * Las series de pedido/orden de Wix (`10032`, etc.) pueden tener huecos si un checkout falla. Asigna una **serie y contador propio correlativo** (ej. serie `T26` para simplificadas `F2`, `F26` para completas `F1`, y **`R26` para rectificativas `R5`/`R1`** — Verifacti exige serie distinta para rectificativas ``) **solo tras confirmar el cobro**, dentro de `withTpvSessionLock` (o lock dedicado de contador fiscal en `ControlOperativo`).
+2. **Agrupación a máximo 12 líneas por tipo de IVA (``):**
+   * La API AEAT/Verifacti admite **máximo 12 elementos en `lineas`** (espera 1 línea agrupada por cada tipo impositivo: `21`, `10`, `4`, `0`) ``. Agrupa tus líneas del TPV por tipo de IVA sumando en céntimos enteros (`tpvUtils.js`) antes de construir el JSON.
+3. **Límite de factura simplificada (`F2` vs `F1`):**
+   * La API rechaza `F2` si supera **3.000 €**, y el límite general del art. 4 RD 1619/2012 es **400 € IVA incluido** (3.000 € en ciertos sectores; confirma con tu asesor fiscal cuál aplica exactamente a tu epígrafe de peluquería/estética) ``. Si supera el límite o el cliente pide factura con NIF, usa `tipo_factura: "F1"` con `nif` y `nombre` ``.
+4. **Fecha en zona horaria España (`Europe/Madrid`):**
+   * `fecha_expedicion` debe enviarse en formato `DD-MM-AAAA` y **debe coincidir exactamente con la fecha actual de España** ``, ``.
+
+---
+
+### Paso 4 — Crear `src/backend/tpv/tpvFiscalAdapter.js`
+Este módulo encapsula la comunicación con `https://api.verifacti.com` sin bloquear el cobro en caja si hubiera un microcorte de red ``, ``:
+
+```js
+// src/backend/tpv/tpvFiscalAdapter.js
+import { fetch } from "wix-fetch";
+import { getSecretValue } from "wix-secrets-backend.v2";
+import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
+
+const VERIFACTI_BASE_URL = "https://api.verifacti.com";
+const REQUEST_TIMEOUT_MS = 8000;
+
+function formatSpainDate(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("es-ES", {
+        timeZone: "Europe/Madrid",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+    }).formatToParts(date);
+    const get = (t) => parts.find((p) => p.type === t)?.value || "";
+    return `${get("day")}-${get("month")}-${get("year")}`;
+}
+
+/**
+ * Agrupa líneas del TPV por tipo impositivo (máx 12 líneas exigido por AEAT/Verifacti).
+ */
+export function buildVerifactiTaxLines(items = [], signMultiplier = 1) {
+    const byRate = new Map();
+
+    for (const item of items) {
+        const rate = String(Number(item.vatRatePercent ?? 21));
+        const baseMinor = toMinorUnits(item.baseAmount ?? item.netAmount ?? 0) * signMultiplier;
+        const taxMinor = toMinorUnits(item.taxAmount ?? item.vatAmount ?? 0) * signMultiplier;
+
+        const current = byRate.get(rate) || { baseMinor: 0, taxMinor: 0 };
+        current.baseMinor += baseMinor;
+        current.taxMinor += taxMinor;
+        byRate.set(rate, current);
+    }
+
+    const lines = [];
+    for (const [rate, sums] of byRate.entries()) {
+        lines.push({
+            base_imponible: Number(fromMinorUnits(sums.baseMinor)).toFixed(2),
+            tipo_impositivo: rate,
+            cuota_repercutida: Number(fromMinorUnits(sums.taxMinor)).toFixed(2),
+        });
+    }
+    if (lines.length === 0 || lines.length > 12) {
+        throw new Error("TPV_FISCAL_INVALID_TAX_LINES_COUNT");
+    }
+    return lines;
+}
+
+async function callVerifacti(path, method, payload = null, idempotencyKey = null) {
+    const apiKey = await getSecretValue("VERIFACTI_API_KEY");
+    if (!apiKey) throw new Error("VERIFACTI_API_KEY_MISSING");
+
+    const headers = {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+    };
+    if (idempotencyKey) {
+        // Cadena ASCII 1..255 chars; Verifacti recuerda respuestas 2xx y 4xx durante 24h
+        headers["Idempotency-Key"] = String(idempotencyKey).slice(0, 255);
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+        const res = await fetch(`${VERIFACTI_BASE_URL}${path}`, {
+            method,
+            headers,
+            body: payload ? JSON.stringify(payload) : undefined,
+            signal: controller.signal,
+        });
+        const body = await res.json().catch(() => ({}));
+        return { httpStatus: res.status, ok: res.ok, body };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/**
+ * Emite F2 (ticket simplificado), F1 (completa) o R5/R1 (rectificativa de devolución).
+ */
+export async function issueVerifactiDocument({
+    serie,
+    numero,
+    tipoFactura, // "F2" | "F1" | "R5" | "R1"
+    descripcion,
+    lineas,
+    importeTotal,
+    cliente = null, // { nif, nombre } para F1 / R1
+    rectificada = null, // { serie, numero, fechaExpedicion } para R5 / R1
+    idempotencyKey,
+}) {
+    const payload = {
+        serie,
+        numero: String(numero),
+        fecha_expedicion: formatSpainDate(),
+        tipo_factura: tipoFactura,
+        descripcion: String(descripcion || "Servicios y productos de salón").slice(0, 500),
+        lineas,
+        importe_total: Number(importeTotal).toFixed(2),
+    };
+
+    if (tipoFactura === "F1" || tipoFactura === "R1") {
+        if (!cliente?.nif || !cliente?.nombre) {
+            throw new Error("TPV_FISCAL_CUSTOMER_TAX_ID_REQUIRED");
+        }
+        payload.nif = String(cliente.nif).trim().toUpperCase();
+        payload.nombre = String(cliente.nombre).trim().slice(0, 120);
+    }
+
+    if (tipoFactura === "R5" || tipoFactura === "R1") {
+        payload.tipo_rectificativa = "I"; // Por diferencias (importes negativos)
+        if (rectificada?.serie !== undefined && rectificada?.numero && rectificada?.fechaExpedicion) {
+            payload.facturas_rectificadas = [{
+                serie: String(rectificada.serie),
+                numero: String(rectificada.numero),
+                fecha_expedicion: String(rectificada.fechaExpedicion),
+            }];
+        }
+    }
+
+    const result = await callVerifacti("/verifactu/create", "POST", payload, idempotencyKey);
+    if (!result.ok) {
+        return {
+            issued: false,
+            retryable: result.httpStatus >= 500,
+            httpStatus: result.httpStatus,
+            errorCode: result.body?.codigo || "VERIFACTI_HTTP_ERROR",
+            errorMessage: result.body?.error || "Error comunicando con Verifacti",
+        };
+    }
+
+    return {
+        issued: true,
+        uuid: result.body.uuid,
+        fiscalStatus: result.body.estado, // "Pendiente" inicialmente
+        qrUrl: result.body.url,
+        qrBase64: result.body.qr, // PNG base64 listo para <img src="data:image/png;base64,...">
+        fiscalHash: result.body.huella,
+        fechaExpedicion: payload.fecha_expedicion,
+    };
+}
+
+export async function getVerifactiRecordStatus(uuid) {
+    return callVerifacti(`/verifactu/status?uuid=${encodeURIComponent(uuid)}`, "GET");
+}
+```
+
+### Cómo conectarlo en tu TPV sin fricción
+1. **En `tpvVentas.web.js`** (después de confirmar el pago `PAGADA`):
+   * Genera `serie` (`T26` o `F26`) + `numero` correlativo bajo lock.
+   * Llama a `issueVerifactiDocument(...)` con `idempotencyKey = "${saleId}-v1"`.
+   * Guarda `{ fiscalUuid, fiscalStatus, qrUrl, qrBase64, fiscalHash, fiscalSerie, fiscalNumero, fiscalFechaExpedicion }` en `TransaccionesTPV`.
+   * **Si hay error de red/5xx (`retryable: true`):** guarda `FISCAL_PENDING_RETRY` en `ControlOperativo` para que `crons.js` lo reintente — **no canceles ni bloquees el cobro ya efectuado al cliente**.
+   * **Si hay error `4xx` (datos inválidos, ej. NIF no censado):** muestra el mensaje accionable (`codigo` + `error` ``) y si corriges datos, cambia la `idempotencyKey` (p. ej. `-v2`) porque Verifacti cachea las respuestas `4xx` durante 24 h ``.
+2. **En `tpvRefunds.web.js`** (tras confirmar devolución):
+   * Llama a `issueVerifactiDocument` con serie `R26`, `tipoFactura: originalType === "F1" ? "R1" : "R5"`, `signMultiplier = -1` en `buildVerifactiTaxLines`, `importeTotal` negativo y `rectificada: { serie, numero, fechaExpedicion }` de la venta original ``, ``, ``.
+
+---
+
+### Paso 5 — Imprimir el QR legal en `#htmlTPV.txt`
+En el bloque imprimible (`@media print`) del ticket de `#htmlTPV.txt`, añade la imagen devuelta en `qrBase64` respetando las dimensiones exactas de la **Orden HAC/1177/2024** (`30–40 mm`, ISO/IEC 18004, rótulo superior y leyenda VERI\*FACTU):
+
+```html
+<div id="fiscalQrBlock" style="display:none; text-align:center; margin-top:4mm;">
+  <div style="font-size:10px; font-weight:700; margin-bottom:1.5mm;">QR tributario:</div>
+  <img id="fiscalQrImg" alt="QR tributario"
+       style="width:34mm; height:34mm; display:block; margin:0 auto; image-rendering:pixelated;" />
+  <div style="font-size:9px; margin-top:1.5mm;">
+    VERI*FACTU · Factura verificable en la sede electrónica de la AEAT
+  </div>
+</div>
+```
+*(En papel térmico estándar de 80 mm, `34 × 34 mm` queda centrado con margen limpio de sobra).*
+
+---
+
+### Paso 6 — Confirmación de estado en AEAT (Polling en Draft + Webhook en Producción)
+Verifacti procesa la cola hacia la AEAT en **~1–2 minutos** (`Pendiente` → `Correcto` / `Aceptado con errores` / `Incorrecto`) ``, ``:
+
+* **Mientras el sitio esté en Draft / sin publicar:** los endpoints `http-functions.js` de Wix **requieren que el sitio haya sido publicado al menos una vez** ``. Por tanto, en QA/Draft consulta el estado con `GET /verifactu/status?uuid=...` desde un job de `crons.js` ``.
+* **Una vez publicado el sitio:** añade `src/backend/http-functions.js` y registra la URL `https://www.marianmadrid.es/_functions/verifactiWebhook` vía `POST /webhooks` en Verifacti ``:
+
+```js
+// src/backend/http-functions.js
+import { ok, forbidden, serverError } from "wix-http-functions";
+import { getSecretValue } from "wix-secrets-backend.v2";
+
+export async function post_verifactiWebhook(request) {
+    try {
+        const expectedSecret = await getSecretValue("VERIFACTI_WEBHOOK_SECRET");
+        const receivedToken = request.query?.token || request.headers["x-webhook-token"];
+        // Verificar firma HMAC o token secreto compartido antes de actualizar TransaccionesTPV
+        if (!expectedSecret || receivedToken !== expectedSecret) {
+            return forbidden({ body: { error: "UNAUTHORIZED_WEBHOOK" } });
+        }
+        const event = await request.body.json();
+        // TODO: actualizar estado AEAT en TransaccionesTPV por event.uuid
+        return ok({ body: { received: true } });
+    } catch (err) {
+        return serverError({ body: { error: "WEBHOOK_PROCESSING_ERROR" } });
+    }
+}
+```
+
+---
+
+### Paso 7 — Paso a Producción (Checklist Legal y Técnico)
+1. **Suscripción:** activa el plan mensual (`14,99 €/mes + IVA` por 1 NIF, hasta 3.000 registros/mes, sin permanencia) en Verifacti ``. *(Nota: puedes esperar a acercarte a la fecha límite ampliada por el RDL 43/2026 —antes del 6 de octubre de 2028— si quieres seguir probando gratis en test mientras tanto ``, ``).*
+2. **Alta de tu NIF real en `prod`:** añade tu NIF real en entorno `prod` (y opcionalmente en `test`, sin coste adicional ``).
+3. **Modelo de representación (Anexo I AEAT):**
+   * Descarga el PDF prerrellenado desde el panel de Verifacti, fírmalo con tu **certificado digital** (gratis) y súbelo — o usa la **firma online por vídeo** (`2,90 € + IVA` si eres persona física sin certificado) ``, ``.
+   * No emitas ninguna factura real hasta que el estado sea **`Correcto`** ``.
+4. **Identidad SIF y Declaración Responsable:**
+   * Decide con tu asesor si dejas la identidad de Verifacti por defecto en `SistemaInformatico` o configuras la de tu TPV vía `PUT /nifs/prod/{nif}/sistema_informatico` `` (si cambias tras empezar a facturar, inicia cadena nueva ``).
+   * Descarga la Declaración Responsable de Verifacti (`GET /verifactu/declaracion` ``, ``), completa la plantilla Word para vuestro TPV mencionando a Verifacti y su versión vigente, y déjala accesible desde `#htmlTPV.txt` / `#htmlAdmin.txt` ``, ``.
+5. **Cambio de clave:** sustituye `VERIFACTI_API_KEY` en Wix Secrets Manager de `vf_test_...` a `vf_prod_...` ``.
+
+---
+
+## 3. Consejos Críticos de Operación para Evitar Sanciones y Errores
+
+1. **No uses `POST /verifactu/cancel` para devoluciones de clientes:** la anulación es exclusivamente para facturas erróneas que no debieron expedirse ``, ``. Si un cliente pagó y devuelve un producto o servicio, emite siempre una **rectificativa `R5` (si fue `F2`) o `R1` (si fue `F1`)** en su serie de rectificativas (`R26`) ``, ``.
+2. **Aísla QA de Producción (`PRUEBA-AAAAMMDD-0000XXX`):** conecta tu marcador de QA de forma que cualquier venta de prueba vaya obligatoriamente con `vf_test_...` (o *mock* local), **jamás** con `vf_prod_...`, porque en producción cada registro se remite de forma irreversible a la AEAT ``.
+3. **Valida los NIFs antes de emitir `F1`:** en Verifacti, si `nif` no está censado en la AEAT, `POST /verifactu/create` devuelve `400` y no crea la factura ``. En `#htmlTPV.txt`, para personas físicas el nombre debe coincidir razonablemente con el censo AEAT ``.
+4. **Cierra el ciclo con tu TPV actual:** habilita las devoluciones de tarjeta/Bizum (`externalRefund: true`) y el desglose multi-IVA (agrupado en `lineas` de hasta 12 tipos) antes de activar Veri\*Factu en producción para no bloquear `R5`/`R1` ni tickets mixtos en caja.
+5. **Respaldo de XMLs:** usa periódicamente `POST /verifactu/export` para archivar los XML de petición y respuesta AEAT en tu SharePoint de Capa 3 (recuerda que en el entorno `test` los registros de estado se purgan a los 90 días ``, y si desactivas un NIF en producción se purgan a los 30 días ``).
