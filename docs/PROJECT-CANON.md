@@ -29,7 +29,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 7. Cada condición de bloqueo/early return debe tener prueba positiva y negativa que demuestre: código estable, log emitido, datos no perdidos, ausencia de mutación indebida y posibilidad de recuperación cuando corresponda.
 8. La observabilidad debe permitir calcular por flujo: datos recibidos, datos esperados aplicables, datos normalizados, datos rechazados con causa, datos persistidos, datos conciliados y pendientes de recuperación. Los rechazos no se excluyen del denominador para maquillar el 100 %.
 
-**Distinción esencial:** normalizar no significa reparar silenciosamente datos incorrectos. Normalizar es convertir representaciones equivalentes permitidas por el contrato; si el significado o la validez no puede demostrarse, se rechaza con error detallado. Los bloqueos justificados pueden existir, pero nunca ser silenciosos ni genéricos.
+**Norma de oro de ejecución:** ante un obstáculo concreto, el asistente pausa una sola vez, comunica causa/efecto/alcance y alternativa; tras confirmación del propietario, continúa por una vía compatible. No repite el bloqueo ni abandona la tarea. Los efectos prohibidos se sustituyen por simulación/adaptador/aislamiento.\n\n**Distinción esencial:** normalizar no significa reparar silenciosamente datos incorrectos. Normalizar es convertir representaciones equivalentes permitidas por el contrato; si el significado o la validez no puede demostrarse, se rechaza con error detallado. Los bloqueos justificados pueden existir, pero nunca ser silenciosos ni genéricos.
 
 **Criterio de aceptación:** cero bloqueos silenciosos; 100 % de salidas bloqueantes/anticipadas con error accionable y log correlacionado; 100 % de datos aplicables contabilizados como persistidos, rechazados con causa o pendientes explícitos, sin pérdidas ni ocultación.
 
@@ -59,10 +59,10 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 6. Los datos operativos/comerciales editables admiten actualización validada. Los ledgers fiscales, contables, laborales, movimientos contabilizados y cierres finalizados conservan evidencia append-only; correcciones mediante nuevos registros/eventos rectificativos trazables.
 7. Webhooks, jobs, writers y reintentos son idempotentes y trazables. No asumir transacciones multi-documento de Wix Data; definir recuperación ante fallos parciales.
 8. No confiar en identidad, rol, propiedad, precios, impuestos, totales o permisos aportados por navegador.
-9. No clasificar negocio por entorno ni por etiquetas cliente-controladas. Los marcadores explícitos de smoke/fixture solo identifican pruebas cuando el contrato lo requiere; no acreditan operaciones reales.
+9. El único criterio sintético/real es el marcador canónico `PRUEBA-AAAAMMDD-0000XXX`, validado por un helper compartido. La fecha, el entorno y los flags de cliente no clasifican registros.
 10. No habilitar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni efectos externos no autorizados en pruebas. Las notificaciones Wix solo pueden dirigirse al cliente QA autorizado y después de verificar cada automatización/destinatario; cuando ese control no esté acreditado, neutralizar el efecto o no ejecutar el caso.
 11. `transactionId` es obligatorio y estable en los writers de transacciones económicas que lo requieren; usarlo para deduplicación y recuperación. No sustituirlo por secuencia, traceId o sessionId.
-12. No modificar, reclasificar ni recalcular históricos durante QA. Los datos anteriores al despliegue oficial de producción de 2027 son sintéticos según la regla del proyecto, pero eso no autoriza su borrado ni mutación destructiva.
+12. No modificar, reclasificar ni recalcular históricos para cuadrar resultados. Los registros append-only se corrigen mediante eventos rectificativos trazables; su clasificación depende exclusivamente del marcador canónico.
 
 ## TPV y fiscalidad
 
