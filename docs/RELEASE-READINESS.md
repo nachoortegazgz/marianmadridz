@@ -7,12 +7,16 @@ La evidencia vigente de GitHub/CI se registra en [STATE-NOW](STATE-NOW.md). La p
 
 | Capa / dominio | Estado actual | Evidencia necesaria para cerrar |
 |---|---|---|
-| Capa 0 — seguridad, validación, DAL, errores, persistencia | CI offline PASS en HEAD actual; aceptación integral Runtime no acreditada | Tests del contrato afectado y validación de los WebMethods reales |
+| Capa 0 — seguridad, validación, DAL, errores, persistencia | Código y contratos actualizados; CI del HEAD candidato pendiente; Runtime no acreditado | CI completo del HEAD y validación de WebMethods reales |
 | Capa 1 — Bookings V2 simples/duales | Implementación en repo; aceptación Runtime actual no acreditada | Crear/confirmar/cancelar/reprogramar ambas fases con gap, locks, compensación y read-back |
-| Capa 2 — TPV/caja | Código y CI offline; Runtime E2E actual no acreditado | Apertura, venta, pago, movimientos, devoluciones, X/Z, read-back y conciliación |
+| Capa 2 — TPV/caja | Código actualizado; Runtime E2E no acreditado. `CajaActual` está OPEN sin `sessionId`, por lo que puede bloquear apertura v3 | Reconciliar proyección huérfana por writer/lock canónico; apertura, venta, pago, movimientos, devoluciones, X/Z, read-back y conciliación |
 | Capa 3 — auditoría/exportación | Parcial; transporte externo no acreditado | Exportación completa, custodia SharePoint, permisos y evidencia |
-| Fiscal/SIF/Veri*Factu | No habilitado como flujo fiscal productivo | Revisión normativa vigente, configuración y proveedor/SIF seleccionado, pruebas oficiales |
-| Wix deployment/sync | No comprobado en este corte | Acreditar SHA/fingerprint desplegado y correspondencia con Editor/Published |
+| Fiscal/SIF/Veri*Factu | No habilitado: no existe `CONFIG_SISTEMA_FISCAL`; fail-closed conservado. Pago operativo Bookings y estado fiscal ya son campos separados en código | Revisión normativa vigente, configuración/proveedor SIF, recuperación de compensaciones y pruebas oficiales |
+| Wix deployment/sync | No comprobado; el sitio está publicado, pero no se ha acreditado qué SHA de código está instalado | Acreditar SHA/fingerprint desplegado y correspondencia con Editor/Published |
+
+## Lectura viva adicional — 2026-12-04
+
+Lectura solo de Wix CMS y Orders, sin escrituras: 2 filas `CitasF2` siguen `PENDING_LEDGER` y ambas tienen `totalAmount=0`; sus pedidos muestran una línea Bookings de 18,15 € (uno PAID, otro FULLY_REFUNDED). El código actualizado separa el pago operativo del estado fiscal y reconcilia el importe de la línea Bookings; el cron aún no se ha ejecutado. Hay 3 compensaciones `PENDING_RECOVERY`, falta `CONFIG_SISTEMA_FISCAL`, y `TransaccionesTPV`/`MovimientosCaja` están vacías. `CajaActual` contiene una proyección `PRUEBA/OPEN` sin `sessionId`; requiere reconciliación canónica antes de abrir una sesión TPV v3. Detalle y cifras: [STATE-NOW](STATE-NOW.md).
 
 ## Gates obligatorios
 
@@ -22,7 +26,7 @@ La evidencia vigente de GitHub/CI se registra en [STATE-NOW](STATE-NOW.md). La p
 4. **QA:** marcador `PRUEBA-AAAAMMDD-0000XXX` como único clasificador; misma lógica de dominio para QA y producción; `testRunId` y `traceId` para trazabilidad.
 5. **Efectos externos:** sin cargos reales, remisiones AEAT ni comunicaciones a terceros en QA; automatizaciones y destinatarios auditados.
 6. **Bookings:** consistencia entre Wix Bookings V2 y proyecciones propias; reservas duales y compensación idempotente.
-7. **TPV:** pedido no equivale a pago; pago confirmado, ledger, caja, devolución y cierre deben conciliar.
+7. **TPV:** pedido no equivale a pago; el estado PAID/REFUNDED de Wix se persiste en la proyección operativa, mientras `meta.fiscalLedgerStatus` refleja por separado RECORDED/PENDING_RECOVERY/MANUAL_REVIEW_REQUIRED. Ledger, caja, devolución y cierre deben conciliar.
 8. **Despliegue:** identificar commit/fingerprint realmente instalado en Wix.
 9. **Evidencia:** cada PASS incluye SHA, entorno, caso, identidad/rol, resultado, read-back y logs seguros.
 10. **Autorización:** GO productivo requiere aprobación expresa del propietario.
@@ -39,10 +43,11 @@ La evidencia vigente de GitHub/CI se registra en [STATE-NOW](STATE-NOW.md). La p
 
 1. Analizar y clasificar cada punto del [Gemini audit tracker](GEMINI-AUDIT-TRACKER.md).
 2. Corregir únicamente hallazgos reproducidos o brechas confirmadas, actualizando tests y documentación.
-3. Validar ciclo TPV completo en Wix Runtime con datos marcados.
-4. Validar reservas simples y duales con gap.
-5. Validar conciliación, devoluciones, exportaciones, automatizaciones y Capa 3.
-6. Revisar SIF/Veri*Factu con fuentes BOE/AEAT y preparar habilitación productiva separada.
-7. Obtener aprobación del propietario y verificar despliegue final.
+3. Ejecutar reconciliación cron de CitasF2 pendientes y resolver `CajaActual OPEN/sessionId=null` por el writer canónico.
+4. Validar ciclo TPV completo en Wix Runtime con datos marcados.
+5. Validar reservas simples y duales con gap.
+6. Validar conciliación, devoluciones, exportaciones, automatizaciones y Capa 3.
+7. Revisar SIF/Veri*Factu con fuentes BOE/AEAT y preparar habilitación productiva separada.
+8. Obtener aprobación del propietario y verificar despliegue final.
 
 **GO solo cuando** todos los gates aplicables estén demostrados en el entorno correcto, sin extrapolar PASS entre capas.
