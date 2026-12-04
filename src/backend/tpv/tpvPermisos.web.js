@@ -55,7 +55,7 @@ export const obtenerPermisosTPV = webMethod(
                 status: "SUCCESS",
                 data: {
                     role: staff.rolWebsite || "UNKNOWN",
-                    identityKind: staff.memberId ? "MEMBER" : "USER",
+                    identityKind: staff.isCollaborator === true ? "USER" : "MEMBER",
                     access: "ALLOWED",
                     canRead: true,
                     canOperate: true,

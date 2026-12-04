@@ -51,3 +51,12 @@ test("TPV bootstrap dependency failures remain local and do not suppress a valid
     assert.match(controller, /readContextSource\(obtenerStaff/);
     assert.match(controller, /bootstrap: \{/);
 });
+
+
+test("TPV permissions preserve the USER collaborator versus MEMBER identity kind", async () => {
+    const permissions = await source("tpv/tpvPermisos.web.js");
+    const security = await source("security.js");
+    assert.match(security, /isCollaborator: subjectType === "USER"/);
+    assert.match(permissions, /identityKind: staff\.isCollaborator === true \? "USER" : "MEMBER"/);
+    assert.doesNotMatch(permissions, /identityKind: staff\.memberId \?/);
+});
