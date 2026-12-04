@@ -153,7 +153,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = WIDGET_ERROR_CODE.INVALID_WIDGET; throw error;
     }
     const settings = safeObject(options);
-    const component = String(settings.component || "htmlTPV").trim();
+    const component = String(settings.component || "widget").trim();
     if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(component)) {
         const error = new TypeError("WIDGET_COMPONENT_INVALID");
         error.code = "WIDGET_COMPONENT_INVALID";

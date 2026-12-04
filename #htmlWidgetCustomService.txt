@@ -468,10 +468,10 @@ function renderService(service) {
   el("serviceDuration").textContent = durationLabel;
   el("bookingDuration").textContent = `Duración aproximada: ${durationLabel}`;
   el("btnBookNow").textContent = state.primaryActionLabel;
-  el(".booking-label").textContent = catalogEntryType === "PRICING_PLAN"
+  document.querySelector(".booking-label").textContent = catalogEntryType === "PRICING_PLAN"
     ? "Precio del bono"
     : "Precio desde";
-  el(".booking-assurance").textContent = catalogEntryType === "PRICING_PLAN"
+  document.querySelector(".booking-assurance").textContent = catalogEntryType === "PRICING_PLAN"
     ? "Bono de sesiones para utilizar en Marian Madrid."
     : "Cancelación sin coste hasta 24 h antes.";
 
