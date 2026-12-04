@@ -397,6 +397,12 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
         await assertFiscalLedgerLock(lock);
         const caja = await _getCajaActual();
         if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
+        if (
+            String(caja._id || "") !== SINGLETONS.CAJA_ACTUAL_ITEM_ID ||
+            caja.singletonKey !== SINGLETONS.CAJA_PRINCIPAL
+        ) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
+        }
 
         if (caja.recordNature !== "PRUEBA") {
             return {
@@ -445,7 +451,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
         );
         const hasRealTpvMovements = await _hasRealLedgerRows(
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-            wql.eq("source", TPV_LEDGER_SOURCE)
+            wql.eq("recordSource", TPV_LEDGER_SOURCE)
         );
         if (hasRealTransactions || hasRealTpvMovements) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
