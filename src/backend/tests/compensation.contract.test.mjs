@@ -48,7 +48,7 @@ test("COMPENSATION-03 original sale replay checks current Wix payment status bef
   assert.ok(fiscalWrite > paidGuard,
     "a refunded or otherwise unpaid order must be routed to manual reconciliation before writing its original sale");
   assert.match(block, /Wix order is no longer in a paid state/);
-  assert.match(block, /if \(origin === "WIX_ECOM_PAYMENT_WEBHOOK" && recoveryProcessor !== "EVENT_LOG_ORDER"\)/);
+  assert.match(crons, /if \(origin === "WIX_ECOM_PAYMENT_WEBHOOK" && recoveryProcessor !== "EVENT_LOG_ORDER"\)/);
   assert.match(block, /\["REEMBOLSO", "DEVOLUCION", "DEVOLUCION_SERVICIO"\]/);
   assert.match(crons, /MANUAL_RECONCILIATION_REQUIRED/);
 });

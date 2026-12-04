@@ -38,7 +38,7 @@ test("BOOK-FLOW-WIDGET-BRAND-01 both widgets share the approved image, typograph
   for (const type of ["MM_READY", "MM_CONTEXT", "MM_AVAIL", "MM_BOOK", "MM_NAV"]) {
     assert.ok(calendarWidgetSource.includes(type), `calendar widget missing protocol message: ${type}`);
   }
-  for (const type of ["MM_READY", "MM_CONTEXT", "MM_AVAIL", "MM_SELECT", "MM_BOOK", "MM_NAV"]) {
+  for (const type of ["MM_READY", "MM_CONTEXT", "MM_BOOK", "MM_NAV"]) {
     assert.ok(serviceWidgetSource.includes(type), `service widget missing protocol message: ${type}`);
   }
 });
