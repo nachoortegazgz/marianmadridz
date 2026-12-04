@@ -250,13 +250,13 @@ test("TPV parent-origin allowlist includes the Wix parastorage parent host", () 
 
 test("dual booking slots show only phase-one start time while preserving the F2 payload", () => {
   const renderStart = calendarHtml.indexOf("function renderSlots(raw){");
-  const renderEnd = calendarHtml.indexOf("\\nfunction buildBookingPayload", renderStart);
+  const renderEnd = calendarHtml.indexOf("\nfunction buildBookingPayload", renderStart);
   assert.ok(renderStart >= 0 && renderEnd > renderStart);
   const renderer = calendarHtml.slice(renderStart, renderEnd);
-  assert.match(renderer, /p\\.textContent=slotTime\\(slotStart\\(s\\)\\)/);
+  assert.match(renderer, /p\.textContent=slotTime\(slotStart\(s\)\)/);
   assert.doesNotMatch(renderer, /slotF2|slot-subtime|F2 /);
   const payloadStart = calendarHtml.indexOf("function buildBookingPayload()");
-  const payloadEnd = calendarHtml.indexOf("\\nfunction confirmBooking", payloadStart);
+  const payloadEnd = calendarHtml.indexOf("\nfunction confirmBooking", payloadStart);
   assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
   assert.match(calendarHtml.slice(payloadStart, payloadEnd), /slotF2:b/);
 });
@@ -268,9 +268,9 @@ test("booking preferences do not promise preferred-professional assignment", () 
 });
 
 test("selected add-ons are sent to both day and slot availability requests", () => {
-  assert.match(calendarHtml, /action:"days",[\\s\\S]*?addOnIds:normalizeAddOnIds\\(\\[\\.\\.\\.state\\.addons\\]\\)/);
-  assert.match(calendarHtml, /action:"slots",[\\s\\S]*?addOnIds:normalizeAddOnIds\\(\\[\\.\\.\\.state\\.addons\\]\\)/);
-  assert.match(calendarHtml, /i\\.onchange=\\(\\)=>\\{i\\.checked\\?state\\.addons\\.add\\(x\\.id\\):state\\.addons\\.delete\\(x\\.id\\);state\\.selectedDay="";clearSlots/);
+  assert.match(calendarHtml, /action:"days",[\s\S]*?addOnIds:normalizeAddOnIds\(\[\.\.\.state\.addons\]\)/);
+  assert.match(calendarHtml, /action:"slots",[\s\S]*?addOnIds:normalizeAddOnIds\(\[\.\.\.state\.addons\]\)/);
+  assert.match(calendarHtml, /i\.onchange=\(\)=>\{i\.checked\?state\.addons\.add\(x\.id\):state\.addons\.delete\(x\.id\);state\.selectedDay="";clearSlots/);
 });
 
 test("calendar preserves an intentionally empty add-on selection across same-service re-context", () => {
