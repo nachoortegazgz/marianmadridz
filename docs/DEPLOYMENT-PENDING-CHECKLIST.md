@@ -172,7 +172,11 @@ La auditoría inicial interpretó el estado Wix Published como motivo para trata
 Fuente: [Wix Site Data Usage API](https://dev.wix.com/docs/api-reference/business-solutions/cms/operations/site-data-usage/get-site-data-usage) y [SSOT QA del proyecto](archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md).
 
 
-## Criterio de clasificación supersedido — revisión QA 2 (2026-12-04)\n\nQueda retirado `<2027-01-01=TEST / >=2027-01-01=REAL` y cualquier helper de fecha para clasificar registros. La clasificación sintético/real depende exclusivamente del marcador `PRUEBA-AAAAMMDD-0000XXX`, reconocido por un único helper compartido. La fecha dentro del marcador es parte del identificador, no una regla de clasificación. La auditoría histórica de frontera temporal conserva valor documental, pero su propuesta de clasificación por fecha no debe implementarse. Véase [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.\n\n## Directriz QA operativa vigente — 2026-12-03
+## Criterio de clasificación supersedido — revisión QA 2 (2026-12-04)
+
+Queda retirado `<2027-01-01=TEST / >=2027-01-01=REAL` y cualquier helper de fecha para clasificar registros. La clasificación sintético/real depende exclusivamente del marcador `PRUEBA-AAAAMMDD-0000XXX`, reconocido por un único helper compartido. La fecha dentro del marcador es parte del identificador, no una regla de clasificación. La auditoría histórica de frontera temporal conserva valor documental, pero su propuesta de clasificación por fecha no debe implementarse. Véase [QA-TESTING-POLICY](QA-TESTING-POLICY.md), revisión 2.
+
+## Directriz QA operativa vigente — 2026-12-03
 
 El propietario confirma que el inventario y las cantidades de caja del sitio son ficticios, creados para pruebas funcionales. Se autoriza realizar altas, modificaciones, ventas simuladas, movimientos, conteos y cierres de QA, incluyendo escrituras/lecturas CMS LIVE del sitio designado. No se requiere un segundo sitio ni habilitar CMS SANDBOX para poder probar el flujo de negocio.
 
