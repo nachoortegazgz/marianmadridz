@@ -1316,6 +1316,6 @@ test("TPV WebMethods use native Wix SiteMember permission; page role visibility 
 
 test("BUG-VENTAS-03 propagates an idempotency conflict found during catalog-error recovery", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
-    assert.match(sales, /const recoveryErrorCode = _safeTpvErrorCode\\(recoveryError, "TPV_SALE_RECOVERY_FAILED"\\)/);
-    assert.match(sales, /if \\(recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT"\\)[\\s\\S]*?persisted: true, retryable: false, traceId/);
-});;
+    assert.match(sales, /const recoveryErrorCode = _safeTpvErrorCode\(recoveryError, "TPV_SALE_RECOVERY_FAILED"\)/);
+    assert.match(sales, /if \(recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT"\)[\s\S]*?persisted: true, retryable: false, traceId/);
+});;;
