@@ -267,3 +267,20 @@ test("service catalog entry can route by a valid serviceId without a public slug
   assert.ok(!servicePage.includes("no tiene un slug público válido"));
   assert.ok(!serviceHtml.includes("!validReference || !slug"));
 });
+
+test("confirmation calendar exports both confirmed intervals for dual bookings with UTC DTSTAMP", () => {
+  assert.match(confirmationHtml, /slotF2Start/);
+  assert.match(confirmationHtml, /slotF2End/);
+  assert.match(confirmationHtml, /DTSTAMP:" \+ dtstamp/);
+  assert.match(confirmationHtml, /DTSTART;TZID=Europe\/Madrid:/);
+  assert.match(confirmationHtml, /if \(isDual && \(!f2StartStamp \|\| !f2EndStamp\)\)/);
+  assert.match(confirmationHtml, /lines = lines\.concat\(eventLines\(d\.idF2/);
+  assert.match(confirmationHtml, /lines\.join\("\\r\\n"\)/);
+  assert.match(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF2Start: slotValue/);
+});
+
+test("confirmation download filenames are sanitized and handshake timeout is visible", () => {
+  assert.match(confirmationHtml, /function safeFileName/);
+  assert.match(confirmationHtml, /safeFileName\(d\.tituloServicio/);
+  assert.match(confirmationHtml, /showConfirmationError\("No se pudo cargar la confirmación desde Wix/);
+});

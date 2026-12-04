@@ -346,6 +346,13 @@ function buildConfirmationWidgetPayload(context, displayData) {
         booking.totalAmount ??
         displayData.totalAmount ??
         0;
+    const slotValue = (value) => {
+        const raw = safeText(value, 100);
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) &&
+            !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) return raw.slice(0, 19);
+        const parsed = _toDateSafe(value);
+        return parsed ? getMadridLocalStringNoZ(parsed) : "";
+    };
 
     return {
         bookingIdF1,
@@ -358,6 +365,10 @@ function buildConfirmationWidgetPayload(context, displayData) {
         fecha,
         hora,
         horaF2,
+        slotStart: slotValue(booking.slotStart || booking.startDate || context.slotStart),
+        slotEnd: slotValue(booking.slotEnd || booking.endDate || context.slotEnd),
+        slotF2Start: slotValue(booking.slotF2Start || context.slotF2Start),
+        slotF2End: slotValue(booking.slotF2End || context.slotF2End),
         duracion,
         extras: extrasText,
         total: Number.isFinite(Number(amount)) ? Number(amount) : 0,
