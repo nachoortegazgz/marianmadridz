@@ -6,7 +6,7 @@
 ## 1. Frontera de acceso — decisión vigente del propietario
 
 - La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página: cualquier miembro con cualquier rol asignado puede ver el acceso; los miembros sin rol no deben verlo.
-- Los diez WebMethods de TPV v3 declaran `Permissions.SiteMember`. Esto permite invocarlos a cualquier miembro autenticado.
+- Los WebMethods de los diez módulos TPV v3 declaran `Permissions.SiteMember`. Esto permite invocarlos a cualquier miembro autenticado.
 - Wix no traslada al WebMethod la lista de roles usada por la visibilidad de página. Un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato, aunque no vea la página.
 - Por decisión expresa del propietario, no se duplica la regla de roles en backend, HTML, `MapaStaff`, tipo de sujeto o condición de colaborador. No añadir `requireCajero`, `isCajero` ni gates equivalentes a los WebMethods TPV v3.
 - Esta limitación de invocación directa debe permanecer documentada y aceptada; la verificación de la visibilidad real de la página en Wix sigue pendiente de Runtime.
