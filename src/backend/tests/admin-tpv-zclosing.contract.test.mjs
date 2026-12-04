@@ -31,6 +31,11 @@ test("Admin HTML bridge never posts to wildcard and binds replies to the parent 
     const html = await read("#htmlAdmin.txt");
     assert.match(html, /function resolveParentOrigin\(\)/);
     assert.match(html, /PARENT_ORIGIN_ALLOWLIST/);
+    assert.match(html, /HANDSHAKE_NONCE/);
+    assert.match(html, /context\.nonce !== HANDSHAKE_NONCE/);
+    assert.match(html, /context\.component !== 'htmlAdmin'/);
+    assert.match(html, /requestId: messageId/);
+    assert.match(page, /nonce: handshakeNonce/);
     assert.match(html, /TRUSTED_WIX_PARENT_SUFFIXES/);
     assert.match(html, /window\.parent\.postMessage\([\s\S]*?PARENT_ORIGIN\)/);
     assert.doesNotMatch(html, /PARENT_ORIGIN\s*\|\|\s*['"]\*['"]/);
