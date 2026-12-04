@@ -21,7 +21,7 @@
 | Wix Runtime autenticado | NO VERIFICADO | El workflow de PR #927 omitió URL Runtime, autorización, browser state y E2E autenticado |
 | Conciliación operativa #416 | BLOQUEANTE | CMS contiene compensaciones pendientes, dos proyecciones pendientes y singleton CajaActual legacy inválido |
 | Bookings/Payments E2E #211 | PENDIENTE | Tests offline existen; falta campaña browser/Runtime completa |
-| SIF/Veri*Factu #209 | NO HABILITADO | No existe `CONFIG_SISTEMA` ni `CONFIG_SISTEMA_FISCAL` |
+| SIF/Veri*Factu #209 | NO HABILITADO | No existe el singleton `MapaStaff.recordType=CONFIG_SISTEMA` (0 filas; ID esperado `CONFIG_SISTEMA_FISCAL`) |
 | Bridge calendario #164 | Código corregido; Runtime pendiente | `#html1.txt` comprueba `e.source === window.parent` y origen confiable |
 | Despliegue Git↔Wix | NO VERIFICADO | No hay SHA/fingerprint leído desde Wix Editor/Published |
 
@@ -43,8 +43,7 @@ Consulta directa Wix Data API, 2026-12-04. No se hicieron escrituras, reintentos
 | `CajaActual` | 1 singleton `SINGLE_ITEM_ID`, `recordNature=PRUEBA`, `cashRegisterStatus=OPEN`, `snapshotSource=ONLINE`, sin `sessionId`, sin metadatos `tpvRuntime`; apertura/esperado/contado 0; `lastOperationType=INITIAL_STATE`; `openedAt=closedAt` |
 | `TransaccionesTPV` | 0 filas |
 | `MovimientosCaja` | 0 filas |
-| `CONFIG_SISTEMA` | No existe; Wix Data 404 `WDE0025` |
-| `CONFIG_SISTEMA_FISCAL` | No existe; Wix Data 404 `WDE0025` |
+| `MapaStaff` con `recordType=CONFIG_SISTEMA` | 0 filas; ID singleton esperado `CONFIG_SISTEMA_FISCAL` |
 
 ### Causa raíz #416 — caja
 
@@ -56,10 +55,19 @@ El singleton actual es `OPEN/ONLINE`, no tiene `sessionId` ni metadatos runtime 
 
 ### Causa raíz #416 — pagos y compensaciones
 
+Los dos pedidos vinculados a las proyecciones pendientes se han reconsultado directamente en Wix Orders:
+
+| Order ID | Estado Wix | Composición | Importe de la línea Bookings |
+|---|---|---|---:|
+| `d3a4ada9-6720-4816-bcef-51b7a0b64403` | `FULLY_REFUNDED` | 1 línea Bookings | 18,15 € (15,00 € base + 3,15 € IVA) |
+| `0749bb38-34b6-4255-988b-34e42138dab7` | `PAID` | 2 líneas Stores + 1 línea Bookings | 18,15 € (15,00 € base + 3,15 € IVA) |
+
+El código `_getBookingLineAmountMap` consume `lineItems[].totalPriceAfterTax.amount`; los dos pedidos devuelven 18,15 € para su línea Bookings. El importe `price.amount=15` es la base antes de IVA y no debe usarse como total cobrado.
+
 Las tres compensaciones son:
 
 1. Reembolso: `WAIT_FOR_ORIGINAL_ORDER_LEDGER`; no existe movimiento original `ORDER-...`, el payload fiscal está vacío y no hay processor recuperable. Debe quedar en revisión fiscal manual hasta reconstruir el asiento original.
-2. Pedido Bookings-only: `recoveryProcessor=EVENT_LOG_ORDER`, `recoveryScope=BOOKINGS_ONLY`; el payload fiscal existe, pero falta `transactionId` en la envoltura de recuperación. El contrato de `_runOneCompensation` exige correlación exacta entre transactionId de la envoltura y del payload. No debe contabilizarse automáticamente con un dato inferido.
+2. Pago original del pedido Bookings-only reembolsado: `recoveryProcessor=EVENT_LOG_ORDER`, `recoveryScope=BOOKINGS_ONLY`; `transactionId` de la envoltura sí existe y coincide con el del payload. El bloqueo real es que el payload guarda `channelType=ONLINE` y no `sourceChannelType=WEB`, campo que exige `_runOneCompensation`. El processor debe seguir fallando cerrado hasta reconciliar el contrato y la fuente de canal.
 3. Pedido mixto Booking + Store: `recoveryProcessor=MANUAL`, `UNSUPPORTED_ORDER_COMPOSITION`. Requiere revisión manual; no convertir el pedido mixto en venta Booking-only.
 
 [Verificado en código] `runPendingCompensationsJob` está programado cada hora en el minuto 30. Antes de permitir su ejecución debe mantenerse el control de los payloads y read-back. La recuperación de proyección `reconcilePendingCitasPaymentProjectionInternal` consulta el pedido Wix, verifica canal WEB y líneas Bookings, obtiene `bookingLineAmounts` y actualiza `CitasF2` separando `paymentStatus` de `meta.fiscalLedgerStatus`. No declara fiscalidad RECORDED si no existe el asiento original. La ejecución Runtime de ese cron no está acreditada.
@@ -110,7 +118,7 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 
 ### Fase 1 — Recuperación de datos #416
 
-- [ ] Verificar mediante Wix Orders los estados y líneas de los dos pedidos asociados a `CitasF2`; no deducir importes a partir del precio del servicio.
+- [x] Verificar mediante Wix Orders los estados y líneas de los dos pedidos asociados a `CitasF2`; importes confirmados desde `totalPriceAfterTax`, no inferidos del precio de catálogo.
 - [ ] Ejecutar/observar la recuperación programada de proyección. Confirmar que actualiza `CitasF2.totalAmount` desde `bookingLineAmounts` y conserva `MANUAL_REVIEW_REQUIRED/PENDING_RECOVERY` en estado fiscal cuando no hay asiento.
 - [ ] Verificar por read-back que las dos filas dejan `PENDING_LEDGER` solo cuando el estado operativo está correctamente conciliado.
 - [ ] Resolver las tres compensaciones con su evidencia original; las incompletas deben pasar a revisión manual, no a RECORDED.
@@ -138,7 +146,8 @@ El proyecto es Wix Editor clásico + Velo. El CLI aplicable es **Wix CLI for Sit
 ### Fase 4 — Fiscal/SIF #209
 
 - [ ] Confirmar con asesoría el alcance de SIF, emisor de factura y exclusiones aplicables.
-- [ ] Definir y crear `CONFIG_SISTEMA` solo con esquema y valores aprobados; ahora no existe.
+- [ ] Completar el modelo de `MapaStaff.recordType=CONFIG_SISTEMA`: hoy hay 0 registros. El seeder actual solo guarda taxId/legalName/identidad y no cubre los campos que exige `eventLog.js`.
+- [ ] Resolver la contradicción de esquema: `eventLog.js` exige sistemaInformaticoNombre, idSistemaInformatico, verifactuVersion, numeroInstalacion y flags AEAT; `data.js`/hook `MapaStaff_beforeInsert/Update` prohíbe varios de esos campos. No crear un registro incompleto ni introducir datos provisionales.
 - [ ] Contrastar especificación, hash, registros, XML, QR, autenticación, certificados y respuestas con documentación oficial AEAT/BOE vigente.
 - [ ] Preparar pruebas locales y simulador de respuestas; no remitir a AEAT ni activar firma productiva.
 - [ ] Mantener fiscalidad fail-closed y separada del TPV operativo hasta validación profesional y autorización.
