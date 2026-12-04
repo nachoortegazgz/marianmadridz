@@ -284,3 +284,12 @@ test("confirmation download filenames are sanitized and handshake timeout is vis
   assert.match(confirmationHtml, /safeFileName\(d\.tituloServicio/);
   assert.match(confirmationHtml, /showConfirmationError\("No se pudo cargar la confirmación desde Wix/);
 });
+
+
+test("TPV opening session idempotency key is retained until projection and receipt read-back succeed", () => {
+  const tpvHtml = read("#htmlTPV.txt");
+  assert.match(tpvHtml, /function keyedAction\(keyPrefix, type, payload, responseType, options = \{\}\)/);
+  assert.match(tpvHtml, /completed && options\.retainUntilVerified !== true/);
+  assert.match(tpvHtml, /keyedAction\("SESSION_OPEN"[\s\S]{0,900}retainUntilVerified: true/);
+  assert.match(tpvHtml, /sessionStorage\.removeItem\("tpv_key_SESSION_OPEN"\)/);
+});

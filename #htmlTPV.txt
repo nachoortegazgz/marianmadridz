@@ -1079,7 +1079,7 @@ body {
   }
 
   /* ---------- Idempotencia local ---------- */
-  function keyedAction(keyPrefix, type, payload, responseType) {
+  function keyedAction(keyPrefix, type, payload, responseType, options = {}) {
     const storageKey = "tpv_key_" + keyPrefix;
     let key = sessionStorage.getItem(storageKey);
     if (!key) {
@@ -1107,7 +1107,7 @@ body {
         !uncertain && !persistenceKnownFalse &&
         (persistedPending || result?.status === "SUCCESS" ||
           (!result?.status && (!hasPersisted || persisted)));
-      if (completed) sessionStorage.removeItem(storageKey);
+      if (completed && options.retainUntilVerified !== true) sessionStorage.removeItem(storageKey);
       return result;
     }).catch((operationError) => {
       const retainKey = operationError?.persisted === true ||
@@ -2342,7 +2342,7 @@ body {
             openingCash,
             reason: $("openingReason").value.trim(),
             terminalId: "TPV",
-          }, "SESSION_OPEN_RES");
+          }, "SESSION_OPEN_RES", { retainUntilVerified: true });
           openedSessionId = opened?.sessionId;
           if (!openedSessionId) throw new Error("TPV_SESSION_OPEN_NOT_CONFIRMED");
 
@@ -2363,6 +2363,8 @@ body {
             throw new Error("TPV_OPENING_RECEIPT_INCOMPLETE");
           }
 
+          // Release the retry key only after the session projection and opening receipt are verified.
+          sessionStorage.removeItem("tpv_key_SESSION_OPEN");
           $("modalTitle").textContent = "Apertura confirmada · Ticket de apertura";
           $("modalBody").innerHTML = openingReceiptHtml(receipt);
           $("modalConfirm").textContent = "Cerrar y continuar";
