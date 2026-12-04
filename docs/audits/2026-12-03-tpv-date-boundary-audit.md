@@ -1,4 +1,6 @@
-> **HISTÓRICO SUPERSEDIDO — 2026-12-04:** esta auditoría documenta la propuesta anterior de clasificación por fecha (`<2027-01-01=TEST / >=2027-01-01=REAL`). El propietario la ha retirado. No implementar su helper temporal, frontera ni matriz de fechas. La clasificación vigente depende exclusivamente del marcador `PRUEBA-AAAAMMDD-0000XXX` y del helper único compartido descrito en [QA-TESTING-POLICY](../QA-TESTING-POLICY.md), revisión 2. Se conserva el resto del documento solo como evidencia histórica de la auditoría efectuada en 2026-12-03.\n\n# Auditoría de frontera temporal TPV — 2026-12-03
+> **HISTÓRICO SUPERSEDIDO — 2026-12-04:** esta auditoría documenta la propuesta anterior de clasificación por fecha (`<2027-01-01=TEST / >=2027-01-01=REAL`). El propietario la ha retirado. No implementar su helper temporal, frontera ni matriz de fechas. La clasificación vigente depende exclusivamente del marcador `PRUEBA-AAAAMMDD-0000XXX` y del helper único compartido descrito en [QA-TESTING-POLICY](../QA-TESTING-POLICY.md), revisión 2. Se conserva el resto del documento solo como evidencia histórica de la auditoría efectuada en 2026-12-03.
+
+# Auditoría histórica supersedida de frontera temporal TPV — 2026-12-03
 
 **Baseline:** `main` / `34053155d35466bcc535d7d3ce08b436b8693381`  
 **Entorno funcional:** QA único del proyecto según `docs/archive/2026-11/qa/QA-ENVIRONMENT-SSOT.md`.  
