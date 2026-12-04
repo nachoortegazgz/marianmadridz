@@ -4,7 +4,7 @@
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama de trabajo:** `fix/tpv-native-wix-admin-access-2026-12-04`.  
 **PR:** [#927 — delegar visibilidad TPV en roles nativos Wix](https://github.com/nachoortegazgz/marianmadridz/pull/927) · abierta, sin merge.  
 **HEAD de código con CI offline verificado:** `df120a88f270797079b1f0c683cdf4e18145da8e`. **HEAD documental actual:** consultar PR #927; el CI del HEAD documental final está en ejecución.  
-**Último commit documental al actualizar el tracker:** `4a0293f56b5c693487e257150b4fdfc5c3a7199f`. Los cambios posteriores a `df120a88` son documentales; requieren sus propios checks, no alteran el resultado de tests de código en `df120a88`.  
+Los cambios posteriores a `df120a88` incluyen limpieza de código TPV: retirada de la ruta obsoleta `ACCESS`/`refreshScope`, eliminación de la referencia no declarada `pendingContextRefreshes`, limpieza de marcadores de escritura sin consumidor y corrección de atribución `isCollaborator: null`. El CI del HEAD actual está pendiente.  
 **Base actual de PR/main observada:** `cf5af4beff2ba12fb2327bb8f632cbc0b2282d5c`. La última comparación GitHub mostró la rama adelantada y sin commits por detrás; revisar siempre el dato actual antes de integrar.
 
 ## 1. Decisión SSOT de acceso TPV — 2026-12-04
@@ -22,7 +22,7 @@
 
 - **[Verificado en código]** `#htmlTPV.txt` → `tpvPageController.js` → módulos `src/backend/tpv/*.web.js`; el controlador enruta la TPV personalizada a WebMethods v3.
 - **[Verificado en código]** los diez módulos TPV v3 declaran `Permissions.SiteMember`; los contextos de operador no consultan roles ni `MapaStaff` para conceder acceso.
-- **[Verificado en código]** se retiraron los estados UI de autorización por rol (`accessState/canOperate`), los botones duplicados de refresco y el simulador de pago de la UI operativa.
+- **[Verificado en código]** se retiraron los estados UI de autorización por rol (`accessState/canOperate`), los botones duplicados de refresco, la ruta de refresco `ACCESS` sin consumidor, la referencia no declarada `pendingContextRefreshes`, los atributos `data-requires-tpv-write` y el Set vacío `PERMANENTLY_DISABLED`; el simulador de pago no está expuesto en la UI operativa.
 - **[Verificado en código] CORR-03:** `eventLog.js` comparte el `ledgerLock` con la proyección `CajaActual`.
 - **[Verificado en código] CORR-06:** el botón de franja muestra la hora F1; F2 permanece en el payload dual.
 - **[Verificado en código] CORR-07:** `#html1.txt` mantiene add-ons seleccionados, invalida disponibilidad al cambiar la selección y envía `addOnIds` en consultas de días/franjas y payload de reserva. `reservas.web.js` valida y propaga add-ons nativos; contratos offline cubren transporte y persistencia F1/F2.
