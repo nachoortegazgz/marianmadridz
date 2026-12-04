@@ -171,6 +171,8 @@ $w.onReady(async () => {
             const cashierState = mapTpvCashierState(cashierRes);
 
             return {
+                component: "htmlAdmin",
+                protocolVersion: 1,
                 nonce: handshakeNonce,
                 memberName:
                     member.profile?.nickname ||
