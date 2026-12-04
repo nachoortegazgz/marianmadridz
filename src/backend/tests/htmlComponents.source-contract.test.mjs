@@ -289,11 +289,11 @@ test("calendar preserves an intentionally empty add-on selection across same-ser
   assert.ok(!calendarHtml.includes("if(state.addons.size===0)state.addons="));
 });
 
-test("service widget restores booking action after bfcache navigation unless outcome is uncertain", () => {
-  assert.ok(serviceHtml.includes("pageshow"));
-  assert.ok(serviceHtml.includes("state.bookingUncertain || state.completed"));
-  assert.ok(serviceHtml.includes("state.bookingStarted = false"));
-  assert.ok(serviceHtml.includes("button.disabled = false"));
+test("service widget keeps the booking action locked after a successful navigation is restored from bfcache", () => {
+  assert.match(serviceHtml, /if \(!event\.persisted \|\| !state\.contextReceived \|\| !state\.bookingStarted\) return/);
+  assert.match(serviceHtml, /button\.disabled = true/);
+  assert.match(serviceHtml, /button\.textContent = "Reserva iniciada"/);
+  assert.doesNotMatch(serviceHtml, /state\.bookingUncertain|state\.completed|state\.bookingTimedOut/);
 });
 
 test("service catalog entry can route by a valid serviceId without a public slug", () => {
@@ -327,4 +327,30 @@ test("TPV opening session idempotency key is retained until projection and recei
   assert.match(tpvHtml, /completed && options\.retainUntilVerified !== true/);
   assert.match(tpvHtml, /keyedAction\("SESSION_OPEN"[\s\S]{0,900}retainUntilVerified: true/);
   assert.match(tpvHtml, /sessionStorage\.removeItem\("tpv_key_SESSION_OPEN"\)/);
+});
+
+
+test("service widget updates total duration with selected add-ons and renders Pricing Plan copy", () => {
+  assert.match(serviceHtml, /durationMinutes: Math\.max\(0, number\(addon\.durationMinutes\)\)/);
+  assert.match(serviceHtml, /state\.selectedAddOns\.reduce\(\(total, addon\) => total \+ addon\.durationMinutes, 0\)/);
+  assert.match(serviceHtml, /service\.primaryActionLabel/);
+  assert.match(serviceHtml, /catalogEntryType === "PRICING_PLAN"[\s\S]*?Precio del bono/);
+  assert.match(serviceHtml, /state\.sessionCount === 1 \? "1 sesión incluida"/);
+  assert.match(serviceHtml, /Bono de sesiones para utilizar en Marian Madrid/);
+});
+
+test("service widget validates bridgeId before accepting an MM_BOOK response", () => {
+  assert.match(serviceHtml, /if \(!state\.bridgeId \|\| clean\(message\.bridgeId\) !== state\.bridgeId\)/);
+});
+
+
+test("every page consumer identifies its widget component in bridge options", () => {
+  for (const [source, component] of [
+    [read("src/public/tpvPageController.js"), "htmlTPV"],
+    [adminPage, "htmlAdmin"],
+    [calendarPage, "html1"],
+    [servicePage, "htmlWidgetCustomService"],
+  ]) {
+    assert.ok(source.includes(`component: "${component}"`));
+  }
 });

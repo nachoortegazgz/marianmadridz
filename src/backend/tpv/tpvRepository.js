@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { withPruebaPrefix } from "backend/qaRecordMarker";
+import { hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import {
     CONSISTENCY,
@@ -21,6 +21,8 @@ import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TY
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
+import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
+import { buildCanonicalPruebaCajaProjection } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -31,6 +33,7 @@ import {
     stableSerialize,
     makeTpvRefundLockId,
     makeTpvSessionLockId,
+    makeTpvPhysicalLedgerLockId,
     makeTpvTransactionId,
     toMinorUnits,
 } from "backend/tpv/tpvUtils";
@@ -386,6 +389,108 @@ function _virtualRecord(item) {
 }
 
 
+export async function reconcileUnverifiedPruebaCajaActual(traceId) {
+    const normalizedTraceId = String(traceId || "").trim();
+    if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
+
+    return withCajaActualProjectionLock(normalizedTraceId, async (lock) => {
+        await assertFiscalLedgerLock(lock);
+        const caja = await _getCajaActual();
+        if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
+
+        if (caja.recordNature !== "PRUEBA") {
+            return {
+                item: caja,
+                created: false,
+                replayed: true,
+                skipped: true,
+                reason: "NOT_LEGACY_PRUEBA_PROJECTION",
+            };
+        }
+
+        const runtime = getTpvRuntimeState(caja);
+        const topLevelSessionId = String(caja.sessionId || "").trim();
+        const runtimeSessionId = String(runtime.sessionId || "").trim();
+        if (topLevelSessionId || runtimeSessionId) {
+            throw new Error("TPV_CASH_REGISTER_CANONICAL_SESSION_EXISTS");
+        }
+
+        if (
+            caja.cashRegisterStatus === "CERRADA" &&
+            caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&
+            runtime.sourceType === TPV_RUNTIME_POLICY.SOURCE_TYPE &&
+            runtime.siteId === TPV_RUNTIME_POLICY.SITE_ID &&
+            runtime.ledgerVersion === TPV_RUNTIME_POLICY.LEDGER_VERSION &&
+            Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION
+        ) {
+            assertTpvCajaIntegrity(caja, { allowBootstrap: true });
+            return {
+                item: caja,
+                created: false,
+                replayed: true,
+                snapshot: await readTpvCajaSnapshot(),
+            };
+        }
+
+        if (
+            caja.recordNature !== "PRUEBA" ||
+            caja.cashRegisterStatus !== "OPEN" ||
+            caja.snapshotSource !== "ONLINE"
+        ) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
+        }
+
+        const hasRealTransactions = await _hasRealLedgerRows(
+            BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
+        );
+        const hasRealTpvMovements = await _hasRealLedgerRows(
+            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            wql.eq("source", TPV_LEDGER_SOURCE)
+        );
+        if (hasRealTransactions || hasRealTpvMovements) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
+        }
+
+        const now = new Date();
+        const updated = buildCanonicalPruebaCajaProjection(caja, {
+            traceId: normalizedTraceId,
+            now,
+        });
+        await assertFiscalLedgerLock(lock);
+        await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+
+        const saved = await _getCajaActual();
+        if (!saved) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_READBACK_MISSING");
+        assertTpvCajaIntegrity(saved, { allowBootstrap: true });
+        const snapshot = await readTpvCajaSnapshot();
+        if (
+            snapshot.projectionStatus !== "CANONICAL_BOOTSTRAP" ||
+            snapshot.cashRegisterStatus !== "CERRADA" ||
+            snapshot.canStartSession !== true
+        ) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_READBACK_INVALID");
+        }
+        return { item: saved, created: true, replayed: false, snapshot };
+    });
+}
+
+async function _hasRealLedgerRows(collection, filter = undefined) {
+    let page = await queryItems({
+        dataCollectionId: collection,
+        filter,
+        limit: 100,
+        offset: 0,
+        consistency: CONSISTENCY.STRONG,
+    });
+    while (page) {
+        if (page.items.some((item) =>
+            item?.recordNature !== "PRUEBA" && !hasPruebaMarker(item)
+        )) return true;
+        page = page.hasNext ? await page.next() : null;
+    }
+    return false;
+}
+
 export async function initializeTpvCaja(traceId = null) {
     const bootstrapTraceId = String(traceId || "TPV_CASH_REGISTER_BOOTSTRAP").trim();
     return withCajaActualProjectionLock(bootstrapTraceId, async () => {
@@ -398,7 +503,6 @@ export async function initializeTpvCaja(traceId = null) {
         const now = new Date();
         const bootstrap = {
             _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
-            recordNature: null,
             singletonKey: SINGLETONS.CAJA_PRINCIPAL,
             cashRegisterStatus: "CERRADA",
             // Explicit empty-session metadata: session identity lives in the runtime envelope.
@@ -762,12 +866,10 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
     );
 }
 
-function _shouldProject(collection, record) {
-    if (collection === TPV_COLLECTIONS.PAGOS ||
+function _shouldProject(collection) {
+    return collection === TPV_COLLECTIONS.PAGOS ||
         collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA ||
-        collection === TPV_COLLECTIONS.TICKET_Z) return true;
-    return collection === TPV_COLLECTIONS.VENTAS &&
-        record?.status === "CONFIRMADA";
+        collection === TPV_COLLECTIONS.TICKET_Z;
 }
 
 async function _projectPersistedTpvEvent(collection, record, recordId, hash, idempotencyKey, replayed) {
@@ -1065,7 +1167,6 @@ function _matchesFilter(record, filter) {
 }
 
 export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerType } = {}) {
-
     // Derive the ledger from the destination collection; callers cannot downgrade a fiscal guard.
     const derivedLedgerType = collection === TPV_COLLECTIONS.AUDITORIA ? "audit" : "physical";
     if (ledgerType !== undefined && ledgerType !== derivedLedgerType) {
@@ -1091,6 +1192,23 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
     const key = normalizeIdempotencyKey(idempotencyKey);
     const record = { ...data };
     const fingerprint = _fingerprintOf(record);
+    const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
+    const traceId = String(record.traceId || record.payload?.traceId || "").trim();
+
+    if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
+        const lockId = makeTpvSessionLockId(sessionId);
+        const sessionLock = await getItem(
+            OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+            lockId,
+            CONSISTENCY.STRONG
+        );
+        assertTpvSessionLockOwnership(sessionLock, {
+            sessionId,
+            traceId,
+            controlType: CONTROL_TYPE.TPV_SESSION_LOCK,
+            now: Date.now(),
+        });
+    }
 
     if (collection === TPV_COLLECTIONS.SESIONES_CAJA) {
         return withCajaActualProjectionLock(
@@ -1106,7 +1224,9 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
                     assertTpvCajaIntegrity(caja, { allowBootstrap: true });
                 }
                 const existing = await findByIdempotencyKey(collection, key);
-                if (existing?.sessionId === record.sessionId) return assertSameRequest(existing, fingerprint);
+                if (existing?.sessionId === record.sessionId) {
+                    return assertSameRequest(existing, fingerprint);
+                }
                 const recordMetadata = await createTpvRecordMetadata();
                 Object.assign(record, recordMetadata);
                 if (caja.closedAt == null && currentSession) {
@@ -1120,65 +1240,76 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         );
     }
 
-    const caja = await _getCajaActual();
-    assertTpvCajaIntegrity(caja);
-    const existing = await findByIdempotencyKey(collection, key);
-    if (existing) {
-        const replay = assertSameRequest(existing, fingerprint);
-        await _projectPersistedTpvEvent(
-            collection, existing, existing._id, existing.hash, key, true
-        );
-        return replay;
-    }
+    return withTpvScopedLock({
+        lockId: makeTpvPhysicalLedgerLockId(),
+        controlType: CONTROL_TYPE.TPV_PHYSICAL_LEDGER_LOCK,
+        dedupePrefix: "TPV_LEDGER:",
+        scopeField: "ledger",
+        scopeId: "PHYSICAL",
+        traceId,
+        operation: async () => {
+            const caja = await _getCajaActual();
+            assertTpvCajaIntegrity(caja);
+            const existing = await findByIdempotencyKey(collection, key);
+            if (existing) {
+                const replay = assertSameRequest(existing, fingerprint);
+                await _projectPersistedTpvEvent(
+                    collection, existing, existing._id, existing.hash, key, true
+                );
+                return replay;
+            }
 
-    const latestPage = await queryItems({
-        dataCollectionId: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-        filter: wql.eq("recordSource", TPV_LEDGER_SOURCE),
-        sort: ["sequenceNumber DESC"],
-        limit: 1,
-        consistency: CONSISTENCY.STRONG,
-    });
-    const latestPhysicalRecord = latestPage.items[0] || null;
-    const previousSequence = latestPhysicalRecord ? Number(latestPhysicalRecord.sequenceNumber) : 0;
-    const previousHash = latestPhysicalRecord ? String(latestPhysicalRecord.hash || "") : TPV_GENESIS_HASH;
-    if (latestPhysicalRecord && (
-        !Number.isSafeInteger(previousSequence) || previousSequence <= 0 ||
-        !/^[a-f0-9]{64}$/i.test(previousHash)
-    )) {
-        throw new Error("TPV_PHYSICAL_LEDGER_CHAIN_BROKEN");
-    }
-    const recordMetadata = await createTpvRecordMetadata();
-    Object.assign(record, recordMetadata);
-    const physicalRecord = {
-        ...record,
-        sequenceNumber: previousSequence + 1,
-        previousRecordHash: previousHash,
-    };
-    const ledgerItem = _buildTpvLedgerItem(collection, key, physicalRecord, fingerprint);
-    let saved;
-    try {
-        saved = await insertItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, ledgerItem);
-    } catch (error) {
-        if (!_isDuplicateTpvKeyError(error)) throw error;
-        const winner = await findByIdempotencyKey(collection, key);
-        if (!winner) throw error;
-        const replay = assertSameRequest(winner, fingerprint);
-        await _projectPersistedTpvEvent(
-            collection, winner, winner._id, winner.hash, key, true
-        );
-        return replay;
-    }
+            const latestPage = await queryItems({
+                dataCollectionId: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+                filter: wql.eq("recordSource", TPV_LEDGER_SOURCE),
+                sort: ["sequenceNumber DESC"],
+                limit: 1,
+                consistency: CONSISTENCY.STRONG,
+            });
+            const latestPhysicalRecord = latestPage.items[0] || null;
+            const previousSequence = latestPhysicalRecord ? Number(latestPhysicalRecord.sequenceNumber) : 0;
+            const previousHash = latestPhysicalRecord ? String(latestPhysicalRecord.hash || "") : TPV_GENESIS_HASH;
+            if (latestPhysicalRecord && (
+                !Number.isSafeInteger(previousSequence) || previousSequence <= 0 ||
+                !/^[a-f0-9]{64}$/i.test(previousHash)
+            )) {
+                throw new Error("TPV_PHYSICAL_LEDGER_CHAIN_BROKEN");
+            }
+            const recordMetadata = await createTpvRecordMetadata();
+            Object.assign(record, recordMetadata);
+            const physicalRecord = {
+                ...record,
+                sequenceNumber: previousSequence + 1,
+                previousRecordHash: previousHash,
+            };
+            const ledgerItem = _buildTpvLedgerItem(collection, key, physicalRecord, fingerprint);
+            let saved;
+            try {
+                saved = await insertItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, ledgerItem);
+            } catch (error) {
+                if (!_isDuplicateTpvKeyError(error)) throw error;
+                const winner = await findByIdempotencyKey(collection, key);
+                if (!winner) throw error;
+                const replay = assertSameRequest(winner, fingerprint);
+                await _projectPersistedTpvEvent(
+                    collection, winner, winner._id, winner.hash, key, true
+                );
+                return replay;
+            }
 
-    const item = _virtualRecord({
-        ...ledgerItem,
-        _id: saved?._id || ledgerItem._id,
-        _createdDate: saved?._createdDate || new Date(),
-        _updatedDate: saved?._updatedDate || new Date(),
+            const item = _virtualRecord({
+                ...ledgerItem,
+                _id: saved?._id || ledgerItem._id,
+                _createdDate: saved?._createdDate || new Date(),
+                _updatedDate: saved?._updatedDate || new Date(),
+            });
+            await _projectPersistedTpvEvent(
+                collection, record, item._id, item.hash, key, false
+            );
+            return { item, replayed: false };
+        },
+        errorPrefix: "TPV_LEDGER_SEQUENCE",
     });
-    await _projectPersistedTpvEvent(
-        collection, record, item._id, item.hash, key, false
-    );
-    return { item, replayed: false };
 }
 
 export async function queryTpvRecords(collection, filter, options = {}) {
@@ -1592,7 +1723,6 @@ export async function getPendingTpvRefunds(sessionId) {
         payments,
         movements,
         sessionId,
-        paymentMethods: Object.values(TPV_PAYMENT_METHOD),
     });
 }
 

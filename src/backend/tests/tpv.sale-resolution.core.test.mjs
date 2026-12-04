@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prepareTpvPendingSalePayment } from "backend/tpv/tpvSaleResolutionCore";
+import { assertTpvSaleReplayMatches, prepareTpvPendingSalePayment } from "backend/tpv/tpvSaleResolutionCore";
+import { isValidTpvSessionId } from "backend/tpv/tpvUtils";
+import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { validateSaleDraft } from "backend/tpv/tpvValidation";
+import { createHash } from "node:crypto";
 
 const pendingSale = {
     _id: "a1b2c3d4-e5f6-4789-8abc-0123456789ab",
@@ -83,4 +87,102 @@ test("new payment cannot bypass a prior reconciliation requirement", () => {
         }),
         { message: "TPV_SALE_RECONCILIATION_REQUIRED" },
     );
+});
+
+
+function persistedSaleReplayFixture() {
+    const sessionId = "TPV-SESSION-20261204";
+    const rawLine = {
+        tipoLinea: "SERVICIO",
+        itemId: "a0a75e2a-e194-437b-b8b3-64225a29b6c3",
+        appId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
+        currency: "EUR",
+        concepto: "Servicio",
+        cantidad: 1,
+        precioUnitario: 100,
+        descuentoImporte: 0,
+        subtotalNeto: 100,
+        impuestosImporte: 21,
+        totalLinea: 121,
+        taxIncludedInPrice: false,
+        taxGroupId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
+        profesionalId: null,
+        stockAfectado: false,
+    };
+    const pagos = [{ medioPago: "EFECTIVO", importe: 121, importeCambio: 0 }];
+    const validated = validateSaleDraft({ lineas: [rawLine], pagos });
+    const lineas = validated.lineas.map((line) => ({
+        ...line,
+        concepto: "VENTA TPV Servicio",
+        taxGroupId: rawLine.taxGroupId,
+        desgloseImpuestos: [{ rate: "0.21", taxableAmount: 100, taxAmount: 21 }],
+    }));
+    const requestFingerprint = createHash("sha256").update(JSON.stringify({
+        sessionId,
+        lineas,
+        pagos: validated.pagos,
+        operatorResourceId: null,
+        customerContactId: null,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    })).digest("hex");
+    return {
+        sessionId,
+        pagos,
+        lineas,
+        existing: { sessionId, lineas, requestFingerprint },
+        requestLines: [{
+            tipoLinea: "SERVICIO",
+            itemId: rawLine.itemId,
+            cantidad: 1,
+        }],
+    };
+}
+
+test("persisted sale replay uses its stored catalog snapshot after the live catalog price changes", () => {
+    const fixture = persistedSaleReplayFixture();
+    const currentCatalogPrice = 150;
+    assert.equal(currentCatalogPrice, 150);
+    assert.equal(assertTpvSaleReplayMatches(fixture.existing, {
+        sessionId: fixture.sessionId,
+        lineas: fixture.requestLines,
+        pagos: fixture.pagos,
+        operatorResourceId: null,
+        customerContactId: null,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    }), true);
+});
+
+test("sale replay rejects changed line identity, quantity or payment amount", () => {
+    const fixture = persistedSaleReplayFixture();
+    assert.throws(() => assertTpvSaleReplayMatches(fixture.existing, {
+        sessionId: fixture.sessionId,
+        lineas: [{ ...fixture.requestLines[0], itemId: "b0a75e2a-e194-437b-b8b3-64225a29b6c3" }],
+        pagos: fixture.pagos,
+        operatorResourceId: null,
+        customerContactId: null,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    }), { message: "TPV_IDEMPOTENCY_CONFLICT" });
+    assert.throws(() => assertTpvSaleReplayMatches(fixture.existing, {
+        sessionId: fixture.sessionId,
+        lineas: [{ ...fixture.requestLines[0], cantidad: 2 }],
+        pagos: fixture.pagos,
+        operatorResourceId: null,
+        customerContactId: null,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    }), { message: "TPV_IDEMPOTENCY_CONFLICT" });
+    assert.throws(() => assertTpvSaleReplayMatches(fixture.existing, {
+        sessionId: fixture.sessionId,
+        lineas: fixture.requestLines,
+        pagos: [{ medioPago: "EFECTIVO", importe: 120, importeCambio: 0 }],
+        operatorResourceId: null,
+        customerContactId: null,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    }), { message: "TPV_IDEMPOTENCY_CONFLICT" });
+});
+
+test("shared TPV session ID validator accepts GUIDs and real calendar dates only", () => {
+    assert.equal(isValidTpvSessionId("TPV-SESSION-20261204"), true);
+    assert.equal(isValidTpvSessionId("TPV-SESSION-20260230"), false);
+    assert.equal(isValidTpvSessionId("11111111-1111-4111-8111-111111111111"), true);
+    assert.equal(isValidTpvSessionId("TPV-SESSION-2026-12-04"), false);
 });

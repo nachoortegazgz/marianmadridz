@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addMinorUnitDelta, makeRequestFingerprint, stableSerialize } from "backend/tpv/tpvUtils";
+import { addMinorUnitDelta, makeRequestFingerprint, makeTpvPhysicalLedgerLockId, resolveTpvSalePaymentStatus, stableSerialize } from "backend/tpv/tpvUtils";
 
 test("stableSerialize is deterministic for JSON-compatible objects", () => {
     const first = { z: 2, nested: { b: true, a: null }, a: "value" };
@@ -69,4 +69,28 @@ test("minor-unit projection adds and subtracts cents without floating-point accu
     assert.equal(addMinorUnitDelta(0, 30000, "CASH"), 300);
     assert.throws(() => addMinorUnitDelta(0.1, -11, "CASH"), /TPV_MINOR_UNITS_NEGATIVE_CASH/);
     assert.throws(() => addMinorUnitDelta(0.1, 0.1, "CASH"), /TPV_MINOR_UNITS_INVALID_CASH/);
+});
+
+
+test("sale order audit status is PAID only when every selected payment is confirmed PAID", () => {
+    assert.equal(resolveTpvSalePaymentStatus([]), "NOT_PAID");
+    assert.equal(resolveTpvSalePaymentStatus(undefined), "NOT_PAID");
+    assert.equal(resolveTpvSalePaymentStatus([{ paymentStatus: "PAID" }]), "PAID");
+    assert.equal(resolveTpvSalePaymentStatus([{ paymentStatus: "PENDING" }]), "NOT_PAID");
+    assert.equal(resolveTpvSalePaymentStatus([
+        { paymentStatus: "PAID" },
+        { paymentStatus: "PAID" },
+    ]), "PAID");
+    assert.equal(resolveTpvSalePaymentStatus([
+        { paymentStatus: "PAID" },
+        { paymentStatus: "PENDING" },
+    ]), "NOT_PAID");
+});
+
+
+test("global physical ledger lock id is deterministic and distinct from session and refund locks", () => {
+    const first = makeTpvPhysicalLedgerLockId();
+    const second = makeTpvPhysicalLedgerLockId();
+    assert.match(first, /^TPVL[a-f0-9]{32}$/);
+    assert.equal(first, second);
 });

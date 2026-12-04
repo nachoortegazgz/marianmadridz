@@ -9,14 +9,14 @@ import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backe
 import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
-import { toMinorUnits } from "backend/tpv/tpvUtils";
+import { isValidTpvSessionId, resolveTpvSalePaymentStatus, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { resolveTpvContact } from "backend/tpv/tpvNativeDirectory";
-import { prepareTpvPendingSalePayment } from "backend/tpv/tpvSaleResolutionCore";
+import { assertTpvSaleReplayMatches, prepareTpvPendingSalePayment } from "backend/tpv/tpvSaleResolutionCore";
 import {
     addTpvNativeOfflinePayment,
     cancelTpvNativeOrder,
@@ -39,22 +39,6 @@ async function readExisting(idempotencyKey) {
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAILY_TPV_SESSION_ID = /^TPV-SESSION-(\d{4})(\d{2})(\d{2})$/;
-
-function isValidTpvSessionId(value) {
-    const candidate = String(value || "").trim();
-    if (GUID.test(candidate)) return true;
-    const match = DAILY_TPV_SESSION_ID.exec(candidate);
-    if (!match) return false;
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    return date.getUTCFullYear() === year &&
-        date.getUTCMonth() === month - 1 &&
-        date.getUTCDate() === day;
-}
-
 const PREPARATION_MESSAGES = Object.freeze({
     TPV_LINES_REQUIRED_OR_LIMIT_EXCEEDED: "La venta debe contener entre 1 y 100 líneas.",
     TPV_LINE_TAX_CLASSIFICATION_UNSUPPORTED: "La línea no tiene una clasificación fiscal configurada para el TPV.",
@@ -596,7 +580,7 @@ async function appendSaleOrderAudit(record, traceId) {
             orderId: record.orderId,
             externalOrderId: record._id,
             orderStatus: "APPROVED",
-            paymentStatus: "NOT_PAID",
+            paymentStatus: resolveTpvSalePaymentStatus(record.paymentSelection),
             currency: record.currency,
         },
     });
@@ -675,6 +659,7 @@ export const registrarVenta = webMethod(
         let idempotencyKey = "";
         let requestFingerprint = null;
         let customerContactId = null;
+        let operatorResourceId = null;
         try {
             const operator = await getMyCajeroContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
@@ -684,8 +669,35 @@ export const registrarVenta = webMethod(
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
+            customerContactId = input.contactId ? String(input.contactId).trim() : null;
+            if (customerContactId && !GUID.test(customerContactId)) {
+                throw new Error("TPV_CUSTOMER_CONTACT_ID_INVALID");
+            }
+            operatorResourceId = operator?.operatorResourceId || null;
             const pagosInput = Array.isArray(input.pagos) ? input.pagos : [];
             assertTpvPaymentMethodsSupported(pagosInput);
+
+            const existingBeforeCatalog = await readExisting(idempotencyKey);
+            if (existingBeforeCatalog) {
+                return await withTpvSessionLock(sessionId, traceId, async () => {
+                    const existing = await readExisting(idempotencyKey);
+                    if (!existing) throw new Error("TPV_SALE_REPLAY_NOT_FOUND");
+                    assertTpvSaleReplayMatches(existing, {
+                        sessionId,
+                        lineas: input.lineas,
+                        pagos: pagosInput,
+                        operatorResourceId,
+                        customerContactId,
+                        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+                    });
+                    return resumeExistingSale(existing, {
+                        buyer: customerContactId ? { contactId: customerContactId } : {},
+                        replayed: true,
+                        traceId,
+                    });
+                });
+            }
+
             const prepared = await prepareTpvSaleCatalog(input.lineas);
             const validated = validateSaleDraft({
                 lineas: prepared.lineas,
@@ -706,11 +718,6 @@ export const registrarVenta = webMethod(
                 throw new Error("TPV_SALE_NOT_READY:" + readiness.saleReadinessBlockers.join(","));
             }
 
-            customerContactId = input.contactId ? String(input.contactId).trim() : null;
-            if (customerContactId && !GUID.test(customerContactId)) {
-                throw new Error("TPV_CUSTOMER_CONTACT_ID_INVALID");
-            }
-            const operatorResourceId = operator?.operatorResourceId || null;
             requestFingerprint = createHash("sha256").update(JSON.stringify({
                 sessionId,
                 lineas,
@@ -723,9 +730,14 @@ export const registrarVenta = webMethod(
             return await withTpvSessionLock(sessionId, traceId, async () => {
                 const existing = await readExisting(idempotencyKey);
                 if (existing) {
-                    if (existing.requestFingerprint !== requestFingerprint) {
-                        throw new Error("TPV_IDEMPOTENCY_CONFLICT");
-                    }
+                    assertTpvSaleReplayMatches(existing, {
+                        sessionId,
+                        lineas: input.lineas,
+                        pagos: pagosInput,
+                        operatorResourceId,
+                        customerContactId,
+                        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+                    });
                     return resumeExistingSale(existing, {
                         buyer: customerContactId ? { contactId: customerContactId } : {},
                         replayed: true,
@@ -918,23 +930,42 @@ export const registrarVenta = webMethod(
             });
         } catch (error) {
             const errorCode = _safeTpvErrorCode(error, "TPV_SALE_PERSISTENCE_FAILED");
-            if (UUID_V4.test(idempotencyKey) && requestFingerprint && errorCode !== "TPV_IDEMPOTENCY_CONFLICT") {
+            if (UUID_V4.test(idempotencyKey) && errorCode !== "TPV_IDEMPOTENCY_CONFLICT") {
                 try {
                     const existing = await readExisting(idempotencyKey);
-                    if (existing && existing.requestFingerprint === requestFingerprint) {
-                        return await withTpvSessionLock(existing.sessionId, traceId, async () =>
-                            resumeExistingSale(existing, {
+                    if (existing) {
+                        return await withTpvSessionLock(existing.sessionId, traceId, async () => {
+                            const current = await readExisting(idempotencyKey);
+                            if (!current) throw new Error("TPV_SALE_REPLAY_NOT_FOUND");
+                            assertTpvSaleReplayMatches(current, {
+                                sessionId: existing.sessionId,
+                                lineas: input.lineas,
+                                pagos: Array.isArray(input.pagos) ? input.pagos : [],
+                                operatorResourceId,
+                                customerContactId,
+                                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+                            });
+                            return resumeExistingSale(current, {
                                 buyer: customerContactId ? { contactId: customerContactId } : {},
                                 replayed: true,
                                 traceId,
-                            })
-                        );
+                            });
+                        });
                     }
                 } catch (recoveryError) {
+                    const recoveryErrorCode = _safeTpvErrorCode(recoveryError, "TPV_SALE_RECOVERY_FAILED");
+                    if (recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT") {
+                        return tpvError(
+                            "TPV_IDEMPOTENCY_CONFLICT",
+                            "La clave idempotente ya pertenece a otra solicitud de venta.",
+                            ["No repitas la operación con esta clave. Comprueba la venta persistida y utiliza una clave nueva solo para una venta distinta."],
+                            { persisted: true, retryable: false, traceId }
+                        );
+                    }
                     logger.error("TPV sale post-error recovery failed", {
                         traceId,
                         idempotencyKey,
-                        errorCode: _safeTpvErrorCode(recoveryError, "TPV_SALE_RECOVERY_FAILED"),
+                        errorCode: recoveryErrorCode,
                     });
                 }
             }

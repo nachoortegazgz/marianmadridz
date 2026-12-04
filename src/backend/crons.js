@@ -84,6 +84,7 @@ import {
 } from "backend/events";
 
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
+import { isOrderEligibleForOriginalSaleRecovery } from "backend/compensation/compensationRecoveryCore";
 
 const log = logger;
 const API_TIMEOUT_MS =
@@ -139,6 +140,7 @@ async function _retireControlRows(collection, rows, expectedControlType) {
 
 // CRON-08: elevatedGet para reconciliación
 const getBookingElevated = auth.elevate(bookings.getBooking);
+const getOrderElevated = auth.elevate(orders.getOrder);
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const ORDER_RECONCILIATION_PAGE_LIMIT = 100;
@@ -446,6 +448,30 @@ action: kind,
 reason: "Paid-order recovery payload is incomplete or contains unsupported order composition",
 };
 }
+
+const orderResponse = await withTimeout(
+() => getOrderElevated(fiscalPayload.orderId),
+API_TIMEOUT_MS,
+"cron:getOrderForFiscalRecovery"
+);
+const currentOrder = orderResponse?.order || orderResponse;
+if (_safeTrim(currentOrder?.id || currentOrder?._id) !== _safeTrim(fiscalPayload.orderId)) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Authoritative Wix order could not be verified before original-sale fiscal recovery",
+};
+}
+if (!isOrderEligibleForOriginalSaleRecovery(currentOrder.paymentStatus)) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Wix order is no longer in a paid state; original sale and refund rectification require ordered manual reconciliation",
+};
+}
+
 const result = await withTimeout(
 () => registrarEventoEconomico({ ...fiscalPayload, traceId }),
 API_TIMEOUT_MS * 2,

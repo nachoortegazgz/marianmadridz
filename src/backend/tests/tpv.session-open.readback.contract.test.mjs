@@ -27,3 +27,40 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
     assert.match(block, /TPV_SESSION_OPEN_READBACK_INCOMPLETE/);
     assert.match(block, /!persistedSession \|\| !persistedMovement \|\| !persistedAudit/);
 });
+
+
+test("CajaActual legacy reconciliation is locked, ledger-gated and read-back verified", () => {
+    const repository = readBackend("tpv/tpvRepository.js");
+    const start = repository.indexOf("export async function reconcileUnverifiedPruebaCajaActual");
+    const end = repository.indexOf("export async function initializeTpvCaja", start);
+    const block = repository.slice(start, end);
+    assert.match(block, /withCajaActualProjectionLock\(normalizedTraceId/);
+    assert.match(block, /caja\.recordNature !== "PRUEBA"/);
+    assert.match(block, /_hasRealLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    assert.match(block, /wql\.eq\("source", TPV_LEDGER_SOURCE\)/);
+    assert.match(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);
+    assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
+    assert.match(block, /snapshot\.canStartSession !== true/);
+    assert.match(block, /!hasPruebaMarker\(item\)/);
+});
+
+
+test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after SiteMember context and request validation", async () => {
+    const [source, repository] = await Promise.all([
+        readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8"),
+        readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
+    ]);
+    const start = source.indexOf("export const abrirSesionCaja");
+    const end = source.indexOf("export const cerrarSesionCaja", start);
+    const block = source.slice(start, end);
+    const authIndex = block.indexOf("resolveTpvContext(traceId)");
+    const expectedSessionIndex = block.indexOf("TPV_SESSION_PREVIEW_STALE");
+    const reconcileIndex = block.indexOf("reconcileUnverifiedPruebaCajaActual(traceId)");
+    const initializeIndex = block.indexOf("initializeTpvCaja(traceId)");
+    assert.ok(authIndex >= 0);
+    assert.ok(reconcileIndex > expectedSessionIndex);
+    assert.ok(initializeIndex > reconcileIndex);
+    assert.match(block, /Permissions\.SiteMember/);
+    assert.match(repository, /if \(caja\.recordNature !== "PRUEBA"\)[\s\S]*?NOT_LEGACY_PRUEBA_PROJECTION/);
+    assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
+});

@@ -1,4 +1,50 @@
+import { createHash } from "node:crypto";
+import { validateSaleDraft } from "backend/tpv/tpvValidation";
+import { normalizeTpvSaleLineRequests } from "backend/tpv/tpvSalePreparationCore";
+import { stableSerialize } from "backend/tpv/tpvUtils";
+
 const SUPPORTED_PAYMENT_METHODS = new Set(["EFECTIVO", "TARJETA", "BIZUM"]);
+
+export function assertTpvSaleReplayMatches(existing, {
+    sessionId,
+    lineas,
+    pagos,
+    operatorResourceId,
+    customerContactId,
+    sourceType,
+} = {}) {
+    if (!existing || typeof existing !== "object" ||
+        String(existing.sessionId || "") !== String(sessionId || "") ||
+        !Array.isArray(existing.lineas) ||
+        typeof existing.requestFingerprint !== "string" ||
+        !existing.requestFingerprint) {
+        throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+    }
+
+    const requestedLines = normalizeTpvSaleLineRequests(lineas);
+    const persistedLines = normalizeTpvSaleLineRequests(existing.lineas);
+    if (stableSerialize(requestedLines) !== stableSerialize(persistedLines)) {
+        throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+    }
+
+    const validated = validateSaleDraft({
+        lineas: existing.lineas,
+        pagos,
+    });
+    const expectedFingerprint = createHash("sha256").update(JSON.stringify({
+        sessionId,
+        lineas: existing.lineas,
+        pagos: validated.pagos,
+        operatorResourceId,
+        customerContactId,
+        sourceType,
+    })).digest("hex");
+
+    if (expectedFingerprint !== existing.requestFingerprint) {
+        throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+    }
+    return true;
+}
 
 function paymentAmountMinor(value) {
     const amount = Number(value);

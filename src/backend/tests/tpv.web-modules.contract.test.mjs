@@ -459,6 +459,18 @@ test("TPV page is wired to the native POS widget bridge and operational backend 
     assert.match(html, /keyedAction\("TICKET_Z",\s*"TICKET_Z"/);
 });
 
+test("TPV repository does not project the prohibited commercial VENTAS collection", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const projection = repository.slice(
+        repository.indexOf("function _shouldProject"),
+        repository.indexOf("async function _projectPersistedTpvEvent")
+    );
+    assert.match(projection, /TPV_COLLECTIONS\.PAGOS/);
+    assert.match(projection, /TPV_COLLECTIONS\.MOVIMIENTOS_CAJA/);
+    assert.match(projection, /TPV_COLLECTIONS\.TICKET_Z/);
+    assert.doesNotMatch(projection, /TPV_COLLECTIONS\.VENTAS/);
+});
+
 test("TPV refund payment projection reduces tender totals without increasing sale count", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const paymentProjection = repository.slice(
@@ -1048,17 +1060,19 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
 });
 
 
-test("TPV sale writer and readback accept the canonical daily session ID emitted by cash register", async () => {
-    const [sales, cash] = await Promise.all([
+test("TPV sale writer and readback use the shared canonical daily session ID validator", async () => {
+    const [sales, cash, utils] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvCaja.web.js"),
+        source("tpv/tpvUtils.js"),
     ]);
     assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
-    assert.match(sales, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
-    assert.match(sales, /function isValidTpvSessionId\(value\)/);
+    assert.match(sales, /import \{ isValidTpvSessionId, toMinorUnits \} from "backend\/tpv\/tpvUtils"/);
+    assert.match(utils, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
+    assert.match(utils, /export function isValidTpvSessionId\(value\)/);
     assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 4);
-    assert.match(sales, /if \(GUID\.test\(candidate\)\) return true/);
-    assert.match(sales, /date\.getUTCFullYear\(\) === year/);
+    assert.match(utils, /if \(TPV_SESSION_GUID\.test\(candidate\)\) return true/);
+    assert.match(utils, /date\.getUTCFullYear\(\) === year/);
 });
 
 
@@ -1298,3 +1312,17 @@ test("TPV WebMethods use native Wix SiteMember permission; page role visibility 
         assert.doesNotMatch(content, /webMethod\(\s*Permissions\.Anyone/, path);
     }
 });
+
+
+test("BUG-VENTAS-03 propagates an idempotency conflict found during catalog-error recovery", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    assert.match(sales, /const recoveryErrorCode = _safeTpvErrorCode\(recoveryError, "TPV_SALE_RECOVERY_FAILED"\)/);
+    assert.match(sales, /if \(recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT"\)[\s\S]*?persisted: true, retryable: false, traceId/);
+});;;
+
+
+test("TPV controller classifies global ledger contention as retryable and uncertain release as reconciliation", async () => {
+    const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
+    assert.match(controller, /TPV_LEDGER_SEQUENCE_IN_PROGRESS:[\s\S]*?retryable: true,[\s\S]*?requiresReconciliation: false/);
+    assert.match(controller, /TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED:[\s\S]*?requiresReconciliation: true/);
+});;

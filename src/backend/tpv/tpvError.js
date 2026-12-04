@@ -38,6 +38,60 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         userMessage: "Wix no ha confirmado todavía el registro de la devolución.",
         remediation: ["No repitas la entrega de efectivo. Consulta la operación y su traceId antes de reintentar."],
     }),
+    TPV_LEDGER_SEQUENCE_IN_PROGRESS: Object.freeze({
+        userMessage: "El libro físico de caja está procesando otra operación.",
+        remediation: ["Espera a que termine la operación en curso y reintenta una sola vez con la misma clave idempotente."],
+        retryable: true,
+    }),
+    TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED: Object.freeze({
+        userMessage: "No se pudo confirmar la liberación del bloqueo del libro de caja.",
+        remediation: ["No repitas la operación a ciegas. Comprueba el ledger y el estado de la operación mediante su traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_LEDGER_SEQUENCE_OPERATION_AND_LOCK_RELEASE_FAILED: Object.freeze({
+        userMessage: "La operación del libro de caja terminó con un error de persistencia o bloqueo.",
+        remediation: ["No repitas la operación a ciegas. Reconcilia la clave idempotente, la secuencia física y la proyección antes de reintentar."],
+        requiresReconciliation: true,
+    }),
+    TPV_LEDGER_SEQUENCE_LOCK_LOST: Object.freeze({
+        userMessage: "Se perdió el bloqueo del libro físico de caja.",
+        remediation: ["Comprueba si el evento quedó persistido y reconcilia la secuencia antes de reintentar."],
+        requiresReconciliation: true,
+    }),
+    TPV_SESSION_LOCK_REQUIRED: Object.freeze({
+        userMessage: "La operación no se ha ejecutado dentro del bloqueo de su sesión TPV.",
+        remediation: ["Reintenta desde la sesión TPV activa. Si persiste, revisa el traceId y el estado de la sesión."],
+    }),
+    TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY: Object.freeze({
+        userMessage: "La caja contiene movimientos reales y no puede reinicializarse automáticamente.",
+        remediation: ["Detén la apertura y revisa los movimientos y transacciones reales antes de cualquier reconciliación."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH: Object.freeze({
+        userMessage: "La caja no coincide con el estado PRUEBA legado esperado.",
+        remediation: ["No se ha modificado la caja. Revisa el singleton CajaActual y su origen antes de continuar."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_REGISTER_CANONICAL_SESSION_EXISTS: Object.freeze({
+        userMessage: "La caja ya contiene una sesión identificada y no puede reinicializarse.",
+        remediation: ["No abras otra sesión. Revisa la sesión activa y su cierre correspondiente."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_REGISTER_RECONCILIATION_READBACK_INVALID: Object.freeze({
+        userMessage: "La reconciliación de la caja no ha superado la lectura de comprobación.",
+        remediation: ["No continúes con la apertura. Revisa CajaActual, la secuencia y el traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_REGISTER_RECONCILIATION_READBACK_MISSING: Object.freeze({
+        userMessage: "No se ha podido verificar la caja después de la reconciliación.",
+        remediation: ["No continúes con la apertura. Comprueba el estado persistido en CajaActual."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_REGISTER_NOT_PRESEEDED: Object.freeze({
+        userMessage: "No existe el singleton canónico de caja.",
+        remediation: ["La caja requiere una inicialización administrativa controlada antes de abrir una sesión."],
+        requiresReconciliation: true,
+    }),
 });
 
 export function normalizeTpvError(
@@ -74,7 +128,8 @@ export function normalizeTpvError(
         ],
         // Never forward raw Error.message or provider details to the browser.
         technicalDetail: code,
-        retryable: false,
+        retryable: guidance?.retryable === true,
+        requiresReconciliation: guidance?.requiresReconciliation === true,
     };
 }
 

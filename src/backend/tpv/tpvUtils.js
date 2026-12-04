@@ -229,6 +229,23 @@ export function makeTpvRefundLockId(saleId) {
     return "TPVQ" + digest;
 }
 
+const TPV_SESSION_GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAILY_TPV_SESSION_ID = /^TPV-SESSION-(\d{4})(\d{2})(\d{2})$/;
+
+export function isValidTpvSessionId(value) {
+    const candidate = String(value || "").trim();
+    if (TPV_SESSION_GUID.test(candidate)) return true;
+    const match = DAILY_TPV_SESSION_ID.exec(candidate);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day;
+}
+
 export function makeTpvSessionLockId(sessionId) {
     const value = String(sessionId || "").trim();
     if (!value) throw new Error("TPV_SESSION_LOCK_INVALID");
@@ -266,3 +283,18 @@ export function makeTpvPayload(payload = {}) {
     };
 }
 
+
+export function resolveTpvSalePaymentStatus(paymentSelection) {
+    if (!Array.isArray(paymentSelection) || paymentSelection.length === 0) return "NOT_PAID";
+    return paymentSelection.every((payment) =>
+        String(payment?.paymentStatus || "").trim().toUpperCase() === "PAID"
+    ) ? "PAID" : "NOT_PAID";
+}
+
+export function makeTpvPhysicalLedgerLockId() {
+    const digest = createHash("sha256")
+        .update("TPV_PHYSICAL_LEDGER_SEQUENCE", "utf8")
+        .digest("hex")
+        .slice(0, 32);
+    return "TPVL" + digest;
+}
