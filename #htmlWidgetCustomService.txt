@@ -11,10 +11,7 @@
 
 /* MM BRAND SYSTEM — shared by service and calendar widgets */
 :root{
-  --mm-paper:#fbfaf8;--mm-surface:#ffffff;--mm-ink:#292724;
-  --mm-muted:#77716a;--mm-line:#e8e3dc;--mm-accent:#aa8756;
-  --mm-accent-dark:#80623c;--mm-soft:#f5f1eb;--mm-danger:#a2362a;
-  --mm-radius:16px;--mm-shadow:0 16px 42px rgba(45,38,28,.07);
+  --mm-paper:#fbfaf8;--mm-ink:#292724;--mm-accent:#aa8756;
 }
 html,body{background:var(--mm-paper);color:var(--mm-ink);
   font-family:"Brandon Grotesque","Montserrat","Avenir Next",Arial,sans-serif;
@@ -40,7 +37,6 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
 const MESSAGE_TYPES = Object.freeze({
   READY: "MM_READY",
   CONTEXT: "MM_CONTEXT",
-  AVAIL: "MM_AVAIL",
   BOOK: "MM_BOOK",
   NAV: "MM_NAV"
 });
@@ -753,7 +749,7 @@ function initialize() {
     if (!sendMessage(MESSAGE_TYPES.BOOK, bookPayload)) {
       state.bookingStarted = false;
       button.disabled = false;
-      button.textContent = "Continuar reserva";
+      button.textContent = state.primaryActionLabel;
       showError(
         "No se pudo iniciar la reserva. Recarga la página."
       );
