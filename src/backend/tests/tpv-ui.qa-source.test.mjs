@@ -24,8 +24,8 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
     const messageHandlerEnd = script.indexOf("  /* ---------- Inicialización ---------- */", messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
-    assert.match(messageHandler, /applyContextPermissions\(context\);[\s\S]*?const connected =/);
-    assert.equal((messageHandler.match(/applyContextPermissions\(context\);/g) || []).length, 1);
+    assert.match(messageHandler, /applyNativeWixContext\\(context\\);[\s\S]*?const connected =/);
+    assert.equal((messageHandler.match(/applyNativeWixContext\\(context\\);/g) || []).length, 1);
     const refreshBranch = script.match(/if \(connected && context\.data\?\.contextRefresh === true\) \{([\s\S]*?)\n    \}/)?.[1] || "";
     assert.doesNotMatch(refreshBranch, /applyContextPermissions\(context\)/);
     assert.match(refreshBranch, /renderSession\(cashier\.data\)/);
@@ -48,7 +48,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(html, /id="printLast" class="btn"[^>]*title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador"/);
     assert.match(html, /Reimprimir último comprobante/);
     assert.doesNotMatch(script, /La venta registrada permanece pendiente de pago/);
-    assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES", \{ skipAccessRefresh: true \}\)/);
+    assert.match(script, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
     assert.match(script, /state\.staff = data\.items \|\| \[\]/);
     for (const dynamicId of ["searchCustomers", "customerResults", "clearCustomer", "variantChoice", "printOpeningTicket", "printTicketX"]) {
         assert.ok(html.includes('id="' + dynamicId + '"'), "missing dynamic POS control " + dynamicId);
@@ -123,7 +123,8 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /saleData\.auditErrorCode \|\| "TPV_SALE_AUDIT_WRITE_FAILED"/);
     assert.match(script, /falló la persistencia de auditoría \(" \+ auditErrorCode \+ "\)[\s\S]*?\{ persistent: true \}/);
     assert.match(script, /call\("SALE_COLLECT_PAYMENT"/);
-    assert.match(script, /const canResolvePayment = sale\.orderPersisted === true &&[\s\S]*?accessCanOperate\(\) && state\.operationalWritesAvailable === true/);
+    assert.match(script, /const canResolvePayment = sale\.orderPersisted === true &&[\s\S]*?state\.session\?\.operationalStatus === "ABIERTA"/);
+    assert.doesNotMatch(script, /accessCanOperate|operationalWritesAvailable|permissionsStatus|accessState/);
     assert.match(script, /TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED/);
     assert.match(script, /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
     assert.match(script, /TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED/);
@@ -157,14 +158,13 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(html, /Referencia de pago/);
     assert.match(html, /sale\.ledgerPersisted === true/);
     assert.match(html, /sale\.requiresReconciliation === true/);
-    assert.match(html, /state\.operationalWritesAvailable !== true/);
+    assert.doesNotMatch(html, /state\.operationalWritesAvailable|state\.permissionsStatus|accessState|accessCanOperate/);
     assert.doesNotMatch(html, /state\\.capabilities|BUTTON_CAPABILITIES|SESSION_REQUIRED_CAPABILITIES/);
     assert.match(html, /state\.session\?\.operationalStatus === "ABIERTA"/);
     assert.doesNotMatch(html, /state\.session\?\.status === "OPEN"/);
     assert.match(html, /Abre una sesión de caja activa antes de registrar la venta/);
-    assert.match(html, /state\.permissionsStatus = data\.permissionsStatus \|\| "UNKNOWN"/);
-    assert.match(html, /state\.permissions = accessState/);
-    assert.match(html, /No se han podido verificar los permisos del TPV/);
+    assert.match(html, /function applyNativeWixContext\(context\)/);
+    assert.doesNotMatch(html, /state\.permissionsStatus|state\.permissions = accessState|No se han podido verificar los permisos del TPV/);
     assert.match(html, /!\["EFECTIVO", "TARJETA", "BIZUM"\]\.includes\(button\.dataset\.method\)/);
     assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
     assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
