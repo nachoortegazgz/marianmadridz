@@ -27,3 +27,19 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
     assert.match(block, /TPV_SESSION_OPEN_READBACK_INCOMPLETE/);
     assert.match(block, /!persistedSession \|\| !persistedMovement \|\| !persistedAudit/);
 });
+
+
+test("CajaActual legacy reconciliation is locked, ledger-gated and read-back verified", () => {
+    const repository = readBackend("tpv/tpvRepository.js");
+    const start = repository.indexOf("export async function reconcileUnverifiedPruebaCajaActual");
+    const end = repository.indexOf("export async function initializeTpvCaja", start);
+    const block = repository.slice(start, end);
+    assert.match(block, /withCajaActualProjectionLock\(normalizedTraceId/);
+    assert.match(block, /caja\.recordNature !== "PRUEBA"/);
+    assert.match(block, /_hasRealLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    assert.match(block, /wql\.eq\("source", TPV_LEDGER_SOURCE\)/);
+    assert.match(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);
+    assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
+    assert.match(block, /snapshot\.canStartSession !== true/);
+    assert.match(block, /!hasPruebaMarker\(item\)/);
+});

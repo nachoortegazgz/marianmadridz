@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { withPruebaPrefix } from "backend/qaRecordMarker";
+import { hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import {
     CONSISTENCY,
@@ -22,6 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
+import { buildCanonicalPruebaCajaProjection } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -386,6 +387,98 @@ function _virtualRecord(item) {
     };
 }
 
+
+export async function reconcileUnverifiedPruebaCajaActual(traceId) {
+    const normalizedTraceId = String(traceId || "").trim();
+    if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
+
+    return withCajaActualProjectionLock(normalizedTraceId, async (lock) => {
+        await assertFiscalLedgerLock(lock);
+        const caja = await _getCajaActual();
+        if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
+
+        const runtime = getTpvRuntimeState(caja);
+        const topLevelSessionId = String(caja.sessionId || "").trim();
+        const runtimeSessionId = String(runtime.sessionId || "").trim();
+        if (topLevelSessionId || runtimeSessionId) {
+            throw new Error("TPV_CASH_REGISTER_CANONICAL_SESSION_EXISTS");
+        }
+
+        if (
+            caja.cashRegisterStatus === "CERRADA" &&
+            caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&
+            runtime.sourceType === TPV_RUNTIME_POLICY.SOURCE_TYPE &&
+            runtime.siteId === TPV_RUNTIME_POLICY.SITE_ID &&
+            runtime.ledgerVersion === TPV_RUNTIME_POLICY.LEDGER_VERSION &&
+            Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION
+        ) {
+            assertTpvCajaIntegrity(caja, { allowBootstrap: true });
+            return {
+                item: caja,
+                created: false,
+                replayed: true,
+                snapshot: await readTpvCajaSnapshot(),
+            };
+        }
+
+        if (
+            caja.recordNature !== "PRUEBA" ||
+            caja.cashRegisterStatus !== "OPEN" ||
+            caja.snapshotSource !== "ONLINE"
+        ) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
+        }
+
+        const hasRealTransactions = await _hasRealLedgerRows(
+            BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
+        );
+        const hasRealTpvMovements = await _hasRealLedgerRows(
+            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            wql.eq("source", TPV_LEDGER_SOURCE)
+        );
+        if (hasRealTransactions || hasRealTpvMovements) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
+        }
+
+        const now = new Date();
+        const updated = buildCanonicalPruebaCajaProjection(caja, {
+            traceId: normalizedTraceId,
+            now,
+        });
+        await assertFiscalLedgerLock(lock);
+        await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+
+        const saved = await _getCajaActual();
+        if (!saved) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_READBACK_MISSING");
+        assertTpvCajaIntegrity(saved, { allowBootstrap: true });
+        const snapshot = await readTpvCajaSnapshot();
+        if (
+            snapshot.projectionStatus !== "CANONICAL_BOOTSTRAP" ||
+            snapshot.cashRegisterStatus !== "CERRADA" ||
+            snapshot.canStartSession !== true
+        ) {
+            throw new Error("TPV_CASH_REGISTER_RECONCILIATION_READBACK_INVALID");
+        }
+        return { item: saved, created: true, replayed: false, snapshot };
+    });
+}
+
+async function _hasRealLedgerRows(collection, filter = undefined) {
+    let page = await queryItems({
+        dataCollectionId: collection,
+        filter,
+        limit: 100,
+        offset: 0,
+        consistency: CONSISTENCY.STRONG,
+    });
+    while (page) {
+        if (page.items.some((item) =>
+            item?.recordNature !== "PRUEBA" && !hasPruebaMarker(item)
+        )) return true;
+        page = page.hasNext ? await page.next() : null;
+    }
+    return false;
+}
 
 export async function initializeTpvCaja(traceId = null) {
     const bootstrapTraceId = String(traceId || "TPV_CASH_REGISTER_BOOTSTRAP").trim();
