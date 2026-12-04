@@ -349,7 +349,7 @@ export const solicitarDevolucionTPV = webMethod(
                         cashReturnedConfirmed: true,
                         externalRefundConfirmed: null,
                         externalRefundReference: null,
-                    }, sessionId);
+                    });
                     try {
                         await insertTpvEvent(
                             TPV_COLLECTIONS.REEMBOLSOS,
