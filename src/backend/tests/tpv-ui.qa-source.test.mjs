@@ -21,6 +21,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     }
     assert.doesNotMatch(html, /id="refresh(?:Permissions|Access)"/);
     assert.doesNotMatch(script, /requestContextRefresh|refreshPermissions|refreshAccess|pendingContextRefreshes|refreshScope/);
+    assert.doesNotMatch(html, /data-requires-tpv-write|PERMANENTLY_DISABLED/);
     const messageHandlerStart = script.indexOf('window.addEventListener("message", (event)');
     const messageHandlerEnd = script.indexOf("  /* ---------- Inicialización ---------- */", messageHandlerStart);
     const messageHandler = script.slice(messageHandlerStart, messageHandlerEnd);
