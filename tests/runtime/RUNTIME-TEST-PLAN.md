@@ -24,7 +24,7 @@
 | Entorno | Qué acredita | Límite |
 |---|---|---|
 | CI offline | Contratos, lógica, validaciones, lint y suites con mocks/fixtures | No ejecuta WebMethods Velo ni CMS real |
-| Wix Editor Preview | Código guardado ejecutado por Wix Runtime, bridge, permisos de Preview, WebMethods y operaciones CMS | Preview asigna rol Admin; no valida los permisos efectivos de un miembro/cajero en producción |
+| Wix Editor Preview | Código guardado ejecutado por Wix Runtime, bridge, permisos de Preview, WebMethods y operaciones CMS | Preview asigna rol Admin; no valida la visibilidad nativa de la página TPV para miembros con/sin rol |
 | Local Editor (`wix dev`) | Código local sincronizado con Wix Editor sin publicar | Requiere Git Integration y vínculo de sitio/repo comprobados |
 | Wix CLI `wix preview` | Preview remoto compartible del proyecto CLI | No confundir con Preview del Editor clásico; la documentación de CLI for Sites condiciona el flujo remoto a que el sitio haya sido publicado |
 | Test Site / Release Manager | Validación de funciones que requieren una versión publicada | Requiere publicación previa y exposición configurada |
@@ -48,7 +48,7 @@ No se debe afirmar que Preview aísla los datos sin verificar la configuración 
 
 Según documentación oficial de Wix:
 - Preview está disponible en Wix Editor y permite probar la mayoría del código antes de publicar.
-- El usuario de Preview recibe rol Admin y, por tanto, todos los permisos posibles. Esto no sustituye pruebas de autorización con identidades reales de producción.
+- El usuario de Preview recibe rol Admin. Esto no sustituye la comprobación de visibilidad de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol. No ejecutar una matriz de autorización backend por rol: los WebMethods TPV v3 usan `Permissions.SiteMember`.
 - Si Sandbox está habilitado, las colecciones propias consultadas desde Preview usan su versión Sandbox. Si está deshabilitado, Preview usa la versión Live.
 - Sandbox está deshabilitado por defecto en sitios nuevos; debe comprobarse en CMS → Manage collections → More Actions → Advanced Settings.
 - Las colecciones de aplicaciones Wix solo tienen versión Live; sus cambios desde Preview afectan al sitio publicado.
@@ -121,7 +121,7 @@ Workflow: `.github/workflows/wix-tpv-preview.yml`.
 - Se lanza manualmente desde la rama/commit que se quiere probar.
 - Requiere la URL HTTPS de Preview abierta desde Wix Editor/Local Editor.
 - Usa el secreto `WIX_STORAGE_STATE_B64` para autenticar Playwright; nunca se publica ni se adjunta el storageState.
-- El modo predeterminado es `read-only`: handshake, identidad/rol visible, capabilities de UI, `CASHIER_STATE` y, si hay sesión, lecturas de ledger/auditoría. Termina con `PASS_READ_ONLY` sin invocar escritores.
+- El modo predeterminado es `read-only`: handshake, identidad del miembro, visibilidad nativa de la página por rol (cuando se pruebe con cuenta real), capabilities comunes de UI, `CASHIER_STATE` y, si hay sesión, lecturas de ledger/auditoría. Termina con `PASS_READ_ONLY` sin invocar escritores.
 - El modo `e2e` requiere las confirmaciones `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`, además de URL y sesión autenticada. Los valores deben corresponder al contrato real del workflow/runner; no mantener `data_isolation_confirmed` como requisito de Sandbox obligatorio. Confirmar el modo test de pagos y el control efectivo de automatizaciones antes de cada caso.
 - La confirmación del sitio QA y de los efectos externos no sustituye la revisión de cada flujo. No se exige Sandbox; sí se exige confirmar el sitio destino, el modo test de pagos y los destinatarios de automatizaciones que puedan dispararse. Si se detecta un efecto externo concreto no neutralizado, se aplica la Norma de oro: pausa única, comunicación y, tras confirmación del propietario, alternativa simulada/adaptada que complete el caso sin producir ese efecto.
 - El modo `e2e` crea pedidos Wix y escribe en el ledger; no es una prueba inocua. Nunca adopta ni cierra una sesión preexistente. Si detecta una sesión abierta, no la modifica ni la adopta: informa una sola vez del estado y continúa con la alternativa autorizada (cerrar esa sesión por su ciclo normal o utilizar un fixture/sesión de prueba independiente conforme al contrato); no repite el bloqueo ni abandona la batería.
@@ -135,7 +135,7 @@ Workflow: `.github/workflows/wix-tpv-preview.yml`.
 
 **PASS Runtime E2E:** el runner termina PASS en Wix Preview y verifica bridge, WebMethods, escritura, read-back, idempotencia aplicable, arqueo, Ticket X, Ticket Z, cierre y auditoría.
 
-**GO TPV:** CI offline PASS + Runtime E2E PASS + revisión de los efectos de datos + verificación de capacidades y permisos relevantes. El rol Admin automático de Preview no basta para certificar autorización productiva de cajeros.
+**GO TPV:** CI offline PASS + Runtime E2E PASS + revisión de los efectos de datos + verificación de capacidades y permisos relevantes. El rol Admin automático de Preview no basta para certificar la visibilidad nativa de la página TPV para miembros con/sin rol.
 
 **GO producción:** requiere además implementar y verificar el adaptador productivo Wix Payments y su confirmación nativa antes de cerrar ventas; validar devoluciones reales, configuración fiscal vigente, facturación, permisos, conciliación y obligaciones aplicables. No activar remisión AEAT, firma fiscal productiva ni efectos irreversibles durante QA. Estas exclusiones no bloquean las pruebas funcionales de caja, ventas simuladas, devoluciones internas de prueba o cierres X/Z.
 
