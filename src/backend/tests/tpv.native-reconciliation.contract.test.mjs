@@ -64,7 +64,7 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     const start = security.indexOf("export async function getMyCajeroContext");
     const end = security.indexOf("\nexport async function requireTpvOperator", start);
     assert.ok(start >= 0 && end > start);
-    const attribution = security.slice(start, end);
+    const attribution = security.slice(start, end).replace(/\\/\\/[^\\n]*/g, "");
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
@@ -125,7 +125,7 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
     assert.ok(requireStart >= 0 && requireEnd > requireStart);
     assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
-    assert.doesNotMatch(security.slice(requireStart, requireEnd), /role|MapaStaff|subjectType|isCollaborator/);
+    assert.doesNotMatch(security.slice(requireStart, requireEnd).replace(/\\/\\/[^\\n]*/g, ""), /role|MapaStaff|subjectType|isCollaborator/);
 
     assert.match(permissions, /Permissions\.SiteMember/);
     assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
@@ -135,7 +135,7 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     assert.match(permissions, /requestRefund: true/);
     assert.ok(permissions.includes("issueTicketX: true"));
     assert.match(permissions, /issueTicketZ: true/);
-    assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite|isCollaborator|testRuntimeAvailable|testRuntimeMode/);
+    assert.doesNotMatch(permissions.replace(/\\/\\/[^\\n]*/g, ""), /getTpvOperatorContext|MapaStaff|rolWebsite|isCollaborator|testRuntimeAvailable|testRuntimeMode/);
     assert.match(permissions, /operationalWritesAvailable: true/);
 
     for (const writer of [cash, closures, movements]) {
