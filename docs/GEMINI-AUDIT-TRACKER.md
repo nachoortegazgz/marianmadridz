@@ -1,7 +1,7 @@
 # Seguimiento de auditoría — AUDITORI GEMINI H2O
 
 **Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
-**HEAD de código contrastado en esta revisión:** `0d08ee3ec2fa7f7f2c3b3d5614122399f8ab9886` (2026-12-04). CI offline SUCCESS: run `47317728335`; Secret scanning SUCCESS: `47317728491`; QA estática SUCCESS: `47317728570` (pasos Wix Runtime omitidos). Ver [STATE-NOW](STATE-NOW.md).  
+**HEAD de código contrastado en esta revisión:** `1ad97b001190aa0db8b31a4a294abba323e6f1b7` (2026-12-04; documentación sincronizada en commits posteriores). CI del nuevo HEAD pendiente de resultado; los runs históricos citados más abajo no validan estos cambios recientes. Ver [STATE-NOW](STATE-NOW.md).  
 **Estado del inventario:** las filas G/W/P/B/T/E/L/QA son hipótesis de la auditoría histórica, no bugs confirmados. Los estados de los puntos ya contrastados aparecen en cada fila y en los addenda fechados. Las filas que siguen como «Pendiente» no se han cerrado por inferencia ni por aparecer en la auditoría.
 
 ## Protocolo de cierre de cada punto
@@ -109,6 +109,17 @@
 | L-03 | Afirmaciones de plazos legales y modificaciones normativas citadas en auditoría | Verificar texto consolidado BOE y criterios AEAT actuales antes de incorporarlas |
 | L-04 | Propuesta de proveedor Verifacti, endpoints, precios, límites, QR y representación | No contratar ni integrar por recomendación del documento; validar documentación/condiciones oficiales actuales |
 
+
+## Snapshot CMS/Orders de solo lectura — 2026-12-04
+
+- `CitasF2`: 17 filas; 2 `PENDING_LEDGER`; ambas con `totalAmount=0`. Los pedidos vinculados son #10032 (`PAID`, 92,45 €, línea Bookings 18,15 € + Store) y #10033 (`FULLY_REFUNDED`, línea Bookings 18,15 €).
+- `ControlOperativo`: 109 filas; 3 compensaciones `PENDING_RECOVERY`: #10033 pago Bookings-only (`EVENT_LOG_ORDER`), #10033 reembolso sin processor (`ORIGINAL_ORDER_LEDGER_MISSING`) y #10032 pago mixto manual (`UNSUPPORTED_ORDER_COMPOSITION`).
+- `MapaStaff`: 5 filas; no existe `CONFIG_SISTEMA_FISCAL`. `TransaccionesTPV` y `MovimientosCaja`: 0 filas.
+- `CajaActual`: singleton `PRUEBA` con `OPEN`, `sessionId=null`, `projectionStatus=null`, `canStartSession=null`, apertura/esperado 0 € y `countedCash` ausente. El código de `obtenerEstadoCaja()` no permite abrir sesión si la proyección sigue OPEN sin inicializar/cerrar; requiere reconciliación canónica, no edición CMS directa.
+- No se ejecutó ninguna escritura CMS, reintento de compensación, cobro ni cierre. La lectura no acredita sincronización Git↔Wix ni runtime.
+
+**E-02 sigue abierto:** `qaRecordMarker.js` etiqueta writers, pero `hasPruebaMarker()` no tiene consumidores operativos verificados en readers/exports/reportes. No añadir filtros de forma ciega hasta definir y probar la política de inclusión/exclusión de registros PRUEBA.
+
 ## Resultado de la auditoría
 
 **No se aplican automáticamente los parches propuestos por la auditoría original.** Los IDs anteriores son hipótesis; algunos pueden estar corregidos por commits posteriores, ser falsos positivos o estar supersedidos por decisiones posteriores. Los estados de esta matriz se actualizan únicamente con evidencia del HEAD y, cuando corresponda, Wix Runtime.
@@ -143,10 +154,10 @@ La matriz completa contiene los grupos G, W, P, B, T, E, L y QA. Ningún punto s
 | CORR | Hallazgo del informe | Revisión contra la rama `fix/tpv-native-wix-admin-access-2026-12-04` | Estado |
 |---|---|---|---|
 | CORR-01 | `#htmlTPV.txt`: `callRaw` lee `options.skipAccessRefresh` sin declarar `options` | La función actual es `callRaw(type, payload, responseType)`; su cuerpo no referencia `options` ni `skipAccessRefresh`. El fallo descrito no se reproduce en el archivo actual. | **NO REPRODUCIBLE** |
-| CORR-02 | `eventLog.js`: falta `CONFIG_SISTEMA_FISCAL`; `FISCAL_CONFIG_MISSING` detiene el asiento fiscal de pagos online | `registrarEventoEconomico()` conserva el fail-closed SIF. En `events.js`, si el asiento falla, el webhook encola `queueFiscalRecovery()` y devuelve `status: OK`; el pedido Wix pagado no se revierte, pero la marca `CitasF2` como pagada solo se hace cuando el ledger devuelve SUCCESS/PARTIAL. No retirar el fail-closed: separar persistencia económica operativa y obligación fiscal, con recuperación explícita. | **PENDIENTE P0** |
+| CORR-02 | `eventLog.js`: falta `CONFIG_SISTEMA_FISCAL`; `FISCAL_CONFIG_MISSING` detiene el asiento fiscal de pagos online | `registrarEventoEconomico()` conserva el fail-closed SIF. Código actualizado: Wix Orders gobierna `CitasF2.paymentStatus` PAID/REFUNDED independientemente del asiento; `meta.fiscalLedgerStatus` registra `PENDING`, `RECORDED`, `PENDING_RECOVERY`, `NOT_REQUIRED` o `MANUAL_REVIEW_REQUIRED`. Se copia `totalPriceAfterTax.amount` de la línea Bookings a `CitasF2.totalAmount`. Cron nuevo reconcilia históricos `PENDING_LEDGER` desde Wix Orders y no fabrica asientos fiscales. Configuración SIF ausente y ejecución Runtime pendiente. | **CORREGIDO EN CÓDIGO; CI/RUNTIME PENDIENTE** |
 | CORR-03 | `eventLog.js`: proyección `CajaActual` llama sin compartir `ledgerLock` | Corregido en esta rama: `updateCajaActualFromMovement(cabecera, traceId, ledgerLock)`. Test de contrato ampliado en `fiscalLedgerWriters.locking.test.mjs`. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
-| CORR-04 | `#htmlAdmin.txt`: validar origen de mensajes y contrato de Cierre Z (`Z_CLOSING` frente a `TICKET_Z`) | Confirmado en código: el widget adopta `e.origin` como destino y usa `PARENT_ORIGIN || '*'`; no hay allowlist explícita en el HTML. `src/pages/ZONA MARIAN.gn7mx.js` sí tiene allowlist de tipos y bridgeId, y mapea `Z_CLOSING` al writer legacy `registerZClosing()`. Debe decidirse si el cierre Admin es un flujo legado separado o si debe migrarse al cierre TPV v3; verificar origen/nonce y evitar doble writer. | **PENDIENTE P0** |
-| CORR-05 | Exportación legacy `exportarMovimientos`: filtrado/paginación | Revisar el método legacy, su consumidor y cobertura; no confundirlo con `exportarMovimientosCaja` (keyset). | **PENDIENTE P1** |
+| CORR-04 | `#htmlAdmin.txt`: validar origen de mensajes y contrato de Cierre Z (`Z_CLOSING` frente a `TICKET_Z`) | Corregido: allowlist explícita de orígenes HTTPS, sin wildcard; nonce criptográfico de 24 bytes ecoado por Velo; comprobación de `source`, `origin`, versión, bridgeId, messageId y requestId. El panel Admin usa `obtenerEstadoCaja()` + `generarCierreZ()` TPV v3 con sessionId, countedCash, differenceReason e idempotencyKey. | **CORREGIDO EN CÓDIGO; CI/RUNTIME PENDIENTE** |
+| CORR-05 | Exportación legacy `exportarMovimientos`: filtrado/paginación | El escaneo de referencias del repositorio no encuentra consumidores internos; `exportarMovimientosCaja` mantiene la ruta keyset activa. No eliminar el método legacy hasta rastrear llamadas desde páginas/automatizaciones Wix externas al repositorio. | **PARCIAL P1** |
 | CORR-06 | `#html1.txt`: botón de slot muestra hora F2 | Corregido en rama: el botón muestra solo la hora de inicio F1; se mantiene `slotF2` en el payload de reserva dual. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
 | CORR-07 | Add-ons: persistencia y recálculo al cambiar fecha o desmarcar | `#html1.txt`, `reservas.web.js`, `bookingCore` y tests `htmlComponents.source-contract` / `booking.core.concurrency` | **CORREGIDO EN CÓDIGO + CI OFFLINE**: selección vacía intencional, invalidación de disponibilidad, transporte `addOnIds` y persistencia F1/F2 cubiertos; Bookings Runtime pendiente. |
 | CORR-08 | Placeholder de preferencias: «profesional preferido» | Corregido en rama: el placeholder ya no promete elegir profesional preferido; sustituido por preferencias/información relevante. Test de contrato añadido. | **CORREGIDO EN RAMA; CI OFFLINE PASS; RUNTIME PENDIENTE** |
