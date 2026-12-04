@@ -657,7 +657,7 @@ export async function getMyCajeroContext(traceId = null) {
     const role = _resolveMappedWebsiteRole(staff);
     if (!Object.values(ROL_WEBSITE).includes(role) ||
         !TPV_OPERATOR_ROLES.includes(role)) {
-        throw _createAccessDeniedError("TPV_OPERATOR");
+        throw _createAccessDeniedError("TPV_OPERATOR", "TPV_MEMBER_ROLE_REQUIRED");
     }
 
     return Object.freeze({
