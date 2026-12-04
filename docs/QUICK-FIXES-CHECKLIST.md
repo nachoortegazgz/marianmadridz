@@ -15,4 +15,4 @@
 
 ## Resultado
 
-Las 6 correcciones de la lista están aplicadas y verificadas en código a fecha de este corte. Ninguna de ellas acredita por sí sola aceptación Runtime: siguen pendientes las pruebas autenticadas contra Wix Preview descritas en `DEPLOYMENT-PENDING-CHECKLIST.md`.
+Las 6 correcciones de la lista están aplicadas y verificadas en código a fecha de este corte. Ninguna de ellas acredita por sí sola aceptación Runtime: siguen pendientes las pruebas autenticadas descritas en `RELEASE-READINESS.md` y `tests/runtime/QA-EXECUTION-MATRIX.md`.
