@@ -79,7 +79,7 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
     }
 
     const permissions = await methodBlock("../tpv/tpvPermisos.web.js", "obtenerPermisosTPV");
-    assert.match(permissions, /webMethod\(\s*Permissions\.Admin/);
+    assert.match(permissions, /webMethod\(\s*Permissions\.SiteMember/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /authorizationSource: "WIX_NATIVE_WEB_METHOD_PERMISSION"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext|enforceTpvRateLimit/);
