@@ -73,21 +73,14 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 
 /**
  * Resolves audit/rate-limit attribution and optional display name.
- * Permissions.Anyone lets the backend accept Wix USER and MEMBER identities;
- * the active token and site binding are verified by security.js. Native page
- * role visibility remains in Wix. MapaStaff only supplies an optional display
- * name and never grants/denies access, supplies a role, or assigns a resource.
+ * Wix native page visibility is the only TPV page access filter. Token
+ * identity is best-effort attribution; missing/unrecognized identity falls
+ * back to WIX_UNRESOLVED. MapaStaff supplies an optional display name only.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getMyCajeroContext(traceId);
-    const actorId = cleanText(identity?.actorId, 180);
-    const operatorId = cleanText(identity?.operatorId, 180);
-    if (!actorId || !operatorId) {
-        const error = new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
-        error.code = "TPV_OPERATOR_CONTEXT_UNAVAILABLE";
-        throw error;
-    }
-
+    const actorId = cleanText(identity?.actorId, 180) || "WIX_UNRESOLVED";
+    const operatorId = cleanText(identity?.operatorId, 180) || actorId;
     const display = await resolveOperatorDisplayMapping(identity, traceId);
     return Object.freeze({
         actorId,

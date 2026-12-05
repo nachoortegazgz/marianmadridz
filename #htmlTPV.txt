@@ -92,16 +92,6 @@ body {
   border-color: #f0e0a0;
 }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.access-banner {
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border: 1px solid #f0e0a0;
-  border-radius: 8px;
-  background: var(--warning);
-  color: var(--warning-ink);
-  font-size: 13px;
-}
-.access-banner[hidden] { display: none; }
 .grid {
   display: grid;
   grid-template-columns: 40% 60%;
@@ -368,13 +358,6 @@ body {
   border-color: #ead4d9;
 }
 .btn:disabled { opacity: .46; filter: saturate(.55); box-shadow: none; transform: none; }
-.access-banner {
-  border-color: #ead4d9;
-  border-radius: 11px;
-  background: #f7edf0;
-  color: #74434d;
-  padding: 12px 15px;
-}
 .grid {
   grid-template-columns: minmax(320px, .88fr) minmax(440px, 1.12fr);
   gap: 18px;
@@ -700,8 +683,8 @@ body {
 
    MODELO DE ACCESO
    ----------------
-   - Wix controla el acceso al componente y a cada WebMethod TPV mediante
-     Permissions.SiteMember (miembros autenticados); la visibilidad de la página TPV se controla en Wix.
+   - Wix controla el acceso a la página TPV mediante su configuración nativa
+     de visibilidad; los WebMethods usan Permissions.Anyone sin filtro propio.
    - El backend TPV no consulta MapaStaff, memberId, rolWebsite ni subjectType
      para conceder o denegar operativa.
    - El HTML no implementa autorización por rol ni modo de solo lectura.
@@ -884,20 +867,10 @@ body {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  // Wix native webMethod(Permissions.SiteMember) limits calls to logged-in members; native Wix page permissions control role-based page visibility.
+  // Wix native page visibility controls access. The widget contains no
+  // role, token, identity or permission gate.
 
-  // [ACC-5] Errores permanentes de acceso: no se reintentan.
-  function isPermanentAccessError(source) {
-    const text = (typeof source === "string" ? source :
-      String(source?.code || "") + " " + String(source?.message || "")).toUpperCase();
-    return [
-      "ACCESS_DENIED",
-      "FORBIDDEN",
-      "UNAUTHORIZED",
-    ].some((value) => text.includes(value));
-  }
-
-    /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
+  /* ---------- Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
     "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
@@ -1036,9 +1009,6 @@ body {
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
-      ACCESS_DENIED: "No tienes acceso a esta operación. Entra con una cuenta autorizada del sitio.",
-      TPV_AUTHENTICATION_REQUIRED: "Inicia sesión en Marian Madrid o accede con tu cuenta de colaborador Wix para utilizar la TPV.",
-      TPV_ACCESS_DENIED: "La sesión no pertenece a Marian Madrid o no tiene una identidad autorizada para operar la TPV.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
@@ -3214,7 +3184,7 @@ body {
     $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
     $("connLabel").textContent = connected
-      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · Acceso Wix autorizado")
+      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · TPV lista")
       : "Conectando con Wix";
     // Keep controls aligned with session state even when optional bootstrap data is degraded.
     updateControlAvailability();

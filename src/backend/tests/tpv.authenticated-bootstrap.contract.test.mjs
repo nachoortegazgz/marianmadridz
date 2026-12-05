@@ -27,9 +27,9 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.ok(permissions.includes('identityKind: isWixUser ? "WIX_USER" : "WIX_SITE_MEMBER"'));
+    assert.match(permissions, /identityKind: identity\.identityResolved \? \(isWixUser \? "WIX_USER" : "WIX_SITE_MEMBER"\) : "WIX_CONTEXT_UNRESOLVED"/);
     assert.match(permissions, /isCollaborator: null/);
-    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
@@ -47,7 +47,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /const contextStatus = "SUCCESS"/);
     assert.match(controller, /configurationStatus: config\.status/);
     assert.match(controller, /configurationError: config\.error \|\| null/);
-    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.doesNotMatch(controller, /authorizationBoundary|WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
     assert.doesNotMatch(controller, /effectiveAccess|permissionsReady|permissionsAccess|permissionsStatus|accessState|canOperate/);
     assert.match(controller, /readContextSource\(\(\) => obtenerServicios/);
     assert.match(controller, /readContextSource\(\(\) => obtenerProductos/);
@@ -56,7 +56,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
 });
 
-test("TPV identity guard accepts active Wix USER and MEMBER tokens for the configured site", async () => {
+test("TPV backend identity is optional attribution and never an access gate", async () => {
     const permissions = await source("tpv/tpvPermisos.web.js");
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
@@ -68,25 +68,20 @@ test("TPV identity guard accepts active Wix USER and MEMBER tokens for the confi
     assert.match(permissions, /getMyCajeroContext\(traceId\)/);
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(identity, /auth\.getTokenInfo\(\)/);
-    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.match(identity, /tokenInfo\?\.active !== true/);
-    assert.match(identity, /!expectedSiteId/);
-    assert.match(identity, /tokenSiteId !== expectedSiteId/);
-    assert.match(identity, /TPV_ACCESS_DENIED/);
-    assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
-    assert.match(identity, /isCollaborator: null/);
-    assert.match(identity, /memberId: subjectType === "MEMBER" \? subjectId : null/);
-    assert.match(identity, /rolWebsite: null/);
+    assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
+    assert.match(identity, /"WIX_UNRESOLVED"/);
+    assert.doesNotMatch(identity, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
     assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
 
 
-test("TPV authentication failures expose actionable public guidance without token details", async () => {
+
+
+test("TPV error catalog does not expose identity authorization gates", async () => {
     const errors = await source("tpv/tpvError.js");
-    assert.match(errors, /TPV_AUTHENTICATION_REQUIRED:[\s\S]*?userMessage:/);
-    assert.match(errors, /TPV_ACCESS_DENIED:[\s\S]*?userMessage:/);
+    assert.doesNotMatch(errors, /TPV_AUTHENTICATION_REQUIRED|TPV_ACCESS_DENIED/);
     assert.match(errors, /technicalDetail: code/);
-    assert.doesNotMatch(errors, /tokenInfo|subjectId|siteId/);
+    assert.match(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);
 });

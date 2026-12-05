@@ -11,7 +11,7 @@
  * Seguridad: el transporte Wix HtmlComponent entrega un evento wrapper cuya API
  * documenta event.data, no un MessageEvent con origen autenticable. En ese transporte
  * la identidad del emisor la delimita el propio widgetElement.onMessage; se omite
- * event.origin y se mantienen allowlist, protocolo, límites y autorización backend.
+ * event.origin y se mantienen allowlist, protocolo y límites de transporte.
  * El modo estricto por origen sigue siendo el predeterminado para otros transportes.
  */
 export const PROTOCOL_VERSION = 1;
@@ -286,20 +286,6 @@ export function createWidgetBridge(widgetElement, options = {}) {
         return send(type, responsePayload, resolveCorrelationId(requestMessage) || null);
     }
     function postMessage(payload = {}, type = MESSAGE_TYPES.CONTEXT) { return send(type, payload); }
-    function isPermanentContextError(error) {
-        const text = (
-            String(error?.code || "") + " " +
-            String(error?.message || "")
-        ).toUpperCase();
-        return [
-            "ACCESS_DENIED",
-            "FORBIDDEN",
-            "UNAUTHORIZED",
-            "CAJERO_ROLE_REQUIRED",
-            "CAJERO ROLE REQUIRED",
-            "TPV_CONTEXT_REQUIRED"
-        ].some((value) => text.includes(value));
-    }
     async function publishContext(message) {
         if (!onContextReady || destroyed) return;
         if (contextInFlight) {
@@ -330,11 +316,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
                         return context;
                     } catch (cause) {
                         lastError = cause;
-                        if (
-                            isPermanentContextError(cause) ||
-                            attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS ||
-                            destroyed
-                        ) {
+                        if (attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS || destroyed) {
                             throw cause;
                         }
                         const delayMs = Math.min(

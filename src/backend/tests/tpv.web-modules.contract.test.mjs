@@ -1154,7 +1154,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
     assert.match(permissionMethod, /Permissions\.Anyone/);
     assert.match(permissionMethod, /canOperate: true/);
-    assert.match(permissionMethod, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissionMethod, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(permissionMethod, /normalizeTpvError/);
     assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
     assert.match(nativeCommerce, /externalRefund: true/);
@@ -1195,9 +1195,8 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
 
     assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
-    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.doesNotMatch(controller, /authorizationBoundary|WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
     assert.match(controller, /cashierStateStatus: cashierStateResult\?\.status/);
-    assert.match(controller, /WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
 
     assert.match(widget, /applyNativeWixContext\(context\);/);
@@ -1241,7 +1240,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV WebMethods retain native SiteMember permission and token/site checks without custom role gates", async () => {
+test("TPV WebMethods delegate access to native Wix page visibility without backend identity or role gates", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1251,26 +1250,20 @@ test("TPV WebMethods retain native SiteMember permission and token/site checks w
     ]);
     const identity = security.slice(
         security.indexOf("export async function getMyCajeroContext"),
-        security.indexOf("export async function requireTpvOperator"),
+        security.indexOf("\nexport async function requireTpvOperator"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
-    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.match(identity, /tokenInfo\?\.active !== true/);
-    assert.match(identity, /tokenSiteId !== expectedSiteId/);
-    assert.match(identity, /TPV_ACCESS_DENIED/);
-    assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
-    assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|members\.getCurrentMember/);
+    assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
+    assert.match(identity, /"WIX_UNRESOLVED"/);
+    assert.doesNotMatch(identity, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
     assert.match(operatorContext, /wql\.eq\("identityStatus", "VERIFICADO"\)/);
     assert.match(operatorContext, /operatorResourceId: null/);
-    assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
-    assert.match(operatorContext, /isCollaborator: identity\?\.isCollaborator \?\? null/);
-    assert.match(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
+    assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
-    assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
-    assert.doesNotMatch(widget, /refreshContext\("ACCESS"\)/);
-    assert.match(controller, /WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
+    assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState|TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED/);
+    assert.doesNotMatch(controller, /authorizationBoundary|WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
 
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",

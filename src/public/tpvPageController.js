@@ -1,6 +1,6 @@
 /**
  * TPV page controller — HTML Component bridge to canonical operational WebMethods.
- * Business authorization and persistence rules remain in backend.
+ * Business validation and persistence rules remain in backend.
  * Commercial sale persistence and cash-session state are independent of fiscal-ledger availability.
  * Cash requires physical receipt; card/Bizum require an external reference and explicit operator confirmation.
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
@@ -1171,10 +1171,9 @@ export function initializeTpvPage(widget) {
                 readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
             ]);
             const config = envelope(configResult);
-            // Each WebMethod validates the active Wix token (USER or MEMBER) before data access.
-            // A successful cashier-state bootstrap is the runtime proof of access.
+            // Wix native page permissions control who can open the TPV page.
+            // Backend identity is optional attribution, never an access gate.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
-            // Configuration health is reported separately from authorization and transport health.
             const contextStatus = "SUCCESS";
             return {
                 // Echo only the nonce from the READY request; it remains at the MM_CONTEXT envelope level.
@@ -1188,7 +1187,6 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER",
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
