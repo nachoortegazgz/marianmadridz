@@ -1187,10 +1187,10 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND":/);
     assert.match(permissions, /requestRefund: true/);
     const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
-    assert.match(permissionMethod, /Permissions\.SiteMember/);
+    assert.match(permissionMethod, /Permissions\.Anyone/);
     assert.match(permissionMethod, /canOperate: true/);
-    assert.match(permissionMethod, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
-    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff|normalizeTpvError/);
+    assert.match(permissionMethod, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissionMethod, /normalizeTpvError/);\n    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
     assert.match(nativeCommerce, /externalRefund: true/);
     assert.match(sales, /saleId: record\._id/);
     assert.match(sales, /sessionId: record\.sessionId/);
@@ -1229,9 +1229,9 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
 
     assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
-    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.match(controller, /cashierStateStatus: cashierStateResult\?\.status/);
-    assert.match(controller, /WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER/);
+    assert.match(controller, /WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
 
     assert.match(widget, /applyNativeWixContext\(context\);/);
@@ -1278,7 +1278,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV WebMethods use native Wix SiteMember permission; page role visibility stays native Wix, never MapaStaff", async () => {
+test("TPV WebMethods accept verified Wix USER and MEMBER identities without custom role gates", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1290,13 +1290,19 @@ test("TPV WebMethods use native Wix SiteMember permission; page role visibility 
         security.indexOf("export async function getMyCajeroContext"),
         security.indexOf("export async function requireTpvOperator"),
     );
-    assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|subjectType|TPV_MEMBER_ROLE_REQUIRED|TPV_AUTHENTICATED_MEMBER_REQUIRED/);
-    assert.match(identity, /WIX_SITE_MEMBER/);
+    assert.match(identity, /auth\.getTokenInfo\(\)/);
+    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.match(identity, /tokenInfo\?\.active !== true/);
+    assert.match(identity, /tokenSiteId !== expectedSiteId/);
+    assert.match(identity, /TPV_ACCESS_DENIED/);
+    assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
+    assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|members\.getCurrentMember/);
     assert.doesNotMatch(operatorContext, /MAPA_STAFF|rolWebsite.*===|isCollaborator.*===/);
+    assert.match(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
     assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
     assert.doesNotMatch(widget, /refreshContext\("ACCESS"\)/);
-    assert.match(controller, /WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER/);
+    assert.match(controller, /WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
 
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
@@ -1306,8 +1312,8 @@ test("TPV WebMethods use native Wix SiteMember permission; page role visibility 
     ];
     for (const path of modules) {
         const content = await source(path);
-        assert.match(content, /webMethod\(\s*Permissions\.SiteMember/, path);
-        assert.doesNotMatch(content, /webMethod\(\s*Permissions\.Anyone/, path);
+        assert.match(content, /webMethod\(\s*Permissions\.Anyone/, path);
+        assert.doesNotMatch(content, /webMethod\(\s*Permissions\.SiteMember/, path);
     }
 });
 
