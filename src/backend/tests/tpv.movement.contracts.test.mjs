@@ -80,7 +80,7 @@ test("TPV movement failure preserves the pre-existing persisted flag", () => {
     assert.equal(result.recoverable, true);
 });
 
-test("cash movement input validation and professional lookup happen before the session lock", async () => {
+test("cash movement ignores client-selected professional and validates before the session lock", async () => {
     const source = await readFile(new URL("../tpv/tpvMovimientos.web.js", import.meta.url), "utf8");
     const start = source.indexOf("export const registrarMovimientoCaja");
     const end = source.indexOf("export const obtenerMovimientosCaja", start);
@@ -89,11 +89,12 @@ test("cash movement input validation and professional lookup happen before the s
     for (const expression of [
         'toMinorUnits(input.amount, "CASH_MOVEMENT")',
         "normalizeClientIdempotencyKey(input.idempotencyKey)",
-        "resolveAuthorizedProfessional(requestedProfessionalId)",
     ]) {
         assert.ok(block.indexOf(expression) >= 0, expression + " exists");
         assert.ok(block.indexOf(expression) < lockIndex, expression + " is outside the lock");
     }
+    assert.match(block, /const profesionalId = null/);
+    assert.doesNotMatch(block, /input\.profesionalId|resolveAuthorizedProfessional|listAuthorizedProfessionals/);
 });
 
 test("cash movement reader filters Ticket Z records by the requested session", async () => {

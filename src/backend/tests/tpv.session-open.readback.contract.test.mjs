@@ -29,6 +29,24 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
 });
 
 
+test("read-only cashier preview exposes only the exact legacy PRUEBA candidate for SESSION_OPEN", async () => {
+    const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
+    const start = repository.indexOf("export async function readTpvCajaSnapshot");
+    const end = repository.indexOf("async function _getCajaActual", start);
+    const block = repository.slice(start, end);
+
+    assert.match(block, /isLegacyPruebaCajaActualReconciliable\(caja,\s*\{/);
+    assert.match(block, /singletonId:\s*SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
+    assert.match(block, /singletonKey:\s*SINGLETONS\.CAJA_PRINCIPAL/);
+    assert.match(block, /canStartSession:\s*canonicalBootstrap\s*\|\|\s*legacyOpenable\s*\|\|\s*legacyPruebaCandidate/);
+
+    const cashier = await readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8");
+    const stateStart = cashier.indexOf("export const obtenerEstadoCaja");
+    const stateEnd = cashier.indexOf("export const abrirSesionCaja", stateStart);
+    const stateBlock = cashier.slice(stateStart, stateEnd);
+    assert.match(stateBlock, /cajaActual\.canStartSession === true/);
+});
+
 test("CajaActual legacy reconciliation is locked, ledger-gated and read-back verified", async () => {
     const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
     const start = repository.indexOf("export async function reconcileUnverifiedPruebaCajaActual");
@@ -48,7 +66,7 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
 });
 
 
-test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after SiteMember context and request validation", async () => {
+test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context and request validation", async () => {
     const [source, repository] = await Promise.all([
         readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8"),
         readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
@@ -63,7 +81,7 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after SiteMember context and re
     assert.ok(authIndex >= 0);
     assert.ok(reconcileIndex > expectedSessionIndex);
     assert.ok(initializeIndex > reconcileIndex);
-    assert.match(block, /Permissions\.SiteMember/);
+    assert.match(block, /Permissions\.Anyone/);
     assert.match(repository, /if \(caja\.recordNature !== "PRUEBA"\)[\s\S]*?NOT_LEGACY_PRUEBA_PROJECTION/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
 });

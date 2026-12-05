@@ -281,7 +281,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         "src/backend/tpv/tpvExport.web.js": ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
         "src/backend/tpv/tpvCierres.web.js": ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
         "src/backend/tpv/tpvAuditoria.web.js": ["obtenerAuditoriaTPV"],
-        "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerStaff", "obtenerVariantesProducto", "buscarClientesTPV"],
+        "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerVariantesProducto", "buscarClientesTPV"],
         "src/backend/tpv/tpvUtils.web.js": ["obtenerConfiguracionTPV"],
     };
     for (const [path, names] of Object.entries(modules)) {
@@ -306,22 +306,19 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     const html = await source("#htmlTPV.txt");
     const types = [
         "CASHIER_STATE", "SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-        "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
+        "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
         "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
         "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT",
     ];
     for (const type of types) {
         assert.ok(controller.includes('"' + type + '"'), "controller must dispatch " + type);
-        if (type !== "CATALOG_STAFF") {
-            assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
-            assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
-                "HTML widget must receive " + type + "_RES");
-        }
+        assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
+        assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
+            "HTML widget must receive " + type + "_RES");
     }
-    assert.match(controller, /staff: staffResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
-    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
-    assert.match(html, /state\.staff = data\.items \|\| \[\]/);
+
+
     assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)/);
     assert.match(html, /loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
@@ -358,7 +355,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
@@ -514,6 +511,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /causeCode: typeof detail\.causeCode/);
     assert.match(controller, /handshakeTimeoutMs:\s*65000/);
     assert.match(controller, /usePeerBridgeId: true/);
+    assert.match(controller, /requireNonce: true/);
     assert.match(bridge, /let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null/);
     assert.match(bridge, /sourceBridgeId !== peerBridgeId/);
     assert.match(bridge, /outboundBridgeId = usePeerBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
@@ -533,7 +531,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /configurationError: config\.error \|\| null/);
     assert.match(html, /Conectado · configuración parcial/);
     assert.match(html, /configurationUnavailable/);
-    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
     assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
     assert.match(bridge, /function isPermanentContextError\(error\)/);

@@ -9,6 +9,27 @@ const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
+const writeMode = executionMode === "session-open" || executionMode === "e2e";
+const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
+
+function parseOpeningCash(value) {
+    const normalized = String(value ?? "").trim().replace(",", ".");
+    const match = normalized.match(/^(0|[1-9][0-9]*)(?:\.([0-9]{1,2}))?$/);
+    if (!match) {
+        throw new Error("WIX_TPV_OPENING_CASH must be a non-negative amount with at most two decimals and no thousands separator");
+    }
+    const openingCashMinor = Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+    if (!Number.isSafeInteger(openingCashMinor) || openingCashMinor < 0) {
+        throw new Error("WIX_TPV_OPENING_CASH is outside the supported integer-cent range");
+    }
+    return {
+        minor: openingCashMinor,
+        display: match[1] + "," + (match[2] || "").padEnd(2, "0"),
+    };
+}
+
+const openingCash = writeMode ? parseOpeningCash(openingCashInput) : null;
+const openingCashMinor = openingCash?.minor ?? null;
 const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
@@ -22,9 +43,10 @@ function createRecordMarker() {
 }
 
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
-assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
+assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
 assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
-if (executionMode === "e2e") {
+if (writeMode) {
+    assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the owner-designated QA site and synthetic data");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications, AEAT and Wix automations");
@@ -79,10 +101,11 @@ const report = {
     cmsDataPlane: "UNVERIFIED_BY_RUNNER",
     siteHost: null,
     executionMode,
-    readOnly: executionMode !== "e2e",
+    readOnly: !writeMode,
     qaSiteConfirmed,
     externalEffectsGuarded,
-    writeAuthorizationGate: executionMode === "e2e" && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded,
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded,
+    openingCashMinor,
     testRunId,
     commitSha,
     recordMarkerFormat: "PRUEBA-AAAAMMDD-0000XXX",
@@ -526,7 +549,7 @@ async function run() {
     report.authenticatedBrowser = true;
     report.operationalWritesAuthorized = connectionLabel.includes("Operaciones autorizadas");
     report.connectionLabel = connectionLabel;
-    if (executionMode === "e2e") {
+    if (writeMode) {
         assert.ok(report.operationalWritesAuthorized,
             "TPV is not authorized for operational writes: " + connectionLabel);
     }
@@ -635,8 +658,11 @@ async function run() {
     await clearCapturedResponses(frame);
     await frame.locator("#openCash").click();
     await frame.locator("#openingCash").waitFor({ state: "visible", timeout: 15000 });
-    await frame.locator("#openingCash").fill("300,00");
-    await frame.locator("#openingReason").fill("E2E TPV " + new Date().toISOString().slice(0, 19));
+    await frame.locator("#openingCash").fill(openingCash.display);
+    const openingMarker = createRecordMarker();
+    const openingReason = "APERTURA CONTROLADA " + openingMarker + " " + testRunId.slice(0, 8);
+    report.openingMarker = openingMarker;
+    await frame.locator("#openingReason").fill(openingReason);
     await frame.locator("#modalConfirm").click();
 
     const openEnvelope = await captureUiOperation(frame, "SESSION_OPEN_RES", "SESSION_OPEN");
@@ -647,6 +673,9 @@ async function run() {
     assert.ok(openData.openingTransactionId, "SESSION_OPEN did not return openingTransactionId");
     assert.equal(openData.openingMovementId, openData.openingTransactionId,
         "Opening movement ID and transactionId differ");
+    assert.equal(openData.persisted, true, "SESSION_OPEN did not confirm persistent read-back");
+    assert.equal(Math.round(Number(openData.openingCash) * 100), openingCashMinor,
+        "SESSION_OPEN persisted a different opening amount");
     report.sessionId = sessionId;
     report.openingMovementId = openData.openingMovementId;
     report.openingTransactionId = openData.openingTransactionId;
@@ -659,6 +688,43 @@ async function run() {
     );
     await frame.locator("#modalConfirm").click();
     await frame.locator("#modalBackdrop").waitFor({ state: "hidden", timeout: 15000 });
+
+    if (executionMode === "session-open") {
+        phase = "session-open-readback";
+        const readbackEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
+        const readback = assertSuccess(readbackEnvelope, "CASHIER_STATE_AFTER_SESSION_OPEN");
+        const readbackCaja = readback.cajaActual || {};
+        assert.equal(readback.operationalStatus, "ABIERTA");
+        assert.equal(readback.sessionId, sessionId);
+        assert.equal(readback.canOpenSession, false);
+        assert.equal(Math.round(Number(readback.expectedCash) * 100), openingCashMinor);
+        assert.equal(readbackCaja.projectionStatus, "CANONICAL");
+        assert.equal(readbackCaja.sessionId, sessionId);
+        report.sessionOpenReadback = {
+            operationalStatus: readback.operationalStatus,
+            canOpenSession: readback.canOpenSession,
+            sessionId: readback.sessionId,
+            expectedCashMinor: Math.round(Number(readback.expectedCash) * 100),
+            projectionStatus: readbackCaja.projectionStatus,
+            cashRegisterStatus: readbackCaja.cashRegisterStatus || null,
+            cajaSessionId: readbackCaja.sessionId || null,
+            openingMovementId: openData.openingMovementId,
+            openingTransactionId: openData.openingTransactionId,
+            persisted: openData.persisted === true,
+        };
+        report.result = "PASS_SESSION_OPEN";
+        report.completedPhase = phase;
+        report.acceptance = {
+            sessionOpened: true,
+            openingCashMinor,
+            openingMovementReadBack: true,
+            openingSessionReadBack: true,
+            canonicalCajaProjectionReadBack: true,
+            noAdditionalBusinessWrites: true,
+        };
+        await persistReport();
+        return;
+    }
 
     phase = "cash-movement";
     await clearCapturedResponses(frame);
@@ -685,7 +751,7 @@ async function run() {
     const stateAfterTicketX = assertSuccess(await invokeWidget(frame, "CASHIER_STATE", {}), "CASHIER_STATE_AFTER_TICKET_X");
     assert.equal(stateAfterTicketX.operationalStatus, "ABIERTA");
     assert.equal(stateAfterTicketX.sessionId, sessionId);
-    assert.equal(Math.round(Number(stateAfterTicketX.expectedCash) * 100), 30100);
+    assert.equal(Math.round(Number(stateAfterTicketX.expectedCash) * 100), openingCashMinor + 100);
 
     phase = "pending-sale";
     const catalogEnvelope = await invokeWidget(frame, "CATALOG_SERVICES", {});
@@ -883,7 +949,7 @@ async function run() {
     assert.equal(Number(cajaAfterOfflineSales.salesCount), 3);
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cashAmount) * 100),
-        30100 + Math.round(Number(cashSale.totalVenta) * 100)
+        openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100)
     );
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100),
@@ -936,7 +1002,7 @@ async function run() {
     assert.equal(openingItem.movementId, openingItem.transactionId);
     assert.equal(cashItem.movementId, cashItem.transactionId);
     const expectedCash = cashTotalFromMovements(beforeItems);
-    const expectedCashMinor = 30100 + Math.round(Number(cashSale.totalVenta) * 100);
+    const expectedCashMinor = openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100);
     assert.equal(Math.round(expectedCash * 100), expectedCashMinor,
         "Expected cash differs from the 300€ opening, 1€ cash-in and confirmed cash sale");
 
@@ -1037,7 +1103,7 @@ async function run() {
     report.result = "PASS";
     report.completedPhase = phase;
     report.acceptance = {
-        openingCashMinor: 30000,
+        openingCashMinor,
         cashInMinor: 100,
         pendingSalePersisted: true,
         cashSalePersisted: true,

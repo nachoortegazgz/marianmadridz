@@ -4,7 +4,6 @@ import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvOperationalLedgerRecords, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
-import { resolveAuthorizedProfessional } from "backend/tpv/tpvNativeDirectory";
 import { fromMinorUnits, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
 import { buildCashMovementFailure, buildCashMovementSuccessData, resolveCashSessionOperationalStatus } from "backend/tpv/tpvMovementContracts";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -65,7 +64,7 @@ function sessionIdFromInput(input) {
 }
 
 export const registrarMovimientoCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-cash-movement");
@@ -91,10 +90,8 @@ export const registrarMovimientoCaja = webMethod(
             const reason = String(input.reason || "").trim();
             if (reason.length < 3 || reason.length > 500) throw new Error("TPV_REASON_REQUIRED");
             const key = normalizeClientIdempotencyKey(input.idempotencyKey);
-            const requestedProfessionalId = String(input.profesionalId || "").trim();
-            const profesionalId = requestedProfessionalId
-                ? (await resolveAuthorizedProfessional(requestedProfessionalId)).resourceId
-                : null;
+            // Cash movements are attributed to the authenticated operator, never to a client-selected professional.
+            const profesionalId = null;
 
             return await withTpvSessionLock(session.sessionId, traceId, async () => {
                 const activeSession = await latestOpenTpvSession();
@@ -153,7 +150,7 @@ export const registrarMovimientoCaja = webMethod(
 
 
 export const obtenerMovimientosCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-cash-movements-read");
 

@@ -18,7 +18,7 @@ import { registrarMovimientoCaja } from "backend/tpv/tpvMovimientos.web";
 import { exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvExport.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
-import { obtenerServicios, obtenerProductos, obtenerStaff, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
+import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
@@ -28,9 +28,7 @@ const REQUEST_TYPES = Object.freeze([
     "CATALOG_SERVICES",
     "CATALOG_PRODUCTS",
     "CATALOG_VARIANTS",
-    "CATALOG_STAFF",
     "CUSTOMERS_SEARCH",
-    "CUSTOMER_BOOKINGS",
     "SALE_VALIDATE",
     "SALE_REGISTER",
     "SALE_READBACK",
@@ -915,8 +913,6 @@ async function dispatch(message) {
             if (!productId) throw new Error("TPV_PRODUCT_ID_REQUIRED");
             return obtenerVariantesProducto({ productId });
         }
-        case "CATALOG_STAFF":
-            return obtenerStaff();
         case "CUSTOMERS_SEARCH":
             return buscarClientesTPV({ search: optionalString(payload.search, 100) || "" });
         case "CUSTOMER_BOOKINGS":
@@ -958,7 +954,6 @@ async function dispatch(message) {
                     itemId,
                     ...(varianteId ? { varianteId } : {}),
                     cantidad,
-                    profesionalId: optionalString(line.profesionalId, 160),
                 };
             });
 
@@ -1007,7 +1002,6 @@ async function dispatch(message) {
                     itemId,
                     ...(varianteId ? { varianteId } : {}),
                     cantidad,
-                    profesionalId: optionalString(line.profesionalId, 160),
                 };
             });
 
@@ -1075,7 +1069,6 @@ async function dispatch(message) {
                     allowZero: false,
                 }),
                 reason: optionalString(payload.reason, 500) || "",
-                profesionalId: optionalString(payload.profesionalId, 160),
             });
         }
         case "REFUND_OPTIONS":
@@ -1146,6 +1139,7 @@ export function initializeTpvPage(widget) {
         allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, ...REQUEST_TYPES],
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
         usePeerBridgeId: true,
+        requireNonce: true,
         handshakeTimeoutMs: 65000,
         contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
         contextAttemptTimeoutMs: PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS,
@@ -1169,17 +1163,15 @@ export function initializeTpvPage(widget) {
                 cashierStateResult,
                 servicesResult,
                 productsResult,
-                staffResult,
             ] = await Promise.all([
                 readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
                 readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
                 readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
             const config = envelope(configResult);
-            // Wix evaluates Permissions.SiteMember before the WebMethod handler.
+            // Each WebMethod validates the active Wix token (USER or MEMBER) before data access.
             // A successful cashier-state bootstrap is the runtime proof of access.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
             // Configuration health is reported separately from authorization and transport health.
@@ -1196,13 +1188,12 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
+                    authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER",
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
                         services: servicesResult,
                         products: productsResult,
-                        staff: staffResult,
                     },
                 },
                 error: null,

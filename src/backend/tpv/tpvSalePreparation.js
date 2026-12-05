@@ -3,7 +3,6 @@ import { services } from "@wix/bookings";
 import { productsV3 } from "@wix/stores";
 import { taxCalculation, taxSettings } from "@wix/ecom";
 import { SDK_CONFIG, TPV_CATALOG_APP_IDS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
-import { listAuthorizedProfessionals } from "backend/tpv/tpvNativeDirectory";
 import {
     buildTpvTaxCalculationLines,
     collectTpvServicesPaged,
@@ -63,7 +62,7 @@ function resolveProductVariant(product, request) {
         currency: String(product.currency || "").toUpperCase(),
         appId: TPV_CATALOG_APP_IDS.WIX_STORES,
         ...(product.taxGroupId ? { taxGroupId: product.taxGroupId } : {}),
-        profesionalId: request.profesionalId,
+        profesionalId: null,
         stockAfectado: request.stockAfectado,
     };
 }
@@ -123,7 +122,7 @@ async function resolveServices(requests) {
             currency,
             appId: TPV_CATALOG_APP_IDS.WIX_BOOKINGS,
             ...(service.taxGroupId ? { taxGroupId: service.taxGroupId } : {}),
-            profesionalId: request.profesionalId,
+            profesionalId: null,
             stockAfectado: false,
         };
     });
@@ -135,18 +134,9 @@ async function resolveServices(requests) {
  */
 export async function prepareTpvSaleCatalog(inputLines) {
     const rawRequests = normalizeTpvSaleLineRequests(inputLines);
-    const requests = rawRequests.some((line) => line.profesionalId)
-        ? await (async () => {
-            const professionals = await listAuthorizedProfessionals();
-            const byResourceId = new Map(professionals.map((person) => [person.resourceId, person]));
-            return rawRequests.map((line) => {
-                if (!line.profesionalId) return line;
-                const professional = byResourceId.get(line.profesionalId);
-                if (!professional) fail("TPV_STAFF_NOT_ALLOWED");
-                return { ...line, profesionalId: professional.resourceId };
-            });
-        })()
-        : rawRequests;
+    // TPV sale lines are not assigned to a selected Bookings professional.
+    // Wix Bookings remains the source of the service catalog; resourceId stays null.
+    const requests = rawRequests.map((line) => ({ ...line, profesionalId: null }));
 
     const productRequests = requests.filter((line) => line.tipoLinea === "PRODUCTO");
     const serviceRequests = requests.filter((line) => line.tipoLinea === "SERVICIO");

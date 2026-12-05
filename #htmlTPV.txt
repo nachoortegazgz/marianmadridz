@@ -251,6 +251,261 @@ body {
     #modalBackdrop .head, #modalBackdrop .actions, #modalBackdrop #printTicketX, #modalBackdrop #printOpeningTicket { display:none !important; }
     .ticket-receipt { border:0; max-width:none; padding:0; }
   }
+
+/* Marian Madrid · TPV premium desk */
+:root {
+  --bg: #f4f1ed;
+  --surface: #ffffff;
+  --line: #e8e1d8;
+  --ink: #171512;
+  --muted: #81786f;
+  --brand: #b99a62;
+  --danger: #a63d42;
+  --ok: #2f7658;
+  --warning: #f7edf0;
+  --warning-ink: #74434d;
+  --radius: 16px;
+  color-scheme: light;
+}
+body {
+  padding: clamp(12px, 2vw, 28px);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(185,154,98,.12), transparent 34rem),
+    var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+  letter-spacing: .005em;
+}
+.shell { max-width: 1680px; }
+.top {
+  min-height: 78px;
+  padding: 18px 24px;
+  background: #171512;
+  border: 1px solid #29251f;
+  border-radius: 18px;
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(23,21,18,.12);
+}
+.top .brand { gap: 14px; }
+.top .brand strong {
+  display: block;
+  color: #fff;
+  font: 600 18px/1.2 Georgia, "Times New Roman", serif;
+  letter-spacing: .02em;
+}
+.top .status { color: #d7d0c5; }
+.top .logo {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(232,208,158,.45);
+  background: linear-gradient(145deg, #d0b77f, #9b7944);
+  color: #171512;
+  font: 700 14px Georgia, serif;
+  letter-spacing: .04em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+.top #cashStatus.ok { background: #67b58a; box-shadow: 0 0 0 4px rgba(103,181,138,.12); }
+.bar {
+  min-height: 66px;
+  padding: 14px 18px;
+  border-color: #e8e1d8;
+  box-shadow: 0 5px 18px rgba(23,21,18,.045);
+}
+.session-bar { gap: 10px 16px; }
+.session-bar > span:first-child { font-size: 13px; color: var(--muted); }
+.session-bar > span:first-child strong { color: var(--ink); font-size: 14px; }
+.session-bar .field { min-width: 170px; }
+.field {
+  min-height: 44px;
+  padding: 10px 13px;
+  border-color: #ded6cb;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.field:focus {
+  outline: none;
+  border-color: #b99a62;
+  box-shadow: 0 0 0 3px rgba(185,154,98,.16);
+}
+.btn {
+  min-height: 46px;
+  padding: 11px 15px;
+  border: 1px solid #e4ddd4;
+  border-radius: 10px;
+  background: #fff;
+  color: #28231d;
+  font-weight: 600;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.btn:hover:not(:disabled) {
+  background: #f8f5f0;
+  border-color: #cbb88f;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(23,21,18,.06);
+}
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:focus-visible, .ticket-line .qty button:focus-visible {
+  outline: 3px solid rgba(185,154,98,.38);
+  outline-offset: 2px;
+}
+.btn.primary {
+  background: #191713;
+  border-color: #191713;
+  color: #f0d9a8;
+  box-shadow: 0 5px 14px rgba(23,21,18,.12);
+}
+.btn.primary:hover:not(:disabled) { background: #30291f; border-color: #b99a62; }
+.btn.danger {
+  background: #fbf0f0;
+  color: #963c42;
+  border-color: #efd1d2;
+}
+.btn.warning {
+  background: #f7edf0;
+  color: #74434d;
+  border-color: #ead4d9;
+}
+.btn:disabled { opacity: .46; filter: saturate(.55); box-shadow: none; transform: none; }
+.access-banner {
+  border-color: #ead4d9;
+  border-radius: 11px;
+  background: #f7edf0;
+  color: #74434d;
+  padding: 12px 15px;
+}
+.grid {
+  grid-template-columns: minmax(320px, .88fr) minmax(440px, 1.12fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel {
+  padding: clamp(16px, 1.7vw, 24px);
+  border-color: #e9e2d9;
+  border-radius: 16px;
+  box-shadow: 0 7px 24px rgba(23,21,18,.045);
+}
+.panel h2 {
+  margin-bottom: 16px;
+  color: #252019;
+  font: 600 19px/1.25 Georgia, "Times New Roman", serif;
+  letter-spacing: .005em;
+}
+.tabs { gap: 7px; }
+.tabs .btn { min-height: 42px; padding: 9px 11px; font-size: 12px; }
+.tabs .btn.active, .payment-methods .btn.active {
+  background: #211d17;
+  border-color: #b99a62;
+  color: #f0d9a8;
+}
+.catalog-list {
+  max-height: 430px;
+  gap: 9px;
+  padding: 1px 3px 2px 1px;
+}
+.catalog-item {
+  min-height: 62px;
+  padding: 13px 15px;
+  border-color: #ece6de;
+  border-radius: 11px;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.catalog-item:hover {
+  background: #fbf8f2;
+  border-color: #cdb783;
+  transform: translateX(2px);
+}
+.catalog-item .price { color: #8d6c39; font-weight: 700; }
+.ticket-lines {
+  min-height: 145px;
+  max-height: 360px;
+  gap: 5px;
+  padding: 3px 2px;
+}
+.ticket-line {
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid #eee8e0;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.ticket-line .qty button {
+  width: 34px;
+  height: 34px;
+  border-color: #e5ddd2;
+  background: #fff;
+  color: #4a3c27;
+}
+.totals {
+  gap: 9px;
+  padding-top: 15px;
+  border-top: 1px solid #ded5c9;
+}
+.totals .row { color: #655d54; }
+.totals .total {
+  margin-top: 5px;
+  padding-top: 12px;
+  border-top: 1px solid #eee7de;
+  color: #171512;
+  font: 700 27px/1.2 Georgia, "Times New Roman", serif;
+}
+.payment-methods { gap: 8px; }
+.payment-methods .btn { min-height: 46px; }
+.payment-input { gap: 9px; }
+.quick-cash .btn { min-width: 76px; }
+.operations-grid { gap: 9px; }
+.operations-grid .btn { min-height: 50px; }
+.bottom-bar { gap: 10px; }
+.bottom-bar .btn { min-height: 52px; }
+#modalBackdrop { background: rgba(17,15,12,.62); backdrop-filter: blur(5px); }
+.modal {
+  border: 1px solid rgba(185,154,98,.28);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.28);
+}
+.modal .head h2 { font: 600 21px Georgia, "Times New Roman", serif; }
+.toast {
+  bottom: 26px;
+  border: 1px solid rgba(185,154,98,.35);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.22);
+  line-height: 1.45;
+}
+@media (max-width: 1024px) {
+  body { padding: 12px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { max-height: 360px; }
+}
+@media (max-width: 640px) {
+  body { padding: 8px; }
+  .top { align-items: flex-start; padding: 15px; border-radius: 14px; }
+  .top .brand strong { font-size: 16px; }
+  .top > .status { width: 100%; }
+  .bar { padding: 12px; border-radius: 13px; }
+  .session-bar { align-items: stretch; }
+  .session-bar .field { min-width: 0; width: 100%; }
+  .session-bar label { width: 100%; }
+  .session-bar #openCash { width: 100%; }
+  .panel { padding: 14px; border-radius: 13px; }
+  .panel h2 { font-size: 18px; }
+  .tabs { flex-wrap: wrap; }
+  .tabs .btn { flex: 1 1 42%; }
+  .payment-methods .btn { flex: 1 1 30%; }
+  .operations-grid { grid-template-columns: 1fr 1fr; }
+  .operations-grid .btn { min-height: 48px; padding: 9px 8px; font-size: 12px; }
+  .bottom-bar { flex-direction: column; }
+  .bottom-bar .btn { width: 100%; }
+  .modal { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -281,11 +536,6 @@ body {
     <span>Sesión: <strong id="sessionLabel">—</strong></span>
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
-
-    <label for="professionalSelect" class="status">Profesional:</label>
-    <select id="professionalSelect" class="field">
-      <option value="">Sin asignar</option>
-    </select>
 
     <button id="openCash" class="btn primary">Abrir caja</button>
   </div>
@@ -537,8 +787,7 @@ body {
     return prefix + "-" + randomToken();
   }
 
-  // [MSG-1] bridgeId por carga: se envia en todos los mensajes y se valida
-  // en los entrantes SOLO si estan presentes (el controlador actual puede no emitirlo).
+  // [MSG-1] bridgeId y nonce por carga: se envian en todos los mensajes y se validan en ambos sentidos.
   const BRIDGE_ID = createMessageId("tpv-bridge");
   const HANDSHAKE_NONCE = randomToken();
 
@@ -551,7 +800,10 @@ body {
     }
     // [MSG-3] Fallo de transporte convertido en error controlado.
     try {
-      window.parent.postMessage(message, PARENT_ORIGIN);
+      const payload = message.payload && typeof message.payload === "object" && !Array.isArray(message.payload)
+        ? { ...message.payload, nonce: HANDSHAKE_NONCE }
+        : { value: message.payload ?? null, nonce: HANDSHAKE_NONCE };
+      window.parent.postMessage({ ...message, payload }, PARENT_ORIGIN);
     } catch (transportError) {
       const error = new Error("TPV_POSTMESSAGE_FAILED");
       error.code = "TPV_POSTMESSAGE_FAILED";
@@ -578,20 +830,16 @@ body {
       (PARENT_ORIGIN && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
-  // Validacion de version, bridgeId y nonce del MM_CONTEXT.
-  // El controlador actual ecoha el nonce (verificado en tpvPageController.js);
-  // se aceptan las tres ubicaciones observadas: data.nonce, payload.nonce,
-  // payload.data.nonce. Doble capa: aqui y en el handler de MM_CONTEXT.
+  // Validacion de version, bridgeId y nonce en todos los mensajes del controlador.
+  // Se aceptan las ubicaciones de nonce de la envoltura y del payload de respuesta.
   function isValidMessage(message) {
     if (!message || typeof message !== "object") return false;
     if (message.version !== BRIDGE_PROTOCOL_VERSION) return false;
     if (!safeBridgeId(message.bridgeId) || message.bridgeId !== BRIDGE_ID) return false;
     if (!safeBridgeId(message.messageId) || !safeBridgeId(message.requestId)) return false;
-    if (message.type === "MM_CONTEXT") {
-      const payload = message.payload || message.data || {};
-      const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
-      if (receivedNonce !== HANDSHAKE_NONCE) return false;
-    }
+    const payload = message.payload || message.data || {};
+    const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
+    if (receivedNonce !== HANDSHAKE_NONCE) return false;
     return true;
   }
 
@@ -652,7 +900,7 @@ body {
     /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
+    "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
     "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
@@ -669,9 +917,6 @@ body {
   const state = {
     session: null,
     bootstrap: null,
-    // profesionalId is the native Bookings resourceId exposed by MapaStaff.
-    profesionalId: null,
-    staff: [],
     catalogKind: "SERVICES",
     items: [],
     payments: [],
@@ -736,7 +981,6 @@ body {
       TPV_CATALOG_PRICE_UNAVAILABLE: "No se ha podido recuperar un precio actual del catálogo Wix.",
       TPV_TAX_CALCULATION_FAILED: "Wix no ha podido calcular los impuestos de la venta.",
       TPV_TAX_SETTINGS_UNAVAILABLE: "No se ha podido leer la configuración fiscal vigente de Wix.",
-      TPV_STAFF_NOT_ALLOWED: "El profesional seleccionado no está autorizado en el mapa de personal.",
       TPV_PAYMENT_METHOD_NOT_VERIFIED: "Bono o tarjeta regalo no verificable: consulta de saldo todavía no integrada.",
       TPV_TAX_PRICE_MODE_MISMATCH: "La configuración fiscal de Wix cambió durante el cálculo. Repite la consulta.",
       TPV_TAX_CURRENCY_MISMATCH: "El cálculo fiscal no ha devuelto EUR.",
@@ -792,7 +1036,9 @@ body {
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
-      ACCESS_DENIED: "Wix no ha permitido invocar la operación. Revisa los permisos nativos del sitio para este usuario.",
+      ACCESS_DENIED: "No tienes acceso a esta operación. Entra con una cuenta autorizada del sitio.",
+      TPV_AUTHENTICATION_REQUIRED: "Inicia sesión en Marian Madrid o accede con tu cuenta de colaborador Wix para utilizar la TPV.",
+      TPV_ACCESS_DENIED: "La sesión no pertenece a Marian Madrid o no tiene una identidad autorizada para operar la TPV.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
@@ -962,22 +1208,6 @@ body {
     });
   }
 
-  /* ---------- Profesional seleccionado; el operador real procede del backend ---------- */
-  function renderProfessionals() {
-    const select = $("professionalSelect");
-    select.innerHTML = '<option value="">Sin asignar</option>' +
-      state.staff.map((person) =>
-        `<option value="${esc(person.profesionalId)}">${esc(person.nombre)}</option>`
-      ).join("");
-    if (state.profesionalId) select.value = state.profesionalId;
-  }
-
-  $("professionalSelect").onchange = (event) => {
-    const person = state.staff.find((item) => item.profesionalId === event.target.value);
-    state.profesionalId = person ? person.profesionalId : null;
-    toast(person ? "Profesional: " + person.nombre : "Profesional sin asignar");
-    refreshSaleQuote();
-  };
   function renderSelectedCustomer() {
     $("selectClient").textContent = state.customerIdentityId
       ? "Cliente: " + state.customerLabel
@@ -1297,7 +1527,6 @@ body {
       itemId: item.id,
       ...(item.varianteId ? { varianteId: item.varianteId } : {}),
       cantidad: item.qty,
-      profesionalId: state.profesionalId || null,
       descuentoImporte: 0,
     }));
   }
@@ -1952,7 +2181,6 @@ body {
         itemId: item.id,
         varianteId: item.varianteId,
         cantidad: item.qty,
-        profesionalId: state.profesionalId,
       })),
       payments: selectedPayments,
     };
@@ -2073,7 +2301,7 @@ body {
         <p>APERTURA DE CAJA</p>
         <p>SESIÓN ABIERTA</p>
         <div class="ticket-divider"></div>
-        <p>Profesional: <strong>${esc(receipt.professional || "—")}</strong></p>
+        <p>Operador: <strong>${esc(receipt.professional || "—")}</strong></p>
         <p>Fecha: ${esc(dateLabel)}</p>
         <p>Hora: ${esc(timeLabel)}</p>
         <p>Sesión: ${esc(receipt.sessionId || "—")}</p>
@@ -2085,8 +2313,8 @@ body {
         <p>Movimiento: ${esc(receipt.movementId || "—")}</p>
         <p>transactionId: ${esc(receipt.transactionId || "—")}</p>
       </article>
-      <button id="printOpeningTicket" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir ticket y activar cajón</button>
-      <p class="status">El ticket se envía a impresión al confirmar la apertura. Para que se abra el cajón físico, el controlador Epson debe tener activada la opción de abrir el cajón al iniciar la impresión.</p>
+      <button id="printOpeningTicket" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir justificante de apertura</button>
+      <p class="status">La impresión se abre mediante el diálogo del navegador. El cajón físico no está integrado en esta versión.</p>
     `;
   }
 
@@ -2114,13 +2342,13 @@ body {
         ? "La proyección actual se actualizará con la apertura."
         : "La proyección anterior se sustituirá; sus importes no se reutilizarán.";
       openModal("Abrir caja", `
-        <p>Profesional / usuario de sesión: <strong>${esc(authenticatedName)}</strong></p>
+        <p>Operador de caja: <strong>${esc(authenticatedName)}</strong></p>
         <p>Fecha de operación: <strong>${esc(preview.operationDate)}</strong></p>
         <p>Hora del sistema: <strong>${esc(preparedTime)}</strong></p>
         <p>Sesión: <strong>${esc(preview.sessionId)}</strong></p>
         <p>${esc(projectionLabel)}</p>
         <label class="status">Fondo inicial en efectivo
-          <input id="openingCash" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 150,00)">
+          <input id="openingCash" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 300,00)">
         </label>
         <label class="status">Motivo (opcional)
           <input id="openingReason" class="field" maxlength="200" placeholder="Apertura de caja">
@@ -2240,8 +2468,7 @@ body {
           paymentMethod: "EFECTIVO",
           amount,
           reason,
-          profesionalId: state.profesionalId,
-        }, "CASH_MOVEMENT_RES");
+          }, "CASH_MOVEMENT_RES");
         if (movement?.persisted !== true || !movement?.movementId ||
             movement?.sessionId !== state.session?.sessionId ||
             movement?.operationalStatus !== "ABIERTA") {
@@ -2767,7 +2994,7 @@ body {
     } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
       <p>El cierre bloqueará la sesión actual.</p>
-      <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 150,00)">
+      <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 300,00)">
       <input id="differenceReason" class="field" maxlength="200" placeholder="Motivo si existe diferencia">
     `, async () => {
       const countedCashInput = $("countedCash").value;
@@ -2778,7 +3005,6 @@ body {
         sessionId: state.session?.sessionId,
         countedCash,
         differenceReason: differenceReason,
-        profesionalId: state.profesionalId,
       }, "TICKET_Z_RES");
       if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
           closed?.sessionId !== state.session?.sessionId) {
@@ -2868,19 +3094,8 @@ body {
 
     const bootstrap = context?.data?.bootstrap || {};
     const cashier = bootstrap.cashierState;
-    const staff = bootstrap.staff;
     state.bootstrap = bootstrap;
     applyCatalogBootstrap(bootstrap);
-
-    if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
-      state.staff = staff.data.items;
-      renderProfessionals();
-    } else {
-      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
-        state.staff = data.items || [];
-        renderProfessionals();
-      }).catch((e) => error(e));
-    }
 
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
@@ -3014,17 +3229,6 @@ body {
         renderSession(cashier.data);
       } else {
         refreshCashState().catch((refreshError) => error(refreshError));
-      }
-
-      const staff = bootstrap.staff;
-      if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
-        state.staff = staff.data.items;
-        renderProfessionals();
-      } else {
-        callRaw("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
-          state.staff = data.items || [];
-          renderProfessionals();
-        }).catch((staffError) => error(staffError));
       }
 
       updateControlAvailability();

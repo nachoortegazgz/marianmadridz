@@ -2,15 +2,16 @@
 MODULE: backend/security.js
 RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
 enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
-bulk patches. TPV access is enforced by native Wix webMethod(Permissions.SiteMember).
+bulk patches. TPV WebMethods authenticate USER and MEMBER identities explicitly.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
 using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
 */
 
 /*
 Legacy website-role helpers remain available to their non-TPV consumers.
-TPV operator context is attribution-only: native Wix Permissions.SiteMember
-controls access; no MapaStaff, role or collaborator lookup grants TPV access.
+TPV access is authenticated from the active Wix token: USER (site owner/collaborator)
+and MEMBER (logged-in site member) are accepted for the configured site. No
+MapaStaff, website-role or Bookings-staff lookup grants or denies TPV access.
 */
 
 import { members } from "@wix/members";
@@ -23,6 +24,7 @@ import {
     OPERATIONAL_COLLECTIONS,
     RATE_LIMITS,
     RECORD_TYPE,
+    TPV_RUNTIME_POLICY,
     ROL_WEBSITE,
 } from "backend/internalConfig";
 
@@ -601,21 +603,40 @@ export async function requireAdmin(traceId = null) {
 }
 
 export async function getMyCajeroContext(traceId = null) {
-    // Wix webMethod(Permissions.SiteMember) limits calls to logged-in site members;
-    // native page visibility controls the page audience. This helper supplies audit/rate-limit
-    // attribution only; it never checks subject type, role or MapaStaff.
-    let tokenInfo = null;
+    let tokenInfo;
     try {
         tokenInfo = await auth.getTokenInfo();
     } catch (cause) {
-        log.error("TPV operator attribution unavailable; using shared Wix key", {
+        log.error("TPV authentication token could not be verified", {
             traceId: traceId || null,
             errorCode: String(cause?.code || cause?.message || "TOKEN_INFO_UNAVAILABLE"),
         });
+        const error = new Error("TPV_AUTHENTICATION_REQUIRED");
+        error.code = "TPV_AUTHENTICATION_REQUIRED";
+        error.traceId = traceId || null;
+        throw error;
     }
 
+    const subjectType = String(tokenInfo?.subjectType || "").trim().toUpperCase();
     const subjectId = _safeString(tokenInfo?.subjectId);
-    const operatorId = subjectId || "WIX_SITE_MEMBER";
+    const tokenSiteId = _safeString(tokenInfo?.siteId);
+    const expectedSiteId = _safeString(TPV_RUNTIME_POLICY.SITE_ID);
+
+    if (
+        tokenInfo?.active !== true ||
+        !["USER", "MEMBER"].includes(subjectType) ||
+        !subjectId ||
+        !tokenSiteId ||
+        !expectedSiteId ||
+        tokenSiteId !== expectedSiteId
+    ) {
+        const error = new Error("TPV_ACCESS_DENIED");
+        error.code = "TPV_ACCESS_DENIED";
+        error.traceId = traceId || null;
+        throw error;
+    }
+
+    const operatorId = "WIX_" + subjectType + ":" + subjectId;
     return Object.freeze({
         actorId: operatorId,
         operatorId,
@@ -627,7 +648,11 @@ export async function getMyCajeroContext(traceId = null) {
         memberId: null,
         staffRecordId: null,
         isCollaborator: null,
-        identityResolved: Boolean(subjectId),
+        identityKind: subjectType,
+        subjectType,
+        subjectId,
+        memberId: subjectType === "MEMBER" ? subjectId : null,
+        identityResolved: true,
     });
 }
 

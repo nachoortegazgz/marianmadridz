@@ -5,8 +5,6 @@ import { catalogVersioning, productsV3 } from "@wix/stores";
 import {
     searchTpvContacts,
     resolveTpvContact,
-    listAuthorizedProfessionals,
-    listCustomerBookings,
 } from "backend/tpv/tpvNativeDirectory";
 import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
@@ -110,7 +108,7 @@ function mapProduct(product) {
 }
 
 export const buscarClientesTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-customer-search");
 
@@ -139,61 +137,8 @@ export const buscarClientesTPV = webMethod(
     }
 );
 
-export const obtenerReservasClienteTPV = webMethod(
-    Permissions.SiteMember,
-    async (input = {}) => {
-        const traceId = makeTraceId("tpv-customer-bookings");
-
-        try {
-            const operator = await getMyCajeroContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
-            const contactId = String(
-                input.identityId || ""
-            ).trim();
-
-            const customer = await resolveTpvContact(contactId);
-
-            if (!customer) {
-                return {
-                    status: "ERROR",
-                    data: null,
-                    error: {
-                        code: "TPV_CUSTOMER_NOT_ALLOWED",
-                    },
-                    traceId,
-                };
-            }
-
-            const bookings = await listCustomerBookings(customer.contactId, {
-                limit: input.limit,
-                cursor: input.cursor,
-            });
-
-            return {
-                status: "SUCCESS",
-                data: {
-                    items: bookings.items,
-                    pagingMetadata: bookings.pagingMetadata || null,
-                },
-                error: null,
-                traceId,
-            };
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: normalizeTpvError(
-                    error,
-                    "TPV_CUSTOMER_BOOKINGS_FAILED"
-                ),
-                traceId,
-            };
-        }
-    }
-);
-
 export const obtenerServicios = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-services-read");
 
@@ -265,39 +210,8 @@ export const obtenerServicios = webMethod(
     }
 );
 
-export const obtenerStaff = webMethod(
-    Permissions.SiteMember,
-    async () => {
-        const traceId = makeTraceId("tpv-staff-read");
-
-        try {
-            const operator = await getMyCajeroContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
-            return {
-                status: "SUCCESS",
-                data: {
-                    items: await listAuthorizedProfessionals(),
-                    pagingMetadata: null,
-                },
-                error: null,
-                traceId,
-            };
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: normalizeTpvError(
-                    error,
-                    "TPV_STAFF_READ_FAILED"
-                ),
-                traceId,
-            };
-        }
-    }
-);
-
 export const obtenerProductos = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-products-read");
 
@@ -402,7 +316,7 @@ export const obtenerProductos = webMethod(
 );
 
 export const obtenerVariantesProducto = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId(
             "tpv-product-variants-read"

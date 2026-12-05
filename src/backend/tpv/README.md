@@ -6,14 +6,14 @@
 ## 1. Frontera de acceso — decisión vigente del propietario
 
 - La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página: cualquier miembro con cualquier rol asignado puede ver el acceso; los miembros sin rol no deben verlo.
-- Los WebMethods de los diez módulos TPV v3 declaran `Permissions.SiteMember`. Esto permite invocarlos a cualquier miembro autenticado.
-- Wix no traslada al WebMethod la lista de roles usada por la visibilidad de página. Un miembro autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato, aunque no vea la página.
-- Por decisión expresa del propietario, no se duplica la regla de roles en backend, HTML, `MapaStaff`, tipo de sujeto o condición de colaborador. No añadir `requireCajero`, `isCajero` ni gates equivalentes a los WebMethods TPV v3.
-- Esta limitación de invocación directa debe permanecer documentada y aceptada; la verificación de la visibilidad real de la página en Wix sigue pendiente de Runtime.
+- Los WebMethods de los diez módulos TPV v3 declaran `Permissions.Anyone` para admitir Wix USER y MEMBER. Cada handler verifica token activo, subjectType, subjectId y siteId exacto antes de datos.
+- Wix no traslada al WebMethod la lista de roles usada por la visibilidad de página. Un MEMBER autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato, aunque no vea la página.
+- Por decisión expresa del propietario, se conserva la visibilidad nativa de página por roles Wix y no se duplica RBAC por rol en backend, HTML ni `MapaStaff`. El guard de token/siteId no consulta roles ni personal para autorizar.
+- `Permissions.Anyone` no aplica RBAC por rol; el filtro nativo de página Wix controla la navegación y el guard backend rechaza visitantes, APP, UNKNOWN y tokens cross-site. Un MEMBER autenticado sin rol de página podría invocar directamente un WebMethod; límite documentado.
 
 ### Identidad y atribución
 
-`security.js::getMyCajeroContext()` obtiene `auth.getTokenInfo()` para atribución y rate limiting. No busca miembros, personal, roles ni colaboradores y no concede ni deniega acceso; `isCollaborator` queda null (desconocido), no false. Si no puede obtener `subjectId`, utiliza la clave compartida `WIX_SITE_MEMBER`, que agrupa el rate limit; verificar en Runtime que cada miembro devuelve un subjectId estable.
+`security.js::getMyCajeroContext()` valida `active === true`, `subjectType` USER/MEMBER, `subjectId` no vacío y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`. Rechaza de forma cerrada token inválido, visitante y cross-site; no usa `WIX_SITE_MEMBER` compartido. `operatorId` incluye prefijo `WIX_USER:` o `WIX_MEMBER:`; `identityKind` distingue el tipo y `isCollaborator` queda null porque USER no prueba por sí solo el rol de colaborador. No consulta MapaStaff ni roles.
 
 `tpvOperatorContext.js` normaliza `operatorId`, `actorId` y `operatorResourceId`; el recurso puede ser null. La atribución no es autorización.
 
@@ -63,7 +63,7 @@ Los helpers legacy `isCajero()` / `requireCajero()` siguen existiendo para consu
 
 - Código y CI offline no acreditan permisos reales de página, persistencia online, concurrencia Wix, pagos, Bookings, CMS, automatizaciones, impresión ni hardware.
 - La prueba de página debe comprobar dos casos distintos: miembro con cualquier rol asignado (acceso visible) y miembro sin rol (acceso no visible). No debe exigir denegación del WebMethod por rol.
-- La aceptación de WebMethods comprueba la frontera `Permissions.SiteMember` y el comportamiento de dominio, sin inventar una propagación de roles de página.
+- La aceptación de WebMethods comprueba `Permissions.Anyone` + guard backend token/siteId y precondiciones de dominio. La visibilidad por rol de la página se prueba aparte; no se atribuye esa regla a los WebMethods.
 - El estado actual, SHA, PR y workflows se mantienen en [docs/STATE-NOW.md](../../../docs/STATE-NOW.md); los criterios de liberación en [docs/RELEASE-READINESS.md](../../../docs/RELEASE-READINESS.md); la política de QA en [docs/QA-TESTING-POLICY.md](../../../docs/QA-TESTING-POLICY.md).
 
 No marcar Runtime PASS ni GO comercial sin ejecución autenticada en Wix, read-back de CMS/Apps, conciliación y evidencia asociada al SHA exacto.

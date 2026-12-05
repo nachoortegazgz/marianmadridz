@@ -300,7 +300,7 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
 
 // TODO(#416): Add registrarVenta idempotency, product-not-found and Draft Order integration tests when the test environment is available.
  // Local verification was blocked: git clone could not resolve github.com (DNS); npm view @wix/ecom@1.0.2539 timed out.
-test("every TPV WebMethod delegates access to native Wix Permissions.SiteMember", async () => {
+test("every TPV WebMethod authenticates active Wix USER/MEMBER before accessing data", async () => {
     const files = [
         "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
         "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",
@@ -313,8 +313,9 @@ test("every TPV WebMethod delegates access to native Wix Permissions.SiteMember"
         assert.ok(declarations.length > 0, fileName + " must expose WebMethods");
         for (const methodName of declarations) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/, methodName + " must use Wix native SiteMember permission");
-            assert.doesNotMatch(block, /Permissions\.Anyone/, methodName + " must not use a public access gate");
+            assert.match(block, /webMethod\(\s*Permissions\.Anyone/, methodName + " must use the identity-guarded Wix boundary");
+            assert.doesNotMatch(block, /Permissions\.SiteMember/, methodName + " must not apply a second SiteMember gate");
+            assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must authenticate before domain access");
         }
     }
 });
@@ -343,7 +344,7 @@ test("every exported TPV WebMethod has an explicit domain/attribution policy cla
             guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
         },
         "tpvPermisos.web.js": {
-            informational: ["obtenerPermisosTPV"],
+            guarded: ["obtenerPermisosTPV"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
@@ -382,12 +383,14 @@ test("every exported TPV WebMethod has an explicit domain/attribution policy cla
 
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
-            assert.doesNotMatch(block, /getMyCajeroContext|getTpvOperatorContext|enforceTpvRateLimit|MapaStaff/);
+            assert.match(block, /webMethod\(\s*Permissions\.Anyone/);
+            assert.match(block, /getMyCajeroContext|resolveTpvContext/);
+            assert.doesNotMatch(block, /Permissions\.SiteMember|MapaStaff/);
         }
 
         for (const methodName of policy.readOnly || []) {
             const block = getWebMethodSource(source, methodName);
+            assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must authenticate before reading");
             assert.doesNotMatch(block, writeOperations, methodName + " is classified read-only and must not write");
         }
 

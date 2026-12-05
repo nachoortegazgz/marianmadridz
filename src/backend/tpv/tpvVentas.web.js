@@ -54,7 +54,6 @@ const PREPARATION_MESSAGES = Object.freeze({
     TPV_SERVICE_TYPE_NOT_SUPPORTED: "El tipo de servicio no está habilitado para venta directa en el TPV.",
     TPV_SERVICE_PRICE_NOT_FIXED: "El servicio no tiene un precio fijo verificable en Bookings.",
     TPV_SERVICE_CATALOG_PAGE_INCOMPLETE: "No se ha podido consultar el catálogo completo de servicios.",
-    TPV_STAFF_NOT_ALLOWED: "El profesional seleccionado no está vinculado a un miembro autorizado de Bookings.",
     TPV_PAYMENT_METHOD_NOT_VERIFIED: "Los bonos y tarjetas regalo requieren consultar y validar su saldo antes de aceptarse como pago.",
     TPV_CATALOG_PRICE_UNAVAILABLE: "Wix no ha devuelto un precio actual verificable para esta línea.",
     TPV_CATALOG_CURRENCY_MISMATCH: "El producto o servicio no está configurado en euros.",
@@ -119,7 +118,7 @@ function buildSaleReadiness(prepared, validated) {
  * calculation. Client-supplied prices, taxes and totals are deliberately ignored.
  */
 export const validarVentaBorrador = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
@@ -653,7 +652,7 @@ async function appendSaleCancellationAudit(record, order, traceId, actorId) {
 }
 
 export const registrarVenta = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-register");
         let idempotencyKey = "";
@@ -989,7 +988,7 @@ export const registrarVenta = webMethod(
 
 
 export const registrarCobroVentaPendiente = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-collect");
         let paymentIntentPersisted = false;
@@ -1137,7 +1136,7 @@ export const registrarCobroVentaPendiente = webMethod(
 );
 
 export const cancelarVentaPendienteTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-cancel");
         let cancellationIntentPersisted = false;
@@ -1305,7 +1304,7 @@ export const cancelarVentaPendienteTPV = webMethod(
 );
 
 export const obtenerEstadoVentaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {

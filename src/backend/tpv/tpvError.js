@@ -6,6 +6,14 @@ import {
 const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_]{2,119}$/;
 
 const PUBLIC_ERROR_GUIDANCE = Object.freeze({
+    TPV_AUTHENTICATION_REQUIRED: Object.freeze({
+        userMessage: "Inicia sesión en Marian Madrid o accede con tu cuenta de colaborador Wix para utilizar la TPV.",
+        remediation: ["Utiliza una identidad Wix USER o MEMBER activa del sitio Marian Madrid."],
+    }),
+    TPV_ACCESS_DENIED: Object.freeze({
+        userMessage: "La sesión no pertenece a Marian Madrid o no tiene una identidad autorizada para operar la TPV.",
+        remediation: ["Comprueba que la cuenta está autenticada en el sitio correcto y vuelve a iniciar sesión."],
+    }),
     TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
         userMessage: "Esta versión admite un único medio de pago por venta.",
         remediation: ["Selecciona efectivo, tarjeta externa o Bizum para cubrir el total completo."],
