@@ -628,7 +628,8 @@ export async function getMyCajeroContext(traceId = null) {
         !["USER", "MEMBER"].includes(subjectType) ||
         !subjectId ||
         !tokenSiteId ||
-        (expectedSiteId && tokenSiteId !== expectedSiteId)
+        !expectedSiteId ||
+        tokenSiteId !== expectedSiteId
     ) {
         const error = new Error("TPV_ACCESS_DENIED");
         error.code = "TPV_ACCESS_DENIED";
