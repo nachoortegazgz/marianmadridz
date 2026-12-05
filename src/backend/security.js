@@ -647,7 +647,7 @@ export async function getMyCajeroContext(traceId = null) {
         contactId: null,
         memberId: null,
         staffRecordId: null,
-        isCollaborator: subjectType === "USER",
+        isCollaborator: null,
         identityKind: subjectType,
         identityResolved: true,
     });
