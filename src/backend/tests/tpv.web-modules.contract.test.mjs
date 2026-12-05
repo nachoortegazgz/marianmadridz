@@ -1245,7 +1245,7 @@ test("TPV WebMethods retain native SiteMember permission and token/site checks w
     assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|members\.getCurrentMember/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\\.MAPA_STAFF/);
-    assert.match(operatorContext, /wql\\.eq\\("memberId", memberId\\)/);
+    assert.match(operatorContext, /wql\.eq\\("memberId", memberId\\)/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
     assert.match(operatorContext, /isCollaborator: identity\?\.isCollaborator \?\? null/);
@@ -1280,4 +1280,4 @@ test("TPV controller classifies global ledger contention as retryable and uncert
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
     assert.match(controller, /TPV_LEDGER_SEQUENCE_IN_PROGRESS:[\s\S]*?retryable: true,[\s\S]*?requiresReconciliation: false/);
     assert.match(controller, /TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED:[\s\S]*?requiresReconciliation: true/);
-});;
+});
