@@ -90,16 +90,28 @@ La rama incorpora:
 - prueba offline de rechazo de solicitudes sin nonce y continuidad del nonce;
 - `mergeLocationQuery()` combina `location.query()` con los parámetros explícitos de la URL, dando prioridad a `serviceId`, `slug`, `addOnIds` y `referral` de la URL; prueba regresiva para que el slug de Preview no oculte el identificador de servicio.
 
-El cambio de resolución de parámetros corrige la precedencia de datos a nivel de código, pero no acredita todavía el comportamiento de navegación en Preview real. Este parche tampoco repara las seis proyecciones divergentes ni acredita el Runtime E2E. CI y Preview/browser siguen pendientes de ejecución.
+El cambio de resolución de parámetros corrige la precedencia de datos a nivel de código, pero no acredita todavía el comportamiento de navegación en Preview real. Este parche tampoco repara las seis proyecciones divergentes ni acredita el Runtime E2E.
+
+### Verificación Capa 0 / GitHub Actions
+
+HEAD de esta rama: `5028fc64cc831e27ef8bfd2ab765c79a7a384033`.
+
+- Backend offline quality gates: SUCCESS. Layer 1: 40 suites / 523 tests; Layer 2: 18 suites / 291 tests; suite completa: 118 suites / 1.060 tests, 0 fallos.
+- Verificación SDK eCommerce cart, eCommerce transactions y TPV: SUCCESS.
+- ESLint: SUCCESS.
+- Gitleaks full-history scan: SUCCESS.
+- Workflow `Wix TPV Runtime E2E`: SUCCESS únicamente en `TPV workflow static contract (no Wix credentials)`; los pasos Playwright autenticados se omitieron por ser un evento pull_request.
+
+**No equivale a Runtime Preview/browser PASS.** La navegación autenticada y las reservas simples/duales siguen pendientes de ejecución en Wix.
 
 ## 7. Siguiente secuencia de aceptación de Fase 2
 
-1. Ejecutar CI offline de la rama y corregir cualquier regresión.
-2. Verificar el handshake en Preview y dominio público con sesión autenticada.
-3. Ejecutar una reserva simple desde la interfaz; comprobar Bookings V2 y CitasF2.
-4. Ejecutar una reserva dual con mismo profesional, gap configurado y dos fases; comprobar ambas filas y reservas nativas.
-5. Probar cancelación y reprogramación simple/dual; comprobar eventos, estados y read-back.
-6. Ejecutar replay/idempotencia y timeout incierto sin duplicar reservas.
-7. Cerrar solo con evidencias Runtime correlacionadas por traceId y bookingId.
+1. [x] Ejecutar CI offline de la rama y corregir la regresión de aserción detectada en el primer run.
+2. [ ] Verificar el handshake en Preview y dominio público con sesión autenticada.
+3. [ ] Ejecutar una reserva simple desde la interfaz; comprobar Bookings V2 y CitasF2.
+4. [ ] Ejecutar una reserva dual con mismo profesional, gap configurado y dos fases; comprobar ambas filas y reservas nativas.
+5. [ ] Probar cancelación y reprogramación simple/dual; comprobar eventos, estados y read-back.
+6. [ ] Ejecutar replay/idempotencia y timeout incierto sin duplicar reservas.
+7. [ ] Cerrar solo con evidencias Runtime correlacionadas por traceId y bookingId.
 
 **Resultado de esta auditoría:** baseline de datos verificada en Wix Runtime, pero aceptación E2E de Fase 2 todavía no acreditada.
