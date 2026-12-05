@@ -1006,7 +1006,6 @@ async function dispatch(message) {
                     itemId,
                     ...(varianteId ? { varianteId } : {}),
                     cantidad,
-                    profesionalId: optionalString(line.profesionalId, 160),
                 };
             });
 
