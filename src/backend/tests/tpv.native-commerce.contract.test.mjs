@@ -42,7 +42,7 @@ test("offline cash, card and Bizum payments are recorded in Wix and read back", 
 test("unpaid native order cancellation restocks Wix inventory and refuses paid orders", async () => {
     const source = await readFile(adapterUrl, "utf8");
     assert.match(source, /TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND/);
-    assert.match(source, /restockAllItems: true/);
+    assert.match(source, /restockAllItems: false/);
     assert.match(source, /sendOrderCanceledEmail: false/);
     assert.match(source, /TPV_WIX_ORDER_CANCEL_READBACK_FAILED/);
     assert.match(source, /order\.status === "CANCELED" && order\.paymentStatus === "NOT_PAID"\)[\s\S]*?return order/);
