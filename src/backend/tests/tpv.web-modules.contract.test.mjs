@@ -1314,8 +1314,8 @@ test("TPV WebMethods accept verified Wix USER and MEMBER identities without cust
     ];
     for (const path of modules) {
         const content = await source(path);
-        assert.match(content, /webMethod\(\s*Permissions\.Anyone/, path);
-        assert.doesNotMatch(content, /webMethod\(\s*Permissions\.SiteMember/, path);
+        assert.match(content, /webMethod\(\s*Permissions\.SiteMember/, path);
+        assert.doesNotMatch(content, /webMethod\(\s*Permissions\.Anyone/, path);
     }
 });
 
