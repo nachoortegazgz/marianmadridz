@@ -251,6 +251,261 @@ body {
     #modalBackdrop .head, #modalBackdrop .actions, #modalBackdrop #printTicketX, #modalBackdrop #printOpeningTicket { display:none !important; }
     .ticket-receipt { border:0; max-width:none; padding:0; }
   }
+
+/* Marian Madrid · TPV premium desk */
+:root {
+  --bg: #f4f1ed;
+  --surface: #ffffff;
+  --line: #e8e1d8;
+  --ink: #171512;
+  --muted: #81786f;
+  --brand: #b99a62;
+  --danger: #a63d42;
+  --ok: #2f7658;
+  --warning: #f7edf0;
+  --warning-ink: #74434d;
+  --radius: 16px;
+  color-scheme: light;
+}
+body {
+  padding: clamp(12px, 2vw, 28px);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(185,154,98,.12), transparent 34rem),
+    var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+  letter-spacing: .005em;
+}
+.shell { max-width: 1680px; }
+.top {
+  min-height: 78px;
+  padding: 18px 24px;
+  background: #171512;
+  border: 1px solid #29251f;
+  border-radius: 18px;
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(23,21,18,.12);
+}
+.top .brand { gap: 14px; }
+.top .brand strong {
+  display: block;
+  color: #fff;
+  font: 600 18px/1.2 Georgia, "Times New Roman", serif;
+  letter-spacing: .02em;
+}
+.top .status { color: #d7d0c5; }
+.top .logo {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(232,208,158,.45);
+  background: linear-gradient(145deg, #d0b77f, #9b7944);
+  color: #171512;
+  font: 700 14px Georgia, serif;
+  letter-spacing: .04em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+.top #cashStatus.ok { background: #67b58a; box-shadow: 0 0 0 4px rgba(103,181,138,.12); }
+.bar {
+  min-height: 66px;
+  padding: 14px 18px;
+  border-color: #e8e1d8;
+  box-shadow: 0 5px 18px rgba(23,21,18,.045);
+}
+.session-bar { gap: 10px 16px; }
+.session-bar > span:first-child { font-size: 13px; color: var(--muted); }
+.session-bar > span:first-child strong { color: var(--ink); font-size: 14px; }
+.session-bar .field { min-width: 170px; }
+.field {
+  min-height: 44px;
+  padding: 10px 13px;
+  border-color: #ded6cb;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.field:focus {
+  outline: none;
+  border-color: #b99a62;
+  box-shadow: 0 0 0 3px rgba(185,154,98,.16);
+}
+.btn {
+  min-height: 46px;
+  padding: 11px 15px;
+  border: 1px solid #e4ddd4;
+  border-radius: 10px;
+  background: #fff;
+  color: #28231d;
+  font-weight: 600;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.btn:hover:not(:disabled) {
+  background: #f8f5f0;
+  border-color: #cbb88f;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(23,21,18,.06);
+}
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:focus-visible, .ticket-line .qty button:focus-visible {
+  outline: 3px solid rgba(185,154,98,.38);
+  outline-offset: 2px;
+}
+.btn.primary {
+  background: #191713;
+  border-color: #191713;
+  color: #f0d9a8;
+  box-shadow: 0 5px 14px rgba(23,21,18,.12);
+}
+.btn.primary:hover:not(:disabled) { background: #30291f; border-color: #b99a62; }
+.btn.danger {
+  background: #fbf0f0;
+  color: #963c42;
+  border-color: #efd1d2;
+}
+.btn.warning {
+  background: #f7edf0;
+  color: #74434d;
+  border-color: #ead4d9;
+}
+.btn:disabled { opacity: .46; filter: saturate(.55); box-shadow: none; transform: none; }
+.access-banner {
+  border-color: #ead4d9;
+  border-radius: 11px;
+  background: #f7edf0;
+  color: #74434d;
+  padding: 12px 15px;
+}
+.grid {
+  grid-template-columns: minmax(320px, .88fr) minmax(440px, 1.12fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel {
+  padding: clamp(16px, 1.7vw, 24px);
+  border-color: #e9e2d9;
+  border-radius: 16px;
+  box-shadow: 0 7px 24px rgba(23,21,18,.045);
+}
+.panel h2 {
+  margin-bottom: 16px;
+  color: #252019;
+  font: 600 19px/1.25 Georgia, "Times New Roman", serif;
+  letter-spacing: .005em;
+}
+.tabs { gap: 7px; }
+.tabs .btn { min-height: 42px; padding: 9px 11px; font-size: 12px; }
+.tabs .btn.active, .payment-methods .btn.active {
+  background: #211d17;
+  border-color: #b99a62;
+  color: #f0d9a8;
+}
+.catalog-list {
+  max-height: 430px;
+  gap: 9px;
+  padding: 1px 3px 2px 1px;
+}
+.catalog-item {
+  min-height: 62px;
+  padding: 13px 15px;
+  border-color: #ece6de;
+  border-radius: 11px;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.catalog-item:hover {
+  background: #fbf8f2;
+  border-color: #cdb783;
+  transform: translateX(2px);
+}
+.catalog-item .price { color: #8d6c39; font-weight: 700; }
+.ticket-lines {
+  min-height: 145px;
+  max-height: 360px;
+  gap: 5px;
+  padding: 3px 2px;
+}
+.ticket-line {
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid #eee8e0;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.ticket-line .qty button {
+  width: 34px;
+  height: 34px;
+  border-color: #e5ddd2;
+  background: #fff;
+  color: #4a3c27;
+}
+.totals {
+  gap: 9px;
+  padding-top: 15px;
+  border-top: 1px solid #ded5c9;
+}
+.totals .row { color: #655d54; }
+.totals .total {
+  margin-top: 5px;
+  padding-top: 12px;
+  border-top: 1px solid #eee7de;
+  color: #171512;
+  font: 700 27px/1.2 Georgia, "Times New Roman", serif;
+}
+.payment-methods { gap: 8px; }
+.payment-methods .btn { min-height: 46px; }
+.payment-input { gap: 9px; }
+.quick-cash .btn { min-width: 76px; }
+.operations-grid { gap: 9px; }
+.operations-grid .btn { min-height: 50px; }
+.bottom-bar { gap: 10px; }
+.bottom-bar .btn { min-height: 52px; }
+.modal-backdrop { background: rgba(17,15,12,.62); backdrop-filter: blur(5px); }
+.modal {
+  border: 1px solid rgba(185,154,98,.28);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.28);
+}
+.modal .head h2 { font: 600 21px Georgia, "Times New Roman", serif; }
+.toast {
+  bottom: 26px;
+  border: 1px solid rgba(185,154,98,.35);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.22);
+  line-height: 1.45;
+}
+@media (max-width: 1024px) {
+  body { padding: 12px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { max-height: 360px; }
+}
+@media (max-width: 640px) {
+  body { padding: 8px; }
+  .top { align-items: flex-start; padding: 15px; border-radius: 14px; }
+  .top .brand strong { font-size: 16px; }
+  .top > .status { width: 100%; }
+  .bar { padding: 12px; border-radius: 13px; }
+  .session-bar { align-items: stretch; }
+  .session-bar .field { min-width: 0; width: 100%; }
+  .session-bar label { width: 100%; }
+  .session-bar #openCash { width: 100%; }
+  .panel { padding: 14px; border-radius: 13px; }
+  .panel h2 { font-size: 18px; }
+  .tabs { flex-wrap: wrap; }
+  .tabs .btn { flex: 1 1 42%; }
+  .payment-methods .btn { flex: 1 1 30%; }
+  .operations-grid { grid-template-columns: 1fr 1fr; }
+  .operations-grid .btn { min-height: 48px; padding: 9px 8px; font-size: 12px; }
+  .bottom-bar { flex-direction: column; }
+  .bottom-bar .btn { width: 100%; }
+  .modal { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -792,7 +1047,9 @@ body {
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
-      ACCESS_DENIED: "Wix no ha permitido invocar la operación. Revisa los permisos nativos del sitio para este usuario.",
+      ACCESS_DENIED: "No tienes acceso a esta operación. Entra con una cuenta autorizada del sitio.",
+      TPV_AUTHENTICATION_REQUIRED: "Inicia sesión en Marian Madrid o accede con tu cuenta de colaborador Wix para utilizar la TPV.",
+      TPV_ACCESS_DENIED: "La sesión no pertenece a Marian Madrid o no tiene una identidad autorizada para operar la TPV.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
