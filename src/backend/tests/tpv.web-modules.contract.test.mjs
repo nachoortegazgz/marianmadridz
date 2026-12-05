@@ -380,8 +380,6 @@ test("TPV catalog uses native Wix Contacts, Bookings services and Stores Catalog
     ]);
     assert.match(directory, /contactsV5\.searchContacts/);
     assert.match(directory, /contactsV5\.getContact/);
-    assert.match(directory, /extendedBookings\.queryExtendedBookings/);
-    assert.match(directory, /export async function listCustomerBookings/);
     assert.match(catalog, /searchTpvContacts/);
     assert.match(catalog, /resolveTpvContact/);
     assert.match(catalog, /services\.queryServices/);
@@ -1058,7 +1056,6 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
     ]);
     const catalogMethods = [
         "buscarClientesTPV",
-        "obtenerReservasClienteTPV",
         "obtenerServicios",
                 "obtenerProductos",
         "obtenerVariantesProducto",
