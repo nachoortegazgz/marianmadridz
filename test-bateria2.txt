@@ -1,0 +1,84 @@
+
+> test:e2e
+> jest --forceExit
+
+  console.log
+    ✅ Using cached tests configs
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:61:21)
+
+  console.log
+    🌐 Branch ID: main
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:64:17)
+
+  console.log
+    🌐 Site Revision: 1234567890abcdef
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:65:17)
+
+  console.log
+    ✅ Branch config initialized in 20ms
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:67:17)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 419ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    Driver initialized
+
+      at Object.log (src/e2e.test.js:10:15)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 533ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    Driver initialized
+
+      at Object.log (src/e2e.test.js:10:15)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 544ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    Driver initialized
+
+      at Object.log (src/e2e.test.js:10:15)
+
+PASS src/e2e.test.js
+  Wix E2E - Website Flows Marian Site
+    ✓ should load homepage (733 ms)
+    ✓ should have h1 element (888 ms)
+    ✓ should have main content (804 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        3.096 s, estimated 6 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

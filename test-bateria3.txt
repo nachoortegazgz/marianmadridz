@@ -1,0 +1,69 @@
+
+> test:e2e
+> jest --forceExit
+
+  console.log
+    ✅ Using cached tests configs
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:61:21)
+
+  console.log
+    🌐 Branch ID: main
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:64:17)
+
+  console.log
+    🌐 Site Revision: 1234567890abcdef
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:65:17)
+
+  console.log
+    ✅ Branch config initialized in 78ms
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:67:17)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 1763ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 1706ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 568ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+PASS src/e2e.test.js (7.971 s)
+  Wix E2E - Website Flows Marian Site (Authenticated)
+    ✓ homepage loads (3126 ms)
+    ✓ h1 element exists (1944 ms)
+    ✓ main content exists (815 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        8.094 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

@@ -1,0 +1,142 @@
+
+> test:e2e
+> jest --forceExit
+
+  console.log
+    ✅ Using cached tests configs
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:61:21)
+
+  console.log
+    🌐 Branch ID: main
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:64:17)
+
+  console.log
+    🌐 Site Revision: 1234567890abcdef
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:65:17)
+
+  console.log
+    ✅ Branch config initialized in 201ms
+
+      at E2EDriver.initBranchConfig (node_modules/puppeteer-velo-test-kit/index.js:67:17)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    ✅ Puppeteer initialized in 5839ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    Authentication setup completed (may need manual login): Protocol error (Runtime.callFunctionOn): Session closed. Most likely the page has been closed.
+
+      at Object.log (src/e2e.test.js:52:15)
+
+  console.log
+    ✅ Puppeteer initialized in 810ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+  console.log
+    ⌛ Initializing puppeteer...
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:34:17)
+
+  console.log
+    Authentication setup completed (may need manual login): Protocol error (Runtime.callFunctionOn): Target closed
+
+      at Object.log (src/e2e.test.js:52:15)
+
+  console.log
+    ✅ Puppeteer initialized in 2577ms
+
+      at E2EDriver.initPuppeteer (node_modules/puppeteer-velo-test-kit/index.js:38:17)
+          at async Promise.all (index 1)
+
+
+  ●  Cannot log after tests are done. Did you forget to wait for something async in your test?
+    Attempted to log "Authentication setup completed (may need manual login): Protocol error (Runtime.callFunctionOn): Session closed. Most likely the page has been closed.".
+
+      50 |       }
+      51 |     } catch (authError) {
+    > 52 |       console.log('Authentication setup completed (may need manual login):', authError.message);
+         |               ^
+      53 |       // Continue even if auth flow has issues - site may be publicly accessible
+      54 |     }
+      55 |   }, 20000);
+
+      at console.log (node_modules/@jest/console/build/CustomConsole.js:141:10)
+      at Object.log (src/e2e.test.js:52:15)
+
+FAIL src/e2e.test.js (61.923 s)
+  Wix E2E Tests with Member Auth
+    ✕ should load homepage successfully with member auth (20007 ms)
+    ✕ should have h1 element with member session (20002 ms)
+    ✕ should have main content area with authenticated session (20002 ms)
+
+  ● Wix E2E Tests with Member Auth › should load homepage successfully with member auth
+
+    thrown: "Exceeded timeout of 20000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+       9 |   };
+      10 |
+    > 11 |   beforeEach(async () => {
+         |   ^
+      12 |     // Initialize the driver with your Wix Classic site URL
+      13 |     try {
+      14 |       await driver.init({ baseUrl: 'https://www.marianmadrid.es', ua: 'wix-preview-tester' });
+
+      at beforeEach (src/e2e.test.js:11:3)
+      at Object.describe (src/e2e.test.js:3:1)
+
+  ● Wix E2E Tests with Member Auth › should have h1 element with member session
+
+    thrown: "Exceeded timeout of 20000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+       9 |   };
+      10 |
+    > 11 |   beforeEach(async () => {
+         |   ^
+      12 |     // Initialize the driver with your Wix Classic site URL
+      13 |     try {
+      14 |       await driver.init({ baseUrl: 'https://www.marianmadrid.es', ua: 'wix-preview-tester' });
+
+      at beforeEach (src/e2e.test.js:11:3)
+      at Object.describe (src/e2e.test.js:3:1)
+
+  ● Wix E2E Tests with Member Auth › should have main content area with authenticated session
+
+    thrown: "Exceeded timeout of 20000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+       9 |   };
+      10 |
+    > 11 |   beforeEach(async () => {
+         |   ^
+      12 |     // Initialize the driver with your Wix Classic site URL
+      13 |     try {
+      14 |       await driver.init({ baseUrl: 'https://www.marianmadrid.es', ua: 'wix-preview-tester' });
+
+      at beforeEach (src/e2e.test.js:11:3)
+      at Object.describe (src/e2e.test.js:3:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 3 total
+Snapshots:   0 total
+Time:        62.347 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
