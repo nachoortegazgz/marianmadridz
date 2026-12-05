@@ -787,8 +787,7 @@ body {
     return prefix + "-" + randomToken();
   }
 
-  // [MSG-1] bridgeId por carga: se envia en todos los mensajes y se valida
-  // en los entrantes SOLO si estan presentes (el controlador actual puede no emitirlo).
+  // [MSG-1] bridgeId y nonce por carga: se envian en todos los mensajes y se validan en ambos sentidos.
   const BRIDGE_ID = createMessageId("tpv-bridge");
   const HANDSHAKE_NONCE = randomToken();
 
@@ -801,7 +800,10 @@ body {
     }
     // [MSG-3] Fallo de transporte convertido en error controlado.
     try {
-      window.parent.postMessage(message, PARENT_ORIGIN);
+      const payload = message.payload && typeof message.payload === "object" && !Array.isArray(message.payload)
+        ? { ...message.payload, nonce: HANDSHAKE_NONCE }
+        : { value: message.payload ?? null, nonce: HANDSHAKE_NONCE };
+      window.parent.postMessage({ ...message, payload }, PARENT_ORIGIN);
     } catch (transportError) {
       const error = new Error("TPV_POSTMESSAGE_FAILED");
       error.code = "TPV_POSTMESSAGE_FAILED";
@@ -837,11 +839,9 @@ body {
     if (message.version !== BRIDGE_PROTOCOL_VERSION) return false;
     if (!safeBridgeId(message.bridgeId) || message.bridgeId !== BRIDGE_ID) return false;
     if (!safeBridgeId(message.messageId) || !safeBridgeId(message.requestId)) return false;
-    if (message.type === "MM_CONTEXT") {
-      const payload = message.payload || message.data || {};
-      const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
-      if (receivedNonce !== HANDSHAKE_NONCE) return false;
-    }
+    const payload = message.payload || message.data || {};
+    const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
+    if (receivedNonce !== HANDSHAKE_NONCE) return false;
     return true;
   }
 
