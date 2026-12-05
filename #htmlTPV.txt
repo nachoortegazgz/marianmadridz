@@ -537,11 +537,6 @@ body {
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
 
-    <label for="professionalSelect" class="status">Profesional:</label>
-    <select id="professionalSelect" class="field">
-      <option value="">Sin asignar</option>
-    </select>
-
     <button id="openCash" class="btn primary">Abrir caja</button>
   </div>
 
@@ -907,7 +902,7 @@ body {
     /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
+    "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
     "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
@@ -924,9 +919,6 @@ body {
   const state = {
     session: null,
     bootstrap: null,
-    // profesionalId is the native Bookings resourceId exposed by MapaStaff.
-    profesionalId: null,
-    staff: [],
     catalogKind: "SERVICES",
     items: [],
     payments: [],
@@ -1219,22 +1211,6 @@ body {
     });
   }
 
-  /* ---------- Profesional seleccionado; el operador real procede del backend ---------- */
-  function renderProfessionals() {
-    const select = $("professionalSelect");
-    select.innerHTML = '<option value="">Sin asignar</option>' +
-      state.staff.map((person) =>
-        `<option value="${esc(person.profesionalId)}">${esc(person.nombre)}</option>`
-      ).join("");
-    if (state.profesionalId) select.value = state.profesionalId;
-  }
-
-  $("professionalSelect").onchange = (event) => {
-    const person = state.staff.find((item) => item.profesionalId === event.target.value);
-    state.profesionalId = person ? person.profesionalId : null;
-    toast(person ? "Profesional: " + person.nombre : "Profesional sin asignar");
-    refreshSaleQuote();
-  };
   function renderSelectedCustomer() {
     $("selectClient").textContent = state.customerIdentityId
       ? "Cliente: " + state.customerLabel
@@ -1554,7 +1530,6 @@ body {
       itemId: item.id,
       ...(item.varianteId ? { varianteId: item.varianteId } : {}),
       cantidad: item.qty,
-      profesionalId: state.profesionalId || null,
       descuentoImporte: 0,
     }));
   }
@@ -2209,7 +2184,6 @@ body {
         itemId: item.id,
         varianteId: item.varianteId,
         cantidad: item.qty,
-        profesionalId: state.profesionalId,
       })),
       payments: selectedPayments,
     };
@@ -2330,7 +2304,7 @@ body {
         <p>APERTURA DE CAJA</p>
         <p>SESIÓN ABIERTA</p>
         <div class="ticket-divider"></div>
-        <p>Profesional: <strong>${esc(receipt.professional || "—")}</strong></p>
+        <p>Operador: <strong>${esc(receipt.professional || "—")}</strong></p>
         <p>Fecha: ${esc(dateLabel)}</p>
         <p>Hora: ${esc(timeLabel)}</p>
         <p>Sesión: ${esc(receipt.sessionId || "—")}</p>
@@ -2342,8 +2316,8 @@ body {
         <p>Movimiento: ${esc(receipt.movementId || "—")}</p>
         <p>transactionId: ${esc(receipt.transactionId || "—")}</p>
       </article>
-      <button id="printOpeningTicket" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir ticket y activar cajón</button>
-      <p class="status">El ticket se envía a impresión al confirmar la apertura. Para que se abra el cajón físico, el controlador Epson debe tener activada la opción de abrir el cajón al iniciar la impresión.</p>
+      <button id="printOpeningTicket" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir justificante de apertura</button>
+      <p class="status">La impresión se abre mediante el diálogo del navegador. El cajón físico no está integrado en esta versión.</p>
     `;
   }
 
@@ -2371,13 +2345,13 @@ body {
         ? "La proyección actual se actualizará con la apertura."
         : "La proyección anterior se sustituirá; sus importes no se reutilizarán.";
       openModal("Abrir caja", `
-        <p>Profesional / usuario de sesión: <strong>${esc(authenticatedName)}</strong></p>
+        <p>Operador de caja: <strong>${esc(authenticatedName)}</strong></p>
         <p>Fecha de operación: <strong>${esc(preview.operationDate)}</strong></p>
         <p>Hora del sistema: <strong>${esc(preparedTime)}</strong></p>
         <p>Sesión: <strong>${esc(preview.sessionId)}</strong></p>
         <p>${esc(projectionLabel)}</p>
         <label class="status">Fondo inicial en efectivo
-          <input id="openingCash" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 150,00)">
+          <input id="openingCash" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 300,00)">
         </label>
         <label class="status">Motivo (opcional)
           <input id="openingReason" class="field" maxlength="200" placeholder="Apertura de caja">
@@ -2497,8 +2471,7 @@ body {
           paymentMethod: "EFECTIVO",
           amount,
           reason,
-          profesionalId: state.profesionalId,
-        }, "CASH_MOVEMENT_RES");
+          }, "CASH_MOVEMENT_RES");
         if (movement?.persisted !== true || !movement?.movementId ||
             movement?.sessionId !== state.session?.sessionId ||
             movement?.operationalStatus !== "ABIERTA") {
@@ -3035,7 +3008,6 @@ body {
         sessionId: state.session?.sessionId,
         countedCash,
         differenceReason: differenceReason,
-        profesionalId: state.profesionalId,
       }, "TICKET_Z_RES");
       if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
           closed?.sessionId !== state.session?.sessionId) {
@@ -3125,19 +3097,8 @@ body {
 
     const bootstrap = context?.data?.bootstrap || {};
     const cashier = bootstrap.cashierState;
-    const staff = bootstrap.staff;
     state.bootstrap = bootstrap;
     applyCatalogBootstrap(bootstrap);
-
-    if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
-      state.staff = staff.data.items;
-      renderProfessionals();
-    } else {
-      call("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
-        state.staff = data.items || [];
-        renderProfessionals();
-      }).catch((e) => error(e));
-    }
 
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
@@ -3271,17 +3232,6 @@ body {
         renderSession(cashier.data);
       } else {
         refreshCashState().catch((refreshError) => error(refreshError));
-      }
-
-      const staff = bootstrap.staff;
-      if (staff?.status === "SUCCESS" && Array.isArray(staff.data?.items)) {
-        state.staff = staff.data.items;
-        renderProfessionals();
-      } else {
-        callRaw("CATALOG_STAFF", {}, "CATALOG_STAFF_RES").then((data) => {
-          state.staff = data.items || [];
-          renderProfessionals();
-        }).catch((staffError) => error(staffError));
       }
 
       updateControlAvailability();
