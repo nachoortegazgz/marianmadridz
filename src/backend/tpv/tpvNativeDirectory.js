@@ -1,11 +1,7 @@
 import { auth } from "@wix/essentials";
 import { contactsV5 } from "@wix/crm";
-import { staffMembers, extendedBookings } from "@wix/bookings";
-import { BUSINESS_COLLECTIONS, RECORD_TYPE } from "backend/internalConfig";
-import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
-import { logger } from "backend/logger";
+import { extendedBookings } from "@wix/bookings";
 
-const queryStaffMembersElevated = auth.elevate(staffMembers.queryStaffMembers);
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const searchContactsElevated = auth.elevate(contactsV5.searchContacts);
 const getContactElevated = auth.elevate(contactsV5.getContact);
