@@ -3,7 +3,7 @@ import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
  * Builds attribution metadata for the TPV ledger.
- * Native Wix webMethod(Permissions.SiteMember) controls who may invoke TPV methods.
+ * resolveTpvContext consumes the verified USER/MEMBER identity established by security.js.
  * Missing role/staff mappings and runtime metadata do not authorize or block
  * an operation; domain writers still enforce their own business invariants.
  */
