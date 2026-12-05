@@ -3,9 +3,9 @@ import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
  * Builds attribution metadata for the TPV ledger.
- * The Wix SiteMember WebMethod permission is the native access gate. This
- * context adds verified token/site attribution only. Missing staff mappings
- * do not add a second role-based authorization layer.
+ * The Wix page role filter remains native. WebMethods use Permissions.Anyone
+ * with a mandatory active-token/subject/siteId guard in security.js. This
+ * context adds attribution only; MapaStaff never grants operational access.
  */
 export async function resolveTpvContext(traceId = null) {
     const operator = await getTpvOperatorContext(traceId);
