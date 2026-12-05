@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hasPruebaMarker } from "backend/qaRecordMarker";
 
 export const C3_EXPORT_SCHEMA_VERSION = "1.0.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";
@@ -87,6 +88,13 @@ function quarterPeriod(year, quarter) {
         periodStart: dateKey(year, startMonth),
         periodEndExclusive: endMonth === 13 ? dateKey(year + 1, 1) : dateKey(year, endMonth),
     };
+}
+
+function classifyExportRows(rows) {
+    if (!Array.isArray(rows) || rows.some((row) => !hasPruebaMarker(row))) {
+        throw new Error("C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE");
+    }
+    return "SYNTHETIC_TEST";
 }
 
 function normalizeRecord(row) {
@@ -191,7 +199,7 @@ export function buildQuarterlyRegistryPackage({
         checksumAlgorithm: "SHA-256",
         contentChecksum,
         deliveryStatus: "PREPARED_NOT_DELIVERED",
-        dataClassification: year < 2027 ? "SYNTHETIC_TEST" : "PRODUCTION_CANDIDATE",
+        dataClassification: classifyExportRows(rows),
         artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
         legalUseStatus: "INTERNAL_DRAFT_ONLY",
         reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",

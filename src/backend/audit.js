@@ -12,7 +12,7 @@ CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
           en ControlOperativo con controlType = ALERT. Los campos propios
           de auditoria (eventType, level, message, data, source, loggedAt)
           viajan dentro de payload (objeto canonico).
-  ALN-03: wixData.insert(..., { suppressAuth: true }) -> dalInsert.
+  ALN-03: Las escrituras se encapsulan mediante backend/dataAccess.
   ALN-04: El registro se mapea a ControlOperativo. Auditoria general conserva
           eventType/level/message/data/source en payload; avisos operativos
           usan campos indexables alertType/severity/message y status OPEN.
