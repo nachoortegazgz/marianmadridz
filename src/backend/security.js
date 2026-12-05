@@ -650,6 +650,9 @@ export async function getMyCajeroContext(traceId = null) {
         staffRecordId: null,
         isCollaborator: null,
         identityKind: subjectType,
+        subjectType,
+        subjectId,
+        memberId: subjectType === "MEMBER" ? subjectId : null,
         identityResolved: true,
     });
 }
