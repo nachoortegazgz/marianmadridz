@@ -5,6 +5,9 @@ import { serializeQuarterlyRegistryContent } from "backend/exports/exportContrac
 import { SECRETS } from "backend/mmSecrets";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
+const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
+const PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral";
+const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 
 /** Checks secret presence without returning or logging any secret value. */
 export async function getSharePointConfigurationStatus() {
@@ -14,7 +17,6 @@ export async function getSharePointConfigurationStatus() {
         SECRETS.GRAPH_CLIENT_SECRET,
         SECRETS.GRAPH_SITE_ID,
         SECRETS.GRAPH_DRIVE_ID,
-        SECRETS.GRAPH_FOLDER_PATH,
     ];
     const checks = await Promise.all(requiredNames.map(async (name) => {
         try {
@@ -77,18 +79,108 @@ function encodePath(path) {
     return String(path || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
 }
 
+function targetFolderPath(manifest) {
+    const year = Number(manifest?.period?.year);
+    const quarter = Number(manifest?.period?.quarter);
+    if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
+        throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
+    }
+    if (manifest.dataClassification === "SYNTHETIC_TEST") return SYNTHETIC_QA_ROOT;
+    if (manifest.dataClassification === "PRODUCTION_CANDIDATE") {
+        return `${PRODUCTION_PACKAGE_ROOT}/${year}-T${quarter}`;
+    }
+    throw fail("C3_GRAPH_DATA_CLASSIFICATION_INVALID");
+}
+
+async function listFolderChildren(driveId, parentId, token) {
+    let url = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?$select=id,name,folder`;
+    const all = [];
+    let pages = 0;
+    while (url && pages < 5) {
+        const result = await graphRequest(url, token, { method: "GET" }, "C3_GRAPH_TARGET_FOLDER_READ_FAILED");
+        all.push(...(Array.isArray(result.body?.value) ? result.body.value : []));
+        url = typeof result.body?.["@odata.nextLink"] === "string" ? result.body["@odata.nextLink"] : "";
+        pages++;
+    }
+    if (url) throw fail("C3_GRAPH_TARGET_FOLDER_PAGINATION_LIMIT");
+    return all;
+}
+
+async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
+    const findExisting = async () => {
+        const children = await listFolderChildren(driveId, parentId, token);
+        return children.find((item) => item?.name === name) || null;
+    };
+    let existing = await findExisting();
+    if (existing) {
+        if (!existing.folder || !existing.id) throw fail("C3_GRAPH_TARGET_FOLDER_TYPE_INVALID");
+        return String(existing.id);
+    }
+    if (!allowCreate) throw fail("C3_GRAPH_TARGET_FOLDER_NOT_FOUND");
+
+    let response;
+    try {
+        response = await wixFetch.fetch(
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                },
+                body: JSON.stringify({
+                    name,
+                    folder: {},
+                    "@microsoft.graph.conflictBehavior": "fail",
+                }),
+            }
+        );
+    } catch (_) {
+        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCERTAIN");
+    }
+    if (response.status === 409 || response.status === 412) {
+        existing = await findExisting();
+        if (existing?.folder && existing?.id) return String(existing.id);
+        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_CONFLICT");
+    }
+    const created = await readJson(response, "C3_GRAPH_TARGET_FOLDER_CREATE_FAILED");
+    if (!created?.id || !created?.folder) throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCONFIRMED");
+    return String(created.id);
+}
+
+async function ensureTargetFolder(driveId, folderPath, token) {
+    const root = await graphRequest(
+        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
+        token,
+        { method: "GET" },
+        "C3_GRAPH_DRIVE_ROOT_READ_FAILED"
+    );
+    if (!root.body?.id) throw fail("C3_GRAPH_DRIVE_ROOT_ID_MISSING");
+
+    const segments = String(folderPath).split("/").filter(Boolean);
+    let parentId = String(root.body.id);
+    for (let index = 0; index < segments.length; index++) {
+        const segment = segments[index];
+        const syntheticPath = segments.length === 1 && segment === SYNTHETIC_QA_ROOT;
+        const allowCreate = syntheticPath || index > 0;
+        parentId = await ensureChildFolder(driveId, parentId, segment, token, allowCreate);
+    }
+    return parentId;
+}
+
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
 
-    const [tenantId, clientId, clientSecret, siteId, driveId, folderPath] = await Promise.all([
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
         secret(SECRETS.GRAPH_CLIENT_ID),
         secret(SECRETS.GRAPH_CLIENT_SECRET),
         secret(SECRETS.GRAPH_SITE_ID),
         secret(SECRETS.GRAPH_DRIVE_ID),
-        secret(SECRETS.GRAPH_FOLDER_PATH),
     ]);
-    const normalizedFolderPath = String(folderPath || "").trim().replace(/^\/+|\/+$/g, "");
+    const folderPath = targetFolderPath(artifact.manifest);
+    const normalizedFolderPath = String(folderPath).trim().replace(/^\/+|\/+$/g, "");
     if (!normalizedFolderPath || normalizedFolderPath.split("/").some((part) =>
         !part || part === "." || part === ".." || part.includes("\\") || part.includes(":")
     )) throw fail("C3_GRAPH_FOLDER_PATH_INVALID");
@@ -114,14 +206,19 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
     if (!token) throw fail("C3_GRAPH_AUTH_FAILED");
 
-    const site = await graphRequest(
-        GRAPH_ROOT + "/sites/" + encodeURIComponent(siteId) + "/drive",
+    const siteDrives = await graphRequest(
+        `${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name,webUrl`,
         token,
         { method: "GET" },
         "C3_GRAPH_SITE_ACCESS_DENIED"
     );
-    if (site.body?.id !== driveId) throw fail("C3_GRAPH_DRIVE_SITE_MISMATCH");
+    const selectedDrive = (Array.isArray(siteDrives.body?.value) ? siteDrives.body.value : [])
+        .find((drive) => drive?.id === driveId);
+    if (!selectedDrive || selectedDrive.name !== TARGET_LIBRARY_NAME) {
+        throw fail("C3_GRAPH_DRIVE_SITE_MISMATCH");
+    }
 
+    await ensureTargetFolder(driveId, normalizedFolderPath, token);
     const fileName = artifact.manifest.exportId + "-" + artifact.manifest.artifactId + ".json";
     const relativePath = [normalizedFolderPath, fileName].join("/");
     const encodedPath = encodePath(relativePath);

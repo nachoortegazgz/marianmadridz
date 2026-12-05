@@ -828,7 +828,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         hashCompleto: "a".repeat(64),
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "tx-0001",
-        concepto: "must not be exported",
+        concepto: "PRUEBA-20261001-ABC1234 must not be exported",
         customerName: "must not be exported",
     }];
     const input = {
@@ -847,6 +847,17 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.equal(first.manifest.recordCount, 1);
     assert.equal(first.manifest.deliveryStatus, "PREPARED_NOT_DELIVERED");
     assert.equal(first.manifest.dataClassification, "SYNTHETIC_TEST");
+    const futurePeriod = buildQuarterlyRegistryPackage({
+        ...input,
+        year: 2028,
+        quarter: 4,
+        rows: [{ ...rows[0], fechaExpedicion: "2028-10-01" }],
+    });
+    assert.equal(futurePeriod.manifest.dataClassification, "SYNTHETIC_TEST");
+    assert.throws(() => buildQuarterlyRegistryPackage({
+        ...input,
+        rows: [{ ...rows[0], concepto: "unmarked operation" }],
+    }), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
     assert.equal(first.manifest.artifactPurpose, "ACCOUNTING_REVIEW_DRAFT");
     assert.equal(first.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
     assert.equal(first.manifest.reconciliationStatus, "SOURCE_RECONCILIATION_REQUIRED");
@@ -926,6 +937,7 @@ test("Capa 3 export rejects incomplete fiscal source rows", () => {
         hashCompleto: "b".repeat(64),
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "qa-1",
+        concepto: "PRUEBA-20261001-ABC1234 operation",
     };
     assert.throws(() => buildQuarterlyRegistryPackage({
         year: 2026, quarter: 4, generatedAt: new Date(), traceId: "c3-test-2",
@@ -939,21 +951,28 @@ test("Capa 3 export rejects incomplete fiscal source rows", () => {
 
 test("Capa 3 preparation and SharePoint delivery are separate, manager-authorized and verified", async () => {
     const service = await source("exports/exportService.web.js");
+    const core = await source("exports/exportCore.js");
     const outbox = await source("exports/integrationOutbox.js");
     const graph = await source("exports/sharePointGraph.js");
     const aggregator = await source("fiscalAggregator.web.js");
+    const exportContract = await source("exports/exportContract.js");
+    assert.match(exportContract, /hasPruebaMarker/);
+    assert.match(exportContract, /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
+    assert.doesNotMatch(exportContract, /year < 2027|2027-01-01/);
     assert.doesNotMatch(aggregator, /requireRealRecords|recordNature !== "REAL"/);
     assert.match(aggregator, /tipoFactura: "BORRADOR_INTERNO"/);
     assert.doesNotMatch(aggregator, /isRefund \? "R1"/);
     assert.match(service, /prepareExternalRegistryPackage = webMethod/);
     assert.match(service, /deliverExternalRegistryPackage = webMethod/);
     assert.match(service, /await requireMarianManager\(traceId\)/);
-    assert.match(service, /getQuarterlyTaxSummaryInternal/);
-    assert.match(service, /getLibroRegistroFacturasExpedidasInternal/);
-    assert.match(service, /buildQuarterlyRegistryPackage/);
-    assert.match(service, /appendC3PreparedEvent/);
-    assert.match(service, /uploadAndVerifySharePointPackage\(artifact\)/);
-    assert.match(service, /appendC3VerifiedEvent/);
+    assert.match(service, /prepareExternalRegistryPackageInternal/);
+    assert.match(service, /deliverExternalRegistryPackageInternal/);
+    assert.match(core, /getQuarterlyTaxSummaryInternal/);
+    assert.match(core, /getLibroRegistroFacturasExpedidasInternal/);
+    assert.match(core, /buildQuarterlyRegistryPackage/);
+    assert.match(core, /appendC3PreparedEvent/);
+    assert.match(core, /uploadAndVerifySharePointPackage\(artifact\)/);
+    assert.match(core, /appendC3VerifiedEvent/);
     assert.match(outbox, /insertItem\(COLLECTION, item\)/);
     assert.match(outbox, /getItem\(COLLECTION, item\._id, CONSISTENCY\.STRONG\)/);
     assert.match(graph, /conflictBehavior=fail/);

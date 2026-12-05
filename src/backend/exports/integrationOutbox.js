@@ -151,17 +151,19 @@ export async function appendC3PreparedEvent({ manifest, traceId } = {}) {
     }
 }
 
-export async function listC3IntegrationEvents(limit = 25) {
+export async function listC3IntegrationEvents(limit = 25, offset = 0) {
     const boundedLimit = Number(limit);
-    if (!Number.isSafeInteger(boundedLimit) || boundedLimit < 1 || boundedLimit > 100) {
-        throw Object.assign(new Error("C3_OUTBOX_LIMIT_INVALID"), { code: "C3_OUTBOX_LIMIT_INVALID" });
+    const boundedOffset = Number(offset);
+    if (!Number.isSafeInteger(boundedLimit) || boundedLimit < 1 || boundedLimit > 100 ||
+        !Number.isSafeInteger(boundedOffset) || boundedOffset < 0 || boundedOffset > 5000) {
+        throw Object.assign(new Error("C3_OUTBOX_PAGING_INVALID"), { code: "C3_OUTBOX_PAGING_INVALID" });
     }
     const result = await queryItems({
         dataCollectionId: COLLECTION,
         filter: wql.startsWith("eventType", "C3_"),
-        sort: order.desc("occurredAt"),
+        sort: order.asc("occurredAt"),
         limit: boundedLimit,
-        offset: 0,
+        offset: boundedOffset,
         consistency: CONSISTENCY.STRONG,
     });
     return {
@@ -219,7 +221,6 @@ export async function appendC3VerifiedEvent({ manifest, delivery, traceId } = {}
         reconciliationStatus: String(manifest.reconciliationStatus || ""),
         sharePointItemId: String(delivery.itemId),
         ...(delivery.webUrl ? { webUrl: String(delivery.webUrl) } : {}),
-        responseStatus: Number(delivery.responseStatus),
     };
     const payloadHash = await hashSHA256(stableJson(payload));
     const idempotencyKey = "C3_PACKAGE_VERIFIED:" + artifactId;
@@ -252,6 +253,82 @@ export async function appendC3VerifiedEvent({ manifest, delivery, traceId } = {}
         if (existing.eventId !== eventId || existing.idempotencyKey !== idempotencyKey ||
             existing.payloadHash !== payloadHash) {
             throw Object.assign(new Error("C3_OUTBOX_IDEMPOTENCY_CONFLICT"), { code: "C3_OUTBOX_IDEMPOTENCY_CONFLICT" });
+        }
+        return { created: false, duplicate: true, event: safeEvent(existing) };
+    }
+}
+
+/** Appends a sanitized, immutable delivery-attempt result for automatic retries. */
+export async function appendC3DeliveryFailureEvent({
+    prepared,
+    errorCode,
+    attemptNumber,
+    nextAttemptAt = null,
+    terminal = false,
+    traceId,
+} = {}) {
+    const source = prepared?.payload;
+    const artifactId = String(source?.artifactId || "");
+    const code = String(errorCode || "");
+    const normalizedTraceId = String(traceId || prepared?.traceId || "").trim();
+    const attempts = Number(attemptNumber);
+    if (!/^[a-f0-9]{64}$/.test(artifactId) ||
+        !/^[A-Z0-9_]{3,80}$/.test(code) ||
+        !Number.isSafeInteger(attempts) || attempts < 1 ||
+        !normalizedTraceId ||
+        (nextAttemptAt !== null && !Number.isFinite(Date.parse(nextAttemptAt)))) {
+        throw Object.assign(new Error("C3_OUTBOX_DELIVERY_FAILURE_INVALID"), {
+            code: "C3_OUTBOX_DELIVERY_FAILURE_INVALID",
+        });
+    }
+
+    const payload = {
+        exportId: String(source.exportId || ""),
+        artifactId,
+        fileName: String(source.fileName || ""),
+        contentChecksum: String(source.contentChecksum || ""),
+        errorCode: code,
+        attemptNumber: attempts,
+        nextAttemptAt: nextAttemptAt ? new Date(nextAttemptAt).toISOString() : null,
+        year: Number(source.year),
+        quarter: Number(source.quarter),
+        dataClassification: String(source.dataClassification || ""),
+        artifactPurpose: String(source.artifactPurpose || ""),
+        legalUseStatus: String(source.legalUseStatus || ""),
+        reconciliationStatus: String(source.reconciliationStatus || ""),
+    };
+    const payloadHash = await hashSHA256(stableJson(payload));
+    const idempotencyKey = `C3_PACKAGE_DELIVERY_FAILED:${artifactId}:${attempts}`;
+    const eventId = await hashSHA256(idempotencyKey);
+    const item = {
+        _id: uuidV8FromHash(eventId),
+        eventId,
+        eventType: "C3_PACKAGE_DELIVERY_FAILED",
+        sourceModule: "C3_SHAREPOINT",
+        sourceCollection: "WIX_CMS",
+        sourceItemId: artifactId,
+        occurredAt: new Date(),
+        traceId: normalizedTraceId,
+        correlationId: artifactId,
+        idempotencyKey,
+        schemaVersion: "1",
+        payload,
+        payloadHash,
+        deliveryStatus: terminal ? "TERMINAL_ERROR" : "RETRYABLE_ERROR",
+        deliveryAttempts: attempts,
+    };
+
+    try {
+        const inserted = await insertItem(COLLECTION, item);
+        return { created: true, event: safeEvent(inserted || item) };
+    } catch (insertError) {
+        const existing = await getItem(COLLECTION, item._id, CONSISTENCY.STRONG);
+        if (!existing) throw insertError;
+        if (existing.eventId !== eventId || existing.idempotencyKey !== idempotencyKey ||
+            existing.payloadHash !== payloadHash) {
+            throw Object.assign(new Error("C3_OUTBOX_IDEMPOTENCY_CONFLICT"), {
+                code: "C3_OUTBOX_IDEMPOTENCY_CONFLICT",
+            });
         }
         return { created: false, duplicate: true, event: safeEvent(existing) };
     }

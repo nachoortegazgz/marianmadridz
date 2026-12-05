@@ -37,7 +37,7 @@ export const SECRETS = Object.freeze({
     GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
     GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
     GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
-    GRAPH_FOLDER_PATH: "MM_GRAPH_FOLDER_PATH",
+    // SharePoint paths derive from the verified library schema in sharePointGraph.js.
 
     // CERO-DEUDA ZC-07: eliminados AUTH_JWT_KEY (securityEngine ya no
     // emite JWT), ADMIN_EMAILS y CAJERO_EMAILS (roles viven en
