@@ -13,7 +13,7 @@
 
 ### Identidad y atribución
 
-`security.js::getMyCajeroContext()` valida `active === true`, `subjectType` USER/MEMBER, `subjectId` no vacío y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`. Rechaza de forma cerrada token inválido, visitante y cross-site; no usa `WIX_SITE_MEMBER` compartido. `operatorId` incluye prefijo `WIX_USER:` o `WIX_MEMBER:`; `isCollaborator` distingue USER. No consulta MapaStaff ni roles.
+`security.js::getMyCajeroContext()` valida `active === true`, `subjectType` USER/MEMBER, `subjectId` no vacío y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`. Rechaza de forma cerrada token inválido, visitante y cross-site; no usa `WIX_SITE_MEMBER` compartido. `operatorId` incluye prefijo `WIX_USER:` o `WIX_MEMBER:`; `identityKind` distingue el tipo y `isCollaborator` queda null porque USER no prueba por sí solo el rol de colaborador. No consulta MapaStaff ni roles.
 
 `tpvOperatorContext.js` normaliza `operatorId`, `actorId` y `operatorResourceId`; el recurso puede ser null. La atribución no es autorización.
 
