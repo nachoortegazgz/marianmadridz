@@ -1,16 +1,17 @@
 # Índice documental — Marian Madrid
 
-**Vigencia:** 2026-12-04 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-05 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## Documentación activa
 
 - [STATE-NOW](STATE-NOW.md): estado actual único, SHA, CI, bloqueadores y siguiente secuencia.
+- [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): los siete hitos restantes y sus criterios de cierre.
 - [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md): reglas maestras de autoridad y ejecución.
 - [QA-TESTING-POLICY](QA-TESTING-POLICY.md): entorno QA, marcador, trazabilidad y efectos externos.
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
 - [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
-- [Plan de cierre MVP](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md): lotes, tareas técnicas, packet Runtime y prompts operativos. Sus snapshots y cabeceras anteriores son históricos; STATE-NOW prevalece para estado.
+- [Plan de cierre MVP](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md): procedimientos técnicos históricos que sigan vigentes. Sus snapshots y cabeceras anteriores son históricos; STATE-NOW prevalece para estado.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
 - [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.

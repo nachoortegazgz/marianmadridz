@@ -1,10 +1,9 @@
-# Directrices de seguridad para pruebas completas en el sitio — revisión 2
+# Política de ejecución E2E y persistencia QA — revisión 3
 
-**Fecha:** 2026-12-04 · **Autoridad:** instrucción expresa más reciente del propietario.  
-**Ámbito:** sitio QA único `https://www.marianmadrid.es`, Published y sin actividad comercial real, según confirmación del propietario.  
-**Condición confirmada:** Wix está en modo test; pasarela real bloqueada y simulación sin posibilidad de cargos reales.  
-**Estado:** ACTIVA. Esta revisión supersede las directrices anteriores contradictorias.  
-**Retirada expresa:** `<2027-01-01=TEST / >=2027-01-01=REAL`. La fecha no clasifica registros.
+**Fecha:** 2026-12-05 · **Autoridad:** instrucción expresa más reciente del propietario.  
+**DIRECTRIZ DE ORO:** `https://www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el sitio QA oficial, accesible mediante su dominio público y sin clientes reales, sin actividad comercial y sin registros operativos reales. Todo dato operativo existente o nuevo del proyecto se considera QA/sintético. Esta condición solo cambia por orden expresa del propietario.  
+**Estado:** ACTIVA. Esta revisión supersede toda cautela o directriz anterior que trate el dominio Published como sitio con clientes, actividad comercial o datos operativos reales.  
+**Clasificación:** marcador `PRUEBA-AAAAMMDD-0000XXX`; nunca fecha, URL, estado Published o data plane.
 
 ## Norma de oro de ejecución y resolución de bloqueos
 
@@ -22,8 +21,8 @@
 - El marcador es el único criterio para clasificar un registro como sintético o real, en cualquier fecha, antes y después del despliegue.
 - Un único helper compartido reconoce el marcador en reservas, ventas, pagos simulados, movimientos, devoluciones, exportaciones, auditoría, conciliación y cierres. No duplicar regex ni clasificación por módulo.
 - Validar formato, unicidad y procedencia. No afirmar imposibilidad de colisión sin demostrarla.
-- Hasta la apertura comercial, todos los registros operativos creados en el sitio QA llevan el marcador. Después, solo lo llevan registros sintéticos.
-- La fecha incluida en el identificador es parte del formato, no una regla de clasificación. La ausencia del marcador significa únicamente que el registro no está marcado como prueba.
+- Todo registro operativo nuevo creado en el sitio QA lleva el marcador. No existe una fase de transición automática por fecha ni por publicación.
+- La fecha incluida en el identificador es parte del formato, no una regla de clasificación. La naturaleza QA del sitio es una directriz del propietario; el marcador aporta trazabilidad por registro.
 - `testRunId`, `traceId`, SHA y entorno son trazabilidad obligatoria, no criterios alternativos de clasificación.
 
 ## 2. Simulación de terceros externos
@@ -33,16 +32,16 @@
 - No invocar servicios reales cuando puedan producir cargos, remisiones fiscales o comunicaciones no autorizadas.
 - La simulación sustituye el efecto externo en el borde del sistema; no duplica ni altera la lógica de negocio.
 
-## 3. Identidad única de cliente de pruebas
+## 3. Identidad única de cliente QA
 
-Usar exclusivamente:
+Usar exclusivamente la identidad QA autorizada:
 - Nombre: Nacho Ortega.
 - Email: secreto `WIX_QA_CUSTOMER_EMAIL`.
 - Teléfono: secreto `WIX_QA_CUSTOMER_PHONE`.
 
 Guardar los valores en Wix Secrets Manager o GitHub Actions Secrets según el consumidor. Prohibido incluirlos en el repositorio público, código, fixtures, issues, logs, capturas o artefactos. No exponerlos al navegador ni copiarlos entre almacenes en texto plano.
 
-No utilizar contactos de clientas, proveedores, empleados u otros terceros. No reutilizar esta identidad para simular múltiples clientes ni fabricar volumen comercial.
+No crear identidades de clientes alternativas para pruebas de volumen; generar casos secuenciales con esta única identidad y correlación `testRunId`.
 
 ## 4. Notificaciones externas
 
@@ -68,9 +67,9 @@ No utilizar contactos de clientas, proveedores, empleados u otros terceros. No r
 - No utilizar fecha, estado Published, CMS LIVE/SANDBOX o ausencia de una segunda web como bloqueo general del QA designado.
 - Ante dependencias no disponibles, utilizar alternativa simulada o manual trazable.
 
-## 7. Tratamiento operativo realista
+## 7. Tratamiento operativo E2E
 
-Cada registro marcado completa el ciclo real previsto: reserva → confirmación → ejecución → cobro/cancelación → conciliación → cierre. Sin atajos de dominio ni inserciones directas.
+Cada registro QA completa el ciclo funcional previsto: reserva → confirmación → ejecución → cobro/cancelación → conciliación → cierre. Sin atajos de dominio ni inserciones directas.
 
 Usar WebMethods, DAL y writers canónicos con autenticación backend, permisos nativos aplicables, validación, locks, idempotencia, auditoría y read-back. En TPV, no exigir rol `MapaStaff` ni `requireCajero`; la visibilidad de página y la autorización `SiteMember` son controles distintos. No adoptar sesiones de caja ni registros históricos ajenos al `testRunId`.
 
@@ -92,7 +91,7 @@ Usar WebMethods, DAL y writers canónicos con autenticación backend, permisos n
 
 ## 10. Checklist previo a cada sesión
 
-- [ ] Confirmar destino `https://www.marianmadrid.es` y clasificación QA autorizada.
+- [ ] Confirmar destino `https://www.marianmadrid.es` y Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; la clasificación QA es permanente por directriz de oro.
 - [ ] Confirmar modo test de pasarela sin imprimir secretos.
 - [ ] Resolver secretos `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` sin exponer valores.
 - [ ] Auditar automatizaciones aplicables y las ocho `PREINSTALLED` cuando puedan dispararse.

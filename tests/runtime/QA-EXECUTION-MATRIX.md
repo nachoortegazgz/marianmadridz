@@ -2,8 +2,8 @@
 
 **Versión:** 2026-12-04  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
-**Destino funcional único:** `https://www.marianmadrid.es` (sitio QA Published designado).  
-**Objetivo:** comprobar los flujos completos antes de habilitar actividad comercial real, sin construir una segunda lógica de negocio.
+**Destino funcional único:** `https://www.marianmadrid.es` (sitio QA designado en el dominio público).  
+**Objetivo:** validar integralmente los flujos funcionales del único sitio QA accesible por dominio público, sin clientes reales ni actividad comercial, y sin construir una segunda lógica de negocio.
 
 > Esta matriz es un plan de ejecución y aceptación, no evidencia de que los casos ya se hayan ejecutado. El runner E2E actual no cubre toda la matriz. Cada resultado debe llevar SHA, `testRunId`, IDs, trazas y nivel de evidencia.
 
@@ -11,7 +11,7 @@
 
 | Control | Condición de entrada | Si falla |
 |---|---|---|
-| Destino | Verificar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, URL y página TPV. Confirmar que sigue siendo el sitio QA designado. | Detener la sesión si el destino no coincide. |
+| Destino | Verificar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, URL y página TPV. El sitio es el QA oficial por directriz permanente del propietario. | Detener únicamente si Site ID o destino no coinciden. |
 | Versión | Identificar SHA de GitHub y confirmar qué código está sincronizado/guardado en Wix Editor clásico. | No atribuir el resultado al SHA si no puede correlacionarse. |
 | Pago | Comprobar modo test de Wix Payments/pasarela. Verificar que no puede cursarse un cargo/captura real. | No ejecutar ningún caso de pago. |
 | Cliente | Resolver `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` desde secretos sin imprimirlos. Usar únicamente la identidad QA autorizada para operaciones que requieren cliente. | Omitir los casos que requieren cliente; no sustituir la identidad. |
@@ -31,7 +31,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 | QA-011 | Agenda dual | Fase F1 → gap/exposición → F2 con el mismo profesional. | Dos fases relacionadas, duración/gap, slots liberados durante exposición, bloqueo de solapamientos, locks, idempotencia y atomicidad/recuperación. | No crear reserva F2 huérfana ni duplicar F1. |
 | QA-012 | Agenda fallos | Doble envío, timeout incierto, cancelación/reprogramación concurrente y fallo entre Bookings/CMS. | Una única reserva lógica, recuperación trazable, sin liberar lock de resultado incierto y sin proyección falsa. | No resolver reservas pagadas históricas automáticamente. |
 | QA-020 | Catálogo/stock | Seleccionar servicios y productos de inventario ficticio; venta con producto y sin producto. | Wix Stores/Orders como fuente nativa; stock antes/después, sin doble decremento ni inventario paralelo. | No usar artículos o cantidades comerciales reales. |
-| QA-030 | TPV efectivo | Abrir caja, fondo inicial, entrada/salida autorizada, venta en efectivo, cambio y arqueo. | Céntimos, ledger append-only, CajaActual, auditoría, idempotencia y read-back. | Efectivo físico real no se manipula; importes son ficticios. |
+| QA-030 | TPV efectivo | Abrir caja con fondo inicial de 300 €, entrada/salida autorizada, venta en efectivo, cambio y arqueo. | Céntimos, ledger append-only, CajaActual, auditoría, idempotencia y read-back. | Todos los movimientos quedan identificados como QA y correlacionados con el testRun. |
 | QA-031 | TPV tarjeta | Aprobada, autorizada sin captura, rechazada, requiere acción, pendiente y timeout. | Mismo writer y reglas de venta; estado simulado, importe, moneda, fingerprint, idempotencia y conciliación. | El simulador es offline; no invoca Wix Payments ni demuestra cobro Runtime. |
 | QA-032 | TPV Bizum | Aprobada/rechazada/pendiente en simulador para validar selección y estados. | Referencia `PRUEBA-BIZUM-`, idempotencia y conciliación. | Bizum QA-only en el simulador; no presentarlo como método de Wix Payments. |
 | QA-033 | Pago mixto | Efectivo + tarjeta simulada y combinaciones admitidas por contrato. | Suma exacta en céntimos, asignación por medio, redondeo, saldo pendiente y ledger sin duplicados. | No capturar dinero real. |
