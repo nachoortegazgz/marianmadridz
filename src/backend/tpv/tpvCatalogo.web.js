@@ -5,7 +5,6 @@ import { catalogVersioning, productsV3 } from "@wix/stores";
 import {
     searchTpvContacts,
     resolveTpvContact,
-    listAuthorizedProfessionals,
     listCustomerBookings,
 } from "backend/tpv/tpvNativeDirectory";
 import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
@@ -258,37 +257,6 @@ export const obtenerServicios = webMethod(
                 error: normalizeTpvError(
                     error,
                     "TPV_SERVICES_READ_FAILED"
-                ),
-                traceId,
-            };
-        }
-    }
-);
-
-export const obtenerStaff = webMethod(
-    Permissions.SiteMember,
-    async () => {
-        const traceId = makeTraceId("tpv-staff-read");
-
-        try {
-            const operator = await getMyCajeroContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
-            return {
-                status: "SUCCESS",
-                data: {
-                    items: await listAuthorizedProfessionals(),
-                    pagingMetadata: null,
-                },
-                error: null,
-                traceId,
-            };
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: normalizeTpvError(
-                    error,
-                    "TPV_STAFF_READ_FAILED"
                 ),
                 traceId,
             };
