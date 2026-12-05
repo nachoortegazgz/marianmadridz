@@ -82,7 +82,10 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     assert.match(operatorContext, /const operatorId = String\(identity\?\.operatorId \|\| ""\)/);
     assert.match(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
     assert.match(operatorContext, /operatorResourceId: null/);
-    assert.doesNotMatch(operatorContext, /getMyStaffContext|MAPA_STAFF|rolWebsite.*===/);
+    assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
+    assert.match(operatorContext, /operatorResourceId: null/);
+    assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
     assert.doesNotMatch(operatorContext, /input\.operatorId|payload\.operatorId/);
 
