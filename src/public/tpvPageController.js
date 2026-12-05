@@ -1140,6 +1140,7 @@ export function initializeTpvPage(widget) {
         allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, ...REQUEST_TYPES],
         transport: "wix-html-component", // Wix onMessage is the trust boundary; its documented event contract exposes event.data, not event.origin.
         usePeerBridgeId: true,
+        requireNonce: true,
         handshakeTimeoutMs: 65000,
         contextTimeoutMs: PROTOCOL_UI.CONTEXT_TIMEOUT_MS,
         contextAttemptTimeoutMs: PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS,
