@@ -18,7 +18,7 @@ Desde PowerShell, en la raíz del repositorio:
 ```powershell
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root -g).Trim()
 $env:PLAYWRIGHT_CHANNEL = "msedge"
-$env:WIX_PREVIEW_URL = "PEGA_AQUI_LA_URL_HTTPS_DE_WIX_EDITOR_PREVIEW"
+$env:WIX_PREVIEW_URL = "https://www.marianmadrid.es"
 
 node scripts/generate-wix-preview-storage-state.mjs
 ```
@@ -34,9 +34,9 @@ Una vez capturado el estado:
 ```powershell
 $env:WIX_STORAGE_STATE_PATH = (Join-Path (Get-Location) ".local/wix-preview-storage-state.json")
 $env:WIX_TPV_E2E_REPORT = (Join-Path $env:TEMP "wix-tpv-edge-report.json")
-$env:WIX_TPV_E2E_MODE = "read-only"
-$env:WIX_TPV_E2E_ALLOW_WRITES = "NO"
-$env:WIX_TPV_QA_SITE_CONFIRMED = "NO"
+$env:WIX_TPV_E2E_MODE = "read-write"
+$env:WIX_TPV_E2E_ALLOW_WRITES = "YES"
+$env:WIX_TPV_QA_SITE_CONFIRMED = "YES"
 $env:WIX_TPV_EXTERNAL_EFFECTS_GUARDED = "NO"
 $env:PLAYWRIGHT_CHANNEL = "msedge"
 
