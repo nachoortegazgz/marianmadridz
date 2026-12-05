@@ -135,7 +135,7 @@ test("TPV WebMethods use verified USER/MEMBER identity and preserve session life
     assert.doesNotMatch(security.slice(requireStart, requireEnd), /isAdmin|requireCajero/);
 
     assert.match(permissions, /Permissions\.SiteMember/);
-    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
     assert.ok(permissions.includes("registerCashMovement: true"));
