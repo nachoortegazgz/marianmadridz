@@ -17,6 +17,8 @@ Los WebMethods TPV pasan a `Permissions.Anyone` y ejecutan `getMyCajeroContext()
 
 La autorización no consulta `MapaStaff`, `rolWebsite` ni Bookings staff. La visibilidad de la página sigue configurada en Wix. El identificador de auditoría y rate limit incluye el tipo de sujeto: `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`.
 
+**Límite de seguridad que no debe ocultarse:** `Permissions.Anyone` + `getTokenInfo()` comprueba identidad y sitio, pero Wix no incluye los roles de página en `getTokenInfo()`. Por tanto, un MEMBER autenticado que no vea la página por sus permisos nativos podría intentar invocar directamente un WebMethod. La visibilidad nativa protege la navegación/UI, no constituye por sí sola una autorización backend. La decisión actual sigue la directriz de no aplicar filtros de roles/MapaStaff; antes de habilitar datos comerciales reales debe aceptarse expresamente este límite o autorizar una comprobación backend de la pertenencia al rol/página.
+
 Fuente oficial: https://dev.wix.com/docs/sdk/core-modules/essentials/auth
 
 ## 2. Inventario CMS leído en Wix
