@@ -78,10 +78,18 @@ let parentOrigin = "";
 
 function madridDateParts(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return{year:+v.year,month:+v.month,day:+v.day}}const todayMadrid=madridDateParts();
 
-const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false};
+const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false};
 let handshakeTimer=null,handshakeCount=0,bookingTimer=null,contextTimer=null;
 
-const el=id=>document.getElementById(id);const text=(v,f="")=>String(v??"").trim()||f;const num=(v,f=0)=>{if(v===null||v===undefined||v==="")return f;const n=Number(v);return Number.isFinite(n)?n:f};const makeMessageId=p=>`${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const el=id=>document.getElementById(id);
+function createSessionNonce(){
+  try{
+    if(!window.crypto||typeof window.crypto.getRandomValues!=="function")return "";
+    const bytes=new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
+  }catch(_){return ""}
+}const text=(v,f="")=>String(v??"").trim()||f;const num=(v,f=0)=>{if(v===null||v===undefined||v==="")return f;const n=Number(v);return Number.isFinite(n)?n:f};const makeMessageId=p=>`${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /* SEC-01: cálculo del origen del padre y validación de mensajes entrantes. */
 function resolveParentOrigin(){
@@ -105,9 +113,10 @@ function hostMatchesSuffix(host,suffix){
   const s=suffix.startsWith(".")?suffix.slice(1):suffix;
   return host===s||host.endsWith(`.${s}`)
 }
-function isTrustedOrigin(origin){
+function isTrustedOrigin(origin,message){
   const v=text(origin).toLowerCase();
-  if(!parentOrigin||!v||v==="null")return false;
+  const nonce=text(message?.payload?.nonce);
+  if(!parentOrigin||!state.nonce||nonce!==state.nonce||!v||v==="null")return false;
   if(v.startsWith("blob:")||v.startsWith("data:")||v.startsWith("filesystem:"))return false;
   let url;
   try{url=new URL(v)}catch(_){return false}
@@ -122,7 +131,8 @@ function post(type,payload={}){
   const target=parentOrigin;
   if(!target){console.error("[calendario] SEC: origen del padre desconocido; envío cancelado",{type});return false}
   try{
-    window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload},target);
+    const messagePayload={...payload,nonce:state.nonce};
+    window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload:messagePayload},target);
     return true
   }catch(e){console.error("[calendario] postMessage failed",e);return false}
 }
@@ -250,12 +260,12 @@ function confirmBooking(){
 }
 
 function handleMessage(e){
-  /* SEC-01/02: valida emisor y origin antes de procesar. */
-  if(!e||e.source!==window.parent||!isTrustedOrigin(e.origin)){
-    try{console.warn("[calendario] SEC: mensaje de origen no confiable ignorado",{origin:e&&e.origin})}catch(_){}
+  /* SEC-01/02: valida emisor, origin y nonce antes de procesar. */
+  const m=e&&e.data;
+  if(!e||e.source!==window.parent||!isTrustedOrigin(e.origin,m)){
+    try{console.warn("[calendario] SEC: mensaje de origen/sesion no confiable ignorado",{origin:e&&e.origin})}catch(_){}
     return
   }
-  const m=e.data;
   if(!m||m.version!==CONFIG.version)return;
   if(m.bridgeId)state.bridgeId=text(m.bridgeId);
   const p=m.payload&&typeof m.payload==="object"?m.payload:{};
@@ -329,6 +339,12 @@ function startHandshake(){const a=()=>{if(state.connected||handshakeCount>=CONFI
 function nav(t){post(MESSAGE_TYPES.NAV,{target:t})}
 
 function init(){
+  state.nonce=createSessionNonce();
+  state.bridgeId=makeMessageId("calendar-bridge");
+  if(!state.nonce){
+    showError("No se pudo establecer una sesión segura para la reserva. Recarga la página.");
+    return;
+  }
   parentOrigin=resolveParentOrigin();
   if(parentOrigin)console.info("[calendario] SEC: origen del padre =",parentOrigin);
   else console.warn("[calendario] SEC: no se pudo determinar un origen padre HTTPS permitido; los envíos se rechazarán");
