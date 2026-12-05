@@ -25,7 +25,7 @@ const TPV_CAPABILITIES = Object.freeze({
 });
 
 export const obtenerPermisosTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("tpv-permissions");
         try {
