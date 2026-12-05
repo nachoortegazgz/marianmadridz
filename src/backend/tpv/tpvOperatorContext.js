@@ -25,7 +25,8 @@ export async function getTpvOperatorContext(traceId = null) {
         contactId: null,
         memberId: null,
         staffRecordId: null,
-        isCollaborator: null,
+        isCollaborator: identity?.isCollaborator === true,
+        identityKind: identity?.identityKind || null,
         identityResolved: identity?.identityResolved === true,
     });
 }
