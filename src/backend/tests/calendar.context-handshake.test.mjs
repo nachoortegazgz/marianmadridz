@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { mergeLocationQuery } from "../../public/mmUtils.js";
 
 const sourceUrl = new URL("../../pages/Calendario%20de%20reservas%202.q39h6.js", import.meta.url);
 const source = await readFile(sourceUrl, "utf8");
@@ -21,6 +22,30 @@ test("calendar context resolves the explicit service identifier before publishin
     assert.ok(source.includes("const serviceContext = await loadServiceContext(contextParams, traceId);"));
     assert.ok(source.includes('nonce: typeof readyMessage?.payload?.nonce === "string"'));
     assert.ok(source.includes("readyMessage.payload.nonce"));
+});
+
+test("Preview route query cannot shadow canonical service URL parameters", () => {
+    const serviceId = "11111111-1111-4111-8111-111111111111";
+    const merged = mergeLocationQuery(
+        { slug: "booking-calendar", referral: "preview" },
+        "https://preview.wixsite.com/booking-calendar?serviceId=" + serviceId + "&slug=alisado-espejo-premium&referral=service_list_widget&addOnIds=addon-a%2Caddon-b"
+    );
+
+    assert.equal(merged.serviceId, serviceId);
+    assert.equal(merged.slug, "alisado-espejo-premium");
+    assert.equal(merged.referral, "service_list_widget");
+    assert.equal(merged.addOnIds, "addon-a,addon-b");
+});
+
+test("calendar preserves Wix location query when URL has no booking parameters", () => {
+    const serviceId = "22222222-2222-4222-8222-222222222222";
+    const merged = mergeLocationQuery(
+        { serviceId, slug: "servicio-prueba" },
+        "https://preview.wixsite.com/booking-calendar"
+    );
+
+    assert.equal(merged.serviceId, serviceId);
+    assert.equal(merged.slug, "servicio-prueba");
 });
 
 test("availability requests fail closed until the service context is ready", () => {
