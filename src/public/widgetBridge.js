@@ -224,7 +224,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
         if (requireNonce) {
             const nonce = typeof payload.nonce === "string" ? payload.nonce.trim() : "";
             if (type === MESSAGE_TYPES.READY) {
-                if (!/^[a-zA-Z0-9_-]{24,128}$/.test(nonce)) {
+                if (!/^[a-f0-9]{64}$/i.test(nonce)) {
                     return { message: null, code: WIDGET_ERROR_CODE.NONCE_INVALID };
                 }
             } else if (!lastReadyNonce || nonce !== lastReadyNonce) {
@@ -280,7 +280,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     }
     function reply(type, payload = {}, requestMessage = null) {
         const responsePayload = { ...safeObject(payload) };
-        if (typeof lastReadyNonce === "string" && lastReadyNonce) {
+        if (requireNonce && typeof lastReadyNonce === "string" && lastReadyNonce) {
             responsePayload.nonce = lastReadyNonce;
         }
         return send(type, responsePayload, resolveCorrelationId(requestMessage) || null);
