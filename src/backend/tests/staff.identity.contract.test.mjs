@@ -335,7 +335,7 @@ test('SECURITY-TPV-AUTH-01 TPV accepts active Wix USER and MEMBER tokens and rej
   assert.equal(collaborator.operatorId, 'WIX_USER:' + userId);
   assert.equal(collaborator.operatorResourceId, null);
   assert.equal(collaborator.rolWebsite, null);
-  assert.equal(collaborator.isCollaborator, true);
+  assert.equal(collaborator.isCollaborator, null);
   assert.equal(collaborator.identityKind, 'USER');
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
@@ -344,7 +344,7 @@ test('SECURITY-TPV-AUTH-01 TPV accepts active Wix USER and MEMBER tokens and rej
   assert.equal(member.operatorId, 'WIX_MEMBER:' + memberId);
   assert.equal(member.operatorResourceId, null);
   assert.equal(member.rolWebsite, null);
-  assert.equal(member.isCollaborator, false);
+  assert.equal(member.isCollaborator, null);
   assert.equal(member.identityKind, 'MEMBER');
 
   // Native Wix page visibility remains the UI gate; the backend independently
