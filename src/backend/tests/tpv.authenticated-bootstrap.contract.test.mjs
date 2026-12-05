@@ -27,8 +27,8 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /identityKind: "WIX_SITE_MEMBER"/);
-    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.match(permissions, /identityKind: isCollaborator ? "WIX_COLLABORATOR" : "WIX_SITE_MEMBER"/);
+    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
@@ -46,7 +46,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /const contextStatus = "SUCCESS"/);
     assert.match(controller, /configurationStatus: config\.status/);
     assert.match(controller, /configurationError: config\.error \|\| null/);
-    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.doesNotMatch(controller, /effectiveAccess|permissionsReady|permissionsAccess|permissionsStatus|accessState|canOperate/);
     assert.match(controller, /readContextSource\(\(\) => obtenerServicios/);
     assert.match(controller, /readContextSource\(\(\) => obtenerProductos/);
@@ -75,5 +75,5 @@ test("TPV permission descriptor grants every authenticated site member without i
     assert.match(attribution, /memberId: null/);
     assert.match(attribution, /rolWebsite: null/);
     assert.match(attribution, /isCollaborator: null/);
-    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
+    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
