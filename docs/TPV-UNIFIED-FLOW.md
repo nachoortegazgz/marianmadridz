@@ -8,14 +8,14 @@
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. Wix aplica la autorización nativa de acceso a los WebMethods; backend gestiona atribución operativa, catálogo, importes, impuestos, validación, idempotencia, persistencia y recuperación.
+Frontend presenta/orquesta. Los WebMethods usan `Permissions.Anyone` para admitir identidades Wix USER y MEMBER; antes de acceder a datos, backend valida token activo, tipo de sujeto, subjectId y siteId mediante `auth.getTokenInfo()`. La visibilidad de página por rol sigue siendo nativa de Wix y no se propaga al WebMethod.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Wix bloquea la invocación:** cuando el caller no es miembro autenticado autorizado por `Permissions.SiteMember`. Una vez invocado el WebMethod, el dominio bloquea solo por sus precondiciones: configuración requerida para esa operación; campos/tipos/importes/secuencia/hash inválidos; catálogo/precio no verificable; falta de lock, idempotencia o concurrencia segura; destino de escritura no aislado.
+- **Backend bloquea la invocación:** `Permissions.Anyone` permite entrar al handler, pero `getMyCajeroContext()` rechaza token inactivo, VISITOR/APP/UNKNOWN, subjectId/siteId ausentes o siteId distinto. Una vez autenticado USER/MEMBER, el dominio bloquea solo por sus precondiciones: configuración requerida para esa operación; campos/tipos/importes/secuencia/hash inválidos; catálogo/precio no verificable; falta de lock, idempotencia o concurrencia segura; destino de escritura no aislado.
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -58,7 +58,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de dominio y configuración dentro de la frontera try/catch del WebMethod. Wix evalúa `Permissions.SiteMember` antes de ejecutar el handler.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` se valida antes de leer o escribir datos.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
@@ -88,17 +88,18 @@ Contrato de pagos V1 (PR #864):
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
 
-## Autorización de acceso TPV mediante Wix nativo — 2026-12-04
+## Autorización de acceso TPV mediante Wix nativo — 2026-12-05
 
-La decisión vigente del propietario elimina la autorización personalizada por roles o identidades de personal. Cada WebMethod de los diez módulos TPV usa `Permissions.SiteMember`, que Wix documenta para miembros autenticados del sitio. `Permissions.SiteMember` cubre cualquier miembro autenticado, no evalúa roles. La página TPV debe usar permisos nativos Wix para mostrar el acceso solo a miembros con cualquier rol asignado. Wix no documenta un permiso de WebMethod que replique automáticamente esa regla de página: una llamada directa al WebMethod desde otro miembro autenticado no queda filtrada por el rol de página.
+La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
-- El backend TPV no consulta `MapaStaff`, `memberId`, `rolWebsite`, `subjectType` ni el estado de colaborador para conceder o denegar operativa.
-- `getMyCajeroContext` y `getTpvOperatorContext` generan únicamente atribución de auditoría/limitación de tasa. Si no se obtiene el subject del token, usan la clave compartida `WIX_SITE_MEMBER`; no bloquean la operación por identidad.
-- `MapaStaff` conserva usos de negocio independientes: configuración fiscal, datos de personal y mapeo opcional de recursos. No es una tabla de autorización TPV.
-- El HTML no implementa estados DENIED/READ_ONLY ni bloqueos de escritura por rol/capability. Wix aplica el permiso en cada llamada; la UI conserva validaciones de negocio y estado de caja.
-- Se mantienen allowlist + nonce del puente, rate limiting, validación de datos, idempotencia, locks, auditoría, conciliación y writers canónicos.
+- Los diez módulos TPV usan `Permissions.Anyone` porque una sola frontera debe aceptar tanto USER (colaborador/usuario Wix) como MEMBER.
+- Cada handler llama `getMyCajeroContext()` o `resolveTpvContext()` antes de datos. El guard exige token activo, `subjectType` USER/MEMBER, `subjectId` y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`.
+- El operador se atribuye como `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`; no hay fallback compartido. Rate limit y auditoría quedan separados por identidad.
+- No se consulta `MapaStaff`, `rolWebsite`, roles de miembro ni Bookings staff para autorizar. Los helpers legacy `isCajero/requireCajero` no participan en el flujo TPV v3.
+- **Riesgo explícito:** `auth.getTokenInfo()` no incluye los roles de página. Por tanto, cualquier MEMBER autenticado podría intentar invocar directamente un WebMethod aunque no tenga rol para ver la página. Esta limitación deriva de la decisión de no duplicar RBAC en backend; debe aceptarse o resolverse con autorización backend nativa antes de datos comerciales reales.
+- No usar el HTML como frontera de autorización. El iframe solo refleja el resultado y conserva allowlist, nonce, bridgeId, versión y correlación.
 
-**Verificación de código:** los diez módulos TPV declaran `Permissions.SiteMember`; los contextos de operador ya no leen `MapaStaff` ni validan rol/tipo de sujeto; controlador/widget no aplican una segunda autorización. Deben verificarse por separado el acceso a la página por roles y la invocación de WebMethods en Wix Runtime. Miembros sin rol pueden invocar WebMethods mediante llamada directa si están autenticados; Wix no ofrece un permiso de WebMethod basado en los roles de visibilidad de página.
+**Verificación de código en rama:** los diez módulos TPV no usan `Permissions.SiteMember`; sus WebMethods usan `Permissions.Anyone` y delegan identidad al guard USER/MEMBER/siteId. CI y Wix Runtime deben acreditarse por separado. La visibilidad de página por rol requiere dos cuentas distintas en Preview; no debe confundirse con la autorización de invocación directa.
 
 ## Nota histórica supersedida — 2026-12-02
 
