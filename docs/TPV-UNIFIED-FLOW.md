@@ -92,7 +92,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
-- Los diez módulos TPV usan `Permissions.Anyone` porque una sola frontera debe aceptar tanto USER (colaborador/usuario Wix) como MEMBER.
+- Los diez módulos TPV usan `Permissions.Anyone` porque una sola frontera debe aceptar tanto USER (identidad de usuario Wix; puede ser propietario o colaborador) como MEMBER.
 - Cada handler llama `getMyCajeroContext()` o `resolveTpvContext()` antes de datos. El guard exige token activo, `subjectType` USER/MEMBER, `subjectId` y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`.
 - El operador se atribuye como `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`; no hay fallback compartido. Rate limit y auditoría quedan separados por identidad.
 - No se consulta `MapaStaff`, `rolWebsite`, roles de miembro ni Bookings staff para autorizar. Los helpers legacy `isCajero/requireCajero` no participan en el flujo TPV v3.
