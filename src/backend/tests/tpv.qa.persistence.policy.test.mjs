@@ -313,8 +313,8 @@ test("every TPV WebMethod authenticates active Wix USER/MEMBER before accessing 
         assert.ok(declarations.length > 0, fileName + " must expose WebMethods");
         for (const methodName of declarations) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.Anyone/, methodName + " must use the identity-guarded Wix boundary");
-            assert.doesNotMatch(block, /Permissions\.SiteMember/, methodName + " must not exclude Wix USER collaborators");
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/, methodName + " must use the identity-guarded Wix boundary");
+            assert.doesNotMatch(block, /Permissions\.Anyone/, methodName + " must retain the native Wix SiteMember method permission");
             assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must authenticate before domain access");
         }
     }
@@ -383,9 +383,9 @@ test("every exported TPV WebMethod has an explicit domain/attribution policy cla
 
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.Anyone/);
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
             assert.match(block, /getMyCajeroContext|resolveTpvContext/);
-            assert.doesNotMatch(block, /Permissions\.SiteMember|MapaStaff/);
+            assert.doesNotMatch(block, /Permissions\.Anyone|MapaStaff/);
         }
 
         for (const methodName of policy.readOnly || []) {
