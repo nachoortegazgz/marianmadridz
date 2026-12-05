@@ -79,6 +79,7 @@ El calendario no estaba alineado con el contrato de transporte ya aplicado al TP
 - El iframe `#html1` no generaba ni enviaba nonce de sesión.
 - El contexto exitoso de calendario no devolvía el nonce del mensaje `MM_READY`.
 - Las respuestas del bridge no propagaban de forma general el nonce de sesión.
+- `parseUrlParams()` solo leía `location.url` cuando `location.query()` no contenía ni `serviceId` ni `slug`; un slug de Preview podía impedir leer el `serviceId` explícito de la URL.
 
 La rama incorpora:
 - transporte `wix-html-component` y `usePeerBridgeId`;
@@ -86,9 +87,10 @@ La rama incorpora:
 - nonce de 256 bits generado con `crypto.getRandomValues` en el iframe;
 - comprobación de nonce, emisor y origen en mensajes entrantes;
 - eco de nonce en contexto y respuestas;
-- prueba offline de rechazo de solicitudes sin nonce y continuidad del nonce.
+- prueba offline de rechazo de solicitudes sin nonce y continuidad del nonce;
+- `mergeLocationQuery()` combina `location.query()` con los parámetros explícitos de la URL, dando prioridad a `serviceId`, `slug`, `addOnIds` y `referral` de la URL; prueba regresiva para que el slug de Preview no oculte el identificador de servicio.
 
-Este parche no repara las seis proyecciones divergentes ni acredita el Runtime E2E. CI y Preview/browser siguen pendientes de ejecución.
+El cambio de resolución de parámetros corrige la precedencia de datos a nivel de código, pero no acredita todavía el comportamiento de navegación en Preview real. Este parche tampoco repara las seis proyecciones divergentes ni acredita el Runtime E2E. CI y Preview/browser siguen pendientes de ejecución.
 
 ## 7. Siguiente secuencia de aceptación de Fase 2
 
