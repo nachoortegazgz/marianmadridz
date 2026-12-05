@@ -281,7 +281,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         "src/backend/tpv/tpvExport.web.js": ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
         "src/backend/tpv/tpvCierres.web.js": ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
         "src/backend/tpv/tpvAuditoria.web.js": ["obtenerAuditoriaTPV"],
-        "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerStaff", "obtenerVariantesProducto", "buscarClientesTPV"],
+        "src/backend/tpv/tpvCatalogo.web.js": ["obtenerServicios", "obtenerProductos", "obtenerVariantesProducto", "buscarClientesTPV"],
         "src/backend/tpv/tpvUtils.web.js": ["obtenerConfiguracionTPV"],
     };
     for (const [path, names] of Object.entries(modules)) {
@@ -306,22 +306,19 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     const html = await source("#htmlTPV.txt");
     const types = [
         "CASHIER_STATE", "SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-        "CATALOG_STAFF", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
+        "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_VALIDATE", "CASH_MOVEMENT",
         "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST",
         "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT",
     ];
     for (const type of types) {
         assert.ok(controller.includes('"' + type + '"'), "controller must dispatch " + type);
-        if (type !== "CATALOG_STAFF") {
-            assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
-            assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
-                "HTML widget must receive " + type + "_RES");
-        }
+        assert.ok(html.includes('"' + type + '"'), "HTML widget must send " + type);
+        assert.ok(html.includes(type + "_RES") || html.includes('const responseType = type + "_RES"'),
+            "HTML widget must receive " + type + "_RES");
     }
-    assert.match(controller, /staff: staffResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
-    assert.match(html, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
-    assert.match(html, /state\.staff = data\.items \|\| \[\]/);
+
+
     assert.match(html, /function applyCatalogBootstrap\(bootstrap\)[\s\S]*?renderCatalog\(catalogResult\.data\.items\)/);
     assert.match(html, /loadCatalog\(state\.catalogKind \|\| "SERVICES"\)/);
     assert.match(html, /renderSession\(cashier\.data\)/);
