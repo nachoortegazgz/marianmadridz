@@ -1,6 +1,6 @@
 # Release readiness — Marian Madrid
 
-**Revisión:** 2026-12-04 · **HEAD revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3`  
+**Revisión:** 2026-12-05 · **HEAD revisado:** `f7c94edd6135f39093344b3cf63b6eb0540334b8`  
 **Veredicto global: NO-GO comercial.**
 
 El código versionado supera los gates offline en el HEAD revisado. No existe evidencia suficiente para aceptar el MVP en Wix Runtime ni para operar comercialmente.
@@ -12,23 +12,26 @@ El código versionado supera los gates offline en el HEAD revisado. No existe ev
 | Capa 0 — seguridad, DAL, validación y persistencia | CI offline PASS | Runtime de WebMethods, permisos, errores, persistencia, locks e idempotencia |
 | Capa 1 — Bookings simples/duales | Implementación integrada; Runtime no comprobado | Crear, confirmar, cancelar y reprogramar F1/F2; gap, profesional, compensación y read-back |
 | Capa 2 — TPV/caja | Implementación integrada; Runtime no comprobado | Apertura, venta, medios de pago, movimientos, refund, X/Z, ledger físico, read-back y conciliación |
-| Capa 3 — auditoría/exportación | Parcial / transporte no comprobado | Exportación, custodia, permisos y recepción efectiva |
+| Capa 3 — auditoría/exportación | Código integrado; transporte Runtime no comprobado | PR #951 integra paquete C3 determinista, clasificación por marcador canónico, outbox append-only con paginación y verificación de read-back Graph; falta verificar sitio/biblioteca, secretos y recepción efectiva en SharePoint |
 | Fiscal/SIF/Veri*Factu | No habilitado | Requisitos BOE/AEAT, vectores oficiales, configuración aprobada, cadena, remisión y recuperación |
 | Git↔Wix | No comprobado | SHA/fingerprint real en Editor/Published y correspondencia con main |
 | Hardware | No comprobado | Impresora, cajón y lector físicos en flujo real |
 
 ## Evidencia CI vigente
 
-- Backend offline quality gates: [run 47383701957](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383701957) — SUCCESS.
-- Secret scanning: [run 47383702063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47383702063) — SUCCESS.
-- Suite: `119 suites / 1.060 PASS / 0 FAIL`.
+- PR #951 backend offline quality gates: [run 47475510914](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47475510914) — SUCCESS antes del merge.
+- PR #951 secret scanning: run `47475510908` — SUCCESS.
+- Suite: `118 suites / 1.062 PASS / 0 FAIL`; Layer 1 `40 suites / 523 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`.
 - Wix SDK checks y `npm run lint`: SUCCESS.
+- Audit artifact: 13 moderadas, 0 altas y 0 críticas.
+- Post-merge: backend run `47475620054` pendiente al redactar esta revisión; secret scanning run `47475620120` SUCCESS.
 
 Esto acredita únicamente los gates ejecutados por GitHub Actions. No equivale a Wix Preview/Runtime, prueba de navegador, conciliación CMS, aceptación fiscal ni GO comercial.
 
 ## Bloqueadores
 
 - [#416 P0](https://github.com/nachoortegazgz/marianmadridz/issues/416): compensaciones y singleton de caja; exige snapshot read-only actual y reconciliación canónica trazable.
+- [PR #946 P0](https://github.com/nachoortegazgz/marianmadridz/pull/946): autorización de WebMethods TPV. No fusionar hasta demostrar que un MEMBER sin rol/página autorizada no puede invocar directamente los métodos y que un colaborador USER autorizado conserva acceso.
 - [#209 P0](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu; mantener fail-closed hasta completar y aprobar el sistema.
 - [#211 P1](https://github.com/nachoortegazgz/marianmadridz/issues/211): Bookings + Payments + agentes externos; E2E autenticado pendiente.
 - [#164 P1](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge del calendario; E2E navegador pendiente.
