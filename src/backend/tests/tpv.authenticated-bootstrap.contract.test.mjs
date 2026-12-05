@@ -79,3 +79,12 @@ test("TPV identity guard accepts active Wix USER and MEMBER tokens for the confi
     assert.match(identity, /rolWebsite: null/);
     assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
+
+
+test("TPV authentication failures expose actionable public guidance without token details", async () => {
+    const errors = await source("tpv/tpvError.js");
+    assert.match(errors, /TPV_AUTHENTICATION_REQUIRED:[\s\S]*?userMessage:/);
+    assert.match(errors, /TPV_ACCESS_DENIED:[\s\S]*?userMessage:/);
+    assert.match(errors, /technicalDetail: code/);
+    assert.doesNotMatch(errors, /tokenInfo|subjectId|siteId/);
+});
