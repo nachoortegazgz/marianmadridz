@@ -62,7 +62,7 @@ No crear identidades de clientes alternativas para pruebas de volumen; generar c
 ## 6. Retirar bloqueos y fricciones innecesarias
 
 - Eliminar gates redundantes que no eviten un efecto externo concreto.
-- Mantener autenticación, permisos nativos Wix, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo. En TPV, la página aplica roles nativos de visibilidad; los WebMethods usan `Permissions.Anyone` + guard backend USER/MEMBER/siteId. Wix no transmite roles de página al WebMethod: un MEMBER autenticado sin rol puede intentar invocación directa; riesgo documentado y pendiente de aceptación o autorización backend.
+- Mantener autenticación, permisos nativos Wix, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo. En TPV, la página aplica roles nativos de visibilidad y los WebMethods usan `Permissions.SiteMember` + guard de token activo/siteId. Wix no transmite roles de página al WebMethod; un MEMBER autenticado sin rol podría intentar invocación directa. No crear RBAC duplicado.
 - La fricción se limita a evitar cargos reales, notificaciones a terceros, remisión fiscal real, firma fiscal productiva y alteración destructiva de ledgers históricos.
 - No utilizar fecha, estado Published, CMS LIVE/SANDBOX o ausencia de una segunda web como bloqueo general del QA designado.
 - Ante dependencias no disponibles, utilizar alternativa simulada o manual trazable.
