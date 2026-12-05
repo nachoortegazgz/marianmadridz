@@ -365,7 +365,9 @@ export async function cancelTpvNativeOrder(orderId) {
     }
     await cancelOrderElevated(orderId, {
         sendOrderCanceledEmail: false,
-        restockAllItems: true,
+        // Pending orders are NOT_PAID and site inventory updates on ON_ORDER_PAID.
+        // Restocking here would risk increasing stock that was never decremented.
+        restockAllItems: false,
     });
     const canceled = await readTpvNativeOrder(orderId);
     if (canceled.status !== "CANCELED" || canceled.paymentStatus !== "NOT_PAID") {
