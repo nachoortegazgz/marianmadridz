@@ -8,14 +8,14 @@
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. Los WebMethods usan `Permissions.Anyone` para admitir identidades Wix USER y MEMBER; antes de acceder a datos, backend valida token activo, tipo de sujeto, subjectId y siteId mediante `auth.getTokenInfo()`. La visibilidad de página por rol sigue siendo nativa de Wix y no se propaga al WebMethod.
+Frontend presenta/orquesta. Los WebMethods usan `Permissions.SiteMember`, permiso nativo Wix; backend verifica token activo, tipo de sujeto, subjectId y siteId mediante `auth.getTokenInfo()`. La página TPV conserva su visibilidad nativa por roles. Wix no transmite esos roles al WebMethod: un MEMBER autenticado sin rol de página podría intentar invocación directa.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Backend bloquea la invocación:** `Permissions.Anyone` permite entrar al handler, pero `getMyCajeroContext()` rechaza token inactivo, VISITOR/APP/UNKNOWN, subjectId/siteId ausentes o siteId distinto. Una vez autenticado USER/MEMBER, el dominio bloquea solo por sus precondiciones: configuración requerida para esa operación; campos/tipos/importes/secuencia/hash inválidos; catálogo/precio no verificable; falta de lock, idempotencia o concurrencia segura; destino de escritura no aislado.
+- **Frontera nativa:** Wix aplica `Permissions.SiteMember` antes del handler. `getMyCajeroContext()` verifica además token activo, USER/MEMBER, subjectId y siteId exacto; no consulta roles ni MapaStaff. La autorización por rol de página sigue en Wix y no se replica en backend.
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -92,14 +92,14 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
-- Los diez módulos TPV usan `Permissions.Anyone` porque una sola frontera debe aceptar tanto USER (identidad de usuario Wix; puede ser propietario o colaborador) como MEMBER.
-- Cada handler llama `getMyCajeroContext()` o `resolveTpvContext()` antes de datos. El guard exige token activo, `subjectType` USER/MEMBER, `subjectId` y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`.
+- Los diez módulos TPV usan `Permissions.SiteMember`, el permiso nativo de WebMethod. El guard backend valida token activo, subjectType USER/MEMBER, subjectId y siteId exacto; no concede acceso por rol ni consulta MapaStaff.
+- Cada handler llama `getMyCajeroContext()` o `resolveTpvContext()` antes de datos. El guard valida token activo, `subjectType` USER/MEMBER, `subjectId` y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`; no sustituye el filtro nativo `SiteMember`.
 - El operador se atribuye como `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`; no hay fallback compartido. Rate limit y auditoría quedan separados por identidad.
 - No se consulta `MapaStaff`, `rolWebsite`, roles de miembro ni Bookings staff para autorizar. Los helpers legacy `isCajero/requireCajero` no participan en el flujo TPV v3.
 - **Riesgo explícito:** `auth.getTokenInfo()` no incluye los roles de página. Por tanto, cualquier MEMBER autenticado podría intentar invocar directamente un WebMethod aunque no tenga rol para ver la página. Esta limitación deriva de la decisión de no duplicar RBAC en backend; debe aceptarse o resolverse con autorización backend nativa antes de datos comerciales reales.
 - No usar el HTML como frontera de autorización. El iframe solo refleja el resultado y conserva allowlist, nonce, bridgeId, versión y correlación.
 
-**Verificación de código en rama:** los diez módulos TPV no usan `Permissions.SiteMember`; sus WebMethods usan `Permissions.Anyone` y delegan identidad al guard USER/MEMBER/siteId. CI y Wix Runtime deben acreditarse por separado. La visibilidad de página por rol requiere dos cuentas distintas en Preview; no debe confundirse con la autorización de invocación directa.
+**Verificación de código en rama:** los diez módulos TPV usan `Permissions.SiteMember`; no usan `Permissions.Anyone`. La visibilidad de página por rol sigue siendo nativa de Wix y debe probarse con miembros con/sin rol. CI y Wix Runtime se acreditan por separado. Un MEMBER autenticado sin rol de página podría intentar invocación directa al WebMethod.
 
 ## Nota histórica supersedida — 2026-12-02
 
@@ -136,7 +136,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` puede ser null cuando no hay profesional Bookings asociado. `operatorId` se usa para atribución y rate limit, no para conceder permisos. El acceso lo valida el guard backend USER/MEMBER/siteId antes de los datos.
+- `operatorResourceId` puede ser null cuando no hay profesional Bookings asociado. `operatorId` se usa para atribución y rate limit, no para conceder permisos. El acceso al handler lo filtra `Permissions.SiteMember`; el contexto valida token/siteId y no aplica RBAC.
 
 
 ## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03
