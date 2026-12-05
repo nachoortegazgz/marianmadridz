@@ -122,7 +122,7 @@ async function resolveServices(requests) {
             currency,
             appId: TPV_CATALOG_APP_IDS.WIX_BOOKINGS,
             ...(service.taxGroupId ? { taxGroupId: service.taxGroupId } : {}),
-            profesionalId: request.profesionalId,
+            profesionalId: null,
             stockAfectado: false,
         };
     });
