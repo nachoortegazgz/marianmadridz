@@ -66,6 +66,15 @@ La coincidencia estructural de tres parejas no sustituye la prueba E2E de selecc
 
 El handler `src/backend/events.js::wixBookingsV2_onBookingCanceled` y sus pruebas offline están presentes en el repositorio. La lectura Runtime no demuestra que Wix haya entregado/procesado los eventos históricos. No reinyectar eventos ni alterar CitasF2 para simular una entrega.
 
+### Contrato oficial Wix y limitación de Preview
+
+- La documentación Velo vigente identifica `wixBookingsV2_onBookingCanceled(event)` como el handler de Bookings V2 y documenta `event.metadata.id` + `event.data.booking._id`. El repositorio exporta ese nombre y normaliza ese payload.
+- El handler V1 `wixBookings_onBookingCanceled` está deprecated y su retirada estaba fijada para el 30-06-2026; no debe restaurarse.
+- Wix documenta expresamente que los backend events no funcionan en Preview. Por tanto, la aceptación del evento de cancelación debe ejecutarse en el sitio publicado después de desplegar el código; Preview solo sirve para comprobar la interfaz/bridge.
+- El nombre y la forma del handler en el repositorio coinciden con la documentación. La ausencia de marcadores no permite concluir que el nombre sea incorrecto; quedan por demostrar despliegue y entrega Runtime del evento.
+
+Referencia oficial: [Velo — Bookings V2 onBookingCanceled](https://dev.wix.com/docs/velo/events-service-plugins/bookings/events/on-booking-canceled) · [Velo — Events introduction and deprecation notice](https://dev.wix.com/docs/velo/apis/wix-bookings-backend/events/introduction?apiView=SDK).
+
 ## 5. Estado de issues relacionadas
 
 - [#211 — Campaña E2E Wix Bookings + Wix Payments](https://github.com/nachoortegazgz/marianmadridz/issues/211): abierta; mantiene la aceptación Runtime/browser pendiente.
