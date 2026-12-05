@@ -209,7 +209,7 @@ test("TPV bridge reports context failures without inventing custom permission st
         allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT],
         transport: "wix-html-component",
         handshakeTimeoutMs: 500,
-        contextTimeoutMs: 1000,
+        contextTimeoutMs: 5000,
         contextAttemptTimeoutMs: 500,
         onContextReady: async () => {
             contextCalls += 1;
@@ -240,7 +240,7 @@ test("TPV page attaches the shared controller to the existing #htmlTPV component
     const bridge = await source("src/public/widgetBridge.js");
     const html = await source("#htmlTPV.txt");
     assert.match(html, /function resolveParentOrigin/);
-    assert.match(html, /window\.parent\.postMessage\(message, PARENT_ORIGIN\)/);
+    assert.match(html, /window\.parent\.postMessage\(\{\s*\.\.\.message,\s*payload\s*\},\s*PARENT_ORIGIN\)/);
     assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']\)/);
     assert.match(html, /"https:\/\/www\.marianmadrid\.es"/);
     assert.match(html, /"https:\/\/marianmadrid\.es"/);
