@@ -73,9 +73,10 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 
 /**
  * Resolves audit/rate-limit attribution and optional display name.
- * Permissions.SiteMember is the native WebMethod access gate.
- * MapaStaff is consulted only to display a verified member name; it never
- * grants/denies access, supplies a role, or assigns a Bookings resource.
+ * Permissions.Anyone lets the backend accept Wix USER and MEMBER identities;
+ * the active token and site binding are verified by security.js. Native page
+ * role visibility remains in Wix. MapaStaff only supplies an optional display
+ * name and never grants/denies access, supplies a role, or assigns a resource.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getMyCajeroContext(traceId);
