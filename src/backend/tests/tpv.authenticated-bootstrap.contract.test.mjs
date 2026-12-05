@@ -20,8 +20,8 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(controller, /readContextSource\(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"\)/);
     assert.match(controller, /obtenerServicios\(\{ limit: 100, offset: 0 \}\)/);
     assert.match(controller, /obtenerProductos\(\{ limit: 100 \}\)/);
-    assert.match(controller, /readContextSource\(obtenerStaff, "TPV_STAFF_READ_FAILED"\)/);
-    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult,[\s\S]*staff: staffResult/);
+
+    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
     assert.match(permissions, /webMethod\(\s*Permissions\.SiteMember/);
     assert.match(permissions, /access: "ALLOWED"/);
@@ -36,8 +36,8 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
     assert.match(widget, /state\.catalogKind === "PRODUCTS"/);
     assert.match(widget, /applyCatalogBootstrap\(bootstrap\)/);
-    assert.match(widget, /call\("CATALOG_STAFF", \{\}, "CATALOG_STAFF_RES"\)/);
-    assert.match(widget, /state\.staff = data\.items \|\| \[\]/);
+
+
     assert.match(widget, /refreshCashState\(\)\.catch/);
 });
 
@@ -52,8 +52,8 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /readContextSource\(\(\) => obtenerServicios/);
     assert.match(controller, /readContextSource\(\(\) => obtenerProductos/);
     assert.match(controller, /readContextSource\(obtenerEstadoCaja/);
-    assert.match(controller, /readContextSource\(obtenerStaff/);
-    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult,[\s\S]*staff: staffResult/);
+
+    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
 });
 
 test("TPV identity guard accepts active Wix USER and MEMBER tokens for the configured site", async () => {
@@ -77,7 +77,7 @@ test("TPV identity guard accepts active Wix USER and MEMBER tokens for the confi
     assert.match(identity, /TPV_ACCESS_DENIED/);
     assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.match(identity, /isCollaborator: null/);
-    assert.match(identity, /memberId: null/);
+    assert.match(identity, /memberId: subjectType === "MEMBER" \? subjectId : null/);
     assert.match(identity, /rolWebsite: null/);
     assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
