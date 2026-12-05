@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const graphSource = await readFile(new URL("../exports/sharePointGraph.js", import.meta.url), "utf8");
 const serviceSource = await readFile(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
+const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
@@ -17,18 +18,33 @@ test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Man
 test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by SHA-256", () => {
     assert.match(graphSource, /conflictBehavior=fail/);
     assert.match(graphSource, /C3_GRAPH_DRIVE_SITE_MISMATCH/);
+    assert.match(graphSource, /\/sites\/.*\/drives\?\$select=id,name,webUrl/);
+    assert.match(graphSource, /selectedDrive\.name !== TARGET_LIBRARY_NAME/);
     assert.match(graphSource, /\/items\/.*\/content/);
     assert.match(graphSource, /hashSHA256\(readback\)/);
     assert.match(graphSource, /C3_GRAPH_READBACK_CHECKSUM_MISMATCH/);
-    assert.match(graphSource, /part === "\.\."/);
+    assert.match(graphSource, /map\(encodeURIComponent\)/);
+});
+
+test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
+    assert.match(graphSource, /TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"/);
+    assert.match(graphSource, /PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral"/);
+    assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
+    assert.match(graphSource, /dataClassification === "SYNTHETIC_TEST"/);
+    assert.match(graphSource, /dataClassification === "PRODUCTION_CANDIDATE"/);
+    assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
 });
 
 test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified event", () => {
     assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
-    assert.match(serviceSource, /getC3ArtifactEvents\(artifactId\)/);
-    assert.match(serviceSource, /artifact\.manifest\.contentChecksum !== events\.prepared\.payload\?\.contentChecksum/);
-    assert.match(serviceSource, /uploadAndVerifySharePointPackage\(artifact\)/);
-    assert.match(serviceSource, /appendC3VerifiedEvent/);
+    assert.match(serviceSource, /deliverExternalRegistryPackageInternal/);
+    assert.match(coreSource, /getC3ArtifactEvents\(normalizedArtifactId\)/);
+    assert.match(coreSource, /artifact\.manifest\.contentChecksum !== events\.prepared\.payload\?\.contentChecksum/);
+    assert.match(coreSource, /uploadAndVerifySharePointPackage\(artifact\)/);
+    assert.match(coreSource, /appendC3VerifiedEvent/);
     assert.match(outboxSource, /eventType: "C3_PACKAGE_VERIFIED"/);
     assert.match(outboxSource, /deliveryStatus: "VERIFIED"/);
+    assert.match(coreSource, /runC3QuarterlyAutomationInternal/);
+    assert.match(coreSource, /appendC3DeliveryFailureEvent/);
+    assert.doesNotMatch(coreSource + serviceSource, /Sites\.ReadWrite\.All/);
 });

@@ -47,6 +47,31 @@ test("C3 outbox accepts a schema-aligned metadata-only append event", () => {
     assert.doesNotThrow(() => assertInsertAllowed(collection, event()));
 });
 
+test("C3 outbox accepts sanitized immutable delivery retry evidence", () => {
+    const failure = event();
+    failure.eventType = "C3_PACKAGE_DELIVERY_FAILED";
+    failure.sourceModule = "C3_SHAREPOINT";
+    failure.idempotencyKey = "C3_PACKAGE_DELIVERY_FAILED:" + "d".repeat(64) + ":1";
+    failure.deliveryStatus = "RETRYABLE_ERROR";
+    failure.deliveryAttempts = 1;
+    failure.payload = {
+        exportId: "MM-C3-ACCOUNTING-2026-Q4-V1",
+        artifactId: "d".repeat(64),
+        fileName: "MM-C3-ACCOUNTING-2026-Q4-V1-test.json",
+        contentChecksum: "b".repeat(64),
+        errorCode: "C3_GRAPH_AUTH_FAILED",
+        attemptNumber: 1,
+        nextAttemptAt: "2026-12-05T05:00:00.000Z",
+        year: 2026,
+        quarter: 4,
+        dataClassification: "SYNTHETIC_TEST",
+        artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
+        legalUseStatus: "INTERNAL_DRAFT_ONLY",
+        reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",
+    };
+    assert.doesNotThrow(() => assertInsertAllowed(collection, failure));
+});
+
 test("C3 outbox rejects PII and unknown payload fields", () => {
     const pii = event();
     pii.payload.customer = "Test Customer";
@@ -94,12 +119,18 @@ test("C3 outbox uses deterministic IDs and verifies duplicate payload hashes", (
     assert.match(source, /insertItem\(COLLECTION, item\)/);
 });
 
-test("C3 export preparation persists the outbox and delivery is verified separately", () => {
-    const source = readFileSync(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
-    assert.match(source, /appendC3PreparedEvent/);
-    assert.match(source, /PENDING_DELIVERY/);
-    assert.match(source, /uploadAndVerifySharePointPackage/);
-    assert.match(source, /appendC3VerifiedEvent/);
-    assert.match(source, /getSharePointConfigurationStatus/);
-    assert.doesNotMatch(source, /Sites\.ReadWrite\.All/);
+test("C3 export and automatic delivery share an internal core while the outbox remains immutable", () => {
+    const service = readFileSync(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
+    const core = readFileSync(new URL("../exports/exportCore.js", import.meta.url), "utf8");
+    const outbox = readFileSync(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
+    assert.match(service, /prepareExternalRegistryPackageInternal/);
+    assert.match(service, /PENDING_DELIVERY/);
+    assert.match(core, /appendC3PreparedEvent/);
+    assert.match(core, /uploadAndVerifySharePointPackage/);
+    assert.match(core, /appendC3VerifiedEvent/);
+    assert.match(core, /runC3QuarterlyAutomationInternal/);
+    assert.match(core, /appendC3DeliveryFailureEvent/);
+    assert.match(outbox, /C3_PACKAGE_DELIVERY_FAILED/);
+    assert.match(core + service, /getSharePointConfigurationStatus/);
+    assert.doesNotMatch(core + service, /Sites\.ReadWrite\.All/);
 });
