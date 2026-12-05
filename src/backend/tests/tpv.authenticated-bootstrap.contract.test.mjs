@@ -75,7 +75,7 @@ test("TPV identity guard accepts active Wix USER and MEMBER tokens for the confi
     assert.match(identity, /tokenSiteId !== expectedSiteId/);
     assert.match(identity, /TPV_ACCESS_DENIED/);
     assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
-    assert.match(identity, /isCollaborator: subjectType === "USER"/);
+    assert.match(identity, /isCollaborator: null/);
     assert.match(identity, /memberId: null/);
     assert.match(identity, /rolWebsite: null/);
     assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
