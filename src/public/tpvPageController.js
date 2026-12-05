@@ -958,7 +958,6 @@ async function dispatch(message) {
                     itemId,
                     ...(varianteId ? { varianteId } : {}),
                     cantidad,
-                    profesionalId: optionalString(line.profesionalId, 160),
                 };
             });
 
@@ -1075,7 +1074,6 @@ async function dispatch(message) {
                     allowZero: false,
                 }),
                 reason: optionalString(payload.reason, 500) || "",
-                profesionalId: optionalString(payload.profesionalId, 160),
             });
         }
         case "REFUND_OPTIONS":
@@ -1169,14 +1167,12 @@ export function initializeTpvPage(widget) {
                 cashierStateResult,
                 servicesResult,
                 productsResult,
-                staffResult,
             ] = await Promise.all([
                 readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
                 readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
                 readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
             const config = envelope(configResult);
             // Each WebMethod validates the active Wix token (USER or MEMBER) before data access.
@@ -1202,7 +1198,6 @@ export function initializeTpvPage(widget) {
                         cashierState: cashierStateResult,
                         services: servicesResult,
                         products: productsResult,
-                        staff: staffResult,
                     },
                 },
                 error: null,
