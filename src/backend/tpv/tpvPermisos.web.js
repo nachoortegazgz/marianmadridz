@@ -31,7 +31,7 @@ export const obtenerPermisosTPV = webMethod(
         try {
             const identity = await getMyCajeroContext(traceId);
             await enforceTpvRateLimit(identity.operatorId, traceId, "TPV_READ");
-            const isCollaborator = identity.identityKind === "USER";
+            const isWixUser = identity.identityKind === "USER";
             return {
                 status: "SUCCESS",
                 data: {
@@ -40,9 +40,10 @@ export const obtenerPermisosTPV = webMethod(
                     canOperate: true,
                     roles: [],
                     role: null,
-                    identityKind: isCollaborator ? "WIX_COLLABORATOR" : "WIX_SITE_MEMBER",
+                    identityKind: isWixUser ? "WIX_USER" : "WIX_SITE_MEMBER",
                     subjectType: identity.identityKind,
-                    isCollaborator,
+                    isCollaborator: null,
+                    isWixUser,
                     reason: null,
                     capabilities: TPV_CAPABILITIES,
                     permissions: TPV_CAPABILITIES,
