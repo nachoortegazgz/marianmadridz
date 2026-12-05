@@ -32,7 +32,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] Ejecutar cobro efectivo completo en Runtime, confirmar efectivo físico y conciliar caja.
 - [ ] Integrar terminal/proveedor de tarjeta si se requiere automatizar autorización/cobro. El flujo actual de tarjeta/Bizum es manual: `addPayments` solo registra el pago offline y no sustituye al proveedor.
 - [ ] Completar Runtime y conciliación de devoluciones: el código admite la ruta de devolución en efectivo con confirmación física; devoluciones de tarjeta/Bizum externas siguen fuera de alcance. Cancelación de pedidos pagados y recibo/factura requieren validación específica.
-- [ ] Probar visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; probar también que `Permissions.SiteMember` bloquea un visitante no autenticado. El WebMethod no replica roles de página: un MEMBER autenticado sin rol podría invocarlo directamente.
+- [ ] Probar visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; probar que `Permissions.Anyone` + guard rechaza visitante, APP, UNKNOWN y token cross-site. El WebMethod no replica roles de página: un MEMBER autenticado sin rol podría invocarlo directamente.
 
 ## 1. Matriz original de 40 bloqueos
 
@@ -74,18 +74,18 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **TPV-36 — Catálogo sin precio** (Integridad). El catálogo bloquea líneas sin precio válido; el precio procede de catálogo Wix. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-37 — Error de catálogo por `traceId`** (Desalineado (Corregido)). Corregido en la auditoría estática de origen; falta prueba runtime/Preview.
 - [ ] **TPV-38 — Auditoría sin trazabilidad — PARCIAL.** `appendSalePaymentAudit()` toma el medio desde los datos de pago/registro y no fija `EFECTIVO`; el flujo de resolución reintenta auditorías de venta, pedido y pago y mantiene la conciliación bloqueada si falla alguna. La UI expone `auditPersisted/auditErrorCode` y separa el error de pago. Sigue faltando una prueba de comportamiento que ejecute EFECTIVO, TARJETA y BIZUM y compruebe cada evento persistido; Runtime pendiente.
-- [ ] **TPV-39 — Frontera de acceso TPV** (Seguridad). PR #946 conserva `Permissions.SiteMember` en los diez módulos y guard backend de token activo/subjectId/siteId. No consulta roles, `MapaStaff` ni `requireCajero`. La página mantiene su visibilidad nativa por roles Wix; un MEMBER autenticado sin rol podría intentar invocación directa al WebMethod.
+- [ ] **TPV-39 — Frontera de acceso TPV** (Seguridad). PR #946 usa `Permissions.Anyone` en los diez módulos y guard backend de token activo/subjectType USER/MEMBER/subjectId/siteId. No consulta roles, `MapaStaff` ni `requireCajero`. La página mantiene su visibilidad nativa por roles Wix; un MEMBER autenticado sin rol podría intentar invocación directa.
 - [x] **TPV-40 — Contexto Wix no autorizado (`onContextReady`)** (Seguridad). El contexto del widget se acepta solo desde el transporte/origen autorizado y con handshake válido. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 
 ## 2. Bugs críticos de ciclo de venta y caja
 
 - [x] **B1 — `PENDING` conocido e idempotencia — CORREGIDO EN CÓDIGO + CI OFFLINE.** Una intención ya persistida libera la clave local para el siguiente ticket; un resultado incierto conserva la clave y requiere reconciliación/read-back. El ciclo de cobro/cancelación de la intención sigue pendiente en TPV-3.
 - [x] **B2 — Cierre Z con ventas pendientes**. Por decisión del propietario (03-12-2026), no se permite cerrar mientras haya ventas pendientes. El writer consulta el resumen bajo lock y rechaza el cierre con `TPV_PENDING_SALES_PREVENT_CLOSE`; no considera cobrado el pedido `NOT_PAID`. El cobro/cancelación y read-back de pedidos pendientes siguen siendo necesarios para liberar el cierre. Código + prueba offline; Runtime pendiente.
-- [x] **B3 — `ReferenceError` en `exportarAuditoriaTPV` — CORREGIDO EN CÓDIGO.** El WebMethod usa `getMyCajeroContext()` solo para atribución y rate limit `TPV_READ`; no depende de `requireAdmin` ni de roles TPV. El acceso al WebMethod lo gobierna `Permissions.SiteMember` + guard token/siteId; Runtime pendiente.
+- [x] **B3 — `ReferenceError` en `exportarAuditoriaTPV` — CORREGIDO EN CÓDIGO.** El WebMethod usa `getMyCajeroContext()` solo para atribución y rate limit `TPV_READ`; no depende de `requireAdmin` ni de roles TPV. El acceso al WebMethod usa `Permissions.Anyone` + guard token/siteId; Runtime pendiente.
 - [x] **B4 — B4. Inconsistencia de estados `"CONFIRMED"` vs `"CONFIRMADA"` en ventas**. Unificar enum de estados de venta en repositorio, proyección, exportación y auditoría. Lectores y exportación aceptan el estado canónico `CONFIRMADA` y el legado `CONFIRMED`; el writer persiste importes fiscales en céntimos. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B5 — B5. `registrarVenta` bloquea cualquier venta que incluya productos**. Permitir productos si variante, stock/política y pedido Wix están confirmados; no bloquear por bandera fija. Catálogo Stores valida variante/precio y Wix Orders gestiona la línea/stock; no existe bloqueo global de PRODUCTO. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B6 — B6. El cliente seleccionado en el TPV se descarta al guardar la venta**. Propagar customerIdentityId por widget, controller y registrarVenta; revalidar contacto en servidor. `contactId` llega al WebMethod, se valida con `resolveTpvContact`, entra en el fingerprint y se asocia al pedido Wix; no se duplica PII en el ledger TPV. Código + CI offline PASS (PR #718); Runtime pendiente.
-- [x] **B7 — `obtenerPermisosTPV` deshabilita funciones implementadas**. El descriptor devuelve capabilities comunes tras superar `Permissions.SiteMember` y guard de token/siteId; no deriva permisos de rol. Los flags variables corresponden a políticas globales de notificaciones/hardware.
+- [x] **B7 — `obtenerPermisosTPV` deshabilita funciones implementadas**. El descriptor devuelve capabilities comunes tras superar guard de token/siteId; no deriva permisos de rol. Los flags variables corresponden a políticas globales de notificaciones/hardware.
 - [x] **B8 — B8. Dos flujos incompatibles para cerrar la caja (`SESSION_CLOSE` vs `TICKET_Z`)**. Consolidar SESSION_CLOSE y TICKET_Z en una única transacción de cierre idempotente. Retirado el endpoint duplicado `cerrarSesionCaja`, el mensaje `SESSION_CLOSE` y la capability `closeSession`; Ticket Z es el único cierre físico y crea movimiento CIERRE + proyección CajaActual. Código + CI offline PASS en SHA `6e94e5415f241622b5fcc7584698e2b0358289a6`; Runtime pendiente.
 - [x] **B9 — B9. `buildTpvSessionSummary` consulta `VENTA_LINEAS` de forma insegura**. Filtrar líneas por sesión/venta y verificar totales de cierre. El resumen toma `lineas` del snapshot `TransaccionesTPV`, valida `totalMinor` y filtra pagos por `sessionId` raíz/payload; no escanea una colección histórica de líneas. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B10 — B10. `obtenerEstadoCaja` carece de `try/catch`**. Normalizar errores de lectura de caja y devolver error accionable. `obtenerEstadoCaja` ya encapsula lectura de proyección y resumen en try/catch y devuelve error estructurado con traceId. Código + CI offline PASS (PR #718); Runtime pendiente.
@@ -292,7 +292,7 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 | TPV-36 | PASS offline | Preparación rechaza precio ausente/no positivo y payload exige precio válido. |
 | TPV-37 | PARCIAL | Error normalization pasa; no hay prueba dedicada que fuerce fallo de catálogo y compruebe el `traceId` devuelto extremo a extremo. |
 | TPV-38 | PARCIAL | Test contractual impide hardcodear EFECTIVO; falta test behavioral de los tres métodos que verifique el evento persistido y la UI de `auditErrorCode`. |
-| TPV-39 | EN CORRECCIÓN — PR #946 | `tpv.qa.persistence.policy.test.mjs` verifica `Permissions.SiteMember` + guard token/siteId. CI del HEAD y Runtime de visibilidad de página pendientes; el WebMethod no replica roles de página. |
+| TPV-39 | EN CORRECCIÓN — PR #946 | `tpv.qa.persistence.policy.test.mjs` verifica `Permissions.Anyone` + guard token/siteId. CI del HEAD y Runtime de visibilidad de página pendientes; el WebMethod no replica roles de página. |
 | TPV-40 | PASS offline contractual | Handshake/contexto y denegación explícita pasan; no sustituye prueba de sesión Wix real. |
 
 ### Hallazgos cruzados B1–B11: cobertura offline
@@ -301,11 +301,11 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 |---|---|---|
 | B1 — PENDING/idempotencia | PASS offline | Clave conocida liberada; ciclo de cobro/cancelación posterior sigue en TPV-3. |
 | B2 — Cierre Z con ventas pendientes | PASS offline | Ticket Z queda bloqueado hasta resolver cada pedido pendiente; no clasifica pedidos `NOT_PAID` como cobrados. |
-| B3 — Exportación de auditoría / autorización | EN CORRECCIÓN — PR #946 | WebMethod usa `Permissions.SiteMember` + guard token/siteId, contexto de atribución y exportación paginada activa de TPV-31; CI/Runtime pendientes. |
+| B3 — Exportación de auditoría / autorización | EN CORRECCIÓN — PR #946 | WebMethod usa `Permissions.Anyone` + guard token/siteId, contexto de atribución y exportación paginada activa de TPV-31; CI/Runtime pendientes. |
 | B4 — Estados CONFIRMED/CONFIRMADA | PASS offline | Lectores/resumen y writer usan estados canónicos/compatibles. |
 | B5 — Productos bloqueados | PASS offline | Productos/variantes nativos se preparan y se envían a Wix Orders; stock real no comprobado. |
 | B6 — Cliente seleccionado | PARCIAL | Contrato de payload/contacto existe; falta prueba end-to-end con contacto real y read-back del pedido. |
-| B7 — Capabilities comunes | EN CORRECCIÓN — PR #946 | La UI no aplica gates por rol; WebMethods usan `Permissions.SiteMember` + guard de token/siteId y el descriptor entrega capabilities comunes. CI/Runtime pendientes. |
+| B7 — Capabilities comunes | EN CORRECCIÓN — PR #946 | La UI no aplica gates por rol; WebMethods usan `Permissions.Anyone` + guard de token/siteId y el descriptor entrega capabilities comunes. CI/Runtime pendientes. |
 | B8 — Dos rutas de cierre | PASS offline | Ticket Z es la única ruta de cierre físico, idempotente y con reparación de proyección. |
 | B9 — Resumen/VENTA_LINEAS | PASS offline contractual | Resumen deriva de snapshots y filtra por sesión; no consulta la colección histórica insegura. |
 | B10 — Errores de estado de caja | PASS offline contractual | Errores normalizados con traceId y metadata accionable. |
@@ -333,17 +333,17 @@ Detalle: [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-sessio
 - No ejecutar un flujo que pueda disparar cargos reales, remisiones AEAT, firma fiscal productiva o hardware. Las notificaciones solo pueden dirigirse al cliente QA autorizado, después de auditar trigger y destinatario efectivo; los demás destinos deben neutralizarse. Las ocho automatizaciones `PREINSTALLED` activas de #520 requieren revisión individual.
 - [No ejecutado] No se ha despachado `workflow_dispatch` ni se ha completado un E2E autenticado por esta intervención.
 
-## Addendum 2026-12-05 — filtro nativo SiteMember y atribución
+## Addendum 2026-12-05 — filtro nativo de página y guard USER/MEMBER
 
 La corrección se implementa en PR #946:
 
-- Los WebMethods TPV v3 usan `Permissions.SiteMember`, permiso nativo Wix, y guard backend de token activo, subjectId y siteId exacto.
+- Los WebMethods TPV v3 usan `Permissions.Anyone` para admitir USER/MEMBER y guard backend de token activo, subjectId y siteId exacto.
 - El guard de token valida subjectType USER/MEMBER, subjectId y siteId; no consulta roles, MapaStaff ni Bookings staff para autorizar.
 - Auditoría/rate limit usan identidad USER/MEMBER con prefijo `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`; no existe fallback compartido.
 - No se aplican filtros de `MapaStaff`, `rolWebsite` ni Bookings staff.
-- La visibilidad de la página sigue en Wix por roles asignados. `Permissions.SiteMember` no replica el rol de página: un MEMBER autenticado sin rol podría intentar invocación directa.
+- La visibilidad de la página sigue en Wix por roles asignados. No se transmite al WebMethod; un MEMBER autenticado sin rol de página podría intentar invocación directa.
 - **Riesgo:** Wix `auth.getTokenInfo()` no devuelve roles de página. Un MEMBER autenticado sin rol podría invocar directamente los WebMethods. La visibilidad nativa protege la navegación/UI, no constituye una autorización backend. Este límite debe aceptarse o resolverse con una autorización backend antes de datos comerciales reales.
-- No declarar PASS hasta CI del HEAD, pruebas del permiso nativo SiteMember y Preview autenticado.
+- No declarar PASS hasta CI del HEAD, pruebas USER/MEMBER/visitante/cross-site y Preview autenticado.
 
 ## Addendum — auditoría de main y bugs abiertos de release (2026-12-04)
 
