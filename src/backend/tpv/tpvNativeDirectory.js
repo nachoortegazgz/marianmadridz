@@ -264,11 +264,3 @@ export async function listAuthorizedProfessionals() {
     return professionals.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
-export async function resolveAuthorizedProfessional(resourceId) {
-    const id = _cleanText(resourceId, 64);
-    if (!id || !GUID_RE.test(id)) throw new Error("TPV_STAFF_NOT_ALLOWED");
-    const professionals = await listAuthorizedProfessionals();
-    return professionals.find((person) => person.resourceId === id) || (() => {
-        throw new Error("TPV_STAFF_NOT_ALLOWED");
-    })();
-}
