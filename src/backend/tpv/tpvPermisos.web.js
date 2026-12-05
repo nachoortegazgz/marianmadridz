@@ -1,6 +1,8 @@
 import { Permissions, webMethod } from "wix-web-module";
+import { getMyCajeroContext, enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { normalizeTpvError } from "backend/tpv/tpvError";
 
 const TPV_CAPABILITIES = Object.freeze({
     read: true,
@@ -23,28 +25,41 @@ const TPV_CAPABILITIES = Object.freeze({
 });
 
 export const obtenerPermisosTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("tpv-permissions");
-        return {
-            status: "SUCCESS",
-            data: {
-                access: "ALLOWED",
-                canRead: true,
-                canOperate: true,
-                roles: [],
-                role: null,
-                identityKind: "WIX_SITE_MEMBER",
-                isCollaborator: null,
-                reason: null,
-                capabilities: TPV_CAPABILITIES,
-                permissions: TPV_CAPABILITIES,
-                operationalWritesAvailable: true,
-                operationalWritesUnavailableReason: null,
-                authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
-            },
-            error: null,
-            traceId,
-        };
+        try {
+            const identity = await getMyCajeroContext(traceId);
+            await enforceTpvRateLimit(identity.operatorId, traceId, "TPV_READ");
+            const isCollaborator = identity.identityKind === "USER";
+            return {
+                status: "SUCCESS",
+                data: {
+                    access: "ALLOWED",
+                    canRead: true,
+                    canOperate: true,
+                    roles: [],
+                    role: null,
+                    identityKind: isCollaborator ? "WIX_COLLABORATOR" : "WIX_SITE_MEMBER",
+                    subjectType: identity.identityKind,
+                    isCollaborator,
+                    reason: null,
+                    capabilities: TPV_CAPABILITIES,
+                    permissions: TPV_CAPABILITIES,
+                    operationalWritesAvailable: true,
+                    operationalWritesUnavailableReason: null,
+                    authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE",
+                },
+                error: null,
+                traceId,
+            };
+        } catch (error) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: normalizeTpvError(error, "TPV_PERMISSION_CHECK_FAILED"),
+                traceId,
+            };
+        }
     }
 );
