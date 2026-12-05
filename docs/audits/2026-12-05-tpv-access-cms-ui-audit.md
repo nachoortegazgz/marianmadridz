@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-05  
 **Base auditada:** `main` en `fc8be55d3d831889ebcf7dfb18d82afa83f0d44a`  
-**Rama de corrección vigente:** `fix/tpv-native-wix-access-only-20261205`  
+**Cambio fusionado:** PR [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), commit `d494caff37e6722e605d54dbf0440d045146d3a8`.  
 **Sitio:** Marian Madrid · `188bed94-177c-4bc9-a9f0-35080d874f3e`
 
 ## 1. Acceso TPV y atribución
@@ -88,7 +88,7 @@ Fuente oficial: https://dev.wix.com/docs/api-reference/business-solutions/e-comm
 - Hardware físico: `TPV_RUNTIME_POLICY.HARDWARE_ENABLED=false`.
 - Cobros externos: registro offline condicionado a confirmación externa; no hay captura desde el TPV.
 
-## 6. Cambios en rama
+## 6. Cambios fusionados en main (PR #954)
 
 - WebMethods TPV: mantienen `Permissions.Anyone`; se elimina la validación backend de token activo, tipo de sujeto y siteId.
 - Identidad de operador: atribución USER/MEMBER cuando Wix la facilita; fallback `WIX_UNRESOLVED` sin denegación.
@@ -100,8 +100,8 @@ Fuente oficial: https://dev.wix.com/docs/api-reference/business-solutions/e-comm
 
 ## 7. Verificación
 
-**[Verificado en código]** Cambios versionados en la rama indicada.  
-**[Verificado en Wix CMS]** Inventario, esquemas, permisos, recuentos y lectura del singleton.  
-**[No comprobado]** CI de la rama, Wix Preview autenticado, colaborador USER, miembro MEMBER, operación de apertura, ciclo de venta/cobro, cierre X/Z y hardware.
+**[Verificado en código]** Cambios fusionados en `main` mediante PR #954 (commit `d494caff`).  
+**[Ejecutado en CI]** Backend quality gates post-merge SUCCESS: 118 suites / 1.059 PASS / 0 FAIL; Layer 1, Layer 2, contratos SDK y ESLint SUCCESS. Secret scanning SUCCESS. Workflow Wix TPV en PR: contrato estático sin credenciales SUCCESS.  
+**[No comprobado]** Wix Preview/Runtime autenticado, colaborador USER, miembro MEMBER, operación de apertura, ciclo de venta/cobro, cierre X/Z y hardware.
 
 No declarar aceptación Runtime ni TPV terminada hasta completar esos casos.
