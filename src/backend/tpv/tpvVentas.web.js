@@ -118,7 +118,7 @@ function buildSaleReadiness(prepared, validated) {
  * calculation. Client-supplied prices, taxes and totals are deliberately ignored.
  */
 export const validarVentaBorrador = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
@@ -652,7 +652,7 @@ async function appendSaleCancellationAudit(record, order, traceId, actorId) {
 }
 
 export const registrarVenta = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-register");
         let idempotencyKey = "";
@@ -988,7 +988,7 @@ export const registrarVenta = webMethod(
 
 
 export const registrarCobroVentaPendiente = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-collect");
         let paymentIntentPersisted = false;
@@ -1136,7 +1136,7 @@ export const registrarCobroVentaPendiente = webMethod(
 );
 
 export const cancelarVentaPendienteTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-cancel");
         let cancellationIntentPersisted = false;
@@ -1304,7 +1304,7 @@ export const cancelarVentaPendienteTPV = webMethod(
 );
 
 export const obtenerEstadoVentaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
