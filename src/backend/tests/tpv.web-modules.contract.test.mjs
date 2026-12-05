@@ -1189,7 +1189,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
     assert.match(permissionMethod, /Permissions\.SiteMember/);
     assert.match(permissionMethod, /canOperate: true/);
-    assert.match(permissionMethod, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissionMethod, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(permissionMethod, /normalizeTpvError/);
     assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
     assert.match(nativeCommerce, /externalRefund: true/);
@@ -1230,9 +1230,9 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
 
     assert.match(controller, /TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /TPV_SESSION_ALREADY_CLOSED_TODAY: SIMPLE_VALIDATION_ERROR/);
-    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(controller, /authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
     assert.match(controller, /cashierStateStatus: cashierStateResult\?\.status/);
-    assert.match(controller, /WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
+    assert.match(controller, /WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER/);
     assert.match(controller, /\["EFECTIVO", "TARJETA", "BIZUM"\]/);
 
     assert.match(widget, /applyNativeWixContext\(context\);/);
@@ -1304,7 +1304,7 @@ test("TPV WebMethods accept verified Wix USER and MEMBER identities without cust
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
     assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
     assert.doesNotMatch(widget, /refreshContext\("ACCESS"\)/);
-    assert.match(controller, /WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
+    assert.match(controller, /WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER/);
 
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
