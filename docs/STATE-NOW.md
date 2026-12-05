@@ -4,7 +4,7 @@
 
 **Última revisión GitHub:** 2026-12-05  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main verificado:** `d494caff37e6722e605d54dbf0440d045146d3a8` — merge squash de PR #954.  
+**Último commit funcional TPV verificado:** `d494caff37e6722e605d54dbf0440d045146d3a8` — PR #954. PR #955 (`6a2cb640`) sincroniza únicamente documentación; no modifica código TPV.  
 **CI previo al merge #951:** backend offline quality gates SUCCESS (run `47475510914`): `118 suites / 1.062 PASS / 0 FAIL`; Layer 1 `40 suites / 523 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; SDK checks y ESLint SUCCESS. Audit artifact: 13 moderadas, 0 altas y 0 críticas. Secret scanning SUCCESS (run `47475510908`).  
 **CI post-merge #954:** backend quality gates run `47581015962` SUCCESS; `118 suites / 1.059 PASS / 0 FAIL`; Layer 1, Layer 2, contratos SDK y ESLint SUCCESS. Secret scanning run `47581015953` SUCCESS. En PR, el workflow Wix TPV ejecutó únicamente el contrato estático sin credenciales Wix (`47580869376` SUCCESS); no es Wix Preview/Runtime.  
 **Decisión:** **NO-GO comercial**. La aceptación Wix Runtime, conciliación operativa, transporte SharePoint y habilitación fiscal no están acreditados.
@@ -13,11 +13,11 @@
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] `main` apunta a `d494caff`. PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951) y [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954) fusionadas. #954 retira la autorización duplicada TPV y deja la visibilidad de página en Wix nativo.
+- [Verificado en GitHub] PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951), [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954) y [#955](https://github.com/nachoortegazgz/marianmadridz/pull/955) fusionadas. #954 contiene el cambio funcional TPV; #955 solo sincroniza documentación.
 - [Verificado en GitHub] PR #943, #945, #948, #942 y #946 cerradas. El guard token/siteId que #946 introdujo queda retirado por #954.
 - [CI ejecutado] PR #951 backend offline quality gates: [run 47475510914](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47475510914) — `completed / success`; log literal: `TOTAL: suites=118 pass=1062 fail=0 failedSuites=0`; Layer 1 `40/523/0`; Layer 2 `18/291/0`; SDK checks y `npm run lint` SUCCESS.
 - [CI ejecutado] PR #951 secret scanning: run `47475510908` SUCCESS. Audit artifact: 13 advisories moderate, 0 high, 0 critical.
-- [CI post-merge] PR #954: [backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015962) SUCCESS; [secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015953) SUCCESS. Wix Runtime autenticado sigue sin ejecutarse.
+- [CI post-merge] PR #954: [backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015962) SUCCESS; [secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015953) SUCCESS. PR #955 documentación: backend quality gates y secret scanning SUCCESS (runs `47581260029`, `47581259954`). Wix Runtime autenticado sigue sin ejecutarse.
 - [No comprobado] Wix Runtime/Preview, Playwright autenticado, Graph SharePoint y ejecución local en checkout local.
 
 ## 2. Avances integrados
