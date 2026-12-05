@@ -2,16 +2,16 @@
 MODULE: backend/security.js
 RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
 enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
-bulk patches. TPV WebMethods authenticate USER and MEMBER identities explicitly.
+bulk patches. TPV identity is best-effort attribution only; Wix native page visibility is the sole TPV page access filter.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
 using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
 */
 
 /*
 Legacy website-role helpers remain available to their non-TPV consumers.
-TPV access is authenticated from the active Wix token: USER (site owner/collaborator)
-and MEMBER (logged-in site member) are accepted for the configured site. No
-MapaStaff, website-role or Bookings-staff lookup grants or denies TPV access.
+TPV access is not checked here. Wix native page visibility controls access to
+the page; token identity is read only when available for audit/rate-limit
+attribution. No identity, siteId, role, MapaStaff or staff lookup may gate TPV.
 */
 
 import { members } from "@wix/members";
@@ -24,7 +24,6 @@ import {
     OPERATIONAL_COLLECTIONS,
     RATE_LIMITS,
     RECORD_TYPE,
-    TPV_RUNTIME_POLICY,
     ROL_WEBSITE,
 } from "backend/internalConfig";
 
@@ -466,17 +465,12 @@ export async function rateLimiter(
 }
 
 /**
- * Applies the shared distributed write budget to authenticated TPV operators.
- * The operator identifier is hashed by rateLimiter before persistence.
+ * Applies the shared distributed write budget to TPV requests.
+ * The best-effort operator identifier is hashed by rateLimiter before persistence.
+ * This is abuse/rate protection, not role or page-access authorization.
  */
 export async function enforceTpvRateLimit(operatorId, traceId = null, surface = "TPV_WRITE") {
-    const normalizedOperatorId = _safeString(operatorId);
-    if (!normalizedOperatorId) {
-        const error = new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
-        error.code = "TPV_OPERATOR_CONTEXT_UNAVAILABLE";
-        error.traceId = traceId;
-        throw error;
-    }
+    const normalizedOperatorId = _safeString(operatorId) || "WIX_UNRESOLVED";
     const normalizedSurface = String(surface || "").trim().toUpperCase();
     if (!["TPV_WRITE", "TPV_READ"].includes(normalizedSurface)) {
         const error = new Error("TPV_RATE_LIMIT_SURFACE_INVALID");
@@ -602,41 +596,35 @@ export async function requireAdmin(traceId = null) {
     return true;
 }
 
+/**
+ * TPV identity is attribution only. Access to the TPV page is configured in
+ * Wix native page permissions. This helper must never deny a TPV operation
+ * based on token presence, subject type, siteId, MapaStaff or website roles.
+ *
+ * When Wix exposes an active USER/MEMBER token, its subject is used for
+ * attribution. Otherwise a neutral actor key is used; it does not authenticate
+ * or authorize the caller.
+ */
 export async function getMyCajeroContext(traceId = null) {
-    let tokenInfo;
+    let tokenInfo = null;
     try {
         tokenInfo = await auth.getTokenInfo();
     } catch (cause) {
-        log.error("TPV authentication token could not be verified", {
+        log.warn("TPV identity unavailable; continuing with unresolved attribution", {
             traceId: traceId || null,
-            errorCode: String(cause?.code || cause?.message || "TOKEN_INFO_UNAVAILABLE"),
+            errorCode: String(cause?.code || "TOKEN_INFO_UNAVAILABLE"),
         });
-        const error = new Error("TPV_AUTHENTICATION_REQUIRED");
-        error.code = "TPV_AUTHENTICATION_REQUIRED";
-        error.traceId = traceId || null;
-        throw error;
     }
 
     const subjectType = String(tokenInfo?.subjectType || "").trim().toUpperCase();
     const subjectId = _safeString(tokenInfo?.subjectId);
-    const tokenSiteId = _safeString(tokenInfo?.siteId);
-    const expectedSiteId = _safeString(TPV_RUNTIME_POLICY.SITE_ID);
+    const identityResolved = tokenInfo?.active === true &&
+        ["USER", "MEMBER"].includes(subjectType) &&
+        Boolean(subjectId);
+    const operatorId = identityResolved
+        ? "WIX_" + subjectType + ":" + subjectId
+        : "WIX_UNRESOLVED";
 
-    if (
-        tokenInfo?.active !== true ||
-        !["USER", "MEMBER"].includes(subjectType) ||
-        !subjectId ||
-        !tokenSiteId ||
-        !expectedSiteId ||
-        tokenSiteId !== expectedSiteId
-    ) {
-        const error = new Error("TPV_ACCESS_DENIED");
-        error.code = "TPV_ACCESS_DENIED";
-        error.traceId = traceId || null;
-        throw error;
-    }
-
-    const operatorId = "WIX_" + subjectType + ":" + subjectId;
     return Object.freeze({
         actorId: operatorId,
         operatorId,
@@ -645,19 +633,22 @@ export async function getMyCajeroContext(traceId = null) {
         operatorDisplayName: null,
         rolWebsite: null,
         contactId: null,
-        memberId: null,
+        memberId: identityResolved && subjectType === "MEMBER" ? subjectId : null,
         staffRecordId: null,
         isCollaborator: null,
-        identityKind: subjectType,
-        subjectType,
-        subjectId,
-        memberId: subjectType === "MEMBER" ? subjectId : null,
-        identityResolved: true,
+        identityKind: identityResolved ? subjectType : "UNKNOWN",
+        subjectType: identityResolved ? subjectType : null,
+        subjectId: identityResolved ? subjectId : null,
+        siteId: _safeString(tokenInfo?.siteId) || null,
+        identityResolved,
     });
 }
 
-export async function requireTpvOperator(traceId = null) {
-    await getMyCajeroContext(traceId);
+/**
+ * Compatibility export for older TPV callers. Wix native page visibility is
+ * the only TPV access filter; this helper intentionally performs no gate.
+ */
+export async function requireTpvOperator() {
     return true;
 }
 

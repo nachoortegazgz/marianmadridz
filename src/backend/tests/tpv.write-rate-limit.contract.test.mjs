@@ -17,7 +17,7 @@ const assertRateLimited = async ({ path, method, identity, limiter }) => {
     const block = await methodBlock(path, method);
     const identityIndex = block.indexOf(`await ${identity}(traceId)`);
     const limiterIndex = block.indexOf(limiter);
-    assert.notEqual(identityIndex, -1, `${method} must resolve authenticated operator`);
+    assert.notEqual(identityIndex, -1, `${method} must resolve best-effort operator attribution`);
     assert.notEqual(limiterIndex, -1, `${method} must enforce its rate budget`);
     assert.ok(limiterIndex > identityIndex, `${method} must rate-limit after resolving operator identity`);
 };
@@ -30,6 +30,8 @@ test("TPV GCRA policies and helper fail closed for unknown surfaces", async () =
     assert.match(config, /TPV_WRITE:\s*Object\.freeze\(\{\s*MAX_REQUESTS:\s*20,\s*WINDOW_MS:\s*5000\s*\}\)/);
     assert.match(config, /TPV_READ:\s*Object\.freeze\(\{\s*MAX_REQUESTS:\s*60,\s*WINDOW_MS:\s*5000\s*\}\)/);
     assert.match(security, /export async function enforceTpvRateLimit\(operatorId, traceId = null, surface = "TPV_WRITE"\)/);
+    assert.match(security, /const normalizedOperatorId = _safeString\(operatorId\) \|\| "WIX_UNRESOLVED"/);
+    assert.doesNotMatch(security, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
     assert.match(security, /rateLimiter\(\{\s*surface:\s*normalizedSurface,\s*key:\s*normalizedOperatorId\s*\}\)/);
     assert.match(security, /\["TPV_WRITE", "TPV_READ"\]\.includes\(normalizedSurface\)/);
     assert.match(security, /result\?\.allowed !== true/);
@@ -80,7 +82,7 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
     const permissions = await methodBlock("../tpv/tpvPermisos.web.js", "obtenerPermisosTPV");
     assert.match(permissions, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(permissions, /getMyCajeroContext/);
     assert.match(permissions, /enforceTpvRateLimit/);
 });

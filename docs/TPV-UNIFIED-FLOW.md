@@ -8,14 +8,14 @@
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. Los WebMethods usan `Permissions.Anyone` para admitir USER y MEMBER; backend verifica token activo, tipo de sujeto, subjectId y siteId mediante `auth.getTokenInfo()`. La página TPV conserva su visibilidad nativa por roles. Wix no transmite esos roles al WebMethod: un MEMBER autenticado sin rol de página podría intentar invocación directa.
+Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods usan `Permissions.Anyone` y no replican ese filtro en backend, controlador o HTML. `auth.getTokenInfo()` se usa solo para atribución opcional; la ausencia de token o un siteId distinto no bloquean la operativa.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera nativa:** la página aplica el filtro de roles Wix; `Permissions.Anyone` permite que el WebMethod reciba USER/MEMBER y el guard `getMyCajeroContext()` exige token activo, subjectId y siteId exacto. No se replica RBAC ni se consulta MapaStaff para autorizar.
+- **Frontera nativa:** el acceso a la página TPV lo controla exclusivamente la configuración nativa de permisos de página de Wix. Los WebMethods usan `Permissions.Anyone` para no introducir una segunda frontera de acceso. Backend, controlador y widget no filtran por token, tipo de sujeto, siteId, rol o MapaStaff; la identidad se usa solo para atribución.
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -92,14 +92,14 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
-- Los diez módulos TPV usan `Permissions.Anyone` y guard backend de token activo, subjectType USER/MEMBER, subjectId y siteId exacto; no consultan roles ni MapaStaff para autorizar.
-- Cada handler llama `getMyCajeroContext()` o `resolveTpvContext()` antes de datos. El guard valida token activo, `subjectType` USER/MEMBER, `subjectId` y `siteId` igual a `TPV_RUNTIME_POLICY.SITE_ID`; no sustituye el filtro nativo de roles de página.
-- El operador se atribuye como `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`; no hay fallback compartido. Rate limit y auditoría quedan separados por identidad.
+- Los módulos TPV usan `Permissions.Anyone`; el único filtro de acceso a la página es la configuración nativa de Wix.
+- `getMyCajeroContext()` y `resolveTpvContext()` solo intentan obtener identidad para atribución. La ausencia de token o una identidad distinta de USER/MEMBER no deniega la operación; se registra como `WIX_UNRESOLVED`.
+- El operador se atribuye como `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>` cuando Wix entrega una identidad activa; en caso contrario se usa el fallback compartido `WIX_UNRESOLVED`. Rate limit y auditoría conservan esa atribución sin convertirla en autorización.
 - No se consulta `MapaStaff`, `rolWebsite`, roles de miembro ni Bookings staff para autorizar. Los helpers legacy `isCajero/requireCajero` no participan en el flujo TPV v3.
-- **Riesgo explícito:** `auth.getTokenInfo()` no incluye los roles de página. Por tanto, cualquier MEMBER autenticado podría intentar invocar directamente un WebMethod aunque no tenga rol para ver la página. Esta limitación deriva de la decisión de no duplicar RBAC en backend; debe aceptarse o resolverse con autorización backend nativa antes de datos comerciales reales.
+- **Riesgo explícito aceptado por el propietario:** Wix no propaga los permisos de visibilidad de página a WebMethods. Al usar `Permissions.Anyone` sin guard backend, una persona que conozca el contrato puede intentar invocar directamente los WebMethods aunque no vea la página. No describir estos endpoints como protegidos por el filtro de página; la UI queda filtrada por Wix, pero la API no hereda ese permiso.
 - No usar el HTML como frontera de autorización. El iframe solo refleja el resultado y conserva allowlist, nonce, bridgeId, versión y correlación.
 
-**Verificación de código en rama:** los diez módulos TPV usan `Permissions.Anyone` + guard USER/MEMBER/siteId. La visibilidad de página por rol sigue siendo nativa de Wix y debe probarse con miembros con/sin rol. CI y Wix Runtime se acreditan por separado. Un MEMBER autenticado sin rol de página podría intentar invocación directa al WebMethod.
+**Verificación de código en rama:** los diez módulos TPV usan `Permissions.Anyone`; `getMyCajeroContext()` no deniega por token/siteId y `requireTpvOperator()` es compatibilidad no bloqueante. La visibilidad de página por rol debe verificarse en Wix. Los límites de frecuencia GCRA se conservan como protección de abuso, no como RBAC. CI y Wix Runtime se acreditan por separado.
 
 ## Nota histórica supersedida — 2026-12-02
 
@@ -136,7 +136,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. El WebMethod usa `Permissions.Anyone` + guard token/siteId; MapaStaff solo aporta nombre visible opcional.
+- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` sin guard de identidad/rol; MapaStaff solo aporta nombre visible opcional.
 
 
 ## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03

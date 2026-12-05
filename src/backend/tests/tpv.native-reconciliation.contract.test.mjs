@@ -50,7 +50,7 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
     assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
-test("TPV operator attribution uses the authenticated Wix token without staff-role authorization", async () => {
+test("TPV operator attribution is best-effort and does not gate access", async () => {
     const [security, operatorContext, context, catalog, directory, controller, html] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -67,20 +67,20 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
-    assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
-    assert.match(attribution, /memberId: null/);
+    assert.match(attribution, /const operatorId = identityResolved[\s\S]*?"WIX_UNRESOLVED"/);
+    assert.match(attribution, /memberId: identityResolved && subjectType === "MEMBER" \? subjectId : null/);
     assert.match(attribution, /rolWebsite: null/);
     assert.match(attribution, /isCollaborator: null/);
+    assert.match(attribution, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.match(attribution, /tokenInfo\?\.active !== true/);
-    assert.match(attribution, /!expectedSiteId/);
-    assert.match(attribution, /tokenSiteId !== expectedSiteId/);
+    assert.match(attribution, /"WIX_UNRESOLVED"/);
+    assert.doesNotMatch(attribution, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
     assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
-    assert.match(operatorContext, /const actorId = String\(identity\?\.actorId \|\| ""\)/);
-    assert.match(operatorContext, /const operatorId = String\(identity\?\.operatorId \|\| ""\)/);
-    assert.match(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
+    assert.match(operatorContext, /const actorId = cleanText\(identity\?\.actorId, 180\) \|\| "WIX_UNRESOLVED"/);
+    assert.match(operatorContext, /const operatorId = cleanText\(identity\?\.operatorId, 180\) \|\| actorId/);
+    assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
@@ -120,7 +120,7 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV WebMethods use verified USER/MEMBER identity and preserve session lifecycle invariants", async () => {
+test("TPV WebMethods use native Wix page access and preserve session lifecycle invariants", async () => {
     const [security, permissions, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvPermisos.web.js"),
@@ -135,11 +135,12 @@ test("TPV WebMethods use verified USER/MEMBER identity and preserve session life
     const requireStart = security.indexOf("export async function requireTpvOperator");
     const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
     assert.ok(requireStart >= 0 && requireEnd > requireStart);
-    assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
+    assert.match(security.slice(requireStart, requireEnd), /return true/);
+    assert.doesNotMatch(security.slice(requireStart, requireEnd), /getMyCajeroContext|throw new Error/);
     assert.doesNotMatch(security.slice(requireStart, requireEnd), /isAdmin|requireCajero/);
 
     assert.match(permissions, /Permissions\.Anyone/);
-    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
     assert.ok(permissions.includes("registerCashMovement: true"));
@@ -151,7 +152,7 @@ test("TPV WebMethods use verified USER/MEMBER identity and preserve session life
 
     for (const writer of [cash, closures, movements]) {
         assert.match(writer, /Permissions\.Anyone/);
-        assert.doesNotMatch(writer, /Permissions\.(?:Admin|Anyone)/);
+        assert.doesNotMatch(writer, /Permissions\.Admin/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(

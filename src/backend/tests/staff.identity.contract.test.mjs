@@ -322,7 +322,7 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-AUTH-01 TPV accepts active Wix USER and MEMBER tokens and rejects visitors', async () => {
+test('SECURITY-TPV-ATTRIBUTION-01 Wix identity is best-effort attribution and never an access gate', async () => {
   const security = await import('../security.js');
   const userId = '66666666-6666-4666-8666-666666666666';
   const memberId = '77777777-7777-4777-8777-777777777777';
@@ -337,6 +337,7 @@ test('SECURITY-TPV-AUTH-01 TPV accepts active Wix USER and MEMBER tokens and rej
   assert.equal(collaborator.rolWebsite, null);
   assert.equal(collaborator.isCollaborator, null);
   assert.equal(collaborator.identityKind, 'USER');
+  assert.equal(collaborator.identityResolved, true);
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
   const member = await security.getMyCajeroContext('tpv-wix-member');
@@ -346,25 +347,25 @@ test('SECURITY-TPV-AUTH-01 TPV accepts active Wix USER and MEMBER tokens and rej
   assert.equal(member.rolWebsite, null);
   assert.equal(member.isCollaborator, null);
   assert.equal(member.identityKind, 'MEMBER');
+  assert.equal(member.identityResolved, true);
 
-  // Native Wix page visibility remains the UI gate; the backend independently
-  // rejects unauthenticated, visitor and cross-site tokens before data access.
+  // The backend does not duplicate Wix page visibility or reject token/site variants.
   mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
-  await assert.rejects(
-    security.getMyCajeroContext('tpv-visitor-not-authorized'),
-    (error) => error?.code === 'TPV_ACCESS_DENIED'
-  );
+  const visitor = await security.getMyCajeroContext('tpv-visitor-attribution');
+  assert.equal(visitor.operatorId, 'WIX_UNRESOLVED');
+  assert.equal(visitor.identityKind, 'UNKNOWN');
+  assert.equal(visitor.identityResolved, false);
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
-  await assert.rejects(
-    security.getMyCajeroContext('tpv-cross-site-token'),
-    (error) => error?.code === 'TPV_ACCESS_DENIED'
-  );
+  const crossSite = await security.getMyCajeroContext('tpv-cross-site-attribution');
+  assert.equal(crossSite.operatorId, 'WIX_MEMBER:' + memberId);
+  assert.equal(crossSite.identityResolved, true);
 
   mocks.auth._tokenInfo = null;
-  await assert.rejects(
-    security.getMyCajeroContext('tpv-missing-token'),
-    (error) => error?.code === 'TPV_ACCESS_DENIED'
-  );
+  const unresolved = await security.getMyCajeroContext('tpv-missing-token');
+  assert.equal(unresolved.operatorId, 'WIX_UNRESOLVED');
+  assert.equal(unresolved.identityResolved, false);
+
+  assert.equal(await security.requireTpvOperator('tpv-native-page-access'), true);
   mocks.wixData._reset();
 });

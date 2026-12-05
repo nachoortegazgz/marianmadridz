@@ -2,25 +2,23 @@
 
 **Fecha:** 2026-12-05  
 **Base auditada:** `main` en `fc8be55d3d831889ebcf7dfb18d82afa83f0d44a`  
-**Rama de corrección:** `fix/tpv-auth-user-member-20261205`  
+**Rama de corrección vigente:** `fix/tpv-native-wix-access-only-20261205`  
 **Sitio:** Marian Madrid · `188bed94-177c-4bc9-a9f0-35080d874f3e`
 
-## 1. Identidad y permisos
+## 1. Acceso TPV y atribución
 
-Wix `@wix/essentials` `auth.getTokenInfo()` documenta `subjectType` como `APP | USER | MEMBER | VISITOR | UNKNOWN`, con `subjectId`, `active` y `siteId`.
+La visibilidad de la página TPV se configura exclusivamente en los permisos nativos de página de Wix. El código de la TPV no debe duplicar ese filtro en backend, controlador ni HTML.
 
-La TPV necesita aceptar dos identidades distintas:
-- `USER`: identidad Wix de usuario/colaborador.
-- `MEMBER`: identidad de miembro autenticado del sitio.
+- Los WebMethods TPV declaran `Permissions.Anyone`.
+- `security.js::getMyCajeroContext()` consulta `auth.getTokenInfo()` de forma opcional para atribución. No rechaza tokens inactivos, visitantes, identidades desconocidas ni siteId distintos.
+- Si existe identidad Wix activa USER/MEMBER, se atribuye `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`. Si no puede resolverse, se usa `WIX_UNRESOLVED`.
+- `MapaStaff` solo aporta nombre visible opcional a miembros. No concede ni deniega acceso, no asigna recursos y no determina permisos.
+- `requireTpvOperator()` se conserva como export de compatibilidad no bloqueante.
+- Los límites GCRA de frecuencia se conservan como protección de abuso y no representan permisos de usuario.
 
-Los WebMethods TPV usan `Permissions.Anyone` y ejecutan `getMyCajeroContext()` antes de acceder a datos. El guard rechaza token inactivo, identidad no admitida, subjectId/siteId ausentes o siteId diferente. La página conserva visibilidad nativa por roles Wix; no se duplica RBAC.
+**Riesgo explícito:** Wix no transmite permisos de visibilidad de página a WebMethods. Con `Permissions.Anyone` y sin guard backend, los endpoints pueden invocarse directamente por quien conozca sus contratos, incluso si no puede ver la página. Esta exposición es la consecuencia técnica de la decisión del propietario de que el filtro de acceso lo controle exclusivamente Wix en la página. No se debe afirmar que la API hereda el filtro nativo.
 
-La autorización no consulta `MapaStaff`, `rolWebsite` ni Bookings staff. La visibilidad de la página sigue configurada en Wix. El identificador de auditoría y rate limit incluye el tipo de sujeto: `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`.
-
-**Límite de seguridad que no debe ocultarse:** `Permissions.Anyone` permite USER/MEMBER y el token guard no recibe los roles de página. Un MEMBER autenticado sin rol de página podría intentar invocar directamente un WebMethod. Se conserva el filtro nativo de página y no se añade RBAC duplicado por decisión del propietario.
-
-Fuente oficial: https://dev.wix.com/docs/sdk/core-modules/essentials/auth
-
+Fuente oficial de token attribution: https://dev.wix.com/docs/sdk/core-modules/essentials/auth
 ## 2. Inventario CMS leído en Wix
 
 Consulta REST de solo lectura al sitio. Inventario total: 42 colecciones.
@@ -92,13 +90,13 @@ Fuente oficial: https://dev.wix.com/docs/api-reference/business-solutions/e-comm
 
 ## 6. Cambios en rama
 
-- WebMethods TPV: `Permissions.Anyone` + guard de token activo, subjectId y siteId; la visibilidad de página sigue en Wix.
-- Identidad de operador: prefijo USER/MEMBER, sin fallback compartido.
-- Descriptor de permisos: devuelve capacidades solo tras autenticar.
-- Controlador: actualiza la frontera de autorización informada al widget.
-- `#htmlTPV.txt`: tema visual premium responsive, contraste, estados, foco accesible, modales y reducción de movimiento; sin alterar IDs ni contratos de mensajes.
-- `tpvCajaReconciliationCore.js` + `tpvRepository.js`: habilitan el candidato legacy exacto sin relajar el writer.
-- Workflow Preview + runner: `session-open` con efectivo inicial explícito y read-back canónico, separado del E2E completo.
+- WebMethods TPV: mantienen `Permissions.Anyone`; se elimina la validación backend de token activo, tipo de sujeto y siteId.
+- Identidad de operador: atribución USER/MEMBER cuando Wix la facilita; fallback `WIX_UNRESOLVED` sin denegación.
+- `MapaStaff`: nombre visible opcional, nunca permiso ni selector de acceso.
+- Descriptor de permisos: declara acceso/operación comunes y fuente de visibilidad nativa Wix; no es una frontera de seguridad backend.
+- Controlador: se elimina el campo de respuesta que afirmaba una frontera de autorización por token.
+- HTML: se eliminan estilos y mensajes de denegación de acceso y la lógica de errores permanentes de autorización; se conservan los bloqueos de dominio (sesión de caja, catálogo, importes, fiscalidad, locks e idempotencia).
+- Límites GCRA permanecen para proteger la capacidad de servicio; no son RBAC.
 
 ## 7. Verificación
 

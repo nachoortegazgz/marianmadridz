@@ -82,7 +82,7 @@ test("TPV bridge executes initial handshake and explicit permission refresh with
 
     try {
         harness.emit(readyMessage("nonce-initial", false, "ready-initial"));
-        await waitFor(() => harness.posted.length === 1);
+        await waitFor(() => harness.posted.length === 1, 4000);
         assert.equal(harness.posted[0].type, MESSAGE_TYPES.CONTEXT);
         assert.equal(harness.posted[0].payload.nonce, "nonce-initial");
         assert.equal(harness.posted[0].payload.data.contextRefresh, false);
@@ -213,15 +213,15 @@ test("TPV bridge reports context failures without inventing custom permission st
         contextAttemptTimeoutMs: 500,
         onContextReady: async () => {
             contextCalls += 1;
-            throw Object.assign(new Error("ACCESS_DENIED"), { code: "ACCESS_DENIED" });
+            throw Object.assign(new Error("TPV_CONTEXT_UNAVAILABLE"), { code: "TPV_CONTEXT_UNAVAILABLE" });
         },
         onError: (error) => bridgeErrors.push(error.code),
     });
 
     try {
         harness.emit(readyMessage("nonce-denied", false, "ready-denied"));
-        await waitFor(() => harness.posted.length === 1);
-        assert.equal(contextCalls, 1, "permanent access denial must not be retried");
+        await waitFor(() => harness.posted.length === 1, 4000);
+        assert.equal(contextCalls, 3, "context failures retry without classifying authorization errors");
         assert.equal(harness.posted[0].type, MESSAGE_TYPES.CONTEXT);
         assert.equal(harness.posted[0].payload.nonce, "nonce-denied");
         assert.equal(harness.posted[0].payload.status, "ERROR");
@@ -355,7 +355,7 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite/);
     assert.match(permissions, /createSale: true/);
     assert.match(permissions, /acceptPayment: true/);
@@ -531,11 +531,10 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /configurationError: config\.error \|\| null/);
     assert.match(html, /Conectado · configuración parcial/);
     assert.match(html, /configurationUnavailable/);
-    assert.match(controller, /authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.doesNotMatch(controller, /authorizationBoundary|WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
     assert.match(bridge, /const isRefresh = message\.payload\?\.\[REFRESH_READY_FLAG\] === true/);
     assert.match(bridge, /const REFRESH_READY_FLAG = "refresh"/);
-    assert.match(bridge, /function isPermanentContextError\(error\)/);
-    assert.match(bridge, /ACCESS_DENIED/);
+    assert.doesNotMatch(bridge, /isPermanentContextError|ACCESS_DENIED|CAJERO_ROLE_REQUIRED|TPV_CONTEXT_REQUIRED/);
     assert.match(bridge, /const fallbackContext = \{/);
     assert.match(bridge, /refreshContext\(\)/);
     assert.match(bridge, /pendingContextMessage = null, lastReadyNonce = null/);

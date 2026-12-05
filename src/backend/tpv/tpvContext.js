@@ -3,9 +3,9 @@ import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
  * Builds attribution metadata for the TPV ledger.
- * The Wix page role filter remains native. WebMethods use Permissions.Anyone
- * with a mandatory active-token/subject/siteId guard in security.js. This
- * context adds attribution only; MapaStaff never grants operational access.
+ * Wix native page visibility is the only TPV access filter. WebMethods use
+ * Permissions.Anyone and this context adds best-effort attribution only;
+ * token/siteId/role/MapaStaff state never grants or denies TPV operations.
  */
 export async function resolveTpvContext(traceId = null) {
     const operator = await getTpvOperatorContext(traceId);
