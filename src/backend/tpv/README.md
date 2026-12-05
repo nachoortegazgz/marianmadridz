@@ -6,10 +6,10 @@
 ## 1. Frontera de acceso — decisión vigente del propietario
 
 - La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página: cualquier miembro con cualquier rol asignado puede ver el acceso; los miembros sin rol no deben verlo.
-- Los WebMethods de los diez módulos TPV v3 declaran `Permissions.Anyone`, pero cada handler valida en backend `auth.getTokenInfo()`: token activo, `subjectType` USER o MEMBER, `subjectId` y `siteId` exacto.
+- Los WebMethods de los diez módulos TPV v3 declaran `Permissions.SiteMember`, permiso nativo Wix. Cada handler verifica además token activo, subjectType USER/MEMBER, subjectId y siteId exacto antes de datos.
 - Wix no traslada al WebMethod la lista de roles usada por la visibilidad de página. Un MEMBER autenticado sin rol podría invocar directamente un WebMethod si conoce su contrato, aunque no vea la página.
-- Por decisión expresa del propietario, no se duplica la regla de roles en backend, HTML ni `MapaStaff`. El filtro USER/MEMBER solo valida tipo de identidad y sitio; no añade RBAC. No añadir `requireCajero`, `isCajero` ni gates de personal a los WebMethods TPV v3.
-- `Permissions.Anyone` es necesario para aceptar USER y MEMBER en el mismo endpoint; el backend rechaza VISITOR/APP/UNKNOWN y tokens de otro sitio. La limitación de invocación directa por MEMBER sin rol debe permanecer documentada y aceptada antes de habilitar datos comerciales reales.
+- Por decisión expresa del propietario, se conserva la visibilidad nativa de página por roles Wix y no se duplica RBAC por rol en backend, HTML ni `MapaStaff`. El guard de token/siteId no consulta roles ni personal para autorizar.
+- `Permissions.SiteMember` bloquea invocaciones sin sesión de miembro. No replica la visibilidad por rol de la página: un MEMBER autenticado sin rol de página podría invocar directamente un WebMethod; este límite del sistema queda documentado.
 
 ### Identidad y atribución
 
@@ -63,7 +63,7 @@ Los helpers legacy `isCajero()` / `requireCajero()` siguen existiendo para consu
 
 - Código y CI offline no acreditan permisos reales de página, persistencia online, concurrencia Wix, pagos, Bookings, CMS, automatizaciones, impresión ni hardware.
 - La prueba de página debe comprobar dos casos distintos: miembro con cualquier rol asignado (acceso visible) y miembro sin rol (acceso no visible). No debe exigir denegación del WebMethod por rol.
-- La aceptación de WebMethods comprueba `Permissions.Anyone` + guard backend USER/MEMBER/siteId y el comportamiento de dominio. La visibilidad por rol de la página se prueba aparte; no se atribuye esa regla a los WebMethods.
+- La aceptación de WebMethods comprueba `Permissions.SiteMember` + guard backend de token/siteId y las precondiciones de dominio. La visibilidad por rol de la página se prueba aparte; no se atribuye esa regla a los WebMethods.
 - El estado actual, SHA, PR y workflows se mantienen en [docs/STATE-NOW.md](../../../docs/STATE-NOW.md); los criterios de liberación en [docs/RELEASE-READINESS.md](../../../docs/RELEASE-READINESS.md); la política de QA en [docs/QA-TESTING-POLICY.md](../../../docs/QA-TESTING-POLICY.md).
 
 No marcar Runtime PASS ni GO comercial sin ejecución autenticada en Wix, read-back de CMS/Apps, conciliación y evidencia asociada al SHA exacto.
