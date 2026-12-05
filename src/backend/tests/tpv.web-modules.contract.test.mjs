@@ -1243,6 +1243,7 @@ test("TPV WebMethods retain native SiteMember permission and token/site checks w
     assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|members\.getCurrentMember/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
+    assert.match(operatorContext, /wql\.eq\("identityStatus", "VERIFICADO"\)/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
     assert.match(operatorContext, /isCollaborator: identity\?\.isCollaborator \?\? null/);
