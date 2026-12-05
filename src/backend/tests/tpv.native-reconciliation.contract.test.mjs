@@ -67,15 +67,19 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
-    assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
+    assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.match(attribution, /memberId: null/);
     assert.match(attribution, /rolWebsite: null/);
-    assert.match(attribution, /isCollaborator: null/);
-    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery|if\s*\(/);
+    assert.match(attribution, /isCollaborator: subjectType === "USER"/);
+    assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.match(attribution, /tokenInfo\?\.active !== true/);
+    assert.match(attribution, /tokenSiteId !== expectedSiteId/);
+    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
-    assert.match(operatorContext, /const actorId = String\(identity\?\.actorId \|\| "WIX_SITE_MEMBER"\)/);
-    assert.match(operatorContext, /const operatorId = String\(identity\?\.operatorId \|\| actorId\)/);
+    assert.match(operatorContext, /const actorId = String\(identity\?\.actorId \|\| ""\)/);
+    assert.match(operatorContext, /const operatorId = String\(identity\?\.operatorId \|\| ""\)/);
+    assert.match(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /if\s*\(|getMyStaffContext/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
@@ -111,7 +115,7 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV WebMethods use native SiteMember permission and preserve session lifecycle invariants", async () => {
+test("TPV WebMethods use verified USER/MEMBER identity and preserve session lifecycle invariants", async () => {
     const [security, permissions, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvPermisos.web.js"),
@@ -127,10 +131,10 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
     assert.ok(requireStart >= 0 && requireEnd > requireStart);
     assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
-    assert.doesNotMatch(security.slice(requireStart, requireEnd), /if\s*\(|isAdmin|requireCajero/);
+    assert.doesNotMatch(security.slice(requireStart, requireEnd), /isAdmin|requireCajero/);
 
-    assert.match(permissions, /Permissions\.SiteMember/);
-    assert.match(permissions, /authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER"/);
+    assert.match(permissions, /Permissions\.Anyone/);
+    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
     assert.ok(permissions.includes("registerCashMovement: true"));
@@ -141,8 +145,8 @@ test("TPV WebMethods use native SiteMember permission and preserve session lifec
     assert.match(permissions, /operationalWritesAvailable: true/);
 
     for (const writer of [cash, closures, movements]) {
-        assert.match(writer, /Permissions\.SiteMember/);
-        assert.doesNotMatch(writer, /Permissions\.(?:Admin|Anyone)/);
+        assert.match(writer, /Permissions\.Anyone/);
+        assert.doesNotMatch(writer, /Permissions\.(?:Admin|SiteMember)/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(
