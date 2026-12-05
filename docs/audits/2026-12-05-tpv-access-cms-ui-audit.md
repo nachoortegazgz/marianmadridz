@@ -66,7 +66,7 @@ Lectura real del singleton:
 
 Ledger TPV comercial y físico: cero registros en `TransaccionesTPV` y `MovimientosCaja`. `HistoricoCierresZ` contiene un cierre antiguo con `closingStatus=SIMULATED` y `recordDomain=TPV_CUSTOM_QA`; se conserva.
 
-La elegibilidad de este singleton legacy no está habilitada todavía en el `main` auditado. La corrección específica está en PR #942, abierto y no integrado. No editar el singleton manualmente ni borrar el cierre histórico.
+La elegibilidad del singleton legacy se incorpora en esta rama mediante `isLegacyPruebaCajaActualReconciliable()`, que exige ID/clave exactos, PRUEBA/OPEN/ONLINE y ausencia de sesión. El writer revalida el scope y los ledgers bajo lock antes de reconciliar. El runner Preview añade `session-open` aislado: exige importe inicial explícito, verifica read-back de sesión/caja y termina antes de movimientos o ventas. No editar el singleton manualmente ni borrar el cierre histórico. PR #942 contiene la propuesta anterior equivalente y permanece abierto/no integrado.
 
 ## 4. Integración nativa Wix
 
@@ -95,6 +95,8 @@ Fuente oficial: https://dev.wix.com/docs/api-reference/business-solutions/e-comm
 - Descriptor de permisos: devuelve capacidades solo tras autenticar.
 - Controlador: actualiza la frontera de autorización informada al widget.
 - `#htmlTPV.txt`: tema visual premium responsive, contraste, estados, foco accesible, modales y reducción de movimiento; sin alterar IDs ni contratos de mensajes.
+- `tpvCajaReconciliationCore.js` + `tpvRepository.js`: habilitan el candidato legacy exacto sin relajar el writer.
+- Workflow Preview + runner: `session-open` con efectivo inicial explícito y read-back canónico, separado del E2E completo.
 
 ## 7. Verificación
 
