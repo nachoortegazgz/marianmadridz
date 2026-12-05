@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCanonicalPruebaCajaProjection } from "../tpv/tpvCajaReconciliationCore.js";
+import { buildCanonicalPruebaCajaProjection, isLegacyPruebaCajaActualReconciliable } from "../tpv/tpvCajaReconciliationCore.js";
 import { assertTpvCajaIntegrity, getTpvRuntimeState } from "../tpv/tpvUtils.js";
 import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
 
@@ -39,6 +39,33 @@ function fixture() {
         conceptOperations: {},
     };
 }
+
+test("only the exact legacy PRUEBA CajaActual singleton is exposed as openable", () => {
+    const base = fixture();
+    const scope = {
+        singletonId: "SINGLE_ITEM_ID",
+        singletonKey: "CAJA_PRINCIPAL",
+    };
+
+    assert.equal(isLegacyPruebaCajaActualReconciliable(base, scope), true);
+    assert.equal(isLegacyPruebaCajaActualReconciliable({ ...base, conceptOperations: [] }, scope), true);
+    for (const candidate of [
+        { ...base, _id: "OTHER_ITEM" },
+        { ...base, singletonKey: "OTHER_REGISTER" },
+        { ...base, recordNature: "REAL" },
+        { ...base, cashRegisterStatus: "ABIERTA" },
+        { ...base, snapshotSource: "TPV_LEDGER" },
+        { ...base, sessionId: "TPV-SESSION-20261204" },
+        { ...base, conceptOperations: { tpvRuntime: { sessionId: "TPV-SESSION-20261204" } } },
+        { ...base, sequenceCounters: [] },
+    ]) {
+        assert.equal(isLegacyPruebaCajaActualReconciliable(candidate, scope), false);
+    }
+    assert.equal(isLegacyPruebaCajaActualReconciliable(base, {
+        ...scope,
+        singletonId: "WRONG_SINGLETON",
+    }), false);
+});
 
 test("unverified PRUEBA CajaActual transitions to a canonical closed bootstrap without legacy root fields", () => {
     const now = new Date("2026-12-04T13:00:00.000Z");
