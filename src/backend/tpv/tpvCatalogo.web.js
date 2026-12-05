@@ -5,7 +5,6 @@ import { catalogVersioning, productsV3 } from "@wix/stores";
 import {
     searchTpvContacts,
     resolveTpvContact,
-    listCustomerBookings,
 } from "backend/tpv/tpvNativeDirectory";
 import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
@@ -131,59 +130,6 @@ export const buscarClientesTPV = webMethod(
                 error: normalizeTpvError(
                     error,
                     "TPV_CUSTOMER_SEARCH_FAILED"
-                ),
-                traceId,
-            };
-        }
-    }
-);
-
-export const obtenerReservasClienteTPV = webMethod(
-    Permissions.Anyone,
-    async (input = {}) => {
-        const traceId = makeTraceId("tpv-customer-bookings");
-
-        try {
-            const operator = await getMyCajeroContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
-            const contactId = String(
-                input.identityId || ""
-            ).trim();
-
-            const customer = await resolveTpvContact(contactId);
-
-            if (!customer) {
-                return {
-                    status: "ERROR",
-                    data: null,
-                    error: {
-                        code: "TPV_CUSTOMER_NOT_ALLOWED",
-                    },
-                    traceId,
-                };
-            }
-
-            const bookings = await listCustomerBookings(customer.contactId, {
-                limit: input.limit,
-                cursor: input.cursor,
-            });
-
-            return {
-                status: "SUCCESS",
-                data: {
-                    items: bookings.items,
-                    pagingMetadata: bookings.pagingMetadata || null,
-                },
-                error: null,
-                traceId,
-            };
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: normalizeTpvError(
-                    error,
-                    "TPV_CUSTOMER_BOOKINGS_FAILED"
                 ),
                 traceId,
             };
