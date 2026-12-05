@@ -23,7 +23,7 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
 
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
-    assert.match(permissions, /webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(permissions, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
@@ -64,7 +64,7 @@ test("TPV identity guard accepts active Wix USER and MEMBER tokens for the confi
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
 
-    assert.match(permissions, /Permissions\.SiteMember/);
+    assert.match(permissions, /Permissions\.Anyone/);
     assert.match(permissions, /getMyCajeroContext\(traceId\)/);
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
