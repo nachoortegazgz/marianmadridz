@@ -1179,7 +1179,7 @@ export function initializeTpvPage(widget) {
                 readContextSource(obtenerStaff, "TPV_STAFF_READ_FAILED"),
             ]);
             const config = envelope(configResult);
-            // Wix evaluates Permissions.SiteMember before the WebMethod handler.
+            // Each WebMethod validates the active Wix token (USER or MEMBER) before data access.
             // A successful cashier-state bootstrap is the runtime proof of access.
             // The protocol context remains valid when an optional bootstrap dependency is degraded.
             // Configuration health is reported separately from authorization and transport health.
@@ -1196,7 +1196,7 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
+                    authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER",
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
