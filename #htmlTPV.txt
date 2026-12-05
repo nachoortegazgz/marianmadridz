@@ -830,10 +830,8 @@ body {
       (PARENT_ORIGIN && origin === String(PARENT_ORIGIN).toLowerCase());
   }
 
-  // Validacion de version, bridgeId y nonce del MM_CONTEXT.
-  // El controlador actual ecoha el nonce (verificado en tpvPageController.js);
-  // se aceptan las tres ubicaciones observadas: data.nonce, payload.nonce,
-  // payload.data.nonce. Doble capa: aqui y en el handler de MM_CONTEXT.
+  // Validacion de version, bridgeId y nonce en todos los mensajes del controlador.
+  // Se aceptan las ubicaciones de nonce de la envoltura y del payload de respuesta.
   function isValidMessage(message) {
     if (!message || typeof message !== "object") return false;
     if (message.version !== BRIDGE_PROTOCOL_VERSION) return false;
