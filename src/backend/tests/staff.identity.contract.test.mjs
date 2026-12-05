@@ -322,34 +322,49 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-AUTH-01 TPV operator helper supplies attribution only; Wix controls access', async () => {
+test('SECURITY-TPV-AUTH-01 TPV accepts active Wix USER and MEMBER tokens and rejects visitors', async () => {
   const security = await import('../security.js');
   const userId = '66666666-6666-4666-8666-666666666666';
   const memberId = '77777777-7777-4777-8777-777777777777';
+  const siteId = '188bed94-177c-4bc9-a9f0-35080d874f3e';
 
   mocks.wixData._reset();
-  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId };
+  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId };
   const collaborator = await security.getMyCajeroContext('tpv-wix-user');
-  assert.equal(collaborator.actorId, userId);
-  assert.equal(collaborator.operatorId, userId);
+  assert.equal(collaborator.actorId, 'WIX_USER:' + userId);
+  assert.equal(collaborator.operatorId, 'WIX_USER:' + userId);
   assert.equal(collaborator.operatorResourceId, null);
   assert.equal(collaborator.rolWebsite, null);
-  assert.equal(collaborator.isCollaborator, null);
+  assert.equal(collaborator.isCollaborator, true);
+  assert.equal(collaborator.identityKind, 'USER');
 
-  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId };
+  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
   const member = await security.getMyCajeroContext('tpv-wix-member');
-  assert.equal(member.actorId, memberId);
-  assert.equal(member.operatorId, memberId);
+  assert.equal(member.actorId, 'WIX_MEMBER:' + memberId);
+  assert.equal(member.operatorId, 'WIX_MEMBER:' + memberId);
   assert.equal(member.operatorResourceId, null);
   assert.equal(member.rolWebsite, null);
+  assert.equal(member.isCollaborator, false);
+  assert.equal(member.identityKind, 'MEMBER');
 
-  // The helper does not decide access; Wix Permissions.SiteMember limits calls to logged-in
-  // members. Native page permissions hide the TPV entry from members without a role.
-  mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '' };
-  const unattributed = await security.getMyCajeroContext('tpv-visitor-not-authorized-by-helper');
-  assert.equal(unattributed.operatorId, 'WIX_SITE_MEMBER');
-  assert.equal(unattributed.actorId, 'WIX_SITE_MEMBER');
+  // Native Wix page visibility remains the UI gate; the backend independently
+  // rejects unauthenticated, visitor and cross-site tokens before data access.
+  mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
+  await assert.rejects(
+    security.getMyCajeroContext('tpv-visitor-not-authorized'),
+    (error) => error?.code === 'TPV_ACCESS_DENIED'
+  );
+
+  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
+  await assert.rejects(
+    security.getMyCajeroContext('tpv-cross-site-token'),
+    (error) => error?.code === 'TPV_ACCESS_DENIED'
+  );
 
   mocks.auth._tokenInfo = null;
+  await assert.rejects(
+    security.getMyCajeroContext('tpv-missing-token'),
+    (error) => error?.code === 'TPV_ACCESS_DENIED'
+  );
   mocks.wixData._reset();
 });
