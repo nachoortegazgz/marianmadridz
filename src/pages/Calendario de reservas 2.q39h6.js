@@ -1831,13 +1831,15 @@ $w.onReady(() => {
         bridge = createWidgetBridge(widget, {
                  component: "html1",
             traceId,
-            // Booking iframe compatibility exception: opaque origin only; message types and backend booking/member checks remain enforced.
-            allowOpaqueOrigin: true,
+            // Wix HtmlComponent transport is scoped to #html1; nonce and peer bridge ID bind this iframe session.
+            transport: "wix-html-component",
+            usePeerBridgeId: true,
+            requireNonce: true,
             handshakeTimeoutMs: 30000,
             contextTimeoutMs: 110000,
             contextAttemptTimeoutMs: 30000,
 
-            onContextReady: async () => {
+            onContextReady: async (readyMessage) => {
                 const params = await parseUrlParams();
                 const resolved = await resolveServiceFromParams(params);
 
@@ -1864,7 +1866,13 @@ $w.onReady(() => {
                     slug: contextParams.slug || null
                 });
 
-                return loadServiceContext(contextParams, traceId);
+                const serviceContext = await loadServiceContext(contextParams, traceId);
+                return {
+                    ...serviceContext,
+                    nonce: typeof readyMessage?.payload?.nonce === "string"
+                        ? readyMessage.payload.nonce
+                        : null
+                };
             },
 
             onWidgetMessage: async (message, reply) => {
