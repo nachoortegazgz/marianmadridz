@@ -136,7 +136,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` puede ser null cuando no hay profesional Bookings asociado. `operatorId` se usa para atribución y rate limit, no para conceder permisos. El acceso lo gobierna `Permissions.SiteMember` nativo Wix.
+- `operatorResourceId` puede ser null cuando no hay profesional Bookings asociado. `operatorId` se usa para atribución y rate limit, no para conceder permisos. El acceso lo valida el guard backend USER/MEMBER/siteId antes de los datos.
 
 
 ## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03
