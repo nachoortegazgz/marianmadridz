@@ -177,7 +177,7 @@ async function calculateRefund(sale, payment, lineItems) {
 }
 
 export const obtenerOpcionesDevolucionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-options");
         try {
@@ -210,7 +210,7 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
 );
 
 export const calcularDevolucionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-calculate");
         try {
@@ -244,7 +244,7 @@ export const calcularDevolucionTPV = webMethod(
 );
 
 export const solicitarDevolucionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-register");
         let persisted = false;
