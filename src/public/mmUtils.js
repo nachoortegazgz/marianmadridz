@@ -105,6 +105,30 @@ export function _safeSlugOrId(value) {
     return /^[a-z0-9]+(?:[._:-]?[a-z0-9]+)*$/.test(slug) ? slug : "";
 }
 
+/**
+ * Merge Wix location.query() with explicit URL search parameters.
+ * URL parameters win so a Preview route slug cannot shadow serviceId/slug
+ * passed by the service widget in the canonical booking URL.
+ */
+export function mergeLocationQuery(locationQuery, locationUrl) {
+    const merged = locationQuery && typeof locationQuery === "object" && !Array.isArray(locationQuery)
+        ? { ...locationQuery }
+        : {};
+
+    if (typeof locationUrl !== "string" || !locationUrl.trim()) {
+        return merged;
+    }
+
+    const url = new URL(locationUrl);
+    for (const key of ["serviceId", "slug", "addOnIds", "referral"]) {
+        if (url.searchParams.has(key)) {
+            merged[key] = url.searchParams.get(key);
+        }
+    }
+
+    return merged;
+}
+
 /* --------------------------------------------------------------------------
  * Identificadores
  * -------------------------------------------------------------------------- */
