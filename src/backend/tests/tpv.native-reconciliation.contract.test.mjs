@@ -70,7 +70,7 @@ test("TPV operator attribution uses the authenticated Wix token without staff-ro
     assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.match(attribution, /memberId: null/);
     assert.match(attribution, /rolWebsite: null/);
-    assert.match(attribution, /isCollaborator: subjectType === "USER"/);
+    assert.match(attribution, /isCollaborator: null/);
     assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
     assert.match(attribution, /tokenInfo\?\.active !== true/);
     assert.match(attribution, /tokenSiteId !== expectedSiteId/);
