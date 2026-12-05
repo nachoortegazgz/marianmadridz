@@ -27,7 +27,7 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /identityKind: isWixUser \\? "WIX_USER" : "WIX_SITE_MEMBER"/);
+    assert.ok(permissions.includes('identityKind: isWixUser ? "WIX_USER" : "WIX_SITE_MEMBER"'));
     assert.match(permissions, /isCollaborator: null/);
     assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.doesNotMatch(permissions, /getTpvOperatorContext/);
