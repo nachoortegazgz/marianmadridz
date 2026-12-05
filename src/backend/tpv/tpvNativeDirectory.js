@@ -2,7 +2,6 @@ import { auth } from "@wix/essentials";
 import { contactsV5 } from "@wix/crm";
 
 
-const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const searchContactsElevated = auth.elevate(contactsV5.searchContacts);
 const getContactElevated = auth.elevate(contactsV5.getContact);
 
@@ -91,12 +90,4 @@ export async function resolveTpvContact(contactId) {
     };
 }
 
-/**
- * Return only professionals that have both:
- * 1) a unique STAFF mapping in MapaStaff; and
- * 2) a current native Wix Bookings service-provider record.
- *
- * MapaStaff.resourceId is the TPV professional key; staffMemberId is the
- * distinct Wix Bookings Staff Member ID. Names are display-only.
- */
 
