@@ -94,7 +94,7 @@ test("TPV operator attribution is best-effort and does not gate access", async (
     assert.doesNotMatch(directory, /MAPA_STAFF|staffMembers|queryExtendedBookings|profesionalId/);
     assert.doesNotMatch(catalog, /listAuthorizedProfessionals|obtenerStaff|MapaStaff/);
     assert.doesNotMatch(html, /staffSelector|professionalSelector|state\.profesionalId/);
-    assert.match(controller, /profesionalId: optionalString\(line\.profesionalId, 160\)/);
+    assert.doesNotMatch(controller, /profesionalId: optionalString\(line\.profesionalId/);
 
     const caja = await source("tpv/tpvCaja.web.js");
     const sales = await source("tpv/tpvVentas.web.js");
