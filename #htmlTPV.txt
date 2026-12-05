@@ -983,7 +983,6 @@ body {
       TPV_CATALOG_PRICE_UNAVAILABLE: "No se ha podido recuperar un precio actual del catálogo Wix.",
       TPV_TAX_CALCULATION_FAILED: "Wix no ha podido calcular los impuestos de la venta.",
       TPV_TAX_SETTINGS_UNAVAILABLE: "No se ha podido leer la configuración fiscal vigente de Wix.",
-      TPV_STAFF_NOT_ALLOWED: "El profesional seleccionado no está autorizado en el mapa de personal.",
       TPV_PAYMENT_METHOD_NOT_VERIFIED: "Bono o tarjeta regalo no verificable: consulta de saldo todavía no integrada.",
       TPV_TAX_PRICE_MODE_MISMATCH: "La configuración fiscal de Wix cambió durante el cálculo. Repite la consulta.",
       TPV_TAX_CURRENCY_MISMATCH: "El cálculo fiscal no ha devuelto EUR.",
@@ -2997,7 +2996,7 @@ body {
     } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
       <p>El cierre bloqueará la sesión actual.</p>
-      <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 150,00)">
+      <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 300,00)">
       <input id="differenceReason" class="field" maxlength="200" placeholder="Motivo si existe diferencia">
     `, async () => {
       const countedCashInput = $("countedCash").value;
