@@ -68,12 +68,12 @@ test("TPV permission descriptor grants every authenticated site member without i
     assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /identityKind: "WIX_SITE_MEMBER"/);
+    assert.match(permissions, /identityKind: isCollaborator ? "WIX_COLLABORATOR" : "WIX_SITE_MEMBER"/);
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
-    assert.match(attribution, /const operatorId = subjectId \|\| "WIX_SITE_MEMBER"/);
+    assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.match(attribution, /memberId: null/);
     assert.match(attribution, /rolWebsite: null/);
-    assert.match(attribution, /isCollaborator: null/);
+    assert.match(attribution, /isCollaborator: subjectType === "USER"/);
     assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
