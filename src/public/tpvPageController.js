@@ -1189,7 +1189,7 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
-                    authorizationBoundary: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
+                    authorizationBoundary: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER",
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
