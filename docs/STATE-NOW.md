@@ -4,20 +4,20 @@
 
 **Última revisión GitHub:** 2026-12-05  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main verificado:** `f7c94edd6135f39093344b3cf63b6eb0540334b8` — merge de #951.  
+**HEAD main verificado:** `d494caff37e6722e605d54dbf0440d045146d3a8` — merge squash de PR #954.  
 **CI previo al merge #951:** backend offline quality gates SUCCESS (run `47475510914`): `118 suites / 1.062 PASS / 0 FAIL`; Layer 1 `40 suites / 523 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; SDK checks y ESLint SUCCESS. Audit artifact: 13 moderadas, 0 altas y 0 críticas. Secret scanning SUCCESS (run `47475510908`).  
-**CI post-merge #951:** backend quality gates run `47475620054` en curso al redactar esta revisión; secret scanning run `47475620120` SUCCESS. No se declara post-merge CI completo hasta finalizar el primer run.  
+**CI post-merge #954:** backend quality gates run `47581015962` SUCCESS; `118 suites / 1.059 PASS / 0 FAIL`; Layer 1, Layer 2, contratos SDK y ESLint SUCCESS. Secret scanning run `47581015953` SUCCESS. En PR, el workflow Wix TPV ejecutó únicamente el contrato estático sin credenciales Wix (`47580869376` SUCCESS); no es Wix Preview/Runtime.  
 **Decisión:** **NO-GO comercial**. La aceptación Wix Runtime, conciliación operativa, transporte SharePoint y habilitación fiscal no están acreditados.
 
 > Este documento es la única fuente de estado resumido. Los informes con fecha, SHA o snapshots anteriores son evidencia histórica, no estado vivo. Revalidar GitHub y Wix antes de cada intervención.
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] `main` apunta a `f7c94edd`. PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950) y [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951) fusionadas. #949 elimina el import no usado `STAFF`; #950 preserva la auditoría read-only Bookings; #951 integra exportación C3 con clasificación por marcador y paginación completa del outbox.
-- [Verificado en GitHub] PR #943, #945, #948 y #942 cerradas como sustituidas; el informe Bookings de #943 se conserva en #950 y la funcionalidad de apertura controlada de #942 permanece en #946.
+- [Verificado en GitHub] `main` apunta a `d494caff`. PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951) y [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954) fusionadas. #954 retira la autorización duplicada TPV y deja la visibilidad de página en Wix nativo.
+- [Verificado en GitHub] PR #943, #945, #948, #942 y #946 cerradas. El guard token/siteId que #946 introdujo queda retirado por #954.
 - [CI ejecutado] PR #951 backend offline quality gates: [run 47475510914](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47475510914) — `completed / success`; log literal: `TOTAL: suites=118 pass=1062 fail=0 failedSuites=0`; Layer 1 `40/523/0`; Layer 2 `18/291/0`; SDK checks y `npm run lint` SUCCESS.
 - [CI ejecutado] PR #951 secret scanning: run `47475510908` SUCCESS. Audit artifact: 13 advisories moderate, 0 high, 0 critical.
-- [CI post-merge] run `47475620054` backend quality gates en curso; run `47475620120` secret scanning SUCCESS. Pendiente completar el gate backend sobre el SHA de merge.
+- [CI post-merge] PR #954: [backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015962) SUCCESS; [secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015953) SUCCESS. Wix Runtime autenticado sigue sin ejecutarse.
 - [No comprobado] Wix Runtime/Preview, Playwright autenticado, Graph SharePoint y ejecución local en checkout local.
 
 ## 2. Avances integrados
@@ -44,7 +44,8 @@
 | Issue | Prioridad | Situación | Criterio pendiente |
 |---|---|---|---|
 | [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) | P0 | Abierta | Snapshot read-only 04-12: CajaActual PRUEBA/OPEN/ONLINE sin sesión/metadatos v3; 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER (0 €) vinculadas a Orders POS #10033 FULLY_REFUNDED y #10032 PAID. Writer `reconcileUnverifiedPruebaCajaActual` ya está conectado a `abrirSesionCaja` bajo lock; no se ha ejecutado. Pendientes compensaciones/proyecciones y read-back Runtime |
-| [PR #946](https://github.com/nachoortegazgz/marianmadridz/pull/946) | P0 | Cerrada / fusionada | Introdujo `Permissions.Anyone` + guard token/siteId. La rama `fix/tpv-native-wix-access-only-20261205` retira ese guard por decisión expresa del propietario; la llamada directa a WebMethods queda expuesta y el filtro de página no se hereda en la API. CI/merge de esta corrección pendiente. |
+| [PR #946](https://github.com/nachoortegazgz/marianmadridz/pull/946) | P0 | Cerrada / fusionada | Introdujo `Permissions.Anyone` + guard token/siteId; ese guard fue retirado por PR #954. |
+| [PR #954](https://github.com/nachoortegazgz/marianmadridz/pull/954) | P0 | Fusionada en `d494caff` | Acceso a página TPV exclusivamente por visibilidad nativa Wix; WebMethods sin guard de identidad/rol. La invocación directa de endpoints queda expuesta y está aceptada por decisión del propietario. CI post-merge SUCCESS; Wix Runtime no comprobado. |
 | [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209) | P0 | Abierta | SIF/Veri*Factu: mapa fiscal, contrato/hash, vectores oficiales, remisión/recuperación y aprobación |
 | [#211](https://github.com/nachoortegazgz/marianmadridz/issues/211) | P1 | Abierta | Campaña E2E autenticada Bookings + Payments + agentes, con efectos externos controlados |
 | [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164) | P1 | Abierta | Handshake del calendario en navegador/Wix Preview; conservar allowlist y validación de source |
@@ -77,4 +78,4 @@ La secuencia y criterios de aceptación están centralizados en [SEVEN-MILESTONE
 
 La lectura Wix de 2026-12-05 enumeró 42 colecciones, leyó los esquemas de cinco colecciones y completó lectura de los 119 registros `ControlOperativo` y las 17 proyecciones `CitasF2`; fue estrictamente read-only. La web pública respondió y mostró su contenido. `GetSiteContext` reportó `Draft`; no se infiere que el dominio y el código servido estén sincronizados.
 
-La revisión integra #949 (limpieza de import), #950 (preservación de auditoría Bookings) y #951 (export C3, clasificación por marcador y paginación outbox). Cierra #942/#943/#945/#948 como ramas sustituidas. #946 queda abierta por la brecha de autorización directa de WebMethods. No se han ejecutado escrituras CMS, reservas, pedidos, pagos, crons ni Wix Runtime; el transporte SharePoint no está verificado.
+La revisión integra #949 (limpieza de import), #950 (auditoría Bookings), #951 (export C3) y #954 (acceso TPV nativo Wix). #946 quedó cerrada y su guard de token/siteId se retiró. La exposición de WebMethods `Permissions.Anyone` está documentada y aceptada por el propietario. No se han ejecutado escrituras CMS, reservas, pedidos, pagos, crons ni Wix Runtime; el transporte SharePoint no está verificado.

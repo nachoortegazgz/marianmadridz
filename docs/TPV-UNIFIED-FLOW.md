@@ -99,7 +99,7 @@ La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asi
 - **Riesgo explícito aceptado por el propietario:** Wix no propaga los permisos de visibilidad de página a WebMethods. Al usar `Permissions.Anyone` sin guard backend, una persona que conozca el contrato puede intentar invocar directamente los WebMethods aunque no vea la página. No describir estos endpoints como protegidos por el filtro de página; la UI queda filtrada por Wix, pero la API no hereda ese permiso.
 - No usar el HTML como frontera de autorización. El iframe solo refleja el resultado y conserva allowlist, nonce, bridgeId, versión y correlación.
 
-**Verificación de código en rama:** los diez módulos TPV usan `Permissions.Anyone`; `getMyCajeroContext()` no deniega por token/siteId y `requireTpvOperator()` es compatibilidad no bloqueante. La visibilidad de página por rol debe verificarse en Wix. Los límites de frecuencia GCRA se conservan como protección de abuso, no como RBAC. CI y Wix Runtime se acreditan por separado.
+**Verificación de código en main (`d494caff`, PR #954):** los diez módulos TPV usan `Permissions.Anyone`; `getMyCajeroContext()` no deniega por token/siteId y `requireTpvOperator()` es compatibilidad no bloqueante. La visibilidad de página por rol debe verificarse en Wix. Los límites de frecuencia GCRA se conservan como protección de abuso, no como RBAC. CI offline y contrato estático pasan; Wix Preview/Runtime autenticado sigue pendiente.
 
 ## Nota histórica supersedida — 2026-12-02
 
