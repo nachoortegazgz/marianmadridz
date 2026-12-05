@@ -22,7 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { buildCanonicalPruebaCajaProjection, buildCanonicalTpvCajaBootstrap } from "backend/tpv/tpvCajaReconciliationCore";
+import { buildCanonicalPruebaCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyPruebaCajaActualReconciliable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -550,9 +550,13 @@ export async function readTpvCajaSnapshot() {
         Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION &&
         !String(runtime.sessionId || "").trim();
     const legacyOpenable = _isLegacyUnverifiedProjection(caja);
+    const legacyPruebaCandidate = isLegacyPruebaCajaActualReconciliable(caja, {
+        singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+        singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+    });
     return {
         projectionStatus: session ? "CANONICAL" : (canonicalBootstrap ? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"),
-        canStartSession: canonicalBootstrap || legacyOpenable,
+        canStartSession: canonicalBootstrap || legacyOpenable || legacyPruebaCandidate,
         cashRegisterStatus: caja.cashRegisterStatus || "DESCONOCIDO",
         snapshotSource: caja.snapshotSource || null,
         sessionId: session?.sessionId || null,
