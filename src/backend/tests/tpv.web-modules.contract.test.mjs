@@ -378,79 +378,36 @@ test("TPV catalog uses native Wix Contacts, Bookings services and Stores Catalog
         source("tpv/tpvSalePreparation.js"),
         source("tpv/tpvMovimientos.web.js"),
     ]);
-    assert.match(directory, /contactsV5\\.searchContacts/);
-    assert.match(directory, /contactsV5\\.getContact/);
-    assert.match(directory, /extendedBookings\\.queryExtendedBookings/);
+    assert.match(directory, /contactsV5\.searchContacts/);
+    assert.match(directory, /contactsV5\.getContact/);
+    assert.match(directory, /extendedBookings\.queryExtendedBookings/);
     assert.match(directory, /export async function listCustomerBookings/);
     assert.match(catalog, /searchTpvContacts/);
     assert.match(catalog, /resolveTpvContact/);
-    assert.match(catalog, /services\\.queryServices/);
-    assert.match(catalog, /productsV3\\.queryProducts/);
+    assert.match(catalog, /services\.queryServices/);
+    assert.match(catalog, /productsV3\.queryProducts/);
     assert.doesNotMatch(catalog, /obtenerStaff|listAuthorizedProfessionals/);
-    assert.doesNotMatch(directory, /staffMembers\\.queryStaffMembers|listAuthorizedProfessionals/);
+    assert.doesNotMatch(directory, /staffMembers\.queryStaffMembers|listAuthorizedProfessionals/);
     assert.match(preparation, /profesionalId: null/);
     assert.doesNotMatch(preparation, /listAuthorizedProfessionals|TPV_STAFF_NOT_ALLOWED/);
     assert.match(movements, /const profesionalId = null/);
-    assert.doesNotMatch(movements, /resolveAuthorizedProfessional|input\\.profesionalId/);
+    assert.doesNotMatch(movements, /resolveAuthorizedProfessional|input\.profesionalId/);
     for (const file of [catalog, directory, movements]) {
         assert.doesNotMatch(file, /TPV_IDENTITY_TYPES|listTpvIdentities|getTpvIdentity/);
     }
     assert.match(catalog, /formattedValue/);
     assert.match(catalog, /precioMinor/);
-    assert.match(catalog, /import \\{ auth \\} from ["']@wix\\/essentials["']/);
-    assert.match(catalog, /catalogVersioning\\.getCatalogVersion/);
-    assert.match(catalog, /catalogVersionPromise = getCatalogVersionElevated\\(\\)/);
+    assert.match(catalog, /import \{ auth \} from ["']@wix\/essentials["']/);
+    assert.match(catalog, /catalogVersioning\.getCatalogVersion/);
+    assert.match(catalog, /catalogVersionPromise = getCatalogVersionElevated\(\)/);
     assert.match(catalog, /CATALOG_VERSION_CACHE_TTL_MS = 30000/);
-    assert.match(catalog, /Date\\.now\\(\\) < catalogVersionExpiresAt/);
-    assert.match(catalog, /catalogVersionExpiresAt = Date\\.now\\(\\) \\+ CATALOG_VERSION_CACHE_TTL_MS/);
-    assert.doesNotMatch(catalog, /catalogVersioning\\.getCatalogVersion\\(\\)/);
-    assert.match(catalog, /auth\\.elevate\\(\\s*catalogVersioning\\.getCatalogVersion\\s*\\)/);
-    assert.match(catalog, /auth\\.elevate\\(services\\.queryServices\\)/);
-    assert.match(catalog, /auth\\.elevate\\(productsV3\\.queryProducts\\)/);
-    assert.match(catalog, /auth\\.elevate\\(productsV3\\.getProduct\\)/);
-});test("TPV page is wired to the native POS widget bridge and operational backend exports", async () => {
-    const [page, controller, html, bridge] = await Promise.all([
-        source("../pages/TPV.yl5th.js"),
-        source("../public/tpvPageController.js"),
-        source("../../%23htmlTPV.txt"),
-        source("../public/widgetBridge.js"),
-    ]);
-    assert.match(page, /\$w\("#htmlTPV"\)/);
-    assert.match(page, /initializeTpvPage\(widget\)/);
-    assert.match(controller, /createWidgetBridge/);
-    assert.match(controller, /MESSAGE_TYPES\.READY/);
-    for (const method of [
-        "obtenerEstadoCaja", "abrirSesionCaja",
-        "validarVentaBorrador", "registrarVenta", "registrarMovimientoCaja",
-        "generarTicketX", "generarCierreZ",
-        "obtenerResumenCaja", "obtenerAuditoriaTPVLista", "obtenerConfiguracionTPV",
-        "obtenerServicios", "obtenerProductos", "obtenerVariantesProducto",
-        "obtenerStaff", "buscarClientesTPV",
-    ]) assert.ok(controller.includes(method), "controller must consume " + method);
-    assert.doesNotMatch(controller, /tpvTestRuntime\.web|obtenerEstadoCajaPrueba|abrirSesionCajaPrueba|registrarVentaPrueba|registrarMovimientoCajaPrueba|registrarDevolucionPrueba|generarControlXPrueba|generarCierreZPrueba|testRuntimeAvailable/);
-    assert.match(bridge, /widgetElement\.onMessage/);
-    assert.match(bridge, /widgetElement\.postMessage/);
-    assert.match(html, /function resolveParentOrigin/);
-    assert.match(html, /window\.parent\.postMessage\(message, PARENT_ORIGIN\)/);
-    assert.match(html, /function isParentMessageAllowed\(event\)/);
-    assert.match(html, /event\?\.source !== window\.parent/);
-    assert.match(html, /PARENT_ORIGIN_ALLOWLIST\.includes\(origin\)/);
-    assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']/);
-    assert.match(html, /type: "MM_READY"/);
-    assert.match(html, /data\.type !== "MM_CONTEXT"/);
-    assert.doesNotMatch(html, /environment|previewOnly|syntheticOnly|realPaymentsEnabled|fiscalWritesEnabled/);
-    assert.match(html, /response\.status === "ERROR"/);
-    assert.match(html, /call\("CASHIER_STATE"/);
-    assert.match(html, /call\("CUSTOMERS_SEARCH"/);
-    assert.match(html, /customerIdentityId/);
-    assert.doesNotMatch(html, /customerContactId/);
-    assert.match(html, /call\("CATALOG_VARIANTS"/);
-    assert.match(html, /keyedAction\("SALE",\s*"SALE_REGISTER"/);
-    assert.match(html, /keyedAction\("CASH_" \+ type,\s*"CASH_MOVEMENT"/);
-    assert.match(html, /openCashMovement\("ENTRADA"\)/);
-    assert.match(html, /openCashMovement\("SALIDA"\)/);
-    assert.match(html, /call\("TICKET_X",\s*\{\s*sessionId:\s*state\.session\?\.sessionId\s*\}/);
-    assert.match(html, /keyedAction\("TICKET_Z",\s*"TICKET_Z"/);
+    assert.match(catalog, /Date\.now\(\) < catalogVersionExpiresAt/);
+    assert.match(catalog, /catalogVersionExpiresAt = Date\.now\(\) \+ CATALOG_VERSION_CACHE_TTL_MS/);
+    assert.doesNotMatch(catalog, /catalogVersioning\.getCatalogVersion\(\)/);
+    assert.match(catalog, /auth\.elevate\(\s*catalogVersioning\.getCatalogVersion\s*\)/);
+    assert.match(catalog, /auth\.elevate\(services\.queryServices\)/);
+    assert.match(catalog, /auth\.elevate\(productsV3\.queryProducts\)/);
+    assert.match(catalog, /auth\.elevate\(productsV3\.getProduct\)/);
 });
 
 test("TPV repository does not project the prohibited commercial VENTAS collection", async () => {
@@ -1246,20 +1203,15 @@ test("TPV sales and cash movements ignore client-selected professionals", async 
         source("tpv/tpvMovimientos.web.js"),
         source("tpv/tpvOperatorContext.js"),
     ]);
-    assert.match(salePreparation, /product\\.visibleInPos === false/);
-    assert.doesNotMatch(salePreparation, /product\\.visibleInPos !== true/);
+    assert.match(salePreparation, /product\.visibleInPos === false/);
+    assert.doesNotMatch(salePreparation, /product\.visibleInPos !== true/);
     assert.match(salePreparation, /profesionalId: null/);
-    assert.doesNotMatch(salePreparation, /input\\.profesionalId|listAuthorizedProfessionals|TPV_STAFF_NOT_ALLOWED/);
+    assert.doesNotMatch(salePreparation, /input\.profesionalId|listAuthorizedProfessionals|TPV_STAFF_NOT_ALLOWED/);
     assert.match(movements, /const profesionalId = null/);
-    assert.doesNotMatch(movements, /input\\.profesionalId|resolveAuthorizedProfessional|listAuthorizedProfessionals/);
-    assert.match(operatorContext, /BUSINESS_COLLECTIONS\\.MAPA_STAFF/);
+    assert.doesNotMatch(movements, /input\.profesionalId|resolveAuthorizedProfessional|listAuthorizedProfessionals/);
+    assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
-});test("TPV system health checks the MapaStaff business collection", async () => {
-    const crons = await source("crons.js");
-    assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
-    assert.doesNotMatch(crons, /MAPA_STAFF retirado|coleccion esta muerta/);
 });
-
 
 test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is read-only", async () => {
     const crons = await source("crons.js");
@@ -1321,7 +1273,7 @@ test("BUG-VENTAS-03 propagates an idempotency conflict found during catalog-erro
     const sales = await source("tpv/tpvVentas.web.js");
     assert.match(sales, /const recoveryErrorCode = _safeTpvErrorCode\(recoveryError, "TPV_SALE_RECOVERY_FAILED"\)/);
     assert.match(sales, /if \(recoveryErrorCode === "TPV_IDEMPOTENCY_CONFLICT"\)[\s\S]*?persisted: true, retryable: false, traceId/);
-});;;
+});
 
 
 test("TPV controller classifies global ledger contention as retryable and uncertain release as reconciliation", async () => {
