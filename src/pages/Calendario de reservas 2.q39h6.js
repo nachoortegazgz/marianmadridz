@@ -81,6 +81,7 @@ import {
     makeTraceId,
     _safeTrim,
     _safeSlugOrId,
+    mergeLocationQuery,
     _looksLikeGuid,
     isDateYmd,
     withTimeout,
@@ -539,20 +540,12 @@ async function parseUrlParams() {
         query = {};
     }
 
-    if (
-        !query.serviceId &&
-        !query.slug &&
-        typeof location.url === "string"
-    ) {
-        try {
-            query = Object.fromEntries(
-                new URL(location.url).searchParams.entries()
-            );
-        } catch (error) {
-            console.warn("[calendario-2] No se pudo leer la query de la URL", {
-                message: error?.message
-            });
-        }
+    try {
+        query = mergeLocationQuery(query, location.url);
+    } catch (error) {
+        console.warn("[calendario-2] No se pudo leer la query de la URL", {
+            message: error?.message
+        });
     }
 
     const rawServiceId = decodeUrlValue(query?.serviceId);
