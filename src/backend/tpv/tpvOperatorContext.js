@@ -25,7 +25,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
             dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
             filter: wql.and(
                 wql.eq("recordType", "STAFF"),
-                wql.eq("identityStatus", "VERIFIED"),
+                wql.eq("identityStatus", "VERIFICADO"),
                 wql.eq("memberId", memberId),
             ),
             limit: 2,
