@@ -1299,7 +1299,7 @@ test("TPV WebMethods accept verified Wix USER and MEMBER identities without cust
     assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.doesNotMatch(identity, /MAPA_STAFF|ROL_WEBSITE|members\.getCurrentMember/);
     assert.doesNotMatch(operatorContext, /MAPA_STAFF|rolWebsite.*===/);
-    assert.match(operatorContext, /isCollaborator: identity\?\.isCollaborator === true/);
+    assert.match(operatorContext, /isCollaborator: identity\?\.isCollaborator \?\? null/);
     assert.match(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE/);
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);
     assert.doesNotMatch(widget, /assertCanOperate|accessCanOperate|accessState/);
