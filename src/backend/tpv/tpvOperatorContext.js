@@ -2,8 +2,9 @@ import { getMyCajeroContext } from "backend/security";
 
 /**
  * Resolves audit and rate-limit attribution for TPV operations.
- * Authorization is established by the verified Wix USER/MEMBER token in security.js;
- * this module does not inspect MapaStaff, member roles or Bookings staff.
+ * Wix Permissions.SiteMember is the native WebMethod access gate. security.js
+ * verifies the active token and site binding for attribution; this module does not
+ * inspect MapaStaff, member roles or Bookings staff.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getMyCajeroContext(traceId);
