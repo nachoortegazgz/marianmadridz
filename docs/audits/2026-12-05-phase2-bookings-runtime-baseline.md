@@ -94,7 +94,7 @@ El cambio de resolución de parámetros corrige la precedencia de datos a nivel 
 
 ### Verificación Capa 0 / GitHub Actions
 
-Commit de código verificado: `5028fc64cc831e27ef8bfd2ab765c79a7a384033`. Commit posterior solo documental: `2a1b127e2c1d330c06fdf1a0250c1df8d9880c6f`.
+Commit de código verificado: `5028fc64cc831e27ef8bfd2ab765c79a7a384033`. Los commits posteriores de esta rama solo actualizan documentación y no modifican el código probado.
 
 - Backend offline quality gates: SUCCESS. Layer 1: 40 suites / 523 tests; Layer 2: 18 suites / 291 tests; suite completa: 118 suites / 1.060 tests, 0 fallos.
 - Verificación SDK eCommerce cart, eCommerce transactions y TPV: SUCCESS.
