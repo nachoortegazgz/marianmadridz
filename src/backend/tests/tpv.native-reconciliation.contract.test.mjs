@@ -137,7 +137,7 @@ test("TPV WebMethods use verified USER/MEMBER identity and preserve session life
     assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
     assert.doesNotMatch(security.slice(requireStart, requireEnd), /isAdmin|requireCajero/);
 
-    assert.match(permissions, /Permissions\.SiteMember/);
+    assert.match(permissions, /Permissions\.Anyone/);
     assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
     assert.match(permissions, /createSale: true/);
     assert.ok(permissions.includes("openSession: true"));
@@ -149,7 +149,7 @@ test("TPV WebMethods use verified USER/MEMBER identity and preserve session life
     assert.match(permissions, /operationalWritesAvailable: true/);
 
     for (const writer of [cash, closures, movements]) {
-        assert.match(writer, /Permissions\.SiteMember/);
+        assert.match(writer, /Permissions\.Anyone/);
         assert.doesNotMatch(writer, /Permissions\.(?:Admin|Anyone)/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
