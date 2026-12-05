@@ -15,10 +15,12 @@ test("calendar bridge listener is attached before asynchronous service lookup", 
 });
 
 test("calendar context resolves the explicit service identifier before publishing context", () => {
-    assert.ok(source.includes("onContextReady: async () => {"));
+    assert.ok(source.includes("onContextReady: async (readyMessage) => {"));
     assert.ok(source.includes("serviceId: resolved.serviceId || params.serviceId || \"\""));
     assert.ok(source.includes("slug: resolved.slug || params.slug || \"\""));
-    assert.ok(source.includes("return loadServiceContext(contextParams, traceId);"));
+    assert.ok(source.includes("const serviceContext = await loadServiceContext(contextParams, traceId);"));
+    assert.ok(source.includes('nonce: typeof readyMessage?.payload?.nonce === "string"'));
+    assert.ok(source.includes("readyMessage.payload.nonce"));
 });
 
 test("availability requests fail closed until the service context is ready", () => {
