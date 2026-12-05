@@ -458,7 +458,7 @@ body {
 .operations-grid .btn { min-height: 50px; }
 .bottom-bar { gap: 10px; }
 .bottom-bar .btn { min-height: 52px; }
-.modal-backdrop { background: rgba(17,15,12,.62); backdrop-filter: blur(5px); }
+#modalBackdrop { background: rgba(17,15,12,.62); backdrop-filter: blur(5px); }
 .modal {
   border: 1px solid rgba(185,154,98,.28);
   border-radius: 18px;
