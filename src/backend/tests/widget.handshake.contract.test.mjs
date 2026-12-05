@@ -2,15 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createWidgetBridge, MESSAGE_TYPES } from "../../public/widgetBridge.js";
 
 const calendar = readFileSync(resolve(process.cwd(), "#html1.txt"), "utf8");
 const bridge = readFileSync(resolve(process.cwd(), "src/public/widgetBridge.js"), "utf8");
+const calendarPage = readFileSync(resolve(process.cwd(), "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 
 test("widget postMessage uses an explicit parent origin and fails closed when unresolved", () => {
   assert.doesNotMatch(calendar, /allowAnyOriginFallback/);
   assert.ok(calendar.includes("const target=parentOrigin;"));
   assert.ok(calendar.includes('if(!target)'));
-  assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload},target)'));
+  assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload:messagePayload},target)'));
+  assert.match(calendar, /const messagePayload=\{\.\.\.payload,nonce:state\.nonce\}/);
   assert.match(calendar, /url\.protocol!=="https:"/);
   assert.doesNotMatch(calendar, /targetOrigin=["']\*["']/);
   assert.ok(calendar.includes("e.source!==window.parent"));
@@ -20,13 +23,13 @@ test("widget postMessage uses an explicit parent origin and fails closed when un
 });
 
 test("calendar rejects inbound messages when the parent origin cannot be resolved", () => {
-  const start = calendar.indexOf("function isTrustedOrigin(origin){");
+  const start = calendar.indexOf("function isTrustedOrigin(origin,message){");
   const end = calendar.indexOf("\n\n/* post():", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
 
   const validator = calendar.slice(start, end);
-  assert.match(validator, /if\(!parentOrigin\|\|!v\|\|v==="null"\)return false/);
+  assert.match(validator, /if\(!parentOrigin\|\|!state\.nonce\|\|nonce!==state\.nonce\|\|!v\|\|v==="null"\)return false/);
   assert.match(validator, /return normalizedOrigin===parentOrigin\.toLowerCase\(\)/);
   assert.doesNotMatch(validator, /allowedOriginSuffixes\.some/);
 });
@@ -43,6 +46,113 @@ test("duplicate READY messages are ignored while explicit context refreshes are 
   assert.ok(bridge.includes("if (contextInFlight)"));
   assert.ok(bridge.includes("pendingContextMessage = message"));
   assert.ok(bridge.includes("nonce: lastReadyNonce"));
+});
+
+test("calendar controller uses the Wix HtmlComponent transport with peer bridge and nonce enforcement", () => {
+  assert.match(calendarPage, /transport:\s*"wix-html-component"/);
+  assert.match(calendarPage, /usePeerBridgeId:\s*true/);
+  assert.match(calendarPage, /requireNonce:\s*true/);
+  assert.doesNotMatch(calendarPage, /allowOpaqueOrigin:\s*true/);
+  assert.match(calendarPage, /nonce:\s*typeof readyMessage\?\.payload\?\.nonce === "string"/);
+  assert.match(calendar, /window\.crypto\.getRandomValues/);
+  assert.match(calendar, /state\.bridgeId=makeMessageId\("calendar-bridge"\)/);
+  assert.match(calendar, /state\.nonce=createSessionNonce\(\)/);
+});
+
+function createWidgetHarness() {
+  let handler = null;
+  const posted = [];
+  return {
+    posted,
+    widget: {
+      onMessage(callback) {
+        handler = callback;
+        return () => { handler = null; };
+      },
+      postMessage(message) {
+        posted.push(message);
+      },
+    },
+    emit(data) {
+      assert.equal(typeof handler, "function", "bridge listener must be registered");
+      handler({ data });
+    },
+  };
+}
+
+async function waitFor(predicate, timeoutMs = 1000) {
+  const startedAt = Date.now();
+  while (!predicate()) {
+    if (Date.now() - startedAt > timeoutMs) throw new Error("CALENDAR_NONCE_TEST_TIMEOUT");
+    await new Promise((resolveWait) => setTimeout(resolveWait, 5));
+  }
+}
+
+test("calendar bridge rejects requests without the session nonce and echoes it on replies", async () => {
+  const harness = createWidgetHarness();
+  const errors = [];
+  let handled = 0;
+  const peerBridgeId = "calendar-peer-bridge-123456";
+  const nonce = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  const bridgeInstance = createWidgetBridge(harness.widget, {
+    component: "html1",
+    allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, "AVAIL"],
+    transport: "wix-html-component",
+    usePeerBridgeId: true,
+    requireNonce: true,
+    onContextReady: async (ready) => ({
+      nonce: ready.payload.nonce,
+      status: "SUCCESS",
+      data: { component: "html1", protocolVersion: 1 },
+    }),
+    onWidgetMessage: async (message, reply) => {
+      if (message.type !== "AVAIL") return;
+      handled += 1;
+      reply("AVAIL_RES", { status: "SUCCESS", data: { ok: true } }, message);
+    },
+    onError: (error) => errors.push(error.code),
+  });
+
+  try {
+    harness.emit({
+      type: MESSAGE_TYPES.READY,
+      version: 1,
+      bridgeId: peerBridgeId,
+      messageId: "calendar-ready-1",
+      requestId: "calendar-ready-1",
+      payload: { nonce },
+    });
+    await waitFor(() => harness.posted.length === 1);
+    assert.equal(harness.posted[0].type, MESSAGE_TYPES.CONTEXT);
+    assert.equal(harness.posted[0].payload.nonce, nonce);
+
+    harness.emit({
+      type: "AVAIL",
+      version: 1,
+      bridgeId: peerBridgeId,
+      messageId: "calendar-avail-no-nonce",
+      requestId: "calendar-avail-no-nonce",
+      payload: {},
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+    assert.equal(handled, 0);
+    assert.ok(errors.includes("WIDGET_NONCE_INVALID"));
+
+    harness.emit({
+      type: "AVAIL",
+      version: 1,
+      bridgeId: peerBridgeId,
+      messageId: "calendar-avail-valid",
+      requestId: "calendar-avail-valid",
+      payload: { nonce },
+    });
+    await waitFor(() => harness.posted.length === 2);
+    assert.equal(handled, 1);
+    assert.equal(harness.posted[1].type, "AVAIL_RES");
+    assert.equal(harness.posted[1].payload.nonce, nonce);
+  } finally {
+    bridgeInstance.destroy();
+  }
 });
 
 test("admin page verifies postMessage capability before using the fallback widget selector", () => {
