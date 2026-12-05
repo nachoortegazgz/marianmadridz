@@ -295,7 +295,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(joined, /enforceTpvRateLimit/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
@@ -1190,7 +1190,8 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(permissionMethod, /Permissions\.Anyone/);
     assert.match(permissionMethod, /canOperate: true/);
     assert.match(permissionMethod, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
-    assert.match(permissionMethod, /normalizeTpvError/);\n    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
+    assert.match(permissionMethod, /normalizeTpvError/);
+    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
     assert.match(nativeCommerce, /externalRefund: true/);
     assert.match(sales, /saleId: record\._id/);
     assert.match(sales, /sessionId: record\.sessionId/);
