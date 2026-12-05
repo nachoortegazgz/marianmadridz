@@ -58,6 +58,7 @@ export const WIDGET_ERROR_CODE = Object.freeze({
     VERSION_UNSUPPORTED: "WIDGET_PROTOCOL_VERSION_UNSUPPORTED",
     MESSAGE_REJECTED: "WIDGET_MESSAGE_REJECTED",
     MESSAGE_ID_INVALID: "WIDGET_MESSAGE_ID_INVALID",
+    NONCE_INVALID: "WIDGET_NONCE_INVALID",
     HANDSHAKE_TIMEOUT: "WIDGET_HANDSHAKE_TIMEOUT",
     CONTEXT_TIMEOUT: "WIDGET_CONTEXT_TIMEOUT",
     CONTEXT_FAILED: "WIDGET_CONTEXT_FAILED",
@@ -171,6 +172,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     const handshakeTimeoutMs = Number(settings.handshakeTimeoutMs) > 0 ? Number(settings.handshakeTimeoutMs) : PROTOCOL_UI.HANDSHAKE_TIMEOUT_MS;
     const contextTimeoutMs = Number(settings.contextTimeoutMs) > 0 ? Number(settings.contextTimeoutMs) : PROTOCOL_UI.CONTEXT_TIMEOUT_MS;
     const requireBridgeId = settings.requireBridgeId === true;
+    const requireNonce = settings.requireNonce === true;
     const usePeerBridgeId = settings.usePeerBridgeId === true;
     const contextAttemptTimeoutMs = Number(settings.contextAttemptTimeoutMs) > 0 ? Number(settings.contextAttemptTimeoutMs) : PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS;
     const onWidgetMessage = typeof settings.onWidgetMessage === "function" ? settings.onWidgetMessage : null;
@@ -218,6 +220,17 @@ export function createWidgetBridge(widgetElement, options = {}) {
         if (!isAllowedType(type)) return { message: null, code: WIDGET_ERROR_CODE.TYPE_NOT_ALLOWED };
         const version = toProtocolVersion(source.version);
         if (version !== PROTOCOL_VERSION) return { message: null, code: WIDGET_ERROR_CODE.VERSION_UNSUPPORTED };
+        const payload = safeObject(source.payload);
+        if (requireNonce) {
+            const nonce = typeof payload.nonce === "string" ? payload.nonce.trim() : "";
+            if (type === MESSAGE_TYPES.READY) {
+                if (!/^[a-zA-Z0-9_-]{24,128}$/.test(nonce)) {
+                    return { message: null, code: WIDGET_ERROR_CODE.NONCE_INVALID };
+                }
+            } else if (!lastReadyNonce || nonce !== lastReadyNonce) {
+                return { message: null, code: WIDGET_ERROR_CODE.NONCE_INVALID };
+            }
+        }
         const sourceBridgeId = safeMessageId(source.bridgeId);
         if (usePeerBridgeId) {
             if (type === MESSAGE_TYPES.READY) {
@@ -233,7 +246,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
         if (requiresCorrelation && (!messageId || !requestId)) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
         return {
-            message: Object.freeze({ type, payload: Object.freeze(safeObject(source.payload)), messageId, requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
+            message: Object.freeze({ type, payload: Object.freeze(payload), messageId, requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
         };
     }
@@ -265,7 +278,13 @@ export function createWidgetBridge(widgetElement, options = {}) {
         if (typeof requestMessage !== "object") return "";
         return safeMessageId(requestMessage.messageId) || safeMessageId(requestMessage.requestId);
     }
-    function reply(type, payload = {}, requestMessage = null) { return send(type, payload, resolveCorrelationId(requestMessage) || null); }
+    function reply(type, payload = {}, requestMessage = null) {
+        const responsePayload = { ...safeObject(payload) };
+        if (typeof lastReadyNonce === "string" && lastReadyNonce) {
+            responsePayload.nonce = lastReadyNonce;
+        }
+        return send(type, responsePayload, resolveCorrelationId(requestMessage) || null);
+    }
     function postMessage(payload = {}, type = MESSAGE_TYPES.CONTEXT) { return send(type, payload); }
     function isPermanentContextError(error) {
         const text = (
