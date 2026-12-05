@@ -23,7 +23,7 @@ test("TPV authenticated bootstrap delivers operational context without a custom 
     assert.match(controller, /readContextSource\(obtenerStaff, "TPV_STAFF_READ_FAILED"\)/);
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult,[\s\S]*staff: staffResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
-    assert.match(permissions, /webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(permissions, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(permissions, /access: "ALLOWED"/);
     assert.match(permissions, /canOperate: true/);
     assert.match(permissions, /roles: \[\]/);
@@ -55,25 +55,27 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult,[\s\S]*staff: staffResult/);
 });
 
-test("TPV permission descriptor grants every authenticated site member without inspecting staff roles", async () => {
+test("TPV identity guard accepts active Wix USER and MEMBER tokens for the configured site", async () => {
     const permissions = await source("tpv/tpvPermisos.web.js");
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
     const end = security.indexOf("\nexport async function requireTpvOperator", start);
     assert.ok(start >= 0 && end > start);
-    const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
+    const identity = security.slice(start, end);
 
-    assert.match(permissions, /Permissions\.SiteMember/);
+    assert.match(permissions, /Permissions\.Anyone/);
+    assert.match(permissions, /getMyCajeroContext\(traceId\)/);
     assert.match(permissions, /access: "ALLOWED"/);
-    assert.match(permissions, /canRead: true/);
     assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /identityKind: isCollaborator ? "WIX_COLLABORATOR" : "WIX_SITE_MEMBER"/);
-    assert.match(attribution, /auth\.getTokenInfo\(\)/);
-    assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
-    assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
-    assert.match(attribution, /memberId: null/);
-    assert.match(attribution, /rolWebsite: null/);
-    assert.match(attribution, /isCollaborator: subjectType === "USER"/);
-    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
+    assert.match(permissions, /authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER"/);
+    assert.match(identity, /auth\.getTokenInfo\(\)/);
+    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.match(identity, /tokenInfo\?\.active !== true/);
+    assert.match(identity, /tokenSiteId !== expectedSiteId/);
+    assert.match(identity, /TPV_ACCESS_DENIED/);
+    assert.match(identity, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
+    assert.match(identity, /isCollaborator: subjectType === "USER"/);
+    assert.match(identity, /memberId: null/);
+    assert.match(identity, /rolWebsite: null/);
+    assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
