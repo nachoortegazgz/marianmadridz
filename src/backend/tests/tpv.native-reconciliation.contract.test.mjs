@@ -91,10 +91,9 @@ test("TPV operator attribution is best-effort and does not gate access", async (
     assert.doesNotMatch(operatorContext, /input\.operatorId|payload\.operatorId/);
 
     // Staff/resource directory remains a business selector, not an access gate.
-    assert.match(directory, /profesionalId: resourceId/);
-    assert.match(catalog, /items: await listAuthorizedProfessionals\(\)/);
-    assert.match(directory, /filter: wql\.eq\("recordType", RECORD_TYPE\.STAFF\)/);
-    assert.match(html, /state\.profesionalId = person \? person\.profesionalId : null/);
+    assert.doesNotMatch(directory, /MAPA_STAFF|staffMembers|queryExtendedBookings|profesionalId/);
+    assert.doesNotMatch(catalog, /listAuthorizedProfessionals|obtenerStaff|MapaStaff/);
+    assert.doesNotMatch(html, /staffSelector|professionalSelector|state\.profesionalId/);
     assert.match(controller, /profesionalId: optionalString\(line\.profesionalId, 160\)/);
 
     const caja = await source("tpv/tpvCaja.web.js");
