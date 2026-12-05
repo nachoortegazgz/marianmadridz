@@ -13,11 +13,11 @@ La TPV necesita aceptar dos identidades distintas:
 - `USER`: identidad Wix de usuario/colaborador.
 - `MEMBER`: identidad de miembro autenticado del sitio.
 
-Los WebMethods TPV conservan `Permissions.SiteMember`, el filtro nativo de Wix, y ejecutan `getMyCajeroContext()` antes de acceder a datos. El guard rechaza token inactivo, identidad no admitida, subjectId/siteId ausentes o siteId diferente. No se usa un operador compartido como fallback.
+Los WebMethods TPV usan `Permissions.Anyone` y ejecutan `getMyCajeroContext()` antes de acceder a datos. El guard rechaza token inactivo, identidad no admitida, subjectId/siteId ausentes o siteId diferente. La página conserva visibilidad nativa por roles Wix; no se duplica RBAC.
 
 La autorización no consulta `MapaStaff`, `rolWebsite` ni Bookings staff. La visibilidad de la página sigue configurada en Wix. El identificador de auditoría y rate limit incluye el tipo de sujeto: `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`.
 
-**Límite de seguridad que no debe ocultarse:** `Permissions.SiteMember` bloquea visitantes, pero no replica los roles nativos de visibilidad de página. Wix no incluye esos roles en `auth.getTokenInfo()`. Un MEMBER autenticado sin rol de página podría intentar invocar directamente un WebMethod. No se añade RBAC duplicado por decisión del propietario.
+**Límite de seguridad que no debe ocultarse:** `Permissions.Anyone` permite USER/MEMBER y el token guard no recibe los roles de página. Un MEMBER autenticado sin rol de página podría intentar invocar directamente un WebMethod. Se conserva el filtro nativo de página y no se añade RBAC duplicado por decisión del propietario.
 
 Fuente oficial: https://dev.wix.com/docs/sdk/core-modules/essentials/auth
 
@@ -92,7 +92,7 @@ Fuente oficial: https://dev.wix.com/docs/api-reference/business-solutions/e-comm
 
 ## 6. Cambios en rama
 
-- WebMethods TPV: se conserva `Permissions.SiteMember` + guard de token activo y siteId; no se usa `Permissions.Anyone`.
+- WebMethods TPV: `Permissions.Anyone` + guard de token activo, subjectId y siteId; la visibilidad de página sigue en Wix.
 - Identidad de operador: prefijo USER/MEMBER, sin fallback compartido.
 - Descriptor de permisos: devuelve capacidades solo tras autenticar.
 - Controlador: actualiza la frontera de autorización informada al widget.
