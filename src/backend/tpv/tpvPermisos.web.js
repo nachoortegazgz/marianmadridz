@@ -49,7 +49,7 @@ export const obtenerPermisosTPV = webMethod(
                     permissions: TPV_CAPABILITIES,
                     operationalWritesAvailable: true,
                     operationalWritesUnavailableReason: null,
-                    authorizationSource: "WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER",
+                    authorizationSource: "WIX_WEB_METHOD_PERMISSIONS_SITE_MEMBER",
                 },
                 error: null,
                 traceId,
