@@ -18,7 +18,7 @@ import { registrarMovimientoCaja } from "backend/tpv/tpvMovimientos.web";
 import { exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvExport.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
-import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV, obtenerReservasClienteTPV } from "backend/tpv/tpvCatalogo.web";
+import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
@@ -29,7 +29,6 @@ const REQUEST_TYPES = Object.freeze([
     "CATALOG_PRODUCTS",
     "CATALOG_VARIANTS",
     "CUSTOMERS_SEARCH",
-    "CUSTOMER_BOOKINGS",
     "SALE_VALIDATE",
     "SALE_REGISTER",
     "SALE_READBACK",
