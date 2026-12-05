@@ -65,7 +65,7 @@ function sessionIdFromInput(input) {
 }
 
 export const registrarMovimientoCaja = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-cash-movement");
@@ -153,7 +153,7 @@ export const registrarMovimientoCaja = webMethod(
 
 
 export const obtenerMovimientosCaja = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-cash-movements-read");
 
