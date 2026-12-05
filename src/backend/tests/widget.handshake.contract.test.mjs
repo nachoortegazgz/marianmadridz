@@ -142,6 +142,17 @@ test("calendar bridge rejects requests without the session nonce and echoes it o
       type: "AVAIL",
       version: 1,
       bridgeId: peerBridgeId,
+      messageId: "calendar-avail-wrong-nonce",
+      requestId: "calendar-avail-wrong-nonce",
+      payload: { nonce: "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" },
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+    assert.equal(handled, 0, "a different session nonce must also be rejected");
+
+    harness.emit({
+      type: "AVAIL",
+      version: 1,
+      bridgeId: peerBridgeId,
       messageId: "calendar-avail-valid",
       requestId: "calendar-avail-valid",
       payload: { nonce },
