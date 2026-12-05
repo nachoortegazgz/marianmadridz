@@ -3,9 +3,9 @@ import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
  * Builds attribution metadata for the TPV ledger.
- * resolveTpvContext consumes the verified USER/MEMBER identity established by security.js.
- * Missing role/staff mappings and runtime metadata do not authorize or block
- * an operation; domain writers still enforce their own business invariants.
+ * The Wix SiteMember WebMethod permission is the native access gate. This
+ * context adds verified token/site attribution only. Missing staff mappings
+ * do not add a second role-based authorization layer.
  */
 export async function resolveTpvContext(traceId = null) {
     const operator = await getTpvOperatorContext(traceId);
