@@ -139,6 +139,7 @@ const report = {
     paymentsInvoked: false,
     externalPaymentsInvoked: false,
     manualOfflinePaymentsInvoked: false,
+    manualCashRefundInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
     hardwareInvoked: false,
@@ -409,6 +410,9 @@ function cashTotalFromMovements(items) {
             case "VENTA":
             case "DEVOLUCION":
             case "CIERRE":
+                break;
+            case "DEVOLUCION_EFECTIVO":
+                totalMinor -= minor;
                 break;
             case "COBRO":
                 if (String(item.paymentMethod || "").toUpperCase() === "EFECTIVO") {
@@ -1076,6 +1080,92 @@ async function run() {
         ledgerMovementId: cashSaleReadback.paymentSelection[0].ledgerMovementId,
     };
 
+    phase = "cash-refund-options";
+    const refundOptionsEnvelope = await invokeWidget(frame, "REFUND_OPTIONS", {
+        saleId: cashSale.saleId,
+        sessionId,
+    });
+    const refundOptions = assertSuccess(refundOptionsEnvelope, "REFUND_OPTIONS_CASH_SALE");
+    const refundableLine = (Array.isArray(refundOptions.lineItems) ? refundOptions.lineItems : [])
+        .find((item) => Number(item.availableRefundQuantity) >= 1 && item.lineItemId);
+    assert.ok(refundableLine, "Cash sale has no Wix-refundable line item");
+    const refundLineItems = [{
+        lineItemId: String(refundableLine.lineItemId),
+        quantity: 1,
+    }];
+
+    phase = "cash-refund-calculate";
+    const refundQuoteEnvelope = await invokeWidget(frame, "REFUND_CALCULATE", {
+        saleId: cashSale.saleId,
+        sessionId,
+        lineItems: refundLineItems,
+    });
+    const refundQuote = assertSuccess(refundQuoteEnvelope, "REFUND_CALCULATE_CASH_SALE");
+    assert.ok(Number.isSafeInteger(Number(refundQuote.amountMinor)) && Number(refundQuote.amountMinor) > 0,
+        "Cash refund quote must be a positive integer number of cents");
+
+    const refundIdempotencyKey = randomUUID();
+    const refundMarker = createRecordMarker();
+    const refundReason = refundMarker + " Devolución ficticia E2E";
+    const refundPayload = {
+        saleId: cashSale.saleId,
+        sessionId,
+        idempotencyKey: refundIdempotencyKey,
+        lineItems: refundQuote.lineItems,
+        expectedAmountMinor: Number(refundQuote.amountMinor),
+        reason: refundReason,
+        cashReturnedConfirmed: true,
+    };
+
+    phase = "cash-refund";
+    const refundEnvelope = await invokeWidget(frame, "REFUND", refundPayload);
+    const refundData = assertSuccess(refundEnvelope, "REFUND_CASH_SALE");
+    assert.equal(refundData.persisted, true);
+    assert.equal(refundData.requiresReconciliation, false);
+    assert.equal(refundData.paymentMethod, "EFECTIVO");
+    assert.equal(Number(refundData.amountMinor), Number(refundQuote.amountMinor));
+    assert.equal(refundData.reason, refundReason);
+    assert.ok(refundData.refundId, "Cash refund refundId missing");
+    assert.ok(refundData.wixRefundId, "Wix cash refund reference missing");
+    report.refundsInvoked = true;
+    report.manualCashRefundInvoked = true;
+
+    phase = "cash-refund-idempotent-replay";
+    const refundReplayEnvelope = await invokeWidget(frame, "REFUND", refundPayload);
+    const refundReplay = assertSuccess(refundReplayEnvelope, "REFUND_CASH_SALE_IDEMPOTENT_REPLAY");
+    assert.equal(refundReplay.refundId, refundData.refundId);
+    assert.equal(refundReplay.wixRefundId, refundData.wixRefundId);
+    assert.equal(refundReplay.replayed, true);
+    assert.equal(Number(refundReplay.amountMinor), Number(refundData.amountMinor));
+
+    phase = "cash-refund-ledger-readback";
+    const refundLedgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", { sessionId });
+    const refundLedger = assertSuccess(refundLedgerEnvelope, "CASH_MOVEMENTS_EXPORT_AFTER_REFUND");
+    const refundLedgerItems = Array.isArray(refundLedger.items) ? refundLedger.items : [];
+    const refundMovements = refundLedgerItems.filter((item) =>
+        item.movementType === "DEVOLUCION_EFECTIVO" && item.refundId === refundData.refundId
+    );
+    assert.equal(refundMovements.length, 1, "Cash refund must create exactly one cash ledger movement");
+    const refundMovement = refundMovements[0];
+    assert.ok(refundMovement.transactionId, "Cash refund transactionId missing");
+    assert.equal(refundMovement.movementId, refundMovement.transactionId);
+    assert.equal(Math.round(Number(refundMovement.amount) * 100), Number(refundData.amountMinor));
+    report.refund = {
+        refundId: refundData.refundId,
+        wixRefundId: refundData.wixRefundId,
+        saleId: refundData.saleId,
+        amountMinor: Number(refundData.amountMinor),
+        paymentMethod: refundData.paymentMethod,
+        reasonMarker: refundMarker,
+        persisted: refundData.persisted === true,
+        requiresReconciliation: refundData.requiresReconciliation === true,
+        idempotentReplay: refundReplay.replayed === true,
+        cashReturnedConfirmed: true,
+        syntheticCashReturn: true,
+        ledgerMovementId: refundMovement.movementId,
+        ledgerTransactionId: refundMovement.transactionId,
+    };
+
     async function registerExternalSale(method, prefix) {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
@@ -1141,7 +1231,7 @@ async function run() {
     assert.equal(Number(cajaAfterOfflineSales.salesCount), 4);
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cashAmount) * 100),
-        openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100)
+        openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100) - Number(refundData.amountMinor)
     );
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100),
@@ -1154,6 +1244,7 @@ async function run() {
     report.cashierProjection = {
         salesCount: Number(cajaAfterOfflineSales.salesCount),
         cashAmount: cajaAfterOfflineSales.cashAmount,
+        cashRefundMinor: Number(refundData.amountMinor),
         cardAmount: cajaAfterOfflineSales.cardAmount,
         bizumAmount: cajaAfterOfflineSales.bizumAmount,
         expectedCash: cajaAfterOfflineSales.expectedCash,
@@ -1194,7 +1285,7 @@ async function run() {
     assert.equal(openingItem.movementId, openingItem.transactionId);
     assert.equal(cashItem.movementId, cashItem.transactionId);
     const expectedCash = cashTotalFromMovements(beforeItems);
-    const expectedCashMinor = openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100);
+    const expectedCashMinor = openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100) - Number(refundData.amountMinor);
     assert.equal(Math.round(expectedCash * 100), expectedCashMinor,
         "Expected cash differs from the 300€ opening, 1€ cash-in and confirmed cash sale");
 
@@ -1310,6 +1401,9 @@ async function run() {
         cardSalePersisted: true,
         bizumSalePersisted: true,
         manualOfflinePaymentsReconciled: true,
+        manualCashRefundReconciled: report.refund?.persisted === true &&
+            report.refund?.requiresReconciliation === false,
+        refundIdempotentReplay: report.refund?.idempotentReplay === true,
         noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === false,
         testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
