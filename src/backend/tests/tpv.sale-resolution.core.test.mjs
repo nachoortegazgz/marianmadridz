@@ -14,16 +14,18 @@ const pendingSale = {
     requiresReconciliation: false,
 };
 
-test("pending sale payment amount comes from the persisted sale total", () => {
+test("pending sale accepts a partial payment and preserves the remaining balance", () => {
     const result = prepareTpvPendingSalePayment(pendingSale, {
         method: "EFECTIVO",
+        paymentIntentId: "11111111-1111-4111-8111-111111111111",
         cashReceivedConfirmed: true,
-        amount: 0.01,
+        amount: 5,
     });
 
     assert.equal(result.isNew, true);
-    assert.equal(result.payment.importe, 12.5);
-    assert.equal(result.payment.importeAplicado, 12.5);
+    assert.equal(result.payment.importe, 5);
+    assert.equal(result.payment.importeAplicado, 5);
+    assert.equal(result.payment.amountMinor, 500);
     assert.equal(result.payment.importeCambio, 0);
 });
 
