@@ -1,5 +1,55 @@
 # Estado actual — Marian Madrid
 
+**Corte:** 2026-12-06 20:44 Europe/Madrid · **Rama:** `main` · **SHA probado:** `e5b2f5939648cd830437582944948fe08d1b7d46`
+**Release:** **NO-GO comercial**.
+
+## Revalidación GitHub / Wix Runtime — 2026-12-06
+
+[Verificado en GitHub] El workflow Wix Runtime E2E se ejecutó sobre `e5b2f5939648cd830437582944948fe08d1b7d46`:
+- [Secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709674): SUCCESS.
+- [Backend offline quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709695): SUCCESS.
+- [Wix Runtime E2E — CLI Preview](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709687): FAILURE.
+
+[Ejecutado en GitHub Actions] En el run Runtime, checkout, Node, validación del runner/PTy, instalación Wix CLI, `wix login --api-key` y `wix whoami` terminaron SUCCESS. Wix CLI seleccionó `Latest commit from the default branch` después de validar el SHA de main.
+
+[Ejecutado en GitHub Actions] La creación del Preview falló con `PUBLISH_PIPELINE_TASK_NOT_FOUND` (Request ID `1796584223.3188229702211481`). El segundo intento terminó con `TimeoutError` al superar nueve minutos. No se generó URL `wix.to`; Playwright, Chromium, smoke online, bridge y runner TPV quedaron SKIPPED. No se ejecutaron escrituras ni mutaciones CMS desde esta ejecución.
+
+[No comprobado] Existencia/validez de `STORAGE_STATE_B64`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; sus pasos no llegaron a ejecutarse.
+
+**Conclusión:** autenticación básica Wix CLI verificada; creación de Preview no verificada y fallida en este run; Playwright y Runtime funcional no ejecutados. No atribuir el fallo a TPV/Playwright. No usar el dominio publicado como fallback.
+
+## Estado de código y CI
+
+- [Verificado en GitHub] PR #976 fusionada; incorpora bootstrap de publicación explícito y workflow CLI Preview, con escrituras TPV manualmente protegidas.
+- [Verificado en GitHub] PR #975 cerrada/sustituida por #976; PR #964 de consolidación documental fusionada; PR #966 Capa 3 fusionada; PR #967 Fase 2 fusionada.
+- [Verificado en GitHub] El commit `e5b2f5939648cd830437582944948fe08d1b7d46` es el checkout probado por el run Wix Runtime; el workflow confirmó selección remota de la rama por coincidencia SHA.
+- [CI offline PASS] Run `47689709695`; ver logs del workflow para suite, SDK y ESLint.
+- [Secret scanning PASS] Run `47689709674`.
+- [Runtime FAIL] Run `47689709687`, bloqueado al crear Preview; sin ejecución Playwright.
+
+## Estado funcional por dominio
+
+- TPV, pagos parciales, Cierre Z y recuperación de justificantes: implementación versionada; Runtime online sigue [No comprobado].
+- Bookings simple/dual, gap y calendario: correcciones Fase 2 integradas; Runtime online sigue [No comprobado].
+- Wix CLI: autenticación básica verificada en Actions; servicio Preview bloqueado en el run citado.
+- Playwright: runner y smoke versionados; no se ejecutaron en el último run.
+- CMS, pedidos, pagos offline, caja, Cierre Z: sin nuevas escrituras derivadas del run Runtime fallido.
+- Fiscal/SIF/Veri*Factu, PSP real, impresión, Graph/SharePoint y hardware: no acreditados.
+
+## Documentación operativa
+
+- [Runbook Runtime E2E](WIX-RUNTIME-E2E-RUNBOOK.md): secretos, versiones, dispatch, modos, preflight, artefactos y diagnóstico.
+- [Diseño del runner autenticado](WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+- [Plan Runtime TPV](../tests/runtime/RUNTIME-TEST-PLAN.md).
+- [Matriz QA E2E](../tests/runtime/QA-EXECUTION-MATRIX.md).
+
+El resto de snapshots y ejecuciones descritos más abajo son evidencia histórica. No sustituyen esta revalidación ni deben presentarse como estado actual.
+
+---
+
+## Histórico de estado anterior
+
+
 **Corte:** 2026-12-06 · **Rama:** `main` · **HEAD:** `aa2025a8b03397b11913433e9bd2191042cf6b11`
 **Release:** **NO-GO comercial**.
 
