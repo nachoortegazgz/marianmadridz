@@ -29,16 +29,16 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
 });
 
 
-test("read-only cashier preview exposes only the exact legacy PRUEBA candidate for SESSION_OPEN", async () => {
+test("read-only cashier preview exposes only the exact unverified legacy candidate for SESSION_OPEN", async () => {
     const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
     const start = repository.indexOf("export async function readTpvCajaSnapshot");
     const end = repository.indexOf("async function _getCajaActual", start);
     const block = repository.slice(start, end);
 
-    assert.match(block, /isLegacyPruebaCajaActualReconciliable\(caja,\s*\{/);
+    assert.match(block, /isLegacyUnverifiedCajaActualReconciliable\(caja,\s*\{/);
     assert.match(block, /singletonId:\s*SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /singletonKey:\s*SINGLETONS\.CAJA_PRINCIPAL/);
-    assert.match(block, /canStartSession:\s*canonicalBootstrap\s*\|\|\s*legacyOpenable\s*\|\|\s*legacyPruebaCandidate/);
+    assert.match(block, /canStartSession:\s*canonicalBootstrap\s*\|\|\s*legacyOpenable\s*\|\|\s*legacyUnverifiedCandidate/);
 
     const cashier = await readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8");
     const stateStart = cashier.indexOf("export const obtenerEstadoCaja");
@@ -53,11 +53,11 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     const end = repository.indexOf("export async function initializeTpvCaja", start);
     const block = repository.slice(start, end);
     assert.match(block, /withCajaActualProjectionLock\(normalizedTraceId/);
-    assert.match(block, /caja\.recordNature !== "PRUEBA"/);
+    assert.doesNotMatch(block, /recordNature/);
     assert.match(block, /SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /SINGLETONS\.CAJA_PRINCIPAL/);
     assert.match(block, /caja\._id \|\| ""\) !== SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
-    assert.match(block, /_hasRealLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    assert.match(block, /_hasUnmarkedLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(block, /wql\.eq\("recordSource", TPV_LEDGER_SOURCE\)/);
     assert.match(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);
     assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
@@ -82,6 +82,6 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     assert.ok(reconcileIndex > expectedSessionIndex);
     assert.ok(initializeIndex > reconcileIndex);
     assert.match(block, /Permissions\.Anyone/);
-    assert.match(repository, /if \(caja\.recordNature !== "PRUEBA"\)[\s\S]*?NOT_LEGACY_PRUEBA_PROJECTION/);
+    assert.doesNotMatch(repository, /recordNature/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
 });
