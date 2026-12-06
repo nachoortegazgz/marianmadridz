@@ -131,6 +131,10 @@ async function verifyCreatedTpvOrder(orderId, externalOrderId, expectedTotalMino
 }
 
 export async function createTpvNativeOrder(prepared, buyer, externalOrderId, startedAt) {
+    const inventoryPolicy = await getTpvInventoryCancellationPolicy();
+    if (inventoryPolicy.inventoryUpdateTrigger !== "ON_ORDER_PLACED") {
+        fail("TPV_WIX_INVENTORY_RESERVATION_NOT_ENABLED");
+    }
     const payload = buildTpvNativeOrderPayload(prepared, buyer || {}, externalOrderId);
     let response;
     try {
