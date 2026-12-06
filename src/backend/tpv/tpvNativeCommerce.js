@@ -401,13 +401,6 @@ export async function addTpvNativeOfflinePayment(
     };
 }
 
-export async function addTpvNativeCashPayment(orderId, amountMinor, { allowCreate = true } = {}) {
-    return addTpvNativeOfflinePayment(orderId, amountMinor, {
-        paymentMethod: "EFECTIVO",
-        allowCreate,
-    });
-}
-
 export async function cancelTpvNativeOrder(orderId) {
     const order = await readTpvNativeOrder(orderId);
     if (order.status === "CANCELED" && order.paymentStatus === "NOT_PAID") {
