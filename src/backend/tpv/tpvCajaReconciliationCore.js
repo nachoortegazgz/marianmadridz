@@ -5,12 +5,53 @@ function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const ZERO_ACTIVITY_FIELDS = Object.freeze([
+    "openingAmount",
+    "openingCashAmount",
+    "openingCardAmount",
+    "openingBizumAmount",
+    "openingOtherAmount",
+    "cashAmount",
+    "salesAmount",
+    "cardAmount",
+    "bizumAmount",
+    "otherAmount",
+    "expectedCash",
+    "countedCash",
+    "difference",
+    "salesCount",
+    "currentSequence",
+    "lastOperationAmount",
+    "amountReceived",
+    "changeReturned",
+    "posAmount",
+    "netPrice",
+    "discountAmount",
+    "roundingAmount",
+    "taxableBaseTotal",
+    "appliedTax",
+    "taxTotal",
+    "ticketTotal",
+]);
+
+function isZeroOrAbsent(value) {
+    if (value === undefined || value === null) return true;
+    if (typeof value === "number") return Number.isFinite(value) && value === 0;
+    if (typeof value !== "string" || !value.trim()) return false;
+    const amount = Number(value.trim());
+    return Number.isFinite(amount) && amount === 0;
+}
+
+function hasZeroLegacyActivity(caja) {
+    return ZERO_ACTIVITY_FIELDS.every((field) => isZeroOrAbsent(caja[field]));
+}
+
 /**
- * Read-only eligibility predicate for the exact legacy PRUEBA CajaActual
+ * Read-only eligibility predicate for the exact unverified legacy CajaActual
  * singleton that SESSION_OPEN may reconcile. The writer rechecks this scope
  * and ledger emptiness under lock before changing the singleton.
  */
-export function isLegacyPruebaCajaActualReconciliable(caja, {
+export function isLegacyUnverifiedCajaActualReconciliable(caja, {
     singletonId,
     singletonKey,
 } = {}) {
@@ -22,17 +63,20 @@ export function isLegacyPruebaCajaActualReconciliable(caja, {
     const sequenceCounters = caja.sequenceCounters;
     return String(caja._id || "") === String(singletonId) &&
         String(caja.singletonKey || "") === String(singletonKey) &&
-        caja.recordNature === "PRUEBA" &&
         caja.cashRegisterStatus === "OPEN" &&
         caja.snapshotSource === "ONLINE" &&
         !String(caja.sessionId || "").trim() &&
         !String(runtime.sessionId || "").trim() &&
+        caja.lastOperationType === "INITIAL_STATE" &&
+        (caja.lastOperationId == null || ["SIN_OPERACION", "INITIAL_STATE"].includes(caja.lastOperationId)) &&
+        (caja.cashMovementId == null || ["SIN_MOVIMIENTOS", "INITIAL_STATE"].includes(caja.cashMovementId)) &&
+        hasZeroLegacyActivity(caja) &&
         (sequenceCounters == null || isRecord(sequenceCounters));
 }
 
 /**
  * Single canonical empty CajaActual shape shared by first bootstrap and
- * migration of the unverified legacy PRUEBA singleton.
+ * migration of the unverified legacy singleton.
  */
 export function buildCanonicalTpvCajaBootstrap({
     _id,
@@ -148,17 +192,18 @@ export function buildCanonicalTpvCajaBootstrap({
     };
 }
 
-export function buildCanonicalPruebaCajaProjection(caja, {
+export function buildCanonicalUnverifiedCajaProjection(caja, {
     traceId,
     now,
 } = {}) {
     const normalizedTraceId = String(traceId || "").trim();
     const timestamp = now instanceof Date ? now : new Date(now);
     if (!caja || typeof caja !== "object" || Array.isArray(caja) ||
-        caja.recordNature !== "PRUEBA" ||
         caja.cashRegisterStatus !== "OPEN" ||
         caja.snapshotSource !== "ONLINE" ||
         !normalizedTraceId ||
+        caja.lastOperationType !== "INITIAL_STATE" ||
+        !hasZeroLegacyActivity(caja) ||
         Number.isNaN(timestamp.getTime())) {
         throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
     }
@@ -184,7 +229,6 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         : {};
     const legacyProjection = {
         ...(isRecord(previousRuntime.legacyProjection) ? previousRuntime.legacyProjection : {}),
-        recordNature: caja.recordNature,
         ownerTokenPresent: ownerTokenValue.length > 0,
         ownerTokenFingerprint: ownerTokenValue
             ? createHash("sha256").update(ownerTokenValue, "utf8").digest("hex")

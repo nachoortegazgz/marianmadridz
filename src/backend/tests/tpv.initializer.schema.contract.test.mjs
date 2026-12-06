@@ -8,7 +8,7 @@ test("CajaActual bootstrap initializes every business field in the current CMS s
         readFile(new URL("../tpv/tpvCajaReconciliationCore.js", import.meta.url), "utf8"),
     ]);
     const start = core.indexOf("export function buildCanonicalTpvCajaBootstrap(");
-    const end = core.indexOf("\nexport function buildCanonicalPruebaCajaProjection", start);
+    const end = core.indexOf("\nexport function buildCanonicalUnverifiedCajaProjection", start);
     assert.ok(start >= 0 && end > start, "shared CajaActual bootstrap builder must exist");
     const builder = core.slice(start, end);
     const match = builder.match(/return \{([\s\S]*?)\n    \};/);

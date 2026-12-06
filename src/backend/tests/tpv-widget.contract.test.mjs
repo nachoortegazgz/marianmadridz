@@ -419,7 +419,7 @@ test("TPV reads CajaActual on startup and bootstraps only through explicit SESSI
     assert.match(core, /cashRegisterStatus: "CERRADA",[\s\S]*?openedAt: null,[\s\S]*?closedAt: null,[\s\S]*?openingCashAmount: 0/);
     assert.match(core, /conceptOperations: \{[\s\S]*?tpvRuntime: \{[\s\S]*?sessionId: null/);
     const bootstrapStart = core.indexOf("export function buildCanonicalTpvCajaBootstrap(");
-    const bootstrapEnd = core.indexOf("\nexport function buildCanonicalPruebaCajaProjection", bootstrapStart);
+    const bootstrapEnd = core.indexOf("\nexport function buildCanonicalUnverifiedCajaProjection", bootstrapStart);
     const bootstrap = core.slice(bootstrapStart, bootstrapEnd);
     assert.doesNotMatch(bootstrap, /^\s{8}sessionId:/m);
     assert.match(bootstrap, /salesCount: 0/);

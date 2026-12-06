@@ -21,7 +21,7 @@ test("TPV bootstrap creates the canonical singleton through the backend DAL", as
     assert.match(block, /buildCanonicalTpvCajaBootstrap\(/);
     assert.match(source, /import \{[^}]*buildCanonicalTpvCajaBootstrap[^}]*\} from "backend\/tpv\/tpvCajaReconciliationCore"/);
     const builderStart = core.indexOf("export function buildCanonicalTpvCajaBootstrap(");
-    const builderEnd = core.indexOf("\nexport function buildCanonicalPruebaCajaProjection", builderStart);
+    const builderEnd = core.indexOf("\nexport function buildCanonicalUnverifiedCajaProjection", builderStart);
     assert.ok(builderStart >= 0 && builderEnd > builderStart, "shared canonical bootstrap builder exists");
     const builder = core.slice(builderStart, builderEnd);
     assert.match(builder, /cashRegisterStatus:\s*"CERRADA"/);

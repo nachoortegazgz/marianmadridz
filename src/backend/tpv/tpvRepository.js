@@ -22,7 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { buildCanonicalPruebaCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyPruebaCajaActualReconciliable } from "backend/tpv/tpvCajaReconciliationCore";
+import { buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -389,7 +389,7 @@ function _virtualRecord(item) {
 }
 
 
-export async function reconcileUnverifiedPruebaCajaActual(traceId) {
+export async function reconcileUnverifiedCajaActual(traceId) {
     const normalizedTraceId = String(traceId || "").trim();
     if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
 
@@ -404,15 +404,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        if (caja.recordNature !== "PRUEBA") {
-            return {
-                item: caja,
-                created: false,
-                replayed: true,
-                skipped: true,
-                reason: "NOT_LEGACY_PRUEBA_PROJECTION",
-            };
-        }
+        // Eligibility is structural and ledger-based.
 
         const runtime = getTpvRuntimeState(caja);
         const topLevelSessionId = String(caja.sessionId || "").trim();
@@ -438,27 +430,25 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
             };
         }
 
-        if (
-            caja.recordNature !== "PRUEBA" ||
-            caja.cashRegisterStatus !== "OPEN" ||
-            caja.snapshotSource !== "ONLINE"
-        ) {
+        if (!isLegacyUnverifiedCajaActualReconciliable(caja, {
+            singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+            singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+        })) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        const hasRealTransactions = await _hasRealLedgerRows(
+        const hasUnmarkedTransactions = await _hasUnmarkedLedgerRows(
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
         );
-        const hasRealTpvMovements = await _hasRealLedgerRows(
-            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-            wql.eq("recordSource", TPV_LEDGER_SOURCE)
+        const hasUnmarkedCashMovements = await _hasUnmarkedLedgerRows(
+            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA
         );
-        if (hasRealTransactions || hasRealTpvMovements) {
+        if (hasUnmarkedTransactions || hasUnmarkedCashMovements) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
         }
 
         const now = new Date();
-        const updated = buildCanonicalPruebaCajaProjection(caja, {
+        const updated = buildCanonicalUnverifiedCajaProjection(caja, {
             traceId: normalizedTraceId,
             now,
         });
@@ -480,17 +470,16 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
     });
 }
 
-async function _hasRealLedgerRows(collection, filter = undefined) {
+async function _hasUnmarkedLedgerRows(collection) {
     let page = await queryItems({
         dataCollectionId: collection,
-        filter,
         limit: 100,
         offset: 0,
         consistency: CONSISTENCY.STRONG,
     });
     while (page) {
         if (page.items.some((item) =>
-            item?.recordNature !== "PRUEBA" && !hasPruebaMarker(item)
+            !hasPruebaMarker(item)
         )) return true;
         page = page.hasNext ? await page.next() : null;
     }
@@ -550,13 +539,13 @@ export async function readTpvCajaSnapshot() {
         Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION &&
         !String(runtime.sessionId || "").trim();
     const legacyOpenable = _isLegacyUnverifiedProjection(caja);
-    const legacyPruebaCandidate = isLegacyPruebaCajaActualReconciliable(caja, {
+    const legacyUnverifiedCandidate = isLegacyUnverifiedCajaActualReconciliable(caja, {
         singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         singletonKey: SINGLETONS.CAJA_PRINCIPAL,
     });
     return {
         projectionStatus: session ? "CANONICAL" : (canonicalBootstrap ? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"),
-        canStartSession: canonicalBootstrap || legacyOpenable || legacyPruebaCandidate,
+        canStartSession: canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate,
         cashRegisterStatus: caja.cashRegisterStatus || "DESCONOCIDO",
         snapshotSource: caja.snapshotSource || null,
         sessionId: session?.sessionId || null,
