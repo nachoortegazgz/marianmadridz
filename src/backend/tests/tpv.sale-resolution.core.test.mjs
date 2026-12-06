@@ -114,6 +114,29 @@ test("new payment cannot bypass a prior reconciliation requirement", () => {
 });
 
 
+test("legacy unstarted payment intents recover with the sale UUID", () => {
+    const legacySale = {
+        ...pendingSale,
+        _id: "99999999-9999-4999-8999-999999999999",
+        paymentSelection: [{
+            medioPago: "EFECTIVO",
+            importe: 5,
+            importeAplicado: 5,
+            importeCambio: 0,
+            writeStatus: "NOT_STARTED",
+            confirmed: false,
+        }],
+    };
+    const recovered = prepareTpvPendingSalePayment(legacySale, {
+        paymentIntentId: legacySale._id,
+        method: "EFECTIVO",
+        amount: 5,
+        cashReceivedConfirmed: true,
+    });
+    assert.equal(recovered.isNew, false);
+    assert.equal(recovered.payment.paymentIntentId, undefined);
+});
+
 test("sequential partials use distinct intents and cannot exceed the remaining balance", () => {
     const first = prepareTpvPendingSalePayment(pendingSale, {
         method: "TARJETA",
