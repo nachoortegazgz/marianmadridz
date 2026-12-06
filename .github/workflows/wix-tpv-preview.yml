@@ -65,11 +65,6 @@ on:
 permissions:
   contents: read
 
-# Never cancel a running operational E2E: interruption after SESSION_OPEN can leave a session open.
-concurrency:
-  group: wix-tpv-editor-preview-e2e
-  cancel-in-progress: false
-
 jobs:
   wix-cli-auth:
     name: Wix CLI API-key authentication (push/manual only)
@@ -96,6 +91,10 @@ jobs:
   tpv-e2e:
     name: ${{ github.event_name == 'pull_request' && 'TPV workflow static contract (no Wix credentials)' || 'TPV Runtime E2E (manual dispatch)' }}
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    # Never cancel a running operational E2E: interruption after SESSION_OPEN can leave a session open.
+    concurrency:
+      group: wix-tpv-editor-preview-e2e
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
