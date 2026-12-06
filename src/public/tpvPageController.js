@@ -68,7 +68,7 @@ function boundedInteger(value, field, min, max) {
 function normalizeSalePayments(value) {
     if (value === undefined || value === null) return [];
     if (!Array.isArray(value)) throw new Error("TPV_INVALID_PAYMENT");
-    if (value.length > 1) throw new Error("TPV_SPLIT_TENDER_UNSUPPORTED");
+    if (value.length > 1) throw new Error("TPV_PAYMENT_BATCH_UNSUPPORTED");
     return value.map((payment) => {
         const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
         if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(medioPago)) {
