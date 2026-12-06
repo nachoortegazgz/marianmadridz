@@ -4,7 +4,7 @@
 
 **Última revisión GitHub:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD de `main`:** `fceaf3a590d0ea30b31017f9066245d65e2b9945` — merge de PR #958. PR #957 (`90c6c183`) implementó pagos parciales secuenciales; PR #958 endureció idempotencia/reintentos, recuperaciones legacy y cobertura offline. PR #954 (`d494caff`) conserva el acceso de página gobernado por Wix nativo, sin filtros paralelos por `MapaStaff`/rol.  
+**Último commit funcional TPV:** `fceaf3a590d0ea30b31017f9066245d65e2b9945` — merge de PR #958. PR #957 (`90c6c183`) implementó pagos parciales secuenciales; PR #958 endureció idempotencia/reintentos, recuperaciones legacy y cobertura offline. PR #954 (`d494caff`) conserva el acceso de página gobernado por Wix nativo, sin filtros paralelos por `MapaStaff`/rol. PR #959/#960 añadieron únicamente sincronización documental; no modifican código TPV.  
 **CI post-merge #958:** backend offline quality gates run `47592715273` SUCCESS; `118 suites / 1.063 PASS / 0 FAIL`; Layer 1 `40 suites / 525 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; verificaciones SDK y ESLint SUCCESS. Secret scanning run `47592715276` SUCCESS.  
 **Runtime Wix:** [No comprobado] no se ejecutó Preview/Published E2E autenticado, ni `Add Payments` sobre pedido real de QA, ni read-back de pedido/pagos/ledger, ni impresión física. El workflow de PR solo valida contratos estáticos; no equivale a Runtime.  
 **Decisión:** **NO-GO comercial**. Pagos parciales secuenciales implementados y CI offline verificado; aceptación Runtime, conciliación operativa, transporte SharePoint y habilitación fiscal no acreditados.
