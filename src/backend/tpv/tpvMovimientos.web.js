@@ -7,6 +7,7 @@ import { appendTpvAudit, assertTpvLedgerTypeSupported, insertTpvEvent, latestOpe
 import { fromMinorUnits, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
 import { buildCashMovementFailure, buildCashMovementSuccessData, resolveCashSessionOperationalStatus } from "backend/tpv/tpvMovementContracts";
 import { normalizeTpvError } from "backend/tpv/tpvError";
+import { wql } from "backend/dataAccess";
 
 // APPEND_ONLY_COLLECTIONS and direct historical ledger writes must surface
 // CMS_TPV_HISTORICAL_LEDGER_WRITE_DENIED at the CMS policy boundary.
