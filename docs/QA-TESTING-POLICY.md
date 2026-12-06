@@ -1,6 +1,6 @@
-# Política de ejecución E2E y persistencia QA — revisión 3
+# Política de ejecución E2E y persistencia QA — revisión 4
 
-**Fecha:** 2026-12-05 · **Autoridad:** instrucción expresa más reciente del propietario.  
+**Fecha:** 2026-12-06 · **Autoridad:** instrucción expresa más reciente del propietario.  
 **DIRECTRIZ DE ORO:** `https://www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el sitio QA oficial, accesible mediante su dominio público y sin clientes reales, sin actividad comercial y sin registros operativos reales. Todo dato operativo existente o nuevo del proyecto se considera QA/sintético. Esta condición solo cambia por orden expresa del propietario.  
 **Estado:** ACTIVA. Esta revisión supersede toda cautela o directriz anterior que trate el dominio Published como sitio con clientes, actividad comercial o datos operativos reales.  
 **Clasificación:** marcador `PRUEBA-AAAAMMDD-0000XXX`; nunca fecha, URL, estado Published o data plane.
@@ -35,13 +35,7 @@
 ## 3. Identidad única de cliente QA
 
 Usar exclusivamente la identidad QA autorizada:
-- Nombre: Nacho Ortega.
-- Email: secreto `WIX_QA_CUSTOMER_EMAIL`.
-- Teléfono: secreto `WIX_QA_CUSTOMER_PHONE`.
-
-Guardar los valores en Wix Secrets Manager o GitHub Actions Secrets según el consumidor. Prohibido incluirlos en el repositorio público, código, fixtures, issues, logs, capturas o artefactos. No exponerlos al navegador ni copiarlos entre almacenes en texto plano.
-
-No crear identidades de clientes alternativas para pruebas de volumen; generar casos secuenciales con esta única identidad y correlación `testRunId`.
+Usar exclusivamente la identidad QA autorizada y custodiada fuera del repositorio. Sus datos identificativos y valores de contacto no se documentan aquí ni se incluyen en código, fixtures, issues, logs, capturas o artefactos. Resolverlos mediante el almacén de secretos correspondiente al consumidor. No crear identidades alternativas para pruebas; correlacionar los casos mediante `testRunId`.
 
 ## 4. Notificaciones externas
 
@@ -62,7 +56,7 @@ No crear identidades de clientes alternativas para pruebas de volumen; generar c
 ## 6. Retirar bloqueos y fricciones innecesarias
 
 - Eliminar gates redundantes que no eviten un efecto externo concreto.
-- Mantener autenticación, permisos nativos Wix, validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad como controles del propio flujo. En TPV, la página aplica roles nativos de visibilidad y los WebMethods usan `Permissions.Anyone` + guard backend de token activo/USER/MEMBER/siteId. Wix no transmite roles de página al WebMethod; un MEMBER autenticado sin rol podría intentar invocación directa. No crear RBAC duplicado.
+- Mantener los controles de dominio: validación, esquema, importes, secuencias, locks, idempotencia, auditoría e integridad. En TPV, Wix gobierna la visibilidad de la página y los WebMethods usan `Permissions.Anyone` sin guard de identidad, token, siteId, rol o `MapaStaff`. `auth.getTokenInfo()` solo aporta atribución opcional. La invocación directa de WebMethods fuera de la página es técnicamente posible; el propietario acepta expresamente esta exposición. No reintroducir RBAC ni guards paralelos.
 - La fricción se limita a evitar cargos reales, notificaciones a terceros, remisión fiscal real, firma fiscal productiva y alteración destructiva de ledgers históricos.
 - No utilizar fecha, estado Published, CMS LIVE/SANDBOX o ausencia de una segunda web como bloqueo general del QA designado.
 - Ante dependencias no disponibles, utilizar alternativa simulada o manual trazable.
@@ -71,7 +65,7 @@ No crear identidades de clientes alternativas para pruebas de volumen; generar c
 
 Cada registro QA completa el ciclo funcional previsto: reserva → confirmación → ejecución → cobro/cancelación → conciliación → cierre. Sin atajos de dominio ni inserciones directas.
 
-Usar WebMethods, DAL y writers canónicos con autenticación backend, permisos nativos aplicables, validación, locks, idempotencia, auditoría y read-back. En TPV, no exigir rol `MapaStaff` ni `requireCajero`; la visibilidad de página es nativa y los WebMethods validan identidad USER/MEMBER y siteId. No confundir la visibilidad de página con una autorización backend por rol.
+Usar WebMethods, DAL y writers canónicos con los controles de dominio aplicables, validación, locks, idempotencia, auditoría y read-back. En TPV, no exigir rol `MapaStaff`, `requireCajero`, identidad USER/MEMBER ni siteId para conceder acceso u operación. La visibilidad de página es nativa Wix; los WebMethods usan `Permissions.Anyone` conforme a la decisión del propietario.
 
 ## 8. Conteos y cierres X/Z
 
@@ -93,7 +87,7 @@ Usar WebMethods, DAL y writers canónicos con autenticación backend, permisos n
 
 - [ ] Confirmar destino `https://www.marianmadrid.es` y Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; la clasificación QA es permanente por directriz de oro.
 - [ ] Confirmar modo test de pasarela sin imprimir secretos.
-- [ ] Resolver secretos `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` sin exponer valores.
+- [ ] Resolver la identidad QA autorizada desde el almacén de secretos correspondiente, sin exponer datos identificativos.
 - [ ] Auditar automatizaciones aplicables y las ocho `PREINSTALLED` cuando puedan dispararse.
 - [ ] Registrar SHA completo, `testRunId` y `traceId`.
 - [ ] Aplicar marcador `PRUEBA-AAAAMMDD-0000XXX` a cada registro sintético.
@@ -109,7 +103,7 @@ La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`
 
 ## 12. Documentos que deben alinearse
 
-Esta política supersede criterios de clasificación por fecha. Mantener alineados `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. `DEPLOYMENT-PENDING-CHECKLIST.md` es solo una redirección de compatibilidad; no usarla como checklist. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
+Esta política supersede criterios de clasificación por fecha y cualquier instrucción anterior que exija guards de identidad/rol/siteId en los WebMethods TPV. Mantener alineados `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. `DEPLOYMENT-PENDING-CHECKLIST.md` es solo una redirección de compatibilidad; no usarla como checklist. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
 
 
 ## 13. Ejecución por lotes y validación de artefactos
