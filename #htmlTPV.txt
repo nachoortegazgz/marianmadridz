@@ -1242,13 +1242,15 @@ body {
   function updateControlAvailability() {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
+    const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
-      element.disabled = state.busy || (requiresSession && !isOpen);
+      const closePendingAction = id === "ticketZ" && isClosePending;
+      element.disabled = state.busy || (requiresSession && !isOpen && !closePendingAction);
     });
     $("saveSale").disabled = state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
@@ -1260,6 +1262,7 @@ body {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const isClosed = operationalStatus === "CERRADA";
+    const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     $("sessionLabel").textContent = state.session?.sessionId || "—";
     const sessionOperatorId = state.session?.operatorId || "—";
     const sessionOperatorName = state.session?.operatorDisplayName || sessionOperatorId;
@@ -1275,11 +1278,13 @@ body {
       : "Hora: —";
     $("cashStatus").className = "dot " + (isOpen ? "ok" : "error");
     const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
-    $("cashLabel").textContent = isOpen
-      ? "SESIÓN ABIERTA"
-      : (isClosed ? "SESIÓN CERRADA" : (legacyProjection
-        ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
-        : "SIN SESIÓN"));
+    $("cashLabel").textContent = isClosePending
+      ? "CIERRE PENDIENTE · SEGUNDO CONTEO OBLIGATORIO"
+      : (isOpen
+        ? "SESIÓN ABIERTA"
+        : (isClosed ? "SESIÓN CERRADA" : (legacyProjection
+          ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
+          : "SIN SESIÓN")));
     updateControlAvailability();
   }
 
@@ -3006,7 +3011,80 @@ body {
     $("printTicketX").onclick = () => window.print();
   }).catch((e) => error(e));
 
+  const Z_PAYMENT_METHODS = Object.freeze([
+    { key: "EFECTIVO", label: "Efectivo" },
+    { key: "TARJETA", label: "Tarjeta" },
+    { key: "BIZUM", label: "Bizum" },
+    { key: "BONO", label: "Bono" },
+    { key: "TARJETA_REGALO", label: "Tarjeta regalo" },
+    { key: "OTROS", label: "Otros" },
+  ]);
+
+  function zCountFormHtml({ cashWithdrawn = "", differenceReason = "" } = {}) {
+    return `
+      <p>Declara el importe contado por cada medio de pago aceptado. Todos los campos son obligatorios; admite cero.</p>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        ${Z_PAYMENT_METHODS.map((method) => `
+          <label class="status">${esc(method.label)}
+            <input id="zCount_${method.key}" class="field" type="text" inputmode="decimal" placeholder="0,00">
+          </label>
+        `).join("")}
+      </div>
+      <label class="status">Efectivo que se retira
+        <input id="zCashWithdrawn" class="field" type="text" inputmode="decimal" value="${esc(cashWithdrawn)}" placeholder="0,00">
+      </label>
+      <label class="status">Observación del cierre (opcional)
+        <input id="differenceReason" class="field" maxlength="200" value="${esc(differenceReason)}" placeholder="Observaciones">
+      </label>
+      <p>El efectivo no retirado quedará como fondo de caja. Los demás medios se liquidan y no pasan a la siguiente sesión.</p>
+    `;
+  }
+
+  function readZCountForm() {
+    const countedByPaymentMethod = {};
+    for (const method of Z_PAYMENT_METHODS) {
+      const raw = $(`zCount_${method.key}`).value;
+      const amount = num(raw);
+      if (!String(raw ?? "").trim() || !Number.isFinite(amount) || amount < 0) {
+        throw new Error("TPV_INVALID_COUNT_" + method.key);
+      }
+      countedByPaymentMethod[method.key] = amount;
+    }
+    const cashWithdrawnRaw = $("zCashWithdrawn").value;
+    const cashWithdrawn = num(cashWithdrawnRaw);
+    if (!String(cashWithdrawnRaw ?? "").trim() || !Number.isFinite(cashWithdrawn) || cashWithdrawn < 0) {
+      throw new Error("TPV_INVALID_CASH_WITHDRAWAL");
+    }
+    return {
+      countedByPaymentMethod,
+      cashWithdrawn,
+      differenceReason: $("differenceReason").value.trim(),
+    };
+  }
+
+  function zFirstCountSummaryHtml(result) {
+    const expected = result.expectedByPaymentMethod || {};
+    const counted = result.countedByPaymentMethod || {};
+    const differences = result.differenceByPaymentMethod || {};
+    return `
+      <p><strong>El primer conteo no coincide con el registro del TPV.</strong></p>
+      <p>La sesión queda bloqueada para nuevas operaciones hasta completar el segundo conteo.</p>
+      <div class="ticket-divider"></div>
+      ${Z_PAYMENT_METHODS.map((method) => `
+        <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
+        <div class="ticket-row"><span>${esc(method.label)} · primer conteo</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+        <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
+      `).join("")}
+      <div class="ticket-divider"></div>
+      <p>Realiza un segundo conteo completo de los seis medios. Si vuelve a existir diferencia, el cierre se completará con los importes declarados en el segundo conteo y quedará registrada cada diferencia.</p>
+    `;
+  }
+
   function ticketZReceiptHtml(ticket, differenceReason = "") {
+    const counted = ticket.countedByPaymentMethod || {};
+    const expected = ticket.expectedByPaymentMethod || {};
+    const differences = ticket.differenceByPaymentMethod || {};
+    const settled = ticket.settledNonCashByPaymentMethod || {};
     return `
       <article class="ticket-receipt" id="ticketZReceipt">
         <h2>CIERRE Z · CAJA CERRADA</h2>
@@ -3014,10 +3092,22 @@ body {
         <p><strong>Sesión:</strong> ${esc(ticket.sessionId || "—")}</p>
         <p><strong>Fecha:</strong> ${esc(ticket.now || new Date().toISOString())}</p>
         <div class="ticket-divider"></div>
-        <div class="ticket-row"><span>Efectivo esperado</span><strong>${esc(money(ticket.expectedCash ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Efectivo contado</span><strong>${esc(money(ticket.countedCash ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Diferencia</span><strong>${esc(money(ticket.difference ?? 0))}</strong></div>
-        <p><strong>Motivo:</strong> ${esc(differenceReason || "Sin diferencia")}</p>
+        <h3>Conciliación por medio de pago</h3>
+        ${Z_PAYMENT_METHODS.map((method) => `
+          <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
+          <div class="ticket-row"><span>${esc(method.label)} · contado</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+          <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
+        `).join("")}
+        <div class="ticket-divider"></div>
+        <h3>Liquidación y fondo</h3>
+        ${Z_PAYMENT_METHODS.filter((method) => method.key !== "EFECTIVO").map((method) => `
+          <div class="ticket-row"><span>${esc(method.label)} · liquidado</span><strong>${esc(money(settled[method.key] ?? counted[method.key] ?? 0))}</strong></div>
+        `).join("")}
+        <div class="ticket-row"><span>Efectivo retirado</span><strong>${esc(money(ticket.cashWithdrawn ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Fondo efectivo restante</span><strong>${esc(money(ticket.fundCash ?? 0))}</strong></div>
+        <p><strong>Conteos realizados:</strong> ${esc(ticket.countAttempt ?? 1)}</p>
+        <p><strong>Estado de conciliación:</strong> ${esc(ticket.countReconciliationStatus || "—")}</p>
+        <p><strong>Observaciones:</strong> ${esc(differenceReason || "—")}</p>
         <div class="ticket-divider"></div>
         <p>Estado: ${ticket.closed === true && ticket.operationalStatus === "CERRADA" ? "CIERRE CONFIRMADO" : "VERIFICACIÓN PENDIENTE"}</p>
         <p>Este comprobante acredita el cierre operativo de la sesión. No constituye por sí mismo una factura ni un documento fiscal firmado.</p>
@@ -3026,44 +3116,74 @@ body {
     `;
   }
 
+  async function completeZClose(closed, differenceReason, sessionId) {
+    if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
+        closed?.sessionId !== sessionId) {
+      throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+    }
+    const refreshed = state.session;
+    if (state.cashStateSyncStatus !== "SYNCED" ||
+        refreshed?.operationalStatus !== "CERRADA" ||
+        refreshed?.sessionId !== closed.sessionId) {
+      throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
+    }
+    $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
+    $("modalBody").innerHTML = ticketZReceiptHtml(closed, differenceReason);
+    $("modalConfirm").textContent = "Cerrar";
+    $("modalCancel").classList.add("hidden");
+    $("modalConfirm").onclick = closeModal;
+    $("printTicketZ").onclick = () => window.print();
+    toast("Cierre Z registrado y comprobante generado.");
+  }
+
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
-    try {
-      assertOpenCashSession();
-    } catch (accessError) { error(accessError); return; }
-    openModal("Cierre Z diario", `
-      <p>El cierre bloqueará la sesión actual.</p>
-      <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 300,00)">
-      <input id="differenceReason" class="field" maxlength="200" placeholder="Motivo si existe diferencia">
-    `, async () => {
-      const countedCashInput = $("countedCash").value;
-      const countedCash = num(countedCashInput);
-      if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
-      const differenceReason = $("differenceReason").value.trim();
-      const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
-        sessionId: state.session?.sessionId,
-        countedCash,
-        differenceReason: differenceReason,
-      }, "TICKET_Z_RES");
-      if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
-          closed?.sessionId !== state.session?.sessionId) {
-        throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+    const sessionId = state.session?.sessionId;
+    const closePending = state.session?.operationalStatus === "CIERRE_PENDIENTE" ||
+      state.session?.closePending === true;
+    if (!sessionId || (!isSessionOpen() && !closePending)) {
+      error(new Error("TPV_SESSION_NOT_OPEN"));
+      return;
+    }
+    const countAttempt = closePending ? 2 : 1;
+    openModal(
+      countAttempt === 2 ? "Segundo conteo obligatorio" : "Cierre Z diario",
+      (countAttempt === 2
+        ? "<p>La sesión está bloqueada a la espera del segundo conteo. Declara de nuevo los seis medios de pago.</p>"
+        : "<p>El cierre es manual. Declara el conteo completo por medios de pago.</p>") +
+        zCountFormHtml(),
+      async () => {
+        const form = readZCountForm();
+        const result = await keyedAction("TICKET_Z", "TICKET_Z", {
+          sessionId,
+          countedByPaymentMethod: form.countedByPaymentMethod,
+          cashWithdrawn: form.cashWithdrawn,
+          countAttempt,
+          differenceReason: form.differenceReason,
+        }, "TICKET_Z_RES");
+        if (result?.recountRequired === true && countAttempt === 1) {
+          openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
+            zCountFormHtml({
+              cashWithdrawn: String(form.cashWithdrawn.toFixed(2)).replace(".", ","),
+              differenceReason: form.differenceReason,
+            }), async () => {
+              const second = readZCountForm();
+              const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
+                sessionId,
+                countedByPaymentMethod: second.countedByPaymentMethod,
+                cashWithdrawn: second.cashWithdrawn,
+                countAttempt: 2,
+                differenceReason: second.differenceReason,
+              }, "TICKET_Z_RES");
+              await completeZClose(closed, second.differenceReason, sessionId);
+              return { keepOpen: true };
+            });
+          return { keepOpen: true };
+        }
+        await completeZClose(result, form.differenceReason, sessionId);
+        return { keepOpen: true };
       }
-      const refreshed = state.session;
-      if (state.cashStateSyncStatus !== "SYNCED" ||
-          refreshed?.operationalStatus !== "CERRADA" ||
-          refreshed?.sessionId !== closed.sessionId) {
-        throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
-      }
-      $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
-      $("modalBody").innerHTML = ticketZReceiptHtml(closed, differenceReason);
-      $("modalConfirm").textContent = "Cerrar";
-      $("modalCancel").classList.add("hidden");
-      $("modalConfirm").onclick = closeModal;
-      $("printTicketZ").onclick = () => window.print();
-      toast("Cierre Z registrado y comprobante generado.");
-      return { keepOpen: true };
-    });
+    );
   };
 
   /* ---------- Impresión ---------- */
