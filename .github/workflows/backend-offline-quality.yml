@@ -73,7 +73,9 @@ jobs:
         run: python3 scripts/wix-preview-pty.py --self-test
 
       - name: Validate Wix Runtime E2E runner syntax
-        run: node --check scripts/wix-preview-tpv-e2e.mjs
+        run: |
+          node --check scripts/wix-preview-tpv-e2e.mjs
+          node --check scripts/wix-runtime-site-smoke.mjs
 
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
