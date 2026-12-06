@@ -707,7 +707,9 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
                 expectedCashMinor: Number(payload.expectedCashMinor),
                 differenceMinor: Number(payload.differenceMinor),
             });
-            if (priorFingerprint !== stableSerialize(closeMovementPayload)) {
+            if (Number(movement.amountMinor) !== cashWithdrawnMinor ||
+                movement.paymentMethod !== "EFECTIVO" ||
+                priorFingerprint !== stableSerialize(closeMovementPayload)) {
                 throw new Error("TPV_IDEMPOTENCY_CONFLICT");
             }
         } else {
