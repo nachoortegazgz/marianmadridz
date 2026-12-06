@@ -155,6 +155,7 @@ const report = {
 let browser;
 let page;
 let frame;
+let ownedSessionId = null;
 let phase = "bootstrap";
 
 async function persistReport() {
@@ -428,6 +429,64 @@ function cashTotalFromMovements(items) {
         }
     }
     return totalMinor / 100;
+}
+
+async function attemptSafeE2eSessionClose() {
+    if (executionMode !== "e2e" || !ownedSessionId || !frame || report.ticketZInvoked === true) return;
+    try {
+        const stateEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
+        const state = assertSuccess(stateEnvelope, "CASHIER_STATE_SAFE_CLEANUP");
+        if (
+            state.sessionId !== ownedSessionId ||
+            state.operationalStatus !== "ABIERTA" ||
+            state.closePending === true
+        ) {
+            report.cleanup = {
+                attempted: true,
+                closed: false,
+                reason: "SESSION_NOT_OPEN_OR_NOT_OWNED",
+                observedSessionId: state.sessionId || null,
+                observedStatus: state.operationalStatus || null,
+            };
+            return;
+        }
+
+        const ledgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", {
+            sessionId: ownedSessionId,
+        });
+        const ledger = assertSuccess(ledgerEnvelope, "CASH_MOVEMENTS_EXPORT_SAFE_CLEANUP");
+        const expectedCash = cashTotalFromMovements(Array.isArray(ledger.items) ? ledger.items : []);
+        if (!Number.isFinite(expectedCash) || expectedCash < 0) {
+            throw new Error("SAFE_CLEANUP_EXPECTED_CASH_INVALID");
+        }
+
+        const closeEnvelope = await invokeWidget(frame, "TICKET_Z", {
+            sessionId: ownedSessionId,
+            countedCash: expectedCash,
+            differenceReason: "",
+        });
+        const closeData = assertSuccess(closeEnvelope, "TICKET_Z_SAFE_CLEANUP");
+        assert.equal(closeData.sessionId, ownedSessionId);
+        assert.equal(closeData.closed, true);
+        report.ticketZInvoked = true;
+        report.cleanup = {
+            attempted: true,
+            closed: true,
+            reason: "AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE",
+            sessionId: ownedSessionId,
+            reportId: closeData.reportId || null,
+            expectedCash,
+        };
+    } catch (error) {
+        report.cleanup = {
+            attempted: true,
+            closed: false,
+            error: {
+                code: error?.code || "SAFE_CLEANUP_FAILED",
+                message: String(error?.message || error).slice(0, 500),
+            },
+        };
+    }
 }
 
 async function run() {
@@ -750,6 +809,8 @@ async function run() {
     const openData = assertSuccess(openEnvelope, "SESSION_OPEN");
     const sessionId = String(openData.sessionId || "");
     assert.ok(sessionId, "SESSION_OPEN did not return sessionId");
+    ownedSessionId = sessionId;
+    report.sessionId = sessionId;
     assert.ok(openData.openingMovementId, "SESSION_OPEN did not return openingMovementId");
     assert.ok(openData.openingTransactionId, "SESSION_OPEN did not return openingTransactionId");
     assert.equal(openData.openingMovementId, openData.openingTransactionId,
@@ -1461,6 +1522,7 @@ try {
     await run();
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
+    await attemptSafeE2eSessionClose();
     if (report.result !== "BLOCKED") report.result = "FAIL";
     report.failedPhase = phase;
     report.error = {
