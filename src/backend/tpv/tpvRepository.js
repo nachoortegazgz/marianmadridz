@@ -633,6 +633,7 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
             wql.eq("sessionId", normalizedSessionId)
         );
         const closedRecords = closures.filter((record) => record.closed === true);
+        if (closures.length === 0) return { closure: null, legacy: true, repaired: false };
         if (closedRecords.length !== 1) {
             throw new Error(closedRecords.length > 1
                 ? "TPV_CLOSE_RECORD_DUPLICATE"
