@@ -12,6 +12,7 @@ test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and suppor
     assert.ok(workflow.includes("push:"));
     assert.ok(workflow.includes("pull_request:"));
     assert.ok(workflow.includes("workflow_dispatch:"));
+    assert.match(workflow, /if: github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
     assert.ok(workflow.includes("default: read-only"));
     assert.ok(workflow.includes('node-version: "24.22.1"'));
     assert.ok(workflow.includes("secrets.CLI_API_KEY"));
@@ -323,7 +324,7 @@ test("WIX-PREVIEW-16 Preview never publishes the site and does not block QA on W
     assert.ok(!workflow.includes("site_published_once"));
     assert.ok(!workflow.includes("Verify Wix Preview prerequisite"));
     assert.ok(workflow.includes('node-version: "24.22.1"'));
-    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
     assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
 });
 
