@@ -724,7 +724,7 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
                     movementType: "CIERRE",
                     amountMinor: cashWithdrawnMinor,
                     paymentMethod: "EFECTIVO",
-                    reason: String(totals.differenceReason || ""),
+                    reason: "RETIRADA_CIERRE_Z",
                     createdAt: closure.generatedAt || closure._createdDate || new Date(),
                     operatorId: String(totals.operatorId || closure.closedByMemberId || ""),
                     payload: {
