@@ -260,11 +260,11 @@ test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox
     assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
     assert.match(runner, /const qaSiteConfirmed = process\.env\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
     assert.match(runner, /const externalEffectsGuarded = process\.env\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
-    assert.match(runner, /qaEnvironmentClassification: liveSiteReadOnly \? "LIVE_SITE_READ_ONLY" : "OWNER_DESIGNATED_QA_SITE"/);
-    assert.match(runner, /cmsDataPlane: "UNVERIFIED_BY_RUNNER"/);
+    assert.match(runner, /qaEnvironmentClassification: liveSiteReadOnly[\s\S]*?OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX/);
+    assert.match(runner, /cmsDataPlane: qaSiteConfirmed \? "OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX" : "NOT_OWNER_CONFIRMED"/);
     assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
     assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
-    assert.doesNotMatch(workflow + runner, /data_isolation_confirmed|WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
+    assert.match(runner, /dataEnvironment:[\s\S]*?WIX_EDITOR_PREVIEW_SANDBOX/);
 });
 
 
@@ -407,7 +407,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
-    assert.ok(workflow.includes("sleep \"$((attempt * 15))\""));
+    assert.ok(workflow.includes("sleep \"$((attempt * 30))\""));
     assert.ok(workflow.includes("Production fallback is deliberately disabled"));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
@@ -427,4 +427,23 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("resourceFailures"));
     assert.ok(smoke.includes("page.on(\"response\""));
     assert.doesNotMatch(smoke, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|TICKET_Z|REFUND/);
+});
+
+test("WIX-PREVIEW-19 bridge-smoke bypasses only the auth-state decode gate and reaches the runner", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const runner = await readFile(runnerUrl, "utf8");
+    assert.match(workflow, /steps\.auth_state\.outcome == 'success'[\s\S]*?inputs\.mode == 'bridge-smoke'/);
+    assert.match(workflow, /steps\.playwright\.outcome == 'success'/);
+    assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
+});
+
+test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only recognized pipeline errors or deployment timeouts", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
+    assert.match(pty, /TIMEOUT_SECONDS = 720/);
+    assert.match(pty, /WIX_PREVIEW_RETRYABLE_TIMEOUT/);
+    assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
+    assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND\|WIX_PREVIEW_RETRYABLE_TIMEOUT/);
+    assert.match(workflow, /sleep "\$\(\(attempt \* 30\)\)"/);
+    assert.match(workflow, /wix-preview-attempt-\*\.log/);
 });

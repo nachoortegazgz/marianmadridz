@@ -31,7 +31,7 @@ PUBLISHED_SITE_URL_RE = re.compile(
     re.IGNORECASE,
 )
 PIPELINE_ERROR_RE = re.compile(r"PUBLISH_PIPELINE_TASK_NOT_FOUND", re.IGNORECASE)
-TIMEOUT_SECONDS = 540
+TIMEOUT_SECONDS = 720
 SELECTION_TIMEOUT_SECONDS = 90
 TERMINAL_ROWS = 40
 TERMINAL_COLUMNS = 120
@@ -214,7 +214,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     started = time.monotonic()
     selection_deadline = started + SELECTION_TIMEOUT_SECONDS
     deadline = started + TIMEOUT_SECONDS
-    log_path = "wix-publish.log" if command == "publish" else "wix-preview.log"
+    log_path = os.environ.get("WIX_PUBLISH_LOG_PATH" if command == "publish" else "WIX_PREVIEW_LOG_PATH") or ("wix-publish.log" if command == "publish" else "wix-preview.log")
 
     try:
         with open(log_path, "wb") as transcript:
@@ -333,7 +333,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                 process_exit_code = 0
 
             if process_exit_code is None:
-                raise TimeoutError(f"Wix CLI {command} did not complete within 9 minutes.")
+                raise TimeoutError(f"Wix CLI {command} did not complete within {TIMEOUT_SECONDS // 60} minutes.")
             if process_exit_code != 0:
                 raise RuntimeError(f"Wix CLI {command} exited with status {process_exit_code}.")
 
@@ -364,9 +364,18 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                 with open("wix-publish-url.txt", "w", encoding="utf-8") as url_file:
                     url_file.write(final_url + "\n")
                 print(f"\nWix site published successfully: {final_url}", flush=True)
-    except Exception:
+    except Exception as error:
         if process_exit_code is None:
             terminate_child(pid)
+        with open(log_path, "a", encoding="utf-8") as transcript:
+            transcript.write("\\n[controller] " + str(error) + "\\n")
+            if (
+                command == "preview"
+                and isinstance(error, TimeoutError)
+                and "did not complete within" in str(error)
+                and selected_source
+            ):
+                transcript.write("WIX_PREVIEW_RETRYABLE_TIMEOUT\\n")
         raise
     finally:
         os.close(master_fd)

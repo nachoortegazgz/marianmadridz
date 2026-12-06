@@ -197,11 +197,12 @@ jobs:
         id: runtime_target
         run: |
           set -euo pipefail
-          # Preview must be a Wix-generated deployment of this exact checkout.
-          # Never substitute the published production domain for a Preview test.
+          # Only Wix-generated Preview is accepted. Never fall back to the published domain.
           status=1
+          rm -f wix-preview-url.txt wix-preview.log wix-preview-attempt-*.log
           for attempt in 1 2 3; do
-            rm -f wix-preview-url.txt wix-preview.log
+            ATTEMPT_LOG="wix-preview-attempt-${attempt}.log"
+            rm -f "$ATTEMPT_LOG"
             if [ "$GITHUB_REF" = "refs/heads/main" ]; then
               git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
               test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -213,23 +214,27 @@ jobs:
             else
               PREVIEW_COMMAND=(python3 scripts/wix-preview-pty.py)
             fi
-            if "${PREVIEW_COMMAND[@]}"; then
+            if WIX_PREVIEW_LOG_PATH="$ATTEMPT_LOG" "${PREVIEW_COMMAND[@]}"; then
               status=0
-              break
             else
               status=$?
             fi
-            if [ "$attempt" -lt 3 ] && grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
-              echo "::warning::Wix Preview pipeline returned PUBLISH_PIPELINE_TASK_NOT_FOUND; retrying (attempt $((attempt + 1))/3)."
-              sleep "$((attempt * 15))"
+            if [ -f "$ATTEMPT_LOG" ]; then
+              cat "$ATTEMPT_LOG" >> wix-preview.log
+            fi
+            if [ "$status" -eq 0 ]; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ] && [ -f "$ATTEMPT_LOG" ] &&
+              grep -Eq 'PUBLISH_PIPELINE_TASK_NOT_FOUND|WIX_PREVIEW_RETRYABLE_TIMEOUT' "$ATTEMPT_LOG"; then
+              echo "::warning::Wix Preview returned a recognized transient pipeline error or deployment timeout; retrying (attempt $((attempt + 1))/3)."
+              sleep "$((attempt * 30))"
               continue
             fi
             break
           done
           if [ "$status" -ne 0 ]; then
-            if grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
-              echo "::error::Wix Preview deployment pipeline is unavailable after 3 bounded attempts. Production fallback is deliberately disabled; no E2E tests were run against live data."
-            fi
+            echo "::error::Wix Preview failed after bounded retries. Review wix-preview-attempt-*.log. Production fallback is disabled; no tests were run against the published site."
             exit "$status"
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
@@ -337,7 +342,12 @@ jobs:
           fi
 
       - name: Execute Wix Runtime E2E against generated Preview
-        if: always() && steps.runtime_target.outcome == 'success' && steps.auth_state.outcome == 'success' && steps.playwright.outcome == 'success'
+        if: >-
+          always() &&
+          steps.runtime_target.outcome == 'success' &&
+          (steps.auth_state.outcome == 'success' ||
+            (github.event_name == 'workflow_dispatch' && inputs.mode == 'bridge-smoke')) &&
+          steps.playwright.outcome == 'success'
         env:
           WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json

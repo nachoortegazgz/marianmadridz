@@ -120,9 +120,13 @@ const allowedParentOrigins = [
 const report = {
     result: "FAIL",
     environment: liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
-    qaEnvironmentClassification: liveSiteReadOnly ? "LIVE_SITE_READ_ONLY" : "OWNER_DESIGNATED_QA_SITE",
-    dataEnvironment: liveSiteReadOnly ? "LIVE_SITE_DATA_READ_ONLY" : "WIX_EDITOR_PREVIEW_SITE_DATA",
-    cmsDataPlane: "UNVERIFIED_BY_RUNNER",
+    qaEnvironmentClassification: liveSiteReadOnly
+        ? "LIVE_SITE_READ_ONLY"
+        : (qaSiteConfirmed ? "OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX" : "WIX_EDITOR_PREVIEW_UNCONFIRMED"),
+    dataEnvironment: liveSiteReadOnly
+        ? "LIVE_SITE_DATA_READ_ONLY"
+        : (qaSiteConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX" : "WIX_EDITOR_PREVIEW_UNCONFIRMED"),
+    cmsDataPlane: qaSiteConfirmed ? "OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX" : "NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
@@ -605,7 +609,7 @@ async function run() {
     report.environment = process.env.WIX_TPV_ENVIRONMENT ||
         (liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW");
     report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (liveSiteReadOnly ? "LIVE_SITE_DATA_READ_ONLY" : "WIX_EDITOR_PREVIEW_SITE_DATA");
+        (liveSiteReadOnly ? "LIVE_SITE_DATA_READ_ONLY" : (qaSiteConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX" : "WIX_EDITOR_PREVIEW_UNCONFIRMED"));
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
