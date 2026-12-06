@@ -3,7 +3,7 @@
 **Revisión:** 2026-12-06 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA del proyecto, accesible por su dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Toda actividad y dato operativo del proyecto es QA/sintético. No volver a tratarlo como un negocio activo ni añadir cautelas por actividad comercial. Solo el propietario puede cambiar esta clasificación.  
-**HEAD main:** `aa2025a8b03397b11913433e9bd2191042cf6b11` (PR #962, 2026-12-06). CI post-merge: backend offline quality gates run `47595445047` SUCCESS; secret scanning run `47595445028` SUCCESS. PR #963 está abierta y limitada a Capa 3/outbox; no forma parte de main.  
+**HEAD main:** `aa2025a8b03397b11913433e9bd2191042cf6b11` (PR #962, 2026-12-06). CI post-merge: backend offline quality gates run `47595445047` SUCCESS; secret scanning run `47595445028` SUCCESS. PR #963 está abierta y limitada a Capa 3/outbox (CI offline y secret scanning SUCCESS); no forma parte de main. PR #964 es la consolidación documental Draft. PR #965 es Draft para autenticación Wix CLI: su check PR pasó el contrato estático, pero omitió los pasos CLI y Runtime.  
 **Release:** NO-GO comercial. Wix Runtime, sincronización Git↔Wix y conciliación CMS actual no comprobados.
 
 ## Orden de lectura
