@@ -51,12 +51,25 @@ async function resolveNextOpeningFund(session) {
             ? "TPV_LAST_CLOSE_RECORD_DUPLICATE"
             : "TPV_LAST_CLOSE_RECORD_MISSING");
     }
-    const fundValue = closedRecords[0].totals?.fundCashMinor;
+    const totals = closedRecords[0].totals || {};
+    const fundValue = totals.fundCashMinor;
     if (fundValue === undefined || fundValue === null) {
+        const isNewFormat = Boolean(
+            totals.countedByPaymentMethodMinor ||
+            totals.expectedByPaymentMethodMinor ||
+            totals.differenceByPaymentMethodMinor ||
+            totals.cashWithdrawnMinor !== undefined
+        );
+        if (isNewFormat) throw new Error("TPV_LAST_CLOSE_FUND_INVALID");
         return { openingCashMinor: null, openingCashSource: "LEGACY_CLOSE_REQUIRES_DECLARATION" };
     }
     const openingCashMinor = Number(fundValue);
-    if (!Number.isSafeInteger(openingCashMinor) || openingCashMinor < 0) {
+    const countedCashMinor = Number(totals.countedCashMinor);
+    const cashWithdrawnMinor = Number(totals.cashWithdrawnMinor);
+    if (!Number.isSafeInteger(openingCashMinor) || openingCashMinor < 0 ||
+        !Number.isSafeInteger(countedCashMinor) || countedCashMinor < 0 ||
+        !Number.isSafeInteger(cashWithdrawnMinor) || cashWithdrawnMinor < 0 ||
+        countedCashMinor - cashWithdrawnMinor !== openingCashMinor) {
         throw new Error("TPV_LAST_CLOSE_FUND_INVALID");
     }
     return { openingCashMinor, openingCashSource: "LAST_CIERRE_Z" };
