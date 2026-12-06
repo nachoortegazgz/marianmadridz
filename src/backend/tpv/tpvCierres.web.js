@@ -63,7 +63,7 @@ async function persistTpvSessionClose({
             {
                 sessionId,
                 movementType: "CIERRE",
-                amountMinor: differenceMinor,
+                amountMinor: cashWithdrawnMinor,
                 paymentMethod: "EFECTIVO",
                 reason,
                 createdAt: closedAt,
