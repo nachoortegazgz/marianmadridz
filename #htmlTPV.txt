@@ -2346,22 +2346,33 @@ body {
       const projectionLabel = current.cajaActual?.projectionStatus !== "LEGACY_UNVERIFIED"
         ? "La proyección actual se actualizará con la apertura."
         : "La proyección anterior se sustituirá; sus importes no se reutilizarán.";
+      const inheritedOpeningCash = preview.openingCash !== null && preview.openingCash !== undefined;
+      const openingCashValue = inheritedOpeningCash
+        ? String(Number(preview.openingCash).toFixed(2)).replace(".", ",")
+        : "";
+      const openingCashSourceLabel = preview.openingCashSource === "LAST_CIERRE_Z"
+        ? "Fondo heredado automáticamente del último Cierre Z. No se añade una nueva aportación."
+        : (preview.openingCashSource === "LEGACY_CLOSE_REQUIRES_DECLARATION"
+          ? "El último cierre es anterior al registro automático del fondo. Declara el efectivo disponible una sola vez."
+          : "Primera apertura: declara el fondo inicial en efectivo.");
       openModal("Abrir caja", `
         <p>Operador de caja: <strong>${esc(authenticatedName)}</strong></p>
         <p>Fecha de operación: <strong>${esc(preview.operationDate)}</strong></p>
         <p>Hora del sistema: <strong>${esc(preparedTime)}</strong></p>
         <p>Sesión: <strong>${esc(preview.sessionId)}</strong></p>
         <p>${esc(projectionLabel)}</p>
+        <p>${esc(openingCashSourceLabel)}</p>
         <label class="status">Fondo inicial en efectivo
-          <input id="openingCash" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 300,00)">
+          <input id="openingCash" class="field" type="text" inputmode="decimal" value="${esc(openingCashValue)}" placeholder="Importe (ej. 300,00)" ${inheritedOpeningCash ? "readonly" : ""}>
         </label>
         <label class="status">Motivo (opcional)
           <input id="openingReason" class="field" maxlength="200" placeholder="Apertura de caja">
         </label>
       `, async () => {
         const openingCashInput = $("openingCash").value;
-        const openingCash = num(openingCashInput);
-        if (!String(openingCashInput || "").trim() || !Number.isFinite(openingCash) || openingCash < 0) {
+        const openingCash = inheritedOpeningCash ? Number(preview.openingCash) : num(openingCashInput);
+        if ((!inheritedOpeningCash && !String(openingCashInput || "").trim()) ||
+            !Number.isFinite(openingCash) || openingCash < 0) {
           throw new Error("TPV_INVALID_AMOUNT");
         }
         const expectedSessionId = preview.sessionId;
@@ -2375,6 +2386,8 @@ body {
           renderSession(latest);
           if (latest?.canOpenSession !== true ||
               latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
+              latest?.nextSessionPreview?.openingCash !== preview.openingCash ||
+              latest?.nextSessionPreview?.openingCashSource !== preview.openingCashSource ||
               latest?.authenticatedOperatorId !== authenticatedOperatorId) {
             throw new Error("TPV_SESSION_PREVIEW_STALE");
           }
