@@ -5,12 +5,14 @@ function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-const ZERO_BALANCE_FIELDS = Object.freeze([
+const ZERO_ACTIVITY_FIELDS = Object.freeze([
+    "openingAmount",
     "openingCashAmount",
     "openingCardAmount",
     "openingBizumAmount",
     "openingOtherAmount",
     "cashAmount",
+    "salesAmount",
     "cardAmount",
     "bizumAmount",
     "otherAmount",
@@ -18,6 +20,7 @@ const ZERO_BALANCE_FIELDS = Object.freeze([
     "countedCash",
     "difference",
     "salesCount",
+    "currentSequence",
     "lastOperationAmount",
     "amountReceived",
     "changeReturned",
@@ -39,8 +42,8 @@ function isZeroOrAbsent(value) {
     return Number.isFinite(amount) && amount === 0;
 }
 
-function hasZeroLegacyBalances(caja) {
-    return ZERO_BALANCE_FIELDS.every((field) => isZeroOrAbsent(caja[field]));
+function hasZeroLegacyActivity(caja) {
+    return ZERO_ACTIVITY_FIELDS.every((field) => isZeroOrAbsent(caja[field]));
 }
 
 /**
@@ -67,7 +70,7 @@ export function isLegacyUnverifiedCajaActualReconciliable(caja, {
         caja.lastOperationType === "INITIAL_STATE" &&
         (caja.lastOperationId == null || ["SIN_OPERACION", "INITIAL_STATE"].includes(caja.lastOperationId)) &&
         (caja.cashMovementId == null || ["SIN_MOVIMIENTOS", "INITIAL_STATE"].includes(caja.cashMovementId)) &&
-        hasZeroLegacyBalances(caja) &&
+        hasZeroLegacyActivity(caja) &&
         (sequenceCounters == null || isRecord(sequenceCounters));
 }
 
