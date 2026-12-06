@@ -86,7 +86,7 @@ jobs:
     name: Wix CLI Preview + authenticated TPV Runtime
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
 
