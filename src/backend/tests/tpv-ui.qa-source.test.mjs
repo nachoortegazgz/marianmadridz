@@ -230,7 +230,7 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
 });
 
 test("each partial payment receipt displays the latest partial and outstanding balance", async () => {
-    const widget = await readFile(new URL("../../../#htmlTPV.txt", import.meta.url), "utf8");
+    const widget = await read("%23htmlTPV.txt");
     const start = widget.indexOf("function saleReceiptHtml(sale)");
     const end = widget.indexOf("function refundReceiptHtml(refund)", start);
     const receipt = widget.slice(start, end);
