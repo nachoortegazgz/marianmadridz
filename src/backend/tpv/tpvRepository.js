@@ -552,7 +552,9 @@ export async function readTpvCajaSnapshot() {
         sessionId: session?.sessionId || null,
         openedAt: session?.openedAt || null,
         openedBy: session?.operatorDisplayName || session?.operatorId || null,
-        fundCash: Number.isFinite(Number(caja.fundCashAmount)) ? Number(caja.fundCashAmount) : null,
+        fundCash: Number.isSafeInteger(Number(getTpvRuntimeState(caja).fundCashMinor))
+            ? fromMinorUnits(Number(getTpvRuntimeState(caja).fundCashMinor))
+            : null,
     };
 }
 
@@ -654,6 +656,16 @@ export async function closeTpvCajaSessionProjection({
             closePendingAttemptId: null,
             closedAt: timestamp,
             closedBy,
+            countedByPaymentMethodMinor: Object.fromEntries(
+                Object.entries(countedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+            ),
+            expectedByPaymentMethodMinor: Object.fromEntries(
+                Object.entries(expectedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+            ),
+            differenceByPaymentMethodMinor: Object.fromEntries(
+                Object.entries(differenceByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+            ),
+            cashWithdrawnMinor: Math.round(Number(cashWithdrawn) * 100),
             fundCashMinor: Math.round(Number(fundCash) * 100),
         };
         const updated = {
@@ -664,11 +676,6 @@ export async function closeTpvCajaSessionProjection({
             countedCash: Number(countedCash),
             expectedCash: Number(expectedCash),
             difference: Number(difference),
-            countedByPaymentMethod: { ...countedByPaymentMethod },
-            expectedByPaymentMethod: { ...expectedByPaymentMethod },
-            differenceByPaymentMethod: { ...differenceByPaymentMethod },
-            cashWithdrawnAmount: Number(cashWithdrawn),
-            fundCashAmount: Number(fundCash),
             cashAmount: Number(fundCash),
             lastOperationId: "TPV_SESSION_CLOSE:" + sessionId,
             lastOperationType: "TPV_SESSION_CLOSE",
@@ -682,8 +689,8 @@ export async function closeTpvCajaSessionProjection({
         };
         const alreadyClosed = caja.cashRegisterStatus === "CERRADA" && caja.closedAt;
         const projectionMatches = alreadyClosed &&
-            Number(caja.fundCashAmount) === Number(fundCash) &&
-            Number(caja.cashWithdrawnAmount) === Number(cashWithdrawn) &&
+            Number(state.fundCashMinor) === Math.round(Number(fundCash) * 100) &&
+            Number(state.cashWithdrawnMinor) === Math.round(Number(cashWithdrawn) * 100) &&
             Number(caja.countedCash) === Number(countedCash) &&
             Number(caja.expectedCash) === Number(expectedCash) &&
             Number(caja.difference) === Number(difference);
@@ -843,12 +850,12 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
                 next.expectedCash = fromMinorUnits(Number(record.totals?.expectedCashMinor || 0));
                 next.difference = fromMinorUnits(Number(record.totals?.differenceMinor || 0));
                 next.differenceReason = String(record.totals?.differenceReason || "");
-                next.countedByPaymentMethod = { ...(record.totals?.countedByPaymentMethod || {}) };
-                next.expectedByPaymentMethod = { ...(record.totals?.expectedByPaymentMethod || {}) };
-                next.differenceByPaymentMethod = { ...(record.totals?.differenceByPaymentMethod || {}) };
-                next.cashWithdrawnAmount = fromMinorUnits(Number(record.totals?.cashWithdrawnMinor || 0));
-                next.fundCashAmount = fromMinorUnits(Number(record.totals?.fundCashMinor || 0));
-                next.cashAmount = next.fundCashAmount;
+                next.cashAmount = fromMinorUnits(Number(record.totals?.fundCashMinor || 0));
+                sourceState.countedByPaymentMethodMinor = { ...(record.totals?.countedByPaymentMethodMinor || {}) };
+                sourceState.expectedByPaymentMethodMinor = { ...(record.totals?.expectedByPaymentMethodMinor || {}) };
+                sourceState.differenceByPaymentMethodMinor = { ...(record.totals?.differenceByPaymentMethodMinor || {}) };
+                sourceState.cashWithdrawnMinor = Number(record.totals?.cashWithdrawnMinor || 0);
+                sourceState.fundCashMinor = Number(record.totals?.fundCashMinor || 0);
                 sourceState.closePending = false;
                 sourceState.closePendingAt = null;
                 sourceState.closePendingBy = null;
@@ -953,11 +960,6 @@ function _sessionCajaPatch(caja, record, eventHash) {
     return {
         ...baseCaja,
         cashRegisterStatus: "ABIERTA",
-        fundCashAmount: openingCash,
-        cashWithdrawnAmount: 0,
-        countedByPaymentMethod: {},
-        expectedByPaymentMethod: {},
-        differenceByPaymentMethod: {},
         recordTimestamp: record.recordTimestamp,
         operationDateHour: openedAt,
         openedAt,
