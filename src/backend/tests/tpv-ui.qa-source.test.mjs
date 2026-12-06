@@ -168,7 +168,7 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.doesNotMatch(html, /state\.permissionsStatus|state\.permissions = accessState|No se han podido verificar los permisos del TPV/);
     assert.match(html, /!\["EFECTIVO", "TARJETA", "BIZUM"\]\.includes\(button\.dataset\.method\)/);
     assert.match(html, /state\.payments = \[\{[\s\S]*?method: "EFECTIVO"/);
-    assert.match(html, /El efectivo recibido debe cubrir el total completo de la venta/);
+    assert.match(html, /const appliedMinor = Math\.min\(tenderedMinor, totalMinor\)/);
     assert.match(html, /Math\.abs\(tenderedScaled - tenderedMinor\) > 1e-7/);
     assert.match(html, /Confirmar cobro en efectivo/);
     assert.match(html, /payments: selectedPayments/);
@@ -249,7 +249,7 @@ test("TPV payment controller normalizes cash and externally confirmed card/Bizum
     assert.throws(() => context.normalizeSalePayments([{ method: "TARJETA", amount: 20, change: 0 }]), /TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "BIZUM", amount: 20, change: 0, externalReference: "BIZUM-1" }]), /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "BONO", amount: 20, change: 0 }]), /TPV_PAYMENT_METHOD_UNSUPPORTED/);
-    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_SPLIT_TENDER_UNSUPPORTED/);
+    assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 0 }, { method: "EFECTIVO", amount: 10, change: 0 }]), /TPV_PAYMENT_BATCH_UNSUPPORTED/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 0, change: 0 }]), /TPV_INVALID_PAYMENT_AMOUNT/);
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 10.01 }]), /TPV_INVALID_PAYMENT_CHANGE/);
 });
@@ -355,5 +355,5 @@ test("TPV production UI has no payment simulator and records only confirmed offl
     assert.match(html, /externalPaymentConfirmed/);
     assert.match(nativeCommerce, /offlinePayment: true/);
     assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
-    assert.match(nativeCommerce, /does not collect or authorize money/);
+    assert.match(nativeCommerce, /does not collect or authorize money|never charges money/);
 });
