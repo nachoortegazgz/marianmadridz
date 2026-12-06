@@ -262,8 +262,12 @@ export function assertMovimientosCajaRequiredFields(item) {
         if (!Object.values(TPV_EVENT_MOVEMENT_TYPES).includes(String(item.movementType || ""))) {
             throw new Error("SCHEMA_VIOLATION: TPV physical movementType invalid");
         }
-        for (const field of ["transactionId", "previousRecordHash", "schemaVersion", "traceId", "paymentMethod", "channelType", "operationDescription", "staffResourceId"]) {
+        for (const field of ["transactionId", "previousRecordHash", "schemaVersion", "traceId", "paymentMethod", "channelType", "operationDescription"]) {
             if (!String(item[field] ?? "").trim()) throw new Error("SCHEMA_VIOLATION: TPV physical MovimientosCaja requires " + field);
+        }
+        if (item.staffResourceId != null &&
+            (typeof item.staffResourceId !== "string" || !item.staffResourceId.trim())) {
+            throw new Error("SCHEMA_VIOLATION: TPV physical staffResourceId must be null or non-empty TEXT");
         }
         for (const field of ["amount", "sequenceNumber", "totalAmount"]) {
             if (typeof item[field] !== "number" || !Number.isFinite(item[field])) {
@@ -536,8 +540,12 @@ export function assertTransaccionesTPVRecord(item) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item._id || ""))) {
         throw new Error("SCHEMA_VIOLATION: TransaccionesTPV._id must be the idempotency UUID");
     }
-    for (const field of ["sessionId", "operatorResourceId", "traceId", "requestFingerprint"]) {
+    for (const field of ["sessionId", "traceId", "requestFingerprint"]) {
         if (!String(item[field] || "").trim()) throw new Error("SCHEMA_VIOLATION: TransaccionesTPV requires " + field);
+    }
+    if (item.operatorResourceId != null &&
+        (typeof item.operatorResourceId !== "string" || !item.operatorResourceId.trim())) {
+        throw new Error("SCHEMA_VIOLATION: TransaccionesTPV.operatorResourceId must be null or non-empty TEXT");
     }
     if (!/^[a-f0-9]{64}$/i.test(String(item.requestFingerprint))) {
         throw new Error("SCHEMA_VIOLATION: TransaccionesTPV requestFingerprint must be SHA-256");

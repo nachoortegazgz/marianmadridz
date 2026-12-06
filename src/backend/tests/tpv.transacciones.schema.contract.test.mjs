@@ -1,6 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { assertTransaccionesTPVRecord } from "../validation.js";
+import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
+
+function transactionRecord(overrides = {}) {
+    const timestamp = new Date("2026-12-06T10:00:00.000Z");
+    return {
+        _id: "a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab",
+        sessionId: "TPV-SESSION-20261206",
+        operatorId: "wix-user:operator-001",
+        operatorResourceId: null,
+        traceId: "TPV:site:session",
+        requestFingerprint: "a".repeat(64),
+        lineas: [{
+            tipoLinea: "SERVICIO",
+            itemId: "service-001",
+            cantidad: 1,
+            precioUnitario: 50,
+            subtotalNeto: 50,
+            impuestosImporte: 10.5,
+            totalLinea: 60.5
+        }],
+        subtotalNeto: 50,
+        subtotalNetoMinor: 5000,
+        impuestosTotal: 10.5,
+        impuestosTotalMinor: 1050,
+        totalVenta: 60.5,
+        totalVentaMinor: 6050,
+        status: "PENDING_PAYMENT",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        recordTimestamp: timestamp,
+        createdAt: timestamp,
+        requiresReconciliation: true,
+        orderId: null,
+        paymentSelection: [],
+        currency: "EUR",
+        medioPago: null,
+        ...overrides
+    };
+}
+
+test("TransaccionesTPV accepts null operatorResourceId for Wix USER operators", () => {
+    assert.equal(assertTransaccionesTPVRecord(transactionRecord()), true);
+});
+
+test("TransaccionesTPV rejects malformed non-null operatorResourceId", () => {
+    assert.throws(
+        () => assertTransaccionesTPVRecord(transactionRecord({ operatorResourceId: "" })),
+        /operatorResourceId must be null or non-empty TEXT/
+    );
+});
 
 test("TransaccionesTPV writer supplies every required CMS business field", async () => {
     const source = await readFile(new URL("../tpv/tpvVentas.web.js", import.meta.url), "utf8");

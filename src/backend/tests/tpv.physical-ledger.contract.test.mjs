@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 import { assertMovimientosCajaRequiredFields } from "../validation.js";
 import { TPV_LEDGER_SOURCE, TPV_RUNTIME_POLICY } from "../internalConfig.js";
@@ -15,7 +16,7 @@ function physicalMovement(overrides = {}) {
         paymentMethod: "EFECTIVO",
         channelType: "PRESENCIAL",
         operationDescription: "Apertura de caja",
-        staffResourceId: "staff-resource-001",
+        staffResourceId: null,
         amount: 0,
         totalAmount: 0,
         taxBase: 0,
@@ -44,6 +45,19 @@ test("TPV physical movements require a Madrid fiscal period but no invented invo
     assert.equal(Object.hasOwn(record, "tipoFactura"), false);
     assert.equal(Object.hasOwn(record, "fechaExpedicionFactura"), false);
     assert.equal(Object.hasOwn(record, "tipoImpositivo"), false);
+});
+
+test("TPV physical movements allow an unassigned staff resource without inventing an ID", () => {
+    assert.equal(assertMovimientosCajaRequiredFields(physicalMovement({ staffResourceId: null })), true);
+    assert.throws(
+        () => assertMovimientosCajaRequiredFields(physicalMovement({ staffResourceId: "" })),
+        /staffResourceId must be null or non-empty TEXT/
+    );
+});
+
+test("TPV ledger writer persists absent staffResourceId as null", async () => {
+    const source = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
+    assert.match(source, /staffResourceId:\s*record\.operatorResourceId\s*\|\|\s*null/);
 });
 
 test("TPV physical movements reject missing or malformed fiscalPeriod", () => {
