@@ -389,6 +389,10 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     const tpv = await readFile(new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url), "utf8");
     assert.ok(workflow.includes("Run site-wide read-only page smoke"));
     assert.ok(workflow.includes("node scripts/wix-runtime-site-smoke.mjs"));
+    assert.ok(workflow.includes("id: runtime_target"));
+    assert.ok(workflow.includes("id: auth_state"));
+    assert.ok(workflow.includes("id: playwright"));
+    assert.ok(workflow.includes("steps.runtime_target.outcome == 'success'"));
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
@@ -401,6 +405,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("storageState: storageStatePath"));
     assert.ok(smoke.includes('serviceWorkers: "block"'));
     assert.ok(smoke.includes("page.goto(target"));
+    assert.ok(smoke.includes('waitUntil: isPublishedSite ? "commit" : "domcontentloaded"'));
     assert.ok(smoke.includes('page.on("pageerror"'));
     assert.ok(smoke.includes("MAX_PAGES = 40"));
     assert.ok(smoke.includes("MAX_DEPTH = 3"));
