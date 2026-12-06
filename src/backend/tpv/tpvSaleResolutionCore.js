@@ -100,8 +100,9 @@ export function prepareTpvPendingSalePayment(record, input = {}) {
         const requestedAmountMinor = input.amount === undefined || input.amount === null
             ? null
             : paymentAmountMinor(input.amount);
-        const persistedAmountMinor = Number(pendingIntent.amountMinor) ||
-            paymentAmountMinor(pendingIntent.importeAplicado ?? pendingIntent.importe);
+        const persistedAmountMinor = paymentAmountMinor(
+            pendingIntent.importe ?? pendingIntent.importeAplicado
+        );
         if ((requestedMethod && requestedMethod !== String(pendingIntent.medioPago || "").toUpperCase()) ||
             (requestedReference && requestedReference !== String(pendingIntent.externalReference || "")) ||
             (requestedAmountMinor !== null && requestedAmountMinor !== persistedAmountMinor)) {
