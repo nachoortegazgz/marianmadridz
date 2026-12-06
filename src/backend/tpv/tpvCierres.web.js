@@ -170,13 +170,17 @@ async function persistZCountAttemptAudit({
     if (prior) {
         if (makeRequestFingerprint(prior.payload?.countedByPaymentMethodMinor) !==
                 makeRequestFingerprint(countedByPaymentMethodMinor) ||
-            Number(prior.payload?.cashWithdrawnMinor) !== cashWithdrawnMinor ||
-            prior.payload?.matched !== (matched === true)) {
+            Number(prior.payload?.cashWithdrawnMinor) !== cashWithdrawnMinor) {
             throw new Error("TPV_IDEMPOTENCY_CONFLICT");
         }
-        return { item: prior, replayed: true };
+        const stale = prior.payload?.matched !== (matched === true) ||
+            makeRequestFingerprint(prior.payload?.expectedByPaymentMethodMinor) !==
+                makeRequestFingerprint(expectedByPaymentMethodMinor) ||
+            makeRequestFingerprint(prior.payload?.differenceByPaymentMethodMinor) !==
+                makeRequestFingerprint(differenceByPaymentMethodMinor);
+        return { item: prior, replayed: true, stale };
     }
-    return appendTpvAudit({
+    const appended = await appendTpvAudit({
         idempotencyKey: key,
         action: "TICKET_Z_COUNT_ATTEMPT_" + attempt,
         actorId: operator.operatorId,
@@ -185,6 +189,7 @@ async function persistZCountAttemptAudit({
         traceId,
         payload,
     });
+    return { ...appended, stale: false };
 }
 
 function zMinorMapToMoney(value) {
@@ -649,7 +654,6 @@ export const generarCierreZ = webMethod(
                     totals: await buildTpvSessionSummary(session),
                     countedByPaymentMethodMinor,
                 });
-                if (priorReconciliation.matched) throw new Error("TPV_CLOSE_PENDING_STATE_INVALID");
                 return {
                     status: "SUCCESS",
                     data: {
@@ -709,7 +713,7 @@ export const generarCierreZ = webMethod(
                         operator,
                         traceId,
                     });
-                    if (!reconciliation.matched) {
+                    if (!reconciliation.matched || attempt.stale === true) {
                         await markTpvSessionClosePending({
                             sessionId: session.sessionId,
                             operatorId: operator.operatorId,
