@@ -30,6 +30,35 @@ const ALLOWED_PAYLOAD_KEYS = Object.freeze([
     "responseStatus",
 ]);
 
+function parseInteger(value) {
+    if (typeof value !== "number" && !(typeof value === "string" && value.trim() !== "")) {
+        return Number.NaN;
+    }
+    return Number(value);
+}
+
+function normalizeArtifactMetadata({ exportId, artifactId, contentChecksum, year, quarter, recordCount }, code) {
+    const normalized = {
+        exportId: typeof exportId === "string" ? exportId.trim() : "",
+        artifactId: typeof artifactId === "string" ? artifactId.trim() : "",
+        contentChecksum: typeof contentChecksum === "string" ? contentChecksum.trim() : "",
+        year: parseInteger(year),
+        quarter: parseInteger(quarter),
+        recordCount: parseInteger(recordCount),
+    };
+    if (!normalized.exportId || normalized.exportId.length > 180 ||
+        !/^[a-f0-9]{64}$/.test(normalized.artifactId) ||
+        !/^[a-f0-9]{64}$/.test(normalized.contentChecksum)) {
+        throw Object.assign(new Error(code), { code });
+    }
+    if (!Number.isInteger(normalized.year) || normalized.year < 2000 || normalized.year > 2100 ||
+        !Number.isInteger(normalized.quarter) || normalized.quarter < 1 || normalized.quarter > 4 ||
+        !Number.isSafeInteger(normalized.recordCount) || normalized.recordCount < 0) {
+        throw Object.assign(new Error("C3_OUTBOX_PERIOD_INVALID"), { code: "C3_OUTBOX_PERIOD_INVALID" });
+    }
+    return normalized;
+}
+
 function stableJson(value) {
     if (value === null || typeof value !== "object") return JSON.stringify(value);
     if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
@@ -80,23 +109,23 @@ export async function appendC3PreparedEvent({ manifest, traceId } = {}) {
         throw Object.assign(new Error("C3_OUTBOX_TRACE_ID_REQUIRED"), { code: "C3_OUTBOX_TRACE_ID_REQUIRED" });
     }
 
-    const year = Number(manifest.period.year);
-    const quarter = Number(manifest.period.quarter);
-    const recordCount = Number(manifest.recordCount);
-    if (!Number.isInteger(year) || year < 2000 || year > 2100 ||
-        !Number.isInteger(quarter) || quarter < 1 || quarter > 4 ||
-        !Number.isSafeInteger(recordCount) || recordCount < 0) {
-        throw Object.assign(new Error("C3_OUTBOX_PERIOD_INVALID"), { code: "C3_OUTBOX_PERIOD_INVALID" });
-    }
+    const metadata = normalizeArtifactMetadata({
+        exportId: manifest.exportId,
+        artifactId: manifest.artifactId,
+        contentChecksum: manifest.contentChecksum,
+        year: manifest.period?.year,
+        quarter: manifest.period?.quarter,
+        recordCount: manifest.recordCount,
+    }, "C3_OUTBOX_MANIFEST_INVALID");
 
     const payload = {
-        exportId: String(manifest.exportId),
-        artifactId: String(manifest.artifactId),
-        fileName: String(manifest.exportId) + "-" + String(manifest.artifactId) + ".json",
-        contentChecksum: String(manifest.contentChecksum),
-        year,
-        quarter,
-        recordCount,
+        exportId: metadata.exportId,
+        artifactId: metadata.artifactId,
+        fileName: metadata.exportId + "-" + metadata.artifactId + ".json",
+        contentChecksum: metadata.contentChecksum,
+        year: metadata.year,
+        quarter: metadata.quarter,
+        recordCount: metadata.recordCount,
         dataClassification: String(manifest.dataClassification || ""),
         artifactPurpose: String(manifest.artifactPurpose || ""),
         legalUseStatus: String(manifest.legalUseStatus || ""),
@@ -200,26 +229,35 @@ export async function appendC3VerifiedEvent({ manifest, delivery, traceId } = {}
     if (!manifest || !delivery || typeof delivery !== "object") {
         throw Object.assign(new Error("C3_OUTBOX_DELIVERY_REQUIRED"), { code: "C3_OUTBOX_DELIVERY_REQUIRED" });
     }
-    const artifactId = String(manifest.artifactId || "");
-    const contentChecksum = String(manifest.contentChecksum || "");
-    if (!/^[a-f0-9]{64}$/.test(artifactId) || !/^[a-f0-9]{64}$/.test(contentChecksum) ||
-        String(delivery.contentChecksum || "") !== contentChecksum ||
-        !String(delivery.itemId || "").trim()) {
+    const metadata = normalizeArtifactMetadata({
+        exportId: manifest.exportId,
+        artifactId: manifest.artifactId,
+        contentChecksum: manifest.contentChecksum,
+        year: manifest.period?.year,
+        quarter: manifest.period?.quarter,
+        recordCount: manifest.recordCount,
+    }, "C3_OUTBOX_MANIFEST_INVALID");
+    const fileName = typeof delivery.fileName === "string" ? delivery.fileName.trim() : "";
+    const sharePointItemId = typeof delivery.itemId === "string" ? delivery.itemId.trim() : "";
+    if (!fileName || fileName.length > 255 || !sharePointItemId || sharePointItemId.length > 512 ||
+        typeof delivery.contentChecksum !== "string" || delivery.contentChecksum !== metadata.contentChecksum) {
         throw Object.assign(new Error("C3_OUTBOX_DELIVERY_INVALID"), { code: "C3_OUTBOX_DELIVERY_INVALID" });
     }
+    const artifactId = metadata.artifactId;
+    const contentChecksum = metadata.contentChecksum;
     const payload = {
-        exportId: String(manifest.exportId),
+        exportId: metadata.exportId,
         artifactId,
-        fileName: String(delivery.fileName),
+        fileName,
         contentChecksum,
-        year: Number(manifest.period.year),
-        quarter: Number(manifest.period.quarter),
-        recordCount: Number(manifest.recordCount),
+        year: metadata.year,
+        quarter: metadata.quarter,
+        recordCount: metadata.recordCount,
         dataClassification: String(manifest.dataClassification || ""),
         artifactPurpose: String(manifest.artifactPurpose || ""),
         legalUseStatus: String(manifest.legalUseStatus || ""),
         reconciliationStatus: String(manifest.reconciliationStatus || ""),
-        sharePointItemId: String(delivery.itemId),
+        sharePointItemId,
         ...(delivery.webUrl ? { webUrl: String(delivery.webUrl) } : {}),
     };
     const payloadHash = await hashSHA256(stableJson(payload));
@@ -268,30 +306,38 @@ export async function appendC3DeliveryFailureEvent({
     traceId,
 } = {}) {
     const source = prepared?.payload;
-    const artifactId = String(source?.artifactId || "");
+    const metadata = normalizeArtifactMetadata({
+        exportId: source?.exportId,
+        artifactId: source?.artifactId,
+        contentChecksum: source?.contentChecksum,
+        year: source?.year,
+        quarter: source?.quarter,
+        recordCount: source?.recordCount,
+    }, "C3_OUTBOX_DELIVERY_FAILURE_INVALID");
+    const artifactId = metadata.artifactId;
     const code = String(errorCode || "");
     const normalizedTraceId = String(traceId || prepared?.traceId || "").trim();
-    const attempts = Number(attemptNumber);
-    if (!/^[a-f0-9]{64}$/.test(artifactId) ||
-        !/^[A-Z0-9_]{3,80}$/.test(code) ||
+    const attempts = parseInteger(attemptNumber);
+    const fileName = typeof source?.fileName === "string" ? source.fileName.trim() : "";
+    if (!/^[A-Z0-9_]{3,80}$/.test(code) ||
         !Number.isSafeInteger(attempts) || attempts < 1 ||
-        !normalizedTraceId ||
-        (nextAttemptAt !== null && !Number.isFinite(Date.parse(nextAttemptAt)))) {
+        !normalizedTraceId || !fileName || fileName.length > 255 ||
+        (nextAttemptAt !== null && (typeof nextAttemptAt !== "string" || !Number.isFinite(Date.parse(nextAttemptAt))))) {
         throw Object.assign(new Error("C3_OUTBOX_DELIVERY_FAILURE_INVALID"), {
             code: "C3_OUTBOX_DELIVERY_FAILURE_INVALID",
         });
     }
 
     const payload = {
-        exportId: String(source.exportId || ""),
+        exportId: metadata.exportId,
         artifactId,
-        fileName: String(source.fileName || ""),
-        contentChecksum: String(source.contentChecksum || ""),
+        fileName,
+        contentChecksum: metadata.contentChecksum,
         errorCode: code,
         attemptNumber: attempts,
         nextAttemptAt: nextAttemptAt ? new Date(nextAttemptAt).toISOString() : null,
-        year: Number(source.year),
-        quarter: Number(source.quarter),
+        year: metadata.year,
+        quarter: metadata.quarter,
         dataClassification: String(source.dataClassification || ""),
         artifactPurpose: String(source.artifactPurpose || ""),
         legalUseStatus: String(source.legalUseStatus || ""),
