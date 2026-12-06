@@ -91,7 +91,7 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
 
-## Autorización de acceso TPV mediante Wix nativo — 2026-12-05
+## Acceso TPV — decisión vigente del propietario, 2026-12-06
 
 La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
@@ -102,7 +102,7 @@ La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asi
 - **Riesgo explícito aceptado por el propietario:** Wix no propaga los permisos de visibilidad de página a WebMethods. Al usar `Permissions.Anyone` sin guard backend, una persona que conozca el contrato puede intentar invocar directamente los WebMethods aunque no vea la página. No describir estos endpoints como protegidos por el filtro de página; la UI queda filtrada por Wix, pero la API no hereda ese permiso.
 - No usar el HTML como frontera de autorización. El iframe solo refleja el resultado y conserva allowlist, nonce, bridgeId, versión y correlación.
 
-**Verificación de código en main (`d494caff`, PR #954):** los diez módulos TPV usan `Permissions.Anyone`; `getMyCajeroContext()` no deniega por token/siteId y `requireTpvOperator()` es compatibilidad no bloqueante. La visibilidad de página por rol debe verificarse en Wix. Los límites de frecuencia GCRA se conservan como protección de abuso, no como RBAC. CI offline y contrato estático pasan; Wix Preview/Runtime autenticado sigue pendiente.
+**Verificación de código en main (PR #954; acceso) y PR #962 (reconciliación):** los diez módulos TPV usan `Permissions.Anyone`; `getMyCajeroContext()` no deniega por token/siteId y `requireTpvOperator()` es compatibilidad no bloqueante. La visibilidad de página por rol debe verificarse en Wix. Los límites de frecuencia GCRA se conservan como protección de abuso, no como RBAC. CI offline y contrato estático pasan; Wix Preview/Runtime autenticado sigue pendiente.
 
 ## Nota histórica supersedida — 2026-12-02
 
@@ -124,7 +124,7 @@ El ciclo se aplica a apertura, venta, movimientos de caja, devolución, consulta
 
 Las operaciones sincronizadas se serializan en el cliente para evitar lecturas/escrituras solapadas sobre la misma vista. Si falla la lectura previa, la operación no se envía. Si falla la lectura posterior a una escritura ya enviada, se devuelve un error de resultado incierto con requiresReconciliation; se conserva la clave idempotente y se indica que no debe repetirse con una clave nueva. No se convierte una respuesta de sincronización fallida en una falsa confirmación.
 
-El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. La autorización y la idempotencia siguen perteneciendo al backend.
+El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap de escritura, no abre caja automáticamente, no crea movimientos ni repite ventas. Las validaciones de dominio e idempotencia permanecen en backend; la visibilidad de página es nativa Wix y no se transmite como permiso a los WebMethods.
 
 **Verificación histórica:** sincronización central y contratos incorporados mediante PR #875; fallback de bootstrap y documentación mediante PR #876. La frase «No hay evidencia de ejecución CI» describía el corte original del 2026-12-02 y ya no es el estado de CI del código TPV: consultar [STATE-NOW](STATE-NOW.md) para el run del HEAD actual. Preview/Runtime autenticado, persistencia CMS y actualización efectiva en navegador siguen pendientes.
 
@@ -132,7 +132,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 
 - `initializeTpvCaja(traceId)` es el único inicializador del singleton `CajaActual`. Se ejecuta explícitamente desde `SESSION_OPEN`, bajo `withCajaActualProjectionLock`, con lectura posterior del singleton fijo; no debe ejecutarse desde `CASHIER_STATE` ni mediante inserción REST directa.
 - El bootstrap deja la caja `CERRADA`, importes y contadores en cero, estructuras `OBJECT` vacías, arrays vacíos y metadatos de sesión/ticket/fiscalidad sin valor. Incluye todos los campos de negocio de la revisión física actual de `CajaActual`; los campos de sistema los genera Wix.
-- `SESSION_OPEN` valida primero el operador mediante `resolveTpvContext`, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
+- `SESSION_OPEN` resuelve el contexto de atribución mediante `resolveTpvContext`, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. La resolución de identidad no concede ni deniega acceso. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
 - Los movimientos físicos TPV mantienen `fiscalPeriod` como clave obligatoria `YYYY-MM`, calculada desde `recordTimestamp` en `Europe/Madrid`. No rellenan `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` ni `tipoImpositivo` cuando no existe factura. Esos campos quedan opcionales en el esquema físico; el validador del flujo fiscal no TPV continúa exigiéndolos.
 - `ControlOperativo` exige siempre `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los locks TPV además validan estado `ACTIVE|RELEASED`, versión NUMBER no negativa, `expiresAt` DATETIME, identificador de ámbito dentro de `payload`, `sourceType` y `siteId` canónicos y formato de clave determinista.
 - Los campos raíz legacy `ownerToken` y `recordNature` no forman parte del contrato de nuevas escrituras cuando la política de datos los excluye. Los registros históricos se conservan; no se migran ni borran automáticamente. La reconciliación del singleton `CajaActual` no lee ni exige `recordNature`: valida identidad del singleton, estado inicial, ausencia de sesión, actividad económica cero y ledgers TPV sin marcador QA; revalida bajo lock y verifica read-back (PR #962).
