@@ -32,6 +32,7 @@ import { createWidgetBridge } from "public/widgetBridge";
 function mapTpvCashierState(result) {
     if (result?.status !== "SUCCESS" || !result.data) return result;
     const data = result.data;
+    const closePending = data.operationalStatus === "CIERRE_PENDIENTE" || data.closePending === true;
     const open = data.operationalStatus === "ABIERTA" || data.status === "ABIERTA";
     const dayKey = String(data.sessionId || "").replace(/^TPV-SESSION-/, "");
     const operationDate = /^\d{8}$/.test(dayKey)
@@ -42,7 +43,10 @@ function mapTpvCashierState(result) {
     return {
         ...result,
         data: {
-            cashRegisterStatus: open ? "ABIERTA" : "CERRADA",
+            cashRegisterStatus: closePending ? "CIERRE_PENDIENTE" : (open ? "ABIERTA" : "CERRADA"),
+            closePending,
+            openingCash: data.nextSessionPreview?.openingCash ?? null,
+            openingCashSource: data.nextSessionPreview?.openingCashSource || null,
             netAmount: amounts.reduce((sum, value) => sum + value, 0),
             totalOperations: data.totalOperations ?? 0,
             operationDate,
@@ -71,7 +75,9 @@ const ACTIONS = {
 
     Z_CLOSING: ({ payload }) => generarCierreZ({
         sessionId: payload?.sessionId,
-        countedCash: payload?.countedCash,
+        countedByPaymentMethod: payload?.countedByPaymentMethod,
+        cashWithdrawn: payload?.cashWithdrawn,
+        countAttempt: payload?.countAttempt ?? 1,
         differenceReason: payload?.differenceReason || "",
         idempotencyKey: payload?.idempotencyKey,
     }),
