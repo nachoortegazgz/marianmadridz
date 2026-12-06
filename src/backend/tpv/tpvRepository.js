@@ -601,6 +601,7 @@ export async function markTpvSessionClosePending({
             closePendingAt: timestamp,
             closePendingBy: String(operatorId || ""),
             closePendingAttemptId: normalizedAttemptId,
+            closePendingTraceId: String(traceId || ""),
         };
         const updated = {
             ...caja,
@@ -612,7 +613,6 @@ export async function markTpvSessionClosePending({
             lastOperationType: "TPV_CLOSE_PENDING",
             lastOperationAt: timestamp,
             lastOperationStatus: "RECUENTO_REQUERIDO",
-            traceId: String(traceId || caja.traceId || ""),
             _updatedDate: timestamp,
         };
         await assertFiscalLedgerLock(lock);
@@ -654,6 +654,7 @@ export async function closeTpvCajaSessionProjection({
             closePendingAt: null,
             closePendingBy: null,
             closePendingAttemptId: null,
+            closePendingTraceId: null,
             closedAt: timestamp,
             closedBy,
             countedByPaymentMethodMinor: Object.fromEntries(
@@ -860,6 +861,7 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
                 sourceState.closePendingAt = null;
                 sourceState.closePendingBy = null;
                 sourceState.closePendingAttemptId = null;
+                sourceState.closePendingTraceId = null;
                 sourceState.closedAt = next.closedAt;
                 sourceState.closedBy = String(next.closedBy || "");
                 sourceState.fundCashMinor = Number(record.totals?.fundCashMinor || 0);
