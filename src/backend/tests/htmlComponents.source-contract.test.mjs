@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Script } from "node:vm";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -361,7 +360,7 @@ test("TPV HTML component scripts parse as JavaScript", () => {
     const html = read(fileName);
     for (const [index, source] of extractInlineScripts(html, fileName).entries()) {
       assert.doesNotThrow(
-        () => new Script(source, { filename: fileName + "#" + index }),
+        () => new vm.Script(source, { filename: fileName + "#" + index }),
         fileName + " script " + index + " must parse",
       );
     }
