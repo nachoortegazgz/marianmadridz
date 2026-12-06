@@ -15,8 +15,8 @@ import time
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 PREVIEW_SELECTOR_RE = re.compile(r"What would you like to preview\?", re.IGNORECASE)
 PUBLISH_SELECTOR_RE = re.compile(r"What would you like to publish\?", re.IGNORECASE)
-REMOTE_SOURCE_RE = re.compile(r"Latest commit from\s+(?:origin/)?[^\s]+", re.IGNORECASE)
-DEFAULT_BRANCH_SOURCE_RE = re.compile(r"Latest commit from\s+(?:origin/)?main\b", re.IGNORECASE)
+REMOTE_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?[^\s]+|Remote\s*-\s*default branch)", re.IGNORECASE)
+DEFAULT_BRANCH_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?main\b|Remote\s*-\s*default branch)", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
@@ -117,7 +117,7 @@ def terminate_child(pid: int) -> None:
 def self_test() -> None:
     preview_selector = clean_output(
         "What would you like to preview?\n"
-        "❯ Latest commit from origin/main\n"
+        "❯ Remote - default branch\n"
         "  Local code"
     )
     publish_selector = clean_output(
