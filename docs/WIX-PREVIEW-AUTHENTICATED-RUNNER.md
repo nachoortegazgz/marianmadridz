@@ -19,13 +19,13 @@ Wix CLI for Sites requiere Node.js **24.22.1 o superior**. El workflow fija Node
 
 El comando `wix preview` crea un Preview remoto; no equivale a `wix publish`. El runner PTY selecciona `Local code`, espera la URL emitida por Wix y finaliza el proceso CLI cuando la URL está disponible. Conserva `wix-preview.log` como artefacto.
 
-No se publica el sitio desde CI. La política QA del propietario identifica Marian Madrid como sitio QA publicado y sin actividad comercial real. El contexto Wix consultado el 2026-12-06 devolvió estado `Draft`, en conflicto con esa confirmación del propietario; no se usa ese metadato como bloqueo de negocio. Si Wix CLI devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, se registra como fallo del servicio/pipeline Preview y no se intenta publicar automáticamente.
+No se publica el sitio desde CI. La política QA del propietario identifica Marian Madrid como sitio QA publicado y sin actividad comercial real. El contexto Wix consultado el 2026-12-06 devolvió estado `Draft`, en conflicto con esa confirmación del propietario; no se usa ese metadato como bloqueo de negocio. Si Wix CLI devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el workflow reintenta hasta 3 veces con espera creciente. Si persiste, revisar el permiso **Wix CLI for Sites - Git Integration** de `CLI_API_KEY` y la disponibilidad del pipeline Preview. No se intenta publicar automáticamente.
 
 ## Secretos de GitHub Actions
 
 Configurar en **Settings → Secrets and variables → Actions**:
 
-- `CLI_API_KEY`: autenticación Wix CLI.
+- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI for Sites - Git Integration**; `wix whoami` por sí solo no prueba ese permiso.
 - `STORAGE_STATE_B64`: estado Playwright autenticado del miembro QA.
 - `WIX_QA_CUSTOMER_EMAIL`: email privado del contacto QA.
 - `WIX_QA_CUSTOMER_PHONE`: teléfono privado del contacto QA.
