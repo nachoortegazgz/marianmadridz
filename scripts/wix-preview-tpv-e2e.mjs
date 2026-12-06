@@ -58,6 +58,10 @@ function createRecordMarker() {
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
 assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
+const runtimeHostname = new URL(previewUrl).hostname;
+const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(runtimeHostname);
+const liveSiteReadOnly = isPublishedSite && executionMode === "read-only";
+assert.ok(!isPublishedSite || liveSiteReadOnly, "LIVE_SITE_E2E_MUST_BE_READ_ONLY");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
@@ -115,9 +119,9 @@ const allowedParentOrigins = [
 
 const report = {
     result: "FAIL",
-    environment: "WIX_EDITOR_PREVIEW",
-    qaEnvironmentClassification: "OWNER_DESIGNATED_QA_SITE",
-    dataEnvironment: "WIX_EDITOR_PREVIEW_SITE_DATA",
+    environment: liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
+    qaEnvironmentClassification: liveSiteReadOnly ? "LIVE_SITE_READ_ONLY" : "OWNER_DESIGNATED_QA_SITE",
+    dataEnvironment: liveSiteReadOnly ? "LIVE_SITE_DATA_READ_ONLY" : "WIX_EDITOR_PREVIEW_SITE_DATA",
     cmsDataPlane: "UNVERIFIED_BY_RUNNER",
     siteHost: null,
     executionMode,
