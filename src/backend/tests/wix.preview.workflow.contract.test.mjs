@@ -255,3 +255,45 @@ test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox
     assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
     assert.doesNotMatch(workflow + runner, /data_isolation_confirmed|WIX_TPV_DATA_ISOLATION_CONFIRMED|CMS Preview isolation/);
 });
+
+
+test("WIX-PREVIEW-15 controlled QA writes use Nacho Ortega and fictitious offline transactions only", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const runner = await readFile(runnerUrl, "utf8");
+    const sales = await readFile(new URL("../tpv/tpvVentas.web.js", import.meta.url), "utf8");
+    const nativeCommerce = await readFile(new URL("../tpv/tpvNativeCommerce.js", import.meta.url), "utf8");
+    const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
+
+    assert.match(workflow, /automations_guarded:[\\s\\S]*?default: NO/);
+    assert.match(workflow, /fictitious_transactions_confirmed:[\\s\\S]*?default: NO/);
+    assert.match(workflow, /test_customer_name:[\\s\\S]*?default: Nacho Ortega/);
+    assert.match(workflow, /test_customer_confirmed:[\\s\\S]*?default: NO/);
+    assert.match(workflow, /AUTOMATIONS_GUARDED: \\$\\{\\{ inputs\\.automations_guarded \\}\\}/);
+    assert.match(workflow, /FICTITIOUS_TRANSACTIONS_CONFIRMED: \\$\\{\\{ inputs\\.fictitious_transactions_confirmed \\}\\}/);
+    assert.match(workflow, /TEST_CUSTOMER_NAME: \\$\\{\\{ inputs\\.test_customer_name \\}\\}/);
+    assert.match(workflow, /TEST_CUSTOMER_CONFIRMED: \\$\\{\\{ inputs\\.test_customer_confirmed \\}\\}/);
+    assert.match(workflow, /Wix Automations and outbound notifications have not been disabled or safely scoped to QA/);
+    assert.match(workflow, /Fictitious transaction confirmation is required/);
+    assert.match(workflow, /E2E test customer must be exactly Nacho Ortega/);
+    assert.match(workflow, /wix-preview\\.log/);
+
+    assert.match(runner, /WIX_TPV_TEST_CUSTOMER_NAME \\|\\| "Nacho Ortega"/);
+    assert.match(runner, /phase = "test-customer-resolution"/);
+    assert.match(runner, /CUSTOMERS_SEARCH/);
+    assert.match(runner, /matches\\.length, 1/);
+    assert.match(runner, /contactId: testCustomerContactId/);
+    assert.match(runner, /customerContactId, testCustomerContactId/);
+    assert.match(runner, /manualOfflinePaymentsInvoked/);
+    assert.match(runner, /externalPaymentsInvoked: false/);
+    assert.doesNotMatch(runner, /report\\.externalPaymentsInvoked = true/);
+    assert.match(runner, /createRecordMarker\\(\\) \\+ "-E2E-PARTIAL-CARD-/);
+    assert.match(runner, /createRecordMarker\\(\\) \\+ "-E2E-PARTIAL-BIZUM-/);
+    assert.match(sales, /customerContactId,/);
+    assert.match(sales, /customerContactId: record\\.customerContactId \\|\\| null/);
+    assert.match(nativeCommerce, /offlinePayment: true/);
+
+    assert.match(pty, /os\\.write\\(master_fd, b"\\\\x1b\\[B"\\)/);
+    assert.match(pty, /time\\.sleep\\(0\\.2\\)/);
+    assert.match(pty, /os\\.write\\(master_fd, b"\\\\r"\\)/);
+    assert.match(pty, /if process_exit_code is None and preview_success:/);
+});
