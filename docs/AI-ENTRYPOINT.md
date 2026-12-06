@@ -1,14 +1,14 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Revisión:** 2026-12-06 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
+**Revisión:** 2026-12-06 20:44 Europe/Madrid · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA del proyecto, accesible por su dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Toda actividad y dato operativo del proyecto es QA/sintético. No volver a tratarlo como un negocio activo ni añadir cautelas por actividad comercial. Solo el propietario puede cambiar esta clasificación.  
-**HEAD main:** `aa2025a8b03397b11913433e9bd2191042cf6b11` (PR #962, 2026-12-06). CI post-merge: backend offline quality gates run `47595445047` SUCCESS; secret scanning run `47595445028` SUCCESS. PR #963 está abierta y limitada a Capa 3/outbox (CI offline y secret scanning SUCCESS); no forma parte de main. PR #964 es la consolidación documental Draft. PR #965 es Draft para autenticación Wix CLI: su check PR pasó el contrato estático, pero omitió los pasos CLI y Runtime.  
+**HEAD probado en main:** `e5b2f5939648cd830437582944948fe08d1b7d46`. CI offline y secret scanning SUCCESS; Wix CLI autenticado SUCCESS; creación Preview FAILURE en run `47689709687` por `PUBLISH_PIPELINE_TASK_NOT_FOUND` y timeout posterior. Playwright/Runtime no alcanzados.
 **Release:** NO-GO comercial. Wix Runtime, sincronización Git↔Wix y conciliación CMS actual no comprobados.
 
 ## Orden de lectura
 
-1. [STATE-NOW](STATE-NOW.md) — estado resumido, SHA, CI y bloqueadores vigentes; distingue main de PR #966 pendiente de merge.
+1. [STATE-NOW](STATE-NOW.md) — estado resumido, SHA, CI y bloqueadores vigentes.
 2. [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) — autoridad y reglas de ejecución.
 3. [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — directriz de oro, identidad QA, marcador y efectos externos.
 4. [PROJECT-CANON](PROJECT-CANON.md) — arquitectura e invariantes.
@@ -16,7 +16,8 @@
 6. [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
 7. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) — siete hitos restantes y criterios de cierre.
 8. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) — contraste de hallazgos de la auditoría original.
-9. [INDEX](INDEX.md) — catálogo y archivo histórico.
+9. [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md) — instrucciones operativas CLI, Playwright, secretos y dispatch.
+10. [INDEX](INDEX.md) — catálogo y archivo histórico.
 
 ## Autoridad
 
