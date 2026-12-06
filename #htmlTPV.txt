@@ -2797,7 +2797,7 @@ body {
 
 
   function saleReceiptHtml(sale) {
-    const dateValue = sale.createdAt || sale._createdDate;
+    const dateValue = sale.lastPayment?.createdDate || sale.createdAt || sale._createdDate;
     const date = dateValue ? new Date(dateValue) : null;
     const dateLabel = date && Number.isFinite(date.getTime())
       ? new Intl.DateTimeFormat("es-ES", {
@@ -2817,26 +2817,43 @@ body {
       return '<div class="ticket-row"><span>' + esc(name) + ' × ' +
         esc(quantityLabel) + '</span><strong>' + esc(amountLabel) + '</strong></div>';
     }).join("");
-    const payment = sale.paymentSelection?.[0] || {};
-    const paymentMethod = sale.medioPago || payment.medioPago || "—";
-    const paymentStatus = sale.paymentStatus || payment.paymentStatus ||
-      (payment.confirmed === true ? "PAID" : "PENDING");
-    const paymentStatusLabel = paymentStatus === "PAID" ? "COBRADA" : "PENDIENTE";
-    const paymentId = sale.paymentId || payment.paymentId || "—";
-    const externalReference = sale.externalReference || payment.externalReference || null;
+    const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
+    const payment = sale.lastPayment || selection[selection.length - 1] || {};
+    const paymentMethod = payment.medioPago || sale.medioPago || "—";
+    const paymentStatus = sale.paymentStatus || "NOT_PAID";
+    const paymentStatusLabel = paymentStatus === "PAID"
+      ? "COBRADA ÍNTEGRAMENTE"
+      : paymentStatus === "PARTIALLY_PAID"
+        ? "PAGO PARCIAL · SALDO PENDIENTE"
+        : "PENDIENTE DE COBRO";
+    const paymentId = payment.paymentId || sale.paymentId || "—";
+    const externalReference = payment.externalReference || null;
     const saleId = sale.saleId || sale.idempotencyKey || "—";
     const orderReference = sale.order?.orderNumber || sale.orderNumber || sale.orderId || "—";
-    const total = sale.totalVenta ??
-      (Number.isSafeInteger(sale.totalVentaMinor) ? sale.totalVentaMinor / 100 : 0);
+    const totalMinor = Number(sale.totalVentaMinor || 0);
+    const total = sale.totalVenta ?? (Number.isSafeInteger(totalMinor) ? totalMinor / 100 : 0);
+    const paidMinor = Number(sale.amountPaidMinor || 0);
+    const pendingMinor = Number(sale.pendingBalanceMinor ??
+      Math.max(0, totalMinor - paidMinor));
+    const partialAmountMinor = Number(payment.amountMinor ||
+      Math.round(Number(payment.importeAplicado || 0) * 100));
     const subtotalLabel = sale.subtotalNeto == null ? "—" : money(sale.subtotalNeto);
     const taxLabel = sale.impuestosTotal == null ? "—" : money(sale.impuestosTotal);
     const reconciliationLabel = sale.requiresReconciliation === true
       ? "PENDIENTE DE CONCILIACIÓN"
       : "REGISTRADA";
+    const receiptTitle = pendingMinor > 0
+      ? "JUSTIFICANTE DE PAGO PARCIAL · COPIA"
+      : payment ? "JUSTIFICANTE DE COBRO FINAL · COPIA" : "TICKET DE VENTA · COPIA";
+    const paymentRows = selection.map((entry, index) =>
+      '<div class="ticket-row"><span>' + esc(String(index + 1) + ". " + (entry.medioPago || "—")) +
+      '</span><strong>' + esc(money(Number(entry.amountMinor || Math.round(Number(entry.importeAplicado || 0) * 100)) / 100)) +
+      '</strong></div>'
+    ).join("");
     return [
       '<article class="ticket-receipt" id="saleReceipt">',
       "<h3>Marian Madrid</h3>",
-      "<p>TICKET DE VENTA · COPIA</p>",
+      "<p>" + receiptTitle + "</p>",
       '<div class="ticket-divider"></div>',
       "<p>Fecha: " + esc(dateLabel) + "</p>",
       "<p>Sesión: " + esc(sale.sessionId || "—") + "</p>",
@@ -2847,10 +2864,14 @@ body {
       '<div class="ticket-divider"></div>',
       '<div class="ticket-row"><span>Subtotal</span><strong>' + esc(subtotalLabel) + "</strong></div>",
       '<div class="ticket-row"><span>Impuestos</span><strong>' + esc(taxLabel) + "</strong></div>",
-      '<div class="ticket-row"><span>TOTAL</span><strong>' + esc(money(total)) + "</strong></div>",
+      '<div class="ticket-row"><span>TOTAL VENTA</span><strong>' + esc(money(total)) + "</strong></div>",
       '<div class="ticket-divider"></div>',
-      '<div class="ticket-row"><span>Medio de pago</span><strong>' + esc(paymentMethod) + "</strong></div>",
-      '<div class="ticket-row"><span>Estado del cobro</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Pago de este justificante</span><strong>' + esc(money(partialAmountMinor / 100)) + "</strong></div>",
+      '<div class="ticket-row"><span>Medio utilizado</span><strong>' + esc(paymentMethod) + "</strong></div>",
+      '<div class="ticket-row"><span>Acumulado pagado</span><strong>' + esc(money(paidMinor / 100)) + "</strong></div>",
+      '<div class="ticket-row"><span>SALDO PENDIENTE</span><strong>' + esc(money(pendingMinor / 100)) + "</strong></div>",
+      paymentRows ? "<p>Pagos registrados en esta venta:</p>" + paymentRows : "",
+      '<div class="ticket-row"><span>Estado del pedido</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
       '<div class="ticket-row"><span>Estado TPV</span><strong>' + esc(reconciliationLabel) + "</strong></div>",
       '<div class="ticket-row"><span>Auditoría</span><strong>' +
         esc(sale.auditPersisted === true ? "REGISTRADA" : sale.auditPersisted === false ? "PENDIENTE" : "NO VERIFICADA") +
@@ -2860,7 +2881,7 @@ body {
         : "",
       "<p>Referencia de pago Wix: " + esc(paymentId) + "</p>",
       externalReference ? "<p>Referencia externa: " + esc(externalReference) + "</p>" : "",
-      "<p>Conserve este comprobante para consultas o devoluciones.</p>",
+      "<p>Conserve este justificante. La venta solo queda saldada cuando el saldo pendiente es 0,00 €.</p>",
       "</article>",
     ].join("");
   }
