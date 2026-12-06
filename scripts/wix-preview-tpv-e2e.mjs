@@ -1502,6 +1502,13 @@ async function run() {
         expectedCashMinor
     );
     assert.deepEqual(ticketZData.countedByPaymentMethod, countedByPaymentMethod);
+    for (const method of TPV_Z_PAYMENT_METHODS) {
+        assert.equal(
+            Math.round(Number(ticketZData.differenceByPaymentMethod[method]) * 100),
+            0,
+            "Ticket Z payment-method difference is non-zero: " + method
+        );
+    }
     report.ticketZInvoked = true;
 
     phase = "ticket-z-idempotent-replay";
@@ -1560,9 +1567,15 @@ async function run() {
     const auditData = assertSuccess(auditEnvelope, "AUDIT_LIST");
     const auditItems = Array.isArray(auditData.items) ? auditData.items : [];
     const ticketAudit = auditItems.find((item) => item.action === "TICKET_X_GENERATED");
+    const firstCountAudit = auditItems.find((item) => item.action === "TICKET_Z_COUNT_ATTEMPT_1");
+    const secondCountAudit = auditItems.find((item) => item.action === "TICKET_Z_COUNT_ATTEMPT_2");
     const closeAudit = auditItems.find((item) => item.action === "TICKET_Z_CLOSED");
     assert.ok(ticketAudit?.id, "Ticket X audit record not found");
+    assert.ok(firstCountAudit?.id, "Ticket Z first-count audit record not found");
+    assert.ok(secondCountAudit?.id, "Ticket Z second-count audit record not found");
     assert.ok(closeAudit?.id, "Ticket Z audit record not found");
+    report.ticketZ.firstCountAuditId = firstCountAudit.id;
+    report.ticketZ.secondCountAuditId = secondCountAudit.id;
     const saleAudit = auditItems.find((item) => item.action === "VENTA_TPV_REGISTRADA" && item.entityId === saleIdempotencyKey);
     const orderAudit = auditItems.find((item) => item.action === "PEDIDO_WIX_TPV_VINCULADO" && item.entityId === saleIdempotencyKey);
     assert.ok(saleAudit?.id, "Sale audit record not found");
