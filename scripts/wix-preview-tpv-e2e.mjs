@@ -11,7 +11,7 @@ const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const writeMode = executionMode === "session-open" || executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
-const testCustomerName = process.env.WIX_TPV_TEST_CUSTOMER_NAME || "Nacho Ortega";
+const testCustomerName = String(process.env.WIX_TPV_TEST_CUSTOMER_NAME || "").trim();
 const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
 const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
 const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
@@ -57,8 +57,8 @@ if (writeMode) {
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
     if (executionMode === "e2e") {
-        assert.equal(testCustomerName, "Nacho Ortega", "E2E test customer must be exactly Nacho Ortega");
-        assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of Nacho Ortega as test customer");
+        assert.ok(testCustomerName, "E2E writes require WIX_TPV_TEST_CUSTOMER_NAME in GitHub Actions secrets");
+        assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of the secret-designated test customer");
     }
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
@@ -116,7 +116,6 @@ const report = {
     externalEffectsGuarded,
     automationsGuarded,
     fictitiousTransactionsConfirmed,
-    testCustomerName: executionMode === "e2e" ? testCustomerName : null,
     testCustomer: null,
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded &&
         automationsGuarded && fictitiousTransactionsConfirmed &&
@@ -684,12 +683,12 @@ async function run() {
         const matches = (Array.isArray(customerData.items) ? customerData.items : [])
             .filter((item) => normalizeName(item.displayName) === normalizeName(testCustomerName));
         assert.equal(matches.length, 1,
-            "E2E requires exactly one existing Wix Contact named Nacho Ortega; found " + matches.length);
+            "E2E requires exactly one existing Wix Contact matching the secret-designated customer; found " + matches.length);
         testCustomerContactId = String(matches[0].identityId || "");
         assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testCustomerContactId),
-            "Nacho Ortega Wix Contact ID is invalid");
+            "Secret-designated Wix Contact ID is invalid");
         report.testCustomer = {
-            displayName: matches[0].displayName,
+            label: "DESIGNATED_QA_CUSTOMER",
             contactIdSha256: createHash("sha256").update(testCustomerContactId).digest("hex"),
             contactResolved: true,
             selectedForAllSales: true,
