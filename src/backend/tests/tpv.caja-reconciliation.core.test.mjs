@@ -23,7 +23,7 @@ function fixture() {
         bizumAmount: 0,
         otherAmount: 0,
         difference: 0,
-        salesCount: 3,
+        salesCount: 0,
         differenceReason: "SIN_DIFERENCIA",
         cashMovementId: "SIN_MOVIMIENTOS",
         lastMovementAt: new Date("2026-12-01T10:00:00.000Z"),
@@ -116,7 +116,7 @@ test("unverified CajaActual transitions to a canonical closed bootstrap without 
     assert.equal(runtime.legacyProjection.expectedCash, 0);
     assert.equal(runtime.legacyProjection.countedCash, 0);
     assert.equal(runtime.legacyProjection.difference, 0);
-    assert.equal(runtime.legacyProjection.salesCount, 3);
+    assert.equal(runtime.legacyProjection.salesCount, 0);
     assert.equal(updated.canStartSession, undefined);
     assert.equal(updated.projectionStatus, undefined);
     assert.equal(Object.prototype.hasOwnProperty.call(updated, "recordNature"), false);
