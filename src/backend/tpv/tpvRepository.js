@@ -545,12 +545,14 @@ export async function readTpvCajaSnapshot() {
     });
     return {
         projectionStatus: session ? "CANONICAL" : (canonicalBootstrap ? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"),
-        canStartSession: canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate,
+        canStartSession: !session?.closePending && (canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate),
+        closePending: session?.closePending === true,
         cashRegisterStatus: caja.cashRegisterStatus || "DESCONOCIDO",
         snapshotSource: caja.snapshotSource || null,
         sessionId: session?.sessionId || null,
         openedAt: session?.openedAt || null,
         openedBy: session?.operatorDisplayName || session?.operatorId || null,
+        fundCash: Number.isFinite(Number(caja.fundCashAmount)) ? Number(caja.fundCashAmount) : null,
     };
 }
 
@@ -565,8 +567,70 @@ async function _getCajaActual() {
     return result.items[0] || null;
 }
 
+export async function markTpvSessionClosePending({
+    sessionId, operatorId, attemptId, traceId,
+}) {
+    const normalizedSessionId = String(sessionId || "").trim();
+    const normalizedAttemptId = String(attemptId || "").trim();
+    if (!normalizedSessionId || !normalizedAttemptId) {
+        throw new Error("TPV_CLOSE_PENDING_INPUT_INVALID");
+    }
+    return withCajaActualProjectionLock("TPV_CLOSE_PENDING:" + normalizedSessionId, async (lock) => {
+        const caja = await _getCajaActual();
+        if (!caja) throw new Error("CERRAR_SESSION_NOT_FOUND");
+        assertTpvCajaIntegrity(caja);
+        const state = getTpvRuntimeState(caja);
+        if (String(state?.sessionId || "") !== normalizedSessionId) {
+            throw new Error("TPV_SESSION_MISMATCH");
+        }
+        if (caja.cashRegisterStatus !== "ABIERTA") {
+            throw new Error("TPV_SESSION_NOT_OPEN");
+        }
+        if (state.closePending === true) {
+            if (String(state.closePendingAttemptId || "") !== normalizedAttemptId) {
+                throw new Error("TPV_SESSION_CLOSE_ALREADY_PENDING");
+            }
+            return { item: caja, replayed: true };
+        }
+        const timestamp = new Date();
+        const runtime = {
+            ...state,
+            closePending: true,
+            closePendingAt: timestamp,
+            closePendingBy: String(operatorId || ""),
+            closePendingAttemptId: normalizedAttemptId,
+        };
+        const updated = {
+            ...caja,
+            conceptOperations: {
+                ...(caja.conceptOperations && typeof caja.conceptOperations === "object" ? caja.conceptOperations : {}),
+                tpvRuntime: runtime,
+            },
+            lastOperationId: "TPV_CLOSE_PENDING:" + normalizedSessionId,
+            lastOperationType: "TPV_CLOSE_PENDING",
+            lastOperationAt: timestamp,
+            lastOperationStatus: "RECUENTO_REQUERIDO",
+            traceId: String(traceId || caja.traceId || ""),
+            _updatedDate: timestamp,
+        };
+        await assertFiscalLedgerLock(lock);
+        const item = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+        return { item, replayed: false };
+    });
+}
+
 export async function closeTpvCajaSessionProjection({
-    sessionId, countedCash, expectedCash, difference, operatorId, closedAt = new Date(),
+    sessionId,
+    countedCash,
+    expectedCash,
+    difference,
+    countedByPaymentMethod = {},
+    expectedByPaymentMethod = {},
+    differenceByPaymentMethod = {},
+    cashWithdrawn = 0,
+    fundCash = 0,
+    operatorId,
+    closedAt = new Date(),
 }) {
     return withCajaActualProjectionLock("TPV_SESSION_CLOSE:" + sessionId, async (lock) => {
         const caja = await _getCajaActual();
@@ -576,35 +640,59 @@ export async function closeTpvCajaSessionProjection({
         if (String(state?.sessionId || "") !== String(sessionId || "")) {
             throw new Error("TPV_SESSION_MISMATCH");
         }
-        if (caja.cashRegisterStatus === "CERRADA" && caja.closedAt) {
-            return { item: caja, replayed: true };
-        }
-        if (caja.cashRegisterStatus !== "ABIERTA") {
+        if (caja.cashRegisterStatus !== "ABIERTA" && caja.cashRegisterStatus !== "CERRADA") {
             throw new Error("TPV_SESSION_NOT_OPEN");
         }
         const timestamp = closedAt instanceof Date ? closedAt : new Date(closedAt);
         if (Number.isNaN(timestamp.getTime())) throw new Error("TPV_CLOSE_TIMESTAMP_INVALID");
+        const closedBy = String(operatorId || "");
+        const runtime = {
+            ...state,
+            closePending: false,
+            closePendingAt: null,
+            closePendingBy: null,
+            closePendingAttemptId: null,
+            closedAt: timestamp,
+            closedBy,
+            fundCashMinor: Math.round(Number(fundCash) * 100),
+        };
         const updated = {
             ...caja,
             cashRegisterStatus: "CERRADA",
             closedAt: timestamp,
-            closedBy: String(operatorId || ""),
+            closedBy,
             countedCash: Number(countedCash),
             expectedCash: Number(expectedCash),
             difference: Number(difference),
+            countedByPaymentMethod: { ...countedByPaymentMethod },
+            expectedByPaymentMethod: { ...expectedByPaymentMethod },
+            differenceByPaymentMethod: { ...differenceByPaymentMethod },
+            cashWithdrawnAmount: Number(cashWithdrawn),
+            fundCashAmount: Number(fundCash),
+            cashAmount: Number(fundCash),
             lastOperationId: "TPV_SESSION_CLOSE:" + sessionId,
             lastOperationType: "TPV_SESSION_CLOSE",
             lastOperationAt: timestamp,
             lastOperationStatus: "REGISTRADO",
             conceptOperations: {
                 ...(caja.conceptOperations && typeof caja.conceptOperations === "object" ? caja.conceptOperations : {}),
-                tpvRuntime: { ...state, closedAt: timestamp, closedBy: String(operatorId || "") },
+                tpvRuntime: runtime,
             },
             _updatedDate: timestamp,
         };
+        const alreadyClosed = caja.cashRegisterStatus === "CERRADA" && caja.closedAt;
+        const projectionMatches = alreadyClosed &&
+            Number(caja.fundCashAmount) === Number(fundCash) &&
+            Number(caja.cashWithdrawnAmount) === Number(cashWithdrawn) &&
+            Number(caja.countedCash) === Number(countedCash) &&
+            Number(caja.expectedCash) === Number(expectedCash) &&
+            Number(caja.difference) === Number(difference);
+        if (projectionMatches && state.closePending !== true) {
+            return { item: caja, replayed: true };
+        }
         await assertFiscalLedgerLock(lock);
         const item = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
-        return { item, replayed: false };
+        return { item, replayed: alreadyClosed };
     });
 }
 
@@ -649,6 +737,7 @@ function _sessionFromCaja(caja) {
         openedAt,
         closedAt,
         openingCashMinor: Math.round(Number(caja.openingCashAmount || 0) * 100),
+        closePending: state.closePending === true,
         cashierMemberId: caja.openedBy || null,
         operatorId: state.operatorId || caja.openedBy || null,
         actorId: state.actorId || caja.openedBy || null,
@@ -689,6 +778,12 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
                 ? { ...caja.conceptOperations }
                 : {};
             const sourceState = { ...getTpvRuntimeState({ conceptOperations }) };
+            const isCloseMovement = collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA &&
+                String(record.movementType || "").toUpperCase() === "CIERRE";
+            if (sourceState.closePending === true &&
+                collection !== TPV_COLLECTIONS.TICKET_Z && !isCloseMovement) {
+                throw new Error("TPV_SESSION_CLOSE_PENDING");
+            }
             const appliedIds = Array.isArray(sourceState.appliedMovementIds) ? sourceState.appliedMovementIds : [];
             if (eventId && appliedIds.includes(eventId)) return caja;
             if (eventId && appliedIds.length >= MAX_TPV_PROJECTION_EVENTS) {
@@ -701,7 +796,9 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
             next.lastOperationStatus = "REGISTRADO";
             next.traceId = String(record.traceId || caja.traceId || "");
             next.snapshotSource = TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE;
-            next.cashRegisterStatus = collection === TPV_COLLECTIONS.TICKET_Z ? "CERRADA" : "ABIERTA";
+            next.cashRegisterStatus = collection === TPV_COLLECTIONS.TICKET_Z && record.closed === true
+                ? "CERRADA"
+                : (isCloseMovement ? caja.cashRegisterStatus : "ABIERTA");
 
             if (collection === TPV_COLLECTIONS.VENTAS && record.status === "CONFIRMADA") {
                 next.salesCount = Number(caja.salesCount || 0) + 1;
@@ -739,13 +836,26 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
                 }
                 next.expectedCash = next.cashAmount;
             }
-            if (collection === TPV_COLLECTIONS.TICKET_Z) {
+            if (collection === TPV_COLLECTIONS.TICKET_Z && record.closed === true) {
                 next.closedAt = record.generatedAt || now;
                 next.closedBy = record.operatorId || record.actorId || null;
                 next.countedCash = fromMinorUnits(Number(record.totals?.countedCashMinor || 0));
                 next.expectedCash = fromMinorUnits(Number(record.totals?.expectedCashMinor || 0));
                 next.difference = fromMinorUnits(Number(record.totals?.differenceMinor || 0));
                 next.differenceReason = String(record.totals?.differenceReason || "");
+                next.countedByPaymentMethod = { ...(record.totals?.countedByPaymentMethod || {}) };
+                next.expectedByPaymentMethod = { ...(record.totals?.expectedByPaymentMethod || {}) };
+                next.differenceByPaymentMethod = { ...(record.totals?.differenceByPaymentMethod || {}) };
+                next.cashWithdrawnAmount = fromMinorUnits(Number(record.totals?.cashWithdrawnMinor || 0));
+                next.fundCashAmount = fromMinorUnits(Number(record.totals?.fundCashMinor || 0));
+                next.cashAmount = next.fundCashAmount;
+                sourceState.closePending = false;
+                sourceState.closePendingAt = null;
+                sourceState.closePendingBy = null;
+                sourceState.closePendingAttemptId = null;
+                sourceState.closedAt = next.closedAt;
+                sourceState.closedBy = String(next.closedBy || "");
+                sourceState.fundCashMinor = Number(record.totals?.fundCashMinor || 0);
                 next.lastOperationType = "TPV_SESSION_CLOSE";
             } else if (
                 collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA &&
@@ -774,7 +884,9 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
     );
 }
 
-function _shouldProject(collection) {
+function _shouldProject(collection, record) {
+    if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA &&
+        String(record?.movementType || "").toUpperCase() === "CIERRE") return false;
     return collection === TPV_COLLECTIONS.PAGOS ||
         collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA ||
         collection === TPV_COLLECTIONS.TICKET_Z;
@@ -841,6 +953,11 @@ function _sessionCajaPatch(caja, record, eventHash) {
     return {
         ...baseCaja,
         cashRegisterStatus: "ABIERTA",
+        fundCashAmount: openingCash,
+        cashWithdrawnAmount: 0,
+        countedByPaymentMethod: {},
+        expectedByPaymentMethod: {},
+        differenceByPaymentMethod: {},
         recordTimestamp: record.recordTimestamp,
         operationDateHour: openedAt,
         openedAt,
@@ -1556,7 +1673,7 @@ export async function latestTpvSession() {
 
 export async function latestOpenTpvSession() {
     const session = await latestTpvSession();
-    return session?.status === "ABIERTA" ? session : null;
+    return session?.status === "ABIERTA" && session.closePending !== true ? session : null;
 }
 
 
