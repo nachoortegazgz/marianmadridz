@@ -1,6 +1,6 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Revisión:** 2026-12-05 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
+**Revisión:** 2026-12-06 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA del proyecto, accesible por su dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Toda actividad y dato operativo del proyecto es QA/sintético. No volver a tratarlo como un negocio activo ni añadir cautelas por actividad comercial. Solo el propietario puede cambiar esta clasificación.  
 **Baseline funcional revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3`; consolidación documental PR #936: `086b7abb3d8e22f947981e9351c5bdede877c78c`. CI offline y secret scanning SUCCESS en el baseline; 0 PR abiertas tras el merge.  
@@ -8,7 +8,7 @@
 
 ## Orden de lectura
 
-1. [STATE-NOW](STATE-NOW.md) — estado resumido, SHA, CI y bloqueadores vigentes.
+1. [STATE-NOW](STATE-NOW.md) — estado resumido, SHA, CI y bloqueadores vigentes; distingue main de PR #966 pendiente de merge.
 2. [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) — autoridad y reglas de ejecución.
 3. [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — directriz de oro, identidad QA, marcador y efectos externos.
 4. [PROJECT-CANON](PROJECT-CANON.md) — arquitectura e invariantes.
