@@ -1993,14 +1993,14 @@ body {
     const externalReference = String($("externalPaymentReference").value || "").trim();
     const externalConfirmed = $("externalPaymentConfirmed").checked === true;
 
-    $("paymentAmount").style.display = isCash ? "" : "none";
-    $("paymentAmount").disabled = !canPreparePayment || !isCash;
+    $("paymentAmount").style.display = "";
+    $("paymentAmount").disabled = !canPreparePayment;
     $("externalPaymentDetails").style.display = isExternal ? "" : "none";
     $("externalPaymentReference").disabled = !canPreparePayment || !isExternal;
     $("externalPaymentConfirmed").disabled = !canPreparePayment || !isExternal;
-    $("addPayment").disabled = !canPreparePayment || (isCash
-      ? !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0
-      : !isExternal || externalReference.length < 4 || externalReference.length > 100 || !externalConfirmed);
+    $("addPayment").disabled = !canPreparePayment ||
+      !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0 ||
+      (isExternal && (externalReference.length < 4 || externalReference.length > 100 || !externalConfirmed));
     $("quickCash").style.display = isCash ? "" : "none";
     document.querySelectorAll("[data-cash]").forEach((button) => {
       button.disabled = !canPreparePayment || !isCash;
@@ -2010,7 +2010,7 @@ body {
       button.classList.toggle("active", button.dataset.method === state.paymentMethod);
     });
     $("saveSale").textContent = state.payments.length === 1
-      ? "Confirmar venta y cobro"
+      ? (pendingMinor !== null && appliedMinor < totalMinor ? "Registrar pago parcial" : "Confirmar venta y cobro")
       : "Registrar venta pendiente";
 
     const paymentNotice = $("paymentNotice");
@@ -2109,7 +2109,7 @@ body {
   $("addPayment").onclick = () => {
     if (state.busy) return;
     if (state.payments.length !== 0) {
-      toast("Esta versión admite un único medio de pago por venta.");
+      toast("Registra este parcial antes de añadir otro medio. La venta permanecerá abierta por el saldo restante.");
       return;
     }
     const quote = state.saleQuote;
@@ -2137,16 +2137,16 @@ body {
         toast("Introduce un importe en efectivo válido con un máximo de dos decimales.");
         return;
       }
-      if (tenderedMinor < totalMinor) {
-        toast("El efectivo recibido debe cubrir el total completo de la venta.");
-        return;
-      }
+      const appliedMinor = Math.min(tenderedMinor, totalMinor);
+      const changeMinor = tenderedMinor - appliedMinor;
       state.payments = [{
         method: "EFECTIVO",
         amountMinor: tenderedMinor,
-        changeMinor: tenderedMinor - totalMinor,
+        changeMinor,
       }];
-      toast("Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
+      toast(appliedMinor < totalMinor
+        ? "Pago parcial en efectivo preparado. La venta quedará abierta por el saldo restante."
+        : "Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
     } else if (["TARJETA", "BIZUM"].includes(state.paymentMethod)) {
       const externalReference = String($("externalPaymentReference").value || "").trim();
       if (externalReference.length < 4 || externalReference.length > 100) {
@@ -2157,14 +2157,24 @@ body {
         toast("Confirma el cobro solo después de verlo aprobado y completado en el terminal externo.");
         return;
       }
+      const tenderedValue = num($("paymentAmount").value);
+      const tenderedScaled = tenderedValue * 100;
+      const tenderedMinor = Math.round(tenderedScaled);
+      if (!Number.isFinite(tenderedScaled) || Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+          !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 || tenderedMinor > totalMinor) {
+        toast("El importe externo debe ser válido y no superar el saldo pendiente.");
+        return;
+      }
       state.payments = [{
         method: state.paymentMethod,
-        amountMinor: totalMinor,
+        amountMinor: tenderedMinor,
         changeMinor: 0,
         externalReference,
         externalPaymentConfirmed: true,
       }];
-      toast("Cobro externo confirmado. El TPV registrará el pago offline en Wix; no realizará el cobro.");
+      toast(tenderedMinor < totalMinor
+        ? "Pago externo parcial confirmado. La venta quedará abierta por el saldo restante."
+        : "Cobro externo confirmado. El TPV registrará el pago offline en Wix; no realizará el cobro.");
     } else {
       toast("Medio de pago no habilitado.");
       return;
