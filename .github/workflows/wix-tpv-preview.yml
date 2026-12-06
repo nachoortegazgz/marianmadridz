@@ -14,7 +14,7 @@ on:
           - e2e
         default: read-only
       site_published_once:
-        description: Type YES only after the owner has published this Wix site at least once; CLI Preview cannot run on a never-published Draft site
+        description: Type YES only after confirming this site has been published at least once; Wix currently reports Draft, which does not establish publication history
         required: true
         type: choice
         options: [NO, YES]
@@ -130,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$SITE_PUBLISHED_ONCE" = "YES" || {
-            echo "::error::Wix CLI Preview requires the site to have been published at least once. Wix currently reports Marian Madrid as Draft. Publish it manually in Wix first; this workflow never publishes the site."
+            echo "::error::Wix CLI Preview requires the site to have been published at least once. Wix currently reports Marian Madrid as Draft, which does not prove publication history. Confirm the prior publication in Wix; if none exists, the owner must publish manually. This workflow never publishes the site."
             exit 1
           }
 
