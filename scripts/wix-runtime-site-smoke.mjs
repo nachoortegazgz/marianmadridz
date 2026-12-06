@@ -23,6 +23,15 @@ function redactText(value) {
         .slice(0, 500);
 }
 
+function sameOriginOrMarianAlias(left, right) {
+    const a = new URL(left);
+    const b = new URL(right);
+    if (a.origin === b.origin) return true;
+    const isMarianDomain = (hostname) =>
+        hostname === "marianmadrid.es" || hostname === "www.marianmadrid.es";
+    return isMarianDomain(a.hostname) && isMarianDomain(b.hostname);
+}
+
 function safeRoute(value) {
     try {
         const url = new URL(value);
@@ -113,7 +122,7 @@ async function main() {
             try {
                 const resourceUrl = new URL(response.url());
                 const currentOrigin = new URL(previewOrigin);
-                if (resourceUrl.origin !== currentOrigin.origin) return;
+                if (!sameOriginOrMarianAlias(resourceUrl.origin, currentOrigin.origin)) return;
                 report.resourceFailures.push({
                     route: activeRoute,
                     resource: safeRoute(resourceUrl.toString()),
@@ -157,12 +166,14 @@ async function main() {
                 previewOrigin = finalUrl.origin;
                 report.previewHost = finalUrl.hostname;
                 previewOriginLocked = true;
-            } else if (finalUrl.origin !== previewOrigin) {
+            } else if (!sameOriginOrMarianAlias(finalUrl.origin, previewOrigin)) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "CROSS_ORIGIN_REDIRECT:" + finalUrl.hostname,
                 });
                 continue;
+            } else {
+                previewOrigin = finalUrl.origin;
             }
             if (/^(?:accounts|login|manage)\.wix\.com$/i.test(finalUrl.hostname)) {
                 report.navigationFailures.push({
