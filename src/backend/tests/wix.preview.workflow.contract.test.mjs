@@ -39,6 +39,8 @@ test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only th
     assert.match(pty, /os\.execvp\("wix", \["wix", command\]\)/);
     assert.match(pty, /PUBLISH_SELECTOR_RE/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
+    assert.match(pty, /Remote\\s\*-\\s\*default branch/);
+    assert.ok(pty.includes("❯ Remote - default branch"));
     assert.match(pty, /PUBLISH_CONFIRM_RE/);
     assert.match(pty, /published_site_url/);
 });
