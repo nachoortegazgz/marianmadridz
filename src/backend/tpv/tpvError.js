@@ -153,6 +153,21 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         userMessage: "El fondo de apertura no es un importe válido.",
         remediation: ["Introduce un importe no negativo con un máximo de dos decimales."],
     }),
+    TPV_CLOSE_MOVEMENT_DUPLICATE: Object.freeze({
+        userMessage: "Hay más de un movimiento CIERRE para la misma sesión.",
+        remediation: ["No repitas la operación. Reconcilia los movimientos CIERRE por sessionId."],
+        requiresReconciliation: true,
+    }),
+    TPV_CLOSE_RECORD_DUPLICATE: Object.freeze({
+        userMessage: "Hay más de un ticket Z cerrado para la misma sesión.",
+        remediation: ["No abras otra sesión. Reconcilia el histórico de cierres por sessionId."],
+        requiresReconciliation: true,
+    }),
+    TPV_IDEMPOTENCY_CONFLICT: Object.freeze({
+        userMessage: "La misma operación se ha recibido con datos diferentes.",
+        remediation: ["No repitas con otros importes. Recupera el registro persistido y reconcilia mediante traceId."],
+        requiresReconciliation: true,
+    }),
     TPV_CLOSE_RECORD_TOTALS_INVALID: Object.freeze({
         userMessage: "El Cierre Z persistido no contiene el desglose completo de conciliación.",
         remediation: ["No repitas el cierre. Reconcilia el ticket Z, el movimiento CIERRE y la proyección CajaActual."],
