@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
+const qualityWorkflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
 
 test("WIX-PREVIEW-01 remote Runtime is manual-only and never runs on PR/push for an unpublished Draft site", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
@@ -317,4 +318,13 @@ test("WIX-PREVIEW-16 never publishes the Wix site and fails fast until the site 
     assert.ok(workflow.includes("This workflow never publishes the site."));
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
     assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+});
+
+
+test("WIX-PREVIEW-17 PR quality gates execute Wix Runtime tooling syntax checks offline", async () => {
+    const workflow = await readFile(qualityWorkflowUrl, "utf8");
+    assert.ok(workflow.includes("Validate Wix Preview PTY controller"));
+    assert.ok(workflow.includes("python3 scripts/wix-preview-pty.py --self-test"));
+    assert.ok(workflow.includes("Validate Wix Runtime E2E runner syntax"));
+    assert.ok(workflow.includes("node --check scripts/wix-preview-tpv-e2e.mjs"));
 });
