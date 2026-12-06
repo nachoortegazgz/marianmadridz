@@ -157,7 +157,7 @@ function slotGapMinutes(slot){
   const start=text(slot?.slotF2?.localStartDate);
   if(!end||!start)return null;
   const toMinutes=value=>{
-    const timestamp=/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value)
+    const timestamp=/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
       ?Date.parse(value)
       :Date.parse((value.length===16?value+":00":value)+"Z");
     return Number.isFinite(timestamp)?Math.floor(timestamp/60000):null;
