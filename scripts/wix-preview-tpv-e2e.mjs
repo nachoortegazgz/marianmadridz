@@ -164,7 +164,7 @@ function redact(value) {
     if (!value || typeof value !== "object") return value;
     const result = {};
     for (const [key, nested] of Object.entries(value)) {
-        if (/^(operatorId|actorId|authenticatedOperatorId|authenticatedActorId|authenticatedDisplayName|operatorDisplayName|operatorResourceId|memberId|email|token|cookie|secret)$/i.test(key)) continue;
+        if (/^(operatorId|actorId|authenticatedOperatorId|authenticatedActorId|authenticatedDisplayName|operatorDisplayName|operatorResourceId|memberId|identityId|contactId|customerContactId|displayName|firstName|lastName|customerName|email|emailHint|phone|token|cookie|secret)$/i.test(key)) continue;
         result[key] = redact(nested);
     }
     return result;
