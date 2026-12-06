@@ -103,7 +103,7 @@ test("TPV operator attribution is best-effort and does not gate access", async (
     assert.match(caja, /export const abrirSesionCaja = webMethod[\s\S]*?await initializeTpvCaja\(traceId\)/);
     assert.match(caja, /export const obtenerEstadoCaja = webMethod/);
     assert.match(caja, /export const abrirSesionCaja = webMethod/);
-    assert.match(controller, /openingCash: numeric\(payload\.openingCash/);
+    assert.match(controller, /openingCash: payload\.openingCash[\s\S]*?numeric\(payload\.openingCash, "OPENING_CASH", \{ allowEmpty: false \}\)/);
     assert.match(caja, /toMinorUnits\(input\.openingCash, "OPENING_CASH"\)/);
     assert.match(caja, /payload: makeTpvPayload\(\{[\s\S]*?traceId,[\s\S]*?replayed,[\s\S]*?sessionId,[\s\S]*?movementId: openingMovement\.item\._id,[\s\S]*?transactionId: openingMovement\.item\._id/);
     assert.match(controller, /const lineas = payload\.lineItems\.map/);

@@ -269,7 +269,7 @@ test("TPV caja advertises operational writes only while a session is open", asyn
     const method = caja.slice(start, end);
     assert.match(method, /operationalWritesAvailable: false/);
     assert.match(method, /operationalWritesAvailable: status === OPERATIONAL_CASH_STATUS\.OPEN/);
-    assert.match(method, /operationalWritesUnavailableReason: status === OPERATIONAL_CASH_STATUS\.OPEN \? null : "TPV_SESSION_NOT_OPEN"/);
+    assert.match(method, /operationalWritesUnavailableReason: closePending[\s\S]*?TPV_SESSION_CLOSE_PENDING[\s\S]*?TPV_SESSION_NOT_OPEN/);
 });
 
 test("TPV dependency manifest and npm lockfile remain synchronized", async () => {
@@ -427,7 +427,12 @@ test("TPV refund payment projection reduces tender totals without increasing sal
         repository.indexOf("if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA)")
     );
     assert.match(paymentProjection, /record\.status !== "REEMBOLSO_CONFIRMADO"/);
+    assert.match(paymentProjection, /if \(record\.saleCompleted\)/);
+    assert.match(paymentProjection, /TPV_PAYMENT_COMPLETION_FLAG_INVALID/);
     assert.match(paymentProjection, /next\.cashAmount = addMinorUnitDelta\(caja\.cashAmount \|\| 0, amountMinor, "CASH_AMOUNT"\)/);
+    const sales = await source("tpv/tpvVentas.web.js");
+    assert.match(sales, /const saleCompleted = payment\.paymentStatus === "PAID"/);
+    assert.match(sales, /saleCompleted,/);
     assert.match(repository, /next\.lastOperationType = "TPV_REFUND_PAYMENT"/);
 });
 
@@ -453,7 +458,7 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(refundCore, /refundTotal !== Number\(refund\.amountMinor\)/);
     assert.match(refundCore, /latestRecord\(records\)/);
     assert.match(refundCore, /timestamp === null/);
-    assert.match(closures, /input\.sessionId && input\.sessionId !== session\.sessionId/);
+    assert.match(closures, /session\.sessionId !== requestedSessionId/);
     assert.match(closures, /assertNoPendingTpvSales\(totals\)/);
     assert.match(summaryCore, /getPendingTpvSales\(session\.sessionId\)/);
     assert.match(summaryCore, /pendingSalesCount: pendingSales\.length/);
@@ -471,10 +476,16 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(sales, /saleStatus: record\.status/);
     const collectStart = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
     const collectBlock = sales.slice(collectStart);
-    assert.ok(collectBlock.indexOf("persistSaleOfflinePayment") < collectBlock.indexOf("persistSaleAuditEntries"));
-    assert.ok(collectBlock.indexOf("persistSaleAuditEntries") < collectBlock.indexOf("requiresReconciliation: false"));
+    const regularPaymentPath = collectBlock.slice(
+        collectBlock.indexOf("if (prepared.isNew || current.requiresReconciliation !== true)")
+    );
+    assert.ok(regularPaymentPath.indexOf("persistSaleOfflinePayment") < regularPaymentPath.indexOf("persistSaleAuditEntries"));
+    assert.ok(regularPaymentPath.indexOf("persistSaleAuditEntries") < regularPaymentPath.indexOf("requiresReconciliation: false"));
     assert.match(collectBlock, /persisted: paymentIntentPersisted/);
     assert.match(collectBlock, /paymentErrorCode: paymentResult\.errorCode/);
+    assert.match(collectBlock, /auditOnlyReconciliation/);
+    assert.match(collectBlock, /nativeOrder\.paymentStatus !== summary\.paymentStatus/);
+    assert.match(collectBlock, /status: saleIsPaid \? "CONFIRMADA" : "PENDING_PAYMENT"/);
     assert.match(sales, /export const cancelarVentaPendienteTPV = webMethod/);
     const cancelStart = sales.indexOf("export const cancelarVentaPendienteTPV = webMethod(");
     const cancelEnd = sales.indexOf("export const obtenerEstadoVentaTPV = webMethod(", cancelStart);
@@ -669,9 +680,9 @@ test("Ticket X and Z use neutral status values and explicit TPV source metadata"
     assert.match(repository, /TPV_QUERY_LIMIT_EXCEEDED/);
     assert.match(repository, /if \(page\.hasNext && options\.allowTruncated !== true\) throw new Error\("TPV_QUERY_LIMIT_EXCEEDED"\)/);
     assert.equal(closures.includes("insertTpvEvent(TPV_COLLECTIONS.TICKET_X"), false);
-    assert.ok(closures.includes('status: "CERRADO",\n                sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,'));
+    assert.match(closures, /status: "CERRADO",\s*sourceType: TPV_RUNTIME_POLICY\.SOURCE_TYPE/);
     assert.doesNotMatch(closures, /GENERADO_SINTETICO|CERRADO_SINTETICO/);
-    assert.match(closures, /toMinorUnits\(input\.countedCash, "COUNTED_CASH"\)/);
+    assert.match(closures, /normalizeCountedByPaymentMethod\(input\.countedByPaymentMethod\)/);
 });
 
 
@@ -702,19 +713,21 @@ test("Ticket Z is the sole idempotent physical session close route", async () =>
     assert.match(repository, /cashRegisterStatus: "CERRADA"/);
 });
  
-test("TPV Z idempotent replay repairs the cash projection and returns the canonical closed status", async () => {
+test("TPV Z idempotent replay repairs the cash projection from the persisted close record", async () => {
     const closures = await source("tpv/tpvCierres.web.js");
     const start = closures.indexOf("export const generarCierreZ");
-    const replayStart = closures.indexOf("const existing = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z", start);
-    const replayEnd = closures.indexOf("const idempotencyKey = " + '"TICKET_Z:"', replayStart);
+    const replayStart = closures.indexOf("const priorClose = await queryTpvRecords", start);
+    const replayEnd = closures.indexOf("if (!session || session.sessionId !== requestedSessionId", replayStart);
     assert.ok(start >= 0 && replayStart > start && replayEnd > replayStart);
     const replay = closures.slice(replayStart, replayEnd);
+    assert.match(replay, /if \(priorClose\.length === 1\)/);
+    assert.match(replay, /withTpvSessionLock\(requestedSessionId, traceId/);
+    assert.match(replay, /prior\.requestFingerprint !== requestFingerprint/);
     assert.match(replay, /await persistTpvSessionClose\(\{/);
     assert.match(replay, /await appendTpvAudit\(\{/);
-    assert.match(replay, /operationalStatus: "CERRADA"/);
-    assert.match(replay, /closed: true/);
-    assert.match(replay, /replayed: true/);
-    assert.match(replay, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
+    assert.match(replay, /return zCloseResponse\(prior, operator, traceId, true\)/);
+    assert.match(closures, /operationalStatus: "CERRADA"/);
+    assert.match(closures, /TPV_CLOSE_RECORD_TOTALS_INVALID/);
 });
 
 test("TPV exports expose only the active keyset route; legacy offset export is removed", async () => {

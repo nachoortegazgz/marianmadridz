@@ -229,18 +229,42 @@ test("product selection resolves a concrete Catalog V3 variant and fails closed 
     assert.match(catalog, /toMinorUnitsStrict\(raw, "CATALOG_PRICE"\)/);
 });
 
-test("each partial payment receipt displays the latest partial and outstanding balance", async () => {
+test("sale receipt helpers are shared outside renderTicket and each confirmed partial opens its receipt", async () => {
     const widget = await read("%23htmlTPV.txt");
-    const start = widget.indexOf("function saleReceiptHtml(sale)");
-    const end = widget.indexOf("function refundReceiptHtml(refund)", start);
-    const receipt = widget.slice(start, end);
-    assert.ok(start >= 0 && end > start);
+    const renderTicket = widget.indexOf("function renderTicket()");
+    const storeLastSale = widget.indexOf("function storeLastSale(saleData, fallbackSessionId)");
+    const normalizeSaleResponse = widget.indexOf("function normalizeSaleResponse(saleData)");
+    const presenter = widget.indexOf("function showSaleReceipt(saleData)");
+    const collectPendingSale = widget.indexOf("function collectPendingSale(sale)");
+    const cancelPendingSale = widget.indexOf("function cancelPendingSale(sale)");
+    const receiptStart = widget.indexOf("function saleReceiptHtml(sale)");
+    const receiptEnd = widget.indexOf("function refundReceiptHtml(refund)", receiptStart);
+    const receipt = widget.slice(receiptStart, receiptEnd);
+    assert.ok(storeLastSale >= 0 && storeLastSale < renderTicket, "storeLastSale must be visible to persistSale");
+    assert.ok(normalizeSaleResponse >= 0 && normalizeSaleResponse < renderTicket, "sale response normalization must be shared");
+    assert.ok(presenter >= 0 && presenter < renderTicket, "receipt presenter must be shared");
+    assert.ok(collectPendingSale >= 0 && collectPendingSale < renderTicket, "payment resolver must not be recreated during ticket rendering");
+    assert.ok(cancelPendingSale >= 0 && cancelPendingSale < renderTicket, "sale cancellation helper must be shared");
+    assert.ok(receiptStart >= 0 && receiptEnd > receiptStart);
     assert.match(receipt, /sale\.lastPayment \|\| selection\[selection\.length - 1\]/);
     assert.match(receipt, /JUSTIFICANTE DE PAGO PARCIAL/);
     assert.match(receipt, /Pago de este justificante/);
     assert.match(receipt, /SALDO PENDIENTE/);
     assert.match(receipt, /pendingMinor > 0/);
-    assert.match(widget, /storeLastSale\(saleData, payload\.sessionId\);[\s\S]*?renderTicket\(\);/);
+    assert.match(widget, /if \(hasConfirmedPayment\) \{[\s\S]*?showSaleReceipt\(saleData\)/);
+    assert.match(widget, /if \(confirmedIntent\) \{[\s\S]*?showSaleReceipt\(saleData\)/);
+});
+
+test("a sale with a fully recorded payment but pending audit can be reconciled without another tender", async () => {
+    const widget = await read("%23htmlTPV.txt");
+    const controller = await read("src/public/tpvPageController.js");
+    const sales = await read("src/backend/tpv/tpvVentas.web.js");
+    assert.match(widget, /const reconciliationOnly = sale\.requiresReconciliation === true && !existingPayment/);
+    assert.match(widget, /Reconciliar sin cobrar/);
+    assert.match(widget, /Esta acción solo reintentará la auditoría y conciliación/);
+    assert.match(controller, /if \(payload\.amount !== undefined && payload\.amount !== null\)/);
+    assert.match(sales, /const auditOnlyReconciliation = current\.requiresReconciliation === true &&[\s\S]*?!hasUnresolvedPaymentIntent/);
+    assert.match(sales, /if \(auditOnlyReconciliation\) \{[\s\S]*?persistSaleAuditEntries\([\s\S]*?includePayment: true/);
 });
 
 test("TPV payment controller normalizes cash and externally confirmed card/Bizum", async () => {

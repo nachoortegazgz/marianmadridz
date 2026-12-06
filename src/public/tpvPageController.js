@@ -199,7 +199,6 @@ const ERROR_CATALOG = Object.freeze({
     TPV_INVALID_CATALOG_PAGING: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PRODUCT_PAGING: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PRODUCT_ID: SIMPLE_VALIDATION_ERROR,
-    TPV_CLOSE_MOVEMENT_DUPLICATE: SIMPLE_VALIDATION_ERROR,
     TPV_SESSION_MISMATCH: SIMPLE_VALIDATION_ERROR,
     TPV_CLOSE_TIMESTAMP_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_SESSION_CLOSED: SIMPLE_VALIDATION_ERROR,
@@ -218,6 +217,117 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: true,
     }),
     TPV_PENDING_REFUNDS_PREVENT_CLOSE: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_COUNT_ATTEMPT_INVALID: Object.freeze({
+        message: "El intento de conteo Z no es válido.",
+        solution: "El cierre admite primer conteo o segundo conteo pendiente.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_Z_COUNT_METHODS_INVALID: Object.freeze({
+        message: "El cierre Z requiere los seis medios de pago.",
+        solution: "Declara efectivo, tarjeta, Bizum, bono, tarjeta regalo y otros; usa cero si no hay importe.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_Z_FIRST_COUNT_REQUIRED: SIMPLE_VALIDATION_ERROR,
+    TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH: Object.freeze({
+        message: "La retirada de efectivo supera el efectivo contado.",
+        solution: "Reduce la retirada o corrige el conteo. El fondo restante no puede ser negativo.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_SESSION_CLOSE_PENDING: Object.freeze({
+        message: "La caja está bloqueada a la espera del segundo conteo Z.",
+        solution: "Completa el segundo conteo de los seis medios antes de continuar.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_SESSION_CLOSE_ALREADY_PENDING: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_PENDING_INPUT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_PENDING_READBACK_FAILED: Object.freeze({
+        message: "No se pudo verificar el bloqueo tras el primer conteo discrepante.",
+        solution: "No continúes hasta comprobar CajaActual y la auditoría mediante traceId.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_Z_COUNT_AUDIT_DUPLICATE: Object.freeze({
+        message: "Hay registros duplicados de conteo para el cierre Z.",
+        solution: "Reconcilia la auditoría por sessionId y clave idempotente antes de reintentar.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_CLOSE_RECORD_TOTALS_INVALID: Object.freeze({
+        message: "El ticket Z no contiene un desglose de cierre íntegro.",
+        solution: "No abras otra sesión. Reconcilia ticket Z, movimiento CIERRE y CajaActual.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_Z_COUNT_INPUT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_CASH_WITHDRAWN: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_COUNTED_EFECTIVO: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_COUNTED_TARJETA: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_COUNTED_BIZUM: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_COUNTED_BONO: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_COUNTED_TARJETA_REGALO: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_COUNTED_OTROS: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_EFECTIVO_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_TARJETA_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_BIZUM_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_BONO_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_TARJETA_REGALO_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_OTROS_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_COUNTED_TOTAL_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_EXPECTED_TOTAL_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_OPENING_FUND_MISMATCH: Object.freeze({
+        message: "El fondo de apertura no coincide con el último Cierre Z.",
+        solution: "Usa el fondo heredado del cierre anterior; no lo sobrescribas manualmente.",
+        recoverable: true,
+        retryable: false,
+        requiresReconciliation: false,
+    }),
+    TPV_OPENING_CASH_AMOUNT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_LAST_CLOSE_RECORD_MISSING: Object.freeze({
+        message: "No se ha encontrado el Cierre Z que respalda el fondo de apertura.",
+        solution: "No abras la caja. Comprueba el histórico de cierres y la proyección CajaActual mediante el traceId.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_RECORD_DUPLICATE: Object.freeze({
+        message: "La última sesión tiene más de un Cierre Z.",
+        solution: "Detén la apertura y reconcilia los registros duplicados.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_FUND_INVALID: Object.freeze({
+        message: "El fondo del último Cierre Z no es válido.",
+        solution: "No abras la caja. Comprueba el fondo persistido y el traceId.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_CLOSE_MOVEMENT_DUPLICATE: Object.freeze({
+        message: "El libro contiene más de un movimiento de cierre para esta sesión.",
+        solution: "No repitas el cierre. Reconcilia los movimientos CIERRE y el ticket Z.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
+    TPV_CLOSE_RECORD_DUPLICATE: Object.freeze({
+        message: "El histórico contiene más de un ticket Z para esta sesión.",
+        solution: "No repitas el cierre. Reconcilia el histórico por sessionId e idempotencyKey.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
     TPV_COUNT_DIFFERENCE_REASON_REQUIRED: SIMPLE_VALIDATION_ERROR,
     TPV_Z_RECORD_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_CASH_MOVEMENT_REQUIRES_CASH: SIMPLE_VALIDATION_ERROR,
@@ -502,13 +612,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        message: "Esta versión admite un único medio de pago por venta.",
-        solution: "Selecciona efectivo, tarjeta o Bizum para cubrir el total completo; el pago dividido queda fuera de esta versión.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_LAST_TICKET_NOT_FOUND: Object.freeze({
         message: "No hay un comprobante TPV disponible para reimprimir en esta sesión del navegador.",
         solution: "Registra una venta o devolución en esta sesión, o consulta el historial para localizar el comprobante original.",
@@ -713,11 +816,11 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: true,
     }),
     TPV_IDEMPOTENCY_CONFLICT: Object.freeze({
-        message: "La clave de operación ya se utilizó con otros datos.",
-        solution: "Consulta la operación original; no la repitas.",
+        message: "La misma operación se ha recibido con datos diferentes.",
+        solution: "No reintentes con importes distintos. Recupera el registro persistido y reconcilia mediante traceId.",
         recoverable: false,
         retryable: false,
-        requiresReconciliation: false,
+        requiresReconciliation: true,
     }),
     TPV_SALE_NOT_PERSISTED: Object.freeze({
         message: "No se ha podido confirmar que la venta esté persistida.",
@@ -904,7 +1007,9 @@ async function dispatch(message) {
             return abrirSesionCaja({
                 idempotencyKey: key,
                 expectedSessionId,
-                openingCash: numeric(payload.openingCash, "OPENING_CASH", { allowEmpty: false }),
+                openingCash: payload.openingCash === undefined || payload.openingCash === null || payload.openingCash === ""
+                    ? undefined
+                    : numeric(payload.openingCash, "OPENING_CASH", { allowEmpty: false }),
                 terminalId: optionalString(payload.terminalId, 80) || "TPV",
                 reason: optionalString(payload.reason, 200) || "Apertura desde TPV",
             });
@@ -1036,16 +1141,21 @@ async function dispatch(message) {
         case "SALE_COLLECT_PAYMENT": {
             const sessionId = optionalString(payload.sessionId, 160);
             if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
-            return registrarCobroVentaPendiente({
+            const paymentInput = {
                 sessionId,
                 saleId: saleUuidV4Key(payload.saleId),
                 paymentIntentId: saleUuidV4Key(payload.paymentIntentId),
-                method: optionalString(payload.method, 32)?.toUpperCase(),
-                amount: numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false }),
-                externalReference: optionalString(payload.externalReference, 100),
-                ...(payload.externalPaymentConfirmed === true ? { externalPaymentConfirmed: true } : {}),
-                cashReceivedConfirmed: payload.cashReceivedConfirmed === true,
-            });
+            };
+            const method = optionalString(payload.method, 32);
+            if (method) paymentInput.method = method.toUpperCase();
+            if (payload.amount !== undefined && payload.amount !== null) {
+                paymentInput.amount = numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false });
+            }
+            const externalReference = optionalString(payload.externalReference, 100);
+            if (externalReference) paymentInput.externalReference = externalReference;
+            if (payload.externalPaymentConfirmed === true) paymentInput.externalPaymentConfirmed = true;
+            if (payload.cashReceivedConfirmed === true) paymentInput.cashReceivedConfirmed = true;
+            return registrarCobroVentaPendiente(paymentInput);
         }
         case "SALE_CANCEL_PENDING": {
             const sessionId = optionalString(payload.sessionId, 160);
@@ -1116,7 +1226,12 @@ async function dispatch(message) {
             return generarCierreZ({
                 sessionId: optionalString(payload.sessionId, 160) || "",
                 idempotencyKey: key,
-                countedCash: numeric(payload.countedCash, "COUNTED_CASH"),
+                countedByPaymentMethod: payload.countedByPaymentMethod,
+                cashWithdrawn: numeric(payload.cashWithdrawn, "CASH_WITHDRAWN", {
+                    allowZero: true,
+                    allowEmpty: false,
+                }),
+                countAttempt: boundedInteger(payload.countAttempt ?? 1, "Z_COUNT_ATTEMPT", 1, 2),
                 differenceReason: optionalString(payload.differenceReason, 500) || "",
             });
         case "SESSION_SUMMARY":

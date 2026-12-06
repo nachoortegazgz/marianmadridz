@@ -375,7 +375,8 @@ test("TPV widget exposes authorized physical and commercial capabilities indepen
     assert.doesNotMatch(html, /PERMANENTLY_DISABLED|data-requires-tpv-write/);
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
-    assert.match(html, /element\.disabled = state\.busy \|\| \(requiresSession && !isOpen\)/);
+    assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
+    assert.match(html, /element\.disabled = state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
@@ -486,9 +487,9 @@ test("TPV invalidates prepared payments after ticket edits and keeps a persisten
 test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
     const html = await source("#htmlTPV.txt");
     assert.match(html, /function ticketZReceiptHtml\(ticket, differenceReason = ""\)/);
-    assert.match(html, /Efectivo esperado[\s\S]*?Efectivo contado[\s\S]*?Diferencia/);
+    assert.match(html, /Conciliación por medio de pago[\s\S]*?esc\(method\.label\)\} · esperado[\s\S]*?esc\(method\.label\)\} · conteo definitivo[\s\S]*?esc\(method\.label\)\} · diferencia/);
     assert.match(html, /ticket\.closed === true && ticket\.operationalStatus === "CERRADA"/);
-    assert.match(html, /ticketZReceiptHtml\(closed, differenceReason\)/);
+    assert.match(html, /ticketZReceiptHtml\(closed, closed\.differenceReason \|\| differenceReason\)/);
     assert.match(html, /\$\("printTicketZ"\)\.onclick = \(\) => window\.print\(\)/);
     assert.match(html, /return \{ keepOpen: true \};[\s\S]*?Cierre Z registrado y comprobante generado/);
 });
@@ -793,7 +794,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(caja, /TPV_SESSION_PREVIEW_STALE/);
     assert.match(repository, /export async function readTpvCajaSnapshot\(\)/);
     assert.match(repository, /projectionStatus: session \? "CANONICAL" : \(canonicalBootstrap \? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"\)/);
-    assert.match(repository, /canStartSession: canonicalBootstrap \|\| legacyOpenable/);
+    assert.match(repository, /canStartSession: !session\?\.closePending && \(canonicalBootstrap \|\| legacyOpenable/);
     assert.match(caja, /cajaActual\.canStartSession === true/);
     assert.match(repository, /function _isLegacyUnverifiedProjection\(caja\)/);
     assert.match(repository, /function _assertTpvCajaLockable\(caja, allowLegacyProjection = false\)/);
@@ -886,7 +887,7 @@ test("TPV applies native Wix context before starting bootstrap", async () => {
 test("TPV controller rejects empty opening cash while allowing explicit zero and forwards service paging", async () => {
     const controller = await source("src/public/tpvPageController.js");
     assert.match(controller, /function numeric\(value, field, \{ allowZero = true, allowEmpty = allowZero \} = \{\}\)/);
-    assert.match(controller, /openingCash: numeric\(payload\.openingCash, "OPENING_CASH", \{ allowEmpty: false \}\)/);
+    assert.match(controller, /openingCash: payload\.openingCash === undefined[\s\S]*?\? undefined/);
     assert.match(controller, /TPV_VALUE_TOO_LONG: SIMPLE_VALIDATION_ERROR/);
     assert.doesNotMatch(controller, /TPV_VALUE_TOO_LONG:[\s\S]{0,180}requiresReconciliation: true/);
     assert.match(controller, /case "CATALOG_SERVICES":[\s\S]*?limit: boundedInteger\(payload\.limit \?\? 100, "CATALOG_LIMIT", 1, 100\)[\s\S]*?offset: boundedInteger\(payload\.offset \?\? 0, "CATALOG_OFFSET", 0, Number\.MAX_SAFE_INTEGER\)/);

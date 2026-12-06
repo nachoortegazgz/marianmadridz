@@ -192,6 +192,21 @@ function assertPending(envelope, name) {
     return envelope;
 }
 
+function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedPendingMinor, expectedCount) {
+    assert.ok(["PENDING", "SUCCESS"].includes(envelope?.status),
+        name + " returned an unexpected envelope status: " + String(envelope?.status));
+    const data = envelope?.data ?? envelope;
+    assert.equal(data.persisted, true, name + " was not persisted");
+    assert.equal(data.orderPersisted, true, name + " Wix order was not persisted");
+    assert.equal(data.paymentPersisted, true, name + " Wix payment was not persisted");
+    assert.equal(data.ledgerPersisted, true, name + " TPV ledger was not persisted");
+    assert.equal(data.paymentStatus, expectedStatus);
+    assert.equal(Number(data.pendingBalanceMinor), expectedPendingMinor);
+    assert.equal(Array.isArray(data.paymentSelection) ? data.paymentSelection.length : -1, expectedCount);
+    assert.equal(data.requiresReconciliation, false);
+    return data;
+}
+
 async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -821,6 +836,131 @@ async function run() {
     assert.equal(summary.reconciliationOk, true,
         "An unpaid commercial intent must remain separate from collected cash");
 
+    phase = "sequential-partial-payments";
+    report.paymentsInvoked = true;
+    report.externalPaymentsInvoked = true;
+    const partialSaleTotalMinor = Math.round(Number(pendingSale.totalVenta) * 100);
+    const firstPartialMinor = Math.floor(partialSaleTotalMinor / 2);
+    const secondPartialMinor = partialSaleTotalMinor - firstPartialMinor;
+    assert.ok(firstPartialMinor > 0 && secondPartialMinor > 0,
+        "The selected service total is too small for a two-part payment smoke test");
+    const firstPartialIntentId = randomUUID();
+    const firstPartialReference = "E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
+    const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
+        sessionId,
+        saleId: pendingSale.idempotencyKey,
+        paymentIntentId: firstPartialIntentId,
+        method: "TARJETA",
+        amount: firstPartialMinor / 100,
+        externalReference: firstPartialReference,
+        externalPaymentConfirmed: true,
+    });
+    const firstPartial = assertPersistedPaymentOutcome(
+        firstPartialEnvelope,
+        "SALE_COLLECT_PAYMENT_CARD_PARTIAL",
+        "PARTIALLY_PAID",
+        secondPartialMinor,
+        1
+    );
+    assert.equal(firstPartial.orderId, pendingSale.orderId);
+    assert.equal(firstPartial.paymentSelection[0].medioPago, "TARJETA");
+    assert.equal(firstPartial.paymentSelection[0].paymentIntentId, firstPartialIntentId);
+    assert.equal(firstPartial.paymentSelection[0].confirmed, true);
+    assert.ok(firstPartial.paymentSelection[0].paymentId);
+    assert.ok(firstPartial.paymentSelection[0].ledgerMovementId);
+
+    phase = "partial-payment-readback";
+    const firstPartialReadbackEnvelope = await invokeWidget(frame, "SALE_READBACK", {
+        sessionId,
+        idempotencyKey: pendingSale.idempotencyKey,
+    });
+    const firstPartialReadback = assertSuccess(firstPartialReadbackEnvelope, "SALE_READBACK_AFTER_FIRST_PARTIAL");
+    assert.equal(firstPartialReadback.orderId, pendingSale.orderId);
+    assert.equal(firstPartialReadback.status, "PENDING_PAYMENT");
+    assert.equal(firstPartialReadback.order.paymentStatus, "PARTIALLY_PAID");
+    assert.equal(Number(firstPartialReadback.pendingBalanceMinor), secondPartialMinor);
+    assert.equal(firstPartialReadback.paymentSelection.length, 1);
+
+    phase = "partial-payment-idempotent-replay";
+    const replayEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
+        sessionId,
+        saleId: pendingSale.idempotencyKey,
+        paymentIntentId: firstPartialIntentId,
+        method: "TARJETA",
+        amount: firstPartialMinor / 100,
+        externalReference: firstPartialReference,
+        externalPaymentConfirmed: true,
+    });
+    const replay = assertPersistedPaymentOutcome(
+        replayEnvelope,
+        "SALE_COLLECT_PAYMENT_CARD_REPLAY",
+        "PARTIALLY_PAID",
+        secondPartialMinor,
+        1
+    );
+    assert.equal(replay.orderId, pendingSale.orderId);
+    assert.equal(replay.paymentSelection[0].paymentId, firstPartial.paymentSelection[0].paymentId);
+    assert.equal(replay.paymentSelection[0].ledgerMovementId, firstPartial.paymentSelection[0].ledgerMovementId);
+
+    phase = "partial-payment-final-bizum";
+    const secondPartialIntentId = randomUUID();
+    const secondPartialReference = "E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
+    const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
+        sessionId,
+        saleId: pendingSale.idempotencyKey,
+        paymentIntentId: secondPartialIntentId,
+        method: "BIZUM",
+        amount: secondPartialMinor / 100,
+        externalReference: secondPartialReference,
+        externalPaymentConfirmed: true,
+    });
+    const completedPartialSale = assertSuccess(secondPartialEnvelope, "SALE_COLLECT_PAYMENT_BIZUM_FINAL");
+    assert.equal(completedPartialSale.persisted, true);
+    assert.equal(completedPartialSale.orderPersisted, true);
+    assert.equal(completedPartialSale.paymentPersisted, true);
+    assert.equal(completedPartialSale.ledgerPersisted, true);
+    assert.equal(completedPartialSale.auditPersisted, true);
+    assert.equal(completedPartialSale.paymentStatus, "PAID");
+    assert.equal(Number(completedPartialSale.pendingBalanceMinor), 0);
+    assert.equal(completedPartialSale.orderId, pendingSale.orderId);
+    assert.equal(completedPartialSale.paymentSelection.length, 2);
+    assert.deepEqual(
+        completedPartialSale.paymentSelection.map((payment) => payment.paymentIntentId).sort(),
+        [firstPartialIntentId, secondPartialIntentId].sort()
+    );
+    assert.equal(
+        completedPartialSale.paymentSelection.reduce((sum, payment) => sum + Number(payment.amountMinor), 0),
+        partialSaleTotalMinor
+    );
+
+    phase = "partial-sale-final-readback";
+    const completedPartialReadbackEnvelope = await invokeWidget(frame, "SALE_READBACK", {
+        sessionId,
+        idempotencyKey: pendingSale.idempotencyKey,
+    });
+    const completedPartialReadback = assertSuccess(completedPartialReadbackEnvelope, "SALE_READBACK_AFTER_FINAL_PARTIAL");
+    assert.equal(completedPartialReadback.orderId, pendingSale.orderId);
+    assert.equal(completedPartialReadback.status, "CONFIRMADA");
+    assert.equal(completedPartialReadback.order.paymentStatus, "PAID");
+    assert.equal(completedPartialReadback.requiresReconciliation, false);
+    assert.equal(completedPartialReadback.paymentSelection.length, 2);
+    assert.equal(completedPartialReadback.paymentSelection[0].paymentId, firstPartial.paymentSelection[0].paymentId);
+    assert.equal(completedPartialReadback.paymentSelection[1].paymentId, completedPartialSale.paymentSelection[1].paymentId);
+    report.partialSale = {
+        saleId: pendingSale.idempotencyKey,
+        orderId: pendingSale.orderId,
+        totalMinor: partialSaleTotalMinor,
+        firstPartialMinor,
+        secondPartialMinor,
+        firstPaymentId: firstPartial.paymentSelection[0].paymentId,
+        secondPaymentId: completedPartialSale.paymentSelection[1].paymentId,
+        firstLedgerMovementId: firstPartial.paymentSelection[0].ledgerMovementId,
+        secondLedgerMovementId: completedPartialSale.paymentSelection[1].ledgerMovementId,
+        replayPreservedSinglePayment: replay.paymentSelection.length === 1,
+        finalPaymentStatus: completedPartialSale.paymentStatus,
+        pendingBalanceMinor: completedPartialSale.pendingBalanceMinor,
+    };
+
     phase = "cash-sale-register";
     report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
@@ -946,18 +1086,18 @@ async function run() {
     const cashierStateAfterOfflineSalesEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
     const cashierStateAfterOfflineSales = assertSuccess(cashierStateAfterOfflineSalesEnvelope, "CASHIER_STATE_AFTER_OFFLINE_SALES");
     const cajaAfterOfflineSales = cashierStateAfterOfflineSales.cajaActual;
-    assert.equal(Number(cajaAfterOfflineSales.salesCount), 3);
+    assert.equal(Number(cajaAfterOfflineSales.salesCount), 4);
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cashAmount) * 100),
         openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100)
     );
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100),
-        Math.round(Number(report.cardSale.totalVenta) * 100)
+        Math.round(Number(report.cardSale.totalVenta) * 100) + firstPartialMinor
     );
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.bizumAmount) * 100),
-        Math.round(Number(report.bizumSale.totalVenta) * 100)
+        Math.round(Number(report.bizumSale.totalVenta) * 100) + secondPartialMinor
     );
     report.cashierProjection = {
         salesCount: Number(cajaAfterOfflineSales.salesCount),
@@ -1070,6 +1210,10 @@ async function run() {
     const cashSaleAudit = auditItems.find((item) => item.action === "VENTA_TPV_REGISTRADA" && item.entityId === cashSaleIdempotencyKey);
     const cashOrderAudit = auditItems.find((item) => item.action === "PEDIDO_WIX_TPV_VINCULADO" && item.entityId === cashSaleIdempotencyKey);
     const cashPaymentAudit = auditItems.find((item) => item.action === "PAGO_TPV_CONFIRMADO" && item.entityId === cashSaleIdempotencyKey);
+    const partialPaymentAudits = auditItems.filter((item) =>
+        item.action === "PAGO_TPV_CONFIRMADO" && item.entityId === pendingSale.idempotencyKey
+    );
+    assert.equal(partialPaymentAudits.length, 2, "Both partial payments must have one idempotent audit event");
     assert.ok(cashSaleAudit?.id, "Cash sale audit record not found");
     assert.ok(cashOrderAudit?.id, "Cash Wix order link audit record not found");
     assert.ok(cashPaymentAudit?.id, "Cash payment audit record not found");
@@ -1097,6 +1241,7 @@ async function run() {
         cashSaleAuditId: auditItems.find((item) => item.action === "VENTA_TPV_REGISTRADA" && item.entityId === cashSaleIdempotencyKey)?.id || null,
         cashOrderAuditId: auditItems.find((item) => item.action === "PEDIDO_WIX_TPV_VINCULADO" && item.entityId === cashSaleIdempotencyKey)?.id || null,
         cashPaymentAuditId: auditItems.find((item) => item.action === "PAGO_TPV_CONFIRMADO" && item.entityId === cashSaleIdempotencyKey)?.id || null,
+        partialPaymentAuditIds: partialPaymentAudits.map((item) => item.id),
         auditActions: auditItems.map((item) => item.action),
     };
 
@@ -1106,6 +1251,8 @@ async function run() {
         openingCashMinor,
         cashInMinor: 100,
         pendingSalePersisted: true,
+        sequentialPartialPaymentsPersisted: true,
+        partialPaymentReplayIdempotent: true,
         cashSalePersisted: true,
         cashPaymentPersisted: true,
         cardSalePersisted: true,

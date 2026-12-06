@@ -1242,13 +1242,15 @@ body {
   function updateControlAvailability() {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
+    const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
-      element.disabled = state.busy || (requiresSession && !isOpen);
+      const closePendingAction = id === "ticketZ" && isClosePending;
+      element.disabled = state.busy || (requiresSession && !isOpen && !closePendingAction);
     });
     $("saveSale").disabled = state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
@@ -1260,6 +1262,7 @@ body {
     const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
     const isOpen = operationalStatus === "ABIERTA";
     const isClosed = operationalStatus === "CERRADA";
+    const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     $("sessionLabel").textContent = state.session?.sessionId || "—";
     const sessionOperatorId = state.session?.operatorId || "—";
     const sessionOperatorName = state.session?.operatorDisplayName || sessionOperatorId;
@@ -1275,11 +1278,13 @@ body {
       : "Hora: —";
     $("cashStatus").className = "dot " + (isOpen ? "ok" : "error");
     const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
-    $("cashLabel").textContent = isOpen
-      ? "SESIÓN ABIERTA"
-      : (isClosed ? "SESIÓN CERRADA" : (legacyProjection
-        ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
-        : "SIN SESIÓN"));
+    $("cashLabel").textContent = isClosePending
+      ? "CIERRE PENDIENTE · SEGUNDO CONTEO OBLIGATORIO"
+      : (isOpen
+        ? "SESIÓN ABIERTA"
+        : (isClosed ? "SESIÓN CERRADA" : (legacyProjection
+          ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
+          : "SIN SESIÓN")));
     updateControlAvailability();
   }
 
@@ -1542,6 +1547,306 @@ body {
     }
   }
 
+  function storeLastSale(saleData, fallbackSessionId) {
+    saleData = normalizeSaleResponse(saleData);
+    state.lastSale = saleData;
+    state.lastReceipt = { ...saleData, type: "SALE" };
+    try {
+      sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
+        type: "SALE",
+        saleId: saleData.saleId || saleData.idempotencyKey,
+        sessionId: saleData.sessionId || fallbackSessionId,
+        orderId: saleData.orderId || null,
+        createdAt: saleData.createdAt || null,
+        totalVenta: saleData.totalVenta,
+        totalVentaMinor: saleData.totalVentaMinor,
+        subtotalNeto: saleData.subtotalNeto,
+        impuestosTotal: saleData.impuestosTotal,
+        currency: saleData.currency || "EUR",
+        lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
+        medioPago: saleData.medioPago || null,
+        paymentStatus: saleData.paymentStatus || "PENDING",
+        paymentId: saleData.paymentId || null,
+        lastPayment: saleData.lastPayment || null,
+        amountPaidMinor: Number(saleData.amountPaidMinor || 0),
+        pendingBalanceMinor: Number(saleData.pendingBalanceMinor || 0),
+        paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
+        paymentPersisted: saleData.paymentPersisted === true,
+        ledgerPersisted: saleData.ledgerPersisted === true,
+        orderPersisted: saleData.orderPersisted === true,
+        auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
+        auditErrorCode: saleData.auditErrorCode || null,
+        paymentErrorCode: saleData.paymentErrorCode || null,
+        orderErrorCode: saleData.orderErrorCode || null,
+        resolutionErrorCode: saleData.resolutionErrorCode || null,
+        cancelledAt: saleData.cancelledAt || null,
+        orderStatus: saleData.orderStatus || null,
+        status: saleData.status || null,
+        cancellationPersisted: saleData.cancellationPersisted === true,
+        requiresReconciliation: saleData.requiresReconciliation === true,
+        persisted: saleData.persisted === true,
+      }));
+    } catch (storageError) {
+      toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+    }
+    renderTicket();
+  }
+
+  function normalizeSaleResponse(saleData) {
+    if (saleData?.status === "PENDING" && saleData.saleStatus) {
+      return { ...saleData, status: saleData.saleStatus };
+    }
+    return saleData;
+  }
+
+  function showSaleReceipt(saleData) {
+    const isPartial = Number(saleData.pendingBalanceMinor || 0) > 0;
+    $("modalTitle").textContent = isPartial
+      ? "Pago parcial registrado · Justificante"
+      : "Cobro registrado · Justificante";
+    $("modalBody").innerHTML = saleReceiptHtml(saleData);
+    $("modalConfirm").textContent = "Imprimir ticket";
+    $("modalConfirm").onclick = () => window.print();
+    $("modalCancel").textContent = "Cerrar";
+    $("modalCancel").classList.remove("hidden");
+  }
+
+  function collectPendingSale(sale) {
+    if (state.busy || !sale?.orderPersisted) return;
+    const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
+    const pendingIntent = selection.find((payment) =>
+      payment.confirmed !== true || !payment.ledgerMovementId
+    ) || null;
+    const existingPayment = Boolean(pendingIntent);
+    const reconciliationOnly = sale.requiresReconciliation === true && !existingPayment;
+    const canReconcileStatus = sale.status === "PENDING_PAYMENT" ||
+      (sale.status === "CONFIRMADA" && reconciliationOnly);
+    if (!canReconcileStatus) return;
+    const remainingMinor = Number.isSafeInteger(Number(sale.pendingBalanceMinor))
+      ? Number(sale.pendingBalanceMinor)
+      : Math.max(0, Number(sale.totalVentaMinor || 0) -
+        selection.filter((payment) => payment.confirmed === true && payment.ledgerMovementId)
+          .reduce((sum, payment) => sum + Number(payment.amountMinor || Math.round(Number(payment.importeAplicado || 0) * 100)), 0));
+    if (remainingMinor <= 0 && !existingPayment && !reconciliationOnly) {
+      toast("La venta ya no tiene saldo pendiente.");
+      return;
+    }
+
+    const paymentIntentStorageKey = "tpv_payment_key_" + String(sale.saleId || sale.idempotencyKey);
+    let paymentIntentId = pendingIntent?.paymentIntentId || (pendingIntent ? (sale.saleId || sale.idempotencyKey) : null);
+    if (reconciliationOnly) paymentIntentId = sale.saleId || sale.idempotencyKey;
+    if (!existingPayment && !reconciliationOnly) {
+      paymentIntentId = sessionStorage.getItem(paymentIntentStorageKey);
+      if (!paymentIntentId) {
+        paymentIntentId = randomToken();
+        sessionStorage.setItem(paymentIntentStorageKey, paymentIntentId);
+      }
+    }
+
+    const paymentFields = existingPayment || reconciliationOnly ? "" : `
+      <label class="status">Importe de este pago
+        <input id="pendingPaymentAmount" class="field" inputmode="decimal" value="${(remainingMinor / 100).toFixed(2)}" placeholder="Importe del pago">
+      </label>
+      <label class="status">Medio de pago
+        <select id="pendingPaymentMethod" class="field">
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta · datáfono externo</option>
+          <option value="BIZUM">Bizum · externo</option>
+        </select>
+      </label>
+      <label id="pendingPaymentReferenceField" class="status">Referencia externa
+        <input id="pendingPaymentReference" class="field" maxlength="100" placeholder="Referencia del terminal o Bizum">
+      </label>
+      <label id="pendingExternalConfirmationField" class="status">
+        <input id="pendingExternalConfirmation" type="checkbox">
+        Confirmo que el cobro externo ya aparece aprobado y completado.
+      </label>
+      <label id="pendingCashConfirmationField" class="status">
+        <input id="pendingCashConfirmation" type="checkbox">
+        Confirmo que he recibido físicamente el efectivo indicado.
+      </label>
+    `;
+    openModal(
+      reconciliationOnly ? "Reconciliar pagos registrados" : existingPayment ? "Reintentar registro del pago" : "Registrar pago parcial",
+      `<p>Venta ${esc(sale.saleId || sale.idempotencyKey)} · total ${money(sale.totalVenta)}.</p>
+       <p>Pagado: <strong>${money((Number(sale.amountPaidMinor || 0)) / 100)}</strong> · Pendiente: <strong>${money(remainingMinor / 100)}</strong>.</p>
+       ${reconciliationOnly
+         ? `<p>Los importes ya constan como cobrados y registrados. Esta acción solo reintentará la auditoría y conciliación; no añadirá otro pago ni solicitará dinero al cliente.</p>`
+         : existingPayment
+           ? `<p>Se recuperará el intento ya persistido de ${esc(pendingIntent.medioPago || "pago")} por ${money(pendingIntent.importeAplicado || 0)}. No vuelvas a cobrarlo externamente.</p>`
+           : `<p>Registra un solo parcial. Después se emitirá su justificante y la venta seguirá abierta por el saldo restante.</p>${paymentFields}`}`,
+      async () => {
+        const payload = {
+          sessionId: sale.sessionId || state.session?.sessionId,
+          saleId: sale.saleId || sale.idempotencyKey,
+          paymentIntentId,
+        };
+        if (existingPayment) {
+          payload.method = pendingIntent.medioPago;
+          payload.amount = Number(pendingIntent.importe);
+          payload.externalReference = pendingIntent.externalReference || null;
+          payload.externalPaymentConfirmed = pendingIntent.externalPaymentConfirmed === true;
+          payload.cashReceivedConfirmed = pendingIntent.medioPago === "EFECTIVO";
+        } else if (!reconciliationOnly) {
+          const amount = num($("pendingPaymentAmount").value);
+          const amountScaled = amount * 100;
+          const amountMinor = Math.round(amountScaled);
+          if (!Number.isFinite(amountScaled) || Math.abs(amountScaled - amountMinor) > 1e-7 ||
+              !Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > remainingMinor &&
+              $("pendingPaymentMethod").value !== "EFECTIVO") {
+            throw new Error("TPV_INVALID_PAYMENT_AMOUNT");
+          }
+          const method = $("pendingPaymentMethod").value;
+          payload.method = method;
+          payload.amount = amountMinor / 100;
+          if (method === "EFECTIVO") {
+            if ($("pendingCashConfirmation").checked !== true) {
+              throw new Error("TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED");
+            }
+            payload.cashReceivedConfirmed = true;
+          } else {
+            const externalReference = String($("pendingPaymentReference").value || "").trim();
+            if (externalReference.length < 4 || externalReference.length > 100) {
+              throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+            }
+            if ($("pendingExternalConfirmation").checked !== true) {
+              throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+            }
+            payload.externalReference = externalReference;
+            payload.externalPaymentConfirmed = true;
+          }
+        }
+
+        setBusy(true);
+        try {
+          let result;
+          try {
+            result = await call("SALE_COLLECT_PAYMENT", payload, "SALE_COLLECT_PAYMENT_RES");
+          } catch (operationError) {
+            if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
+                !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
+              throw operationError;
+            }
+            const readback = await call("SALE_READBACK", {
+              sessionId: payload.sessionId,
+              idempotencyKey: payload.saleId,
+            }, "SALE_READBACK_RES");
+            const readbackData = readback?.data ?? readback;
+            if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
+            result = {
+              ...readbackData,
+              resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_PAYMENT_FAILED",
+            };
+          }
+          const saleData = normalizeSaleResponse(result?.data ?? result);
+          if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+          const confirmedIntent = (saleData.paymentSelection || []).find((payment) =>
+            payment.paymentIntentId === payload.paymentIntentId &&
+            payment.confirmed === true && Boolean(payment.ledgerMovementId)
+          );
+          if (confirmedIntent) sessionStorage.removeItem(paymentIntentStorageKey);
+          storeLastSale(saleData, payload.sessionId);
+          if (saleData.auditPersisted === false) {
+            const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+            toast("Pago registrado, pero falló la auditoría (" + auditErrorCode + "). No repitas el cobro; concilia antes de continuar.", { persistent: true });
+          } else if (saleData.paymentErrorCode || saleData.resolutionErrorCode ||
+              saleData.requiresReconciliation === true) {
+            toast("El pago requiere conciliación. No repitas el cobro externo.");
+          } else if (reconciliationOnly && saleData.requiresReconciliation !== true) {
+            toast("Auditoría y conciliación recuperadas. No se ha realizado un nuevo cobro.");
+          } else if (saleData.paymentStatus === "PAID" && saleData.pendingBalanceMinor === 0) {
+            toast("Venta cobrada íntegramente. Todos los parciales están conciliados en Wix.");
+          } else if (confirmedIntent) {
+            toast("Pago parcial registrado. Pendiente: " + money((saleData.pendingBalanceMinor || 0) / 100) + ".");
+          } else {
+            toast("El pago no tiene confirmación completa. No repitas el cobro.");
+          }
+          if (confirmedIntent) {
+            showSaleReceipt(saleData);
+            return { keepOpen: true };
+          }
+        } finally {
+          setBusy(false);
+          renderTicket();
+        }
+      }
+    );
+    if (reconciliationOnly) {
+      $("modalConfirm").textContent = "Reconciliar sin cobrar";
+    } else if (existingPayment) {
+      $("modalConfirm").textContent = "Reconciliar pago existente";
+    } else {
+      const methodSelect = $("pendingPaymentMethod");
+      const updatePaymentFields = () => {
+        const external = methodSelect.value !== "EFECTIVO";
+        $("pendingPaymentReferenceField").classList.toggle("hidden", !external);
+        $("pendingExternalConfirmationField").classList.toggle("hidden", !external);
+        $("pendingCashConfirmationField").classList.toggle("hidden", external);
+      };
+      methodSelect.onchange = updatePaymentFields;
+      updatePaymentFields();
+      $("modalConfirm").textContent = "Registrar parcial";
+    }
+  }
+
+  function cancelPendingSale(sale) {
+    if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
+    openModal(
+      "Cancelar pedido pendiente",
+      `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
+       <p>Comprueba primero que no se haya recibido efectivo ni aprobado un pago en el datáfono/Bizum.</p>
+       <label class="status"><input id="pendingCancelConfirmation" type="checkbox">
+         Confirmo que no se ha recibido ni iniciado ningún cobro para esta venta.</label>`,
+      async () => {
+        if ($("pendingCancelConfirmation").checked !== true) {
+          throw new Error("TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED");
+        }
+        const payload = {
+          sessionId: sale.sessionId || state.session?.sessionId,
+          saleId: sale.saleId || sale.idempotencyKey,
+          cancellationConfirmed: true,
+        };
+        setBusy(true);
+        try {
+          let result;
+          try {
+            result = await call("SALE_CANCEL_PENDING", payload, "SALE_CANCEL_PENDING_RES");
+          } catch (operationError) {
+            if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
+                !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
+              throw operationError;
+            }
+            const readback = await call("SALE_READBACK", {
+              sessionId: payload.sessionId,
+              idempotencyKey: payload.saleId,
+            }, "SALE_READBACK_RES");
+            const readbackData = readback?.data ?? readback;
+            if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
+            result = {
+              ...readbackData,
+              resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_CANCELLATION_FAILED",
+            };
+          }
+          const saleData = normalizeSaleResponse(result?.data ?? result);
+          if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+          storeLastSale(saleData, payload.sessionId);
+          if (saleData.status === "CANCELADA" &&
+              saleData.cancellationPersisted === true &&
+              saleData.requiresReconciliation !== true) {
+            toast("Pedido Wix cancelado; auditoría conciliada y stock restituido.");
+          } else if (saleData.orderStatus === "CANCELED") {
+            toast("Pedido Wix cancelado, pero falta completar la auditoría. No cierres la caja; reintenta la conciliación.");
+          } else {
+            toast("Cancelación pendiente de conciliación. No repitas cobros; verifica el pedido Wix.");
+          }
+        } finally {
+          setBusy(false);
+          renderTicket();
+        }
+      }
+    );
+  }
+
   /* ---------- Ticket ---------- */
   function renderTicket() {
     const container = $("ticketLines");
@@ -1569,12 +1874,14 @@ body {
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
         state.session?.operationalStatus === "ABIERTA";
+      const canResolveSaleStatus = sale.status === "PENDING_PAYMENT" ||
+        (sale.status === "CONFIRMADA" && sale.requiresReconciliation === true);
       const canResolvePayment = sale.orderPersisted === true &&
-        sale.status === "PENDING_PAYMENT" &&
+        canResolveSaleStatus &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-        (hasPaymentIntent || (sale.requiresReconciliation !== true &&
-          paymentStatus !== "PAID" && pendingBalanceMinor > 0));
+        (hasPaymentIntent || sale.requiresReconciliation === true ||
+          (paymentStatus !== "PAID" && pendingBalanceMinor > 0));
       container.innerHTML = `
         <div class="ticket-line"><strong>${sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA"}</strong></div>
         <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
@@ -1593,7 +1900,7 @@ body {
         ${sale.paymentErrorCode ? `<div class="ticket-line"><span>Error de pago</span><strong>${esc(sale.paymentErrorCode)}</strong></div>` : ''}
         ${sale.orderErrorCode ? `<div class="ticket-line"><span>Error del pedido</span><strong>${esc(sale.orderErrorCode)}</strong></div>` : ''}
         ${sale.resolutionErrorCode ? `<div class="ticket-line"><span>Resolución</span><strong>${esc(sale.resolutionErrorCode)}</strong></div>` : ''}
-        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
+        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${sale.requiresReconciliation === true && !hasPaymentIntent ? "Reconciliar pagos" : hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
         ${canCancelPending ? `<button id="cancelPendingSale" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>Cancelar pedido pendiente</button>` : ''}
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
@@ -1637,279 +1944,6 @@ body {
       });
     }
 
-    function storeLastSale(saleData, fallbackSessionId) {
-      saleData = normalizeSaleResponse(saleData);
-      state.lastSale = saleData;
-      state.lastReceipt = { ...saleData, type: "SALE" };
-      try {
-        sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
-          type: "SALE",
-          saleId: saleData.saleId || saleData.idempotencyKey,
-          sessionId: saleData.sessionId || fallbackSessionId,
-          orderId: saleData.orderId || null,
-          createdAt: saleData.createdAt || null,
-          totalVenta: saleData.totalVenta,
-          totalVentaMinor: saleData.totalVentaMinor,
-          subtotalNeto: saleData.subtotalNeto,
-          impuestosTotal: saleData.impuestosTotal,
-          currency: saleData.currency || "EUR",
-          lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
-          medioPago: saleData.medioPago || null,
-          paymentStatus: saleData.paymentStatus || "PENDING",
-          paymentId: saleData.paymentId || null,
-          lastPayment: saleData.lastPayment || null,
-          amountPaidMinor: Number(saleData.amountPaidMinor || 0),
-          pendingBalanceMinor: Number(saleData.pendingBalanceMinor || 0),
-          paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
-          paymentPersisted: saleData.paymentPersisted === true,
-          ledgerPersisted: saleData.ledgerPersisted === true,
-          orderPersisted: saleData.orderPersisted === true,
-          auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
-          auditErrorCode: saleData.auditErrorCode || null,
-          paymentErrorCode: saleData.paymentErrorCode || null,
-          orderErrorCode: saleData.orderErrorCode || null,
-          resolutionErrorCode: saleData.resolutionErrorCode || null,
-          cancelledAt: saleData.cancelledAt || null,
-          orderStatus: saleData.orderStatus || null,
-          status: saleData.status || null,
-          cancellationPersisted: saleData.cancellationPersisted === true,
-          requiresReconciliation: saleData.requiresReconciliation === true,
-          persisted: saleData.persisted === true,
-        }));
-      } catch (storageError) {
-        toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
-      }
-      renderTicket();
-    }
-
-    function normalizeSaleResponse(saleData) {
-      if (saleData?.status === "PENDING" && saleData.saleStatus) {
-        return { ...saleData, status: saleData.saleStatus };
-      }
-      return saleData;
-    }
-
-    function collectPendingSale(sale) {
-      if (state.busy || !sale?.orderPersisted || sale.status !== "PENDING_PAYMENT") return;
-      const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
-      const pendingIntent = selection.find((payment) =>
-        payment.confirmed !== true || !payment.ledgerMovementId
-      ) || null;
-      const existingPayment = Boolean(pendingIntent);
-      const remainingMinor = Number.isSafeInteger(Number(sale.pendingBalanceMinor))
-        ? Number(sale.pendingBalanceMinor)
-        : Math.max(0, Number(sale.totalVentaMinor || 0) -
-          selection.filter((payment) => payment.confirmed === true && payment.ledgerMovementId)
-            .reduce((sum, payment) => sum + Number(payment.amountMinor || Math.round(Number(payment.importeAplicado || 0) * 100)), 0));
-      if (remainingMinor <= 0 && !existingPayment) {
-        toast("La venta ya no tiene saldo pendiente.");
-        return;
-      }
-
-      const paymentIntentStorageKey = "tpv_payment_key_" + String(sale.saleId || sale.idempotencyKey);
-      let paymentIntentId = pendingIntent?.paymentIntentId || (pendingIntent ? (sale.saleId || sale.idempotencyKey) : null);
-      if (!existingPayment) {
-        paymentIntentId = sessionStorage.getItem(paymentIntentStorageKey);
-        if (!paymentIntentId) {
-          paymentIntentId = randomToken();
-          sessionStorage.setItem(paymentIntentStorageKey, paymentIntentId);
-        }
-      }
-
-      const paymentFields = existingPayment ? "" : `
-        <label class="status">Importe de este pago
-          <input id="pendingPaymentAmount" class="field" inputmode="decimal" value="${(remainingMinor / 100).toFixed(2)}" placeholder="Importe del pago">
-        </label>
-        <label class="status">Medio de pago
-          <select id="pendingPaymentMethod" class="field">
-            <option value="EFECTIVO">Efectivo</option>
-            <option value="TARJETA">Tarjeta · datáfono externo</option>
-            <option value="BIZUM">Bizum · externo</option>
-          </select>
-        </label>
-        <label id="pendingPaymentReferenceField" class="status">Referencia externa
-          <input id="pendingPaymentReference" class="field" maxlength="100" placeholder="Referencia del terminal o Bizum">
-        </label>
-        <label id="pendingExternalConfirmationField" class="status">
-          <input id="pendingExternalConfirmation" type="checkbox">
-          Confirmo que el cobro externo ya aparece aprobado y completado.
-        </label>
-        <label id="pendingCashConfirmationField" class="status">
-          <input id="pendingCashConfirmation" type="checkbox">
-          Confirmo que he recibido físicamente el efectivo indicado.
-        </label>
-      `;
-      openModal(
-        existingPayment ? "Reintentar registro del pago" : "Registrar pago parcial",
-        `<p>Venta ${esc(sale.saleId || sale.idempotencyKey)} · total ${money(sale.totalVenta)}.</p>
-         <p>Pagado: <strong>${money((Number(sale.amountPaidMinor || 0)) / 100)}</strong> · Pendiente: <strong>${money(remainingMinor / 100)}</strong>.</p>
-         ${existingPayment
-           ? `<p>Se recuperará el intento ya persistido de ${esc(pendingIntent.medioPago || "pago")} por ${money(pendingIntent.importeAplicado || 0)}. No vuelvas a cobrarlo externamente.</p>`
-           : `<p>Registra un solo parcial. Después se emitirá su justificante y la venta seguirá abierta por el saldo restante.</p>${paymentFields}`}`,
-        async () => {
-          const payload = {
-            sessionId: sale.sessionId || state.session?.sessionId,
-            saleId: sale.saleId || sale.idempotencyKey,
-            paymentIntentId,
-          };
-          if (existingPayment) {
-            payload.method = pendingIntent.medioPago;
-            payload.amount = Number(pendingIntent.importe);
-            payload.externalReference = pendingIntent.externalReference || null;
-            payload.externalPaymentConfirmed = pendingIntent.externalPaymentConfirmed === true;
-            payload.cashReceivedConfirmed = pendingIntent.medioPago === "EFECTIVO";
-          } else {
-            const amount = num($("pendingPaymentAmount").value);
-            const amountScaled = amount * 100;
-            const amountMinor = Math.round(amountScaled);
-            if (!Number.isFinite(amountScaled) || Math.abs(amountScaled - amountMinor) > 1e-7 ||
-                !Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > remainingMinor &&
-                $("pendingPaymentMethod").value !== "EFECTIVO") {
-              throw new Error("TPV_INVALID_PAYMENT_AMOUNT");
-            }
-            const method = $("pendingPaymentMethod").value;
-            payload.method = method;
-            payload.amount = amountMinor / 100;
-            if (method === "EFECTIVO") {
-              if ($("pendingCashConfirmation").checked !== true) {
-                throw new Error("TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED");
-              }
-              payload.cashReceivedConfirmed = true;
-            } else {
-              const externalReference = String($("pendingPaymentReference").value || "").trim();
-              if (externalReference.length < 4 || externalReference.length > 100) {
-                throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
-              }
-              if ($("pendingExternalConfirmation").checked !== true) {
-                throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
-              }
-              payload.externalReference = externalReference;
-              payload.externalPaymentConfirmed = true;
-            }
-          }
-
-          setBusy(true);
-          try {
-            let result;
-            try {
-              result = await call("SALE_COLLECT_PAYMENT", payload, "SALE_COLLECT_PAYMENT_RES");
-            } catch (operationError) {
-              if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
-                  !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
-                throw operationError;
-              }
-              const readback = await call("SALE_READBACK", {
-                sessionId: payload.sessionId,
-                idempotencyKey: payload.saleId,
-              }, "SALE_READBACK_RES");
-              const readbackData = readback?.data ?? readback;
-              if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
-              result = {
-                ...readbackData,
-                resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_PAYMENT_FAILED",
-              };
-            }
-            const saleData = normalizeSaleResponse(result?.data ?? result);
-            if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
-            const confirmedIntent = (saleData.paymentSelection || []).find((payment) =>
-              payment.paymentIntentId === payload.paymentIntentId &&
-              payment.confirmed === true && Boolean(payment.ledgerMovementId)
-            );
-            if (confirmedIntent) sessionStorage.removeItem(paymentIntentStorageKey);
-            storeLastSale(saleData, payload.sessionId);
-            if (saleData.auditPersisted === false) {
-              const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
-              toast("Pago registrado, pero falló la auditoría (" + auditErrorCode + "). No repitas el cobro; concilia antes de continuar.", { persistent: true });
-            } else if (saleData.paymentErrorCode || saleData.resolutionErrorCode ||
-                saleData.requiresReconciliation === true) {
-              toast("El pago requiere conciliación. No repitas el cobro externo.");
-            } else if (saleData.paymentStatus === "PAID" && saleData.pendingBalanceMinor === 0) {
-              toast("Venta cobrada íntegramente. Todos los parciales están conciliados en Wix.");
-            } else if (confirmedIntent) {
-              toast("Pago parcial registrado. Pendiente: " + money((saleData.pendingBalanceMinor || 0) / 100) + ".");
-            } else {
-              toast("El pago no tiene confirmación completa. No repitas el cobro.");
-            }
-          } finally {
-            setBusy(false);
-            renderTicket();
-          }
-        }
-      );
-      if (existingPayment) {
-        $("modalConfirm").textContent = "Reconciliar pago existente";
-      } else {
-        const methodSelect = $("pendingPaymentMethod");
-        const updatePaymentFields = () => {
-          const external = methodSelect.value !== "EFECTIVO";
-          $("pendingPaymentReferenceField").classList.toggle("hidden", !external);
-          $("pendingExternalConfirmationField").classList.toggle("hidden", !external);
-          $("pendingCashConfirmationField").classList.toggle("hidden", external);
-        };
-        methodSelect.onchange = updatePaymentFields;
-        updatePaymentFields();
-        $("modalConfirm").textContent = "Registrar parcial";
-      }
-    }
-
-    function cancelPendingSale(sale) {
-      if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
-      openModal(
-        "Cancelar pedido pendiente",
-        `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
-         <p>Comprueba primero que no se haya recibido efectivo ni aprobado un pago en el datáfono/Bizum.</p>
-         <label class="status"><input id="pendingCancelConfirmation" type="checkbox">
-           Confirmo que no se ha recibido ni iniciado ningún cobro para esta venta.</label>`,
-        async () => {
-          if ($("pendingCancelConfirmation").checked !== true) {
-            throw new Error("TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED");
-          }
-          const payload = {
-            sessionId: sale.sessionId || state.session?.sessionId,
-            saleId: sale.saleId || sale.idempotencyKey,
-            cancellationConfirmed: true,
-          };
-          setBusy(true);
-          try {
-            let result;
-            try {
-              result = await call("SALE_CANCEL_PENDING", payload, "SALE_CANCEL_PENDING_RES");
-            } catch (operationError) {
-              if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
-                  !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
-                throw operationError;
-              }
-              const readback = await call("SALE_READBACK", {
-                sessionId: payload.sessionId,
-                idempotencyKey: payload.saleId,
-              }, "SALE_READBACK_RES");
-              const readbackData = readback?.data ?? readback;
-              if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
-              result = {
-                ...readbackData,
-                resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_CANCELLATION_FAILED",
-              };
-            }
-            const saleData = normalizeSaleResponse(result?.data ?? result);
-            if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
-            storeLastSale(saleData, payload.sessionId);
-            if (saleData.status === "CANCELADA" &&
-                saleData.cancellationPersisted === true &&
-                saleData.requiresReconciliation !== true) {
-              toast("Pedido Wix cancelado; auditoría conciliada y stock restituido.");
-            } else if (saleData.orderStatus === "CANCELED") {
-              toast("Pedido Wix cancelado, pero falta completar la auditoría. No cierres la caja; reintenta la conciliación.");
-            } else {
-              toast("Cancelación pendiente de conciliación. No repitas cobros; verifica el pedido Wix.");
-            }
-          } finally {
-            setBusy(false);
-            renderTicket();
-          }
-        }
-      );
-    }
-
     const quote = state.saleQuote;
     const hasQuote = quote && Number.isFinite(Number(quote.totalVenta));
     $("subtotal").textContent = hasQuote ? money(quote.subtotalNeto) : (state.items.length ? (state.quoteLoading ? "Calculando…" : "—") : money(0));
@@ -1925,7 +1959,7 @@ body {
       if (blockers.includes("TPV_WRITE_V1_TAX_RATE_UNVERIFIABLE")) messages.push("La tasa impositiva de alguna línea no puede verificarse.");
       if (blockers.includes("TPV_WRITE_V1_MULTI_VAT_UNSUPPORTED")) messages.push("La venta combina varias tasas de IVA; la escritura V1 solo admite una.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_REQUIRED")) messages.push("Añade un medio de pago.");
-      if (blockers.includes("TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED")) messages.push("La escritura V1 admite un único medio de pago por venta.");
+      if (blockers.includes("TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED")) messages.push("Registra un solo parcial por operación; después podrás completar la misma venta con otro medio.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED")) messages.push("El medio de pago no está habilitado en el contrato V1.");
       if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_REFERENCE_REQUIRED")) messages.push("Introduce la referencia externa del datáfono o Bizum.");
       if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED")) messages.push("Confirma que el cobro externo está aprobado y completado.");
@@ -2242,6 +2276,9 @@ body {
     const saleData = normalizeSaleResponse(result?.data ?? result);
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     storeLastSale(saleData, salePayload.sessionId);
+    const hasConfirmedPayment = (saleData.paymentSelection || []).some((payment) =>
+      payment.confirmed === true && Boolean(payment.ledgerMovementId)
+    );
     const paymentConfirmed = saleData.paymentStatus === "PAID" &&
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
@@ -2262,6 +2299,10 @@ body {
     state.payments = [];
     state.saleQuote = null;
     renderTicket();
+    if (hasConfirmedPayment) {
+      showSaleReceipt(saleData);
+      return { keepOpen: true };
+    }
   }
 
   $("saveSale").onclick = () => {
@@ -2346,22 +2387,33 @@ body {
       const projectionLabel = current.cajaActual?.projectionStatus !== "LEGACY_UNVERIFIED"
         ? "La proyección actual se actualizará con la apertura."
         : "La proyección anterior se sustituirá; sus importes no se reutilizarán.";
+      const inheritedOpeningCash = preview.openingCash !== null && preview.openingCash !== undefined;
+      const openingCashValue = inheritedOpeningCash
+        ? String(Number(preview.openingCash).toFixed(2)).replace(".", ",")
+        : "";
+      const openingCashSourceLabel = preview.openingCashSource === "LAST_CIERRE_Z"
+        ? "Fondo heredado automáticamente del último Cierre Z. No se añade una nueva aportación."
+        : (preview.openingCashSource === "LEGACY_CLOSE_REQUIRES_DECLARATION"
+          ? "El último cierre es anterior al registro automático del fondo. Declara el efectivo disponible una sola vez."
+          : "Primera apertura: declara el fondo inicial en efectivo.");
       openModal("Abrir caja", `
         <p>Operador de caja: <strong>${esc(authenticatedName)}</strong></p>
         <p>Fecha de operación: <strong>${esc(preview.operationDate)}</strong></p>
         <p>Hora del sistema: <strong>${esc(preparedTime)}</strong></p>
         <p>Sesión: <strong>${esc(preview.sessionId)}</strong></p>
         <p>${esc(projectionLabel)}</p>
+        <p>${esc(openingCashSourceLabel)}</p>
         <label class="status">Fondo inicial en efectivo
-          <input id="openingCash" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 300,00)">
+          <input id="openingCash" class="field" type="text" inputmode="decimal" value="${esc(openingCashValue)}" placeholder="Importe (ej. 300,00)" ${inheritedOpeningCash ? "readonly" : ""}>
         </label>
         <label class="status">Motivo (opcional)
           <input id="openingReason" class="field" maxlength="200" placeholder="Apertura de caja">
         </label>
       `, async () => {
         const openingCashInput = $("openingCash").value;
-        const openingCash = num(openingCashInput);
-        if (!String(openingCashInput || "").trim() || !Number.isFinite(openingCash) || openingCash < 0) {
+        const openingCash = inheritedOpeningCash ? Number(preview.openingCash) : num(openingCashInput);
+        if ((!inheritedOpeningCash && !String(openingCashInput || "").trim()) ||
+            !Number.isFinite(openingCash) || openingCash < 0) {
           throw new Error("TPV_INVALID_AMOUNT");
         }
         const expectedSessionId = preview.sessionId;
@@ -2375,6 +2427,8 @@ body {
           renderSession(latest);
           if (latest?.canOpenSession !== true ||
               latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
+              latest?.nextSessionPreview?.openingCash !== preview.openingCash ||
+              latest?.nextSessionPreview?.openingCashSource !== preview.openingCashSource ||
               latest?.authenticatedOperatorId !== authenticatedOperatorId) {
             throw new Error("TPV_SESSION_PREVIEW_STALE");
           }
@@ -2993,7 +3047,82 @@ body {
     $("printTicketX").onclick = () => window.print();
   }).catch((e) => error(e));
 
+  const Z_PAYMENT_METHODS = Object.freeze([
+    { key: "EFECTIVO", label: "Efectivo" },
+    { key: "TARJETA", label: "Tarjeta" },
+    { key: "BIZUM", label: "Bizum" },
+    { key: "BONO", label: "Bono" },
+    { key: "TARJETA_REGALO", label: "Tarjeta regalo" },
+    { key: "OTROS", label: "Otros" },
+  ]);
+
+  function zCountFormHtml({ cashWithdrawn = "", differenceReason = "" } = {}) {
+    return `
+      <p>Declara el importe contado por cada medio de pago aceptado. Todos los campos son obligatorios; admite cero.</p>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        ${Z_PAYMENT_METHODS.map((method) => `
+          <label class="status">${esc(method.label)}
+            <input id="zCount_${method.key}" class="field" type="text" inputmode="decimal" placeholder="0,00">
+          </label>
+        `).join("")}
+      </div>
+      <label class="status">Efectivo que se retira
+        <input id="zCashWithdrawn" class="field" type="text" inputmode="decimal" value="${esc(cashWithdrawn)}" placeholder="0,00">
+      </label>
+      <label class="status">Observación del cierre (opcional)
+        <input id="differenceReason" class="field" maxlength="200" value="${esc(differenceReason)}" placeholder="Observaciones">
+      </label>
+      <p>El efectivo no retirado quedará como fondo de caja. Los demás medios se liquidan y no pasan a la siguiente sesión.</p>
+    `;
+  }
+
+  function readZCountForm() {
+    const countedByPaymentMethod = {};
+    for (const method of Z_PAYMENT_METHODS) {
+      const raw = $(`zCount_${method.key}`).value;
+      const amount = num(raw);
+      if (!String(raw ?? "").trim() || !Number.isFinite(amount) || amount < 0) {
+        throw new Error("TPV_INVALID_COUNT_" + method.key);
+      }
+      countedByPaymentMethod[method.key] = amount;
+    }
+    const cashWithdrawnRaw = $("zCashWithdrawn").value;
+    const cashWithdrawn = num(cashWithdrawnRaw);
+    if (!String(cashWithdrawnRaw ?? "").trim() || !Number.isFinite(cashWithdrawn) || cashWithdrawn < 0) {
+      throw new Error("TPV_INVALID_CASH_WITHDRAWAL");
+    }
+    return {
+      countedByPaymentMethod,
+      cashWithdrawn,
+      differenceReason: $("differenceReason").value.trim(),
+    };
+  }
+
+  function zFirstCountSummaryHtml(result) {
+    const expected = result.expectedByPaymentMethod || {};
+    const counted = result.countedByPaymentMethod || {};
+    const differences = result.differenceByPaymentMethod || {};
+    return `
+      <p><strong>El primer conteo no coincide con el registro del TPV.</strong></p>
+      <p>La sesión queda bloqueada para nuevas operaciones hasta completar el segundo conteo.</p>
+      <div class="ticket-divider"></div>
+      ${Z_PAYMENT_METHODS.map((method) => `
+        <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
+        <div class="ticket-row"><span>${esc(method.label)} · primer conteo</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+        <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
+      `).join("")}
+      <div class="ticket-divider"></div>
+      <p>Realiza un segundo conteo completo de los seis medios. Si vuelve a existir diferencia, el cierre se completará con los importes declarados en el segundo conteo y quedará registrada cada diferencia.</p>
+    `;
+  }
+
   function ticketZReceiptHtml(ticket, differenceReason = "") {
+    const counted = ticket.countedByPaymentMethod || {};
+    const firstCounted = ticket.firstCountedByPaymentMethod || counted;
+    const expected = ticket.expectedByPaymentMethod || {};
+    const differences = ticket.differenceByPaymentMethod || {};
+    const settled = ticket.settledNonCashByPaymentMethod || {};
+    const hasSecondCount = Number(ticket.countAttempt) === 2;
     return `
       <article class="ticket-receipt" id="ticketZReceipt">
         <h2>CIERRE Z · CAJA CERRADA</h2>
@@ -3001,10 +3130,23 @@ body {
         <p><strong>Sesión:</strong> ${esc(ticket.sessionId || "—")}</p>
         <p><strong>Fecha:</strong> ${esc(ticket.now || new Date().toISOString())}</p>
         <div class="ticket-divider"></div>
-        <div class="ticket-row"><span>Efectivo esperado</span><strong>${esc(money(ticket.expectedCash ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Efectivo contado</span><strong>${esc(money(ticket.countedCash ?? 0))}</strong></div>
-        <div class="ticket-row"><span>Diferencia</span><strong>${esc(money(ticket.difference ?? 0))}</strong></div>
-        <p><strong>Motivo:</strong> ${esc(differenceReason || "Sin diferencia")}</p>
+        <h3>Conciliación por medio de pago</h3>
+        ${Z_PAYMENT_METHODS.map((method) => `
+          <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
+          ${hasSecondCount ? `<div class="ticket-row"><span>${esc(method.label)} · primer conteo</span><strong>${esc(money(firstCounted[method.key] ?? 0))}</strong></div>` : ""}
+          <div class="ticket-row"><span>${esc(method.label)} · conteo definitivo</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+          <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
+        `).join("")}
+        <div class="ticket-divider"></div>
+        <h3>Liquidación y fondo</h3>
+        ${Z_PAYMENT_METHODS.filter((method) => method.key !== "EFECTIVO").map((method) => `
+          <div class="ticket-row"><span>${esc(method.label)} · liquidado</span><strong>${esc(money(settled[method.key] ?? counted[method.key] ?? 0))}</strong></div>
+        `).join("")}
+        <div class="ticket-row"><span>Efectivo retirado</span><strong>${esc(money(ticket.cashWithdrawn ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Fondo efectivo restante</span><strong>${esc(money(ticket.fundCash ?? 0))}</strong></div>
+        <p><strong>Conteos realizados:</strong> ${esc(ticket.countAttempt ?? 1)}</p>
+        <p><strong>Estado de conciliación:</strong> ${esc(ticket.countReconciliationStatus || "—")}</p>
+        <p><strong>Observaciones:</strong> ${esc(ticket.differenceReason || differenceReason || "—")}</p>
         <div class="ticket-divider"></div>
         <p>Estado: ${ticket.closed === true && ticket.operationalStatus === "CERRADA" ? "CIERRE CONFIRMADO" : "VERIFICACIÓN PENDIENTE"}</p>
         <p>Este comprobante acredita el cierre operativo de la sesión. No constituye por sí mismo una factura ni un documento fiscal firmado.</p>
@@ -3013,44 +3155,74 @@ body {
     `;
   }
 
+  async function completeZClose(closed, differenceReason, sessionId) {
+    if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
+        closed?.sessionId !== sessionId) {
+      throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+    }
+    const refreshed = state.session;
+    if (state.cashStateSyncStatus !== "SYNCED" ||
+        refreshed?.operationalStatus !== "CERRADA" ||
+        refreshed?.sessionId !== closed.sessionId) {
+      throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
+    }
+    $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
+    $("modalBody").innerHTML = ticketZReceiptHtml(closed, closed.differenceReason || differenceReason);
+    $("modalConfirm").textContent = "Cerrar";
+    $("modalCancel").classList.add("hidden");
+    $("modalConfirm").onclick = closeModal;
+    $("printTicketZ").onclick = () => window.print();
+    toast("Cierre Z registrado y comprobante generado.");
+  }
+
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
-    try {
-      assertOpenCashSession();
-    } catch (accessError) { error(accessError); return; }
-    openModal("Cierre Z diario", `
-      <p>El cierre bloqueará la sesión actual.</p>
-      <input id="countedCash" class="field" type="text" inputmode="decimal" placeholder="Efectivo contado (ej. 300,00)">
-      <input id="differenceReason" class="field" maxlength="200" placeholder="Motivo si existe diferencia">
-    `, async () => {
-      const countedCashInput = $("countedCash").value;
-      const countedCash = num(countedCashInput);
-      if (!String(countedCashInput ?? "").trim() || !Number.isFinite(countedCash) || countedCash < 0) throw new Error("TPV_INVALID_AMOUNT");
-      const differenceReason = $("differenceReason").value.trim();
-      const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
-        sessionId: state.session?.sessionId,
-        countedCash,
-        differenceReason: differenceReason,
-      }, "TICKET_Z_RES");
-      if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
-          closed?.sessionId !== state.session?.sessionId) {
-        throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+    const sessionId = state.session?.sessionId;
+    const closePending = state.session?.operationalStatus === "CIERRE_PENDIENTE" ||
+      state.session?.closePending === true;
+    if (!sessionId || (!isSessionOpen() && !closePending)) {
+      error(new Error("TPV_SESSION_NOT_OPEN"));
+      return;
+    }
+    const countAttempt = closePending ? 2 : 1;
+    openModal(
+      countAttempt === 2 ? "Segundo conteo obligatorio" : "Cierre Z diario",
+      (countAttempt === 2
+        ? "<p>La sesión está bloqueada a la espera del segundo conteo. Declara de nuevo los seis medios de pago.</p>"
+        : "<p>El cierre es manual. Declara el conteo completo por medios de pago.</p>") +
+        zCountFormHtml(),
+      async () => {
+        const form = readZCountForm();
+        const result = await keyedAction("TICKET_Z", "TICKET_Z", {
+          sessionId,
+          countedByPaymentMethod: form.countedByPaymentMethod,
+          cashWithdrawn: form.cashWithdrawn,
+          countAttempt,
+          differenceReason: form.differenceReason,
+        }, "TICKET_Z_RES");
+        if (result?.recountRequired === true && countAttempt === 1) {
+          openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
+            zCountFormHtml({
+              cashWithdrawn: String(form.cashWithdrawn.toFixed(2)).replace(".", ","),
+              differenceReason: form.differenceReason,
+            }), async () => {
+              const second = readZCountForm();
+              const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
+                sessionId,
+                countedByPaymentMethod: second.countedByPaymentMethod,
+                cashWithdrawn: second.cashWithdrawn,
+                countAttempt: 2,
+                differenceReason: second.differenceReason,
+              }, "TICKET_Z_RES");
+              await completeZClose(closed, second.differenceReason, sessionId);
+              return { keepOpen: true };
+            });
+          return { keepOpen: true };
+        }
+        await completeZClose(result, form.differenceReason, sessionId);
+        return { keepOpen: true };
       }
-      const refreshed = state.session;
-      if (state.cashStateSyncStatus !== "SYNCED" ||
-          refreshed?.operationalStatus !== "CERRADA" ||
-          refreshed?.sessionId !== closed.sessionId) {
-        throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
-      }
-      $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
-      $("modalBody").innerHTML = ticketZReceiptHtml(closed, differenceReason);
-      $("modalConfirm").textContent = "Cerrar";
-      $("modalCancel").classList.add("hidden");
-      $("modalConfirm").onclick = closeModal;
-      $("printTicketZ").onclick = () => window.print();
-      toast("Cierre Z registrado y comprobante generado.");
-      return { keepOpen: true };
-    });
+    );
   };
 
   /* ---------- Impresión ---------- */
