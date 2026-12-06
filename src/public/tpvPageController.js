@@ -199,7 +199,6 @@ const ERROR_CATALOG = Object.freeze({
     TPV_INVALID_CATALOG_PAGING: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PRODUCT_PAGING: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PRODUCT_ID: SIMPLE_VALIDATION_ERROR,
-    TPV_CLOSE_MOVEMENT_DUPLICATE: SIMPLE_VALIDATION_ERROR,
     TPV_SESSION_MISMATCH: SIMPLE_VALIDATION_ERROR,
     TPV_CLOSE_TIMESTAMP_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_SESSION_CLOSED: SIMPLE_VALIDATION_ERROR,
@@ -310,13 +309,6 @@ const ERROR_CATALOG = Object.freeze({
     TPV_CLOSE_RECORD_DUPLICATE: Object.freeze({
         message: "El histórico contiene más de un ticket Z para esta sesión.",
         solution: "No repitas el cierre. Reconcilia el histórico por sessionId e idempotencyKey.",
-        recoverable: false,
-        retryable: false,
-        requiresReconciliation: true,
-    }),
-    TPV_IDEMPOTENCY_CONFLICT: Object.freeze({
-        message: "La misma operación se ha recibido con datos diferentes.",
-        solution: "No reintentes con importes distintos. Recupera el registro persistido y reconcilia mediante traceId.",
         recoverable: false,
         retryable: false,
         requiresReconciliation: true,
@@ -816,11 +808,11 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: true,
     }),
     TPV_IDEMPOTENCY_CONFLICT: Object.freeze({
-        message: "La clave de operación ya se utilizó con otros datos.",
-        solution: "Consulta la operación original; no la repitas.",
+        message: "La misma operación se ha recibido con datos diferentes.",
+        solution: "No reintentes con importes distintos. Recupera el registro persistido y reconcilia mediante traceId.",
         recoverable: false,
         retryable: false,
-        requiresReconciliation: false,
+        requiresReconciliation: true,
     }),
     TPV_SALE_NOT_PERSISTED: Object.freeze({
         message: "No se ha podido confirmar que la venta esté persistida.",
