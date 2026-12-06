@@ -430,10 +430,10 @@ export async function reconcileUnverifiedCajaActual(traceId) {
             };
         }
 
-        if (
-            caja.cashRegisterStatus !== "OPEN" ||
-            caja.snapshotSource !== "ONLINE"
-        ) {
+        if (!isLegacyUnverifiedCajaActualReconciliable(caja, {
+            singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+            singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+        })) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
