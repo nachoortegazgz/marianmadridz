@@ -84,7 +84,7 @@ La revisión integra #949 (limpieza de import), #950 (auditoría Bookings), #951
 
 ## Addendum vigente — 2026-12-06 — pagos parciales secuenciales
 
-- [Verificado en GitHub] main apunta a fceaf3a590d0ea30b31017f9066245d65e2b9945. PR #957 y #958 están fusionadas; no quedan PRs abiertas en la consulta del repositorio.
+- [Verificado en GitHub] main apunta a fceaf3a590d0ea30b31017f9066245d65e2b9945. PR #957 y #958 están fusionadas; PR #959 es esta actualización documental y permanece abierta hasta superar sus comprobaciones.
 - [Verificado en código por diff de PR] Una venta conserva un único pedido Wix. Cada cobro parcial se envía de forma secuencial con un paymentIntentId propio y orderTransactions.addPayments; el backend acumula pagos confirmados, calcula amountPaidMinor y pendingBalanceMinor, y solo considera pagada la venta al alcanzar el total.
 - [Verificado en diff/tests de PR] La interfaz muestra total, pagado y pendiente; ofrece registro del pago restante, mantiene intent/medio/referencia/importe en reintentos, y evita repetir un cobro externo ya iniciado. El exceso de efectivo se trata como cambio; solo el importe aplicado se añade al pedido.
 - [Verificado en GitHub Actions] Backend offline quality gates run [47592715273](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47592715273) SUCCESS; 118 suites, 1.063 PASS, 0 FAIL; Layer 1 40/525/0; Layer 2 18/291/0; SDK y ESLint SUCCESS. Secret scanning [47592715276](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47592715276) SUCCESS.
