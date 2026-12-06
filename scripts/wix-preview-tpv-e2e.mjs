@@ -436,6 +436,36 @@ function cashTotalFromMovements(items) {
     return totalMinor / 100;
 }
 
+const TPV_Z_PAYMENT_METHODS = Object.freeze([
+    "EFECTIVO",
+    "TARJETA",
+    "BIZUM",
+    "BONO",
+    "TARJETA_REGALO",
+    "OTROS",
+]);
+
+function countedByPaymentMethodFromMovements(items) {
+    const totalsMinor = Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, 0]));
+    totalsMinor.EFECTIVO = Math.round(cashTotalFromMovements(items) * 100);
+    for (const item of items) {
+        if (String(item.movementType || "").toUpperCase() !== "COBRO") continue;
+        const method = String(item.paymentMethod || "").toUpperCase();
+        if (method === "EFECTIVO") continue;
+        if (!Object.hasOwn(totalsMinor, method)) {
+            throw new Error("TPV_UNEXPECTED_PAYMENT_METHOD:" + (method || "UNKNOWN"));
+        }
+        const amount = Number(item.amount);
+        if (!Number.isFinite(amount)) throw new Error("TPV_PAYMENT_AMOUNT_INVALID");
+        const minor = Math.round(amount * 100);
+        if (!Number.isSafeInteger(minor) || !Number.isSafeInteger(totalsMinor[method] + minor)) {
+            throw new Error("TPV_PAYMENT_TOTAL_INVALID:" + method);
+        }
+        totalsMinor[method] += minor;
+    }
+    return Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, totalsMinor[method] / 100]));
+}
+
 async function attemptSafeE2eSessionClose() {
     if (executionMode !== "e2e" || !ownedSessionId || !frame || report.ticketZInvoked === true) return;
     try {
@@ -460,19 +490,32 @@ async function attemptSafeE2eSessionClose() {
             sessionId: ownedSessionId,
         });
         const ledger = assertSuccess(ledgerEnvelope, "CASH_MOVEMENTS_EXPORT_SAFE_CLEANUP");
-        const expectedCash = cashTotalFromMovements(Array.isArray(ledger.items) ? ledger.items : []);
-        if (!Number.isFinite(expectedCash) || expectedCash < 0) {
+        const ledgerItems = Array.isArray(ledger.items) ? ledger.items : [];
+        const countedByPaymentMethod = countedByPaymentMethodFromMovements(ledgerItems);
+        if (!Number.isFinite(countedByPaymentMethod.EFECTIVO) || countedByPaymentMethod.EFECTIVO < 0) {
             throw new Error("SAFE_CLEANUP_EXPECTED_CASH_INVALID");
         }
 
         const closeEnvelope = await invokeWidget(frame, "TICKET_Z", {
             sessionId: ownedSessionId,
-            countedCash: expectedCash,
+            idempotencyKey: randomUUID(),
+            countAttempt: 1,
+            countedByPaymentMethod,
+            cashWithdrawn: 0,
             differenceReason: "",
         });
         const closeData = assertSuccess(closeEnvelope, "TICKET_Z_SAFE_CLEANUP");
         assert.equal(closeData.sessionId, ownedSessionId);
-        assert.equal(closeData.closed, true);
+        if (closeData.closed !== true) {
+            report.cleanup = {
+                attempted: true,
+                closed: false,
+                reason: "SAFE_CLEANUP_RECOUNT_REQUIRED",
+                countAttempt: closeData.countAttempt || 1,
+                differenceByPaymentMethod: closeData.differenceByPaymentMethod || null,
+            };
+            return;
+        }
         report.ticketZInvoked = true;
         report.cleanup = {
             attempted: true,
@@ -1398,25 +1441,90 @@ async function run() {
     assert.equal(Math.round(expectedCash * 100), expectedCashMinor,
         "Expected cash differs from the 300€ opening, 1€ cash-in and confirmed cash sale");
 
-    phase = "ticket-z";
-    const ticketZEnvelope = await invokeWidget(frame, "TICKET_Z", {
+    const countedByPaymentMethod = countedByPaymentMethodFromMovements(beforeItems);
+    assert.equal(Math.round(Number(countedByPaymentMethod.EFECTIVO) * 100), expectedCashMinor);
+    assert.equal(
+        Math.round(Number(countedByPaymentMethod.TARJETA) * 100),
+        Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100)
+    );
+    assert.equal(
+        Math.round(Number(countedByPaymentMethod.BIZUM) * 100),
+        Math.round(Number(cajaAfterOfflineSales.bizumAmount) * 100)
+    );
+
+    phase = "ticket-z-first-count";
+    const ticketZIdempotencyKey = randomUUID();
+    const firstCountByPaymentMethod = {
+        ...countedByPaymentMethod,
+        EFECTIVO: (expectedCashMinor - 1) / 100,
+    };
+    const firstCountEnvelope = await invokeWidget(frame, "TICKET_Z", {
         sessionId,
-        countedCash: expectedCash,
+        idempotencyKey: ticketZIdempotencyKey,
+        countAttempt: 1,
+        countedByPaymentMethod: firstCountByPaymentMethod,
+        cashWithdrawn: 0,
         differenceReason: "",
     });
-    const ticketZData = assertSuccess(ticketZEnvelope, "TICKET_Z");
+    const firstCountData = assertSuccess(firstCountEnvelope, "TICKET_Z_FIRST_COUNT");
+    assert.equal(firstCountData.sessionId, sessionId);
+    assert.equal(firstCountData.recountRequired, true);
+    assert.equal(firstCountData.closed, false);
+    assert.equal(firstCountData.countAttempt, 1);
+    assert.equal(firstCountData.operationalStatus, "CIERRE_PENDIENTE");
+    assert.equal(Math.round(Number(firstCountData.differenceByPaymentMethod.EFECTIVO) * 100), 1);
+
+    phase = "ticket-z-second-count";
+    const finalCountPayload = {
+        sessionId,
+        idempotencyKey: ticketZIdempotencyKey,
+        countAttempt: 2,
+        countedByPaymentMethod,
+        cashWithdrawn: 0,
+        differenceReason: "",
+    };
+    const ticketZEnvelope = await invokeWidget(frame, "TICKET_Z", finalCountPayload);
+    const ticketZData = assertSuccess(ticketZEnvelope, "TICKET_Z_SECOND_COUNT");
     assert.equal(ticketZData.sessionId, sessionId);
     assert.equal(ticketZData.closed, true);
+    assert.equal(ticketZData.countAttempt, 2);
+    assert.equal(Number(ticketZData.cashWithdrawn), 0);
+    assert.equal(Math.round(Number(ticketZData.fundCash) * 100), expectedCashMinor);
     assert.equal(Math.round(Number(ticketZData.expectedCash) * 100), expectedCashMinor);
     assert.equal(Math.round(Number(ticketZData.countedCash) * 100), expectedCashMinor);
     assert.equal(Math.round(Number(ticketZData.difference) * 100), 0);
+    assert.equal(
+        Math.round(Number(ticketZData.firstCountedByPaymentMethod.EFECTIVO) * 100),
+        expectedCashMinor - 1
+    );
+    assert.equal(
+        Math.round(Number(ticketZData.secondCountedByPaymentMethod.EFECTIVO) * 100),
+        expectedCashMinor
+    );
+    assert.deepEqual(ticketZData.countedByPaymentMethod, countedByPaymentMethod);
     report.ticketZInvoked = true;
+
+    phase = "ticket-z-idempotent-replay";
+    const ticketZReplayEnvelope = await invokeWidget(frame, "TICKET_Z", finalCountPayload);
+    const ticketZReplay = assertSuccess(ticketZReplayEnvelope, "TICKET_Z_IDEMPOTENT_REPLAY");
+    assert.equal(ticketZReplay.reportId, ticketZData.reportId);
+    assert.equal(ticketZReplay.closed, true);
+    assert.equal(ticketZReplay.replayed, true);
     report.ticketZ = {
         reportId: ticketZData.reportId,
         sessionId: ticketZData.sessionId,
         expectedCash: ticketZData.expectedCash,
         countedCash: ticketZData.countedCash,
         difference: ticketZData.difference,
+        expectedByPaymentMethod: ticketZData.expectedByPaymentMethod,
+        countedByPaymentMethod: ticketZData.countedByPaymentMethod,
+        differenceByPaymentMethod: ticketZData.differenceByPaymentMethod,
+        firstCountedByPaymentMethod: ticketZData.firstCountedByPaymentMethod,
+        secondCountedByPaymentMethod: ticketZData.secondCountedByPaymentMethod,
+        firstCountRequiredRecount: firstCountData.recountRequired,
+        idempotentReplay: ticketZReplay.replayed === true,
+        cashWithdrawn: ticketZData.cashWithdrawn,
+        fundCash: ticketZData.fundCash,
         pendingSalesCount: ticketZData.pendingSalesCount,
         closed: ticketZData.closed,
     };
