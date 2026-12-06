@@ -1118,9 +1118,10 @@ export const registrarCobroVentaPendiente = webMethod(
                 let current = await readExisting(saleId);
                 if (!current || current.sessionId !== sessionId) throw new Error("TPV_SALE_NOT_FOUND");
                 paymentIntentPersisted = Array.isArray(current.paymentSelection) &&
-                    current.paymentSelection.length === 1;
-                requiresReconciliation = current.requiresReconciliation === true ||
-                    (current.status === "PENDING_PAYMENT" && paymentIntentPersisted);
+                    current.paymentSelection.some((payment) =>
+                        payment.confirmed !== true && ["STARTED", "UNKNOWN"].includes(String(payment.writeStatus || "").toUpperCase())
+                    );
+                requiresReconciliation = current.requiresReconciliation === true;
                 if (!["PENDING_PAYMENT", "CONFIRMADA"].includes(current.status)) {
                     throw new Error("TPV_SALE_NOT_PENDING_PAYMENT");
                 }
@@ -1132,6 +1133,8 @@ export const registrarCobroVentaPendiente = webMethod(
                 const prepared = prepareTpvPendingSalePayment(current, {
                     method: input.method,
                     externalReference: input.externalReference,
+                    amount: input.amount,
+                    paymentIntentId: input.paymentIntentId,
                     externalPaymentConfirmed: input.externalPaymentConfirmed === true,
                     cashReceivedConfirmed: input.cashReceivedConfirmed === true,
                 });
@@ -1146,17 +1149,23 @@ export const registrarCobroVentaPendiente = webMethod(
                     requiresReconciliation = true;
                     throw new Error("TPV_WIX_ORDER_READBACK_MISMATCH");
                 }
-                if (prepared.isNew && nativeOrder.paymentStatus !== "NOT_PAID") {
-                    requiresReconciliation = true;
-                    throw new Error("TPV_WIX_ORDER_NOT_PAYABLE");
+                if (prepared.isNew) {
+                    const priorPaidMinor = sumConfirmedTpvPayments(current.paymentSelection || []);
+                    const expectedOrderPaymentStatus = priorPaidMinor === 0 ? "NOT_PAID" : "PARTIALLY_PAID";
+                    if (nativeOrder.paymentStatus !== expectedOrderPaymentStatus) {
+                        requiresReconciliation = true;
+                        throw new Error("TPV_WIX_ORDER_PAYMENT_STATUS_MISMATCH");
+                    }
                 }
 
                 if (prepared.isNew || current.requiresReconciliation !== true) {
                     current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
                         ...current,
                         ...(prepared.isNew ? {
-                            medioPago: prepared.payment.medioPago,
-                            paymentSelection: [prepared.payment],
+                            medioPago: current.paymentSelection?.length
+                                ? "MIXTO"
+                                : prepared.payment.medioPago,
+                            paymentSelection: [...(current.paymentSelection || []), prepared.payment],
                         } : {}),
                         requiresReconciliation: true,
                         draftOrderReason: prepared.isNew
@@ -1205,7 +1214,8 @@ export const registrarCobroVentaPendiente = webMethod(
 
                 if (!paymentResult.errorCode && auditPersisted && current.status === "CONFIRMADA" &&
                     current.requiresReconciliation !== true &&
-                    current.paymentSelection?.[0]?.ledgerMovementId) {
+                    salePaymentSummary(current).paymentPersisted &&
+                    salePaymentSummary(current).ledgerPersisted) {
                     return saleSuccessEnvelope(current, {
                         replayed: !prepared.isNew,
                         auditPersisted,
