@@ -318,6 +318,7 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
     const payment = summary.lastPayment;
     return tpvOk({
         saleId: record._id,
+        status: record.status,
         sessionId: record.sessionId,
         orderId: record.orderId,
         idempotencyKey: record._id,
