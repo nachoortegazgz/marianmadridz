@@ -11,9 +11,13 @@ test("WIX-PREVIEW-01 PRs run credential-free checks and manual dispatch keeps an
     assert.match(workflow, /workflow_dispatch:/);
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
     assert.match(workflow, /push:[\s\S]*?branches:[\s\S]*?- main[\s\S]*?- feat\/tpv-z-count-by-payment-method-\*/);
-    assert.match(workflow, /wix-cli-auth:[\s\S]*?if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'/);
     assert.match(workflow, /pull_request:[\s\S]*?branches: \[main\]/);
-    assert.doesNotMatch(workflow, /wix-cli-auth:[\s\S]*?if: github\.event_name == 'pull_request'/);
+    const cliJobStart = workflow.indexOf("  wix-cli-auth:");
+    const cliJobEnd = workflow.indexOf("  tpv-e2e:", cliJobStart);
+    assert.ok(cliJobStart >= 0 && cliJobEnd > cliJobStart);
+    const cliJob = workflow.slice(cliJobStart, cliJobEnd);
+    assert.match(cliJob, /if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'/);
+    assert.doesNotMatch(cliJob, /pull_request/);
     assert.match(workflow, /TPV workflow static contract \(no Wix credentials\)/);
     assert.match(workflow, /Validate TPV runtime scripts \(PR; no Wix credentials\)/);
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch'/);
