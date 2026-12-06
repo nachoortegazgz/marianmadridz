@@ -194,6 +194,7 @@ jobs:
           }
 
       - name: Create remote Wix Preview from the exact checkout
+        id: runtime_target
         run: |
           set -euo pipefail
           rm -f wix-preview-url.txt wix-preview.log
@@ -264,6 +265,7 @@ jobs:
           fi
 
       - name: Decode authenticated Playwright state
+        id: auth_state
         if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'
         env:
           STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
@@ -303,6 +305,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
 
       - name: Install pinned Playwright and Chromium
+        id: playwright
         run: |
           npm install --global @playwright/test@1.65.1
           playwright install --with-deps chromium
@@ -317,6 +320,7 @@ jobs:
           node scripts/wix-runtime-site-smoke.mjs
 
       - name: Execute Wix Runtime E2E against generated Preview
+        if: always() && steps.runtime_target.outcome == 'success' && steps.auth_state.outcome == 'success' && steps.playwright.outcome == 'success'
         env:
           WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
