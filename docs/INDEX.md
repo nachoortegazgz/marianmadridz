@@ -1,6 +1,6 @@
 # Índice documental — Marian Madrid
 
-**Vigencia:** 2026-12-05 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-06 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## Documentación activa
 
@@ -11,7 +11,7 @@
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
 - [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
-- [Plan de cierre MVP](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md): procedimientos técnicos históricos que sigan vigentes. Sus snapshots y cabeceras anteriores son históricos; STATE-NOW prevalece para estado.
+- [Plan único de cierre MVP](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): siete hitos, dependencias y criterios de aceptación.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
 - [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.
@@ -39,4 +39,6 @@ Los snapshots, handoffs y auditorías fechados se conservan en [archive](archive
 
 ## Sustituciones
 
-`DEPLOYMENT-PENDING-CHECKLIST.md` queda como redirección documental de compatibilidad. La lista vigente de aceptación está en [RELEASE-READINESS](RELEASE-READINESS.md) y la ejecución detallada en el [plan de cierre MVP](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
+- `MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md` queda como redirección de compatibilidad; su contenido duplicado y snapshots obsoletos se retiraron del circuito activo.
+- `DEPLOYMENT-PENDING-CHECKLIST.md` queda como redirección de compatibilidad.
+- [RELEASE-READINESS](RELEASE-READINESS.md) contiene los gates; [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) contiene la secuencia operativa.

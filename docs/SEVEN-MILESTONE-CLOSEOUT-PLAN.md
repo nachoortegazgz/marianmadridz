@@ -1,6 +1,6 @@
 # Plan de cierre — siete hitos restantes
 
-**Fecha:** 2026-12-05  
+**Fecha:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Sitio QA único:** `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`  
 **DIRECTRIZ DE ORO:** la web responde en el dominio público, pero no tiene clientes reales, actividad comercial ni registros operativos reales. Todos los datos y operaciones del proyecto son QA/sintéticos. No volver a introducir cautelas basadas en tratar el dominio como negocio activo. Esta clasificación solo cambia por orden expresa del propietario.
@@ -43,9 +43,13 @@ Este plan sustituye la secuencia fragmentada de planes anteriores. Son exactamen
 - [ ] Apertura de caja con fondo inicial de 300 € y movimiento de apertura.
 - [ ] Entradas, salidas, arqueo parcial y Ticket X tras cada transacción.
 - [ ] Venta pendiente sin cobro; read-back de Wix Orders y `TransaccionesTPV`.
+- [ ] Venta con pagos parciales secuenciales de dos o más medios sobre un único pedido; tras cada parcial, justificante, venta abierta y saldo pendiente correcto; al completar, total conciliado y saldo cero.
 - [ ] Venta en efectivo mediante el contrato offline de Wix Order Transactions; ledger y proyección.
 - [ ] Rechazo, timeout, replay e idempotencia con recuperación trazable.
-- [ ] Ticket Z, movimiento de cierre, hashes/secuencias, resumen y read-back final.
+- [ ] Cierre Z ejecutado manualmente por el profesional, nunca automático; arqueo desglosado por cada medio habilitado.
+- [ ] Si el primer arqueo difiere, solicitar segundo conteo completo de todos los medios; si vuelve a diferir, finalizar con las cantidades del segundo conteo y registrar diferencias auditables.
+- [ ] En efectivo, declarar el fondo que queda en cajón y retirar el excedente/ganancia; registrar ambos importes en la evidencia del cierre.
+- [ ] Movimiento de cierre, hashes/secuencias, resumen y read-back final.
 - [ ] Exportación paginada y conciliación de totales en céntimos.
 **Cierre:** caja, Orders, transacciones, ledger, auditoría, exportación y cierre cuadran exactamente.
 
@@ -56,7 +60,7 @@ Este plan sustituye la secuencia fragmentada de planes anteriores. Son exactamen
 - [ ] Cancelación de pedido pendiente, liberación de inventario y read-back.
 - [ ] Conciliar Wix Orders, Order Transactions, ledger, stock y proyecciones.
 - [ ] Implementar y probar el proveedor/terminal de tarjeta elegido o declarar explícitamente el alcance sin tarjeta.
-- [ ] Verificar Bizum, split tender, bonos y gift cards: habilitar solo si existe contrato y flujo completo; de lo contrario, mantenerlos fuera de alcance.
+- [ ] Verificar tarjeta y Bizum externos con referencia/confirmación; pagos parciales secuenciales están implementados. No enviar varios medios en un único lote. Bonos y gift cards permanecen fuera de alcance.
 **Cierre:** ningún refund declarado como confirmado sin confirmación del proveedor; stock y ledger sin duplicados.
 
 ## Hito 5 — Capa 3: auditoría, exportación y custodia
