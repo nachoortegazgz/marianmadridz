@@ -386,11 +386,18 @@ test("WIX-PREVIEW-17 PR quality gates execute Wix Runtime tooling syntax checks 
 test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without business writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const smoke = await readFile(siteSmokeUrl, "utf8");
+    const tpv = await readFile(new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url), "utf8");
     assert.ok(workflow.includes("Run site-wide read-only page smoke"));
     assert.ok(workflow.includes("node scripts/wix-runtime-site-smoke.mjs"));
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
+    assert.ok(workflow.includes('if [ "$WIX_TPV_E2E_MODE" = "read-only" ]'));
+    assert.ok(workflow.includes("https://www.marianmadrid.es/"));
+    assert.ok(workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
+    assert.ok(smoke.includes("PUBLISHED_SITE_READ_ONLY"));
+    assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
+    assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
     assert.ok(smoke.includes("storageState: storageStatePath"));
     assert.ok(smoke.includes('serviceWorkers: "block"'));
     assert.ok(smoke.includes("page.goto(target"));
