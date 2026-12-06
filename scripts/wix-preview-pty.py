@@ -207,7 +207,12 @@ def run_preview() -> None:
                             # Wix documents the remote/default-branch source first
                             # and Local code second. The PR merge commit is checked
                             # out locally, so Down + Enter previews that exact code.
-                            os.write(master_fd, b"\x1b[B\r")
+                            # Send navigation and confirmation as separate key events.
+                            # The Wix prompt needs a render cycle between them; batching both
+                            # bytes can move the highlight without submitting the selection.
+                            os.write(master_fd, b"\x1b[B")
+                            time.sleep(0.2)
+                            os.write(master_fd, b"\r")
                             selected_local = True
                             print(
                                 "\n[preview] Selected Local code from the PR checkout.",
@@ -237,8 +242,15 @@ def run_preview() -> None:
                 if waited:
                     process_exit_code = os.waitstatus_to_exitcode(status)
 
+            if process_exit_code is None and preview_success:
+                # Wix prints the shareable URL when the Preview deployment is ready.
+                # The CLI may keep its terminal session alive after that; the deployment
+                # is already complete, so stop only the local CLI process.
+                terminate_child(pid)
+                process_exit_code = 0
+
             if process_exit_code is None:
-                raise TimeoutError("Wix Preview did not exit within 9 minutes.")
+                raise TimeoutError("Wix Preview did not emit a ready URL within 9 minutes.")
             if process_exit_code != 0:
                 raise RuntimeError(
                     f"Wix CLI preview exited with status {process_exit_code}."
