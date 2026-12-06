@@ -18,7 +18,7 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
     assert.match(block, /TPV_OPENING_FUND_MISMATCH/);
     assert.match(block, /previousSession\.closePending === true/);
     assert.match(block, /repairTpvSessionCloseFromTicketZ\(previousSession\.sessionId, traceId\)/);
-    assert.match(cashier, /hasClosedZForPreviousSession/);
+    assert.match(source, /hasClosedZForPreviousSession/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.SESIONES_CAJA, wql\.eq\("sessionId", sessionId\)\)/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.MOVIMIENTOS_CAJA, wql\.eq\("sessionId", sessionId\)\)/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.AUDITORIA, wql\.eq\("entityId", sessionId\)\)/);
