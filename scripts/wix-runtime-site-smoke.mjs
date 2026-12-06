@@ -133,11 +133,13 @@ async function main() {
             const status = response?.status() ?? null;
             const title = await page.title().catch(() => "");
             const bodyTextLength = await page.locator("body").innerText().then((value) => value.trim().length).catch(() => 0);
+            const visibleElementCount = await page.locator("body *:visible").count().catch(() => 0);
             const routeRecord = {
                 route: safeRoute(page.url()),
                 status,
                 title: redactText(title),
                 bodyTextLength,
+                visibleElementCount,
                 depth: item.depth,
             };
             report.routes.push(routeRecord);
@@ -149,7 +151,7 @@ async function main() {
                     message: "HTTP_" + status,
                 });
             }
-            if (bodyTextLength === 0) {
+            if (bodyTextLength === 0 && visibleElementCount === 0) {
                 report.navigationFailures.push({
                     route: routeRecord.route,
                     message: "EMPTY_PAGE_BODY",
@@ -165,7 +167,7 @@ async function main() {
                 if (!normalizedHref) {
                     try {
                         const candidate = new URL(href, page.url());
-                        if (candidate.protocol === "https:" && candidate.protocol === "http:" &&
+                        if ((candidate.protocol === "https:" || candidate.protocol === "http:") &&
                             candidate.hostname !== new URL(page.url()).hostname) {
                             report.skippedCrossOriginLinks += 1;
                         }
