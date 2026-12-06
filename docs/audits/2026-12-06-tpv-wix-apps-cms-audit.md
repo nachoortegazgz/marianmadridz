@@ -62,17 +62,33 @@ La API Get Installed Apps devolvió 109 instancias. Los siguientes appDefId se e
 - La devolución V1 solo admite efectivo con confirmación física. Tarjeta/Bizum requieren proceso externo; Gift Cards no se habilita sin void/refund.
 - Wix Payments no se verificó como proveedor activo ni existe captura de tarjeta presente en la TPV.
 
-### 3.2 Historial de pagos Wix — conciliación pendiente
+### 3.2 Historial de pagos Wix — conciliación parcial y bloqueos
 
-Payments Transactions List devolvió 8 registros históricos (2026-03-23 a 2026-11-23):
-- 5 `POS Cash` (`posCash`, provider `NA`).
-- 2 `Pay in Person` (`inPerson`, provider `NA`).
-- 1 `Credit/Debit Cards` (`creditCard`, provider `com.wix.wixpay.us`).
-- Estados agregados: 7 `APPROVED`, 1 `REFUND`.
-- Los ocho registros indican el appId de Wix eCommerce. El GET Orders con cada `transaction.order.id` devolvió 404; no se pudo recuperar el pedido de origen.
-- Ninguno aparece en `TransaccionesTPV` ni `MovimientosCaja` (ambas colecciones están vacías). No se puede determinar solo con estos datos si son operaciones reales, QA o ventas del TPV nativo. No importarlos ni generar asientos compensatorios automáticos.
+Payments Transactions List devolvió 8 registros históricos entre 2026-03-23 y 2026-11-23:
+- 5 `POS Cash` (`posCash`), sin `providerTransactionId`.
+- 2 `Pay in Person` (`inPerson`): uno corresponde a pedido #10017 y otro al refund de #10033.
+- 1 `Credit/Debit Cards` (`creditCard`), provider `com.wix.wixpay.us`, correspondiente al pedido web #10001.
+- Estados agregados: 7 `APPROVED`, 1 `REFUND`. Tres de ocho tienen `providerTransactionId`; cinco no.
+- El campo `transaction.order.id` no es utilizable directamente como ID de eCommerce Orders: GET Orders con ese valor devolvió 404. La correlación fiable se hizo por Search Orders, fecha/canal y Order Transactions.
 
-**Conclusión:** Wix Payments ha procesado al menos una transacción histórica, pero no está integrado como captura en la TPV personalizada. La procedencia y conciliación de estos ocho registros quedan pendientes de evidencia de origen.
+| Pedido Wix | Canal | Método/estado Wix | CMS TPV | Clasificación |
+|---|---|---|---|---|
+| #10001 | WEB | Wix Payments tarjeta APPROVED; Order Transaction APPROVED, pero `order.paymentStatus=NOT_PAID` | Sin registro | **Discrepancia** de estado pedido/pago; no corregir automáticamente. |
+| #10017 | POS | Pay in Person APPROVED; pedido PAID | Sin registro | Origen/uso pendiente de clasificación. |
+| #10030 | POS | POS Cash; pedido PAID | Sin registro | No clasificado por propietario. |
+| #10031 | POS | POS Cash; pedido PAID | Sin registro | No clasificado por propietario. |
+| #10032 | POS | POS Cash; pedido PAID | Sin registro | QA sintético confirmado por propietario; compensación fiscal pendiente. |
+| #10033 | POS | POS Cash y refund Pay in Person; pedido FULLY_REFUNDED | Sin registro | QA sintético confirmado por propietario; pago/refund con compensaciones pendientes. |
+| #10034 | POS | POS Cash; pedido PAID | Sin registro | No clasificado por propietario. |
+
+Los pedidos #10030–#10034 siguen siendo `demo=false` y `imported=false`; esto no prueba liquidación real ni elimina la declaración del propietario de que #10032/#10033 son QA. Los tres restantes no deben etiquetarse como reales o sintéticos sin evidencia del propietario/PSP.
+
+Las tres filas `COMPENSATION/PENDING_RECOVERY` actuales siguen asociadas a #10032/#10033:
+- #10033 refund: `ORIGINAL_ORDER_LEDGER_MISSING`.
+- #10033 pago: writer fiscal deshabilitado / `BOOKINGS_ONLY`.
+- #10032 pago: `UNSUPPORTED_ORDER_COMPOSITION` / `MANUAL`.
+
+**Conclusión:** Wix Payments está aceptado como proveedor online por ADR-004 y ha procesado al menos un pago histórico. No existe captura Wix Payments en la TPV personalizada; el cobro de tarjeta presente sigue externo. Los pedidos POS históricos y las compensaciones no están en `TransaccionesTPV` ni `MovimientosCaja`; no importarlos, reembolsarlos ni compensarlos automáticamente.
 
 ### 3.3 Inventario — cambio real de configuración
 
@@ -111,7 +127,7 @@ Consultas CMS read-only con `consistentRead=true`:
 | `ControlOperativo` | 123 | 0 locks activos; 13 TPV_TEST_RUN y 5 TPV_FUNCTIONAL_TEST. |
 | `HistoricoCierresZ` | 1 | Registro legacy SIMULATED, `TPV-QA-1`, 2026-11-23, sin sessionId ni cashFund. |
 
-En `ControlOperativo` existen 3 controles `COMPENSATION/PENDING_RECOVERY` asociados a eventos webhook; no son movimientos TPV. Se dejaron intactos.
+En `ControlOperativo` existen 3 controles `COMPENSATION/PENDING_RECOVERY`: pago #10032, pago #10033 y refund #10033. No son movimientos TPV; se dejaron intactos.
 
 ### 4.1 CajaActual legacy
 
@@ -148,7 +164,7 @@ PR #968, head `f2ac70a0baddd534b63ee840f8855973e78f2a08`:
 
 ## 7. Acciones no ejecutadas
 
-No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni ajustes de stock. Los ocho pagos históricos se consultaron, pero no se modificaron ni se importaron. No se hizo read-back de una venta porque no se creó ninguna. La única mutación live fue Orders Settings `inventoryUpdateTrigger`; el GET posterior confirmó el valor y que `createInvoice=false` se conservó.
+No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni ajustes de stock. Los ocho pagos históricos y sus pedidos se consultaron, pero no se modificaron ni se importaron. #10001 conserva discrepancia `paymentStatus=NOT_PAID` frente a pago APPROVED; #10030/#10031/#10034 no están clasificados. No se hizo read-back de una venta porque no se creó ninguna. La única mutación live fue Orders Settings `inventoryUpdateTrigger`; el GET posterior confirmó el valor y que `createInvoice=false` se conservó.
 
 ## 8. Gates pendientes de aceptación Runtime
 
@@ -174,4 +190,6 @@ No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni
 - [Gift Cards API](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/payments/gift-cards/gift-cards/introduction)
 - [Orders Settings — Invoice behavior](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/introduction)
 - [Payments Transactions List](https://dev.wix.com/docs/api-reference/business-management/payments/cashier/payments/transaction/transactions-list)
+- [ADR-004 — Wix Payments como proveedor online](../../archive/2026-11/adr/ADR-004-payment-provider-wix-payments.md)
+- [Auditoría POS nativo 2026-11-23](../../archive/2026-11/qa/TPV-WIX-NATIVE-RECONCILIATION-AUDIT-2026-11-23.md)
 - [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order)
