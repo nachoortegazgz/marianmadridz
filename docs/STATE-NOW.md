@@ -31,10 +31,13 @@
 ### TPV y caja
 - [Verificado en PR #933/#934] Idempotencia de venta y refund, recuperación de replay, locks de sesión y lock CAS global del ledger físico, validación de movimientos, filtro de Ticket Z por sesión y recuperación protegida por estado de pedido PAID.
 - [Verificado en PR #934] Reconciliador CajaActual usa `recordSource` canónico, comprueba identidad del singleton y conserva snapshot monetario legado antes de normalizar la proyección.
+- [No comprobado] Caja, venta, pago, devolución, X/Z, read-back, conciliación y entrega SharePoint en Wix Runtime.
+
+### Capa 3 — auditoría, exportación y custodia
 - [Verificado en PR #951] Export C3 usa `hasPruebaMarker()`; rechaza paquetes con filas sin marcador, no clasifica por año y pagina el outbox append-only desde el evento más antiguo, con error explícito ante límite de escaneo.
 - [Verificado en rama de PR #966; aún no integrado en main] `integrationOutbox.js` valida metadatos de manifiesto, read-back SharePoint y reintentos antes de append; su test contractual incorpora regresiones para entradas numéricas inválidas, `attemptNumber` booleano y `nextAttemptAt` no textual.
 - [Verificado en GitHub] PR #951 integrada; PR #966 abierta, mergeable y con CI offline/secret scanning SUCCESS. No presentar el endurecimiento #966 como código de `main` hasta su merge.
-- [No comprobado] Caja, venta, pago, devolución, X/Z, read-back, conciliación y entrega SharePoint en Wix Runtime.
+- [No comprobado] Entrega efectiva SharePoint/Microsoft Graph y read-back real en Wix Runtime.
 
 ### Identidad y configuración
 - [Verificado en historial Git] Identidad colaborador USER diferenciada de MEMBER; seeder fiscal administrativo con singleton canónico y validación de identidad fiscal.
@@ -102,7 +105,7 @@ La revisión integra #949 (limpieza de import), #950 (auditoría Bookings), #951
 
 ## Addendum vigente — 2026-12-06 — Capa 3 outbox SharePoint
 
-- [Verificado en GitHub] PR [#966](https://github.com/nachoortegazgz/marianmadridz/pull/966) abierta y mergeable; rama `fix/c3-outbox-writer-validation-20261206-main`, HEAD `8bbbb8c2c4c4d00781b73f7c7c7fc4ceddd90238`, base main `aa2025a8b03397b11913433e9bd2191042cf6b11`. PR #963 quedó cerrada como sustituida. La PR #966 no está fusionada: los cambios no forman todavía parte de main.
+- [Verificado en GitHub] PR [#966](https://github.com/nachoortegazgz/marianmadridz/pull/966) abierta y mergeable; rama `fix/c3-outbox-writer-validation-20261206-main`, commit de código `8bbbb8c2c4c4d00781b73f7c7c7fc4ceddd90238`, HEAD actual de PR `6c3d3fb58c5391dc93587e2d750f8a20e85b5b0e`, base main `aa2025a8b03397b11913433e9bd2191042cf6b11`. PR #963 quedó cerrada como sustituida. La PR #966 no está fusionada: los cambios no forman todavía parte de main.
 - [Verificado en código de la rama #966] `src/backend/exports/integrationOutbox.js`: `appendC3PreparedEvent`, `appendC3VerifiedEvent` y `appendC3DeliveryFailureEvent` usan normalización/validación estricta de exportId, artifactId, checksum SHA-256, año, trimestre y recordCount; exigen fileName/itemId y checksum coincidente en read-back; rechazan attemptNumber booleano y nextAttemptAt no textual/inválido. Se mantienen ID determinista, idempotencia, read-back fuerte y append-only.
 - [Verificado en tests de la rama #966] `src/backend/tests/integrationOutbox.contract.test.mjs`: regresiones para recordCount inválido, periodo inválido, fileName ausente, attemptNumber booleano y timestamp numérico.
 - [CI offline PASS] Backend quality gates run [47600190049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190049): Capa 1 = 40 suites / 525 PASS / 0 FAIL; Capa 2 = 18 suites / 291 PASS / 0 FAIL; suite completa = 118 suites / 1.064 PASS / 0 FAIL; contrato outbox = 8 PASS / 0 FAIL; SDK eCommerce Cart, SDK eCommerce Transactions, SDK TPV y ESLint SUCCESS. Secret scanning run [47600190100](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190100) SUCCESS.
