@@ -86,6 +86,36 @@ export function prepareTpvPendingSalePayment(record, input = {}) {
     }
 
     const paymentSelection = Array.isArray(record.paymentSelection) ? record.paymentSelection : [];
+    const requestedIntentId = String(input.paymentIntentId || "").trim();
+    const matchingIntents = requestedIntentId
+        ? paymentSelection.filter((payment) =>
+            String(payment?.paymentIntentId || "").trim() === requestedIntentId
+        )
+        : [];
+
+    if (matchingIntents.length > 1) {
+        throw new Error("TPV_SALE_PAYMENT_INTENT_DUPLICATE");
+    }
+    if (matchingIntents.length === 1) {
+        const existingPayment = matchingIntents[0];
+        const requestedMethod = String(input.method || "").trim().toUpperCase();
+        const requestedReference = String(input.externalReference || "").trim();
+        const hasRequestedAmount = input.amount !== undefined && input.amount !== null;
+        const requestedAmountMinor = hasRequestedAmount ? paymentAmountMinor(input.amount) : null;
+        const persistedAmountMinor = paymentAmountMinor(
+            existingPayment.importe ?? existingPayment.importeAplicado
+        );
+        if (hasRequestedAmount && requestedAmountMinor === null) {
+            throw new Error("TPV_INVALID_PAYMENT_AMOUNT");
+        }
+        if ((requestedMethod && requestedMethod !== String(existingPayment.medioPago || "").toUpperCase()) ||
+            (requestedReference && requestedReference !== String(existingPayment.externalReference || "")) ||
+            (hasRequestedAmount && requestedAmountMinor !== persistedAmountMinor)) {
+            throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+        }
+        return { payment: existingPayment, isNew: false };
+    }
+
     const pendingIntent = paymentSelection.find((payment) =>
         payment?.confirmed !== true || !payment?.ledgerMovementId
     );

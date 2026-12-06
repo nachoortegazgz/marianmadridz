@@ -28,7 +28,7 @@ test("cash opening writes an append-only APERTURA movement and returns its recei
 test("APERTURA movement is reflected in CajaActual without adding the opening amount twice", async () => {
     const source = await repoFile("src/backend/tpv/tpvRepository.js");
     const start = source.indexOf("if (collection === TPV_COLLECTIONS.MOVIMIENTOS_CAJA)");
-    const end = source.indexOf("if (collection === TPV_COLLECTIONS.TICKET_Z)", start);
+    const end = source.indexOf("if (collection === TPV_COLLECTIONS.TICKET_Z && record.closed === true)", start);
     assert.ok(start >= 0 && end > start, "movement projection branch is present");
     const projection = source.slice(start, end);
 

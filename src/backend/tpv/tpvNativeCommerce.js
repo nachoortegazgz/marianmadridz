@@ -1,5 +1,5 @@
 import { auth } from "@wix/essentials";
-import { orders, orderTransactions, orderBilling } from "@wix/ecom";
+import { orders, orderTransactions, orderBilling, ordersSettings } from "@wix/ecom";
 import { buildTpvNativeOrderPayload } from "backend/tpv/tpvNativeOrderPayload";
 import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
 import { SDK_CONFIG } from "backend/internalConfig";
@@ -8,6 +8,7 @@ const createOrderElevated = auth.elevate(orders.createOrder);
 const getOrderElevated = auth.elevate(orders.getOrder);
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const cancelOrderElevated = auth.elevate(orders.cancelOrder);
+const getOrdersSettingsElevated = auth.elevate(ordersSettings.getOrdersSettings);
 const addPaymentsElevated = auth.elevate(orderTransactions.addPayments);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const getOrderRefundabilityElevated = auth.elevate(orderBilling.getOrderRefundability);
@@ -130,6 +131,10 @@ async function verifyCreatedTpvOrder(orderId, externalOrderId, expectedTotalMino
 }
 
 export async function createTpvNativeOrder(prepared, buyer, externalOrderId, startedAt) {
+    const inventoryPolicy = await getTpvInventoryCancellationPolicy();
+    if (inventoryPolicy.inventoryUpdateTrigger !== "ON_ORDER_PLACED") {
+        fail("TPV_WIX_INVENTORY_RESERVATION_NOT_ENABLED");
+    }
     const payload = buildTpvNativeOrderPayload(prepared, buyer || {}, externalOrderId);
     let response;
     try {
@@ -401,6 +406,25 @@ export async function addTpvNativeOfflinePayment(
     };
 }
 
+async function getTpvInventoryCancellationPolicy() {
+    let response;
+    try {
+        response = await getOrdersSettingsElevated();
+    } catch (error) {
+        fail("TPV_WIX_ORDERS_SETTINGS_READ_FAILED", error);
+    }
+    const inventoryUpdateTrigger = String(
+        response?.ordersSettings?.inventoryUpdateTrigger || ""
+    ).toUpperCase();
+    if (!["ON_ORDER_PLACED", "ON_ORDER_PAID"].includes(inventoryUpdateTrigger)) {
+        fail("TPV_WIX_INVENTORY_UPDATE_TRIGGER_UNSUPPORTED");
+    }
+    return {
+        inventoryUpdateTrigger,
+        restockAllItems: inventoryUpdateTrigger === "ON_ORDER_PLACED",
+    };
+}
+
 export async function cancelTpvNativeOrder(orderId) {
     const order = await readTpvNativeOrder(orderId);
     if (order.status === "CANCELED" && order.paymentStatus === "NOT_PAID") {
@@ -412,17 +436,20 @@ export async function cancelTpvNativeOrder(orderId) {
     if (order.paymentStatus !== "NOT_PAID") {
         fail("TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND");
     }
+    const inventoryPolicy = await getTpvInventoryCancellationPolicy();
     await cancelOrderElevated(orderId, {
         sendOrderCanceledEmail: false,
-        // Pending orders are NOT_PAID and site inventory updates on ON_ORDER_PAID.
-        // Restocking here would risk increasing stock that was never decremented.
-        restockAllItems: false,
+        restockAllItems: inventoryPolicy.restockAllItems,
     });
     const canceled = await readTpvNativeOrder(orderId);
     if (canceled.status !== "CANCELED" || canceled.paymentStatus !== "NOT_PAID") {
         fail("TPV_WIX_ORDER_CANCEL_READBACK_FAILED");
     }
-    return canceled;
+    return {
+        ...canceled,
+        inventoryUpdateTrigger: inventoryPolicy.inventoryUpdateTrigger,
+        inventoryRestocked: inventoryPolicy.restockAllItems,
+    };
 }
 
 

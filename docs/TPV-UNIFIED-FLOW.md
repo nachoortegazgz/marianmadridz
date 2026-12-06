@@ -29,11 +29,13 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 | `MovimientosCaja` | Ledger físico canónico. |
 | `ControlOperativo` | Locks, idempotencia técnica y auditoría. |
 | `CajaActual` | Proyección de sesión. |
-| `HistoricoCierresZ` | Evidencia de cierre inmutable. |
+| `HistoricoCierresZ` | Colección heredada; no es el writer canónico del Cierre Z v3. |
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.\n\nIdentidad transaccional:
+Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+
+Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
 - PR #667 exige `transactionId` (1–128 caracteres) en `registrarEventoEconomico()`, y lo usa para deduplicación y recuperación de insert incierto. Se eliminaron fallbacks por secuencia y recuperación por `traceId`.
 - El resto de writers se clasificará en una matriz por dominio: transactionId, clave de idempotencia propia o no aplicabilidad justificada. No imponer una regla ciega a eventos no económicos.
@@ -58,7 +60,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` se valida antes de leer o escribir datos.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` solo se usa para atribución opcional; no autoriza ni bloquea lectura/escritura.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
@@ -82,18 +84,10 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 - Tarjeta: el cliente paga en datáfono externo; se exige referencia y confirmación de aprobación antes de registrar el parcial offline en Wix.
 - Bizum: el cliente completa el pago fuera del TPV; se exige referencia y confirmación antes de registrar el parcial offline en Wix.
 - Los tres medios se anotan en Wix mediante `orderTransactions.addPayments` con `offlinePayment: true`, estado/readback nativo y ledger `PAGOS`. La referencia externa y la confirmación del operador se conservan en `TransaccionesTPV` y `PAGOS`.
+- Si el pago y el ledger ya están confirmados pero falla la auditoría, la recuperación relee el pedido y reintenta solo la auditoría; no vuelve a llamar a `addPayments` ni solicita otro cobro.
 - **Límite esencial:** Wix `Add Payments` añade un registro de pago al pedido; no ejecuta un cargo, no autoriza la tarjeta ni verifica por sí mismo el datáfono/Bizum. La confirmación externa es una atestación del operador, no una autorización bancaria emitida por Wix. No se almacenan PAN, caducidad ni CVV.
 - Las devoluciones TPV de esta fase se limitan a efectivo y requieren confirmación explícita de que el efectivo se ha devuelto físicamente. Devoluciones externas de tarjeta/Bizum quedan pendientes de un flujo específico.
-- El arqueo Z se declara por separado para cada medio de pago habilitado; no se compara únicamente un total agregado. El efectivo físico se distingue de tarjeta/Bizum y de cualquier otro medio habilitado. Los pagos parciales secuenciales se permiten sobre la misma venta; no se admite enviar varios medios en un único lote. Gift cards, bonos y otros medios siguen deshabilitados hasta disponer de su contrato completo.
-
-## Cierre Z manual y arqueo declarado
-
-- El cierre Z solo comienza cuando el profesional ejecuta expresamente la acción **Cerrar caja / Cierre Z**. No existe cierre automático por hora, fecha, inactividad, cierre de sesión de usuario ni finalización de la última venta.
-- El profesional declara el importe contado de forma desglosada por cada medio de pago habilitado en esa sesión. El sistema compara cada medio individualmente con su importe esperado registrado; no compensa diferencias entre medios mediante un total global.
-- Si el primer arqueo presenta cualquier diferencia, el sistema solicita un segundo arqueo completo, volviendo a declarar todos los medios, no solo el que discrepó.
-- Si el segundo arqueo sigue presentando diferencias, el cierre se completa usando como valores finales las cantidades declaradas en el segundo conteo. Se conservan el primer conteo, el segundo, las diferencias por medio y la decisión de cierre como evidencia auditable; no se reemplaza el segundo conteo por el esperado del sistema.
-- En efectivo, el profesional retira la ganancia/excedente y deja en el cajón el fondo que declara mantener para la siguiente apertura. El cierre registra el efectivo contado, el fondo retenido y el efectivo retirado, además del desglose de tarjeta, Bizum y los demás medios habilitados. Los medios no monetarios no se tratan como efectivo físico.
-- El cierre Z finaliza manualmente la sesión y genera su evidencia conforme a los writers/ledgers canónicos e idempotencia. No se inventan importes para cuadrar: una diferencia aceptada tras el segundo conteo queda explícita y trazable.
+- El Cierre Z desglosa EFECTIVO, TARJETA, BIZUM, BONO, TARJETA_REGALO y OTROS por separado. El primer conteo discrepante exige un segundo conteo completo; si el segundo sigue discrepando, requiere motivo y el cierre conserva el segundo conteo declarado como definitivo. Gift cards, bonos y otros medios siguen deshabilitados para cobro V1 hasta disponer de su contrato completo.
 
 ## 8. Evidencia
 
@@ -102,7 +96,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
 
 
-## Acceso TPV — decisión vigente del propietario, 2026-12-06
+## Autorización de acceso TPV mediante Wix nativo — 2026-12-06
 
 La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
@@ -143,7 +137,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 
 - `initializeTpvCaja(traceId)` es el único inicializador del singleton `CajaActual`. Se ejecuta explícitamente desde `SESSION_OPEN`, bajo `withCajaActualProjectionLock`, con lectura posterior del singleton fijo; no debe ejecutarse desde `CASHIER_STATE` ni mediante inserción REST directa.
 - El bootstrap deja la caja `CERRADA`, importes y contadores en cero, estructuras `OBJECT` vacías, arrays vacíos y metadatos de sesión/ticket/fiscalidad sin valor. Incluye todos los campos de negocio de la revisión física actual de `CajaActual`; los campos de sistema los genera Wix.
-- `SESSION_OPEN` resuelve el contexto de atribución mediante `resolveTpvContext`, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. La resolución de identidad no concede ni deniega acceso. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
+- `SESSION_OPEN` obtiene contexto de atribución mediante `resolveTpvContext` sin usar token/rol/siteId como autorización, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
 - Los movimientos físicos TPV mantienen `fiscalPeriod` como clave obligatoria `YYYY-MM`, calculada desde `recordTimestamp` en `Europe/Madrid`. No rellenan `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` ni `tipoImpositivo` cuando no existe factura. Esos campos quedan opcionales en el esquema físico; el validador del flujo fiscal no TPV continúa exigiéndolos.
 - `ControlOperativo` exige siempre `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los locks TPV además validan estado `ACTIVE|RELEASED`, versión NUMBER no negativa, `expiresAt` DATETIME, identificador de ámbito dentro de `payload`, `sourceType` y `siteId` canónicos y formato de clave determinista.
 - Los campos raíz legacy `ownerToken` y `recordNature` no forman parte del contrato de nuevas escrituras cuando la política de datos los excluye. Los registros históricos se conservan; no se migran ni borran automáticamente. La reconciliación del singleton `CajaActual` no lee ni exige `recordNature`: valida identidad del singleton, estado inicial, ausencia de sesión, actividad económica cero y ledgers TPV sin marcador QA; revalida bajo lock y verifica read-back (PR #962).
@@ -151,6 +145,8 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
 - `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` sin guard de identidad/rol; MapaStaff solo aporta nombre visible opcional.
+- `TransaccionesTPV.operatorResourceId` y `MovimientosCaja.staffResourceId` son opcionales en CMS: el TPV no debe fabricar un resourceId. `MovimientosCaja` conserva `staffResourceId=null` cuando no existe asignación; los movimientos fiscales no TPV siguen exigiendo su atribución en el hook backend.
+- `CajaActual.salesCount` cuenta ventas completadas, no pagos parciales. Cada evento `TPV_PAYMENT` persiste `saleCompleted`; solo el parcial que deja el pedido pagado incrementa el contador, y el ledger idempotente impide duplicarlo.
 
 
 ## 10. Wix Test Mode no aísla el writer TPV manual — 2026-12-03
@@ -164,10 +160,33 @@ Wix documenta que Test Mode genera pedidos `demo=true` a través del checkout y 
 Efectos y controles:
 - No se ejecuta una pasarela ni se captura dinero: el writer registra pagos offline ya recibidos/confirmados fuera de Wix.
 - El payload de Create Order solicita `sendNotificationToBuyer=false` y `sendNotificationsToBusiness=false`; esto suprime las notificaciones nativas de comprador/negocio solicitadas por esa operación, pero no garantiza que automatizaciones independientes no envíen mensajes.
-- `orderApprovalStrategy: DEFAULT` delega el momento de reducción de inventario a la estrategia Wix. La documentación indica que el stock se reduce al colocar o pagar el pedido, según la configuración efectiva. No hay read-back de stock en el writer TPV.
+- Orders Settings live está en `inventoryUpdateTrigger=ON_ORDER_PLACED`. `createTpvNativeOrder()` lee la configuración y falla cerrado si el trigger no está activo; `cancelTpvNativeOrder()` vuelve a leerlo y usa `restockAllItems=true` solo cuando el pedido reservó stock al colocarse. No hay inventario paralelo ni ajuste manual del TPV. El decremento/reposición real sigue pendiente de Runtime.
 - El pedido manual POS puede activar eventos y procesos de pedidos; las automatizaciones del sitio no están aisladas por el Test Mode del checkout.
 - Los pedidos TPV no deben excluirse de analíticas por inferencia: el código no crea un test order `demo=true`.
 
 **Regla QA:** Test Mode no es un sandbox del writer TPV manual. Antes de ejecutar ventas E2E en el sitio publicado, usar catálogo/contactos de QA, revisar automatizaciones y estrategia de inventario, y disponer de un procedimiento de reversión nativo y trazable. No bloquear el dominio TPV por entorno ni alterar la lógica de producción; aislar solo efectos externos no deseados.
 
 Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/test-orders) y [Wix Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order).
+
+
+## 11. Addendum de integración Wix — 2026-12-06
+
+- PR #968 fusionada: Cierre Z por seis medios, segundo conteo, motivo obligatorio si persiste diferencia, fondo heredado y recuperación idempotente.
+- PR #969 fusionada: recuperación audit-only y justificante individual por parcial.
+- Wix Orders Settings actualizado y releído: `inventoryUpdateTrigger=ON_ORDER_PLACED`; `createInvoice=false` preservado. El trigger es global para pedidos eCommerce del sitio.
+- Inventario live: 24 productos, 30 variantes, 30 inventory items rastreados, una ubicación, sin stock cero/negativo.
+- Wix Apps instaladas/enabled: Stores, eCommerce, Bookings, Gift Cards, Invoices, Members Area y Blog.
+- CMS live: TransaccionesTPV 0; MovimientosCaja 0; CajaActual 1 legacy OPEN/ONLINE/PRUEBA sin sessionId; ControlOperativo 123 y 0 locks activos; HistoricoCierresZ 1 legacy SIMULATED sin sessionId/fondo.
+- Payments API: 8 registros históricos correlacionados con #10001, #10017 y #10030–#10034. #10001 (WEB) tiene pago Wix Payments/Order Transaction APPROVED pero `order.paymentStatus=NOT_PAID`; #10017 (POS) está PAID; #10030–#10034 son POS Cash, con #10032/#10033 QA sintéticos confirmados y #10017/#10030/#10031/#10034 sin clasificar. No aparecen en el ledger TPV personalizado; clasificación/conciliación en [issue #972](https://github.com/nachoortegazgz/marianmadridz/issues/972).
+- CI PR #968: 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
+- Wix Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
+- CajaActual legacy: `SESSION_OPEN` reconcilia y abre en una operación; la apertura de 300 EUR está autorizada en issue #416 pero no se ha ejecutado. No invocar sin Preview autenticado y orden explícita.
+
+
+## 12. Repetición idempotente de parciales — 2026-12-06
+
+- `prepareTpvPendingSalePayment()` revisa primero toda la selección persistida por `paymentIntentId`. Si ya existe, devuelve el mismo parcial (`isNew:false`) incluso cuando está confirmado y tiene ledger; no crea una segunda selección ni intenta añadir otro pago Wix.
+- Un mismo intent duplicado en la selección se rechaza para conciliación. Si el retry cambia medio, referencia o importe, se devuelve `TPV_IDEMPOTENCY_CONFLICT`. Un importe de retry inválido se rechaza explícitamente.
+- La prueba unitaria `tpv.sale-resolution.core.test.mjs` cubre replay confirmado, conservación de `paymentId`/`ledgerMovementId`, cambios de payload y amount inválido.
+- El runner `scripts/wix-preview-tpv-e2e.mjs` ahora incluye dos parciales secuenciales TARJETA + BIZUM sobre un único pedido, replay del primer parcial, read-back intermedio/final, suma exacta, proyección de caja y dos eventos de auditoría.
+- Verificación PR #973: 118 suites / 1.072 PASS / 0 FAIL; Layer 1 40/533; Layer 2 18/293; SDK Wix y ESLint SUCCESS. El contrato estático del workflow Preview SUCCESS; Playwright/Preview autenticado quedó omitido en evento pull_request. Runtime no comprobado.
