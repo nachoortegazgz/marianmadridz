@@ -484,6 +484,16 @@ async function attemptSafeE2eSessionClose() {
             return;
         }
 
+        if (state.operationalStatus === "CERRADA") {
+            report.cleanup = {
+                attempted: true,
+                closed: true,
+                reason: "SESSION_ALREADY_CLOSED_BY_E2E",
+                sessionId: ownedSessionId,
+            };
+            return;
+        }
+
         const pendingClose = state.closePending === true ||
             state.operationalStatus === "CIERRE_PENDIENTE";
         if (!pendingClose && state.operationalStatus !== "ABIERTA") {
