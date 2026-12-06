@@ -305,6 +305,12 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes("refundReplay.replayed"));
     assert.ok(runner.includes("syntheticCashReturn: true"));
     assert.ok(runner.includes("attemptSafeE2eSessionClose"));
+    assert.ok(runner.includes("countedByPaymentMethodFromMovements"));
+    assert.ok(runner.includes("TPV_Z_PAYMENT_METHODS"));
+    assert.ok(runner.includes("countAttempt: 1"));
+    assert.ok(runner.includes("countAttempt: 2"));
+    assert.ok(runner.includes("cashWithdrawn: 0"));
+    assert.ok(runner.includes("ticketZReplay.replayed"));
     assert.ok(runner.includes('executionMode !== "e2e"'));
     assert.ok(runner.includes("ownedSessionId"));
     assert.ok(runner.includes("AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE"));
