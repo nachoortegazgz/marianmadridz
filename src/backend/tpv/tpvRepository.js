@@ -404,7 +404,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        // Eligibility is structural and ledger-based, never recordNature-based.
+        // Eligibility is structural and ledger-based.
 
         const runtime = getTpvRuntimeState(caja);
         const topLevelSessionId = String(caja.sessionId || "").trim();
