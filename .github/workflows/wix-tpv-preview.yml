@@ -234,7 +234,7 @@ jobs:
             break
           done
           if [ "$status" -ne 0 ]; then
-            echo "::error::Wix Preview failed after bounded retries. Review wix-preview-attempt-*.log. Production fallback is disabled; no tests were run against the published site."
+            echo "::error::Wix Preview failed after bounded retries. Production fallback is deliberately disabled; review wix-preview-attempt-*.log. No tests were run against the published site."
             exit "$status"
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
