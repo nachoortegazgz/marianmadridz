@@ -1530,6 +1530,7 @@ async function run() {
         secondCountedByPaymentMethod: ticketZData.secondCountedByPaymentMethod,
         firstCountRequiredRecount: firstCountData.recountRequired,
         idempotentReplay: ticketZReplay.replayed === true,
+        countAttempt: ticketZData.countAttempt,
         cashWithdrawn: ticketZData.cashWithdrawn,
         fundCash: ticketZData.fundCash,
         pendingSalesCount: ticketZData.pendingSalesCount,
