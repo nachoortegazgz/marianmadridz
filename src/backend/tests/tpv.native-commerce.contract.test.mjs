@@ -20,6 +20,7 @@ test("native commerce adapter elevates Wix order and transaction operations", as
 test("uncertain Create Order is recovered by externalOrderId, never blindly retried", async () => {
     const source = await readFile(adapterUrl, "utf8");
     assert.match(source, /channelInfo\?\.externalOrderId === externalOrderId/);
+    assert.match(source, /getTpvInventoryCancellationPolicy\(\)[\s\S]*?inventoryUpdateTrigger !== "ON_ORDER_PLACED"[\s\S]*?TPV_WIX_INVENTORY_RESERVATION_NOT_ENABLED/);
     assert.match(source, /TPV_WIX_ORDER_CREATE_UNKNOWN/);
     assert.match(source, /searchOrdersByExternalId/);
     assert.doesNotMatch(source, /createOrderElevated\([^\n]*\)\s*;\s*createOrderElevated/);
