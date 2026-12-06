@@ -389,7 +389,7 @@ function _virtualRecord(item) {
 }
 
 
-export async function reconcileUnverifiedPruebaCajaActual(traceId) {
+export async function reconcileUnverifiedCajaActual(traceId) {
     const normalizedTraceId = String(traceId || "").trim();
     if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
 
