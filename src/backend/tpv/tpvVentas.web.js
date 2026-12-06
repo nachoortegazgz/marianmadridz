@@ -666,7 +666,7 @@ async function appendSaleAudit(record, traceId) {
 async function appendSaleOrderAudit(record, traceId) {
     if (!record.orderId) return null;
     return appendTpvAudit({
-        idempotencyKey: record._id + ":ORDER_AUDIT",
+        idempotencyKey: record._id + ":ORDER_AUDIT:" + String(sumConfirmedTpvPayments(record.paymentSelection || [])),
         action: "PEDIDO_WIX_TPV_VINCULADO",
         actorId: record.actorId || record.operatorId,
         entityType: "TRANSACCION_TPV",
