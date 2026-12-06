@@ -968,7 +968,8 @@ function _sessionCajaPatch(caja, record, eventHash) {
         openingCardAmount: 0,
         openingBizumAmount: 0,
         openingOtherAmount: 0,
-        cashAmount: openingCash,
+        // The APERTURA movement projects the physical fund exactly once.
+        cashAmount: 0,
         cardAmount: 0,
         bizumAmount: 0,
         otherAmount: 0,
