@@ -473,15 +473,24 @@ async function attemptSafeE2eSessionClose() {
     try {
         const stateEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
         const state = assertSuccess(stateEnvelope, "CASHIER_STATE_SAFE_CLEANUP");
-        if (
-            state.sessionId !== ownedSessionId ||
-            state.operationalStatus !== "ABIERTA" ||
-            state.closePending === true
-        ) {
+        if (state.sessionId !== ownedSessionId) {
             report.cleanup = {
                 attempted: true,
                 closed: false,
-                reason: "SESSION_NOT_OPEN_OR_NOT_OWNED",
+                reason: "SESSION_NOT_OWNED",
+                observedSessionId: state.sessionId || null,
+                observedStatus: state.operationalStatus || null,
+            };
+            return;
+        }
+
+        const pendingClose = state.closePending === true ||
+            state.operationalStatus === "CIERRE_PENDIENTE";
+        if (!pendingClose && state.operationalStatus !== "ABIERTA") {
+            report.cleanup = {
+                attempted: true,
+                closed: false,
+                reason: "SESSION_NOT_OPEN",
                 observedSessionId: state.sessionId || null,
                 observedStatus: state.operationalStatus || null,
             };
@@ -494,14 +503,47 @@ async function attemptSafeE2eSessionClose() {
         const ledger = assertSuccess(ledgerEnvelope, "CASH_MOVEMENTS_EXPORT_SAFE_CLEANUP");
         const ledgerItems = Array.isArray(ledger.items) ? ledger.items : [];
         const countedByPaymentMethod = countedByPaymentMethodFromMovements(ledgerItems);
-        if (!Number.isFinite(countedByPaymentMethod.EFECTIVO) || countedByPaymentMethod.EFECTIVO < 0) {
+        const expectedCash = countedByPaymentMethod.EFECTIVO;
+        if (!Number.isFinite(expectedCash) || expectedCash < 0) {
             throw new Error("SAFE_CLEANUP_EXPECTED_CASH_INVALID");
+        }
+
+        let countAttempt = 1;
+        let cleanupReason = "AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE";
+        if (pendingClose) {
+            const auditEnvelope = await invokeWidget(frame, "AUDIT_LIST", {
+                sessionId: ownedSessionId,
+                limit: 100,
+            });
+            const audit = assertSuccess(auditEnvelope, "AUDIT_LIST_SAFE_CLEANUP");
+            const auditItems = Array.isArray(audit.items) ? audit.items : [];
+            const openingAudit = auditItems.find((item) =>
+                item.action === "APERTURA_CAJA" && item.entityId === ownedSessionId
+            );
+            const firstCountAudit = auditItems.find((item) =>
+                item.action === "TICKET_Z_COUNT_ATTEMPT_1" && item.entityId === ownedSessionId
+            );
+            if (
+                !openingAudit?.actorId ||
+                !firstCountAudit?.actorId ||
+                openingAudit.actorId !== firstCountAudit.actorId
+            ) {
+                report.cleanup = {
+                    attempted: true,
+                    closed: false,
+                    reason: "OWNED_RECOUNT_AUDIT_NOT_VERIFIED",
+                    sessionId: ownedSessionId,
+                };
+                return;
+            }
+            countAttempt = 2;
+            cleanupReason = "COMPLETE_OWNED_RECOUNT_AFTER_E2E_FAILURE";
         }
 
         const closeEnvelope = await invokeWidget(frame, "TICKET_Z", {
             sessionId: ownedSessionId,
             idempotencyKey: randomUUID(),
-            countAttempt: 1,
+            countAttempt,
             countedByPaymentMethod,
             cashWithdrawn: 0,
             differenceReason: "",
@@ -513,7 +555,7 @@ async function attemptSafeE2eSessionClose() {
                 attempted: true,
                 closed: false,
                 reason: "SAFE_CLEANUP_RECOUNT_REQUIRED",
-                countAttempt: closeData.countAttempt || 1,
+                countAttempt: closeData.countAttempt || countAttempt,
                 differenceByPaymentMethod: closeData.differenceByPaymentMethod || null,
             };
             return;
@@ -522,10 +564,13 @@ async function attemptSafeE2eSessionClose() {
         report.cleanup = {
             attempted: true,
             closed: true,
-            reason: "AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE",
+            reason: cleanupReason,
             sessionId: ownedSessionId,
             reportId: closeData.reportId || null,
+            countAttempt,
             expectedCash,
+            cashWithdrawn: closeData.cashWithdrawn ?? 0,
+            fundCash: closeData.fundCash ?? expectedCash,
         };
     } catch (error) {
         report.cleanup = {
