@@ -33,6 +33,8 @@ test("external payment requires operator confirmation and a bounded reference", 
     assert.throws(
         () => prepareTpvPendingSalePayment(pendingSale, {
             method: "TARJETA",
+            paymentIntentId: "22222222-2222-4222-8222-222222222222",
+            amount: 2.5,
             externalReference: "terminal-123",
         }),
         { message: "TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED" },
@@ -40,6 +42,8 @@ test("external payment requires operator confirmation and a bounded reference", 
     assert.throws(
         () => prepareTpvPendingSalePayment(pendingSale, {
             method: "BIZUM",
+            paymentIntentId: "33333333-3333-4333-8333-333333333333",
+            amount: 2.5,
             externalReference: "x",
             externalPaymentConfirmed: true,
         }),
@@ -49,7 +53,11 @@ test("external payment requires operator confirmation and a bounded reference", 
 
 test("cash payment requires explicit receipt confirmation", () => {
     assert.throws(
-        () => prepareTpvPendingSalePayment(pendingSale, { method: "EFECTIVO" }),
+        () => prepareTpvPendingSalePayment(pendingSale, {
+            method: "EFECTIVO",
+            paymentIntentId: "44444444-4444-4444-8444-444444444444",
+            amount: 2.5,
+        }),
         { message: "TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED" },
     );
 });
@@ -58,6 +66,7 @@ test("retries reuse the stored payment selection and reject tender changes", () 
     const saleWithIntent = {
         ...pendingSale,
         paymentSelection: [{
+            paymentIntentId: "55555555-5555-4555-8555-555555555555",
             medioPago: "TARJETA",
             importe: 12.5,
             importeCambio: 0,
@@ -69,11 +78,16 @@ test("retries reuse the stored payment selection and reject tender changes", () 
         }],
     };
 
-    const retry = prepareTpvPendingSalePayment(saleWithIntent);
+    const retry = prepareTpvPendingSalePayment(saleWithIntent, {
+        paymentIntentId: "55555555-5555-4555-8555-555555555555",
+    });
     assert.equal(retry.isNew, false);
     assert.equal(retry.payment, saleWithIntent.paymentSelection[0]);
     assert.throws(
-        () => prepareTpvPendingSalePayment(saleWithIntent, { method: "BIZUM" }),
+        () => prepareTpvPendingSalePayment(saleWithIntent, {
+            paymentIntentId: "55555555-5555-4555-8555-555555555555",
+            method: "BIZUM",
+        }),
         { message: "TPV_IDEMPOTENCY_CONFLICT" },
     );
 });
