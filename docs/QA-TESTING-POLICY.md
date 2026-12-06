@@ -70,7 +70,9 @@ Usar WebMethods, DAL y writers canónicos con los controles de dominio aplicable
 ## 8. Conteos y cierres X/Z
 
 - Tras cada transacción que afecte a caja, ejecutar Ticket X y comparar el resultado mostrado con el esperado.
-- Al finalizar, resolver pendientes y ejecutar Ticket Z.
+- Al finalizar, resolver pendientes y ejecutar Cierre Z mediante acción manual del profesional; no se admite disparo automático.
+- Declarar el arqueo completo por cada medio habilitado. Si hay diferencia en el primer conteo, repetir un segundo conteo completo de todos los medios. Si persiste, cerrar con los importes declarados en el segundo conteo, dejando diferencias y ambos conteos auditados.
+- En efectivo, declarar el fondo que permanece en el cajón y retirar el excedente/ganancia; conservar ambos importes en la evidencia del cierre.
 - Verificar que Ticket Z, `CajaActual`, ledger/movimientos y registro `CIERRE` reflejan exactamente las operaciones del `testRunId`, sin omisiones ni duplicados.
 - Una discrepancia detiene la batería afectada; preservar evidencia y conciliar mediante operaciones trazables antes de reintentar. No alterar ledgers para cuadrar.
 
@@ -94,7 +96,7 @@ Usar WebMethods, DAL y writers canónicos con los controles de dominio aplicable
 - [ ] Confirmar que no hay bifurcaciones de lógica de negocio por modo prueba.
 - [ ] Ejecutar primero lectura y read-back del estado inicial.
 - [ ] Ejecutar ciclo completo con writers canónicos, metadatos y read-back.
-- [ ] Ejecutar Ticket X tras cada transacción económica y Ticket Z al cerrar sesión.
+- [ ] Ejecutar Ticket X tras cada transacción económica. El Cierre Z es manual: arqueo por medio, segundo conteo completo si hay diferencia, y cierre con el segundo conteo como verdad si persiste la discrepancia; declarar fondo retenido y efectivo retirado.
 - [ ] Documentar evidencia antes/después, IDs, SHA, entorno y resultado.
 
 ## 11. Evidencia y aceptación
