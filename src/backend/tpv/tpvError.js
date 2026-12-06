@@ -122,6 +122,11 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         remediation: ["No se ha cancelado el pedido. Comprueba inventoryUpdateTrigger antes de reintentar."],
         requiresReconciliation: true,
     }),
+    TPV_WIX_INVENTORY_RESERVATION_NOT_ENABLED: Object.freeze({
+        userMessage: "Wix no está reservando inventario al crear el pedido TPV.",
+        remediation: ["Configura Orders Settings en ON_ORDER_PLACED antes de vender productos desde la TPV."],
+        requiresReconciliation: true,
+    }),
     TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH: Object.freeze({
         userMessage: "No puedes retirar más efectivo del que has declarado en el conteo definitivo.",
         remediation: ["Corrige la retirada o el conteo de efectivo. El fondo restante nunca puede ser negativo."],
