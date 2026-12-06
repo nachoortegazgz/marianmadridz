@@ -258,6 +258,15 @@ jobs:
           npm install --global @playwright/test@1.65.1
           playwright install --with-deps chromium
 
+      - name: Run site-wide read-only page smoke
+        if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'
+        env:
+          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
+          node scripts/wix-runtime-site-smoke.mjs
+
       - name: Execute Wix Runtime E2E against generated Preview
         env:
           WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
@@ -286,6 +295,7 @@ jobs:
           name: wix-runtime-e2e-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/wix-tpv-e2e.json
+            wix-runtime-site-smoke-report.json
             wix-preview-url.txt
             wix-preview.log
             wix-preview-attempt-*.log
@@ -303,9 +313,21 @@ jobs:
             printf '%s\n' "- Mode: $MODE"
             printf '%s\n' "- Tested commit: $COMMIT_SHA"
             printf '%s\n' "- Preview source: exact GitHub checkout (Local code)"
-            printf '%s\n' "- Trigger: manual dispatch only; PR/push offline checks run in the backend quality workflow"
+            printf '%s\n' "- Trigger: PR/push run authenticated read-only; workflow_dispatch enables controlled write modes"
             printf '%s\n' "- Preview prerequisite: Wix site must have been published at least once; this workflow never publishes"
-            printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, disabled/scoped automations and external effects"
+            printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, safe automation recipients and external effects"
+            if [ -s "wix-runtime-site-smoke-report.json" ]; then
+              node --input-type=module - "wix-runtime-site-smoke-report.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const report = JSON.parse(await readFile(process.argv[2], "utf8"));
+          console.log("- Site-wide smoke: " + String(report.result || "UNKNOWN"));
+          console.log("- Pages checked: " + String(report.pageCount || 0));
+          console.log("- Page errors / navigation failures: " +
+            String((report.pageErrors || []).length) + " / " + String((report.navigationFailures || []).length));
+          NODE
+            else
+              printf '%s\n' "- Site-wide smoke: NOT_REACHED"
+            fi
             if [ -s "$RUNNER_TEMP/wix-tpv-e2e.json" ]; then
               node --input-type=module - "$RUNNER_TEMP/wix-tpv-e2e.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
