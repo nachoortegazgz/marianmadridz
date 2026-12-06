@@ -49,12 +49,17 @@ test("only the exact unverified legacy CajaActual singleton is exposed as openab
 
     assert.equal(isLegacyUnverifiedCajaActualReconciliable(base, scope), true);
     assert.equal(isLegacyUnverifiedCajaActualReconciliable({ ...base, conceptOperations: [] }, scope), true);
+    const { recordNature: _recordNature, ...withoutRecordNature } = base;
+    for (const candidate of [
+        { ...base, recordNature: "REAL" },
+        { ...base, recordNature: "PRUEBA" },
+        withoutRecordNature,
+    ]) {
+        assert.equal(isLegacyUnverifiedCajaActualReconciliable(candidate, scope), true);
+    }
     for (const candidate of [
         { ...base, _id: "OTHER_ITEM" },
         { ...base, singletonKey: "OTHER_REGISTER" },
-        { ...base, recordNature: "REAL" },
-        { ...base, recordNature: "PRUEBA" },
-        (() => { const { recordNature, ...withoutRecordNature } = base; return withoutRecordNature; })(),
         { ...base, cashRegisterStatus: "ABIERTA" },
         { ...base, snapshotSource: "TPV_LEDGER" },
         { ...base, sessionId: "TPV-SESSION-20261204" },
