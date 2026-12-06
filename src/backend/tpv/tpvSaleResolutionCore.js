@@ -97,8 +97,14 @@ export function prepareTpvPendingSalePayment(record, input = {}) {
         }
         const requestedMethod = String(input.method || "").trim().toUpperCase();
         const requestedReference = String(input.externalReference || "").trim();
+        const requestedAmountMinor = input.amount === undefined || input.amount === null
+            ? null
+            : paymentAmountMinor(input.amount);
+        const persistedAmountMinor = Number(pendingIntent.amountMinor) ||
+            paymentAmountMinor(pendingIntent.importeAplicado ?? pendingIntent.importe);
         if ((requestedMethod && requestedMethod !== String(pendingIntent.medioPago || "").toUpperCase()) ||
-            (requestedReference && requestedReference !== String(pendingIntent.externalReference || ""))) {
+            (requestedReference && requestedReference !== String(pendingIntent.externalReference || "")) ||
+            (requestedAmountMinor !== null && requestedAmountMinor !== persistedAmountMinor)) {
             throw new Error("TPV_IDEMPOTENCY_CONFLICT");
         }
         return { payment: pendingIntent, isNew: false };
