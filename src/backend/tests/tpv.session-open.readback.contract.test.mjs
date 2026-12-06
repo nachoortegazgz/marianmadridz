@@ -53,6 +53,7 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     const end = repository.indexOf("export async function initializeTpvCaja", start);
     const block = repository.slice(start, end);
     assert.match(block, /withCajaActualProjectionLock\(normalizedTraceId/);
+    assert.match(block, /isLegacyUnverifiedCajaActualReconciliable\(caja,/);
     assert.doesNotMatch(block, /recordNature/);
     assert.match(block, /SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /SINGLETONS\.CAJA_PRINCIPAL/);
