@@ -188,6 +188,26 @@ test("C3 outbox writers reject invalid numeric metadata and incomplete delivery 
         }),
         { code: "C3_OUTBOX_DELIVERY_FAILURE_INVALID" }
     );
+    await assert.rejects(
+        appendC3DeliveryFailureEvent({
+            prepared: {
+                traceId: "trace-c3-invalid-retry-date",
+                payload: {
+                    exportId: manifest.exportId,
+                    artifactId: manifest.artifactId,
+                    contentChecksum: manifest.contentChecksum,
+                    year: manifest.period.year,
+                    quarter: manifest.period.quarter,
+                    recordCount: manifest.recordCount,
+                    fileName: "package.json",
+                },
+            },
+            errorCode: "C3_GRAPH_AUTH_FAILED",
+            attemptNumber: 1,
+            nextAttemptAt: 123,
+        }),
+        { code: "C3_OUTBOX_DELIVERY_FAILURE_INVALID" }
+    );
 });
 
 test("C3 export and automatic delivery share an internal core while the outbox remains immutable", () => {
