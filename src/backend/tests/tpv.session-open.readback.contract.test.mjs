@@ -49,7 +49,7 @@ test("read-only cashier preview exposes only the exact unverified legacy candida
 
 test("CajaActual legacy reconciliation is locked, ledger-gated and read-back verified", async () => {
     const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
-    const start = repository.indexOf("export async function reconcileUnverifiedPruebaCajaActual");
+    const start = repository.indexOf("export async function reconcileUnverifiedCajaActual");
     const end = repository.indexOf("export async function initializeTpvCaja", start);
     const block = repository.slice(start, end);
     assert.match(block, /withCajaActualProjectionLock\(normalizedTraceId/);
@@ -76,7 +76,7 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     const block = source.slice(start, end);
     const authIndex = block.indexOf("resolveTpvContext(traceId)");
     const expectedSessionIndex = block.indexOf("TPV_SESSION_PREVIEW_STALE");
-    const reconcileIndex = block.indexOf("reconcileUnverifiedPruebaCajaActual(traceId)");
+    const reconcileIndex = block.indexOf("reconcileUnverifiedCajaActual(traceId)");
     const initializeIndex = block.indexOf("initializeTpvCaja(traceId)");
     assert.ok(authIndex >= 0);
     assert.ok(reconcileIndex > expectedSessionIndex);
