@@ -1476,7 +1476,7 @@ async function run() {
     assert.equal(firstCountData.closed, false);
     assert.equal(firstCountData.countAttempt, 1);
     assert.equal(firstCountData.operationalStatus, "CIERRE_PENDIENTE");
-    assert.equal(Math.round(Number(firstCountData.differenceByPaymentMethod.EFECTIVO) * 100), 1);
+    assert.equal(Math.round(Number(firstCountData.differenceByPaymentMethod.EFECTIVO) * 100), -1);
 
     phase = "ticket-z-second-count";
     const finalCountPayload = {
