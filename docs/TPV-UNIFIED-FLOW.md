@@ -177,3 +177,12 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - CI PR #968: 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
 - Wix Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
 - CajaActual legacy: `SESSION_OPEN` reconcilia y abre en una operación; la apertura de 300 EUR está autorizada en issue #416 pero no se ha ejecutado. No invocar sin Preview autenticado y orden explícita.
+
+
+## 12. Repetición idempotente de parciales — 2026-12-06
+
+- `prepareTpvPendingSalePayment()` revisa primero toda la selección persistida por `paymentIntentId`. Si ya existe, devuelve el mismo parcial (`isNew:false`) incluso cuando está confirmado y tiene ledger; no crea una segunda selección ni intenta añadir otro pago Wix.
+- Un mismo intent duplicado en la selección se rechaza para conciliación. Si el retry cambia medio, referencia o importe, se devuelve `TPV_IDEMPOTENCY_CONFLICT`. Un importe de retry inválido se rechaza explícitamente.
+- La prueba unitaria `tpv.sale-resolution.core.test.mjs` cubre replay confirmado, conservación de `paymentId`/`ledgerMovementId`, cambios de payload y amount inválido.
+- El runner `scripts/wix-preview-tpv-e2e.mjs` ahora incluye dos parciales secuenciales TARJETA + BIZUM sobre un único pedido, replay del primer parcial, read-back intermedio/final, suma exacta, proyección de caja y dos eventos de auditoría.
+- Verificación PR #973: 118 suites / 1.072 PASS / 0 FAIL; Layer 1 40/533; Layer 2 18/293; SDK Wix y ESLint SUCCESS. El contrato estático del workflow Preview SUCCESS; Playwright/Preview autenticado quedó omitido en evento pull_request. Runtime no comprobado.
