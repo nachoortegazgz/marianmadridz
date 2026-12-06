@@ -1,38 +1,10 @@
 name: Wix Runtime E2E — CLI Preview
 
 on:
-  push:
-    branches:
-      - main
-      - feat/tpv-z-count-by-payment-method-*
-    paths:
-      - '.github/workflows/wix-tpv-preview.yml'
-      - 'wix.config.json'
-      - '#html*.txt'
-      - 'src/pages/**'
-      - 'src/public/**'
-      - 'src/backend/**'
-      - 'scripts/wix-preview-pty.py'
-      - 'scripts/wix-preview-tpv-e2e.mjs'
-      - 'scripts/generate-wix-preview-storage-state.mjs'
-      - 'src/backend/tests/wix.preview.workflow.contract.test.mjs'
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/wix-tpv-preview.yml'
-      - 'wix.config.json'
-      - '#html*.txt'
-      - 'src/pages/**'
-      - 'src/public/**'
-      - 'src/backend/**'
-      - 'scripts/wix-preview-pty.py'
-      - 'scripts/wix-preview-tpv-e2e.mjs'
-      - 'scripts/generate-wix-preview-storage-state.mjs'
-      - 'src/backend/tests/wix.preview.workflow.contract.test.mjs'
   workflow_dispatch:
     inputs:
       mode:
-        description: Automatic runs are authenticated read-only; select a write mode only for an explicitly authorized QA battery
+        description: Authenticated read-only by default; choose a write mode only for explicitly authorized synthetic QA
         required: true
         type: choice
         options:
@@ -40,7 +12,13 @@ on:
           - read-only
           - session-open
           - e2e
-        default: bridge-smoke
+        default: read-only
+      site_published_once:
+        description: Type YES only after the owner has published this Wix site at least once; CLI Preview cannot run on a never-published Draft site
+        required: true
+        type: choice
+        options: [NO, YES]
+        default: NO
       opening_cash:
         description: Physical opening cash counted in the drawer; required for session-open and e2e
         required: false
@@ -64,7 +42,7 @@ on:
         options: [NO, YES]
         default: NO
       automations_guarded:
-        description: Type YES only after Wix Automations, email, webhook and CRM/Bookings notifications are disabled or safely scoped to QA
+        description: Type YES only after confirming active Wix Automations do not match the synthetic QA triggers
         required: true
         type: choice
         options: [NO, YES]
@@ -92,11 +70,10 @@ concurrency:
 jobs:
   wix-runtime-e2e:
     name: Wix CLI Preview + authenticated TPV Runtime
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
+      WIX_TPV_E2E_MODE: ${{ inputs.mode }}
 
     steps:
       - name: Checkout exact tested commit
@@ -147,28 +124,21 @@ jobs:
           wix whoami
           unset CLI_API_KEY
 
+      - name: Verify Wix Preview prerequisite
+        env:
+          SITE_PUBLISHED_ONCE: ${{ inputs.site_published_once }}
+        run: |
+          set -euo pipefail
+          test "$SITE_PUBLISHED_ONCE" = "YES" || {
+            echo "::error::Wix CLI Preview requires the site to have been published at least once. Wix currently reports Marian Madrid as Draft. Publish it manually in Wix first; this workflow never publishes the site."
+            exit 1
+          }
+
       - name: Create remote Wix Preview from the exact checkout
         run: |
           set -euo pipefail
-          attempt=1
-          while [ "$attempt" -le 3 ]; do
-            if python3 scripts/wix-preview-pty.py; then
-              break
-            else
-              status=$?
-            fi
-            cp wix-preview.log "wix-preview-attempt-$attempt.log" 2>/dev/null || true
-            if ! grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
-              exit "$status"
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              echo "::error::Wix Preview pipeline rejected three consecutive attempts (PUBLISH_PIPELINE_TASK_NOT_FOUND)"
-              exit "$status"
-            fi
-            echo "::warning::Wix Preview pipeline returned a transient task lookup error; retrying attempt $((attempt + 1))/3"
-            sleep 20
-            attempt=$((attempt + 1))
-          done
+          rm -f wix-preview-url.txt wix-preview.log
+          python3 scripts/wix-preview-pty.py
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt)"
           node --input-type=module - "$PREVIEW_URL" <<'NODE'
@@ -211,7 +181,7 @@ jobs:
           fi
 
       - name: Decode authenticated Playwright state
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'
+        if: inputs.mode != 'bridge-smoke'
         env:
           STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
         run: |
@@ -256,7 +226,7 @@ jobs:
 
       - name: Execute Wix Runtime E2E against generated Preview
         env:
-          WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
+          WIX_TPV_E2E_MODE: ${{ inputs.mode }}
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
@@ -266,7 +236,7 @@ jobs:
           WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
           WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
           WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.fictitious_transactions_confirmed }}
-          WIX_TPV_TEST_CUSTOMER_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'e2e' && secrets.WIX_TPV_TEST_CUSTOMER_NAME || '' }}
+          WIX_TPV_TEST_CUSTOMER_NAME: ${{ inputs.mode == 'e2e' && secrets.WIX_TPV_TEST_CUSTOMER_NAME || '' }}
           WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
         run: |
           set -euo pipefail
@@ -283,14 +253,13 @@ jobs:
             ${{ runner.temp }}/wix-tpv-e2e.json
             wix-preview-url.txt
             wix-preview.log
-            wix-preview-attempt-*.log
           if-no-files-found: warn
           retention-days: 7
 
       - name: Publish Runtime result in job summary
         if: always()
         env:
-          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
+          MODE: ${{ inputs.mode }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           {
@@ -298,7 +267,8 @@ jobs:
             printf '%s\n' "- Mode: $MODE"
             printf '%s\n' "- Tested commit: $COMMIT_SHA"
             printf '%s\n' "- Preview source: exact GitHub checkout (Local code)"
-            printf '%s\n' "- Automatic PR/push mode: authenticated read-only; no business writes"
+            printf '%s\n' "- Trigger: manual dispatch only; PR/push offline checks run in the backend quality workflow"
+            printf '%s\n' "- Preview prerequisite: Wix site must have been published at least once; this workflow never publishes"
             printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, disabled/scoped automations and external effects"
             if [ -s "$RUNNER_TEMP/wix-tpv-e2e.json" ]; then
               node --input-type=module - "$RUNNER_TEMP/wix-tpv-e2e.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
