@@ -378,6 +378,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
     assert.ok(smoke.includes("storageState: storageStatePath"));
+    assert.ok(smoke.includes('serviceWorkers: "block"'));
     assert.ok(smoke.includes("page.goto(target"));
     assert.ok(smoke.includes('page.on("pageerror"'));
     assert.ok(smoke.includes("MAX_PAGES = 40"));
