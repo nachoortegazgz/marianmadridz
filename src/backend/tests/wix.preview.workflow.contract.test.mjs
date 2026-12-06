@@ -401,10 +401,10 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
-    assert.ok(workflow.includes('if [ "$WIX_TPV_E2E_MODE" = "read-only" ]'));
-    assert.ok(workflow.includes("https://www.marianmadrid.es/"));
-    assert.ok(workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
-    assert.ok(smoke.includes("PUBLISHED_SITE_READ_ONLY"));
+    assert.ok(workflow.includes("for attempt in 1 2 3; do"));
+    assert.ok(workflow.includes("sleep \"$((attempt * 15))\""));
+    assert.ok(workflow.includes("Production fallback is deliberately disabled"));
+    assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
     assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
     assert.ok(smoke.includes("assert.ok(storageStatePath || isPublishedSite"));
