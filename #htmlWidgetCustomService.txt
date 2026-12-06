@@ -733,7 +733,13 @@ function handleIncomingMessage(event) {
       return;
     }
 
-    state.activeBookMessageId = "";
+    // Keep the correlation after SUCCESS: the page acknowledges the
+    // request before location.to(). If navigation then rejects, its ERROR
+    // reply must still reach this widget and restore the button safely.
+    const responseStatus = clean(message.payload?.status).toUpperCase();
+    if (responseStatus !== "SUCCESS") {
+      state.activeBookMessageId = "";
+    }
     handleBookReply(message.payload);
     return;
   }
