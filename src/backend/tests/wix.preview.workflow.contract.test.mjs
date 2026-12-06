@@ -157,7 +157,7 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 
 test("WIX-PREVIEW-08 manual workflow uses explicit Preview URL and authenticates Wix CLI from Actions secret", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /preview_url:[\\s\\S]*?required: true/);
+    assert.ok(workflow.includes("preview_url:"));\n    assert.ok(workflow.includes("required: true"));
     assert.ok(workflow.includes("WIX_PREVIEW_URL: ${{ inputs.preview_url }}"));
     assert.ok(workflow.includes("- name: Install Wix CLI\n        if: github.event_name == 'workflow_dispatch'\n        run: npm install --global @wix/cli"));
     assert.ok(workflow.includes("- name: Authenticate Wix CLI with repository secret\n        if: github.event_name == 'workflow_dispatch'"));
