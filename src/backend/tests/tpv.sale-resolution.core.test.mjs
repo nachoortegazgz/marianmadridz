@@ -90,6 +90,14 @@ test("retries reuse the stored payment selection and reject tender changes", () 
         }),
         { message: "TPV_IDEMPOTENCY_CONFLICT" },
     );
+    assert.throws(
+        () => prepareTpvPendingSalePayment(saleWithIntent, {
+            paymentIntentId: "55555555-5555-4555-8555-555555555555",
+            method: "TARJETA",
+            amount: 10,
+        }),
+        { message: "TPV_IDEMPOTENCY_CONFLICT" },
+    );
 });
 
 test("new payment cannot bypass a prior reconciliation requirement", () => {
