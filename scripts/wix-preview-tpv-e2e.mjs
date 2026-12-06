@@ -679,7 +679,7 @@ async function run() {
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .trim()
-            .replace(/\\s+/g, " ")
+            .replace(/\s+/g, " ")
             .toLocaleLowerCase("es");
         const matches = (Array.isArray(customerData.items) ? customerData.items : [])
             .filter((item) => normalizeName(item.displayName) === normalizeName(testCustomerName));
