@@ -7,18 +7,18 @@ const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.met
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
 const qualityWorkflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
 
-test("WIX-PREVIEW-01 remote Runtime is manual-only and never runs on PR/push for an unpublished Draft site", async () => {
+test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and supports manual synthetic writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
+    assert.ok(workflow.includes("push:"));
+    assert.ok(workflow.includes("pull_request:"));
     assert.ok(workflow.includes("workflow_dispatch:"));
-    assert.doesNotMatch(workflow, /^  (?:push|pull_request):/m);
     assert.ok(workflow.includes("default: read-only"));
-    assert.ok(workflow.includes("site_published_once:"));
-    assert.ok(workflow.includes("Verify Wix Preview prerequisite"));
-    assert.ok(workflow.includes("Wix CLI Preview requires the site to have been published at least once"));
+    assert.ok(workflow.includes('node-version: "24.22.1"'));
     assert.ok(workflow.includes("secrets.CLI_API_KEY"));
     assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
     assert.ok(workflow.includes("Create remote Wix Preview from the exact checkout"));
     assert.ok(workflow.includes("Execute Wix Runtime E2E against generated Preview"));
+    assert.ok(!workflow.includes("site_published_once"));
 });
 
 test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and creates Preview without publishing", async () => {
@@ -72,7 +72,7 @@ test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order
     assert.match(runner, /TICKET_Z_CLOSED/);
 });
 
-test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before business methods", async () => {
+test("WIX-PREVIEW-06 authenticated read-only is the default; bridge smoke is explicit", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
@@ -207,7 +207,7 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
     assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
 });
 
-test("Wix remote Runtime uses manual dispatch; writes require independent confirmations", async () => {
+test("Wix Runtime uses read-only on PR/push and manual dispatch for writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.mode \}\}/);
     assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
@@ -268,15 +268,15 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(workflow.includes("automations_guarded:"));
     assert.ok(workflow.includes("fictitious_transactions_confirmed:"));
     assert.ok(workflow.includes("test_customer_confirmed:"));
-    assert.ok(workflow.includes("secrets.WIX_TPV_TEST_CUSTOMER_NAME"));
+    assert.ok(workflow.includes("secrets.WIX_QA_CUSTOMER_EMAIL"));
     assert.ok(workflow.includes("inputs.mode == 'e2e'"));
     assert.ok(workflow.includes("Active Wix Automations have not been confirmed safe for synthetic QA triggers"));
     assert.ok(workflow.includes("Fictitious transaction confirmation is required"));
-    assert.ok(workflow.includes("Missing Actions secret WIX_TPV_TEST_CUSTOMER_NAME"));
+    assert.ok(workflow.includes("Missing Actions secret WIX_QA_CUSTOMER_EMAIL"));
     assert.ok(workflow.includes("wix-preview.log"));
-    assert.ok(!workflow.includes("Nacho Ortega"));
+    assert.ok(workflow.includes("secrets.WIX_QA_CUSTOMER_PHONE"));
 
-    assert.ok(runner.includes('String(process.env.WIX_TPV_TEST_CUSTOMER_NAME || "").trim()'));
+    assert.ok(runner.includes('const testCustomerName = "Nacho Ortega";'));
     assert.ok(runner.includes('phase = "test-customer-resolution"'));
     assert.ok(runner.includes('"CUSTOMERS_SEARCH"'));
     assert.ok(runner.includes("assert.equal(matches.length, 1"));
@@ -299,7 +299,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(!runner.includes("report.externalPaymentsInvoked = true"));
     assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-CARD-"'));
     assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-BIZUM-"'));
-    assert.ok(!runner.includes("Nacho Ortega"));
+    assert.ok(runner.includes("expectedEmailHint") && runner.includes("expectedPhoneHint"));
     assert.ok(sales.includes("customerContactId,"));
     assert.ok(sales.includes("customerContactId: record.customerContactId || null"));
     assert.ok(nativeCommerce.includes("offlinePayment: true"));
@@ -310,17 +310,15 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes("if process_exit_code is None and preview_success:"));
 });
 
-test("WIX-PREVIEW-16 never publishes the Wix site and fails fast until the site has a prior publication", async () => {
+test("WIX-PREVIEW-16 Preview never publishes the site and does not block QA on Wix status labels", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.ok(workflow.includes("site_published_once:"));
-    assert.ok(workflow.includes("SITE_PUBLISHED_ONCE:"));
-    assert.ok(workflow.includes("default: NO"));
-    assert.ok(workflow.includes("Wix currently reports Marian Madrid as Draft"));
-    assert.ok(workflow.includes("This workflow never publishes the site."));
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.ok(workflow.includes("workflow_dispatch:"));
+    assert.ok(!workflow.includes("site_published_once"));
+    assert.ok(!workflow.includes("Verify Wix Preview prerequisite"));
+    assert.ok(workflow.includes('node-version: "24.22.1"'));
+    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
     assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
 });
-
 
 test("WIX-PREVIEW-17 PR quality gates execute Wix Runtime tooling syntax checks offline", async () => {
     const workflow = await readFile(qualityWorkflowUrl, "utf8");
