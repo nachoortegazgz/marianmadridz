@@ -19,8 +19,9 @@ function _maskedEmailHint(value) {
     const domain = email.slice(separator + 1);
     return localPart.slice(0, 1) + "•••@" + domain;
 }
+
 function _maskedPhoneHint(value) {
-    const digits = _cleanText(value, 32).replace(/\\D/g, "");
+    const digits = _cleanText(value, 32).replace(/\D/g, "");
     if (digits.length < 4) return null;
     return "••••" + digits.slice(-4);
 }
