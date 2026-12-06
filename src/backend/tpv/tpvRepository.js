@@ -658,11 +658,13 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
         if (!settledNonCash || typeof settledNonCash !== "object" || Array.isArray(settledNonCash)) {
             throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
         }
-        const settledMethods = Object.keys(settledNonCash).sort();
         const expectedMethods = [...methods].sort();
-        if (settledMethods.length !== expectedMethods.length ||
-            settledMethods.some((method, index) => method !== expectedMethods[index])) {
-            throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
+        for (const methodMap of [counted, expected, differences, settledNonCash]) {
+            const suppliedMethods = Object.keys(methodMap).sort();
+            if (suppliedMethods.length !== expectedMethods.length ||
+                suppliedMethods.some((method, index) => method !== expectedMethods[index])) {
+                throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
+            }
         }
         for (const method of methods) {
             if (counted[method] === undefined || counted[method] === null ||
