@@ -23,7 +23,7 @@ PREVIEW_SUCCESS_RE = re.compile(
     r"Your preview deployment is now available at", re.IGNORECASE
 )
 PUBLISH_CONFIRM_RE = re.compile(
-    r"(?:press\s+['\"]?y['\"]?|are you sure.{0,100}publish|confirm.{0,100}publish)",
+    r"(?:press\s+['\"]?y['\"]?|are you sure.{0,100}publish|confirm.{0,100}publish|continue.{0,100}publish)",
     re.IGNORECASE,
 )
 PUBLISHED_SITE_URL_RE = re.compile(
@@ -133,6 +133,10 @@ def self_test() -> None:
         "Preview: https://wix.to/DEMO123\n"
         "If you're sure you want to publish, press y"
     )
+    publish_continue_confirmation = clean_output(
+        "Continue with publish?\n"
+        "(Y/n)"
+    )
     publish_success = clean_output(
         "Site published successfully: https://www.marianmadrid.es"
     )
@@ -142,6 +146,7 @@ def self_test() -> None:
     assert PREVIEW_SUCCESS_RE.search(preview_success)
     assert preview_url(preview_success) == "https://wix.to/DEMO123"
     assert PUBLISH_CONFIRM_RE.search(publish_confirmation)
+    assert PUBLISH_CONFIRM_RE.search(publish_continue_confirmation)
     assert published_site_url(publish_success) == "https://www.marianmadrid.es"
     assert not preview_url("NonInteractiveTerminal https://github.com/example")
     assert PIPELINE_ERROR_RE.search("Code: PUBLISH_PIPELINE_TASK_NOT_FOUND")
