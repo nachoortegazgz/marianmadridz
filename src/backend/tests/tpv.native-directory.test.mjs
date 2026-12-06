@@ -16,6 +16,7 @@ beforeEach(() => {
                 _id: CONTACT_ID,
                 name: { first: "Ana", last: "García" },
                 email: { email: "ana@example.es" },
+            phone: { phone: "+34 600 000 000" },
                 phone: { phone: "+34600000000" },
             }],
             pagingMetadata: { cursors: {}, hasNext: false },
