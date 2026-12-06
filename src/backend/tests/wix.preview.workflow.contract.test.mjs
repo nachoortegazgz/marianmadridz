@@ -6,18 +6,18 @@ const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", im
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
 
-test("WIX-PREVIEW-01 trusted code PRs create a Wix CLI Preview and run authenticated read-only Runtime", async () => {
+test("WIX-PREVIEW-01 remote Runtime is manual-only and never runs on PR/push for an unpublished Draft site", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /pull_request:[\s\S]*?branches: \[main\]/);
-    assert.match(workflow, /'src\/backend\/\*\*'/);
-    assert.match(workflow, /'src\/public\/\*\*'/);
-    assert.match(workflow, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
-    assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.mode \|\| 'read-only' \}\}/);
-    assert.match(workflow, /secrets\.CLI_API_KEY/);
-    assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /Create remote Wix Preview from the exact checkout/);
-    assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
+    assert.ok(workflow.includes("workflow_dispatch:"));
+    assert.doesNotMatch(workflow, /^  (?:push|pull_request):/m);
+    assert.ok(workflow.includes("default: read-only"));
+    assert.ok(workflow.includes("site_published_once:"));
+    assert.ok(workflow.includes("Verify Wix Preview prerequisite"));
+    assert.ok(workflow.includes("Wix CLI Preview requires the site to have been published at least once"));
+    assert.ok(workflow.includes("secrets.CLI_API_KEY"));
+    assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
+    assert.ok(workflow.includes("Create remote Wix Preview from the exact checkout"));
+    assert.ok(workflow.includes("Execute Wix Runtime E2E against generated Preview"));
 });
 
 test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and creates Preview without publishing", async () => {
@@ -75,7 +75,7 @@ test("WIX-PREVIEW-06 anonymous bridge smoke is the default and exits before busi
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
-    assert.match(workflow, /default: bridge-smoke/);
+    assert.ok(workflow.includes("default: read-only"));
     assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
     assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site[\s\S]*?default: NO/);
@@ -206,7 +206,7 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
     assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
 });
 
-test("Wix code PRs run authenticated read-only Runtime; operational E2E writes remain explicit manual runs", async () => {
+test("Wix remote Runtime uses manual dispatch; writes require independent confirmations", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.mode \|\| 'read-only' \}\}/);
     assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
@@ -295,4 +295,15 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes("time.sleep(0.2)"));
     assert.ok(pty.includes('os.write(master_fd, b"\\r")'));
     assert.ok(pty.includes("if process_exit_code is None and preview_success:"));
+});
+
+test("WIX-PREVIEW-16 never publishes the Wix site and fails fast until the site has a prior publication", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.ok(workflow.includes("site_published_once:"));
+    assert.ok(workflow.includes("SITE_PUBLISHED_ONCE:"));
+    assert.ok(workflow.includes("default: NO"));
+    assert.ok(workflow.includes("Wix currently reports Marian Madrid as Draft"));
+    assert.ok(workflow.includes("this workflow never publishes the site"));
+    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
+    assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
 });
