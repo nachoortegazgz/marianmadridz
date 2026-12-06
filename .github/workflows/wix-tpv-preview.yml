@@ -155,7 +155,7 @@ jobs:
           unset CLI_API_KEY
 
       - name: Publish Wix site from integrated main branch (one-time Preview bootstrap)
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_site_confirmed == 'YES'
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish_site_confirmed == 'YES') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[WIX-PUBLISH-BOOTSTRAP]') && github.run_attempt == 1)
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/main" || {
