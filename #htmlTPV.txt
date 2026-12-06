@@ -3082,9 +3082,11 @@ body {
 
   function ticketZReceiptHtml(ticket, differenceReason = "") {
     const counted = ticket.countedByPaymentMethod || {};
+    const firstCounted = ticket.firstCountedByPaymentMethod || counted;
     const expected = ticket.expectedByPaymentMethod || {};
     const differences = ticket.differenceByPaymentMethod || {};
     const settled = ticket.settledNonCashByPaymentMethod || {};
+    const hasSecondCount = Number(ticket.countAttempt) === 2;
     return `
       <article class="ticket-receipt" id="ticketZReceipt">
         <h2>CIERRE Z · CAJA CERRADA</h2>
@@ -3095,7 +3097,8 @@ body {
         <h3>Conciliación por medio de pago</h3>
         ${Z_PAYMENT_METHODS.map((method) => `
           <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
-          <div class="ticket-row"><span>${esc(method.label)} · contado</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+          ${hasSecondCount ? `<div class="ticket-row"><span>${esc(method.label)} · primer conteo</span><strong>${esc(money(firstCounted[method.key] ?? 0))}</strong></div>` : ""}
+          <div class="ticket-row"><span>${esc(method.label)} · conteo definitivo</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
           <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
         `).join("")}
         <div class="ticket-divider"></div>
@@ -3107,7 +3110,7 @@ body {
         <div class="ticket-row"><span>Fondo efectivo restante</span><strong>${esc(money(ticket.fundCash ?? 0))}</strong></div>
         <p><strong>Conteos realizados:</strong> ${esc(ticket.countAttempt ?? 1)}</p>
         <p><strong>Estado de conciliación:</strong> ${esc(ticket.countReconciliationStatus || "—")}</p>
-        <p><strong>Observaciones:</strong> ${esc(differenceReason || "—")}</p>
+        <p><strong>Observaciones:</strong> ${esc(ticket.differenceReason || differenceReason || "—")}</p>
         <div class="ticket-divider"></div>
         <p>Estado: ${ticket.closed === true && ticket.operationalStatus === "CERRADA" ? "CIERRE CONFIRMADO" : "VERIFICACIÓN PENDIENTE"}</p>
         <p>Este comprobante acredita el cierre operativo de la sesión. No constituye por sí mismo una factura ni un documento fiscal firmado.</p>
@@ -3128,7 +3131,7 @@ body {
       throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
     }
     $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
-    $("modalBody").innerHTML = ticketZReceiptHtml(closed, differenceReason);
+    $("modalBody").innerHTML = ticketZReceiptHtml(closed, closed.differenceReason || differenceReason);
     $("modalConfirm").textContent = "Cerrar";
     $("modalCancel").classList.add("hidden");
     $("modalConfirm").onclick = closeModal;
