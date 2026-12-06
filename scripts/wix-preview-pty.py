@@ -230,10 +230,17 @@ def run_cli(command: str) -> None:
 
                         if PIPELINE_ERROR_RE.search(text) and command == "preview":
                             raise RuntimeError(
-                                "Wix returned PUBLISH_PIPELINE_TASK_NOT_FOUND. "
-                                "The Wix CLI for Sites Preview prerequisite is not met. "
-                                "Run the guarded one-time wix publish bootstrap from main "
-                                "and verify the API key has Wix CLI for Sites - Git Integration."
+                                "Wix returned PUBLISH_PIPELINE_TASK_NOT_FOUND while creating Preview. "
+                                "The site publication prerequisite or Wix deployment pipeline is unavailable."
+                            )
+
+                        if PIPELINE_ERROR_RE.search(text) and command == "publish":
+                            # Wix CLI asks for feedback after this deployment failure.
+                            # Decline it so the runner exits with the actual deployment error.
+                            os.write(master_fd, b"n\\r")
+                            raise RuntimeError(
+                                "Wix production publish failed with PUBLISH_PIPELINE_TASK_NOT_FOUND. "
+                                "The CLI reported a temporary deployment-pipeline system error."
                             )
 
                         if not selected_source and selector_ready(text, command):
