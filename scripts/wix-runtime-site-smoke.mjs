@@ -28,7 +28,7 @@ function safeRoute(value) {
         const url = new URL(value);
         return redactText(url.pathname || "/")
             .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi, "[ID]")
-            .replace(/\\/\\d{6,}(?=\\/|$)/g, "/[ID]");
+            .replace(/\/\d{6,}(?=\/|$)/g, "/[ID]");
     } catch {
         return "/";
     }
