@@ -116,7 +116,7 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 
 ## 7. Workflow y secretos
 
-Workflow: `.github/workflows/wix-tpv-preview.yml`. Diseño y contrato: [WIX-PREVIEW-AUTHENTICATED-RUNNER](../../docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+Workflow: `.github/workflows/wix-tpv-preview.yml`. Procedimiento operativo: [WIX-RUNTIME-E2E-RUNBOOK](../../docs/WIX-RUNTIME-E2E-RUNBOOK.md). Diseño y contrato: [WIX-PREVIEW-AUTHENTICATED-RUNNER](../../docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
 
 - En PR, el workflow usa `Local code` del checkout exacto. En push a `main`, valida que `HEAD`, `GITHUB_SHA` y `origin/main` coinciden y selecciona `Remote - default branch`. Después crea Preview con Wix CLI y ejecuta Playwright autenticado en modo `read-only`.
 - En PR de forks no se exponen secretos y no se ejecuta el job Wix.
