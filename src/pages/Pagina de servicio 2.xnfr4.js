@@ -16,6 +16,7 @@ import {
     _safeTrim,
     _safeSlugOrId,
     _looksLikeGuid,
+    mergeLocationQuery,
     toFiniteNumber,
     _getMessageType,
     _getPayload
@@ -333,23 +334,15 @@ async function resolveServiceLookup() {
         query = {};
     }
 
-    if (
-        !query.serviceId &&
-        !query.slug &&
-        typeof location.url === "string"
-    ) {
-        try {
-            query = Object.fromEntries(
-                new URL(location.url).searchParams.entries()
-            );
-        } catch (error) {
-            console.warn(
-                "[servicio-2] No se pudo leer la query de la URL",
-                {
-                    message: error?.message
-                }
-            );
-        }
+    try {
+        query = mergeLocationQuery(query, location.url);
+    } catch (error) {
+        console.warn(
+            "[servicio-2] No se pudo leer la query de la URL",
+            {
+                message: error?.message
+            }
+        );
     }
 
     const queryServiceId = text(query?.serviceId);
@@ -695,13 +688,13 @@ $w.onReady(async () => {
                 component: "htmlWidgetCustomService",
                 traceId,
                 requireBridgeId: true,
-                // Booking iframe compatibility exception: opaque origin only; backend service/member checks remain enforced.
-                allowOpaqueOrigin: true,
+                transport: "wix-html-component",
+                requireNonce: true,
                 handshakeTimeoutMs: 45000,
                 contextTimeoutMs: 120000,
                 contextAttemptTimeoutMs: 30000,
 
-                onContextReady: async () => {
+                onContextReady: async (readyMessage) => {
                     let lookupValue;
                     try {
                         lookupValue = await resolveServiceLookup();
@@ -717,7 +710,10 @@ $w.onReady(async () => {
                     }
 
                     resolvedService = await loadService(lookupValue, traceId);
-                    return resolvedService;
+                    return {
+                        ...resolvedService,
+                        nonce: readyMessage?.payload?.nonce || null
+                    };
                 },
 
                 onWidgetMessage: async (
