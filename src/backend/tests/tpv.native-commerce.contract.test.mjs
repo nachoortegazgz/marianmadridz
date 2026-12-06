@@ -11,6 +11,7 @@ test("native commerce adapter elevates Wix order and transaction operations", as
         /auth\.elevate\(orders\.getOrder\)/,
         /auth\.elevate\(orders\.searchOrders\)/,
         /auth\.elevate\(orders\.cancelOrder\)/,
+        /auth\\.elevate\\(ordersSettings\\.getOrdersSettings\\)/,
         /auth\.elevate\(orderTransactions\.addPayments\)/,
         /auth\.elevate\(orderTransactions\.listTransactionsForSingleOrder\)/,
     ]) assert.match(source, expression);
