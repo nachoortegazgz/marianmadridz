@@ -81,14 +81,14 @@ Payments Transactions List devolvió 8 registros históricos entre 2026-03-23 y 
 | #10033 | POS | POS Cash y refund Pay in Person; pedido FULLY_REFUNDED | Sin registro | QA sintético confirmado por propietario; pago/refund con compensaciones pendientes. |
 | #10034 | POS | POS Cash; pedido PAID | Sin registro | No clasificado por propietario. |
 
-Los pedidos #10030–#10034 siguen siendo `demo=false` y `imported=false`; esto no prueba liquidación real ni elimina la declaración del propietario de que #10032/#10033 son QA. Los tres restantes no deben etiquetarse como reales o sintéticos sin evidencia del propietario/PSP.
+Los pedidos #10030–#10034 siguen siendo `demo=false` y `imported=false`; esto no prueba liquidación real ni elimina la declaración del propietario de que #10032/#10033 son QA. #10017 y #10030/#10031/#10034 no deben etiquetarse como reales o sintéticos sin evidencia del propietario/PSP.
 
 Las tres filas `COMPENSATION/PENDING_RECOVERY` actuales siguen asociadas a #10032/#10033:
 - #10033 refund: `ORIGINAL_ORDER_LEDGER_MISSING`.
 - #10033 pago: writer fiscal deshabilitado / `BOOKINGS_ONLY`.
 - #10032 pago: `UNSUPPORTED_ORDER_COMPOSITION` / `MANUAL`.
 
-**Conclusión:** Wix Payments está aceptado como proveedor online por ADR-004 y ha procesado al menos un pago histórico. No existe captura Wix Payments en la TPV personalizada; el cobro de tarjeta presente sigue externo. Los pedidos POS históricos y las compensaciones no están en `TransaccionesTPV` ni `MovimientosCaja`; no importarlos, reembolsarlos ni compensarlos automáticamente.
+**Conclusión:** Wix Payments está aceptado como proveedor online por ADR-004 y ha procesado al menos un pago histórico. No existe captura Wix Payments en la TPV personalizada; el cobro de tarjeta presente sigue externo. Los pedidos nativos y pagos históricos no están en `TransaccionesTPV` ni `MovimientosCaja`; no importarlos, reembolsarlos ni compensarlos automáticamente. La clasificación de #10017/#10030/#10031/#10034 y la discrepancia #10001 se siguen en [issue #972](https://github.com/nachoortegazgz/marianmadridz/issues/972).
 
 ### 3.3 Inventario — cambio real de configuración
 
@@ -192,4 +192,5 @@ No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni
 - [Payments Transactions List](https://dev.wix.com/docs/api-reference/business-management/payments/cashier/payments/transaction/transactions-list)
 - [ADR-004 — Wix Payments como proveedor online](../../archive/2026-11/adr/ADR-004-payment-provider-wix-payments.md)
 - [Auditoría POS nativo 2026-11-23](../../archive/2026-11/qa/TPV-WIX-NATIVE-RECONCILIATION-AUDIT-2026-11-23.md)
+- [Issue #972 — clasificación de pagos históricos](https://github.com/nachoortegazgz/marianmadridz/issues/972)
 - [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order)
