@@ -20,6 +20,12 @@ function _maskedEmailHint(value) {
     return localPart.slice(0, 1) + "•••@" + domain;
 }
 
+function _maskedPhoneHint(value) {
+    const digits = _cleanText(value, 32).replace(/\D/g, "");
+    if (digits.length < 4) return null;
+    return "••••" + digits.slice(-4);
+}
+
 function _contactDisplayName(contact) {
     const name = [contact?.name?.first, contact?.name?.last]
         .map((part) => _cleanText(part, 80))
@@ -59,6 +65,7 @@ export async function searchTpvContacts(search) {
                 identityId: contact._id,
                 displayName: _contactDisplayName(contact),
                 emailHint: _maskedEmailHint(contact?.email?.email),
+                phoneHint: _maskedPhoneHint(contact?.phone?.phone || contact?.phone?.e164),
             })),
         pagingMetadata: response?.pagingMetadata || null,
     };

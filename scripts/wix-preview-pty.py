@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Create a Wix CLI for Sites Preview from the checked-out PR merge commit.
-
-The CLI requires an interactive terminal. This controller supplies a real PTY,
-selects the documented "Local code" source, and fails closed unless Wix emits
-its documented Preview-ready message and a shareable wix.to URL.
-"""
+"""Run Wix CLI for Sites publish/preview commands through a controlled PTY."""
 import errno
 import fcntl
 import os
@@ -18,12 +13,22 @@ import termios
 import time
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-SELECTOR_RE = re.compile(r"What would you like to preview\?", re.IGNORECASE)
+PREVIEW_SELECTOR_RE = re.compile(r"What would you like to preview\?", re.IGNORECASE)
+PUBLISH_SELECTOR_RE = re.compile(r"What would you like to publish\?", re.IGNORECASE)
 REMOTE_SOURCE_RE = re.compile(r"Latest commit from\s+(?:origin/)?[^\s]+", re.IGNORECASE)
+DEFAULT_BRANCH_SOURCE_RE = re.compile(r"Latest commit from\s+(?:origin/)?main\b", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
     r"Your preview deployment is now available at", re.IGNORECASE
+)
+PUBLISH_CONFIRM_RE = re.compile(
+    r"(?:press\s+['\"]?y['\"]?|are you sure.{0,100}publish|confirm.{0,100}publish)",
+    re.IGNORECASE,
+)
+PUBLISHED_SITE_URL_RE = re.compile(
+    r"https?://(?:www\.)?marianmadrid\.es(?:/[^\s]*)?",
+    re.IGNORECASE,
 )
 PIPELINE_ERROR_RE = re.compile(r"PUBLISH_PIPELINE_TASK_NOT_FOUND", re.IGNORECASE)
 TIMEOUT_SECONDS = 540
@@ -37,9 +42,10 @@ def clean_output(raw: str) -> str:
     return "".join(ch for ch in text if ch in "\n\t" or ord(ch) >= 32)
 
 
-def selector_ready(text: str) -> bool:
+def selector_ready(text: str, command: str) -> bool:
+    selector = PUBLISH_SELECTOR_RE if command == "publish" else PREVIEW_SELECTOR_RE
     return bool(
-        SELECTOR_RE.search(text)
+        selector.search(text)
         and REMOTE_SOURCE_RE.search(text)
         and LOCAL_SOURCE_RE.search(text)
     )
@@ -48,6 +54,11 @@ def selector_ready(text: str) -> bool:
 def preview_url(text: str) -> str | None:
     match = PREVIEW_URL_RE.search(text)
     return match.group(0).rstrip(".,);]") if match else None
+
+
+def published_site_url(text: str) -> str | None:
+    matches = PUBLISHED_SITE_URL_RE.findall(text)
+    return matches[-1].rstrip(".,);]") if matches else None
 
 
 def preview_environment(source: dict[str, str]) -> dict[str, str]:
@@ -104,18 +115,34 @@ def terminate_child(pid: int) -> None:
 
 
 def self_test() -> None:
-    selector = clean_output(
+    preview_selector = clean_output(
         "What would you like to preview?\n"
-        "❯ Latest commit from origin/feature/example\n"
+        "❯ Latest commit from origin/main\n"
         "  Local code"
     )
-    success = clean_output(
+    publish_selector = clean_output(
+        "What would you like to publish?\n"
+        "❯ Latest commit from origin/main\n"
+        "  Local code"
+    )
+    preview_success = clean_output(
         "Creating preview deployment...\n"
         "Your preview deployment is now available at https://wix.to/DEMO123"
     )
-    assert selector_ready(selector)
-    assert PREVIEW_SUCCESS_RE.search(success)
-    assert preview_url(success) == "https://wix.to/DEMO123"
+    publish_confirmation = clean_output(
+        "Preview: https://wix.to/DEMO123\n"
+        "If you're sure you want to publish, press y"
+    )
+    publish_success = clean_output(
+        "Site published successfully: https://www.marianmadrid.es"
+    )
+    assert selector_ready(preview_selector, "preview")
+    assert selector_ready(publish_selector, "publish")
+    assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
+    assert PREVIEW_SUCCESS_RE.search(preview_success)
+    assert preview_url(preview_success) == "https://wix.to/DEMO123"
+    assert PUBLISH_CONFIRM_RE.search(publish_confirmation)
+    assert published_site_url(publish_success) == "https://www.marianmadrid.es"
     assert not preview_url("NonInteractiveTerminal https://github.com/example")
     assert PIPELINE_ERROR_RE.search("Code: PUBLISH_PIPELINE_TASK_NOT_FOUND")
     assert not PREVIEW_SUCCESS_RE.search(
@@ -146,16 +173,14 @@ def self_test() -> None:
         )
     )
     assert child_env["PATH"] == "/usr/bin"
-    print("Wix Preview PTY controller self-test: PASS")
+    print("Wix CLI for Sites PTY controller self-test: PASS")
 
 
-def run_preview() -> None:
-    env = os.environ.copy()
-    # Keep GitHub Actions enabled for the runner; only the Wix CLI child
-    # receives a terminal-capable environment.
+def run_cli(command: str) -> None:
+    if command not in ("preview", "publish"):
+        raise ValueError("Unsupported Wix CLI command")
+
     env = preview_environment(os.environ)
-    # Apply the isolated environment before fork, matching the known-working
-    # Wix PTY invocation pattern; the parent process exits with this script.
     os.environ.clear()
     os.environ.update(env)
 
@@ -163,20 +188,22 @@ def run_preview() -> None:
     pid, master_fd = pty.fork()
     if pid == 0:
         fcntl.ioctl(0, termios.TIOCSWINSZ, window)
-        os.execvp("wix", ["wix", "preview"])
+        os.execvp("wix", ["wix", command])
 
     set_terminal_size(master_fd)
-    print("[preview] Launching pinned Wix CLI in a controlling PTY.", flush=True)
+    print(f"[{command}] Launching pinned Wix CLI for Sites in a controlling PTY.", flush=True)
     output = bytearray()
-    selected_local = False
+    selected_source = False
+    confirmation_sent = False
     preview_success = False
     process_exit_code = None
     started = time.monotonic()
     selection_deadline = started + SELECTION_TIMEOUT_SECONDS
     deadline = started + TIMEOUT_SECONDS
+    log_path = "wix-publish.log" if command == "publish" else "wix-preview.log"
 
     try:
-        with open("wix-preview.log", "wb") as transcript:
+        with open(log_path, "wb") as transcript:
             while time.monotonic() < deadline:
                 readable, _, _ = select.select([master_fd], [], [], 0.25)
                 if readable:
@@ -194,42 +221,74 @@ def run_preview() -> None:
                         sys.stdout.buffer.write(chunk)
                         sys.stdout.buffer.flush()
                         output.extend(chunk)
-
                         text = clean_output(output.decode("utf-8", errors="replace"))
-                        if PIPELINE_ERROR_RE.search(text):
+
+                        if PIPELINE_ERROR_RE.search(text) and command == "preview":
                             raise RuntimeError(
                                 "Wix returned PUBLISH_PIPELINE_TASK_NOT_FOUND. "
-                                "Preview deployment was rejected by Wix; no URL "
-                                "will be treated as a successful deployment."
+                                "The Wix CLI for Sites Preview prerequisite is not met. "
+                                "Run the guarded one-time wix publish bootstrap from main "
+                                "and verify the API key has Wix CLI for Sites - Git Integration."
                             )
 
-                        if not selected_local and selector_ready(text):
-                            # Wix documents the remote/default-branch source first
-                            # and Local code second. The PR merge commit is checked
-                            # out locally, so Down + Enter previews that exact code.
-                            os.write(master_fd, b"\x1b[B\r")
-                            selected_local = True
+                        if not selected_source and selector_ready(text, command):
+                            if command == "preview":
+                                # The tested PR/commit is checked out locally.
+                                os.write(master_fd, b"\x1b[B")
+                                time.sleep(0.2)
+                                os.write(master_fd, b"\r")
+                                print(
+                                    "\n[preview] Selected Local code from the exact tested checkout.",
+                                    flush=True,
+                                )
+                            else:
+                                # Publish only the integrated site's default branch (main),
+                                # never the PR checkout or unpushed local files.
+                                if not DEFAULT_BRANCH_SOURCE_RE.search(text):
+                                    raise RuntimeError(
+                                        "Wix publish did not offer Latest commit from origin/main."
+                                    )
+                                os.write(master_fd, b"\r")
+                                print(
+                                    "\n[publish] Selected Latest commit from origin/main.",
+                                    flush=True,
+                                )
+                            selected_source = True
+
+                        if (
+                            command == "publish"
+                            and selected_source
+                            and not confirmation_sent
+                            and PUBLISH_CONFIRM_RE.search(text)
+                        ):
+                            os.write(master_fd, b"y\r")
+                            confirmation_sent = True
                             print(
-                                "\n[preview] Selected Local code from the PR checkout.",
+                                "\n[publish] Sent the explicitly gated production-publish confirmation.",
                                 flush=True,
                             )
 
-                        if PREVIEW_SUCCESS_RE.search(text) and preview_url(text):
+                        if command == "preview" and PREVIEW_SUCCESS_RE.search(text) and preview_url(text):
                             preview_success = True
-
+                            print("\n[preview] Wix reported Preview deployment ready.", flush=True)
+                            break
                     elif process_exit_code is not None:
                         break
 
-                waited, status = os.waitpid(pid, os.WNOHANG)
-                if waited:
-                    process_exit_code = os.waitstatus_to_exitcode(status)
+                elif process_exit_code is not None:
+                    # Drain the PTY after process exit so a final published URL or
+                    # success line cannot be lost in the kernel's terminal buffer.
                     break
 
-                now = time.monotonic()
-                if not selected_local and now >= selection_deadline:
+                if process_exit_code is None:
+                    waited, status = os.waitpid(pid, os.WNOHANG)
+                    if waited:
+                        process_exit_code = os.waitstatus_to_exitcode(status)
+
+                if not selected_source and time.monotonic() >= selection_deadline:
                     raise TimeoutError(
-                        "Wix CLI did not display the documented Preview source "
-                        "selector and both source options within 90 seconds."
+                        f"Wix CLI did not display the documented {command} source selector "
+                        "and both source options within 90 seconds."
                     )
 
             if process_exit_code is None:
@@ -237,26 +296,43 @@ def run_preview() -> None:
                 if waited:
                     process_exit_code = os.waitstatus_to_exitcode(status)
 
+            if command == "preview" and process_exit_code is None and preview_success:
+                # The Preview is already deployed; stop only the local CLI process.
+                terminate_child(pid)
+                process_exit_code = 0
+
             if process_exit_code is None:
-                raise TimeoutError("Wix Preview did not exit within 9 minutes.")
+                raise TimeoutError(f"Wix CLI {command} did not complete within 9 minutes.")
             if process_exit_code != 0:
-                raise RuntimeError(
-                    f"Wix CLI preview exited with status {process_exit_code}."
-                )
+                raise RuntimeError(f"Wix CLI {command} exited with status {process_exit_code}.")
 
             final_text = clean_output(output.decode("utf-8", errors="replace"))
-            final_url = preview_url(final_text)
-            if not selected_local:
-                raise RuntimeError("Wix Preview source was not explicitly selected.")
-            if not preview_success or not final_url:
-                raise RuntimeError(
-                    "Wix CLI exited successfully but did not emit both the "
-                    "documented Preview-ready message and a verifiable wix.to URL."
-                )
+            if not selected_source:
+                raise RuntimeError(f"Wix CLI {command} source was not explicitly selected.")
 
-            with open("wix-preview-url.txt", "w", encoding="utf-8") as url_file:
-                url_file.write(final_url + "\n")
-            print(f"\nWix Preview created successfully: {final_url}", flush=True)
+            if command == "preview":
+                final_url = preview_url(final_text)
+                if not preview_success or not final_url:
+                    raise RuntimeError(
+                        "Wix CLI exited successfully but did not emit both the "
+                        "documented Preview-ready message and a verifiable wix.to URL."
+                    )
+                with open("wix-preview-url.txt", "w", encoding="utf-8") as url_file:
+                    url_file.write(final_url + "\n")
+                print(f"\nWix Preview created successfully: {final_url}", flush=True)
+            else:
+                final_url = published_site_url(final_text)
+                if not confirmation_sent:
+                    raise RuntimeError(
+                        "Wix publish exited without the expected explicit confirmation prompt."
+                    )
+                if not final_url:
+                    raise RuntimeError(
+                        "Wix publish exited successfully but did not emit the Marian Madrid published URL."
+                    )
+                with open("wix-publish-url.txt", "w", encoding="utf-8") as url_file:
+                    url_file.write(final_url + "\n")
+                print(f"\nWix site published successfully: {final_url}", flush=True)
     except Exception:
         if process_exit_code is None:
             terminate_child(pid)
@@ -268,5 +344,7 @@ def run_preview() -> None:
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         self_test()
+    elif "--publish" in sys.argv:
+        run_cli("publish")
     else:
-        run_preview()
+        run_cli("preview")

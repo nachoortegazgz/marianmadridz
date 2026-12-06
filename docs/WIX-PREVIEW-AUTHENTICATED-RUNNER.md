@@ -1,95 +1,111 @@
-# Wix Editor Preview, Wix CLI for Sites y runner E2E — Marian Madrid
+# Wix Preview + authenticated Runtime E2E
 
-**Corte:** 2026-12-04 · Sitio QA designado: `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+**Estado:** workflow implementado; Runtime SUCCESS requiere que la creación de Preview y Playwright terminen correctamente.
 
-## 1. Estado verificado del workflow
+## Alcance
 
-Archivo: `.github/workflows/wix-tpv-preview.yml`.
+`.github/workflows/wix-tpv-preview.yml` ejecuta Wix CLI Preview contra el checkout exacto de GitHub y abre el Preview con Playwright.
 
-- En `pull_request`: valida sintaxis del runner, contrato estático y scripts. No usa credenciales Wix ni ejecuta Runtime.
-- En `workflow_dispatch`: recibe `preview_url`, `mode`, `confirm_writes`, `qa_site_confirmed` y `external_effects_guarded`.
-- Modos: `bridge-smoke` (por defecto), `read-only`, `e2e`.
-- El modo `read-only` y `e2e` decodifican el secreto **`STORAGE_STATE_B64`** a `RUNNER_TEMP`. El estado nunca se sube como artefacto.
-- El modo `e2e` requiere las tres confirmaciones YES y una sesión autenticada.
-- El runner sube solo el informe JSON con retención de 7 días.
-- `cancel-in-progress: false` evita interrumpir una batería que pueda dejar una sesión de caja abierta.
-- El workflow no instala Wix CLI, no ejecuta `wix login` ni `wix whoami`, y no consume `CLI_API_KEY`. No afirmar que el CLI está autenticado en GitHub Actions.
-- El secreto correcto es `STORAGE_STATE_B64`; cualquier referencia anterior a `WIX_STORAGE_STATE_B64` queda supersedida.
+- `push` y `pull_request` de cambios Velo/TPV: modo autenticado `read-only`.
+- `workflow_dispatch`: `bridge-smoke`, `read-only`, `session-open` o `e2e`.
+- Los modos con escrituras TPV solo se habilitan con confirmaciones manuales independientes.
+- La publicación inicial se limita a dos vías: `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o el commit de fusión único cuyo título empieza por `[WIX-PUBLISH-BOOTSTRAP]`. El segundo mecanismo permite bootstrap controlado sin acceso a la API de dispatch; solo se ejecuta en el primer intento del push a `main`.
+- Los PR externos no reciben secretos.
+- El resultado Runtime solo es SUCCESS si se crea el Preview, Playwright autentica, el bridge conecta y las aserciones online terminan correctamente.
 
-## 2. Wix CLI aplicable
+## Runtime y CLI
 
-El sitio es Wix Editor clásico + Velo. Se utiliza **Wix CLI for Sites**, no Wix CLI for Apps/Headless.
+Wix CLI for Sites requiere Node.js **24.22.1 o superior**. El workflow fija Node `24.22.1` y CLI `@wix/cli@1.2.22`.
 
-La instalación local oficial es global:
+El comando `wix preview` crea un Preview remoto y Wix documenta que solo está disponible después de haber publicado el sitio al menos una vez. Por eso se incorpora un bootstrap controlado con `wix publish`, ejecutado por `scripts/wix-preview-pty.py --publish` dentro de un PTY real.
 
-```powershell
-npm install -g @wix/cli
-```
+El bootstrap solo se ejecuta si se cumple una de estas autorizaciones explícitas: (A) evento `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o (B) primer intento del evento `push` a `main` cuyo mensaje de commit comienza exactamente por `[WIX-PUBLISH-BOOTSTRAP]`. En ambos casos se exige `GITHUB_REF=refs/heads/main`.
+- El commit despachado pertenece al historial remoto integrado `origin/main`.
+- El runner selecciona explícitamente `Latest commit from origin/main`; nunca publica el checkout local de un PR.
+- El CLI presenta la confirmación de publicación y el controlador envía `y` solo en ese paso.
+- El proceso termina correctamente y emite una URL bajo `marianmadrid.es`.
 
-Con el repositorio clonado y Node.js 24.22.1 o superior:
+La publicación pone el sitio en producción. No se ejecuta en PR ni en pushes ordinarios. El único push autorizado es el commit de fusión marcado expresamente `[WIX-PUBLISH-BOOTSTRAP]`; los reintentos de ese mismo run no vuelven a publicar. Después de esa publicación inicial, PR/push pueden generar Preview sin volver a publicar. El runner de Preview selecciona `Local code` del commit exacto probado y conserva `wix-preview.log`; el de publicación conserva `wix-publish.log`.
 
-```powershell
-git fetch origin
-git checkout main
-git pull --ff-only origin main
-npm ci
-wix login
-wix whoami
-npm run dev
-```
+El contexto Wix consultado el 2026-12-06 devolvió estado `Draft`. Este dato explica el bloqueo observado `PUBLISH_PIPELINE_TASK_NOT_FOUND`: Preview requiere una publicación previa. El workflow ya no reintenta ese error tres veces (no es un fallo transitorio); muestra la acción de bootstrap. La API key sigue necesitando el permiso **Wix CLI for Sites - Git Integration**; `wix publish` no evita ni sustituye los permisos de Wix.
 
-`npm run dev` invoca el script `wix dev` y abre Local Editor. Para probar main, trabajar sobre un checkout limpio y no modificar archivos sin commit.
+## Secretos de GitHub Actions
 
-`wix preview` crea un Preview compartible y requiere que el sitio se haya publicado previamente. No es el Preview del Editor ni un Test Site. El runner actual está diseñado para URL de Wix Editor Preview o URL QA Published. No introducir una URL CLI Preview hasta verificar que el origen padre está permitido por el bridge y por el runner.
+Configurar en **Settings → Secrets and variables → Actions**:
 
-`wix publish` es un despliegue productivo. Solo tras GO y autorización expresa, elegir **Latest commit from origin/main**. No publicar **Local code**, porque puede dejar Wix y GitHub desincronizados. El CLI usa la UI version declarada en `wix.config.json`.
+- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI for Sites - Git Integration**; `wix whoami` por sí solo no prueba ese permiso. Ese permiso es necesario tanto para `wix publish` como para `wix preview`.
+- `STORAGE_STATE_B64`: estado Playwright autenticado del miembro QA.
+- `WIX_QA_CUSTOMER_EMAIL`: email privado del contacto QA.
+- `WIX_QA_CUSTOMER_PHONE`: teléfono privado del contacto QA.
 
-## 3. CLI API key y GitHub Actions
+Los dos últimos secretos solo se inyectan en el job manual `mode=e2e`. El navegador recibe únicamente la búsqueda por nombre `Nacho Ortega` y las pistas enmascaradas `emailHint` / `phoneHint`; los valores completos permanecen en el proceso Node del runner. Los informes redactan email, teléfono, nombre visible, identityId y Contact ID. Solo se conserva el SHA-256 del Contact ID para correlación.
 
-Wix documenta que GitHub Actions puede autenticar Wix CLI for Sites con una API key que tenga permiso **Wix CLI for Sites - Git Integration**. El repositorio tiene un procedimiento histórico que menciona `CLI_API_KEY`, pero el workflow actual no lo utiliza.
+La búsqueda debe resolver exactamente un contacto con nombre normalizado `Nacho Ortega` y ambas pistas coincidentes. Si no hay coincidencia única, el test falla antes de abrir caja o crear ventas.
 
-No añadir pasos de publicación automática a `main` hasta disponer de:
-- confirmación de que el secreto `CLI_API_KEY` existe, tiene el scope mínimo y pertenece al sitio correcto;
-- workflow separado de preview no productivo;
-- prueba de que el comando es no interactivo y el preview resultante es compatible con el bridge;
-- política de retención y logs que nunca expongan la clave.
+## Site-wide Runtime smoke
 
-## 4. Preparar estado Playwright
+Antes de TPV, `scripts/wix-runtime-site-smoke.mjs` usa el storage state autenticado para recorrer enlaces internos del Preview (máximo 40 páginas, profundidad 3). Solo navega por GET: no pulsa botones ni envía formularios. Comprueba carga de documento, cuerpo visible, excepciones JavaScript y respuestas 4xx/5xx de recursos del mismo origen. Cuando encuentra el HTML Component `#html1`, valida contexto de servicio, calendario, estado de error y botón de confirmación deshabilitado sin crear una reserva. Registra errores de consola como diagnóstico no bloqueante. El informe no guarda títulos personalizados, query strings ni identificadores completos de ruta. Enlaces externos y rutas de logout/cancelación/pago, carrito y TPV se omiten; TPV lo cubre el runner funcional dedicado.
 
-El archivo de estado contiene cookies y almacenamiento de sesión. Es una credencial; no se sube al repo, issues, chat ni artefactos.
+Este smoke amplía la cobertura de páginas y widgets; no sustituye la batería offline de contratos ni las pruebas funcionales de reservas, TPV y backend.
 
-```powershell
-npm install --global @playwright/test@1.65.1
-$env:PLAYWRIGHT_MODULE_ROOT = (npm root -g)
-playwright install chromium
-$env:WIX_PREVIEW_URL = "PEGA_AQUI_LA_URL_HTTPS_DEL_PREVIEW_DE_WIX_EDITOR"
-node scripts/generate-wix-preview-storage-state.mjs
-```
+## Modos
 
-Completar login Wix en Chromium y confirmar que el Preview está autenticado. El script guarda el estado local bajo `.local/`, excluido de Git. Para Actions, codificar el archivo y guardar el contenido en el secreto `STORAGE_STATE_B64`; nunca imprimirlo.
+| Modo | Autenticación | Escrituras |
+|---|---|---|
+| `bridge-smoke` | No | Ninguna |
+| `read-only` | Sí | Ninguna |
+| `session-open` | Sí | Apertura de sesión; deja la sesión abierta intencionadamente |
+| `e2e` | Sí | Batería sintética completa y cierre Z |
 
-## 5. Ejecución
+El modo por defecto en PR/push es `read-only`.
 
-Actions → **Wix TPV Runtime E2E — Editor Preview / Published QA** → Run workflow → rama `main`.
+Si una ejecución `e2e` falla después de abrir su propia sesión, el runner intenta un cierre seguro solo cuando puede demostrar que el `sessionId` pertenece a esa ejecución, la caja sigue ABIERTA y no hay cierre pendiente. Calcula el efectivo esperado desde el ledger y solicita Ticket Z. Si la sesión está en `CIERRE_PENDIENTE`, solo completa el segundo conteo cuando la auditoría confirma que el primer conteo pertenece al mismo operador que abrió la sesión; usa los importes exactos derivados del ledger. Si no puede demostrarlo o el backend rechaza el cierre por ventas/devoluciones pendientes, no fuerza la operación: registra `cleanup.closed=false`. El modo `session-open` nunca ejecuta esta compensación porque deja la sesión abierta intencionadamente.
 
-1. `bridge-smoke`: smoke de bridge sin estado autenticado.
-2. `read-only`: sesión autenticada; consulta capacidades/estado; no escribe.
-3. `e2e`: solo después de auditar automatizaciones, destinatarios y efectos externos; requiere confirmaciones YES.
+## Autorización de escrituras
 
-La batería TPV no acredita reservas Bookings simples/duales. #211 requiere un runner browser específico que interactúe con la UI real de reservas. No crear bookings con token owner como sustituto del flujo de visitante.
+Para `session-open` o `e2e` deben marcarse explícitamente:
 
-## 6. Limitaciones vigentes
+- `confirm_writes=YES`
+- `qa_site_confirmed=YES`
+- `external_effects_guarded=YES`
+- `automations_guarded=YES`
+- `fictitious_transactions_confirmed=YES`
+- `test_customer_confirmed=YES`
 
-- No hay Runtime PASS acreditado en el corte.
-- No se ha comprobado el SHA/fingerprint instalado en Wix Editor/Published.
-- Las automatizaciones Wix se han reconsultado: 8 activas; 7 bloqueadas para cambio de estado y 1 modificable. Los emails nativos de Bookings requieren auditoría separada.
-- El workflow manual actual no usa `CLI_API_KEY`; la integración CLI local es un procedimiento del desarrollador.
-- El runner E2E TPV no cubre toda la matriz de Bookings, pagos, automatizaciones, hardware y Capa 3.
+Para `e2e`, además deben existir los dos secretos de email y teléfono. `opening_cash` es un importe sintético de prueba, no efectivo real.
 
+El workflow no invoca pasarelas externas, no almacena datos de tarjeta, no emite facturas fiscales ni envía declaraciones AEAT. Tarjeta y Bizum se registran como pagos manuales/offline con referencias sintéticas. La devolución cubierta por E2E es una devolución ficticia en efectivo, no un reembolso de PSP.
 
-## Referencias oficiales
+## Automatizaciones Wix
 
-- [Wix CLI for Sites — setup](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/setting-up-git-integration-wix-cli-for-sites).
-- [Wix CLI for Sites — commands](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands).
-- [Local Editor](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/test-your-code-in-the-local-editor).
-- [GitHub Actions](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/set-up-github-actions-with-wix-cli-for-sites).
+Auditoría API de solo lectura del 2026-12-06: 160 automatizaciones inventariadas; 8 activas; 160 lecturas individuales correctas. Ninguna activa tenía trigger de reservas Bookings, creación de pedidos eCommerce o creación de contactos CRM. Las automatizaciones de confirmación de reservas, SMS/WhatsApp y registro contable de pagos consultadas estaban inactivas.
+
+Entre las activas había avisos de tarjeta guardada, suscripciones, autenticación de miembros, notificaciones de agentes y aviso de límite CMS. Este último puede enviar correo al propietario si se alcanza su condición; confirmar que no está próximo a dispararse antes de una batería escritora. Repetir la auditoría si cambia la configuración. Las notificaciones que se produzcan por una prueba solo pueden dirigirse al cliente QA autorizado; nunca a terceros no autorizados.
+
+## Datos sintéticos y trazabilidad
+
+Todos los registros de la batería usan marcador `PRUEBA-AAAAMMDD-XXXXXXX` generado por el runner. El marcador se incorpora a la apertura, movimientos, ventas, referencias de pago y motivo de devolución. Las operaciones quedan vinculadas a la sesión QA.
+
+La batería `e2e` cubre:
+
+1. Resolución del cliente QA por nombre + email/phone hints enmascarados.
+2. Apertura de caja y lectura posterior.
+3. Movimiento de efectivo y Ticket X.
+4. Venta pendiente y lectura del pedido.
+5. Cobros parciales manuales/offline y replay idempotente.
+6. Venta en efectivo, tarjeta offline y Bizum offline.
+7. Devolución ficticia en efectivo, replay idempotente y lectura de sus tres evidencias append-only: devolución, movimiento de caja y pago negativo.
+8. Conciliación por los seis medios de pago admitidos (EFECTIVO, TARJETA, BIZUM, BONO, TARJETA_REGALO y OTROS; los no usados se cuentan a cero).
+9. Primer arqueo con diferencia sintética de 0,01 €, confirmación de `CIERRE_PENDIENTE`, segundo conteo completo exacto, cierre Z e idempotent replay.
+10. Lectura posterior de estado, ledger y auditoría. El efectivo no retirado queda como fondo de caja (`cashWithdrawn=0`).
+
+## Evidencias y criterio de éxito
+
+El artefacto `wix-runtime-e2e-report.json` contiene fases, métodos invocados, resultados de read-back, IDs de sesión/operación y errores normalizados. PII se redacta antes de persistir el informe. `wix-preview.log` conserva la salida de Wix CLI.
+
+- **Capa 0:** tests offline, ESLint, auditoría de dependencias, self-test PTY y `node --check` del runner.
+- **Bootstrap de publicación:** solo SUCCESS cuando `wix publish` termina con confirmación, selecciona `origin/main` y devuelve la URL pública esperada.
+- **Runtime:** Preview disponible, autenticación real, bridge conectado, WebMethods ejecutados en Wix y persistencia comprobada por read-back.
+- **Escrituras:** solo se declaran SUCCESS si la batería completa termina, los replays son idempotentes, el cierre Z persiste y no hay conciliaciones pendientes.
+
+Un resultado Capa 0 SUCCESS no se presenta como Runtime SUCCESS.
