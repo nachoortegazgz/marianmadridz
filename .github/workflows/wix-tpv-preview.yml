@@ -208,7 +208,7 @@ jobs:
                 HTTP_STATUS="$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "$LIVE_URL" || true)"
                 case "$HTTP_STATUS" in
                   2??|3??)
-                    printf '%s\\n' "$LIVE_URL" > wix-preview-url.txt
+                    printf '%s\n' "$LIVE_URL" > wix-preview-url.txt
                     echo "WIX_RUNTIME_TARGET=published-site-read-only" >> "$GITHUB_ENV"
                     echo "::warning::Wix Preview deployment pipeline is unavailable; falling back to the published site for read-only tests only. Operational writes remain disabled."
                     exit 0
