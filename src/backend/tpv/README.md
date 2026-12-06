@@ -55,7 +55,7 @@
 | Cancel Order | Lee Orders Settings y usa `restockAllItems=true` solo con `ON_ORDER_PLACED`; con `ON_ORDER_PAID` no repone stock no descontado. |
 | Wix Bookings | Servicios/proveedores para líneas de pedido. La venta TPV de servicio no crea ni vincula por sí sola una reserva `bookingId`. |
 | Wix CRM Contacts V5 | Búsqueda y revalidación backend del contacto seleccionado; asociación al pedido. |
-| Wix Payments | Existe 1 transacción histórica aprobada con proveedor `com.wix.wixpay.us`; el estado actual de onboarding no se verificó. La TPV personalizada no invoca Payments ni captura tarjeta presente; datáfono/Bizum siguen externos. |
+| Wix Payments | ADR-004 lo establece como proveedor de pago online. Hay 1 pago histórico de tarjeta aprobado vía `com.wix.wixpay.us`; la TPV personalizada no invoca Payments ni captura tarjeta presente. Datáfono/Bizum siguen externos. |
 | Wix Gift Cards | App instalada, pero redemption/void y conciliación TPV no integrados. Medio deshabilitado. |
 | Wix Invoices API | App instalada, sin writer TPV. El justificante de pago no equivale por sí mismo a factura; no hay emisión fiscal TPV integrada. |
 | Wix Members Area | Página gobernada por permisos nativos; no autoriza WebMethods. |
@@ -90,9 +90,9 @@ Los valores `TPV_LOGICAL_*` son discriminadores lógicos, no colecciones CMS ind
 
 - `TransaccionesTPV=0`; `MovimientosCaja=0`.
 - `CajaActual=1`: singleton legado `OPEN/ONLINE/PRUEBA`, sin `sessionId`, efectivo esperado 0 y `conceptOperations` vacío. No es sesión TPV v3. El primer `abrirSesionCaja` ejecuta reconciliación controlada bajo lock; no se ha ejecutado la escritura.
-- `ControlOperativo=123`: 0 locks activos; 13 `TPV_TEST_RUN` y 5 `TPV_FUNCTIONAL_TEST`. Se mantienen 3 controles `COMPENSATION/PENDING_RECOVERY` ajenos al ledger TPV; no se modificaron.
-- `HistoricoCierresZ=1`: registro legado `SIMULATED`, esquema `TPV-QA-1`, fecha 2026-11-23, sin `sessionId` ni fondo verificable. No usarlo para inferir apertura ni como Ticket Z v3.
-- Payments API devuelve 8 transacciones históricas: 5 POS Cash, 2 Pay in Person y 1 Credit/Debit Cards (`com.wix.wixpay.us`); 7 APPROVED y 1 REFUND, entre 2026-03-23 y 2026-11-23. Los 8 `transaction.order.id` devolvieron 404 al consultar Orders; no están vinculados al ledger TPV propio y su origen real/QA no está determinado. No importar ni compensar automáticamente.
+- `ControlOperativo=123`: 0 locks activos; 13 `TPV_TEST_RUN` y 5 `TPV_FUNCTIONAL_TEST`. Se mantienen 3 `COMPENSATION/PENDING_RECOVERY`: pago #10032, pago #10033 y refund #10033; no se modificaron.
+- `HistoricoCierresZ=1`: colección legacy presente en el último snapshot, registro `SIMULATED`, esquema `TPV-QA-1`, fecha 2026-11-23, sin `sessionId` ni fondo verificable. El writer TPV v3 no la usa; Ticket Z v3 se guarda en `MovimientosCaja`.
+- Payments API devuelve 8 transacciones históricas (5 POS Cash, 2 Pay in Person y 1 Credit/Debit Cards vía `com.wix.wixpay.us`; 7 APPROVED y 1 REFUND). Se correlacionan con pedidos #10001, #10017 y #10030–#10034 mediante Search Orders/Order Transactions; el `transaction.order.id` no sirve directamente como ID de Orders (GET devuelve 404). #10001 tiene pago Wix Payments/Order Transaction APPROVED pero `order.paymentStatus=NOT_PAID`; #10017 está PAID; #10030–#10034 son POS, dos QA sintéticos confirmados (#10032/#10033) y tres sin clasificar (#10030/#10031/#10034). Los cinco POS Cash no tienen `providerTransactionId`. Ninguno pertenece al ledger de la TPV personalizada. No importar ni compensar automáticamente.
 - No se han creado pedidos, pagos, movimientos, cierres ni sesiones TPV en esta auditoría.
 
 ## 8. Verificación y límites
