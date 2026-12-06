@@ -412,7 +412,8 @@ function cashTotalFromMovements(items) {
             case "CIERRE":
                 break;
             case "DEVOLUCION_EFECTIVO":
-                totalMinor -= minor;
+                // Correlated cash evidence; the negative COBRO tender already
+                // subtracts the refund from the expected cash balance.
                 break;
             case "COBRO":
                 if (String(item.paymentMethod || "").toUpperCase() === "EFECTIVO") {
@@ -1142,14 +1143,35 @@ async function run() {
     const refundLedgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", { sessionId });
     const refundLedger = assertSuccess(refundLedgerEnvelope, "CASH_MOVEMENTS_EXPORT_AFTER_REFUND");
     const refundLedgerItems = Array.isArray(refundLedger.items) ? refundLedger.items : [];
-    const refundMovements = refundLedgerItems.filter((item) =>
-        item.movementType === "DEVOLUCION_EFECTIVO" && item.refundId === refundData.refundId
+    const refundLedgerRecords = refundLedgerItems.filter((item) =>
+        item.movementType === "DEVOLUCION" && item.reference === cashSale.saleId
     );
-    assert.equal(refundMovements.length, 1, "Cash refund must create exactly one cash ledger movement");
-    const refundMovement = refundMovements[0];
-    assert.ok(refundMovement.transactionId, "Cash refund transactionId missing");
-    assert.equal(refundMovement.movementId, refundMovement.transactionId);
+    const refundCashMovements = refundLedgerItems.filter((item) =>
+        item.movementType === "DEVOLUCION_EFECTIVO" && item.reference === cashSale.saleId
+    );
+    const refundPaymentRows = refundLedgerItems.filter((item) =>
+        item.movementType === "COBRO" &&
+        item.reference === cashSale.saleId &&
+        item.paymentMethod === "EFECTIVO" &&
+        Number(item.amount) < 0
+    );
+    assert.equal(refundLedgerRecords.length, 1, "Refund record must be persisted exactly once");
+    assert.equal(refundCashMovements.length, 1, "Correlated cash refund movement must be persisted exactly once");
+    assert.equal(refundPaymentRows.length, 1, "Negative cash refund tender must be persisted exactly once");
+    const refundMovement = refundLedgerRecords[0];
+    const refundCashMovement = refundCashMovements[0];
+    const refundPaymentRow = refundPaymentRows[0];
+    for (const [label, item] of [
+        ["refund", refundMovement],
+        ["cash movement", refundCashMovement],
+        ["negative payment", refundPaymentRow],
+    ]) {
+        assert.ok(item.transactionId, "Cash " + label + " transactionId missing");
+        assert.equal(item.movementId, item.transactionId);
+    }
     assert.equal(Math.round(Number(refundMovement.amount) * 100), Number(refundData.amountMinor));
+    assert.equal(Math.round(Number(refundCashMovement.amount) * 100), Number(refundData.amountMinor));
+    assert.equal(Math.round(Number(refundPaymentRow.amount) * 100), -Number(refundData.amountMinor));
     report.refund = {
         refundId: refundData.refundId,
         wixRefundId: refundData.wixRefundId,
@@ -1162,8 +1184,12 @@ async function run() {
         idempotentReplay: refundReplay.replayed === true,
         cashReturnedConfirmed: true,
         syntheticCashReturn: true,
-        ledgerMovementId: refundMovement.movementId,
-        ledgerTransactionId: refundMovement.transactionId,
+        refundMovementId: refundMovement.movementId,
+        refundTransactionId: refundMovement.transactionId,
+        cashMovementId: refundCashMovement.movementId,
+        cashMovementTransactionId: refundCashMovement.transactionId,
+        negativePaymentId: refundPaymentRow.movementId,
+        negativePaymentTransactionId: refundPaymentRow.transactionId,
     };
 
     async function registerExternalSale(method, prefix) {
