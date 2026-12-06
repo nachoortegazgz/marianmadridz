@@ -79,7 +79,7 @@ async function main() {
     }
 
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
-    assert.ok(storageStatePath, "WIX_STORAGE_STATE_PATH_REQUIRED");
+    assert.ok(storageStatePath || isPublishedSite, "WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW");
     const report = {
         result: "RUNNING",
         startedAt: new Date().toISOString(),
@@ -100,11 +100,12 @@ async function main() {
 
     const browser = await chromium.launch({ headless: true });
     try {
-        const context = await browser.newContext({
-            storageState: storageStatePath,
+        const contextOptions = {
             serviceWorkers: "block",
             viewport: { width: 1440, height: 1000 },
-        });
+        };
+        if (storageStatePath) contextOptions.storageState = storageStatePath;
+        const context = await browser.newContext(contextOptions);
         const page = await context.newPage();
         let activeRoute = "/";
         let previewOrigin = previewUrl.origin;
