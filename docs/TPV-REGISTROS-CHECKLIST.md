@@ -411,7 +411,7 @@ El release permanece NO-GO hasta resolver #416, CI final de #927 y pruebas Runti
 - [x] PR #968 fusionada en `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`.
 
 ### Pendientes Runtime y de producto
-- [ ] Preview autenticado: apertura y reconciliación del singleton CajaActual legacy.
+- [ ] Preview autenticado: apertura y reconciliación del singleton CajaActual legacy. La apertura de 300 EUR está autorizada previamente en issue #416, pero no se ejecutó; `SESSION_OPEN` reconcilia y abre en una sola operación.
 - [ ] Venta de producto: comprobar reserva real de stock al crear pedido y reposición tras cancelación.
 - [ ] Venta con dos pagos parciales: read-back de pedido, dos pagos Wix, ledger, justificantes y saldo.
 - [ ] Cierre Z completo y fondo heredado en apertura siguiente.
