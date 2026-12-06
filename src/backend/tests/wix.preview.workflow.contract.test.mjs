@@ -165,6 +165,7 @@ test("WIX-PREVIEW-08 CLI_API_KEY is restricted to trusted pushes and manual disp
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /preview_url:[\s\S]*?required: true/);
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \}\}/);
+    assert.match(workflow, /npm install --global @wix\/cli@1\.2\.22/);
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
     assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
     assert.match(workflow, /wix whoami/);
