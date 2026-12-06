@@ -273,13 +273,14 @@ def run_cli(command: str) -> None:
                             print("\n[preview] Wix reported Preview deployment ready.", flush=True)
                             break
 
-                    elif process_exit_code is not None:
-                        break
+                elif process_exit_code is not None:
+                    # Drain the PTY after process exit so a final published URL or
+                    # success line cannot be lost in the kernel's terminal buffer.
+                    break
 
                 waited, status = os.waitpid(pid, os.WNOHANG)
                 if waited:
                     process_exit_code = os.waitstatus_to_exitcode(status)
-                    break
 
                 if not selected_source and time.monotonic() >= selection_deadline:
                     raise TimeoutError(
