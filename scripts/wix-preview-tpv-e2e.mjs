@@ -602,12 +602,10 @@ async function run() {
     let startUrl = new URL(previewUrl);
     assert.equal(startUrl.protocol, "https:", "Wix runtime URL must use HTTPS");
     assert.ok(wixHost(startUrl.hostname), "URL is not an allowed Wix or Marian Madrid host");
-    const isPublishedQa = startUrl.hostname === "marianmadrid.es" ||
-        startUrl.hostname === "www.marianmadrid.es";
     report.environment = process.env.WIX_TPV_ENVIRONMENT ||
-        (isPublishedQa ? "WIX_PUBLISHED_QA" : "WIX_EDITOR_PREVIEW");
+        (liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW");
     report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (isPublishedQa ? "WIX_PUBLISHED_QA_SITE_DATA" : "WIX_EDITOR_PREVIEW_SITE_DATA");
+        (liveSiteReadOnly ? "LIVE_SITE_DATA_READ_ONLY" : "WIX_EDITOR_PREVIEW_SITE_DATA");
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
