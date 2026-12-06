@@ -231,6 +231,10 @@ export const abrirSesionCaja = webMethod(
                 if (previousSession?.status === OPERATIONAL_CASH_STATUS.OPEN &&
                     previousSession.sessionId === sessionId) {
                     openingCashMinor = Number(previousSession.openingCashMinor);
+                    if (input.openingCash !== undefined && input.openingCash !== null && input.openingCash !== "" &&
+                        toMinorUnits(input.openingCash, "OPENING_CASH") !== openingCashMinor) {
+                        throw new Error("TPV_OPENING_FUND_MISMATCH");
+                    }
                 } else if (previousSession?.status === OPERATIONAL_CASH_STATUS.CLOSED) {
                     const previousClose = await resolveNextOpeningFund(previousSession);
                     openingCashMinor = previousClose.openingCashMinor === null
