@@ -2,18 +2,20 @@
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio QA accesible por el dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Todos los datos operativos son QA/sintéticos. No añadir cautelas por actividad comercial real ni inferirla del dominio o del estado Published. Solo el propietario puede cambiar esta condición.
 
-**Última revisión GitHub:** 2026-12-06  
+**Última revisión GitHub/Wix:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Último commit funcional TPV:** `fceaf3a590d0ea30b31017f9066245d65e2b9945` — merge de PR #958. PR #957 (`90c6c183`) implementó pagos parciales secuenciales; PR #958 endureció idempotencia/reintentos, recuperaciones legacy y cobertura offline. PR #954 (`d494caff`) conserva el acceso de página gobernado por Wix nativo, sin filtros paralelos por `MapaStaff`/rol. PR #959/#960 añadieron únicamente sincronización documental; no modifican código TPV.  
-**CI post-merge #958:** backend offline quality gates run `47592715273` SUCCESS; `118 suites / 1.063 PASS / 0 FAIL`; Layer 1 `40 suites / 525 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; verificaciones SDK y ESLint SUCCESS. Secret scanning run `47592715276` SUCCESS.  
-**Runtime Wix:** [No comprobado] no se ejecutó Preview/Published E2E autenticado, ni `Add Payments` sobre pedido real de QA, ni read-back de pedido/pagos/ledger, ni impresión física. El workflow de PR solo valida contratos estáticos; no equivale a Runtime.  
-**Decisión:** **NO-GO comercial**. Pagos parciales secuenciales implementados y CI offline verificado; aceptación Runtime, conciliación operativa, transporte SharePoint y habilitación fiscal no acreditados.
+**Último commit funcional TPV:** PR #968 fusionada en `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`; PR #969 (`891d006340ce90e6a62ac6606a48c9d23022cac0`) integra recuperación audit-only y justificantes parciales; PR #970 (`3d8a73ece5f3a3a09e0cb79b11b836947e2a4772`) alinea documentación. PR #954 conserva el acceso de página gobernado por Wix nativo, sin filtros paralelos por `MapaStaff`/rol.  
+**CI PR #968:** backend offline quality gates run `47609403130` SUCCESS; `118 suites / 1.071 PASS / 0 FAIL`; Layer 1 `40 suites / 532 PASS / 0 FAIL`; Layer 2 `18 suites / 293 PASS / 0 FAIL`; Wix eCommerce cart/transactions SDK, TPV SDK y ESLint SUCCESS. Secret scanning run `47609403132` SUCCESS.  
+**Wix live:** Orders Settings `inventoryUpdateTrigger=ON_ORDER_PLACED` actualizado y verificado por GET; `createInvoice=false` conservado. Catálogo: 24 productos, 30 variantes, 30 inventory items rastreados, una ubicación, sin stock cero/negativo.  
+**CMS live:** `TransaccionesTPV=0`, `MovimientosCaja=0`; `CajaActual` conserva un singleton legado `OPEN/ONLINE/PRUEBA` sin `sessionId`; `ControlOperativo=123`, 0 locks activos; `HistoricoCierresZ=1` registro legacy simulado sin fondo verificable.  
+**Runtime Wix:** [No comprobado] el workflow Wix de PR #968 ejecutó contrato estático SUCCESS; Preview/Published E2E, Playwright autenticado y Wix CLI Runtime se omitieron.  
+**Decisión:** **NO-GO comercial**. Código y CI offline en verde; falta aceptación Runtime de pedidos/pagos/ledger/stock/caja, impresión, devoluciones externas y habilitación fiscal.
 
 > Este documento es la única fuente de estado resumido. Los informes con fecha, SHA o snapshots anteriores son evidencia histórica, no estado vivo. Revalidar GitHub y Wix antes de cada intervención.
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951), [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), [#957](https://github.com/nachoortegazgz/marianmadridz/pull/957), [#958](https://github.com/nachoortegazgz/marianmadridz/pull/958) y [#959](https://github.com/nachoortegazgz/marianmadridz/pull/959) fusionadas. #957/#958 contienen el flujo de pagos parciales secuenciales y sus pruebas; #954 gobierna el acceso de página por Wix nativo.
+- [Verificado en GitHub] PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951), [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), [#957](https://github.com/nachoortegazgz/marianmadridz/pull/957), [#958](https://github.com/nachoortegazgz/marianmadridz/pull/958), [#959](https://github.com/nachoortegazgz/marianmadridz/pull/959), [#968](https://github.com/nachoortegazgz/marianmadridz/pull/968), [#969](https://github.com/nachoortegazgz/marianmadridz/pull/969) y [#970](https://github.com/nachoortegazgz/marianmadridz/pull/970) fusionadas. #957/#958 implementan pagos parciales; #969 recupera auditoría/justificantes; #968 cierra Z por seis medios y configura reserva de stock; #954 gobierna el acceso de página por Wix nativo.
 - [Verificado en GitHub] PR #943, #945, #948, #942 y #946 cerradas. El guard token/siteId que #946 introdujo queda retirado por #954.
 - [CI ejecutado] PR #951 backend offline quality gates: [run 47475510914](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47475510914) — `completed / success`; log literal: `TOTAL: suites=118 pass=1062 fail=0 failedSuites=0`; Layer 1 `40/523/0`; Layer 2 `18/291/0`; SDK checks y `npm run lint` SUCCESS.
 - [CI ejecutado] PR #951 secret scanning: run `47475510908` SUCCESS. Audit artifact: 13 advisories moderate, 0 high, 0 critical.
@@ -29,11 +31,15 @@
 - [No comprobado] Aceptación E2E autenticada en Wix Preview/dominio público.
 
 ### TPV y caja
-- [Verificado en PR #933/#934] Idempotencia de venta y refund, recuperación de replay, locks de sesión y lock CAS global del ledger físico, validación de movimientos, filtro de Ticket Z por sesión y recuperación protegida por estado de pedido PAID.
-- [Verificado en PR #934] Reconciliador CajaActual usa `recordSource` canónico, comprueba identidad del singleton y conserva snapshot monetario legado antes de normalizar la proyección.
-- [Verificado en PR #951] Export C3 usa `hasPruebaMarker()`; rechaza paquetes con filas sin marcador, no clasifica por año y pagina el outbox append-only desde el evento más antiguo, con error explícito ante límite de escaneo.
-- [Verificado en GitHub] #949, #950 y #951 integradas; suite offline/SDK/lint pre-merge SUCCESS en #951.
-- [No comprobado] Caja, venta, pago, devolución, X/Z, read-back, conciliación y entrega SharePoint en Wix Runtime.
+- [Verificado en PR #969] Recuperación audit-only de ventas ya pagadas sin repetir `addPayments`, read-back del pedido y justificante individual por parcial.
+- [Verificado en PR #968] Cierre Z por EFECTIVO/TARJETA/BIZUM/BONO/TARJETA_REGALO/OTROS; primer conteo discrepante bloquea y exige segundo conteo completo; segundo conteo discrepante exige motivo y queda como declaración definitiva; fondo heredado y recuperación idempotente de movimiento/proyección.
+- [Verificado en código + Wix live] Wix Orders Settings está en `ON_ORDER_PLACED`; el writer exige esa política antes de crear pedidos y la cancelación repone stock según el trigger leído. No hay inventario paralelo.
+- [Verificado en Wix live] 24 productos, 30 variantes, 30 inventory items rastreados y una ubicación; sin stock cero/negativo.
+- [Verificado en Wix CMS] `TransaccionesTPV=0`, `MovimientosCaja=0`, `CajaActual` mantiene un singleton legado `OPEN/ONLINE/PRUEBA` sin sesión v3; `ControlOperativo=123`, 0 locks activos; `HistoricoCierresZ=1` legado simulado sin fondo verificable.
+- [Verificado en Wix Payments/Orders] 8 transacciones históricas: 5 POS Cash para #10030–#10034, 2 Pay in Person (pedido #10017 y refund #10033) y 1 tarjeta Wix Payments para #10001; 7 APPROVED, 1 REFUND. #10001 tiene Order Transaction APPROVED pero `order.paymentStatus=NOT_PAID`; #10032/#10033 son QA sintéticos confirmados; #10017/#10030/#10031/#10034 sin clasificar. Ninguna está en el ledger TPV personalizado.
+- [Verificado en issue #416] La apertura de caja de 300 EUR fue autorizada previamente, pero no se ejecutó. `SESSION_OPEN` reconcilia el singleton legacy y abre la sesión en una misma operación; no existe una reconciliación independiente que lo deje cerrado.
+- [CI ejecutado PR #968] 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
+- [No comprobado] Preview/Runtime autenticado de apertura, venta, pagos, stock decrement/restock, devolución, Cierre Z, read-back e impresión física.
 
 ### Identidad y configuración
 - [Verificado en historial Git] Identidad colaborador USER diferenciada de MEMBER; seeder fiscal administrativo con singleton canónico y validación de identidad fiscal.
@@ -44,9 +50,13 @@
 | Issue | Prioridad | Situación | Criterio pendiente |
 |---|---|---|---|
 | [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) | P0 | Abierta | Snapshot read-only 04-12: CajaActual PRUEBA/OPEN/ONLINE sin sesión/metadatos v3; 3 compensaciones PENDING_RECOVERY; 2 CitasF2 PENDING_LEDGER (0 €) vinculadas a Orders POS #10033 FULLY_REFUNDED y #10032 PAID. Writer `reconcileUnverifiedPruebaCajaActual` ya está conectado a `abrirSesionCaja` bajo lock; no se ha ejecutado. Pendientes compensaciones/proyecciones y read-back Runtime |
+| [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972) | P1 | Abierta | Clasificar #10017/#10030/#10031/#10034 y resolver #10001 (Wix Payments/Order Transaction APPROVED, order.paymentStatus NOT_PAID); no importar pedidos nativos al ledger TPV. |
 | [PR #946](https://github.com/nachoortegazgz/marianmadridz/pull/946) | P0 | Cerrada / fusionada | Introdujo `Permissions.Anyone` + guard token/siteId; ese guard fue retirado por PR #954. |
 | [PR #954](https://github.com/nachoortegazgz/marianmadridz/pull/954) | P0 | Fusionada en `d494caff` | Acceso a página TPV gobernado por visibilidad nativa Wix; no hay filtro paralelo `MapaStaff`/rol. Wix Runtime de visibilidad y acceso directo a WebMethods no comprobado; no añadir filtros no solicitados. |
-| [PR #957/#958](https://github.com/nachoortegazgz/marianmadridz/pull/958) | P0 | Fusionadas en `90c6c183` / `fceaf3a5` | Pagos parciales secuenciales implementados en código y CI offline; Runtime Preview, read-back de Wix Orders/Payments, ledger, tickets y conciliación de caja pendientes. |
+| [PR #957/#958](https://github.com/nachoortegazgz/marianmadridz/pull/958) | P0 | Fusionadas | Pagos parciales secuenciales, idempotencia y recuperación legacy implementados; Runtime pendiente. |
+| [PR #968](https://github.com/nachoortegazgz/marianmadridz/pull/968) | P0 | Fusionada en `7cc60e04` | Cierre Z por seis medios, segundo conteo, motivo de diferencia, fondo heredado y reserva de stock Wix `ON_ORDER_PLACED`; CI offline 118/1.071/0. Runtime pendiente. |
+| [PR #969](https://github.com/nachoortegazgz/marianmadridz/pull/969) | P0 | Fusionada en `891d0063` | Recuperación audit-only de parciales y justificante individual por pago; Runtime pendiente. |
+| [PR #970](https://github.com/nachoortegazgz/marianmadridz/pull/970) | P1 | Fusionada en `3d8a73ec` | Alineación documental de contratos TPV/Wix/CMS. |
 | [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209) | P0 | Abierta | SIF/Veri*Factu: mapa fiscal, contrato/hash, vectores oficiales, remisión/recuperación y aprobación |
 | [#211](https://github.com/nachoortegazgz/marianmadridz/issues/211) | P1 | Abierta | Campaña E2E autenticada Bookings + Payments + agentes, con efectos externos controlados |
 | [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164) | P1 | Abierta | Handshake del calendario en navegador/Wix Preview; conservar allowlist y validación de source |
@@ -84,7 +94,7 @@ La revisión integra #949 (limpieza de import), #950 (auditoría Bookings), #951
 
 ## Addendum vigente — 2026-12-06 — pagos parciales secuenciales
 
-- [Verificado en GitHub] main apunta a fceaf3a590d0ea30b31017f9066245d65e2b9945. PR #957 y #958 están fusionadas; PR #959 es esta actualización documental y está fusionada en main (`8227ebe3`).
+- [Verificado en GitHub] Tras PR #968, `main` avanzó a `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`; PR #968, #969 y #970 están fusionadas. La documentación de TPV se ha actualizado con el snapshot Wix live del 06-12-2026.
 - [Verificado en código por diff de PR] Una venta conserva un único pedido Wix. Cada cobro parcial se envía de forma secuencial con un paymentIntentId propio y orderTransactions.addPayments; el backend acumula pagos confirmados, calcula amountPaidMinor y pendingBalanceMinor, y solo considera pagada la venta al alcanzar el total.
 - [Verificado en diff/tests de PR] La interfaz muestra total, pagado y pendiente; ofrece registro del pago restante, mantiene intent/medio/referencia/importe en reintentos, y evita repetir un cobro externo ya iniciado. El exceso de efectivo se trata como cambio; solo el importe aplicado se añade al pedido.
 - [Verificado en GitHub Actions] Backend offline quality gates run [47592715273](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47592715273) SUCCESS; 118 suites, 1.063 PASS, 0 FAIL; Layer 1 40/525/0; Layer 2 18/291/0; SDK y ESLint SUCCESS. Secret scanning [47592715276](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47592715276) SUCCESS.
