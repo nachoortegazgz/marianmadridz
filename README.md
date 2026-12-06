@@ -26,6 +26,8 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 - [Backend TPV](src/backend/tpv/README.md).
 - [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
+- [Runbook Wix CLI + Playwright Runtime E2E](docs/WIX-RUNTIME-E2E-RUNBOOK.md).
+- [Diseño del runner autenticado](docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
 
 ## Invariantes
 

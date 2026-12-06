@@ -1,18 +1,57 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-06 · **Rama:** `main` · **HEAD:** `aa2025a8b03397b11913433e9bd2191042cf6b11`
+**Corte:** 2026-12-06 20:44 Europe/Madrid · **Rama:** `main` · **SHA probado:** `e5b2f5939648cd830437582944948fe08d1b7d46`
 **Release:** **NO-GO comercial**.
 
-**Última revisión GitHub/Wix:** 2026-12-06  
-**Repositorio:** `nachoortegazgz/marianmadridz`  
-**Último commit funcional TPV:** PR #968 fusionada en `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`; PR #969 (`891d006340ce90e6a62ac6606a48c9d23022cac0`) integra recuperación audit-only y justificantes parciales; PR #970 (`3d8a73ece5f3a3a09e0cb79b11b836947e2a4772`) alinea documentación. PR #954 conserva el acceso de página gobernado por Wix nativo, sin filtros paralelos por `MapaStaff`/rol.  
-**CI PR #968:** backend offline quality gates run `47609403130` SUCCESS; `118 suites / 1.071 PASS / 0 FAIL`; Layer 1 `40 suites / 532 PASS / 0 FAIL`; Layer 2 `18 suites / 293 PASS / 0 FAIL`; Wix eCommerce cart/transactions SDK, TPV SDK y ESLint SUCCESS. Secret scanning run `47609403132` SUCCESS.  
-**Wix live:** Orders Settings `inventoryUpdateTrigger=ON_ORDER_PLACED` actualizado y verificado por GET; `createInvoice=false` conservado. Catálogo: 24 productos, 30 variantes, 30 inventory items rastreados, una ubicación, sin stock cero/negativo.  
-**CMS live:** `TransaccionesTPV=0`, `MovimientosCaja=0`; `CajaActual` conserva un singleton legado `OPEN/ONLINE/PRUEBA` sin `sessionId`; `ControlOperativo=123`, 0 locks activos; `HistoricoCierresZ=1` registro legacy simulado sin fondo verificable.  
-**Runtime Wix:** [No comprobado] el workflow Wix de PR #968 ejecutó contrato estático SUCCESS; Preview/Published E2E, Playwright autenticado y Wix CLI Runtime se omitieron.  
-**Decisión:** **NO-GO comercial**. Código y CI offline en verde; falta aceptación Runtime de pedidos/pagos/ledger/stock/caja, impresión, devoluciones externas y habilitación fiscal.
+## Revalidación GitHub / Wix Runtime — 2026-12-06
 
-Este es el único resumen del estado vivo. Los snapshots fechados, informes y handoffs son históricos. Revalidar GitHub, Wix y los sistemas externos antes de cada intervención.
+[Verificado en GitHub] El workflow Wix Runtime E2E se ejecutó sobre `e5b2f5939648cd830437582944948fe08d1b7d46`:
+- [Secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709674): SUCCESS.
+- [Backend offline quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709695): SUCCESS.
+- [Wix Runtime E2E — CLI Preview](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709687): FAILURE.
+
+[Ejecutado en GitHub Actions] En el run Runtime, checkout, Node, validación del runner/PTy, instalación Wix CLI, `wix login --api-key` y `wix whoami` terminaron SUCCESS. Wix CLI seleccionó `Latest commit from the default branch` después de validar el SHA de main.
+
+[Ejecutado en GitHub Actions] La creación del Preview falló con `PUBLISH_PIPELINE_TASK_NOT_FOUND` (Request ID `1796584223.3188229702211481`). El segundo intento terminó con `TimeoutError` al superar nueve minutos. No se generó URL `wix.to`; Playwright, Chromium, smoke online, bridge y runner TPV quedaron SKIPPED. No se ejecutaron escrituras ni mutaciones CMS desde esta ejecución.
+
+[No comprobado] Existencia/validez de `STORAGE_STATE_B64`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; sus pasos no llegaron a ejecutarse.
+
+[Verificado en workflow] El modo `bridge-smoke` está declarado, pero el workflow omite la decodificación del storage state para ese modo y la condición del paso E2E exige que `auth_state` termine SUCCESS. No dar el modo por operativo hasta corregir y probar esa condición.
+
+**Conclusión:** autenticación básica Wix CLI verificada; creación de Preview no verificada y fallida en este run; Playwright y Runtime funcional no ejecutados. No atribuir el fallo a TPV/Playwright. No usar el dominio publicado como fallback.
+
+## Estado de código y CI
+
+- [Verificado en GitHub] PR #976 fusionada; incorpora bootstrap de publicación explícito y workflow CLI Preview, con escrituras TPV manualmente protegidas.
+- [Verificado en GitHub] PR #975 cerrada/sustituida por #976; PR #964 de consolidación documental fusionada; PR #966 Capa 3 fusionada; PR #967 Fase 2 fusionada.
+- [Verificado en GitHub] El commit `e5b2f5939648cd830437582944948fe08d1b7d46` es el checkout probado por el run Wix Runtime; el workflow confirmó selección remota de la rama por coincidencia SHA.
+- [CI offline PASS] Run `47689709695`; ver logs del workflow para suite, SDK y ESLint.
+- [Secret scanning PASS] Run `47689709674`.
+- [Runtime FAIL] Run `47689709687`, bloqueado al crear Preview; sin ejecución Playwright.
+
+## Estado funcional por dominio
+
+- TPV, pagos parciales, Cierre Z y recuperación de justificantes: implementación versionada; Runtime online sigue [No comprobado].
+- Bookings simple/dual, gap y calendario: correcciones Fase 2 integradas; Runtime online sigue [No comprobado].
+- Wix CLI: autenticación básica verificada en Actions; servicio Preview bloqueado en el run citado.
+- Playwright: runner y smoke versionados; no se ejecutaron en el último run.
+- CMS, pedidos, pagos offline, caja, Cierre Z: sin nuevas escrituras derivadas del run Runtime fallido.
+- Fiscal/SIF/Veri*Factu, PSP real, impresión, Graph/SharePoint y hardware: no acreditados.
+
+## Documentación operativa
+
+- [Runbook Runtime E2E](WIX-RUNTIME-E2E-RUNBOOK.md): secretos, versiones, dispatch, modos, preflight, artefactos y diagnóstico.
+- [Diseño del runner autenticado](WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+- [Plan Runtime TPV](../tests/runtime/RUNTIME-TEST-PLAN.md).
+- [Matriz QA E2E](../tests/runtime/QA-EXECUTION-MATRIX.md).
+
+El resto de snapshots y ejecuciones descritos más abajo son evidencia histórica. No sustituyen esta revalidación ni deben presentarse como estado actual.
+
+---
+
+## Histórico de estado anterior
+
+Los datos y estados del snapshot previo se conservan únicamente como trazabilidad histórica; no deben usarse como estado vivo.
 
 - Propietario: alcance, prioridades, decisiones funcionales y autorizaciones.
 - GitHub `main`: código versionado; no acredita el código instalado en Wix.

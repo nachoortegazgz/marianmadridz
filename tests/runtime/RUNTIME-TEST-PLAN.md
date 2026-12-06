@@ -116,12 +116,13 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 
 ## 7. Workflow y secretos
 
-Workflow: `.github/workflows/wix-tpv-preview.yml`. Diseño y contrato: [WIX-PREVIEW-AUTHENTICATED-RUNNER](../../docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+Workflow: `.github/workflows/wix-tpv-preview.yml`. Procedimiento operativo: [WIX-RUNTIME-E2E-RUNBOOK](../../docs/WIX-RUNTIME-E2E-RUNBOOK.md). Diseño y contrato: [WIX-PREVIEW-AUTHENTICATED-RUNNER](../../docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
 
-- En PR de este repositorio y push a main, GitHub Actions instala Wix CLI for Sites, autentica con `CLI_API_KEY`, crea un Preview remoto desde el checkout exacto (Local code) y ejecuta Playwright autenticado en modo `read-only`.
+- En PR, el workflow usa `Local code` del checkout exacto. En push a `main`, valida que `HEAD`, `GITHUB_SHA` y `origin/main` coinciden y selecciona `Remote - default branch`. Después crea Preview con Wix CLI y ejecuta Playwright autenticado en modo `read-only`.
 - En PR de forks no se exponen secretos y no se ejecuta el job Wix.
 - `workflow_dispatch` crea también el Preview automáticamente. Permite `bridge-smoke`, `read-only`, `session-open` y `e2e`; los dos últimos requieren apertura autorizada y los tres gates YES.
-- Secretos: `CLI_API_KEY` (permiso Wix CLI for Sites - Git Integration) y `STORAGE_STATE_B64` (Playwright storageState). El segundo se decodifica en `RUNNER_TEMP` y nunca se publica ni se adjunta.
+- Secretos: `CLI_API_KEY` (permiso Wix CLI for Sites - Git Integration), `STORAGE_STATE_B64` (Playwright storageState), `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` (solo modo `e2e`). El storage state se decodifica en `RUNNER_TEMP` y nunca se publica ni se adjunta.
+- Estado del último run [47689709687](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709687): CLI login y whoami SUCCESS; Preview FAILURE por `PUBLISH_PIPELINE_TASK_NOT_FOUND`/timeout; Playwright y Runtime E2E SKIPPED. Consultar [runbook](../../docs/WIX-RUNTIME-E2E-RUNBOOK.md).
 - El modo automático read-only consulta bridge, contexto, permisos/capacidades, `CASHIER_STATE` y ledger/auditoría cuando procede; no abre caja, registra ventas/pagos, genera Ticket X/Z ni escribe.
 - Los modos escritores usan el runner existente y sus writers canónicos. No se programan automáticamente por commit: abren y cierran una sesión de caja diaria, escriben pedidos/movimientos/auditoría y requieren autorización explícita.
 - El workflow crea Preview, nunca publica. Usa concurrencia sin cancelación automática para no interrumpir una sesión escritora.
