@@ -858,7 +858,7 @@ export const registrarVenta = webMethod(
                 });
                 const paymentSelection = validated.pagos.map((payment, index) => ({
                     ...payment,
-                    paymentIntentId: idempotencyKey + ":PAYMENT:" + String(index + 1),
+                    paymentIntentId: index === 0 ? idempotencyKey : createHash("sha256").update(idempotencyKey + ":PAYMENT:" + String(index + 1)).digest("hex").slice(0, 32),
                     createdDate: operationTimestamp.toISOString(),
                     amountMinor: toMinorUnits(payment.importeAplicado, "PAYMENT_APPLIED"),
                     confirmed: false,
