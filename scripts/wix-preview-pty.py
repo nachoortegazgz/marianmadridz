@@ -122,7 +122,7 @@ def self_test() -> None:
     )
     publish_selector = clean_output(
         "What would you like to publish?\n"
-        "❯ Latest commit from origin/main\n"
+        "❯ Remote - default branch\n"
         "  Local code"
     )
     preview_success = clean_output(
@@ -246,11 +246,11 @@ def run_cli(command: str) -> None:
                                 # never the PR checkout or unpushed local files.
                                 if not DEFAULT_BRANCH_SOURCE_RE.search(text):
                                     raise RuntimeError(
-                                        "Wix publish did not offer Latest commit from origin/main."
+                                        "Wix publish did not offer the Remote - default branch source for main."
                                     )
                                 os.write(master_fd, b"\r")
                                 print(
-                                    "\n[publish] Selected Latest commit from origin/main.",
+                                    "\n[publish] Selected Remote - default branch (main).",
                                     flush=True,
                                 )
                             selected_source = True
