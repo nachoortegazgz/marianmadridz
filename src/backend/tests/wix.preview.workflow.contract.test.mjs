@@ -282,6 +282,13 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes("contactId: testCustomerContactId"));
     assert.ok(runner.includes("customerContactId, testCustomerContactId"));
     assert.ok(runner.includes("manualOfflinePaymentsInvoked"));
+    assert.ok(runner.includes("manualCashRefundInvoked"));
+    assert.ok(runner.includes('"REFUND_OPTIONS"'));
+    assert.ok(runner.includes('"REFUND_CALCULATE"'));
+    assert.ok(runner.includes('"REFUND"'));
+    assert.ok(runner.includes("DEVOLUCION_EFECTIVO"));
+    assert.ok(runner.includes("refundReplay.replayed"));
+    assert.ok(runner.includes("syntheticCashReturn: true"));
     assert.ok(runner.includes("externalPaymentsInvoked: false"));
     assert.ok(!runner.includes("report.externalPaymentsInvoked = true"));
     assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-CARD-"'));
