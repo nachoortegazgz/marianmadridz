@@ -283,7 +283,11 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes("WIX_QA_CUSTOMER_PHONE"));
     assert.ok(runner.includes("search: testCustomerName"));
     assert.ok(runner.includes("item.emailHint") && runner.includes("item.phoneHint"));
-    assert.ok(runner.includes("randomInt(0, 10000000)"));
+    assert.ok(runner.includes("randomInt(0, 36 ** 7)"));
+    assert.ok(runner.includes("isPruebaMarker(marker)"));
+    assert.ok(runner.includes("withPruebaPrefix"));
+    assert.ok(runner.includes("openingReason = withPruebaPrefix"));
+    assert.ok(runner.includes("firstPartialReference = withPruebaPrefix"));
     assert.ok(runner.includes('timeZone: "Europe/Madrid"'));
     assert.ok(!runner.includes("WIX_TPV_TEST_CUSTOMER_NAME"));
     assert.ok(!workflow.includes("WIX_TPV_TEST_CUSTOMER_NAME"));
