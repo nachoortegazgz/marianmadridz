@@ -67,7 +67,7 @@ async function persistTpvSessionClose({
                 movementType: "CIERRE",
                 amountMinor: cashWithdrawnMinor,
                 paymentMethod: "EFECTIVO",
-                reason,
+                reason: "RETIRADA_CIERRE_Z",
                 createdAt: closedAt,
                 operatorId,
                 payload: {
