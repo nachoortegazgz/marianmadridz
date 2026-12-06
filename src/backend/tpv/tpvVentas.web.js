@@ -1456,11 +1456,12 @@ export const obtenerEstadoVentaTPV = webMethod(
                 };
             }
 
-            const payment = record.paymentSelection?.[0] || null;
-            const paymentStatus = order?.paymentStatus || payment?.paymentStatus ||
-                (payment?.confirmed === true ? "PAID" : "PENDING");
+            const paymentSummary = salePaymentSummary(record);
+            const payment = paymentSummary.lastPayment;
+            const paymentStatus = order?.paymentStatus || paymentSummary.paymentStatus;
             const nativeStateRequiresReconciliation = record.status === "PENDING_PAYMENT" &&
                 (order?.status === "CANCELED" || paymentStatus === "PAID");
+            const paymentSelection = publicPaymentSelection(record);
             return tpvOk({
                 saleId: record._id,
                 idempotencyKey,
@@ -1485,25 +1486,29 @@ export const obtenerEstadoVentaTPV = webMethod(
                 lineas: Array.isArray(record.lineas) ? record.lineas : [],
                 createdAt: record.createdAt || record._createdDate || null,
                 currency: record.currency || "EUR",
-                medioPago: record.medioPago || null,
+                medioPago: paymentSummary.medioPago,
                 paymentStatus,
+                amountPaidMinor: paymentSummary.amountPaidMinor,
+                pendingBalanceMinor: paymentSummary.pendingBalanceMinor,
                 paymentId: payment?.paymentId || null,
-                paymentPersisted: payment?.confirmed === true,
-                ledgerMovementId: payment?.ledgerMovementId || null,
-                ledgerPersisted: Boolean(payment?.ledgerMovementId),
-                paymentSelection: (record.paymentSelection || []).map((payment) => ({
+                lastPayment: payment ? {
+                    paymentIntentId: payment.paymentIntentId || null,
                     medioPago: payment.medioPago,
                     importe: payment.importe,
                     importeCambio: payment.importeCambio,
                     importeAplicado: payment.importeAplicado,
-                    externalReference: payment.externalReference || null,
-                    externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
-                    confirmed: payment.confirmed === true,
-                    writeStatus: payment.writeStatus || null,
+                    amountMinor: payment.amountMinor || null,
                     paymentId: payment.paymentId || null,
-                    ledgerMovementId: payment.ledgerMovementId || null,
                     paymentStatus: payment.paymentStatus || null,
-                })),
+                    orderPaymentStatus: payment.orderPaymentStatus || null,
+                    ledgerMovementId: payment.ledgerMovementId || null,
+                    externalReference: payment.externalReference || null,
+                    createdDate: payment.createdDate || null,
+                } : null,
+                paymentPersisted: paymentSummary.paymentPersisted,
+                ledgerMovementId: payment?.ledgerMovementId || null,
+                ledgerPersisted: paymentSummary.ledgerPersisted,
+                paymentSelection,
                 order,
             }, { traceId });
         } catch (error) {
