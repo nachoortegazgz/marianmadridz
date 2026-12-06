@@ -9,7 +9,7 @@
 - `push` y `pull_request` de cambios Velo/TPV: modo autenticado `read-only`.
 - `workflow_dispatch`: `bridge-smoke`, `read-only`, `session-open` o `e2e`.
 - Los modos con escrituras TPV solo se habilitan con confirmaciones manuales independientes.
-- La publicación inicial de Wix es opcional, manual y separada: solo `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`.
+- La publicación inicial se limita a dos vías: `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o el commit de fusión único cuyo título empieza por `[WIX-PUBLISH-BOOTSTRAP]`. El segundo mecanismo permite bootstrap controlado sin acceso a la API de dispatch; solo se ejecuta en el primer intento del push a `main`.
 - Los PR externos no reciben secretos.
 - El resultado Runtime solo es SUCCESS si se crea el Preview, Playwright autentica, el bridge conecta y las aserciones online terminan correctamente.
 
@@ -19,16 +19,13 @@ Wix CLI for Sites requiere Node.js **24.22.1 o superior**. El workflow fija Node
 
 El comando `wix preview` crea un Preview remoto y Wix documenta que solo está disponible después de haber publicado el sitio al menos una vez. Por eso se incorpora un bootstrap controlado con `wix publish`, ejecutado por `scripts/wix-preview-pty.py --publish` dentro de un PTY real.
 
-El bootstrap solo se ejecuta si se cumplen simultáneamente estas condiciones:
-- Evento `workflow_dispatch`.
-- Rama seleccionada `main` (`GITHUB_REF=refs/heads/main`).
-- Entrada manual `publish_site_confirmed=YES`.
+El bootstrap solo se ejecuta si se cumple una de estas autorizaciones explícitas: (A) evento `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o (B) primer intento del evento `push` a `main` cuyo mensaje de commit comienza exactamente por `[WIX-PUBLISH-BOOTSTRAP]`. En ambos casos se exige `GITHUB_REF=refs/heads/main`.
 - El commit despachado pertenece al historial remoto integrado `origin/main`.
 - El runner selecciona explícitamente `Latest commit from origin/main`; nunca publica el checkout local de un PR.
 - El CLI presenta la confirmación de publicación y el controlador envía `y` solo en ese paso.
 - El proceso termina correctamente y emite una URL bajo `marianmadrid.es`.
 
-La publicación pone el sitio en producción. No se ejecuta en PR/push ni se activa por defecto. El primer bootstrap debe lanzarse manualmente desde GitHub Actions. Después de esa publicación inicial, PR/push pueden generar Preview sin volver a publicar. El runner de Preview selecciona `Local code` del commit exacto probado y conserva `wix-preview.log`; el de publicación conserva `wix-publish.log`.
+La publicación pone el sitio en producción. No se ejecuta en PR ni en pushes ordinarios. El único push autorizado es el commit de fusión marcado expresamente `[WIX-PUBLISH-BOOTSTRAP]`; los reintentos de ese mismo run no vuelven a publicar. Después de esa publicación inicial, PR/push pueden generar Preview sin volver a publicar. El runner de Preview selecciona `Local code` del commit exacto probado y conserva `wix-preview.log`; el de publicación conserva `wix-publish.log`.
 
 El contexto Wix consultado el 2026-12-06 devolvió estado `Draft`. Este dato explica el bloqueo observado `PUBLISH_PIPELINE_TASK_NOT_FOUND`: Preview requiere una publicación previa. El workflow ya no reintenta ese error tres veces (no es un fallo transitorio); muestra la acción de bootstrap. La API key sigue necesitando el permiso **Wix CLI for Sites - Git Integration**; `wix publish` no evita ni sustituye los permisos de Wix.
 
