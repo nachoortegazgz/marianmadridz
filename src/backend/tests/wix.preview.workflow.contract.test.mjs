@@ -374,5 +374,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("MAX_PAGES = 40"));
     assert.ok(smoke.includes("MAX_DEPTH = 2"));
     assert.ok(smoke.includes("PASS_SITE_SMOKE"));
+    assert.ok(smoke.includes("resourceFailures"));
+    assert.ok(smoke.includes("page.on(\"response\""));
     assert.doesNotMatch(smoke, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|TICKET_Z|REFUND/);
 });
