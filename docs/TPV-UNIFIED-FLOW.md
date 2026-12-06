@@ -33,7 +33,9 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.\n\nIdentidad transaccional:
+Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+
+Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
 - PR #667 exige `transactionId` (1–128 caracteres) en `registrarEventoEconomico()`, y lo usa para deduplicación y recuperación de insert incierto. Se eliminaron fallbacks por secuencia y recuperación por `traceId`.
 - El resto de writers se clasificará en una matriz por dominio: transactionId, clave de idempotencia propia o no aplicabilidad justificada. No imponer una regla ciega a eventos no económicos.
@@ -82,6 +84,7 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 - Tarjeta: el cliente paga en datáfono externo; se exige referencia y confirmación de aprobación antes de registrar el parcial offline en Wix.
 - Bizum: el cliente completa el pago fuera del TPV; se exige referencia y confirmación antes de registrar el parcial offline en Wix.
 - Los tres medios se anotan en Wix mediante `orderTransactions.addPayments` con `offlinePayment: true`, estado/readback nativo y ledger `PAGOS`. La referencia externa y la confirmación del operador se conservan en `TransaccionesTPV` y `PAGOS`.
+- Si el pago y el ledger ya están confirmados pero falla la auditoría, la recuperación relee el pedido y reintenta solo la auditoría; no vuelve a llamar a `addPayments` ni solicita otro cobro.
 - **Límite esencial:** Wix `Add Payments` añade un registro de pago al pedido; no ejecuta un cargo, no autoriza la tarjeta ni verifica por sí mismo el datáfono/Bizum. La confirmación externa es una atestación del operador, no una autorización bancaria emitida por Wix. No se almacenan PAN, caducidad ni CVV.
 - Las devoluciones TPV de esta fase se limitan a efectivo y requieren confirmación explícita de que el efectivo se ha devuelto físicamente. Devoluciones externas de tarjeta/Bizum quedan pendientes de un flujo específico.
 - El Cierre Z desglosa EFECTIVO, TARJETA, BIZUM, BONO, TARJETA_REGALO y OTROS por separado. El primer conteo discrepante exige un segundo conteo completo; si el segundo sigue discrepando, requiere motivo y el cierre conserva el segundo conteo declarado como definitivo. Gift cards, bonos y otros medios siguen deshabilitados para cobro V1 hasta disponer de su contrato completo.
@@ -91,7 +94,7 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
 
-## Autorización de acceso TPV mediante Wix nativo — 2026-12-05
+## Autorización de acceso TPV mediante Wix nativo — 2026-12-06
 
 La página TPV mantiene visibilidad nativa de Wix: cualquier miembro con rol asignado puede ver la entrada; los miembros sin rol no deben verla. La visibilidad de página no se transmite como permiso de WebMethod.
 
