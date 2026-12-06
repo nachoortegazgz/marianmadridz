@@ -407,7 +407,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("PUBLISHED_SITE_READ_ONLY"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
     assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
-    assert.ok(smoke.includes("storageState: storageStatePath"));
+    assert.ok(smoke.includes("assert.ok(storageStatePath || isPublishedSite"));
     assert.ok(smoke.includes('serviceWorkers: "block"'));
     assert.ok(smoke.includes("page.goto(target"));
     assert.ok(smoke.includes('waitUntil: isPublishedSite ? "commit" : "domcontentloaded"'));
