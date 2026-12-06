@@ -342,6 +342,11 @@ jobs:
           console.log("- Runtime result: " + String(report.result || "UNKNOWN"));
           console.log("- Completed/failed phase: " + String(report.completedPhase || report.failedPhase || "NOT_REACHED"));
           console.log("- Operations recorded: " + String(Array.isArray(report.operations) ? report.operations.length : 0));
+          if (report.cleanup) {
+            console.log("- Safe cleanup: attempted=" + String(report.cleanup.attempted === true) +
+              ", closed=" + String(report.cleanup.closed === true) +
+              ", reason=" + String(report.cleanup.reason || "UNKNOWN"));
+          }
           console.log("- Test customer resolved: " + String(report.testCustomer?.contactResolved === true));
           console.log("- External payment gateway invoked: " + String(report.externalPaymentsInvoked === true));
           NODE
