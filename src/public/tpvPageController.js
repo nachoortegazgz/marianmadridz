@@ -218,6 +218,17 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: true,
     }),
     TPV_PENDING_REFUNDS_PREVENT_CLOSE: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_COUNT_ATTEMPT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_COUNT_METHODS_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_FIRST_COUNT_REQUIRED: SIMPLE_VALIDATION_ERROR,
+    TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_CLOSE_PENDING: SIMPLE_VALIDATION_ERROR,
+    TPV_SESSION_CLOSE_ALREADY_PENDING: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_PENDING_INPUT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_PENDING_READBACK_FAILED: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_PENDING_STATE_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_Z_COUNT_AUDIT_DUPLICATE: SIMPLE_VALIDATION_ERROR,
+    TPV_CLOSE_RECORD_TOTALS_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_COUNT_DIFFERENCE_REASON_REQUIRED: SIMPLE_VALIDATION_ERROR,
     TPV_Z_RECORD_INVALID: SIMPLE_VALIDATION_ERROR,
     TPV_CASH_MOVEMENT_REQUIRES_CASH: SIMPLE_VALIDATION_ERROR,
@@ -1116,7 +1127,12 @@ async function dispatch(message) {
             return generarCierreZ({
                 sessionId: optionalString(payload.sessionId, 160) || "",
                 idempotencyKey: key,
-                countedCash: numeric(payload.countedCash, "COUNTED_CASH"),
+                countedByPaymentMethod: payload.countedByPaymentMethod,
+                cashWithdrawn: numeric(payload.cashWithdrawn, "CASH_WITHDRAWN", {
+                    allowZero: true,
+                    allowEmpty: false,
+                }),
+                countAttempt: boundedInteger(payload.countAttempt ?? 1, "Z_COUNT_ATTEMPT", 1, 2),
                 differenceReason: optionalString(payload.differenceReason, 500) || "",
             });
         case "SESSION_SUMMARY":
