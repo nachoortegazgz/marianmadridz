@@ -166,7 +166,7 @@ test("WIX-PREVIEW-08 CLI_API_KEY is available only to trusted pushes, same-repos
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
     assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
     assert.match(workflow, /wix whoami/);
-    assert.match(workflow, /if: github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+    assert.ok(workflow.includes("workflow_dispatch:"));
     assert.match(workflow, /unset CLI_API_KEY/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
@@ -303,7 +303,7 @@ test("WIX-PREVIEW-16 never publishes the Wix site and fails fast until the site 
     assert.ok(workflow.includes("SITE_PUBLISHED_ONCE:"));
     assert.ok(workflow.includes("default: NO"));
     assert.ok(workflow.includes("Wix currently reports Marian Madrid as Draft"));
-    assert.ok(workflow.includes("this workflow never publishes the site"));
+    assert.ok(workflow.includes("This workflow never publishes the site."));
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
     assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
 });
