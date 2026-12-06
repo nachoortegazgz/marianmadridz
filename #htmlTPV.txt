@@ -1548,25 +1548,33 @@ body {
     const quoteLines = Array.isArray(state.saleQuote?.lineas) ? state.saleQuote.lineas : [];
     if (!state.items.length && state.lastSale) {
       const sale = state.lastSale;
-      const methods = (sale.pagos || []).map((payment) => payment.method).filter(Boolean).join(", ") ||
-        sale.medioPago || sale.paymentSelection?.[0]?.medioPago || sale.paymentSelection?.[0]?.method || "—";
-      const paymentStatus = sale.paymentStatus || sale.paymentSelection?.[0]?.paymentStatus || "PENDING";
-      const paymentId = sale.paymentId || sale.paymentSelection?.[0]?.paymentId || null;
+      const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
+      const methods = [...new Set(selection.map((payment) => payment.medioPago).filter(Boolean))].join(", ") ||
+        sale.medioPago || "—";
+      const paymentStatus = sale.paymentStatus || "NOT_PAID";
+      const lastPayment = sale.lastPayment || selection[selection.length - 1] || null;
+      const paymentId = sale.paymentId || lastPayment?.paymentId || null;
       const saleReference = sale.saleId || sale.orderId || sale.idempotencyKey || "";
       const hasProducts = (sale.lineas || []).some((line) => line.tipoLinea === "PRODUCTO");
-      const hasPaymentIntent = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
+      const hasAnyPayment = selection.length > 0;
+      const pendingIntent = selection.find((payment) =>
+        payment.confirmed !== true || !payment.ledgerMovementId
+      ) || null;
+      const hasPaymentIntent = Boolean(pendingIntent);
+      const amountPaidMinor = Number(sale.amountPaidMinor || 0);
+      const pendingBalanceMinor = Number(sale.pendingBalanceMinor ??
+        Math.max(0, Number(sale.totalVentaMinor || 0) - amountPaidMinor));
       const canCancelPending = sale.status === "PENDING_PAYMENT" &&
-        sale.orderPersisted === true && !hasPaymentIntent &&
+        sale.orderPersisted === true && !hasAnyPayment &&
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
         state.session?.operationalStatus === "ABIERTA";
       const canResolvePayment = sale.orderPersisted === true &&
-        sale.status !== "CANCELADA" &&
+        sale.status === "PENDING_PAYMENT" &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-        (hasPaymentIntent
-          ? sale.requiresReconciliation === true || paymentStatus !== "PAID" || sale.ledgerPersisted !== true
-          : sale.requiresReconciliation !== true && paymentStatus !== "PAID");
+        (hasPaymentIntent || (sale.requiresReconciliation !== true &&
+          paymentStatus !== "PAID" && pendingBalanceMinor > 0));
       container.innerHTML = `
         <div class="ticket-line"><strong>${sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA"}</strong></div>
         <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
@@ -1575,7 +1583,9 @@ body {
         ${sale.orderStatus ? `<div class="ticket-line"><span>Estado del pedido Wix</span><strong>${esc(sale.orderStatus)}</strong></div>` : ''}
         <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
         <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
-        ${paymentId ? `<div class="ticket-line"><span>Referencia de pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
+        <div class="ticket-line"><span>Pagado</span><strong>${money(amountPaidMinor / 100)}</strong></div>
+        <div class="ticket-line"><span>Pendiente</span><strong>${money(pendingBalanceMinor / 100)}</strong></div>
+        ${paymentId ? `<div class="ticket-line"><span>Último pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
         <div class="ticket-line"><span>Ledger TPV</span><strong>${sale.ledgerPersisted === true ? "Registrado" : "Pendiente"}</strong></div>
         <div class="ticket-line"><span>Conciliación</span><strong>${sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas"}</strong></div>
         <div class="ticket-line"><span>Auditoría</span><strong>${sale.auditPersisted === true ? "Registrada" : sale.auditPersisted === false ? "PENDIENTE" : "No verificada"}</strong></div>
@@ -1583,7 +1593,7 @@ body {
         ${sale.paymentErrorCode ? `<div class="ticket-line"><span>Error de pago</span><strong>${esc(sale.paymentErrorCode)}</strong></div>` : ''}
         ${sale.orderErrorCode ? `<div class="ticket-line"><span>Error del pedido</span><strong>${esc(sale.orderErrorCode)}</strong></div>` : ''}
         ${sale.resolutionErrorCode ? `<div class="ticket-line"><span>Resolución</span><strong>${esc(sale.resolutionErrorCode)}</strong></div>` : ''}
-        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar cobro pendiente"}</button>` : ''}
+        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
         ${canCancelPending ? `<button id="cancelPendingSale" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>Cancelar pedido pendiente</button>` : ''}
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
