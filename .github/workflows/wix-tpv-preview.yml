@@ -204,7 +204,6 @@ jobs:
           chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
 
       - name: Install pinned Playwright and Chromium
-        if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke')
         run: |
           npm install --global @playwright/test@1.65.1
           playwright install --with-deps chromium
