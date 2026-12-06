@@ -14,10 +14,6 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         userMessage: "Registra un único parcial por operación. Después podrás completar la misma venta con otro medio de pago.",
         remediation: ["No envíes varios medios en una sola petición. Registra el primer parcial y utiliza «Registrar pago restante» para los siguientes."],
     }),
-    TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        userMessage: "Esta versión admite un único medio de pago por venta.",
-        remediation: ["Selecciona efectivo, tarjeta externa o Bizum para cubrir el total completo."],
-    }),
     TPV_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
         userMessage: "El medio de pago seleccionado no está habilitado.",
         remediation: ["Utiliza efectivo, tarjeta con cobro externo confirmado o Bizum externo."],

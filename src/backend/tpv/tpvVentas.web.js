@@ -210,7 +210,7 @@ function salePaymentSummary(record) {
     const methods = [...new Set(confirmedPayments.map((payment) =>
         String(payment.medioPago || "").trim().toUpperCase()
     ).filter(Boolean))];
-    const paymentStatus = record.status === "CONFIRMADA" && amountPaidMinor === totalMinor
+    const paymentStatus = amountPaidMinor === totalMinor
         ? "PAID"
         : amountPaidMinor > 0
             ? "PARTIALLY_PAID"
@@ -318,6 +318,7 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
     const payment = summary.lastPayment;
     return tpvOk({
         saleId: record._id,
+        status: record.status,
         sessionId: record.sessionId,
         orderId: record.orderId,
         idempotencyKey: record._id,
@@ -1151,7 +1152,13 @@ export const registrarCobroVentaPendiente = webMethod(
                     throw new Error("TPV_ORDER_RECONCILIATION_REQUIRED");
                 }
 
-                const prepared = prepareTpvPendingSalePayment(current, {
+                const hasUnresolvedPaymentIntent = (current.paymentSelection || []).some((payment) =>
+                    payment.confirmed !== true || !payment.ledgerMovementId
+                );
+                const auditOnlyReconciliation = current.requiresReconciliation === true &&
+                    !hasUnresolvedPaymentIntent;
+                if (auditOnlyReconciliation) paymentIntentPersisted = true;
+                const prepared = auditOnlyReconciliation ? null : prepareTpvPendingSalePayment(current, {
                     method: input.method,
                     externalReference: input.externalReference,
                     amount: input.amount,
@@ -1170,13 +1177,73 @@ export const registrarCobroVentaPendiente = webMethod(
                     requiresReconciliation = true;
                     throw new Error("TPV_WIX_ORDER_READBACK_MISMATCH");
                 }
-                if (prepared.isNew) {
+                if (prepared?.isNew) {
                     const priorPaidMinor = sumConfirmedTpvPayments(current.paymentSelection || []);
                     const expectedOrderPaymentStatus = priorPaidMinor === 0 ? "NOT_PAID" : "PARTIALLY_PAID";
                     if (nativeOrder.paymentStatus !== expectedOrderPaymentStatus) {
                         requiresReconciliation = true;
                         throw new Error("TPV_WIX_ORDER_PAYMENT_STATUS_MISMATCH");
                     }
+                }
+
+                if (auditOnlyReconciliation) {
+                    const summary = salePaymentSummary(current);
+                    if (nativeOrder.paymentStatus !== summary.paymentStatus) {
+                        requiresReconciliation = true;
+                        throw new Error("TPV_WIX_ORDER_PAYMENT_STATUS_MISMATCH");
+                    }
+                    const { auditPersisted, auditErrorCode } = await persistSaleAuditEntries(
+                        current,
+                        traceId,
+                        { includePayment: true }
+                    );
+                    if (!auditPersisted) {
+                        return salePendingEnvelope(current, {
+                            replayed: true,
+                            auditPersisted: false,
+                            auditErrorCode,
+                            traceId,
+                        });
+                    }
+                    const saleIsPaid = summary.amountPaidMinor === Number(current.totalVentaMinor);
+                    try {
+                        current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+                            ...current,
+                            status: saleIsPaid ? "CONFIRMADA" : "PENDING_PAYMENT",
+                            orderPaymentStatus: summary.paymentStatus,
+                            requiresReconciliation: false,
+                            draftOrderReason: null,
+                        }, { consistency: CONSISTENCY.STRONG });
+                        requiresReconciliation = false;
+                    } catch (updateError) {
+                        const resolutionErrorCode = _safeTpvErrorCode(
+                            updateError,
+                            "TPV_SALE_RECONCILIATION_CLEAR_FAILED"
+                        );
+                        logger.error("TPV audit-only reconciliation clear failed", {
+                            traceId,
+                            saleId,
+                            errorCode: resolutionErrorCode,
+                        });
+                        return salePendingEnvelope(current, {
+                            replayed: true,
+                            auditPersisted: true,
+                            resolutionErrorCode,
+                            traceId,
+                        });
+                    }
+                    if (saleIsPaid) {
+                        return saleSuccessEnvelope(current, {
+                            replayed: true,
+                            auditPersisted: true,
+                            traceId,
+                        });
+                    }
+                    return salePendingEnvelope(current, {
+                        replayed: true,
+                        auditPersisted: true,
+                        traceId,
+                    });
                 }
 
                 if (prepared.isNew || current.requiresReconciliation !== true) {

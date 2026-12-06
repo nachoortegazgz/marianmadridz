@@ -471,10 +471,16 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(sales, /saleStatus: record\.status/);
     const collectStart = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
     const collectBlock = sales.slice(collectStart);
-    assert.ok(collectBlock.indexOf("persistSaleOfflinePayment") < collectBlock.indexOf("persistSaleAuditEntries"));
-    assert.ok(collectBlock.indexOf("persistSaleAuditEntries") < collectBlock.indexOf("requiresReconciliation: false"));
+    const regularPaymentPath = collectBlock.slice(
+        collectBlock.indexOf("if (prepared.isNew || current.requiresReconciliation !== true)")
+    );
+    assert.ok(regularPaymentPath.indexOf("persistSaleOfflinePayment") < regularPaymentPath.indexOf("persistSaleAuditEntries"));
+    assert.ok(regularPaymentPath.indexOf("persistSaleAuditEntries") < regularPaymentPath.indexOf("requiresReconciliation: false"));
     assert.match(collectBlock, /persisted: paymentIntentPersisted/);
     assert.match(collectBlock, /paymentErrorCode: paymentResult\.errorCode/);
+    assert.match(collectBlock, /auditOnlyReconciliation/);
+    assert.match(collectBlock, /nativeOrder\.paymentStatus !== summary\.paymentStatus/);
+    assert.match(collectBlock, /status: saleIsPaid \? "CONFIRMADA" : "PENDING_PAYMENT"/);
     assert.match(sales, /export const cancelarVentaPendienteTPV = webMethod/);
     const cancelStart = sales.indexOf("export const cancelarVentaPendienteTPV = webMethod(");
     const cancelEnd = sales.indexOf("export const obtenerEstadoVentaTPV = webMethod(", cancelStart);

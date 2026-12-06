@@ -502,13 +502,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        message: "Esta versión admite un único medio de pago por venta.",
-        solution: "Selecciona efectivo, tarjeta o Bizum para cubrir el total completo; el pago dividido queda fuera de esta versión.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_LAST_TICKET_NOT_FOUND: Object.freeze({
         message: "No hay un comprobante TPV disponible para reimprimir en esta sesión del navegador.",
         solution: "Registra una venta o devolución en esta sesión, o consulta el historial para localizar el comprobante original.",
@@ -1036,16 +1029,21 @@ async function dispatch(message) {
         case "SALE_COLLECT_PAYMENT": {
             const sessionId = optionalString(payload.sessionId, 160);
             if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
-            return registrarCobroVentaPendiente({
+            const paymentInput = {
                 sessionId,
                 saleId: saleUuidV4Key(payload.saleId),
                 paymentIntentId: saleUuidV4Key(payload.paymentIntentId),
-                method: optionalString(payload.method, 32)?.toUpperCase(),
-                amount: numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false }),
-                externalReference: optionalString(payload.externalReference, 100),
-                ...(payload.externalPaymentConfirmed === true ? { externalPaymentConfirmed: true } : {}),
-                cashReceivedConfirmed: payload.cashReceivedConfirmed === true,
-            });
+            };
+            const method = optionalString(payload.method, 32);
+            if (method) paymentInput.method = method.toUpperCase();
+            if (payload.amount !== undefined && payload.amount !== null) {
+                paymentInput.amount = numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false });
+            }
+            const externalReference = optionalString(payload.externalReference, 100);
+            if (externalReference) paymentInput.externalReference = externalReference;
+            if (payload.externalPaymentConfirmed === true) paymentInput.externalPaymentConfirmed = true;
+            if (payload.cashReceivedConfirmed === true) paymentInput.cashReceivedConfirmed = true;
+            return registrarCobroVentaPendiente(paymentInput);
         }
         case "SALE_CANCEL_PENDING": {
             const sessionId = optionalString(payload.sessionId, 160);
