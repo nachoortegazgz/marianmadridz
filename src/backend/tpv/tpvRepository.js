@@ -644,10 +644,13 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
         const differences = totals.differenceByPaymentMethodMinor;
         const fundCashMinor = Number(totals.fundCashMinor);
         const cashWithdrawnMinor = Number(totals.cashWithdrawnMinor);
+        const legacyFormat = !counted && !expected && !differences &&
+            totals.fundCashMinor === undefined && totals.cashWithdrawnMinor === undefined;
+        if (legacyFormat) return { closure, legacy: true, repaired: false };
         if (!counted || !expected || !differences ||
             !Number.isSafeInteger(fundCashMinor) || fundCashMinor < 0 ||
             !Number.isSafeInteger(cashWithdrawnMinor) || cashWithdrawnMinor < 0) {
-            return { closure, legacy: true, repaired: false };
+            throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
         }
         for (const method of methods) {
             if (!Number.isSafeInteger(Number(counted[method])) ||
@@ -660,7 +663,13 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
         const countedCashMinor = Number(counted.EFECTIVO);
         const expectedCashMinor = Number(expected.EFECTIVO);
         const differenceMinor = Number(differences.EFECTIVO);
-        if (countedCashMinor - cashWithdrawnMinor !== fundCashMinor ||
+        if (!Number.isSafeInteger(Number(totals.countedCashMinor)) ||
+            !Number.isSafeInteger(Number(totals.expectedCashMinor)) ||
+            !Number.isSafeInteger(Number(totals.differenceMinor)) ||
+            Number(totals.countedCashMinor) !== countedCashMinor ||
+            Number(totals.expectedCashMinor) !== expectedCashMinor ||
+            Number(totals.differenceMinor) !== differenceMinor ||
+            countedCashMinor - cashWithdrawnMinor !== fundCashMinor ||
             countedCashMinor - expectedCashMinor !== differenceMinor) {
             throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
         }
