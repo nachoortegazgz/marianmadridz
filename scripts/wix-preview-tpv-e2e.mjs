@@ -43,7 +43,12 @@ const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === 
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
 function createRecordMarker() {
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const datePart = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Madrid",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(new Date()).replace(/-/g, "");
     const uniquePart = String(randomInt(0, 10000000)).padStart(7, "0");
     return `PRUEBA-${datePart}-${uniquePart}`;
 }
