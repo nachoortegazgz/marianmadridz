@@ -92,7 +92,12 @@ export function prepareTpvPendingSalePayment(record, input = {}) {
 
     if (pendingIntent) {
         const requestedIntentId = String(input.paymentIntentId || "").trim();
-        if (!requestedIntentId || requestedIntentId !== pendingIntent.paymentIntentId) {
+        const storedIntentId = String(pendingIntent.paymentIntentId || "").trim();
+        const legacyIntentCanBeRecovered = !storedIntentId &&
+            ["", "NOT_STARTED"].includes(String(pendingIntent.writeStatus || "").toUpperCase()) &&
+            requestedIntentId === String(record._id || "");
+        if (!requestedIntentId ||
+            (storedIntentId ? requestedIntentId !== storedIntentId : !legacyIntentCanBeRecovered)) {
             throw new Error("TPV_SALE_PAYMENT_RECONCILIATION_REQUIRED");
         }
         const requestedMethod = String(input.method || "").trim().toUpperCase();
