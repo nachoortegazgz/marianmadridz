@@ -1594,17 +1594,17 @@ body {
     return saleData;
   }
 
-function showSaleReceipt(saleData) {
-  const isPartial = Number(saleData.pendingBalanceMinor || 0) > 0;
-  $("modalTitle").textContent = isPartial
-    ? "Pago parcial registrado · Justificante"
-    : "Cobro registrado · Justificante";
-  $("modalBody").innerHTML = saleReceiptHtml(saleData);
-  $("modalConfirm").textContent = "Imprimir ticket";
-  $("modalConfirm").onclick = () => window.print();
-  $("modalCancel").textContent = "Cerrar";
-  $("modalCancel").classList.remove("hidden");
-}
+  function showSaleReceipt(saleData) {
+    const isPartial = Number(saleData.pendingBalanceMinor || 0) > 0;
+    $("modalTitle").textContent = isPartial
+      ? "Pago parcial registrado · Justificante"
+      : "Cobro registrado · Justificante";
+    $("modalBody").innerHTML = saleReceiptHtml(saleData);
+    $("modalConfirm").textContent = "Imprimir ticket";
+    $("modalConfirm").onclick = () => window.print();
+    $("modalCancel").textContent = "Cerrar";
+    $("modalCancel").classList.remove("hidden");
+  }
 
   /* ---------- Ticket ---------- */
   function renderTicket() {
