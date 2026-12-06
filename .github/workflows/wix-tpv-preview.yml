@@ -317,7 +317,12 @@ jobs:
         run: |
           set -euo pipefail
           export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
-          node scripts/wix-runtime-site-smoke.mjs
+          if [ "${WIX_RUNTIME_TARGET:-}" = "published-site-read-only" ]; then
+            echo "Running public-site smoke without stale member cookies; TPV authentication is tested separately."
+            env -u WIX_STORAGE_STATE_PATH node scripts/wix-runtime-site-smoke.mjs
+          else
+            node scripts/wix-runtime-site-smoke.mjs
+          fi
 
       - name: Execute Wix Runtime E2E against generated Preview
         if: always() && steps.runtime_target.outcome == 'success' && steps.auth_state.outcome == 'success' && steps.playwright.outcome == 'success'
