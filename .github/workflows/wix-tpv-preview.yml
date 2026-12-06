@@ -68,7 +68,7 @@ concurrency:
 
 jobs:
   tpv-e2e:
-    name: ${{ github.event_name == 'pull_request' && 'TPV workflow static contract (no Wix credentials)' || 'TPV Runtime E2E (manual dispatch)' }}
+    name: ${{ github.event_name == 'pull_request' && 'TPV workflow static contract + Wix CLI credential check' || 'TPV Runtime E2E (manual dispatch)' }}
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -84,6 +84,19 @@ jobs:
         run: |
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
       - run: npm ci
+      - name: Install Wix CLI
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: npm install --global @wix/cli
+      - name: Authenticate Wix CLI with repository secret
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        env:
+          CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$CLI_API_KEY" || { echo "::error::Missing CLI_API_KEY repository Actions secret"; exit 1; }
+          wix login --api-key "$CLI_API_KEY"
+          wix whoami >/dev/null
+          echo "Wix CLI authentication succeeded."
       - name: Validate Wix Runtime URL
         if: github.event_name == 'workflow_dispatch'
         env:
