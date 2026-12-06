@@ -496,7 +496,7 @@ const ERROR_CATALOG = Object.freeze({
         solution: "No envíes varios medios en una sola petición. Registra el primer parcial y utiliza «Registrar pago restante» para los siguientes.",
     }),
     TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        message: "El contrato antiguo de pago dividido ya no se utiliza.",
+        message: "Esta versión admite un único medio de pago por venta.",
         solution: "Selecciona efectivo, tarjeta o Bizum para cubrir el total completo; el pago dividido queda fuera de esta versión.",
         recoverable: true,
         retryable: false,
