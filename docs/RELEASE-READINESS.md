@@ -20,9 +20,9 @@ El código versionado supera los gates offline en el HEAD revisado. No existe ev
 ## Evidencia CI vigente
 
 - [Base main] HEAD `aa2025a8b03397b11913433e9bd2191042cf6b11`. El estado resumido de las áreas previamente integradas permanece en [STATE-NOW](STATE-NOW.md); los números de ejecuciones anteriores son históricos.
-- [PR #966, rama aún no integrada] Backend offline quality gates: [run 47600190049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190049) — SUCCESS.
+- [PR #966, rama aún no integrada] Backend offline quality gates: [run 47600659759](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600659759) — SUCCESS.
 - [PR #966] Suite: `118 suites / 1.064 PASS / 0 FAIL`; Layer 1 `40 suites / 525 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; `integrationOutbox.contract.test.mjs`: `8 PASS / 0 FAIL`.
-- [PR #966] Wix SDK checks (eCommerce Cart, eCommerce Transactions y TPV), ESLint y secret scanning: SUCCESS. Secret scanning: [run 47600190100](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190100).
+- [PR #966] Wix SDK checks (eCommerce Cart, eCommerce Transactions y TPV), ESLint y secret scanning: SUCCESS. Secret scanning: [run 47600659732](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600659732).
 - [Pendiente] Post-merge CI sobre el SHA resultante de main: no existe aún porque PR #966 sigue abierta.
 
 Esto acredita únicamente los gates offline ejecutados por GitHub Actions sobre la rama de PR #966. No equivale a Wix Preview/Runtime, prueba de navegador, conciliación CMS, entrega real Graph/SharePoint, aceptación fiscal ni GO comercial.
