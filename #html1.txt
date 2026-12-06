@@ -78,7 +78,7 @@ let parentOrigin = "";
 
 function madridDateParts(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return{year:+v.year,month:+v.month,day:+v.day}}const todayMadrid=madridDateParts();
 
-const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false};
+const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false,activeBookingMessageId:""};
 let handshakeTimer=null,handshakeCount=0,bookingTimer=null,contextTimer=null;
 
 const el=id=>document.getElementById(id);
@@ -126,14 +126,14 @@ function isTrustedOrigin(origin,message){
 }
 
 /* post(): usa únicamente el targetOrigin HTTPS previamente validado. */
-function post(type,payload={}){
+function post(type,payload={},messageId=makeMessageId(type.toLowerCase())){
   if(!window.parent||window.parent===window)return false;
   const target=parentOrigin;
   if(!target){console.error("[calendario] SEC: origen del padre desconocido; envío cancelado",{type});return false}
   try{
     const messagePayload={...payload,nonce:state.nonce};
-    window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload:messagePayload},target);
-    return true
+    window.parent.postMessage({version:CONFIG.version,type,messageId,bridgeId:state.bridgeId,payload:messagePayload},target);
+    return messageId
   }catch(e){console.error("[calendario] postMessage failed",e);return false}
 }
 function showError(m){const n=el("errorBanner");n.textContent=text(m,"Se produjo un error.");n.style.display="block"}
@@ -150,6 +150,21 @@ function normalizePhaseSlot(r){if(!r||typeof r!=="object")return null;const ref=
 function normalizeSlot(r){if(!r||typeof r!=="object")return null;if(r.slotF1){const a=normalizePhaseSlot(r.slotF1),b=r.slotF2?normalizePhaseSlot(r.slotF2):null;return a&&(!r.slotF2||b)?{localStartDate:a.localStartDate,localEndDate:a.localEndDate,slotRef:a.slotRef,slotF1:a,slotF2:b,resourceId:normalizeResourceId(r.resourceId||r.slotF1.resourceId),pairToken:text(r.pairToken),candidateResourceIds:r.candidateResourceIds||[],serviceId:text(r.serviceId)}:null}const a=normalizePhaseSlot(r);return a?{...a,slotF1:a,slotF2:null,resourceId:normalizeResourceId(r.resourceId)}:null}
 const slotStart=s=>text(s?.slotF1?.localStartDate||s?.localStartDate||s?.slotRef?.localStartDate||s?.slotRef?.startDate);
 const slotTime=v=>v.includes("T")?v.split("T")[1].slice(0,5):v;
+function slotGapMinutes(slot){
+  const end=text(slot?.slotF1?.localEndDate||slot?.localEndDate);
+  const start=text(slot?.slotF2?.localStartDate);
+  if(!end||!start)return null;
+  const toMinutes=value=>{
+    const timestamp=/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value)
+      ?Date.parse(value)
+      :Date.parse((value.length===16?value+":00":value)+"Z");
+    return Number.isFinite(timestamp)?Math.floor(timestamp/60000):null;
+  };
+  const endMinutes=toMinutes(end),startMinutes=toMinutes(start);
+  if(endMinutes===null||startMinutes===null)return null;
+  const gap=startMinutes-endMinutes;
+  return Number.isInteger(gap)&&gap>=0&&gap<=1440?gap:null;
+}
 const sameSlot=(a,b)=>Boolean(a&&b)&&slotStart(a)===slotStart(b)&&text(a?.slotF2?.localStartDate)===text(b?.slotF2?.localStartDate);
 const selectedAddons=()=>addonOptions().filter(x=>state.addons.has(x.id));
 
