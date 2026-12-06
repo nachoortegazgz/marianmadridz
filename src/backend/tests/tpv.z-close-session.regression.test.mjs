@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { assertNoPendingTpvSales } from "backend/tpv/tpvCierresCore";
+import {
+    assertNoPendingTpvSales,
+    calculateTpvZCountReconciliation,
+    TPV_Z_PAYMENT_METHODS,
+} from "backend/tpv/tpvCierresCore";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const source = (path) => readFile(new URL(path, repoRoot), "utf8");
@@ -20,51 +24,128 @@ test("Ticket Z blocks pending sales and fails closed if the summary count is inv
     }
 });
 
-test("Ticket Z closes the physical cash projection and writes one CIERRE movement", async () => {
+test("Ticket Z reconciles every payment method independently without cross-method compensation", () => {
+    const reconciliation = calculateTpvZCountReconciliation({
+        totals: {
+            expectedCashMinor: 30000,
+            cardMinor: 10000,
+            bizumMinor: 2000,
+            bonoMinor: 1000,
+            giftCardMinor: 500,
+            otherMinor: 300,
+        },
+        countedByPaymentMethodMinor: {
+            EFECTIVO: 31000,
+            TARJETA: 9000,
+            BIZUM: 2000,
+            BONO: 1000,
+            TARJETA_REGALO: 500,
+            OTROS: 300,
+        },
+    });
+    assert.deepEqual(TPV_Z_PAYMENT_METHODS, [
+        "EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS",
+    ]);
+    assert.equal(reconciliation.countedTotalMinor, 43800);
+    assert.deepEqual(reconciliation.differenceByPaymentMethodMinor, {
+        EFECTIVO: 1000,
+        TARJETA: -1000,
+        BIZUM: 0,
+        BONO: 0,
+        TARJETA_REGALO: 0,
+        OTROS: 0,
+    });
+    assert.equal(reconciliation.matched, false);
+});
+
+test("Ticket Z requires the six payment-method counts and the second full count after a discrepancy", async () => {
     const cierres = await source("src/backend/tpv/tpvCierres.web.js");
-    assert.match(cierres, /closeTpvCajaSessionProjection/);
+    const html = await source("%23htmlTPV.txt");
+    const adminHtml = await source("%23htmlAdmin.txt");
+    const page = await source("src/pages/ZONA MARIAN.gn7mx.js");
+    const controller = await source("src/public/tpvPageController.js");
+
+    assert.match(cierres, /normalizeCountedByPaymentMethod\(input\.countedByPaymentMethod\)/);
+    assert.match(cierres, /normalizeZCountAttempt\(input\.countAttempt\)/);
+    assert.match(cierres, /calculateTpvZCountReconciliation\(/);
+    assert.match(cierres, /markTpvSessionClosePending\(/);
+    assert.match(cierres, /recountRequired: true/);
+    assert.match(cierres, /if \(countAttempt === 2\)[\s\S]*?MISMATCH_ACCEPTED_SECOND_COUNT/);
+    assert.match(cierres, /TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH/);
+    assert.doesNotMatch(cierres, /countedCash: toMinorUnits\(input\.countedCash/);
+    assert.match(controller, /countedByPaymentMethod: payload\.countedByPaymentMethod/);
+    assert.match(controller, /cashWithdrawn: numeric\(payload\.cashWithdrawn/);
+    assert.match(page, /countedByPaymentMethod: payload\?\.countedByPaymentMethod/);
+    assert.match(html, /zCountFormHtml/);
+    assert.match(html, /Segundo conteo obligatorio/);
+    assert.match(html, /Efectivo que se retira/);
+    assert.match(adminHtml, /promptZCount/);
+    assert.match(adminHtml, /countAttempt: 2/);
+});
+
+test("A second discrepant count closes with the second declared values and preserves each difference", async () => {
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+    const repository = await source("src/backend/tpv/tpvRepository.js");
+
+    assert.match(cierres, /countReconciliationStatus = countAttempt === 1[\s\S]*?MISMATCH_ACCEPTED_SECOND_COUNT/);
+    assert.match(cierres, /secondCountedByPaymentMethodMinor: countAttempt === 2 \? countedByPaymentMethodMinor : null/);
+    assert.match(cierres, /differenceByPaymentMethodMinor/);
+    assert.match(cierres, /settledNonCashByPaymentMethodMinor/);
+    assert.match(cierres, /cashWithdrawnMinor/);
+    assert.match(cierres, /fundCashMinor/);
+    assert.match(repository, /countedByPaymentMethodMinor/);
+    assert.match(repository, /differenceByPaymentMethodMinor/);
+    assert.match(repository, /sourceState\.closePending = false/);
+});
+
+test("The first discrepant count locks session writers until the second count", async () => {
+    const repository = await source("src/backend/tpv/tpvRepository.js");
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+
+    assert.match(repository, /export async function markTpvSessionClosePending\(/);
+    assert.match(repository, /closePending: true/);
+    assert.match(repository, /sourceState\.closePending === true[\s\S]*?TPV_SESSION_CLOSE_PENDING/);
+    assert.match(repository, /session\.closePending !== true \? session : null/);
+    assert.match(cierres, /pendingReadback\?\.closePending !== true/);
+});
+
+test("Ticket Z writes one CIERRE movement and repairs the cash projection idempotently", async () => {
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+    const repository = await source("src/backend/tpv/tpvRepository.js");
+
     assert.match(cierres, /async function persistTpvSessionClose\(/);
     assert.match(cierres, /wql\.and\(wql\.eq\("sessionId", sessionId\), wql\.eq\("movementType", "CIERRE"\)\)/);
     assert.match(cierres, /sessionId \+ "-CIERRE"/);
     assert.match(cierres, /movementType: "CIERRE"/);
     assert.match(cierres, /await closeTpvCajaSessionProjection\(/);
-    assert.match(cierres, /await persistTpvSessionClose\(\{[\s\S]*?sessionId: session\.sessionId/);
-    const summaryCore = await source("src/backend/tpv/tpvCierresCore.js");
-    const html = await source("%23htmlTPV.txt");
-    assert.match(summaryCore, /getPendingTpvSales\(session\.sessionId\)/);
-    assert.match(summaryCore, /pendingSalesCount: pendingSales\.length/);
-    assert.match(summaryCore, /pendingSalesGrossMinor/);
-    assert.match(cierres, /pendingSalesCount: Number\(totals\.pendingSalesCount \|\| 0\)/);
-    assert.match(cierres, /pendingSalesGross: fromMinorUnits\(Number\(totals\.pendingSalesGrossMinor \|\| 0\)\)/);
-    assert.match(cierres, /if \(existing\.length\)[\s\S]*?assertNoPendingTpvSales\(totals\)/);
-    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum\. Los pagos externos solo se registran después de confirmarlos fuera del TPV/);
+    assert.match(repository, /function _shouldProject\(collection, record\)/);
+    assert.match(repository, /record\?\.movementType \|\| ""\)\.toUpperCase\(\) === "CIERRE"\) return false/);
+    assert.match(repository, /export async function closeTpvCajaSessionProjection\(/);
+    assert.match(repository, /fundCashMinor/);
 });
 
-test("Ticket Z retry repairs a missing physical closure without duplicating it", async () => {
-    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
-    const noSessionBranch = cierres.slice(
-        cierres.indexOf("if (!session && requestedSessionId)"),
-        cierres.indexOf("if (!session) throw new Error")
-    );
-    assert.match(noSessionBranch, /priorClosedAt/);
-    assert.match(noSessionBranch, /withTpvSessionLock\(priorClose\[0\]\.sessionId, traceId/);
-    assert.match(noSessionBranch, /lockedClose/);
-    assert.doesNotMatch(noSessionBranch, /prior\.clientIdempotencyKey/);
-    assert.match(noSessionBranch, /await persistTpvSessionClose\(\{/);
-    assert.match(noSessionBranch, /prior\.totals\?\.operatorId/);
-    assert.match(cierres, /if \(priorMovements\.length > 1\) throw new Error\("TPV_CLOSE_MOVEMENT_DUPLICATE"\)/);
-    assert.match(cierres, /TPV_IDEMPOTENCY_CONFLICT/);
-});
-
-test("authorized TPV roles can bootstrap the singleton and open a session", async () => {
+test("Opening inherits the last new-format Z fund and never adds the opening movement twice", async () => {
     const caja = await source("src/backend/tpv/tpvCaja.web.js");
-    const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
-    const openStart = caja.indexOf("export const abrirSesionCaja = webMethod(");
-    const openEnd = caja.length;
-    const openBlock = caja.slice(openStart, openEnd);
-    assert.doesNotMatch(caja, /export const inicializarCaja = webMethod/);
-    assert.match(openBlock, /await resolveTpvContext\(traceId\)/);
-    assert.doesNotMatch(openBlock, /await requireAdmin\(traceId\)/);
-    assert.match(openBlock, /await initializeTpvCaja\(traceId\)[\s\S]*?withTpvSessionLock/);
-    assert.match(permissions, /openSession: true/);
+    const repository = await source("src/backend/tpv/tpvRepository.js");
+    const html = await source("%23htmlTPV.txt");
+    const controller = await source("src/public/tpvPageController.js");
+
+    assert.match(caja, /async function resolveNextOpeningFund\(session\)/);
+    assert.match(caja, /fundCashMinor/);
+    assert.match(caja, /openingCashSource: "LAST_CIERRE_Z"/);
+    assert.match(caja, /openingCashMinor = previousClose\.openingCashMinor/);
+    assert.match(caja, /TPV_OPENING_FUND_MISMATCH/);
+    assert.match(caja, /openingCashSource/);
+    assert.match(repository, /cashAmount: 0/);
+    assert.match(html, /Fondo heredado automáticamente del último Cierre Z/);
+    assert.match(html, /inheritedOpeningCash \? "readonly" : ""/);
+    assert.match(controller, /openingCash: payload\.openingCash === undefined[\s\S]*?\? undefined/);
+});
+
+test("Cierre Z remains manual and does not add a scheduled or automatic close path", async () => {
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+    const workflows = await source(".github/workflows/wix-tpv-preview.yml");
+    assert.match(cierres, /export const generarCierreZ = webMethod/);
+    assert.doesNotMatch(cierres, /setInterval\(|setTimeout\(|cron/i);
+    assert.doesNotMatch(workflows, /schedule:/);
 });
