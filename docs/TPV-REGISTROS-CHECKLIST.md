@@ -279,7 +279,7 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 | TPV-10 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza bono no verificado. |
 | TPV-11 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza tarjeta regalo no verificada. |
 | TPV-12 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza otros medios no soportados. |
-| TPV-13 | PASS offline | Sale preparation y writer V1 rechazan split tender. |
+| TPV-13 | PENDIENTE CI / Runtime | PR #957 implementa pagos acumulativos por intent; PR #958 añade protección de reintento por importe/intent. Tests unitarios cubren parciales mixtos, saldo, cambio y replay; pendiente CI verde y prueba Wix Preview con un pedido y varios `Add Payments`. |
 | TPV-14 | PASS offline | Pruebas de cambio: solo efectivo; importe aplicado exacto en céntimos. |
 | TPV-15 | PARCIAL | Existe validación backend `TPV_LINES_REQUIRED`; no se localizó una prueba conductual dedicada que envíe ticket vacío al writer. |
 | TPV-16 | PASS offline contractual | La sesión abierta se exige en backend; el acceso a la página lo gobierna la visibilidad nativa de Wix, sin RBAC duplicado por MapaStaff. |
