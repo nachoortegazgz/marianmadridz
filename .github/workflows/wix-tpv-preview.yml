@@ -287,12 +287,14 @@ jobs:
             printf '%s\n' "- Automatic PR/push mode: authenticated read-only; no business writes"
             printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, disabled/scoped automations and external effects"
             if [ -s "$RUNNER_TEMP/wix-tpv-e2e.json" ]; then
-              node --input-type=module - "$RUNNER_TEMP/wix-tpv-e2e.json" <<'NODE'
+              node --input-type=module - "$RUNNER_TEMP/wix-tpv-e2e.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile(process.argv[2], "utf8"));
           console.log("- Runtime result: " + String(report.result || "UNKNOWN"));
           console.log("- Completed/failed phase: " + String(report.completedPhase || report.failedPhase || "NOT_REACHED"));
           console.log("- Operations recorded: " + String(Array.isArray(report.operations) ? report.operations.length : 0));
+          console.log("- Test customer resolved: " + String(report.testCustomer?.contactResolved === true));
+          console.log("- External payment gateway invoked: " + String(report.externalPaymentsInvoked === true));
           NODE
             else
               printf '%s\n' "- Runtime result: NOT_REACHED (inspect Wix Preview controller log artifact)"
