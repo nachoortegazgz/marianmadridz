@@ -150,7 +150,25 @@ jobs:
       - name: Create remote Wix Preview from the exact checkout
         run: |
           set -euo pipefail
-          python3 scripts/wix-preview-pty.py
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            if python3 scripts/wix-preview-pty.py; then
+              break
+            else
+              status=$?
+            fi
+            cp wix-preview.log "wix-preview-attempt-$attempt.log" 2>/dev/null || true
+            if ! grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
+              exit "$status"
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Wix Preview pipeline rejected three consecutive attempts (PUBLISH_PIPELINE_TASK_NOT_FOUND)"
+              exit "$status"
+            fi
+            echo "::warning::Wix Preview pipeline returned a transient task lookup error; retrying attempt $((attempt + 1))/3"
+            sleep 20
+            attempt=$((attempt + 1))
+          done
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt)"
           node --input-type=module - "$PREVIEW_URL" <<'NODE'
@@ -265,6 +283,7 @@ jobs:
             ${{ runner.temp }}/wix-tpv-e2e.json
             wix-preview-url.txt
             wix-preview.log
+            wix-preview-attempt-*.log
           if-no-files-found: warn
           retention-days: 7
 
