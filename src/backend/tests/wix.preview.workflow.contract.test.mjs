@@ -458,4 +458,9 @@ test("WIX-PREVIEW-21 Playwright CI pins Chromium, verifies a real browser launch
     assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
     assert.match(workflow, /chromium\.launch\(\{ headless: true \}\)/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
+    assert.ok(
+        workflow.indexOf("Install pinned Playwright and Chromium") <
+        workflow.indexOf("Create remote Wix Preview from the exact checkout"),
+        "Playwright browser dependencies must be verified before requesting the remote Preview"
+    );
 });
