@@ -440,11 +440,10 @@ export async function reconcileUnverifiedCajaActual(traceId) {
         const hasRealTransactions = await _hasUnmarkedLedgerRows(
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
         );
-        const hasRealTpvMovements = await _hasUnmarkedLedgerRows(
-            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-            wql.eq("recordSource", TPV_LEDGER_SOURCE)
+        const hasUnmarkedCashMovements = await _hasUnmarkedLedgerRows(
+            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA
         );
-        if (hasRealTransactions || hasRealTpvMovements) {
+        if (hasRealTransactions || hasUnmarkedCashMovements) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
         }
 
@@ -471,10 +470,9 @@ export async function reconcileUnverifiedCajaActual(traceId) {
     });
 }
 
-async function _hasUnmarkedLedgerRows(collection, filter = undefined) {
+async function _hasUnmarkedLedgerRows(collection) {
     let page = await queryItems({
         dataCollectionId: collection,
-        filter,
         limit: 100,
         offset: 0,
         consistency: CONSISTENCY.STRONG,
