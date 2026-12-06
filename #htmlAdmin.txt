@@ -444,8 +444,19 @@
             appendLine(method + ': ' + money(amount));
           }
         }
-        if (t.breakdown && typeof t.breakdown === 'object') {
-          appendLine('--- Contado por medio ---');
+        if (t.firstCount && typeof t.firstCount === 'object') {
+          appendLine('--- Primer conteo ---');
+          for (const [method, amount] of Object.entries(t.firstCount)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
+        if (t.secondCount && typeof t.secondCount === 'object') {
+          appendLine('--- Conteo definitivo ---');
+          for (const [method, amount] of Object.entries(t.secondCount)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        } else if (t.breakdown && typeof t.breakdown === 'object') {
+          appendLine('--- Conteo definitivo ---');
           for (const [method, amount] of Object.entries(t.breakdown)) {
             appendLine(method + ': ' + money(amount));
           }
@@ -459,6 +470,7 @@
         if (t.cashWithdrawn != null) appendLine('Efectivo retirado: ' + money(t.cashWithdrawn));
         if (t.fundCash != null) appendLine('Fondo restante: ' + money(t.fundCash));
         if (t.countReconciliationStatus) appendLine('Conciliación: ' + t.countReconciliationStatus);
+        if (t.differenceReason) appendLine('Observaciones: ' + t.differenceReason);
         if (t.traceId) appendLine('Traza: ' + t.traceId);
         if (t.fiscalFingerprint) appendLine('Huella fiscal: ' + t.fiscalFingerprint);
       }
@@ -735,6 +747,9 @@
                 concept: 'Cierre de sesión ' + String(data?.sessionId || ''),
                 amount: data?.countedCash,
                 breakdown: data?.countedByPaymentMethod,
+                firstCount: data?.firstCountedByPaymentMethod,
+                secondCount: data?.secondCountedByPaymentMethod,
+                differenceReason: data?.differenceReason,
                 expectedByPaymentMethod: data?.expectedByPaymentMethod,
                 differenceByPaymentMethod: data?.differenceByPaymentMethod,
                 cashWithdrawn: data?.cashWithdrawn,
