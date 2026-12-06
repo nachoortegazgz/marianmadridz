@@ -157,14 +157,16 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 
 test("WIX-PREVIEW-08 manual workflow uses explicit Preview URL and authenticates Wix CLI from Actions secret", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /preview_url:[\s\S]*?required: true/);
-    assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \}\}/);
-    assert.match(workflow, /name: Install Wix CLI[\\s\\S]*?if: github\\.event_name == 'workflow_dispatch'[\\s\\S]*?npm install --global @wix\\/cli/);
-    assert.match(workflow, /name: Authenticate Wix CLI with repository secret[\\s\\S]*?if: github\\.event_name == 'workflow_dispatch'[\\s\\S]*?CLI_API_KEY: \\$\\{\\{ secrets\\.CLI_API_KEY \\}\\}[\\s\\S]*?wix login --api-key "\\$CLI_API_KEY"[\\s\\S]*?wix whoami/);
-    assert.doesNotMatch(workflow, /github\\.event_name == 'pull_request' \\|\\|/);
-    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
+    assert.match(workflow, /preview_url:[\\s\\S]*?required: true/);
+    assert.ok(workflow.includes("WIX_PREVIEW_URL: ${{ inputs.preview_url }}"));
+    assert.ok(workflow.includes("- name: Install Wix CLI\n        if: github.event_name == 'workflow_dispatch'\n        run: npm install --global @wix/cli"));
+    assert.ok(workflow.includes("- name: Authenticate Wix CLI with repository secret\n        if: github.event_name == 'workflow_dispatch'"));
+    assert.ok(workflow.includes("CLI_API_KEY: ${{ secrets.CLI_API_KEY }}"));
+    assert.ok(workflow.includes('wix login --api-key "$CLI_API_KEY"'));
+    assert.ok(workflow.includes("wix whoami >/dev/null"));
+    assert.doesNotMatch(workflow, /github\.event_name == 'pull_request' \|\|/);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
-
 test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /resolve-wix-cli-preview/);
