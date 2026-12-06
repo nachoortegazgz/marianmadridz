@@ -332,8 +332,8 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes("openingAudit.actorId !== firstCountAudit.actorId"));
     assert.ok(runner.includes("externalPaymentsInvoked: false"));
     assert.ok(!runner.includes("report.externalPaymentsInvoked = true"));
-    assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-CARD-"'));
-    assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-BIZUM-"'));
+    assert.ok(runner.includes("firstPartialReference = withPruebaPrefix"));
+    assert.ok(runner.includes("secondPartialReference = withPruebaPrefix"));
     assert.ok(runner.includes("expectedEmailHint") && runner.includes("expectedPhoneHint"));
     assert.ok(sales.includes("customerContactId,"));
     assert.ok(sales.includes("customerContactId: record.customerContactId || null"));
