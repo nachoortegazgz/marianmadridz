@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+
+const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
+assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
+const require = createRequire(moduleRoot + "/@playwright/test/index.js");
+const { chromium } = require("playwright");
 
 const PREVIEW_URL_FILE = "wix-preview-url.txt";
 const REPORT_FILE = "wix-runtime-site-smoke-report.json";
@@ -83,6 +88,7 @@ async function main() {
         const page = await context.newPage();
         let activeRoute = "/";
         let previewOrigin = previewUrl.origin;
+        let previewOriginLocked = false;
 
         page.on("pageerror", (error) => {
             report.pageErrors.push({
@@ -129,7 +135,24 @@ async function main() {
             }
 
             const finalUrl = new URL(page.url());
-            previewOrigin = finalUrl.origin;
+            if (!previewOriginLocked) {
+                previewOrigin = finalUrl.origin;
+                report.previewHost = finalUrl.hostname;
+                previewOriginLocked = true;
+            } else if (finalUrl.origin !== previewOrigin) {
+                report.navigationFailures.push({
+                    route: activeRoute,
+                    message: "CROSS_ORIGIN_REDIRECT:" + finalUrl.hostname,
+                });
+                continue;
+            }
+            if (/^(?:accounts|login|manage)\.wix\.com$/i.test(finalUrl.hostname)) {
+                report.navigationFailures.push({
+                    route: activeRoute,
+                    message: "AUTHENTICATION_REDIRECT",
+                });
+                continue;
+            }
             const status = response?.status() ?? null;
             const title = await page.title().catch(() => "");
             const bodyTextLength = await page.locator("body").innerText().then((value) => value.trim().length).catch(() => 0);
