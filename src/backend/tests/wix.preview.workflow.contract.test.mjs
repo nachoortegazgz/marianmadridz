@@ -367,7 +367,9 @@ test("WIX-PREVIEW-16 publish is manually gated and Preview failures report the W
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
     assert.match(workflow, /Wix CLI for Sites - Git Integration permission/);
-    assert.doesNotMatch(workflow, /while \[ "\$attempt" -le 3 \]/);
+    assert.ok(workflow.includes("for attempt in 1 2 3; do"));
+    assert.ok(workflow.includes('sleep "$((attempt * 15))"'));
+    assert.ok(pty.includes("continue.{0,100}publish"));
     assert.ok(workflow.includes("wix-publish.log"));
 });
 
