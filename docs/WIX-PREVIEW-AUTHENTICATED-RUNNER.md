@@ -8,8 +8,8 @@
 
 - `push` y `pull_request` de cambios Velo/TPV: modo autenticado `read-only`.
 - `workflow_dispatch`: `bridge-smoke`, `read-only`, `session-open` o `e2e`.
-- Los modos con escrituras solo se habilitan con confirmaciones manuales independientes.
-- El workflow nunca ejecuta `wix publish`.
+- Los modos con escrituras TPV solo se habilitan con confirmaciones manuales independientes.
+- La publicación inicial de Wix es opcional, manual y separada: solo `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`.
 - Los PR externos no reciben secretos.
 - El resultado Runtime solo es SUCCESS si se crea el Preview, Playwright autentica, el bridge conecta y las aserciones online terminan correctamente.
 
@@ -17,15 +17,26 @@
 
 Wix CLI for Sites requiere Node.js **24.22.1 o superior**. El workflow fija Node `24.22.1` y CLI `@wix/cli@1.2.22`.
 
-El comando `wix preview` crea un Preview remoto; no equivale a `wix publish`. El runner PTY selecciona `Local code`, espera la URL emitida por Wix y finaliza el proceso CLI cuando la URL está disponible. Conserva `wix-preview.log` como artefacto.
+El comando `wix preview` crea un Preview remoto y Wix documenta que solo está disponible después de haber publicado el sitio al menos una vez. Por eso se incorpora un bootstrap controlado con `wix publish`, ejecutado por `scripts/wix-preview-pty.py --publish` dentro de un PTY real.
 
-No se publica el sitio desde CI. La política QA del propietario identifica Marian Madrid como sitio QA publicado y sin actividad comercial real. El contexto Wix consultado el 2026-12-06 devolvió estado `Draft`, en conflicto con esa confirmación del propietario; no se usa ese metadato como bloqueo de negocio. Si Wix CLI devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el workflow reintenta hasta 3 veces con espera creciente. Si persiste, revisar el permiso **Wix CLI for Sites - Git Integration** de `CLI_API_KEY` y la disponibilidad del pipeline Preview. No se intenta publicar automáticamente.
+El bootstrap solo se ejecuta si se cumplen simultáneamente estas condiciones:
+- Evento `workflow_dispatch`.
+- Rama seleccionada `main` (`GITHUB_REF=refs/heads/main`).
+- Entrada manual `publish_site_confirmed=YES`.
+- El commit despachado pertenece al historial remoto integrado `origin/main`.
+- El runner selecciona explícitamente `Latest commit from origin/main`; nunca publica el checkout local de un PR.
+- El CLI presenta la confirmación de publicación y el controlador envía `y` solo en ese paso.
+- El proceso termina correctamente y emite una URL bajo `marianmadrid.es`.
+
+La publicación pone el sitio en producción. No se ejecuta en PR/push ni se activa por defecto. El primer bootstrap debe lanzarse manualmente desde GitHub Actions. Después de esa publicación inicial, PR/push pueden generar Preview sin volver a publicar. El runner de Preview selecciona `Local code` del commit exacto probado y conserva `wix-preview.log`; el de publicación conserva `wix-publish.log`.
+
+El contexto Wix consultado el 2026-12-06 devolvió estado `Draft`. Este dato explica el bloqueo observado `PUBLISH_PIPELINE_TASK_NOT_FOUND`: Preview requiere una publicación previa. El workflow ya no reintenta ese error tres veces (no es un fallo transitorio); muestra la acción de bootstrap. La API key sigue necesitando el permiso **Wix CLI for Sites - Git Integration**; `wix publish` no evita ni sustituye los permisos de Wix.
 
 ## Secretos de GitHub Actions
 
 Configurar en **Settings → Secrets and variables → Actions**:
 
-- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI for Sites - Git Integration**; `wix whoami` por sí solo no prueba ese permiso.
+- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI for Sites - Git Integration**; `wix whoami` por sí solo no prueba ese permiso. Ese permiso es necesario tanto para `wix publish` como para `wix preview`.
 - `STORAGE_STATE_B64`: estado Playwright autenticado del miembro QA.
 - `WIX_QA_CUSTOMER_EMAIL`: email privado del contacto QA.
 - `WIX_QA_CUSTOMER_PHONE`: teléfono privado del contacto QA.
@@ -96,6 +107,7 @@ La batería `e2e` cubre:
 El artefacto `wix-runtime-e2e-report.json` contiene fases, métodos invocados, resultados de read-back, IDs de sesión/operación y errores normalizados. PII se redacta antes de persistir el informe. `wix-preview.log` conserva la salida de Wix CLI.
 
 - **Capa 0:** tests offline, ESLint, auditoría de dependencias, self-test PTY y `node --check` del runner.
+- **Bootstrap de publicación:** solo SUCCESS cuando `wix publish` termina con confirmación, selecciona `origin/main` y devuelve la URL pública esperada.
 - **Runtime:** Preview disponible, autenticación real, bridge conectado, WebMethods ejecutados en Wix y persistencia comprobada por read-back.
 - **Escrituras:** solo se declaran SUCCESS si la batería completa termina, los replays son idempotentes, el cierre Z persiste y no hay conciliaciones pendientes.
 
