@@ -142,24 +142,29 @@ export const obtenerEstadoCaja = webMethod(
                 };
             }
             const status = operationalStatus(session.status);
+            const closePending = session.closePending === true;
+            const sessionOperationalStatus = closePending ? "CIERRE_PENDIENTE" : status;
             const summary = status === OPERATIONAL_CASH_STATUS.OPEN
                 ? await buildTpvSessionSummary(session)
                 : null;
             const canOpenSession = (
                 cajaActual.projectionStatus === "NOT_INITIALIZED" ||
                 cajaActual.cashRegisterStatus === OPERATIONAL_CASH_STATUS.CLOSED
-            ) && session.sessionId !== "TPV-SESSION-" + dayKey;
+            ) && session.sessionId !== "TPV-SESSION-" + dayKey && !closePending;
             return {
                 status: "SUCCESS",
                 data: {
                     sessionId: session.sessionId,
                     status,
-                    operationalStatus: status,
+                    operationalStatus: sessionOperationalStatus,
+                    closePending,
                     canOpenSession,
                     nextSessionPreview: canOpenSession ? nextSessionPreview : null,
                     cajaActual,
-                    operationalWritesAvailable: status === OPERATIONAL_CASH_STATUS.OPEN,
-                    operationalWritesUnavailableReason: status === OPERATIONAL_CASH_STATUS.OPEN ? null : "TPV_SESSION_NOT_OPEN",
+                    operationalWritesAvailable: status === OPERATIONAL_CASH_STATUS.OPEN && !closePending,
+                    operationalWritesUnavailableReason: closePending
+                        ? "TPV_SESSION_CLOSE_PENDING"
+                        : (status === OPERATIONAL_CASH_STATUS.OPEN ? null : "TPV_SESSION_NOT_OPEN"),
                     operatorId: session.operatorId || session.cashierMemberId || null,
                     actorId: session.actorId || session.cashierMemberId || null,
                     operatorDisplayName: session.operatorDisplayName || null,
