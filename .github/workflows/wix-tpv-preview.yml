@@ -184,7 +184,7 @@ jobs:
           set -e
           if [ "$status" -ne 0 ]; then
             if grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
-              echo "::error::Wix Preview requires a prior site publication. Run workflow_dispatch on main with publish_site_confirmed=YES; also verify CLI_API_KEY has Wix CLI for Sites - Git Integration permission."
+              echo "::error::Wix Preview requires a prior site publication. Merge the authorized [WIX-PUBLISH-BOOTSTRAP] commit to main, or run workflow_dispatch on main with publish_site_confirmed=YES; also verify CLI_API_KEY has Wix CLI for Sites - Git Integration permission."
             fi
             exit "$status"
           fi
