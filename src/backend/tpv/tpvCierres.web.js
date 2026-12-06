@@ -697,6 +697,9 @@ export const generarCierreZ = webMethod(
                     totals,
                     countedByPaymentMethodMinor,
                 });
+                if (countAttempt === 2 && !reconciliation.matched && !reason) {
+                    throw new Error("TPV_COUNT_DIFFERENCE_REASON_REQUIRED");
+                }
 
                 if ((countAttempt === 2 || reconciliation.matched) &&
                     cashWithdrawnMinor > countedByPaymentMethodMinor.EFECTIVO) {
