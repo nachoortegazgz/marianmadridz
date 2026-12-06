@@ -62,7 +62,19 @@ La API Get Installed Apps devolvió 109 instancias. Los siguientes appDefId se e
 - La devolución V1 solo admite efectivo con confirmación física. Tarjeta/Bizum requieren proceso externo; Gift Cards no se habilita sin void/refund.
 - Wix Payments no se verificó como proveedor activo ni existe captura de tarjeta presente en la TPV.
 
-### 3.2 Inventario — cambio real de configuración
+### 3.2 Historial de pagos Wix — conciliación pendiente
+
+Payments Transactions List devolvió 8 registros históricos (2026-03-23 a 2026-11-23):
+- 5 `POS Cash` (`posCash`, provider `NA`).
+- 2 `Pay in Person` (`inPerson`, provider `NA`).
+- 1 `Credit/Debit Cards` (`creditCard`, provider `com.wix.wixpay.us`).
+- Estados agregados: 7 `APPROVED`, 1 `REFUND`.
+- Los ocho registros indican el appId de Wix eCommerce. El GET Orders con cada `transaction.order.id` devolvió 404; no se pudo recuperar el pedido de origen.
+- Ninguno aparece en `TransaccionesTPV` ni `MovimientosCaja` (ambas colecciones están vacías). No se puede determinar solo con estos datos si son operaciones reales, QA o ventas del TPV nativo. No importarlos ni generar asientos compensatorios automáticos.
+
+**Conclusión:** Wix Payments ha procesado al menos una transacción histórica, pero no está integrado como captura en la TPV personalizada. La procedencia y conciliación de estos ocho registros quedan pendientes de evidencia de origen.
+
+### 3.3 Inventario — cambio real de configuración
 
 Estado anterior leído: `inventoryUpdateTrigger=ON_ORDER_PAID`. Con pagos parciales, el stock no se descontaba hasta que el pedido quedaba pagado; una venta pendiente podía dejar producto disponible para otra venta.
 
@@ -79,13 +91,15 @@ Corrección aplicada:
 
 **Límite Runtime:** no se creó pedido de prueba. La reserva real al crear pedido y la reposición tras cancelación siguen [No comprobado] mediante una venta/cancelación en Preview autenticado.
 
-### 3.3 Facturación y Gift Cards
+### 3.4 Facturación y Gift Cards
 
 - Wix Gift Cards está instalado, pero no se habilita como medio TPV porque el flujo de redemption, void/refund, reintentos inciertos, conciliación y auditoría no está implementado de extremo a extremo. `TARJETA_REGALO` y `BONO` solo se cuentan en Cierre Z.
 - Wix Invoices está instalado, pero no hay writer TPV de `@wix/invoices`. Orders Settings mantiene `createInvoice=false`. No se ha probado creación de facturas ni su encaje fiscal español; el justificante TPV no se presenta como factura ni sustituye un flujo fiscal validado.
 - El response de Orders Settings devolvió además `autoGenerateInvoiceOnPaidOrder=true` como campo adicional; el esquema vigente documenta `createInvoice`. No se infiere ni modifica el campo adicional.
 
 ## 4. CMS — contraste con datos reales
+
+La ausencia de ventas en el ledger propio no equivale a ausencia de historial en Wix Payments: existen los ocho registros históricos descritos en §3.2, sin pedido recuperable.
 
 Consultas CMS read-only con `consistentRead=true`:
 
@@ -134,7 +148,7 @@ PR #968, head `f2ac70a0baddd534b63ee840f8855973e78f2a08`:
 
 ## 7. Acciones no ejecutadas
 
-No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni ajustes de stock. No se hizo read-back de una venta porque no se creó ninguna. La única mutación live fue Orders Settings `inventoryUpdateTrigger`; el GET posterior confirmó el valor y que `createInvoice=false` se conservó.
+No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni ajustes de stock. Los ocho pagos históricos se consultaron, pero no se modificaron ni se importaron. No se hizo read-back de una venta porque no se creó ninguna. La única mutación live fue Orders Settings `inventoryUpdateTrigger`; el GET posterior confirmó el valor y que `createInvoice=false` se conservó.
 
 ## 8. Gates pendientes de aceptación Runtime
 
@@ -159,3 +173,5 @@ No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni
 - [Order Transactions](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions)
 - [Gift Cards API](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/payments/gift-cards/gift-cards/introduction)
 - [Orders Settings — Invoice behavior](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/introduction)
+- [Payments Transactions List](https://dev.wix.com/docs/api-reference/business-management/payments/cashier/payments/transaction/transactions-list)
+- [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order)
