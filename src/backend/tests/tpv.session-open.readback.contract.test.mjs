@@ -107,6 +107,8 @@ test("next SESSION_OPEN preview inherits only a verified fund from the last clos
     assert.match(cashier, /openingCashSource: "LAST_CIERRE_Z"/);
     assert.match(cashier, /openingCash: nextOpeningFund\.openingCashMinor === null/);
     assert.match(repository, /cashAmount: 0/);
+    assert.match(repository, /fundCashMinor: Number\(record\.openingCashMinor \|\| 0\)/);
+    assert.match(repository, /closePending: false/);
     assert.match(html, /Fondo heredado automáticamente del último Cierre Z/);
     assert.match(html, /inheritedOpeningCash \? "readonly" : ""/);
 });
