@@ -114,3 +114,7 @@ Un resultado Capa 0 SUCCESS no se presenta como Runtime SUCCESS.
 
 
 Para Preview desde `main`, `scripts/wix-preview-pty.py --remote-preview` selecciona `Remote - default branch` solo después de comprobar que `HEAD`, `GITHUB_SHA` y `origin/main` son idénticos. En PR mantiene `Local code` del checkout exacto.
+
+## Revalidación de ejecución — 2026-12-06 20:44 Europe/Madrid
+
+Run [47689709687](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709687), SHA `e5b2f5939648cd830437582944948fe08d1b7d46`: instalación Wix CLI y autenticación `wix login --api-key` + `wix whoami` SUCCESS; selección de `Latest commit from the default branch` SUCCESS; creación de Preview FAILURE con `PUBLISH_PIPELINE_TASK_NOT_FOUND` y timeout en el segundo intento. No se obtuvo URL Preview; Playwright, Chromium, smoke, bridge y TPV E2E quedaron SKIPPED. No hubo escrituras TPV ni mutaciones CMS. Véase [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md) para el procedimiento y diagnóstico.
