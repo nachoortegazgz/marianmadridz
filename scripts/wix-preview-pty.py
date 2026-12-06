@@ -221,6 +221,8 @@ def run_preview() -> None:
 
                         if PREVIEW_SUCCESS_RE.search(text) and preview_url(text):
                             preview_success = True
+                            print("\\n[preview] Wix reported Preview deployment ready.", flush=True)
+                            break
 
                     elif process_exit_code is not None:
                         break
