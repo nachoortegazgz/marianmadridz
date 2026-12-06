@@ -381,6 +381,10 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes('page.on("pageerror"'));
     assert.ok(smoke.includes("MAX_PAGES = 40"));
     assert.ok(smoke.includes("MAX_DEPTH = 3"));
+    assert.ok(smoke.includes('locator("#heroServiceTitle")'));
+    assert.ok(smoke.includes('locator("#calendarGrid .day-cell")'));
+    assert.ok(smoke.includes('locator("#btnConfirm").isDisabled()'));
+    assert.ok(smoke.includes("bookingWidgetChecks.length > 0"));
     assert.ok(smoke.includes("PASS_SITE_SMOKE"));
     assert.ok(smoke.includes("resourceFailures"));
     assert.ok(smoke.includes("page.on(\"response\""));
