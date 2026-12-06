@@ -197,26 +197,27 @@ jobs:
         id: runtime_target
         run: |
           set -euo pipefail
-          rm -f wix-preview-url.txt wix-preview.log
-          set +e
-          python3 scripts/wix-preview-pty.py
-          status=$?
-          set -e
+          # Preview must be a Wix-generated deployment of this exact checkout.
+          # Never substitute the published production domain for a Preview test.
+          status=1
+          for attempt in 1 2 3; do
+            rm -f wix-preview-url.txt wix-preview.log
+            if python3 scripts/wix-preview-pty.py; then
+              status=0
+              break
+            else
+              status=$?
+            fi
+            if [ "$attempt" -lt 3 ] && grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
+              echo "::warning::Wix Preview pipeline returned PUBLISH_PIPELINE_TASK_NOT_FOUND; retrying (attempt $((attempt + 1))/3)."
+              sleep "$((attempt * 15))"
+              continue
+            fi
+            break
+          done
           if [ "$status" -ne 0 ]; then
             if grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
-              if [ "$WIX_TPV_E2E_MODE" = "read-only" ]; then
-                LIVE_URL="https://www.marianmadrid.es/"
-                HTTP_STATUS="$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "$LIVE_URL" || true)"
-                case "$HTTP_STATUS" in
-                  2??|3??)
-                    printf '%s\n' "$LIVE_URL" > wix-preview-url.txt
-                    echo "WIX_RUNTIME_TARGET=published-site-read-only" >> "$GITHUB_ENV"
-                    echo "::warning::Wix Preview deployment pipeline is unavailable; falling back to the published site for read-only tests only. Operational writes remain disabled."
-                    exit 0
-                    ;;
-                esac
-              fi
-              echo "::error::Wix Preview deployment pipeline is unavailable. Live-site fallback requires read-only mode and an HTTP 2xx/3xx response."
+              echo "::error::Wix Preview deployment pipeline is unavailable after 3 bounded attempts. Production fallback is deliberately disabled; no E2E tests were run against live data."
             fi
             exit "$status"
           fi
