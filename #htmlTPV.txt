@@ -1542,6 +1542,70 @@ body {
     }
   }
 
+  function storeLastSale(saleData, fallbackSessionId) {
+    saleData = normalizeSaleResponse(saleData);
+    state.lastSale = saleData;
+    state.lastReceipt = { ...saleData, type: "SALE" };
+    try {
+      sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
+        type: "SALE",
+        saleId: saleData.saleId || saleData.idempotencyKey,
+        sessionId: saleData.sessionId || fallbackSessionId,
+        orderId: saleData.orderId || null,
+        createdAt: saleData.createdAt || null,
+        totalVenta: saleData.totalVenta,
+        totalVentaMinor: saleData.totalVentaMinor,
+        subtotalNeto: saleData.subtotalNeto,
+        impuestosTotal: saleData.impuestosTotal,
+        currency: saleData.currency || "EUR",
+        lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
+        medioPago: saleData.medioPago || null,
+        paymentStatus: saleData.paymentStatus || "PENDING",
+        paymentId: saleData.paymentId || null,
+        lastPayment: saleData.lastPayment || null,
+        amountPaidMinor: Number(saleData.amountPaidMinor || 0),
+        pendingBalanceMinor: Number(saleData.pendingBalanceMinor || 0),
+        paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
+        paymentPersisted: saleData.paymentPersisted === true,
+        ledgerPersisted: saleData.ledgerPersisted === true,
+        orderPersisted: saleData.orderPersisted === true,
+        auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
+        auditErrorCode: saleData.auditErrorCode || null,
+        paymentErrorCode: saleData.paymentErrorCode || null,
+        orderErrorCode: saleData.orderErrorCode || null,
+        resolutionErrorCode: saleData.resolutionErrorCode || null,
+        cancelledAt: saleData.cancelledAt || null,
+        orderStatus: saleData.orderStatus || null,
+        status: saleData.status || null,
+        cancellationPersisted: saleData.cancellationPersisted === true,
+        requiresReconciliation: saleData.requiresReconciliation === true,
+        persisted: saleData.persisted === true,
+      }));
+    } catch (storageError) {
+      toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+    }
+    renderTicket();
+  }
+
+  function normalizeSaleResponse(saleData) {
+    if (saleData?.status === "PENDING" && saleData.saleStatus) {
+      return { ...saleData, status: saleData.saleStatus };
+    }
+    return saleData;
+  }
+
+function showSaleReceipt(saleData) {
+  const isPartial = Number(saleData.pendingBalanceMinor || 0) > 0;
+  $("modalTitle").textContent = isPartial
+    ? "Pago parcial registrado · Justificante"
+    : "Cobro registrado · Justificante";
+  $("modalBody").innerHTML = saleReceiptHtml(saleData);
+  $("modalConfirm").textContent = "Imprimir ticket";
+  $("modalConfirm").onclick = () => window.print();
+  $("modalCancel").textContent = "Cerrar";
+  $("modalCancel").classList.remove("hidden");
+}
+
   /* ---------- Ticket ---------- */
   function renderTicket() {
     const container = $("ticketLines");
@@ -1569,12 +1633,14 @@ body {
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
         state.session?.operationalStatus === "ABIERTA";
+      const canResolveSaleStatus = sale.status === "PENDING_PAYMENT" ||
+        (sale.status === "CONFIRMADA" && sale.requiresReconciliation === true);
       const canResolvePayment = sale.orderPersisted === true &&
-        sale.status === "PENDING_PAYMENT" &&
+        canResolveSaleStatus &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-        (hasPaymentIntent || (sale.requiresReconciliation !== true &&
-          paymentStatus !== "PAID" && pendingBalanceMinor > 0));
+        (hasPaymentIntent || sale.requiresReconciliation === true ||
+          (paymentStatus !== "PAID" && pendingBalanceMinor > 0));
       container.innerHTML = `
         <div class="ticket-line"><strong>${sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA"}</strong></div>
         <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
@@ -1593,7 +1659,7 @@ body {
         ${sale.paymentErrorCode ? `<div class="ticket-line"><span>Error de pago</span><strong>${esc(sale.paymentErrorCode)}</strong></div>` : ''}
         ${sale.orderErrorCode ? `<div class="ticket-line"><span>Error del pedido</span><strong>${esc(sale.orderErrorCode)}</strong></div>` : ''}
         ${sale.resolutionErrorCode ? `<div class="ticket-line"><span>Resolución</span><strong>${esc(sale.resolutionErrorCode)}</strong></div>` : ''}
-        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
+        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${sale.requiresReconciliation === true && !hasPaymentIntent ? "Reconciliar pagos" : hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
         ${canCancelPending ? `<button id="cancelPendingSale" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>Cancelar pedido pendiente</button>` : ''}
         ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
       `;
@@ -1637,78 +1703,31 @@ body {
       });
     }
 
-    function storeLastSale(saleData, fallbackSessionId) {
-      saleData = normalizeSaleResponse(saleData);
-      state.lastSale = saleData;
-      state.lastReceipt = { ...saleData, type: "SALE" };
-      try {
-        sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
-          type: "SALE",
-          saleId: saleData.saleId || saleData.idempotencyKey,
-          sessionId: saleData.sessionId || fallbackSessionId,
-          orderId: saleData.orderId || null,
-          createdAt: saleData.createdAt || null,
-          totalVenta: saleData.totalVenta,
-          totalVentaMinor: saleData.totalVentaMinor,
-          subtotalNeto: saleData.subtotalNeto,
-          impuestosTotal: saleData.impuestosTotal,
-          currency: saleData.currency || "EUR",
-          lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
-          medioPago: saleData.medioPago || null,
-          paymentStatus: saleData.paymentStatus || "PENDING",
-          paymentId: saleData.paymentId || null,
-          lastPayment: saleData.lastPayment || null,
-          amountPaidMinor: Number(saleData.amountPaidMinor || 0),
-          pendingBalanceMinor: Number(saleData.pendingBalanceMinor || 0),
-          paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
-          paymentPersisted: saleData.paymentPersisted === true,
-          ledgerPersisted: saleData.ledgerPersisted === true,
-          orderPersisted: saleData.orderPersisted === true,
-          auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
-          auditErrorCode: saleData.auditErrorCode || null,
-          paymentErrorCode: saleData.paymentErrorCode || null,
-          orderErrorCode: saleData.orderErrorCode || null,
-          resolutionErrorCode: saleData.resolutionErrorCode || null,
-          cancelledAt: saleData.cancelledAt || null,
-          orderStatus: saleData.orderStatus || null,
-          status: saleData.status || null,
-          cancellationPersisted: saleData.cancellationPersisted === true,
-          requiresReconciliation: saleData.requiresReconciliation === true,
-          persisted: saleData.persisted === true,
-        }));
-      } catch (storageError) {
-        toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
-      }
-      renderTicket();
-    }
-
-    function normalizeSaleResponse(saleData) {
-      if (saleData?.status === "PENDING" && saleData.saleStatus) {
-        return { ...saleData, status: saleData.saleStatus };
-      }
-      return saleData;
-    }
-
     function collectPendingSale(sale) {
-      if (state.busy || !sale?.orderPersisted || sale.status !== "PENDING_PAYMENT") return;
+      if (state.busy || !sale?.orderPersisted) return;
       const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
       const pendingIntent = selection.find((payment) =>
         payment.confirmed !== true || !payment.ledgerMovementId
       ) || null;
       const existingPayment = Boolean(pendingIntent);
+      const reconciliationOnly = sale.requiresReconciliation === true && !existingPayment;
+      const canReconcileStatus = sale.status === "PENDING_PAYMENT" ||
+        (sale.status === "CONFIRMADA" && reconciliationOnly);
+      if (!canReconcileStatus) return;
       const remainingMinor = Number.isSafeInteger(Number(sale.pendingBalanceMinor))
         ? Number(sale.pendingBalanceMinor)
         : Math.max(0, Number(sale.totalVentaMinor || 0) -
           selection.filter((payment) => payment.confirmed === true && payment.ledgerMovementId)
             .reduce((sum, payment) => sum + Number(payment.amountMinor || Math.round(Number(payment.importeAplicado || 0) * 100)), 0));
-      if (remainingMinor <= 0 && !existingPayment) {
+      if (remainingMinor <= 0 && !existingPayment && !reconciliationOnly) {
         toast("La venta ya no tiene saldo pendiente.");
         return;
       }
 
       const paymentIntentStorageKey = "tpv_payment_key_" + String(sale.saleId || sale.idempotencyKey);
       let paymentIntentId = pendingIntent?.paymentIntentId || (pendingIntent ? (sale.saleId || sale.idempotencyKey) : null);
-      if (!existingPayment) {
+      if (reconciliationOnly) paymentIntentId = sale.saleId || sale.idempotencyKey;
+      if (!existingPayment && !reconciliationOnly) {
         paymentIntentId = sessionStorage.getItem(paymentIntentStorageKey);
         if (!paymentIntentId) {
           paymentIntentId = randomToken();
@@ -1716,7 +1735,7 @@ body {
         }
       }
 
-      const paymentFields = existingPayment ? "" : `
+      const paymentFields = existingPayment || reconciliationOnly ? "" : `
         <label class="status">Importe de este pago
           <input id="pendingPaymentAmount" class="field" inputmode="decimal" value="${(remainingMinor / 100).toFixed(2)}" placeholder="Importe del pago">
         </label>
@@ -1740,12 +1759,14 @@ body {
         </label>
       `;
       openModal(
-        existingPayment ? "Reintentar registro del pago" : "Registrar pago parcial",
+        reconciliationOnly ? "Reconciliar pagos registrados" : existingPayment ? "Reintentar registro del pago" : "Registrar pago parcial",
         `<p>Venta ${esc(sale.saleId || sale.idempotencyKey)} · total ${money(sale.totalVenta)}.</p>
          <p>Pagado: <strong>${money((Number(sale.amountPaidMinor || 0)) / 100)}</strong> · Pendiente: <strong>${money(remainingMinor / 100)}</strong>.</p>
-         ${existingPayment
-           ? `<p>Se recuperará el intento ya persistido de ${esc(pendingIntent.medioPago || "pago")} por ${money(pendingIntent.importeAplicado || 0)}. No vuelvas a cobrarlo externamente.</p>`
-           : `<p>Registra un solo parcial. Después se emitirá su justificante y la venta seguirá abierta por el saldo restante.</p>${paymentFields}`}`,
+         ${reconciliationOnly
+           ? `<p>Los importes ya constan como cobrados y registrados. Esta acción solo reintentará la auditoría y conciliación; no añadirá otro pago ni solicitará dinero al cliente.</p>`
+           : existingPayment
+             ? `<p>Se recuperará el intento ya persistido de ${esc(pendingIntent.medioPago || "pago")} por ${money(pendingIntent.importeAplicado || 0)}. No vuelvas a cobrarlo externamente.</p>`
+             : `<p>Registra un solo parcial. Después se emitirá su justificante y la venta seguirá abierta por el saldo restante.</p>${paymentFields}`}`,
         async () => {
           const payload = {
             sessionId: sale.sessionId || state.session?.sessionId,
@@ -1758,7 +1779,7 @@ body {
             payload.externalReference = pendingIntent.externalReference || null;
             payload.externalPaymentConfirmed = pendingIntent.externalPaymentConfirmed === true;
             payload.cashReceivedConfirmed = pendingIntent.medioPago === "EFECTIVO";
-          } else {
+          } else if (!reconciliationOnly) {
             const amount = num($("pendingPaymentAmount").value);
             const amountScaled = amount * 100;
             const amountMinor = Math.round(amountScaled);
@@ -1823,6 +1844,8 @@ body {
             } else if (saleData.paymentErrorCode || saleData.resolutionErrorCode ||
                 saleData.requiresReconciliation === true) {
               toast("El pago requiere conciliación. No repitas el cobro externo.");
+            } else if (reconciliationOnly && saleData.requiresReconciliation !== true) {
+              toast("Auditoría y conciliación recuperadas. No se ha realizado un nuevo cobro.");
             } else if (saleData.paymentStatus === "PAID" && saleData.pendingBalanceMinor === 0) {
               toast("Venta cobrada íntegramente. Todos los parciales están conciliados en Wix.");
             } else if (confirmedIntent) {
@@ -1830,13 +1853,19 @@ body {
             } else {
               toast("El pago no tiene confirmación completa. No repitas el cobro.");
             }
+            if (confirmedIntent) {
+              showSaleReceipt(saleData);
+              return { keepOpen: true };
+            }
           } finally {
             setBusy(false);
             renderTicket();
           }
         }
       );
-      if (existingPayment) {
+      if (reconciliationOnly) {
+        $("modalConfirm").textContent = "Reconciliar sin cobrar";
+      } else if (existingPayment) {
         $("modalConfirm").textContent = "Reconciliar pago existente";
       } else {
         const methodSelect = $("pendingPaymentMethod");
@@ -1925,7 +1954,7 @@ body {
       if (blockers.includes("TPV_WRITE_V1_TAX_RATE_UNVERIFIABLE")) messages.push("La tasa impositiva de alguna línea no puede verificarse.");
       if (blockers.includes("TPV_WRITE_V1_MULTI_VAT_UNSUPPORTED")) messages.push("La venta combina varias tasas de IVA; la escritura V1 solo admite una.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_REQUIRED")) messages.push("Añade un medio de pago.");
-      if (blockers.includes("TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED")) messages.push("La escritura V1 admite un único medio de pago por venta.");
+      if (blockers.includes("TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED")) messages.push("Registra un solo parcial por operación; después podrás completar la misma venta con otro medio.");
       if (blockers.includes("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED")) messages.push("El medio de pago no está habilitado en el contrato V1.");
       if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_REFERENCE_REQUIRED")) messages.push("Introduce la referencia externa del datáfono o Bizum.");
       if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED")) messages.push("Confirma que el cobro externo está aprobado y completado.");
@@ -2242,6 +2271,9 @@ body {
     const saleData = normalizeSaleResponse(result?.data ?? result);
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
     storeLastSale(saleData, salePayload.sessionId);
+    const hasConfirmedPayment = (saleData.paymentSelection || []).some((payment) =>
+      payment.confirmed === true && Boolean(payment.ledgerMovementId)
+    );
     const paymentConfirmed = saleData.paymentStatus === "PAID" &&
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
@@ -2262,6 +2294,10 @@ body {
     state.payments = [];
     state.saleQuote = null;
     renderTicket();
+    if (hasConfirmedPayment) {
+      showSaleReceipt(saleData);
+      return { keepOpen: true };
+    }
   }
 
   $("saveSale").onclick = () => {
