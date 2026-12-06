@@ -235,12 +235,16 @@ test("sale receipt helpers are shared outside renderTicket and each confirmed pa
     const storeLastSale = widget.indexOf("function storeLastSale(saleData, fallbackSessionId)");
     const normalizeSaleResponse = widget.indexOf("function normalizeSaleResponse(saleData)");
     const presenter = widget.indexOf("function showSaleReceipt(saleData)");
+    const collectPendingSale = widget.indexOf("function collectPendingSale(sale)");
+    const cancelPendingSale = widget.indexOf("function cancelPendingSale(sale)");
     const receiptStart = widget.indexOf("function saleReceiptHtml(sale)");
     const receiptEnd = widget.indexOf("function refundReceiptHtml(refund)", receiptStart);
     const receipt = widget.slice(receiptStart, receiptEnd);
     assert.ok(storeLastSale >= 0 && storeLastSale < renderTicket, "storeLastSale must be visible to persistSale");
     assert.ok(normalizeSaleResponse >= 0 && normalizeSaleResponse < renderTicket, "sale response normalization must be shared");
     assert.ok(presenter >= 0 && presenter < renderTicket, "receipt presenter must be shared");
+    assert.ok(collectPendingSale >= 0 && collectPendingSale < renderTicket, "payment resolver must not be recreated during ticket rendering");
+    assert.ok(cancelPendingSale >= 0 && cancelPendingSale < renderTicket, "sale cancellation helper must be shared");
     assert.ok(receiptStart >= 0 && receiptEnd > receiptStart);
     assert.match(receipt, /sale\.lastPayment \|\| selection\[selection\.length - 1\]/);
     assert.match(receipt, /JUSTIFICANTE DE PAGO PARCIAL/);
