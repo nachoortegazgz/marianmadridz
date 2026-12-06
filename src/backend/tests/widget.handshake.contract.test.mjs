@@ -12,7 +12,7 @@ test("widget postMessage uses an explicit parent origin and fails closed when un
   assert.doesNotMatch(calendar, /allowAnyOriginFallback/);
   assert.ok(calendar.includes("const target=parentOrigin;"));
   assert.ok(calendar.includes('if(!target)'));
-  assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId:makeMessageId(type.toLowerCase()),bridgeId:state.bridgeId,payload:messagePayload},target)'));
+  assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId,bridgeId:state.bridgeId,payload:messagePayload},target)'));
   assert.match(calendar, /const messagePayload=\{\.\.\.payload,nonce:state\.nonce\}/);
   assert.match(calendar, /url\.protocol!=="https:"/);
   assert.doesNotMatch(calendar, /targetOrigin=["']\*["']/);
@@ -171,4 +171,40 @@ test("admin page verifies postMessage capability before using the fallback widge
   assert.match(adminPage, /typeof primaryWidget\.postMessage === "function"/);
   assert.match(adminPage, /typeof fallbackWidget\.postMessage === "function"/);
   assert.doesNotMatch(adminPage, /\$w\("#htmlAdministracion"\) \|\| \$w\("#htmlAdmin"\)/);
+});
+
+
+test("service iframe validates parent source, exact origin and a cryptographic session nonce", () => {
+  const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
+  const servicePage = readFileSync(resolve(process.cwd(), "src/pages/Pagina de servicio 2.xnfr4.js"), "utf8");
+
+  assert.match(serviceWidget, /window\.crypto\.getRandomValues/);
+  assert.match(serviceWidget, /event\.source !== window\.parent/);
+  assert.match(serviceWidget, /isTrustedOrigin\(eventOrigin, message\)/);
+  assert.match(serviceWidget, /nonce: state\.nonce/);
+  assert.match(serviceWidget, /message\.messageId\) !== state\.activeBookMessageId/);
+  assert.match(servicePage, /transport: "wix-html-component"/);
+  assert.match(servicePage, /requireNonce: true/);
+  assert.doesNotMatch(servicePage, /allowOpaqueOrigin:\s*true/);
+});
+
+test("calendar dual availability shows both phase times and the actual gap", () => {
+  assert.match(calendar, /function slotGapMinutes\(slot\)/);
+  assert.match(calendar, /Fase 2 · /);
+  assert.match(calendar, /espera /);
+  assert.match(calendar, /Fase 1 /);
+  assert.match(calendar, /aria-pressed/);
+});
+
+test("calendar booking requests fail cleanly when postMessage cannot be sent and ignore stale replies", () => {
+  assert.match(calendar, /if\(!post\(MESSAGE_TYPES\.BOOK,p,messageId\)\)/);
+  assert.match(calendar, /activeBookingMessageId/);
+  assert.match(calendar, /text\(m\.messageId\)!==state\.activeBookingMessageId/);
+  assert.match(calendar, /state\.processing=false;[\s\S]{0,100}No se pudo enviar la solicitud al calendario/);
+});
+
+test("service widget limits selected add-ons to the backend contract maximum", () => {
+  const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
+  assert.match(serviceWidget, /state\.selectedAddonIds\.size >= CONFIG\.MAX_ADDONS/);
+  assert.match(serviceWidget, /Puedes seleccionar un máximo de /);
 });
