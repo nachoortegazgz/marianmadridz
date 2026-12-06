@@ -48,8 +48,8 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] **TPV-10 — Bono bloqueado** (Fricción temporal (V1)).
 - [ ] **TPV-11 — Tarjeta regalo bloqueada** (Fricción temporal (V1)).
 - [ ] **TPV-12 — Otros medios bloqueados** (Fricción temporal (V1)).
-- [ ] **TPV-13 — Pagos parciales secuenciales**. Implementación de código en PR #957: una venta/pedido Wix con pagos individuales acumulativos, saldo pendiente y justificante por parcial. El lote de varios medios en una sola petición se rechaza con `TPV_PAYMENT_BATCH_UNSUPPORTED`. CI post-merge falló y Runtime Wix no está comprobado; pendiente corregir contratos y validar el ciclo completo.
-- [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio se calcula solo para EFECTIVO; los demás medios no están habilitados. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [ ] **TPV-13 — Pagos parciales secuenciales**. Implementación acumulativa en PR #957 y endurecimiento de reintentos en PR #958: una venta/pedido Wix, un intent y ledger por parcial, saldo pendiente y justificante por pago. Los lotes multimedio en una sola petición se rechazan con `TPV_PAYMENT_BATCH_UNSUPPORTED`; no se rechazan los parciales secuenciales. CI de PR #958 en verificación; Runtime Wix pendiente.
+- [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio solo se admite para EFECTIVO; TARJETA y BIZUM no admiten cambio. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-15 — Ticket vacío bloqueado** (Integridad). Se rechazan tickets vacíos antes de persistir. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-16 — Registro sin sesión bloqueado** (Seguridad / Integridad). Los WebMethods de escritura exigen sesión de caja abierta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-17 — Apertura sin previsualización** (Integridad). La apertura requiere previsualización y confirmación del arqueo inicial. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
@@ -269,7 +269,7 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 | TPV-13 | PASS offline | Sale preparation y writer V1 rechazan split tender. |
 | TPV-14 | PASS offline | Pruebas de cambio: solo efectivo; importe aplicado exacto en céntimos. |
 | TPV-15 | PARCIAL | Existe validación backend `TPV_LINES_REQUIRED`; no se localizó una prueba conductual dedicada que envíe ticket vacío al writer. |
-| TPV-16 | PASS offline contractual | Guards de WebMethods, sesión abierta y política de autorización backend. |
+| TPV-16 | PASS offline contractual | La sesión abierta se exige en backend; el acceso a la página lo gobierna la visibilidad nativa de Wix, sin RBAC duplicado por MapaStaff. |
 | TPV-17 | PASS offline contractual | Apertura exige `expectedSessionId` y previsualización; suite de apertura/handshake. |
 | TPV-18 | PASS offline contractual | Lock/CAS de sesión, singleton y bootstrap explícito cubiertos por pruebas de persistencia y apertura. |
 | TPV-19 | PARCIAL | El contrato comprueba `TPV_SESSION_PREVIEW_STALE`; no se ejecuta una carrera real de dos operadores en Wix. |
