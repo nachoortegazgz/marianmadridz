@@ -648,6 +648,17 @@ export async function closeTpvCajaSessionProjection({
         const timestamp = closedAt instanceof Date ? closedAt : new Date(closedAt);
         if (Number.isNaN(timestamp.getTime())) throw new Error("TPV_CLOSE_TIMESTAMP_INVALID");
         const closedBy = String(operatorId || "");
+        const countedByPaymentMethodMinor = Object.fromEntries(
+            Object.entries(countedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+        );
+        const expectedByPaymentMethodMinor = Object.fromEntries(
+            Object.entries(expectedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+        );
+        const differenceByPaymentMethodMinor = Object.fromEntries(
+            Object.entries(differenceByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+        );
+        const cashWithdrawnMinor = Math.round(Number(cashWithdrawn) * 100);
+        const fundCashMinor = Math.round(Number(fundCash) * 100);
         const runtime = {
             ...state,
             closePending: false,
@@ -657,17 +668,11 @@ export async function closeTpvCajaSessionProjection({
             closePendingTraceId: null,
             closedAt: timestamp,
             closedBy,
-            countedByPaymentMethodMinor: Object.fromEntries(
-                Object.entries(countedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
-            ),
-            expectedByPaymentMethodMinor: Object.fromEntries(
-                Object.entries(expectedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
-            ),
-            differenceByPaymentMethodMinor: Object.fromEntries(
-                Object.entries(differenceByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
-            ),
-            cashWithdrawnMinor: Math.round(Number(cashWithdrawn) * 100),
-            fundCashMinor: Math.round(Number(fundCash) * 100),
+            countedByPaymentMethodMinor,
+            expectedByPaymentMethodMinor,
+            differenceByPaymentMethodMinor,
+            cashWithdrawnMinor,
+            fundCashMinor,
         };
         const updated = {
             ...caja,
@@ -690,8 +695,11 @@ export async function closeTpvCajaSessionProjection({
         };
         const alreadyClosed = caja.cashRegisterStatus === "CERRADA" && caja.closedAt;
         const projectionMatches = alreadyClosed &&
-            Number(state.fundCashMinor) === Math.round(Number(fundCash) * 100) &&
-            Number(state.cashWithdrawnMinor) === Math.round(Number(cashWithdrawn) * 100) &&
+            Number(state.fundCashMinor) === fundCashMinor &&
+            Number(state.cashWithdrawnMinor) === cashWithdrawnMinor &&
+            stableSerialize(state.countedByPaymentMethodMinor || {}) === stableSerialize(countedByPaymentMethodMinor) &&
+            stableSerialize(state.expectedByPaymentMethodMinor || {}) === stableSerialize(expectedByPaymentMethodMinor) &&
+            stableSerialize(state.differenceByPaymentMethodMinor || {}) === stableSerialize(differenceByPaymentMethodMinor) &&
             Number(caja.countedCash) === Number(countedCash) &&
             Number(caja.expectedCash) === Number(expectedCash) &&
             Number(caja.difference) === Number(difference);
