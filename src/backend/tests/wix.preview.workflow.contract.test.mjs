@@ -270,7 +270,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(workflow.includes("test_customer_confirmed:"));
     assert.ok(workflow.includes("secrets.WIX_TPV_TEST_CUSTOMER_NAME"));
     assert.ok(workflow.includes("inputs.mode == 'e2e'"));
-    assert.ok(workflow.includes("Wix Automations and outbound notifications have not been disabled or safely scoped to QA"));
+    assert.ok(workflow.includes("Active Wix Automations have not been confirmed safe for synthetic QA triggers"));
     assert.ok(workflow.includes("Fictitious transaction confirmation is required"));
     assert.ok(workflow.includes("Missing Actions secret WIX_TPV_TEST_CUSTOMER_NAME"));
     assert.ok(workflow.includes("wix-preview.log"));
