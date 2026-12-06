@@ -10,15 +10,16 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md).
 - [Política QA](docs/QA-TESTING-POLICY.md).
 - [Canon de arquitectura](docs/PROJECT-CANON.md).
+- [Política QA](docs/QA-TESTING-POLICY.md).
 - [Contrato TPV](docs/TPV-UNIFIED-FLOW.md).
 - [Release readiness](docs/RELEASE-READINESS.md).
-- [Plan de cierre MVP y checklist](docs/MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md).
+- [Plan único de cierre MVP](docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
 - [Auditoría Gemini](docs/GEMINI-AUDIT-TRACKER.md).
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
 ## Estado
 
-**NO-GO comercial.** GitHub Actions del HEAD revisado supera los gates offline, pero no acredita Wix Runtime, sincronización Git↔Wix, conciliación CMS, aceptación fiscal ni hardware. Consultar [STATE-NOW](docs/STATE-NOW.md) para SHA, runs y bloqueadores vigentes.
+**NO-GO comercial.** CI offline PASS en main no acredita Wix Runtime, sincronización Git↔Wix, conciliación CMS, aceptación fiscal ni hardware. Consultar [STATE-NOW](docs/STATE-NOW.md) para HEAD, runs y bloqueadores vigentes.
 
 ## Código y pruebas
 
