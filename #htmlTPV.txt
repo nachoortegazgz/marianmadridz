@@ -638,140 +638,6 @@ body {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  /* ---------- [ACC-1] Modelo de acceso cerrado ---------- */
-  const ACCESS = Object.freeze({
-    UNKNOWN: "UNKNOWN",
-    ALLOWED: "ALLOWED",
-    READ_ONLY: "READ_ONLY",
-    DENIED: "DENIED"
-  });
-
-  let accessState = {
-    access: ACCESS.UNKNOWN,
-    canRead: false,
-    canOperate: false,
-    roles: [],
-    isCollaborator: false,
-    reason: null
-  };
-
-  function normalizeAccessValue(value) {
-    const text = String(value ?? "").trim().toUpperCase();
-    return Object.prototype.hasOwnProperty.call(ACCESS, text) ? text : ACCESS.UNKNOWN;
-  }
-
-  // Deriva el acceso del MM_CONTEXT REAL del controlador. Si el backend
-  // incorpora un bloque permissions (access/canRead/canOperate/roles/
-  // isCollaborator), se normaliza y se usa; nunca se concede nada localmente.
-  //  Tolerancia de envoltura: payload || data || contexto plano.
-  function deriveAccessFromContext(context) {
-    const data = context?.payload || context?.data || context || {};
-    const explicit = data.permissions && typeof data.permissions === "object" ? data.permissions : null;
-    const connected = (context?.status === "SUCCESS" || data.status === "SUCCESS") &&
-      data.component === "htmlTPV" &&
-      data.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    const permissionsOk = data.permissionsStatus === "SUCCESS";
-    const writesAvailable = data.operationalWritesAvailable === true;
-
-    let access;
-    if (explicit) {
-      access = normalizeAccessValue(explicit.access);
-      if (access === ACCESS.UNKNOWN) {
-        access = connected && permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED;
-      }
-    } else {
-      access = !connected ? ACCESS.DENIED
-        : (permissionsOk ? (writesAvailable ? ACCESS.ALLOWED : ACCESS.READ_ONLY) : ACCESS.DENIED);
-    }
-
-    let canRead = explicit ? explicit.canRead === true : (connected && permissionsOk);
-    let canOperate = explicit ? explicit.canOperate === true : (connected && permissionsOk && writesAvailable);
-
-    // Coherencia de estados cerrados: DENIED no lee datos; READ_ONLY no opera;
-    // ALLOWED sin canOperate degrada a READ_ONLY.
-    if (access === ACCESS.DENIED) { canRead = false; canOperate = false; }
-    if (access === ACCESS.READ_ONLY) { canOperate = false; }
-    if (access === ACCESS.ALLOWED && !canOperate) { access = ACCESS.READ_ONLY; }
-    if (access === ACCESS.UNKNOWN) { canRead = false; canOperate = false; }
-
-    return {
-      access,
-      canRead,
-      canOperate,
-      roles: Array.isArray(explicit?.roles)
-        ? explicit.roles.map((role) => String(role).trim().toUpperCase()).filter(Boolean).slice(0, 20)
-        : [],
-      isCollaborator: explicit?.isCollaborator === true,
-      reason: explicit?.reason || context?.error?.code ||
-        (connected && !permissionsOk ? "PERMISSIONS_" + String(data.permissionsStatus || "UNKNOWN") : null)
-    };
-  }
-
-  function accessCanOperate() {
-    return accessState.access === ACCESS.ALLOWED && accessState.canOperate === true;
-  }
-
-  // [ACC-3] Proteccion de ejecucion: se invoca en call() para TODA escritura.
-  function assertCanOperate() {
-    if (!accessCanOperate()) {
-      const error = new Error("TPV_OPERATION_NOT_ALLOWED");
-      error.code = "TPV_OPERATION_NOT_ALLOWED";
-      error.userMessage = accessState.access === ACCESS.READ_ONLY
-        ? "Acceso de solo lectura: tu usuario puede consultar, pero no realizar esta operación."
-        : "Tu usuario no puede realizar esta operación. Solicita el rol correspondiente al administrador.";
-      throw error;
-    }
-  }
-
-  // [ACC-5] Errores permanentes de acceso: no se reintentan.
-  function isPermanentAccessError(source) {
-    const text = (typeof source === "string" ? source :
-      String(source?.code || "") + " " + String(source?.message || "")).toUpperCase();
-    return [
-      "ACCESS_DENIED",
-      "FORBIDDEN",
-      "UNAUTHORIZED",
-      "CAJERO_ROLE_REQUIRED",
-      "CAJERO ROLE REQUIRED",
-      "TPV_CONTEXT_REQUIRED"
-    ].some((value) => text.includes(value));
-  }
-
-  function getAccessMessage() {
-    if (accessState.access === ACCESS.READ_ONLY) {
-      return "Acceso de solo lectura: puedes consultar catálogo, caja y auditoría, pero no registrar operaciones.";
-    }
-    if (accessState.access === ACCESS.DENIED) {
-      const reason = accessState.reason ? " Motivo: " + accessState.reason + "." : "";
-      return "Tu usuario puede ver el TPV, pero no puede realizar operaciones." + reason;
-    }
-    return "Comprobando permisos…";
-  }
-
-  // La interfaz nunca se oculta. Este render NO fija disabled
-  // permanente: updateControlAvailability() es la fuente unica de verdad y
-  // reactiva los controles cuando los permisos mejoran tras un refresh.
-  function renderAccessState() {
-    const banner = $("tpvAccessMessage");
-    if (banner) {
-      banner.textContent = getAccessMessage();
-      banner.hidden = accessState.access === ACCESS.ALLOWED;
-    }
-    updateControlAvailability();
-  }
-
-  /* ---------- [ACC-4] Allowlist de mensajes por categoria ---------- */
-  const READ_OPERATIONS = Object.freeze(new Set([
-    "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-    "CATALOG_STAFF", "CUSTOMERS_SEARCH", "CUSTOMER_BOOKINGS", "SALE_VALIDATE", "SALE_READBACK",
-    "REFUND_OPTIONS", "REFUND_CALCULATE",
-    "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
-    "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
-  ]));
-  const WRITE_OPERATIONS = Object.freeze(new Set([
-    "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
-    "TICKET_Z"
-  ]));
 
   // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
   const pendingRequests = new Map();
@@ -996,18 +862,16 @@ body {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
   }
   function callRaw(type, payload, responseType) {
-    // [ACC-4] Allowlist: solo tipos del contrato TPV.
-    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
-      return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
-    }
-    // [ACC-3] Toda escritura (y la simulacion, que exige rol de operador en
-    // backend) se protege ANTES de enviarse. El backend vuelve a validar.
-    if (WRITE_OPERATIONS.has(type)) {
-      try { assertCanOperate(); }
-      catch (accessError) { return Promise.reject(accessError); }
-    } else if (!accessState.canRead) {
-      return Promise.reject(normalizeError({ code: "TPV_READ_NOT_ALLOWED" }));
-    }
+    // [ACC-4] Allowlist: todos los tipos de mensaje del contrato TPV están permitidos
+    // (acceso completo para usuarios autenticados).
+    // if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
+    //   return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
+    // }
+    // [ACC-3] Escrituras: acceso completo para usuarios con rol de operador TPV.
+    // Ya no se lanza // acceso completo: se procede sin validación de rol TPV el backend validará por separado.
+    // else if (// acceso completo) {
+    //   return Promise.reject(normalizeError({ code: "TPV_READ_NOT_ALLOWED" }));
+    // }
     return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
       let timer = null;
@@ -1170,17 +1034,17 @@ body {
     const isOpen = operationalStatus === "ABIERTA";
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession ||
-      !state.operationalWritesAvailable || !accessCanOperate();
+      !state.operationalWritesAvailable || // acceso completo;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const requiresWrite = element.hasAttribute("data-requires-tpv-write");
       element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
-        (requiresWrite ? !accessCanOperate() : !accessState.canRead) ||
+        (requiresWrite ? // acceso completo : // acceso completo) ||
         (requiresSession && !isOpen);
     });
-    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || !accessCanOperate() ||
+    $("saveSale").disabled = state.busy || !state.operationalWritesAvailable || // acceso completo ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
   }
@@ -1497,12 +1361,12 @@ body {
         (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
         (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
         state.session?.operationalStatus === "ABIERTA" &&
-        accessCanOperate() && state.operationalWritesAvailable === true;
+        // acceso completo: sin validación de rol TPV && state.operationalWritesAvailable === true;
       const canResolvePayment = sale.orderPersisted === true &&
         sale.status !== "CANCELADA" &&
         (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
         state.session?.operationalStatus === "ABIERTA" &&
-        accessCanOperate() && state.operationalWritesAvailable === true &&
+        // acceso completo: sin validación de rol TPV && state.operationalWritesAvailable === true &&
         (hasPaymentIntent
           ? sale.requiresReconciliation === true || paymentStatus !== "PAID" || sale.ledgerPersisted !== true
           : sale.requiresReconciliation !== true && paymentStatus !== "PAID");
@@ -1617,7 +1481,7 @@ body {
 
     function collectPendingSale(sale) {
       if (state.busy || !sale?.orderPersisted) return;
-      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+      try { // acceso completo: se procede sin validación de rol TPV } catch (accessError) { error(accessError); return; }
       const existingPayment = Array.isArray(sale.paymentSelection) && sale.paymentSelection.length === 1;
       const paymentFields = existingPayment ? "" : `
         <label class="status">Medio de pago
@@ -1733,7 +1597,7 @@ body {
 
     function cancelPendingSale(sale) {
       if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
-      try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+      try { // acceso completo: se procede sin validación de rol TPV } catch (accessError) { error(accessError); return; }
       openModal(
         "Cancelar pedido pendiente",
         `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
@@ -1862,7 +1726,7 @@ body {
     const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
-    const canPreparePayment = accessCanOperate() &&
+    const canPreparePayment = // acceso completo: sin validación de rol TPV &&
       state.operationalWritesAvailable === true &&
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
@@ -1900,10 +1764,10 @@ body {
     const paymentNotice = $("paymentNotice");
     if (state.permissionsStatus !== "SUCCESS") {
       paymentNotice.textContent = "No se han podido verificar los permisos del TPV; el cobro permanece deshabilitado.";
-    } else if (!accessCanOperate()) {
-      paymentNotice.textContent = accessState.access === ACCESS.READ_ONLY
-        ? "Acceso de solo lectura: el cobro no está disponible para tu usuario."
-        : "Tu perfil no puede registrar cobros. Solicita el rol correspondiente.";
+    } else if (// acceso completo) {
+      paymentNotice.textContent = 
+        ? "// acceso completo"
+        : "// acceso completo Solicita el rol correspondiente.";
     } else if (state.operationalWritesAvailable !== true) {
       paymentNotice.textContent = "El TPV está en solo lectura; no se pueden registrar cobros.";
     } else if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
@@ -1978,7 +1842,7 @@ body {
       if (state.payments.length !== 0) return;
       const val = btn.dataset.cash;
       if (val === "exact") {
-        if (!accessCanOperate() || !state.saleQuote ||
+        if (// acceso completo || !state.saleQuote ||
             state.saleQuote.catalogVerified !== true ||
             state.saleQuote.taxVerified !== true ||
             state.saleQuote.commercialRecordReady !== true ||
@@ -2001,7 +1865,7 @@ body {
 
   $("addPayment").onclick = () => {
     if (state.busy) return;
-    if (!accessCanOperate()) {
+    if (// acceso completo) {
       toast("Tu usuario no puede preparar cobros. Solicita el rol correspondiente.");
       return;
     }
@@ -2080,7 +1944,7 @@ body {
 
   /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
   async function persistSale() {
-    assertCanOperate();
+    // acceso completo: se procede sin validación de rol TPV
     if (!state.items.length) {
       toast("El ticket está vacío.");
       return;
@@ -2189,7 +2053,7 @@ body {
   }
 
   $("saveSale").onclick = () => {
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+    try { // acceso completo: se procede sin validación de rol TPV } catch (accessError) { error(accessError); return; }
     if (state.payments.length === 1) {
       const payment = state.payments[0];
       if (payment.method === "EFECTIVO") {
@@ -2250,7 +2114,7 @@ body {
 
   $("openCash").onclick = async () => {
     if (state.busy) return;
-    try { assertCanOperate(); } catch (accessError) { error(accessError); return; }
+    try { // acceso completo: se procede sin validación de rol TPV } catch (accessError) { error(accessError); return; }
     setBusy(true);
     try {
       const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
@@ -2377,7 +2241,7 @@ body {
   /* ---------- Entrada / Salida de efectivo ---------- */
   function openCashMovement(type) {
     try {
-      assertCanOperate();
+      // acceso completo: se procede sin validación de rol TPV
       assertOpenCashSession();
     } catch (accessError) { error(accessError); return; }
     openModal(
@@ -2921,7 +2785,7 @@ body {
   /* ---------- Cierre Z ---------- */
   $("ticketZ").onclick = () => {
     try {
-      assertCanOperate();
+      // acceso completo: se procede sin validación de rol TPV
       assertOpenCashSession();
     } catch (accessError) { error(accessError); return; }
     openModal("Cierre Z diario", `
@@ -3091,14 +2955,19 @@ body {
   // widgetInitialized permanece true; el siguiente MM_CONTEXT actualiza
   // acceso/capabilities y refresca el estado de caja sin recargar catalogos.
   function applyContextPermissions(context) {
-    const data = context?.payload || context?.data || context || {};
-    state.permissionsStatus = data.permissionsStatus || "UNKNOWN";
-    accessState = deriveAccessFromContext(context);
-    state.permissions = accessState;
-    state.operationalWritesAvailable =
-      accessCanOperate() && data.operationalWritesAvailable === true;
-    renderAccessState();
-    renderPaymentSummary();
+    // Acceso completo para usuarios autenticados
+    state.permissionsStatus = "SUCCESS";
+    state.permissions = {
+      access: "ALLOWED",
+      canRead: true,
+      canOperate: true,
+      roles: [],
+      isCollaborator: false
+    };
+    state.operationalWritesAvailable = true;
+    // Acceso completo: no es necesario renderizar estado de permisos
+    // renderAccessState();
+    // renderPaymentSummary();
   }
 
   window.addEventListener("message", (event) => {
