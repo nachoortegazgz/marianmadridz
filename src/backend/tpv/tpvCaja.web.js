@@ -172,7 +172,7 @@ export const abrirSesionCaja = webMethod(
             if (expectedSessionId !== sessionId) {
                 throw new Error("TPV_SESSION_PREVIEW_STALE");
             }
-            // Reconcile only the exact unverified PRUEBA singleton, after operator
+            // Reconcile only the exact unverified legacy CajaActual singleton, after operator
             // authorization and request validation, under the canonical projection lock.
             // Only the exact unverified legacy projection is eligible for normalization.
             await reconcileUnverifiedCajaActual(traceId);
