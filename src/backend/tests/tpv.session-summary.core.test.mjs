@@ -255,3 +255,89 @@ test("refunds from prior sessions may exceed current-session gross sales and sti
     assert.equal(summary.expectedCashMinor, 29500);
     assert.equal(summary.reconciliationOk, true);
 });
+
+test("Ticket Z reconciles each declared payment method independently", async () => {
+    const {
+        calculateTpvZCountReconciliation,
+        TPV_Z_PAYMENT_METHODS,
+    } = await import("../tpv/tpvCierresCore.js");
+    const result = calculateTpvZCountReconciliation({
+        totals: {
+            expectedCashMinor: 30000,
+            cardMinor: 10000,
+            bizumMinor: 2000,
+            bonoMinor: 1000,
+            giftCardMinor: 500,
+            otherMinor: 300,
+        },
+        countedByPaymentMethodMinor: {
+            EFECTIVO: 31000,
+            TARJETA: 9000,
+            BIZUM: 2000,
+            BONO: 1000,
+            TARJETA_REGALO: 500,
+            OTROS: 300,
+        },
+    });
+
+    assert.deepEqual(TPV_Z_PAYMENT_METHODS, [
+        "EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS",
+    ]);
+    assert.equal(result.countedTotalMinor, 43800);
+    assert.deepEqual(result.differenceByPaymentMethodMinor, {
+        EFECTIVO: 1000,
+        TARJETA: -1000,
+        BIZUM: 0,
+        BONO: 0,
+        TARJETA_REGALO: 0,
+        OTROS: 0,
+    });
+    assert.equal(result.matched, false);
+});
+
+test("Ticket Z count reconciliation rejects missing, extra and invalid method amounts", async () => {
+    const { calculateTpvZCountReconciliation } = await import("../tpv/tpvCierresCore.js");
+    const totals = {
+        expectedCashMinor: 0,
+        cardMinor: 0,
+        bizumMinor: 0,
+        bonoMinor: 0,
+        giftCardMinor: 0,
+        otherMinor: 0,
+    };
+    const valid = {
+        EFECTIVO: 0, TARJETA: 0, BIZUM: 0, BONO: 0, TARJETA_REGALO: 0, OTROS: 0,
+    };
+
+    assert.throws(
+        () => calculateTpvZCountReconciliation({ totals, countedByPaymentMethodMinor: { ...valid, OTROS: undefined } }),
+        /TPV_Z_COUNTED_OTROS_INVALID/
+    );
+    const missing = { ...valid };
+    delete missing.BIZUM;
+    assert.throws(
+        () => calculateTpvZCountReconciliation({ totals, countedByPaymentMethodMinor: missing }),
+        /TPV_Z_COUNT_METHODS_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvZCountReconciliation({
+            totals,
+            countedByPaymentMethodMinor: { ...valid, EXTRA: 0 },
+        }),
+        /TPV_Z_COUNT_METHODS_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvZCountReconciliation({
+            totals,
+            countedByPaymentMethodMinor: { ...valid, EFECTIVO: -1 },
+        }),
+        /TPV_Z_COUNTED_EFECTIVO_INVALID/
+    );
+    assert.throws(
+        () => calculateTpvZCountReconciliation({
+            totals,
+            countedByPaymentMethodMinor: { ...valid, TARJETA: 1.5 },
+        }),
+        /TPV_Z_COUNTED_TARJETA_INVALID/
+    );
+});

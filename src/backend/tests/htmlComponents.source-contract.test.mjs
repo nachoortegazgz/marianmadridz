@@ -243,7 +243,7 @@ test("admin cashier session remains readable when closed; Z close is guarded unl
   assert.match(adminPage, /obtenerEstadoCaja\(\)/);
   assert.match(adminPage, /generarCierreZ\(/);
   assert.doesNotMatch(adminPage, /registerZClosing|getCashierState/);
-  assert.match(adminHtml, /btnZClosing\.disabled = state\.cashRegisterStatus !== 'ABIERTA'/);
+  assert.match(adminHtml, /btnZClosing\.disabled = !\['ABIERTA', 'CIERRE_PENDIENTE'\]\.includes\(state\.cashRegisterStatus\)/);
 });
 
 
@@ -352,5 +352,17 @@ test("every page consumer identifies its widget component in bridge options", ()
     [servicePage, "htmlWidgetCustomService"],
   ]) {
     assert.ok(source.includes(`component: "${component}"`));
+  }
+});
+
+test("TPV HTML component scripts parse as JavaScript", () => {
+  for (const fileName of ["#htmlTPV.txt", "#htmlAdmin.txt"]) {
+    const html = read(fileName);
+    for (const [index, source] of extractInlineScripts(html, fileName).entries()) {
+      assert.doesNotThrow(
+        () => new vm.Script(source, { filename: fileName + "#" + index }),
+        fileName + " script " + index + " must parse",
+      );
+    }
   }
 });

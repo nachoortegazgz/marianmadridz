@@ -1,59 +1,60 @@
 # Release readiness — Marian Madrid
 
-**Revisión:** 2026-12-06 · **HEAD main revisado:** `aa2025a8b03397b11913433e9bd2191042cf6b11`  
-**Veredicto global: NO-GO comercial.**
-
-El código versionado supera los gates offline en el HEAD revisado. No existe evidencia suficiente para aceptar el MVP en Wix Runtime ni para operar comercialmente.
+**Corte:** 2026-12-06 · **HEAD main:** `aa2025a8b03397b11913433e9bd2191042cf6b11`
+**Veredicto:** **NO-GO comercial**.
 
 ## Matriz de aceptación
 
-| Dominio | Estado | Evidencia necesaria para aceptar |
+| Dominio | Estado | Gate pendiente |
 |---|---|---|
-| Capa 0 — seguridad, DAL, validación y persistencia | CI offline PASS | Runtime de WebMethods, permisos, errores, persistencia, locks e idempotencia |
-| Capa 1 — Bookings simples/duales | Implementación integrada; Runtime no comprobado | Crear, confirmar, cancelar y reprogramar F1/F2; gap, profesional, compensación y read-back |
-| Capa 2 — TPV/caja | Implementación integrada; Runtime no comprobado | Apertura, venta, medios de pago, movimientos, refund, X/Z, ledger físico, read-back y conciliación |
-| Capa 3 — auditoría/exportación | Base #951 integrada; endurecimiento de writers en PR #966 (abierta, no integrada); Runtime no comprobado | PR #951 integra paquete C3 determinista, clasificación por marcador canónico, outbox append-only con paginación y verificación Graph. La rama #966 añade validación estricta de metadatos de manifiesto, entrega y reintentos con regresiones offline; falta merge/post-merge CI y verificar permisos, entrega y read-back efectivos en SharePoint |
-| Fiscal/SIF/Veri*Factu | No habilitado | Requisitos BOE/AEAT, vectores oficiales, configuración aprobada, cadena, remisión y recuperación |
-| Git↔Wix | No comprobado | SHA/fingerprint real en Editor/Published y correspondencia con main |
-| Hardware | No comprobado | Impresora, cajón y lector físicos en flujo real |
+| Capa 0 | CI offline PASS en HEAD | Wix Runtime autenticado de permisos, persistencia, locks e idempotencia |
+| Bookings V2 | Implementación versionada | E2E simple/dual, gap, cancelación/reprogramación, calendario y read-back |
+| TPV/caja | Pagos parciales secuenciales y reconciliación legacy integrados en código | Preview/Runtime, Add Payments, read-back, tickets, ledger, X/Z y conciliación |
+| Acceso TPV | Página con visibilidad nativa Wix; WebMethods `Permissions.Anyone` sin guard de identidad/rol/siteId | Configuración nativa y operación Runtime no comprobadas. La invocación directa está aceptada por el propietario |
+| Capa 3 | Outbox/entrega implementados; PR #963 abierta, CI offline y secret scanning SUCCESS | Merge de #963 y transporte Graph/SharePoint real con read-back |
+| Fiscal/SIF/Veri*Factu | No habilitado | Contrato y configuración fiscal, vectores BOE/AEAT, aceptación profesional y pruebas |
+| Git↔Wix | No comprobado | SHA/fingerprint instalado y sincronización |
+| Wix CLI / Runtime | PR #965 Draft; contrato estático PR SUCCESS, pasos CLI y E2E SKIPPED en check `47598994617` | Ejecutar `workflow_dispatch` autorizado para validar CLI y después E2E Preview/Runtime; no publicar ni sincronizar código del Editor clásico por inferencia |
+| Hardware | No comprobado | Impresora, cajón y terminal físico |
 
-## Evidencia CI vigente
+## CI del HEAD
 
-- [Base main] HEAD `aa2025a8b03397b11913433e9bd2191042cf6b11`. El estado resumido de las áreas previamente integradas permanece en [STATE-NOW](STATE-NOW.md); los números de ejecuciones anteriores son históricos.
-- [PR #966, rama aún no integrada] Backend offline quality gates: [run 47600659759](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600659759) — SUCCESS.
-- [PR #966] Suite: `118 suites / 1.064 PASS / 0 FAIL`; Layer 1 `40 suites / 525 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; `integrationOutbox.contract.test.mjs`: `8 PASS / 0 FAIL`.
-- [PR #966] Wix SDK checks (eCommerce Cart, eCommerce Transactions y TPV), ESLint y secret scanning: SUCCESS. Secret scanning: [run 47600659732](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600659732).
-- [Pendiente] Post-merge CI sobre el SHA resultante de main: no existe aún porque PR #966 sigue abierta.
+- Backend offline quality gates: [run 47595445047](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595445047) — SUCCESS.
+- Secret scanning: [run 47595445028](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595445028) — SUCCESS.
+- PR #963: backend offline quality gates [run 47595600257](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595600257) SUCCESS; secret scanning run `47595600287` SUCCESS. La suite reportada en la PR: 118 suites / 1.064 PASS / 0 FAIL.
+- PR #965: backend offline quality gates run `47598994634` SUCCESS; secret scanning run `47598994644` SUCCESS; workflow TPV run `47598994617` SUCCESS únicamente en el job de contrato estático. En ese run, los pasos Install Wix CLI, Authenticate Wix CLI, Validate Runtime URL y Execute authenticated TPV E2E constan como SKIPPED.
 
-Esto acredita únicamente los gates offline ejecutados por GitHub Actions sobre la rama de PR #966. No equivale a Wix Preview/Runtime, prueba de navegador, conciliación CMS, entrega real Graph/SharePoint, aceptación fiscal ni GO comercial.
+Estos runs acreditan únicamente los workflows ejecutados sobre el commit indicado. No son evidencia de Wix Runtime, persistencia CMS live, hardware, transporte SharePoint ni aceptación fiscal.
 
 ## Bloqueadores
 
-- [#416 P0](https://github.com/nachoortegazgz/marianmadridz/issues/416): compensaciones y singleton de caja; exige snapshot read-only actual y reconciliación canónica trazable.
-- [PR #946 P0](https://github.com/nachoortegazgz/marianmadridz/pull/946): autorización de WebMethods TPV. No fusionar hasta demostrar que un MEMBER sin rol/página autorizada no puede invocar directamente los métodos y que un colaborador USER autorizado conserva acceso.
-- [#209 P0](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu; mantener fail-closed hasta completar y aprobar el sistema.
-- [#211 P1](https://github.com/nachoortegazgz/marianmadridz/issues/211): Bookings + Payments + agentes externos; E2E autenticado pendiente.
-- [#164 P1](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge del calendario; E2E navegador pendiente.
+- [#416 P0](https://github.com/nachoortegazgz/marianmadridz/issues/416): compensaciones pendientes y reconciliación de caja/proyecciones.
+- [#209 P0](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu y aceptación fiscal.
+- [#211 P1](https://github.com/nachoortegazgz/marianmadridz/issues/211): E2E Bookings/Payments/agentes.
+- [#164 P1](https://github.com/nachoortegazgz/marianmadridz/issues/164): handshake calendario en navegador/Preview.
+- [#963](https://github.com/nachoortegazgz/marianmadridz/pull/963): PR Capa 3 abierta, no integrada.
 
-## Gates obligatorios de salida
+## Gates de salida
 
-1. Identificar el SHA/fingerprint realmente instalado en Wix.
+1. Acreditar SHA/fingerprint instalado en Wix y sincronización Git↔Wix.
 2. Ejecutar E2E autenticado de reservas simples/duales y calendario.
-3. Resolver #416 con lectura previa, writer/lock canónico, read-back y conciliación; no editar ledgers.
-4. Completar ciclo TPV en el sitio QA con datos sintéticos identificables y sin efectos externos reales.
-5. Acreditar Orders/Payments, cancelaciones, devoluciones y automatizaciones sin duplicados ni estados huérfanos.
-6. Completar Capa 3, exportaciones y pruebas de hardware aplicables.
-7. Resolver #209 con fuentes BOE/AEAT vigentes, vectores oficiales y aprobación del titular/asesoría. No enviar datos fiscales reales durante QA.
-8. Registrar SHA, entorno, identidad/rol, caso, traceId/testRunId, resultado, read-back y logs seguros.
-9. Obtener aprobación expresa del propietario antes de cualquier GO comercial.
+3. Resolver #416 mediante lectura actual, correlación de origen, writers/locks canónicos y read-back; preservar ledgers.
+4. Completar ciclo TPV: apertura, ventas, pagos parciales secuenciales, saldo pendiente, justificantes, devoluciones admitidas y Cierre Z manual con arqueo por medio, segundo conteo completo cuando proceda, fondo retenido, efectivo retirado, diferencias auditadas y read-back.
+5. Acreditar Wix Orders/Payments, CMS, automatizaciones y ausencia de estados huérfanos.
+6. Verificar Capa 3, entrega SharePoint y hardware aplicable.
+7. Completar SIF/Veri*Factu con BOE/AEAT, vectores oficiales y aprobación del titular/asesoría.
+8. Registrar SHA, entorno, caso, traceId/testRunId, resultados y read-back sin PII ni secretos.
+9. Obtener aprobación expresa del propietario.
 
-## Reglas de interpretación
+## Reglas
 
-- CI, lint, mocks y tests offline no prueban Wix Runtime.
-- Preview/Runtime no acredita por sí solo conformidad fiscal ni operación comercial completa.
-- Un pedido no demuestra pago recibido; un estado Wix PAID no demuestra conciliación física de caja.
-- No borrar ledgers, movimientos contabilizados ni cierres. Rectificaciones append-only.
-- No ejecutar reconciliadores, crons ni writers sobre CMS con snapshots históricos o sin correlación del origen.
-- No habilitar remisión AEAT, firma fiscal ni cobros reales por el mero hecho de que CI esté verde.
+- Tests, mocks, lint y CI offline no prueban Runtime.
+- Runtime no acredita por sí solo conformidad fiscal ni operación comercial completa.
+- Pedido creado no equivale a pago recibido; pago Wix no equivale a conciliación física de caja.
+- No borrar ledgers, movimientos contabilizados ni cierres; rectificar mediante eventos trazables.
+- No ejecutar writers, crons ni reconciliadores sobre snapshots históricos.
+- No declarar GO por completar una checklist documental.
 
-**Decisión:** mantener NO-GO comercial hasta cerrar todos los gates aplicables y obtener aprobación expresa.
+PR [#964](https://github.com/nachoortegazgz/marianmadridz/pull/964) contiene esta actualización documental y permanece Draft, no integrada. PR [#965](https://github.com/nachoortegazgz/marianmadridz/pull/965) también permanece Draft; el check PR no ejecutó autenticación CLI ni Runtime.
+
+**Decisión vigente: NO-GO comercial.**

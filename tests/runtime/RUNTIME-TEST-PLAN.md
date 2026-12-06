@@ -116,18 +116,18 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 
 ## 7. Workflow y secretos
 
-Workflow: `.github/workflows/wix-tpv-preview.yml`.
+Workflow: `.github/workflows/wix-tpv-preview.yml`. Diseño y contrato: [WIX-PREVIEW-AUTHENTICATED-RUNNER](../../docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
 
-- Se lanza manualmente desde la rama/commit que se quiere probar.
-- Requiere la URL HTTPS de Preview abierta desde Wix Editor/Local Editor.
-- Usa el secreto `WIX_STORAGE_STATE_B64` para autenticar Playwright; nunca se publica ni se adjunta el storageState.
-- El modo predeterminado es `read-only`: handshake, identidad del miembro, visibilidad nativa de la página por rol (cuando se pruebe con cuenta real), capabilities comunes de UI, `CASHIER_STATE` y, si hay sesión, lecturas de ledger/auditoría. Termina con `PASS_READ_ONLY` sin invocar escritores.
-- El modo `e2e` requiere las confirmaciones `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`, además de URL y sesión autenticada. Los valores deben corresponder al contrato real del workflow/runner; no mantener `data_isolation_confirmed` como requisito de Sandbox obligatorio. Confirmar el modo test de pagos y el control efectivo de automatizaciones antes de cada caso.
-- La confirmación del sitio QA y de los efectos externos no sustituye la revisión de cada flujo. No se exige Sandbox; sí se exige confirmar el sitio destino, el modo test de pagos y los destinatarios de automatizaciones que puedan dispararse. Si se detecta un efecto externo concreto no neutralizado, se aplica la Norma de oro: pausa única, comunicación y, tras confirmación del propietario, alternativa simulada/adaptada que complete el caso sin producir ese efecto.
-- El modo `e2e` crea pedidos Wix y escribe en el ledger; no es una prueba inocua. Nunca adopta ni cierra una sesión preexistente. Si detecta una sesión abierta, no la modifica ni la adopta: informa una sola vez del estado y continúa con la alternativa autorizada (cerrar esa sesión por su ciclo normal o utilizar un fixture/sesión de prueba independiente conforme al contrato); no repite el bloqueo ni abandona la batería.
-- Conserva únicamente el informe JSON anonimizado; nunca adjunta storageState.
-- No usa `wix preview` de Headless/Apps como sustituto del Preview de Wix Editor clásico.
-- No publica el sitio.
+- En PR de este repositorio y push a main, GitHub Actions instala Wix CLI for Sites, autentica con `CLI_API_KEY`, crea un Preview remoto desde el checkout exacto (Local code) y ejecuta Playwright autenticado en modo `read-only`.
+- En PR de forks no se exponen secretos y no se ejecuta el job Wix.
+- `workflow_dispatch` crea también el Preview automáticamente. Permite `bridge-smoke`, `read-only`, `session-open` y `e2e`; los dos últimos requieren apertura autorizada y los tres gates YES.
+- Secretos: `CLI_API_KEY` (permiso Wix CLI for Sites - Git Integration) y `STORAGE_STATE_B64` (Playwright storageState). El segundo se decodifica en `RUNNER_TEMP` y nunca se publica ni se adjunta.
+- El modo automático read-only consulta bridge, contexto, permisos/capacidades, `CASHIER_STATE` y ledger/auditoría cuando procede; no abre caja, registra ventas/pagos, genera Ticket X/Z ni escribe.
+- Los modos escritores usan el runner existente y sus writers canónicos. No se programan automáticamente por commit: abren y cierran una sesión de caja diaria, escriben pedidos/movimientos/auditoría y requieren autorización explícita.
+- El workflow crea Preview, nunca publica. Usa concurrencia sin cancelación automática para no interrumpir una sesión escritora.
+- La ausencia de secretos, rechazo de Preview, falta de autenticación o fallo de handshake debe producir un workflow fallido, no un PASS estático.
+- No se ejecuta una URL de Preview suministrada manualmente: el enlace se genera desde el commit comprobado y el helper exige selección explícita de Local code.
+- El informe JSON anonimizado y el localizador de Preview se conservan como artefacto durante 7 días; storageState y logs de credenciales nunca se adjuntan.
 
 ## 8. Criterios de aceptación
 

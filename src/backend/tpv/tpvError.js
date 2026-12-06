@@ -14,10 +14,6 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         userMessage: "Registra un único parcial por operación. Después podrás completar la misma venta con otro medio de pago.",
         remediation: ["No envíes varios medios en una sola petición. Registra el primer parcial y utiliza «Registrar pago restante» para los siguientes."],
     }),
-    TPV_SPLIT_TENDER_UNSUPPORTED: Object.freeze({
-        userMessage: "Esta versión admite un único medio de pago por venta.",
-        remediation: ["Selecciona efectivo, tarjeta externa o Bizum para cubrir el total completo."],
-    }),
     TPV_PAYMENT_METHOD_UNSUPPORTED: Object.freeze({
         userMessage: "El medio de pago seleccionado no está habilitado.",
         remediation: ["Utiliza efectivo, tarjeta con cobro externo confirmado o Bizum externo."],
@@ -98,6 +94,103 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
     TPV_CASH_REGISTER_NOT_PRESEEDED: Object.freeze({
         userMessage: "No existe el singleton canónico de caja.",
         remediation: ["La caja requiere una inicialización administrativa controlada antes de abrir una sesión."],
+        requiresReconciliation: true,
+    }),
+    TPV_Z_COUNT_METHODS_INVALID: Object.freeze({
+        userMessage: "El cierre Z requiere el conteo completo de los seis medios de pago.",
+        remediation: ["Declara efectivo, tarjeta, Bizum, bono, tarjeta regalo y otros; usa cero cuando no haya importe."],
+    }),
+    TPV_Z_COUNT_ATTEMPT_INVALID: Object.freeze({
+        userMessage: "El intento de conteo del cierre Z no es válido.",
+        remediation: ["El flujo admite primer conteo o segundo conteo pendiente."],
+    }),
+    TPV_COUNT_DIFFERENCE_REASON_REQUIRED: Object.freeze({
+        userMessage: "El segundo conteo sigue discrepando. Debes justificar la diferencia antes de cerrar la caja.",
+        remediation: ["Introduce el motivo de la diferencia. El cierre conservará como definitivo el segundo conteo declarado."],
+    }),
+    TPV_WIX_ORDERS_SETTINGS_READ_FAILED: Object.freeze({
+        userMessage: "No se pudo leer la configuración de inventario de Wix.",
+        remediation: ["No se ha cancelado el pedido. Comprueba Orders Settings y vuelve a intentar la cancelación con el mismo pedido."],
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_INVENTORY_UPDATE_TRIGGER_UNSUPPORTED: Object.freeze({
+        userMessage: "La configuración de actualización de inventario de Wix no es reconocible.",
+        remediation: ["No se ha cancelado el pedido. Comprueba inventoryUpdateTrigger antes de reintentar."],
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_INVENTORY_RESERVATION_NOT_ENABLED: Object.freeze({
+        userMessage: "Wix no está reservando inventario al crear el pedido TPV.",
+        remediation: ["Configura Orders Settings en ON_ORDER_PLACED antes de vender productos desde la TPV."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH: Object.freeze({
+        userMessage: "No puedes retirar más efectivo del que has declarado en el conteo definitivo.",
+        remediation: ["Corrige la retirada o el conteo de efectivo. El fondo restante nunca puede ser negativo."],
+    }),
+    TPV_SESSION_CLOSE_PENDING: Object.freeze({
+        userMessage: "La caja está bloqueada a la espera del segundo conteo del cierre Z.",
+        remediation: ["Completa el segundo conteo de los seis medios de pago antes de continuar con operaciones."],
+    }),
+    TPV_SESSION_CLOSE_ALREADY_PENDING: Object.freeze({
+        userMessage: "La sesión ya tiene un segundo conteo pendiente.",
+        remediation: ["Continúa el cierre pendiente de la sesión activa; no inicies otro conteo."],
+    }),
+    TPV_Z_FIRST_COUNT_REQUIRED: Object.freeze({
+        userMessage: "No existe un primer conteo discrepante que habilite el segundo conteo.",
+        remediation: ["Inicia el cierre con el primer conteo completo o recupera el estado de la sesión."],
+    }),
+    TPV_CLOSE_PENDING_READBACK_FAILED: Object.freeze({
+        userMessage: "No se pudo verificar el bloqueo de la caja tras el primer conteo discrepante.",
+        remediation: ["No continúes con el segundo conteo hasta comprobar CajaActual y la auditoría mediante el traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_OPENING_FUND_MISMATCH: Object.freeze({
+        userMessage: "El fondo de apertura no coincide con el fondo registrado en el último Cierre Z.",
+        remediation: ["No modifiques el fondo heredado. Actualiza el estado de caja y vuelve a abrir con el importe del último cierre."],
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_RECORD_MISSING: Object.freeze({
+        userMessage: "No se ha encontrado el Cierre Z que debe respaldar la apertura de caja.",
+        remediation: ["No abras la sesión. Comprueba el histórico de cierres y CajaActual mediante el traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_RECORD_DUPLICATE: Object.freeze({
+        userMessage: "Hay más de un Cierre Z para la última sesión.",
+        remediation: ["No abras una nueva sesión. Reconcilia los cierres duplicados antes de continuar."],
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_FUND_INVALID: Object.freeze({
+        userMessage: "El fondo del último Cierre Z no es válido.",
+        remediation: ["No abras la sesión. Comprueba el importe de fondo persistido en el ticket Z."],
+        requiresReconciliation: true,
+    }),
+    TPV_OPENING_CASH_AMOUNT_INVALID: Object.freeze({
+        userMessage: "El fondo de apertura no es un importe válido.",
+        remediation: ["Introduce un importe no negativo con un máximo de dos decimales."],
+    }),
+    TPV_CLOSE_MOVEMENT_DUPLICATE: Object.freeze({
+        userMessage: "Hay más de un movimiento CIERRE para la misma sesión.",
+        remediation: ["No repitas la operación. Reconcilia los movimientos CIERRE por sessionId."],
+        requiresReconciliation: true,
+    }),
+    TPV_CLOSE_RECORD_DUPLICATE: Object.freeze({
+        userMessage: "Hay más de un ticket Z cerrado para la misma sesión.",
+        remediation: ["No abras otra sesión. Reconcilia el histórico de cierres por sessionId."],
+        requiresReconciliation: true,
+    }),
+    TPV_IDEMPOTENCY_CONFLICT: Object.freeze({
+        userMessage: "La misma operación se ha recibido con datos diferentes.",
+        remediation: ["No repitas con otros importes. Recupera el registro persistido y reconcilia mediante traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_CLOSE_RECORD_TOTALS_INVALID: Object.freeze({
+        userMessage: "El Cierre Z persistido no contiene el desglose completo de conciliación.",
+        remediation: ["No repitas el cierre. Reconcilia el ticket Z, el movimiento CIERRE y la proyección CajaActual."],
+        requiresReconciliation: true,
+    }),
+    TPV_Z_COUNT_AUDIT_DUPLICATE: Object.freeze({
+        userMessage: "Hay registros duplicados de conteo para el cierre Z.",
+        remediation: ["No repitas el conteo. Reconcilia la auditoría por clave idempotente y sesión."],
         requiresReconciliation: true,
     }),
 });

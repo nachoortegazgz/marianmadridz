@@ -83,5 +83,6 @@ test("TPV error catalog does not expose identity authorization gates", async () 
     const errors = await source("tpv/tpvError.js");
     assert.doesNotMatch(errors, /TPV_AUTHENTICATION_REQUIRED|TPV_ACCESS_DENIED/);
     assert.match(errors, /technicalDetail: code/);
-    assert.match(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);
+    assert.match(errors, /TPV_PAYMENT_BATCH_UNSUPPORTED/);
+    assert.doesNotMatch(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);
 });

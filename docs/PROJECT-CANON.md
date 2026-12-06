@@ -1,6 +1,6 @@
 # Canon de arquitectura
 
-**Vigencia:** 2026-12-04 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
+**Vigencia:** 2026-12-06 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
 **Estado:** ACTIVE.  
 
 ## Directriz de oro — sitio QA
@@ -57,13 +57,13 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 ## Invariantes
 
 1. Un único código y contrato de dominio para desarrollo, pruebas y producción. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
-2. No usar interruptores globales que bloqueen writers por entorno. Cada operación valida sus precondiciones concretas: identidad, permisos, configuración requerida, esquema, importes, secuencias, hashes, idempotencia y concurrencia.
+2. No usar interruptores globales que bloqueen writers por entorno. Cada operación valida sus precondiciones concretas según su contrato: permisos nativos aplicables, configuración requerida, esquema, importes, secuencias, hashes, idempotencia y concurrencia. No imponer controles de identidad/rol ajenos al contrato TPV vigente.
 3. Una condición incumplida devuelve error explícito y estable; no se omite validación ni se convierte en éxito parcial silencioso.
 4. Wix CMS se escribe mediante DAL, hooks y writers canónicos. Prohibido saltárselos con REST/CMS directo.
 5. No se borran registros ni se purga evidencia física. Los controles efímeros solo se retiran lógicamente bajo su contrato y autorización.
 6. Los datos operativos/comerciales editables admiten actualización validada. Los ledgers fiscales, contables, laborales, movimientos contabilizados y cierres finalizados conservan evidencia append-only; correcciones mediante nuevos registros/eventos rectificativos trazables.
 7. Webhooks, jobs, writers y reintentos son idempotentes y trazables. No asumir transacciones multi-documento de Wix Data; definir recuperación ante fallos parciales.
-8. Los WebMethods TPV usan `Permissions.Anyone` para admitir USER (colaborador/usuario Wix) y MEMBER; cada handler exige token activo, subjectId y siteId exacto mediante `auth.getTokenInfo()`. La página TPV conserva visibilidad nativa por roles asignados en Wix. No duplicar RBAC por rol/MapaStaff en HTML o backend. Límite conocido: un MEMBER autenticado sin rol de página podría intentar invocación directa al WebMethod. No confiar en identidad, rol, propiedad, precios, impuestos, totales o permisos aportados por navegador.
+8. La página TPV aplica visibilidad nativa Wix. Los WebMethods TPV v3 usan `Permissions.Anyone` y no aplican guards de identidad, token, subjectId, siteId, rol o `MapaStaff`; `auth.getTokenInfo()` solo aporta atribución opcional. La invocación directa de WebMethods fuera de la página es técnicamente posible y está aceptada por el propietario. No describir los endpoints como protegidos por la visibilidad de página ni reintroducir RBAC/guards paralelos. No confiar en precios, impuestos, totales o capacidades aportados por navegador.
 9. La naturaleza QA del sitio está fijada por directriz del propietario. Cada registro operativo nuevo debe llevar el marcador canónico `PRUEBA-AAAAMMDD-0000XXX`, validado por un helper compartido. La fecha, el entorno y los flags de cliente no clasifican registros.
 10. No habilitar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni efectos externos no autorizados en pruebas. Las notificaciones Wix solo pueden dirigirse al cliente QA autorizado y después de verificar cada automatización/destinatario; cuando ese control no esté acreditado, neutralizar el efecto o no ejecutar el caso.
 11. `transactionId` es obligatorio y estable en los writers de transacciones económicas que lo requieren; usarlo para deduplicación y recuperación. No sustituirlo por secuencia, traceId o sessionId.
