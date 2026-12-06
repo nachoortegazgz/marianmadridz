@@ -1,6 +1,6 @@
 # Release readiness — Marian Madrid
 
-**Revisión:** 2026-12-05 · **HEAD revisado:** `f7c94edd6135f39093344b3cf63b6eb0540334b8`  
+**Revisión:** 2026-12-06 · **HEAD main revisado:** `aa2025a8b03397b11913433e9bd2191042cf6b11`  
 **Veredicto global: NO-GO comercial.**
 
 El código versionado supera los gates offline en el HEAD revisado. No existe evidencia suficiente para aceptar el MVP en Wix Runtime ni para operar comercialmente.
@@ -12,21 +12,20 @@ El código versionado supera los gates offline en el HEAD revisado. No existe ev
 | Capa 0 — seguridad, DAL, validación y persistencia | CI offline PASS | Runtime de WebMethods, permisos, errores, persistencia, locks e idempotencia |
 | Capa 1 — Bookings simples/duales | Implementación integrada; Runtime no comprobado | Crear, confirmar, cancelar y reprogramar F1/F2; gap, profesional, compensación y read-back |
 | Capa 2 — TPV/caja | Implementación integrada; Runtime no comprobado | Apertura, venta, medios de pago, movimientos, refund, X/Z, ledger físico, read-back y conciliación |
-| Capa 3 — auditoría/exportación | Código integrado; transporte Runtime no comprobado | PR #951 integra paquete C3 determinista, clasificación por marcador canónico, outbox append-only con paginación y verificación de read-back Graph; falta verificar sitio/biblioteca, secretos y recepción efectiva en SharePoint |
+| Capa 3 — auditoría/exportación | Base #951 integrada; endurecimiento de writers en PR #966 (abierta, no integrada); Runtime no comprobado | PR #951 integra paquete C3 determinista, clasificación por marcador canónico, outbox append-only con paginación y verificación Graph. La rama #966 añade validación estricta de metadatos de manifiesto, entrega y reintentos con regresiones offline; falta merge/post-merge CI y verificar permisos, entrega y read-back efectivos en SharePoint |
 | Fiscal/SIF/Veri*Factu | No habilitado | Requisitos BOE/AEAT, vectores oficiales, configuración aprobada, cadena, remisión y recuperación |
 | Git↔Wix | No comprobado | SHA/fingerprint real en Editor/Published y correspondencia con main |
 | Hardware | No comprobado | Impresora, cajón y lector físicos en flujo real |
 
 ## Evidencia CI vigente
 
-- PR #951 backend offline quality gates: [run 47475510914](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47475510914) — SUCCESS antes del merge.
-- PR #951 secret scanning: run `47475510908` — SUCCESS.
-- Suite: `118 suites / 1.062 PASS / 0 FAIL`; Layer 1 `40 suites / 523 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`.
-- Wix SDK checks y `npm run lint`: SUCCESS.
-- Audit artifact: 13 moderadas, 0 altas y 0 críticas.
-- Post-merge: backend run `47475620054` pendiente al redactar esta revisión; secret scanning run `47475620120` SUCCESS.
+- [Base main] HEAD `aa2025a8b03397b11913433e9bd2191042cf6b11`. El estado resumido de las áreas previamente integradas permanece en [STATE-NOW](STATE-NOW.md); los números de ejecuciones anteriores son históricos.
+- [PR #966, rama aún no integrada] Backend offline quality gates: [run 47600190049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190049) — SUCCESS.
+- [PR #966] Suite: `118 suites / 1.064 PASS / 0 FAIL`; Layer 1 `40 suites / 525 PASS / 0 FAIL`; Layer 2 `18 suites / 291 PASS / 0 FAIL`; `integrationOutbox.contract.test.mjs`: `8 PASS / 0 FAIL`.
+- [PR #966] Wix SDK checks (eCommerce Cart, eCommerce Transactions y TPV), ESLint y secret scanning: SUCCESS. Secret scanning: [run 47600190100](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190100).
+- [Pendiente] Post-merge CI sobre el SHA resultante de main: no existe aún porque PR #966 sigue abierta.
 
-Esto acredita únicamente los gates ejecutados por GitHub Actions. No equivale a Wix Preview/Runtime, prueba de navegador, conciliación CMS, aceptación fiscal ni GO comercial.
+Esto acredita únicamente los gates offline ejecutados por GitHub Actions sobre la rama de PR #966. No equivale a Wix Preview/Runtime, prueba de navegador, conciliación CMS, entrega real Graph/SharePoint, aceptación fiscal ni GO comercial.
 
 ## Bloqueadores
 
