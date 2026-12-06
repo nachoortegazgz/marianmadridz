@@ -203,7 +203,7 @@ export function buildCanonicalUnverifiedCajaProjection(caja, {
         caja.snapshotSource !== "ONLINE" ||
         !normalizedTraceId ||
         caja.lastOperationType !== "INITIAL_STATE" ||
-        !hasZeroLegacyBalances(caja) ||
+        !hasZeroLegacyActivity(caja) ||
         Number.isNaN(timestamp.getTime())) {
         throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
     }
