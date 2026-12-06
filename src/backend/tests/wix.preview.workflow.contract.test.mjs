@@ -287,6 +287,10 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes('"REFUND_CALCULATE"'));
     assert.ok(runner.includes('"REFUND"'));
     assert.ok(runner.includes("DEVOLUCION_EFECTIVO"));
+    assert.ok(runner.includes("refundLedgerRecords.length, 1"));
+    assert.ok(runner.includes("refundCashMovements.length, 1"));
+    assert.ok(runner.includes("refundPaymentRows.length, 1"));
+    assert.ok(runner.includes("Correlated cash evidence"));
     assert.ok(runner.includes("refundReplay.replayed"));
     assert.ok(runner.includes("syntheticCashReturn: true"));
     assert.ok(runner.includes("externalPaymentsInvoked: false"));
