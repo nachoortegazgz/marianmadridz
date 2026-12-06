@@ -172,9 +172,8 @@ export const abrirSesionCaja = webMethod(
             if (expectedSessionId !== sessionId) {
                 throw new Error("TPV_SESSION_PREVIEW_STALE");
             }
-            // Reconcile only the exact unverified legacy CajaActual singleton, after operator
+            // Reconcile the structurally unverified singleton only after operator
             // authorization and request validation, under the canonical projection lock.
-            // Only the exact unverified legacy projection is eligible for normalization.
             await reconcileUnverifiedCajaActual(traceId);
             // Bootstrap is an explicit side effect of the SESSION_OPEN command,
             // never a side effect of the read-only CASHIER_STATE query.
