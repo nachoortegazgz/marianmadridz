@@ -30,7 +30,8 @@ test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only th
     assert.match(workflow, /uiVersion/);
     assert.match(workflow, /npm install --global @wix\/cli@1\.2\.22/);
     assert.match(workflow, /publish_site_confirmed:[\s\S]*?default: NO/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.publish_site_confirmed == 'YES'/);
+    assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.publish_site_confirmed == 'YES'"));
+    assert.ok(workflow.includes("github.event_name == 'push' && startsWith(github.event.head_commit.message, '[WIX-PUBLISH-BOOTSTRAP]')"));
     assert.match(workflow, /GITHUB_REF.*refs\/heads\/main/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
