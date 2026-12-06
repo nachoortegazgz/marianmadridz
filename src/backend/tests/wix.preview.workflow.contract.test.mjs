@@ -291,7 +291,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes("assert.equal(identityMatches.length, 1"));
     assert.ok(runner.includes("contactId: testCustomerContactId"));
     assert.ok(runner.includes("customerContactId, testCustomerContactId"));
-    assert.ok(runner.includes("customerContactId|displayName|firstName|lastName|customerName|email|emailHint|phone"));
+    assert.ok(runner.includes("customerContactId|displayName|firstName|lastName|customerName|email|emailHint|phone|phoneHint"));
     assert.ok(runner.includes("manualOfflinePaymentsInvoked"));
     assert.ok(runner.includes("manualCashRefundInvoked"));
     assert.ok(runner.includes('"REFUND_OPTIONS"'));
