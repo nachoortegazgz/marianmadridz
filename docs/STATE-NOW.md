@@ -36,6 +36,7 @@
 - [Verificado en código + Wix live] Wix Orders Settings está en `ON_ORDER_PLACED`; el writer exige esa política antes de crear pedidos y la cancelación repone stock según el trigger leído. No hay inventario paralelo.
 - [Verificado en Wix live] 24 productos, 30 variantes, 30 inventory items rastreados y una ubicación; sin stock cero/negativo.
 - [Verificado en Wix CMS] `TransaccionesTPV=0`, `MovimientosCaja=0`, `CajaActual` mantiene un singleton legado `OPEN/ONLINE/PRUEBA` sin sesión v3; `ControlOperativo=123`, 0 locks activos; `HistoricoCierresZ=1` legado simulado sin fondo verificable.
+- [Verificado en Wix Payments] 8 transacciones históricas (5 POS Cash, 2 Pay in Person, 1 Credit/Debit Cards vía `com.wix.wixpay.us`; 7 APPROVED, 1 REFUND). Los 8 `transaction.order.id` devolvieron 404 en Orders y no están en el ledger TPV propio; origen real/QA sin determinar.
 - [CI ejecutado PR #968] 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
 - [No comprobado] Preview/Runtime autenticado de apertura, venta, pagos, stock decrement/restock, devolución, Cierre Z, read-back e impresión física.
 
