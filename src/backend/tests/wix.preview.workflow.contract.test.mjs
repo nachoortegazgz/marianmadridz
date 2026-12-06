@@ -367,7 +367,7 @@ test("WIX-PREVIEW-16 publish is gated and retries only confirmed transient Wix p
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
-    assert.match(workflow, /Live-site fallback requires read-only mode and an HTTP 2xx\/3xx response/);
+    assert.ok(workflow.includes("Production fallback is deliberately disabled"));
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(workflow.includes('sleep "$((attempt * 15))"'));
     assert.ok(pty.includes("continue.{0,100}publish"));
