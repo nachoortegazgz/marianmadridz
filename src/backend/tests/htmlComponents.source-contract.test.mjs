@@ -348,6 +348,8 @@ test("service widget validates bridgeId, source, origin, nonce and response corr
   assert.match(serviceHtml, /isTrustedOrigin\(eventOrigin, message\)/);
   assert.match(serviceHtml, /message\.messageId\) !== state\.activeBookMessageId/);
   assert.match(serviceHtml, /window\.crypto\.getRandomValues/);
+  assert.match(serviceHtml, /responseStatus !== "SUCCESS"[\s\S]{0,100}state\.activeBookMessageId = ""/);
+  assert.match(serviceHtml, /Keep the correlation after SUCCESS/);
 });
 
 
