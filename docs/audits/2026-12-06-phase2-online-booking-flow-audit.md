@@ -125,9 +125,9 @@ La reserva simple y la dual continúan usando el contrato backend existente `pro
 
 ## 4. Pruebas offline — evidencia literal de GitHub Actions
 
-Código de producción final: `63a9ea54e642dc38518748c8e4e230a8d7c895ba` (incluye los parches previos de esta rama). Último commit de contratos offline: `3ff67418f04ee5ae08da6f933060529bbffcf35b`.
+Código de producción final: `63a9ea54e642dc38518748c8e4e230a8d7c895ba` (incluye los parches previos de esta rama). Último commit de contratos offline: `3ff67418f04ee5ae08da6f933060529bbffcf35b`. HEAD completo verificado por Actions: `3d46b162a8d37c3918bbd2fd40e9ae8a31c7c559`.
 
-Workflow: [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277940)
+Workflow: [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601560404)
 
 Salida literal:
 - `LAYER 1 TOTAL: suites=40 pass=527 fail=0 failedSuites=0`
@@ -151,8 +151,8 @@ La primera ejecución de esta rama detectó dos aserciones heredadas que describ
 
 Referencias:
 - [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600915178)
-- [Gitleaks](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277941)
-- [TPV static contract](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277949)
+- [Gitleaks](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601560454)
+- [TPV static contract](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601560365)
 
 ## 5. Runtime pendiente — no declarar aceptación final
 
