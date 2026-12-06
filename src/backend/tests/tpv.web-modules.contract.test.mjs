@@ -301,7 +301,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
     const cashierModule = await source("tpv/tpvCaja.web.js");
     assert.doesNotMatch(cashierModule, /getCashierState|wix-data|wixData\./);
-    assert.match(cashierModule, /reconcileUnverifiedPruebaCajaActual/);
+    assert.match(cashierModule, /reconcileUnverifiedCajaActual/);
     const sales = await source("tpv/tpvVentas.web.js");
     assert.doesNotMatch(sales, /procesarDevolucion/);
     assert.doesNotMatch(sales, /realPayment: false|isSynthetic: true/);
