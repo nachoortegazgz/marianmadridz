@@ -10,8 +10,14 @@ test("WIX-PREVIEW-01 PRs run credential-free checks and manual dispatch keeps an
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /workflow_dispatch:/);
     assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
-    assert.doesNotMatch(workflow, /^\s{2}push:/m);
+    assert.match(workflow, /push:[\s\S]*?branches:[\s\S]*?- main[\s\S]*?- feat\/tpv-z-count-by-payment-method-\*/);
     assert.match(workflow, /pull_request:[\s\S]*?branches: \[main\]/);
+    const cliJobStart = workflow.indexOf("  wix-cli-auth:");
+    const cliJobEnd = workflow.indexOf("  tpv-e2e:", cliJobStart);
+    assert.ok(cliJobStart >= 0 && cliJobEnd > cliJobStart);
+    const cliJob = workflow.slice(cliJobStart, cliJobEnd);
+    assert.match(cliJob, /if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'/);
+    assert.doesNotMatch(cliJob, /pull_request/);
     assert.match(workflow, /TPV workflow static contract \(no Wix credentials\)/);
     assert.match(workflow, /Validate TPV runtime scripts \(PR; no Wix credentials\)/);
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch'/);
@@ -155,11 +161,15 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 });
 
 
-test("WIX-PREVIEW-08 manual workflow uses explicit Preview URL without Wix CLI credentials", async () => {
+test("WIX-PREVIEW-08 CLI_API_KEY is restricted to trusted pushes and manual dispatch", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /preview_url:[\s\S]*?required: true/);
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \}\}/);
-    assert.doesNotMatch(workflow, /secrets\.CLI_API_KEY|npm run wix login|npm run wix whoami|npm run wix preview/);
+    assert.match(workflow, /npm install --global @wix\/cli@1\.2\.22/);
+    assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
+    assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
+    assert.match(workflow, /wix whoami/);
+    assert.match(workflow, /if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'/);
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
 });
 

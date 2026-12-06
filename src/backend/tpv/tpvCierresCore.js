@@ -243,3 +243,79 @@ export async function buildTpvSessionSummary(session) {
         movements,
     });
 }
+
+export const TPV_Z_PAYMENT_METHODS = Object.freeze([
+    "EFECTIVO",
+    "TARJETA",
+    "BIZUM",
+    "BONO",
+    "TARJETA_REGALO",
+    "OTROS",
+]);
+
+const TPV_Z_EXPECTED_TOTAL_FIELD = Object.freeze({
+    EFECTIVO: "expectedCashMinor",
+    TARJETA: "cardMinor",
+    BIZUM: "bizumMinor",
+    BONO: "bonoMinor",
+    TARJETA_REGALO: "giftCardMinor",
+    OTROS: "otherMinor",
+});
+
+export function calculateTpvZCountReconciliation({ totals, countedByPaymentMethodMinor } = {}) {
+    if (!totals || typeof totals !== "object" || Array.isArray(totals) ||
+        !countedByPaymentMethodMinor || typeof countedByPaymentMethodMinor !== "object" ||
+        Array.isArray(countedByPaymentMethodMinor)) {
+        throw new Error("TPV_Z_COUNT_INPUT_INVALID");
+    }
+
+    const suppliedMethods = Object.keys(countedByPaymentMethodMinor).sort();
+    const expectedMethods = [...TPV_Z_PAYMENT_METHODS].sort();
+    if (suppliedMethods.length !== expectedMethods.length ||
+        suppliedMethods.some((method, index) => method !== expectedMethods[index])) {
+        throw new Error("TPV_Z_COUNT_METHODS_INVALID");
+    }
+
+    const expectedByPaymentMethodMinor = {};
+    const normalizedCountedByPaymentMethodMinor = {};
+    const differenceByPaymentMethodMinor = {};
+
+    for (const method of TPV_Z_PAYMENT_METHODS) {
+        const expectedField = TPV_Z_EXPECTED_TOTAL_FIELD[method];
+        const expectedMinor = readMinorAmount(
+            totals[expectedField],
+            "TPV_Z_EXPECTED_" + method + "_INVALID",
+            { allowNegative: true }
+        );
+        const countedMinor = readMinorAmount(
+            countedByPaymentMethodMinor[method],
+            "TPV_Z_COUNTED_" + method + "_INVALID"
+        );
+        const differenceMinor = countedMinor - expectedMinor;
+        if (!Number.isSafeInteger(differenceMinor)) {
+            throw new Error("TPV_Z_DIFFERENCE_" + method + "_INVALID");
+        }
+        expectedByPaymentMethodMinor[method] = expectedMinor;
+        normalizedCountedByPaymentMethodMinor[method] = countedMinor;
+        differenceByPaymentMethodMinor[method] = differenceMinor;
+    }
+
+    const countedTotalMinor = TPV_Z_PAYMENT_METHODS.reduce(
+        (sum, method) => addMinorAmount(
+            sum,
+            normalizedCountedByPaymentMethodMinor[method],
+            "TPV_Z_COUNT_TOTAL_OVERFLOW"
+        ),
+        0
+    );
+
+    return {
+        expectedByPaymentMethodMinor,
+        countedByPaymentMethodMinor: normalizedCountedByPaymentMethodMinor,
+        differenceByPaymentMethodMinor,
+        countedTotalMinor,
+        matched: TPV_Z_PAYMENT_METHODS.every(
+            (method) => differenceByPaymentMethodMinor[method] === 0
+        ),
+    };
+}

@@ -12,6 +12,13 @@ test("SESSION_OPEN confirms session, physical movement and audit by read-back", 
 
     assert.match(block, /await initializeTpvCaja\(traceId\)/);
     assert.match(block, /await withTpvSessionLock\(sessionId, traceId/);
+    assert.match(block, /const previousSession = await latestTpvSession\(\)/);
+    assert.match(block, /resolveNextOpeningFund\(previousSession\)/);
+    assert.match(block, /openingCashMinor = previousClose\.openingCashMinor/);
+    assert.match(block, /TPV_OPENING_FUND_MISMATCH/);
+    assert.match(block, /previousSession\.closePending === true/);
+    assert.match(block, /repairTpvSessionCloseFromTicketZ\(previousSession\.sessionId, traceId\)/);
+    assert.match(source, /hasClosedZForPreviousSession/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.SESIONES_CAJA, wql\.eq\("sessionId", sessionId\)\)/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.MOVIMIENTOS_CAJA, wql\.eq\("sessionId", sessionId\)\)/);
     assert.match(block, /queryTpvRecords\(TPV_COLLECTIONS\.AUDITORIA, wql\.eq\("entityId", sessionId\)\)/);
@@ -38,7 +45,7 @@ test("read-only cashier preview exposes only the exact unverified legacy candida
     assert.match(block, /isLegacyUnverifiedCajaActualReconciliable\(caja,\s*\{/);
     assert.match(block, /singletonId:\s*SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /singletonKey:\s*SINGLETONS\.CAJA_PRINCIPAL/);
-    assert.match(block, /canStartSession:\s*canonicalBootstrap\s*\|\|\s*legacyOpenable\s*\|\|\s*legacyUnverifiedCandidate/);
+    assert.match(block, /canStartSession:\s*!session\?\.closePending\s*&&\s*\(canonicalBootstrap\s*\|\|\s*legacyOpenable\s*\|\|\s*legacyUnverifiedCandidate\)/);
 
     const cashier = await readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8");
     const stateStart = cashier.indexOf("export const obtenerEstadoCaja");
@@ -85,4 +92,23 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     assert.match(block, /Permissions\.Anyone/);
     assert.doesNotMatch(repository, /recordNature/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
+});
+
+test("next SESSION_OPEN preview inherits only a verified fund from the last closed Z", async () => {
+    const [cashier, repository, html] = await Promise.all([
+        readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8"),
+        readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", new URL("../../../", import.meta.url)), "utf8"),
+    ]);
+    assert.match(cashier, /async function resolveNextOpeningFund\(session\)/);
+    assert.match(cashier, /closedRecords\.length !== 1/);
+    assert.match(cashier, /fundCashMinor/);
+    assert.match(cashier, /LEGACY_CLOSE_REQUIRES_DECLARATION/);
+    assert.match(cashier, /openingCashSource: "LAST_CIERRE_Z"/);
+    assert.match(cashier, /openingCash: nextOpeningFund\.openingCashMinor === null/);
+    assert.match(repository, /cashAmount: 0/);
+    assert.match(repository, /fundCashMinor: Number\(record\.openingCashMinor \|\| 0\)/);
+    assert.match(repository, /closePending: false/);
+    assert.match(html, /Fondo heredado automáticamente del último Cierre Z/);
+    assert.match(html, /inheritedOpeningCash \? "readonly" : ""/);
 });
