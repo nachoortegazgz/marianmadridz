@@ -49,3 +49,12 @@ La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENT
 - El plan maestro conserva sus tareas y prompts, pero su nuevo encabezado declara históricos los snapshots y cabeceras previos. No usar esos datos para mutaciones CMS.
 - No se borran auditorías, snapshots fechados, contratos ni decisiones técnicas que aportan trazabilidad. Los documentos históricos no deben cargarse como instrucciones activas.
 - Esta revisión documental no cambia código, CMS, Wix Runtime, automatizaciones, pedidos, pagos, reservas ni ledgers.
+
+## Consolidación — 2026-12-06
+
+- `STATE-NOW.md` y `RELEASE-READINESS.md` se reescribieron sobre el HEAD main `aa2025a8b03397b11913433e9bd2191042cf6b11`; los snapshots anteriores dejan de ser estado actual.
+- `PROJECT-DIRECTIVES.md`, `QA-TESTING-POLICY.md`, `PROJECT-CANON.md`, `TPV-UNIFIED-FLOW.md`, `AI-ENTRYPOINT.md`, `AI-INDEX.md`, `INDEX.md` y `ROL_IA.md` se alinearon con la decisión TPV de PR #954: visibilidad de página nativa Wix, WebMethods `Permissions.Anyone`, sin guard paralelo de identidad/rol/siteId/MapaStaff; la exposición de invocación directa está aceptada por el propietario.
+- Se documentaron pagos parciales secuenciales de distintos medios sobre una venta/pedido único y la actualización de reconciliación `CajaActual` de PR #962, que ya no depende de `recordNature`.
+- `MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md` se convirtió en redirección; la secuencia vigente queda centralizada en `SEVEN-MILESTONE-CLOSEOUT-PLAN.md`.
+- `STATE-NOW` registra PR #963 como abierta y fuera de main; su alcance declarado es Capa 3/outbox, no TPV ni reservas.
+- Esta intervención es documental. No modifica código, CMS, Wix Runtime, automatizaciones, pedidos, pagos, reservas ni ledgers.
