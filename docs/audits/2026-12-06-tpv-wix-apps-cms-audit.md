@@ -2,128 +2,160 @@
 
 **Fecha:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD base de la intervención:** `aa2025a8b03397b11913433e9bd2191042cf6b11`  
-**Corrección funcional integrada durante la auditoría:** PR #969, merge `891d006340ce90e6a62ac6606a48c9d23022cac0`.  
-**Alcance:** TPV personalizada, Wix Apps, contratos CMS, pruebas offline y PRs TPV abiertas. Sin escrituras CMS ni operaciones comerciales.
+**Código integrado:** PR #969 `891d006340ce90e6a62ac6606a48c9d23022cac0`; PR #968 `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`.  
+**Documentación previa:** PR #970 `3d8a73ece5f3a3a09e0cb79b11b836947e2a4772`.  
+**Alcance:** TPV personalizada, Wix Apps, CMS, inventario, Orders Settings, cierre Z y pruebas offline. Sin cambios en reservas.
 
-## 1. Resultado ejecutivo
+## 1. Veredicto
 
-**Código TPV:** pagos parciales secuenciales y recuperación de auditoría corregidos e integrados mediante PR #969.  
-**CI offline de PR #969:** PASS, 118 suites / 1.063 PASS / 0 FAIL; Layer 1 40 suites / 526 PASS / 0 FAIL; Layer 2 18 suites / 291 PASS / 0 FAIL; contratos SDK Wix y ESLint SUCCESS; Secret scanning SUCCESS.  
-**Wix Runtime / Preview / Published:** [No comprobado]. El workflow de PR #969 ejecutó solo el contrato estático y omitió Playwright y los pasos Runtime.  
-**Release:** NO-GO. La CI offline no acredita persistencia online, stock, pagos reales, impresora ni conciliación E2E.
+**Código TPV:** Cierre Z por medios, segundo conteo, motivo de diferencia, fondo heredado, pagos parciales secuenciales y recuperación audit-only integrados.  
+**CI offline:** PASS, 118 suites / 1.071 PASS / 0 FAIL. Layer 1: 40 suites / 532 PASS / 0 FAIL. Layer 2: 18 suites / 293 PASS / 0 FAIL. SDK checks, ESLint y secret scanning SUCCESS.  
+**Wix live:** Stores, eCommerce, Bookings, Gift Cards, Invoices y Members Area verificados como apps instaladas/enabled. Catálogo e inventario consultados. Orders Settings actualizado a `ON_ORDER_PLACED` y verificado por GET.  
+**Runtime:** [No comprobado]. El workflow Wix validó contrato estático, pero omitió Preview/Published E2E y Playwright autenticado.  
+**Release:** **NO-GO comercial** hasta pruebas Runtime de venta, pago, inventario, devoluciones, cierre Z, impresión y conciliación.
 
-## 2. Diagnóstico y corrección aplicada
+## 2. Cambios integrados
 
-### 2.1 PR #969 — recuperaciones y justificantes
+### 2.1 PR #969 — recuperación de pagos parciales
 
-**Causa raíz verificada en diff:** `storeLastSale()` y `normalizeSaleResponse()` estaban anidadas en `renderTicket()`, aunque también se invocaban desde `persistSale()` fuera de ese ámbito. La UI tampoco presentaba una recuperación exclusiva de auditoría cuando el pago y el movimiento ledger ya estaban confirmados. Los parciales confirmados no abrían automáticamente su justificante.
+Causa raíz: auxiliares de persistencia/normalización estaban anidados dentro de `renderTicket()` y se invocaban desde otros ámbitos; además, si pago y ledger estaban confirmados pero fallaba la auditoría, no existía recuperación exclusiva de auditoría, y los parciales no abrían siempre justificante individual.
 
-**Parche integrado:**
-- Auxiliares de venta, cobro, cancelación y normalización en ámbito compartido.
-- Justificante individual tras cada parcial confirmado, con importe del parcial, acumulado y saldo pendiente.
-- Recuperación de auditoría sin crear pago ni llamar a `addPayments`.
-- Read-back del pedido Wix y comparación de `paymentStatus` con la suma conciliada antes de limpiar `requiresReconciliation`.
-- `paymentStatus` derivado del importe realmente conciliado y estado de venta expuesto en la respuesta.
-- Eliminación de mensajes de error obsoletos que afirmaban que el pago dividido no estaba soportado.
+Parche:
+- Auxiliares compartidos en ámbito correcto.
+- Justificante individual por parcial, con importe, acumulado y saldo pendiente.
+- Read-back del pedido Wix y comparación de estado de pago antes de limpiar conciliación.
+- Recuperación audit-only sin volver a llamar a `addPayments`.
+- Estado pagado derivado del importe conciliado, no de la respuesta del cliente.
 
-**Integración:** PR #969 fusionada. Merge commit `891d006340ce90e6a62ac6606a48c9d23022cac0`.
+### 2.2 PR #968 — Cierre Z y stock nativo Wix
 
-### 2.2 Flujo de cobro
+- Cierre Z con desglose independiente de EFECTIVO, TARJETA, BIZUM, BONO, TARJETA_REGALO y OTROS.
+- Primer conteo discrepante: auditoría y sesión bloqueada; exige segundo conteo completo.
+- Segundo conteo: declaración definitiva. Si aún discrepa, requiere motivo y cierra conservando diferencias por medio.
+- Registra retirada de efectivo, fondo restante, diferencias y estado de conciliación.
+- La siguiente sesión hereda el fondo del último Cierre Z nuevo; cierres legacy sin fondo verificable no se usan para inferirlo.
+- Recuperación idempotente del movimiento CIERRE y proyección antes de abrir siguiente sesión.
+- Evita proyectar dos veces el movimiento APERTURA.
+- Política de inventario: el pedido TPV solo se crea si Wix Orders Settings está en `ON_ORDER_PLACED`; la cancelación lee la misma configuración y solicita reposición solo cuando el pedido reservó stock al colocarse.
+- Segundo conteo discrepante requiere motivo accionable `TPV_COUNT_DIFFERENCE_REASON_REQUIRED`.
 
-`#htmlTPV.txt → widgetBridge.js → tpvPageController.js → tpvVentas.web.js → tpvNativeCommerce.js → Wix Orders/Order Transactions → MovimientosCaja + TransaccionesTPV → read-back`.
+## 3. Integración Wix Apps
 
-- Se crea un único pedido Wix por venta.
-- Cada llamada de cobro registra un parcial y un único medio; sucesivos parciales se añaden al mismo pedido.
-- El intent, la referencia externa, el movimiento ledger y la auditoría son específicos de cada parcial.
-- `sumConfirmedTpvPayments` solo considera pagos confirmados con movimiento ledger.
-- El saldo pendiente se calcula en céntimos; la venta permanece `PENDING_PAYMENT` hasta alcanzar el total.
-- Los reintentos conservan el intent y evitan duplicar un pago externo.
-- La recuperación audit-only no solicita efectivo ni vuelve a cobrar tarjeta/Bizum.
+La API Get Installed Apps devolvió 109 instancias. Los siguientes appDefId se encontraron una vez cada uno y con `enabled=true`:
 
-**Límite importante:** `orderTransactions.addPayments` añade registros de pago al pedido; Wix declara expresamente que no carga ni mueve dinero. Tarjeta/Bizum requieren cobro y confirmación en un terminal/proveedor externo antes del registro offline en Wix.
-
-## 3. Integración de Wix Apps
-
-| App | Integración comprobada en código | Resultado / laguna |
+| App | Instalación | Integración TPV |
 |---|---|---|
-| Stores Catalog V3 | `productsV3.getProduct`, catálogo/variantes y lectura de precio/visibilidad/disponibilidad básica. | Lectura conectada. No se encontró una llamada a `inventoryItemsV3.queryInventoryItems` en la preparación de venta. |
-| Bookings | Lectura de servicios y proveedores; las líneas de servicio se mapean al catálogo Bookings en el pedido eCommerce. | No equivale a crear/reservar una cita ni a vincular un `bookingId` a la venta TPV. |
-| CRM Contacts V5 | `contactsV5.searchContacts` y `contactsV5.getContact`, elevados en backend. | Búsqueda/revalidación de contacto en código; read-back Runtime pendiente. |
-| eCommerce Orders | `createOrder`, `getOrder`, `searchOrders`, `cancelOrder` elevados. Recuperación por `externalOrderId`. | Contrato offline y read-back programado en código; E2E Runtime pendiente. |
-| eCommerce Order Transactions | `addPayments` y `listTransactionsForSingleOrder` elevados. | Registra pagos offline; no captura fondos. |
-| Wix Payments | No hay captura PSP integrada en el flujo TPV inspeccionado. | Tarjeta/Bizum son externos y confirmados manualmente. |
-| Gift Cards / bonos | No existe consumo/consulta de saldo integrada en V1. | Medios no habilitados; no aceptar como pago. |
-| Invoices V1 | No se encontró writer TPV de `@wix/invoices`. | No hay emisión TPV de factura/factura simplificada demostrada. Un justificante de pago no es una factura. |
-| Members | Visibilidad de página por configuración nativa Wix. | WebMethods TPV declaran `Permissions.Anyone`; no existe guard backend de identidad/rol/siteId. Riesgo aceptado expresamente por el propietario; no reintroducir RBAC no solicitado. |
+| Wix Stores | Instalada/enabled | Catálogo V3 y variantes; stock nativo Wix Orders. |
+| Wix eCommerce | Instalada/enabled | Orders y Order Transactions. |
+| Wix Bookings | Instalada/enabled | Catálogo de servicios/proveedores; una venta de servicio TPV no crea reserva ni bookingId. |
+| Wix Gift Cards | Instalada/enabled | No integrada como tender TPV; saldo/redemption/void/refund/idempotencia y auditoría pendientes. |
+| Wix Invoices | Instalada/enabled | No hay writer TPV; no emitir factura fiscal desde el justificante. |
+| Wix Members Area | Instalada/enabled | Permisos nativos de página; no son guard backend de WebMethods. |
+| Wix Blog | Instalada/enabled | No participa en TPV. |
 
-### 3.1 Inventario — punto crítico sin aceptación
+### 3.1 Orders y pagos
 
-`tpvCatalogo.web.js` expone disponibilidad de variante desde `inventoryStatus.inStock` / `preorderEnabled`. `tpvSalePreparation.js` revalida producto/variante y precio, pero no consulta `inventoryItemsV3` ni comprueba cantidad disponible antes de crear el pedido.
+- `orders.createOrder/getOrder/searchOrders/cancelOrder` elevados en backend.
+- Un pedido Wix por venta; pagos parciales secuenciales se añaden al mismo pedido.
+- `orderTransactions.addPayments` registra el pago offline y su estado en el pedido; no captura ni transfiere dinero.
+- Efectivo se confirma físicamente; tarjeta/Bizum requieren confirmación externa del terminal/proveedor y referencia.
+- La devolución V1 solo admite efectivo con confirmación física. Tarjeta/Bizum requieren proceso externo; Gift Cards no se habilita sin void/refund.
+- Wix Payments no se verificó como proveedor activo ni existe captura de tarjeta presente en la TPV.
 
-`tpvNativeOrderPayload.js` crea el pedido con `status: APPROVED`, `paymentStatus: NOT_PAID` y `orderApprovalStrategy: DEFAULT`. El comportamiento de deducción queda delegado a la configuración de Wix Orders. No se verificó el valor efectivo de `inventoryUpdateTrigger` del sitio ni el read-back de inventario después de una venta POS.
+### 3.2 Inventario — cambio real de configuración
 
-**Consecuencia:** no afirmar que el stock está conciliado. Antes de aceptar inventario se debe leer el ajuste Orders Settings y comprobar una venta POS de producto con read-back de stock. No introducir una colección de stock paralela ni una deducción manual concurrente con la deducción nativa de Wix.
+Estado anterior leído: `inventoryUpdateTrigger=ON_ORDER_PAID`. Con pagos parciales, el stock no se descontaba hasta que el pedido quedaba pagado; una venta pendiente podía dejar producto disponible para otra venta.
 
-## 4. Persistencia CMS: SSOT y tipos lógicos
+Corrección aplicada:
+1. Se actualizó Wix Orders Settings a `ON_ORDER_PLACED`.
+2. GET posterior confirmó `inventoryUpdateTrigger=ON_ORDER_PLACED`, `createInvoice=false`, `updatedDate=2026-12-06T04:42:12.828Z`.
+3. `tpvNativeCommerce.js` lee Orders Settings antes de crear pedido y rechaza venta si no está `ON_ORDER_PLACED`.
+4. La cancelación lee la misma configuración y usa `restockAllItems=true` solo con `ON_ORDER_PLACED`; con `ON_ORDER_PAID` no repone stock no descontado.
+5. No se creó inventario paralelo CMS ni se realizaron ajustes manuales de existencias.
 
-| Colección física | Responsabilidad | Regla |
+**Alcance de la configuración:** Orders Settings es global para los pedidos eCommerce del sitio, no exclusivo de la TPV. El cambio preservó `createInvoice=false`.
+
+**Inventario live consultado:** 24 productos, 30 variantes, 30 inventory items, todos con seguimiento de cantidad, una ubicación, cantidades 7–20, cero unidades agotadas/cantidad no positiva y sin páginas siguientes.
+
+**Límite Runtime:** no se creó pedido de prueba. La reserva real al crear pedido y la reposición tras cancelación siguen [No comprobado] mediante una venta/cancelación en Preview autenticado.
+
+### 3.3 Facturación y Gift Cards
+
+- Wix Gift Cards está instalado, pero no se habilita como medio TPV porque el flujo de redemption, void/refund, reintentos inciertos, conciliación y auditoría no está implementado de extremo a extremo. `TARJETA_REGALO` y `BONO` solo se cuentan en Cierre Z.
+- Wix Invoices está instalado, pero no hay writer TPV de `@wix/invoices`. Orders Settings mantiene `createInvoice=false`. La documentación oficial de Wix advierte que la factura generada por Orders no es una factura fiscal y no refleja reembolsos; no sustituye la facturación española/Veri*Factu.
+- El response de Orders Settings devolvió además `autoGenerateInvoiceOnPaidOrder=true` como campo adicional; el esquema vigente documenta `createInvoice`. No se infiere ni modifica el campo adicional.
+
+## 4. CMS — contraste con datos reales
+
+Consultas CMS read-only con `consistentRead=true`:
+
+| Colección | Estado live | Interpretación |
 |---|---|---|
-| `TransaccionesTPV` | Venta, líneas/importe, pedido Wix, selección de pagos y estado de conciliación. | Registro comercial canónico; idempotencia por venta. |
-| `MovimientosCaja` | Ledger físico de eventos TPV, con secuencia, hash previo, hash interno, traceId y transactionId. | Append-only; no editar/borrar para cuadrar. |
-| `CajaActual` | Proyección de la sesión y estado operativo. | No es ledger; actualizar bajo lock y reconstruir desde eventos. |
-| `ControlOperativo` | Locks, deduplicación y coordinación/recovery. | No usar como sustituto de movimientos comerciales. |
-| `HistoricoCierresZ` | Histórico de cierres Z. | Cierre y rectificación trazables. |
+| `TransaccionesTPV` | 0 | No hay ventas TPV registradas. |
+| `MovimientosCaja` | 0 | No hay ledger físico TPV. |
+| `CajaActual` | 1 singleton | Legacy `OPEN/ONLINE/PRUEBA`, sin sessionId, cashAmount 0; no es sesión TPV v3. |
+| `ControlOperativo` | 123 | 0 locks activos; 13 TPV_TEST_RUN y 5 TPV_FUNCTIONAL_TEST. |
+| `HistoricoCierresZ` | 1 | Registro legacy SIMULATED, `TPV-QA-1`, 2026-11-23, sin sessionId ni cashFund. |
 
-**Corrección de nomenclatura:** `TPV_LOGICAL_PAGOS`, `TPV_LOGICAL_REEMBOLSOS`, `TPV_LOGICAL_MOVIMIENTOS_CAJA`, `TPV_LOGICAL_TICKET_X` y `TPV_LOGICAL_TICKET_Z` son discriminadores lógicos. El repositorio los persiste físicamente en `MovimientosCaja`. `TPV_LOGICAL_VENTAS` se materializa en `TransaccionesTPV`; sesiones se representan en `CajaActual`. No crear colecciones CMS físicas separadas para cada discriminador.
+En `ControlOperativo` existen 3 controles `COMPENSATION/PENDING_RECOVERY` asociados a eventos webhook; no son movimientos TPV. Se dejaron intactos.
 
-## 5. Cierre Z — PR #968 no integrada
+### 4.1 CajaActual legacy
 
-PR #968 añade conteo por seis medios, segundo conteo completo obligatorio tras discrepancia, cierre definitivo con declaración del segundo conteo, retirada de efectivo y herencia del fondo.
+El singleton tiene `cashRegisterStatus=OPEN`, `snapshotSource=ONLINE`, `recordNature=PRUEBA`, sin `sessionId`, importes de caja a cero y `conceptOperations` legado. No se modificó manualmente. El writer TPV dispone de reconciliación controlada del singleton legado bajo lock antes de crear una sesión canónica, siempre que el ledger esté vacío y el scope coincida. Esa escritura aún no se ha ejecutado en Runtime.
 
-**Estado verificado:** PR abierta, mergeable, pero Backend offline quality gates FAILURE en run `47603403842`. El log informa 118 suites / 1.067 PASS / 4 FAIL / 3 failedSuites. Layer 1 y Layer 2 finalizaron correctamente; falló la suite completa en contratos `tpv.native-reconciliation` y `tpv.open-cash` (además de la suite fallida adicional reportada por el resumen). No fusionar hasta actualizar las expectativas de contrato que correspondan, corregir cualquier defecto real y obtener una nueva ejecución completa en verde.
+### 4.2 Colecciones físicas y discriminadores lógicos
 
-La ejecución Wix del PR #968 no constituye aceptación Runtime: en PR solo ejecuta el contrato estático sin credenciales. No se ejecutaron escrituras CMS.
+- `TransaccionesTPV`: ventas.
+- `MovimientosCaja`: pagos, reembolsos, movimientos, Ticket X y Ticket Z; ledger append-only.
+- `CajaActual`: sesión/proyección.
+- `ControlOperativo`: auditoría, locks, idempotencia y recuperación.
+- `HistoricoCierresZ`: legacy; el Cierre Z v3 se escribe como `TPV_TICKET_Z` dentro de `MovimientosCaja`.
 
-## 6. Verificación y métricas
+Los `TPV_LOGICAL_*` son discriminadores lógicos, no colecciones CMS. No crear colecciones PAGOS/VENTAS/SESIONES paralelas.
 
-### PR #969 — antes del merge
+## 5. Acceso y seguridad
 
-- Backend offline quality gates run `47602717082`: SUCCESS.
-- Log literal: `TOTAL: suites=118 pass=1063 fail=0 failedSuites=0`.
-- Layer 1: `suites=40 pass=526 fail=0`.
-- Layer 2: `suites=18 pass=291 fail=0`.
-- Contratos SDK: Wix eCommerce cart/transactions y TPV SDK checks SUCCESS.
-- ESLint SUCCESS.
-- Secret scanning run `47602717091`: SUCCESS.
-- Wix TPV workflow run `47602717085`: SUCCESS, contrato estático; Preview/Runtime omitidos.
+- La página TPV queda gobernada por visibilidad nativa Wix.
+- Los WebMethods usan `Permissions.Anyone` sin guard de token/rol/siteId, según decisión explícita del propietario.
+- Riesgo conocido: la visibilidad de página no impide invocación directa de los endpoints. No presentar esto como seguridad backend ni reintroducir RBAC no solicitado.
+- Bridge HTML mantiene nonce, correlación, source parent y allowlist; Runtime del wrapper Wix sigue pendiente.
 
-### PR #968 — no fusionada
+## 6. CI y verificación
 
-- Backend offline quality gates run `47603403842`: FAILURE.
-- Resumen literal: `TOTAL: suites=118 pass=1067 fail=4 failedSuites=3`.
-- No atribuir PASS a la PR.
+PR #968, head `f2ac70a0baddd534b63ee840f8855973e78f2a08`:
 
-### Acciones no ejecutadas
+- Backend offline quality gates run [47609403130](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47609403130): SUCCESS.
+- Layer 1: `40 suites / 532 PASS / 0 FAIL`.
+- Layer 2: `18 suites / 293 PASS / 0 FAIL`.
+- Suite completa: `TOTAL: suites=118 pass=1071 fail=0 failedSuites=0`.
+- Wix eCommerce cart/transactions SDK, TPV SDK y ESLint: SUCCESS.
+- Secret scanning run [47609403132](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47609403132): SUCCESS.
+- Wix TPV workflow run [47609403125](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47609403125): contrato estático SUCCESS; Playwright, Preview, Published y CLI API-key Runtime omitidos.
 
-No se han creado pedidos, pagos, cierres, compensaciones, movimientos CMS, ni se ha publicado o desplegado el sitio durante esta auditoría.
+## 7. Acciones no ejecutadas
 
-## 7. Gates pendientes de aceptación Runtime
+No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni ajustes de stock. No se hizo read-back de una venta porque no se creó ninguna. La única mutación live fue Orders Settings `inventoryUpdateTrigger`; el GET posterior confirmó el valor y que `createInvoice=false` se conservó.
 
-1. Confirmar que el HTML Component `#htmlTPV` guardado en Wix coincide con el `#htmlTPV.txt` del SHA desplegado.
-2. En Preview autenticado, ejecutar una venta de servicio y otra de producto; verificar un único pedido por venta, impuestos, contacto y read-back.
-3. Ejecutar dos pagos parciales con medios distintos; comprobar un único pedido, dos transacciones Wix, dos eventos ledger, dos justificantes y saldo exacto.
-4. Forzar recuperación audit-only en fixture controlado: verificar que no llama a `addPayments` y no solicita un segundo cobro.
-5. Leer Orders Settings; confirmar `inventoryUpdateTrigger` y verificar el decremento/stock de un producto POS.
-6. Verificar devolución de efectivo, movimiento inverso y read-back; no extrapolarlo a reembolsos tarjeta/Bizum.
-7. Verificar Cierre Z y apertura siguiente solo después de integrar y probar PR #968.
-8. Read-back de `TransaccionesTPV`, `MovimientosCaja`, `CajaActual`, `ControlOperativo` y `HistoricoCierresZ`; confirmar secuencias, locks liberados y ausencia de huérfanos.
+## 8. Gates pendientes de aceptación Runtime
 
-## 8. Fuentes oficiales Wix
+1. Confirmar que el HTML Component `#htmlTPV` publicado coincide con el SHA desplegado.
+2. Abrir la caja en Preview autenticado; verificar reconciliación del singleton `CajaActual` legado y read-back.
+3. Venta de servicio y producto: pedido único, impuestos, contacto, stock y read-back.
+4. Dos pagos parciales con medios distintos: un pedido, dos pagos Wix, dos eventos ledger, dos justificantes y saldo exacto.
+5. Cancelación de pedido sin pagos: Wix repone stock bajo `ON_ORDER_PLACED`; verificar read-back de pedido e inventario.
+6. Recuperación audit-only: no llamar a `addPayments` ni repetir cobro.
+7. Devolución de efectivo y read-back; no extrapolar a tarjeta/Bizum/Gift Cards.
+8. Primer conteo Z discrepante → segundo conteo completo → motivo si persiste diferencia → cierre → apertura con fondo heredado.
+9. Read-back de `TransaccionesTPV`, `MovimientosCaja`, `CajaActual`, `ControlOperativo`; confirmar secuencias, locks liberados y ausencia de huérfanos.
 
-- [Wix Stores Catalog V3 — Inventory Items](https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/query-inventory-items)
-- [Wix Orders — Create Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/create-order)
-- [Wix Order Transactions — Add Payments](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions)
-- [Wix Orders Settings](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders-settings/get-orders-settings)
-- [Wix Catalog V3 — Online Store Product Purchase Flow](https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/online-store-product-purchase-flow)
+## 9. Fuentes oficiales Wix
 
+- [Get Installed Apps](https://dev.wix.com/docs/api-reference/business-management/app-installation/app-installation/get-installed-apps)
+- [Wix Apps Created by Wix — app IDs](https://dev.wix.com/docs/api-reference/articles/work-with-wix-apis/platform/about-apps-created-by-wix)
+- [Catalog V3 — Query Inventory Items](https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/query-inventory-items)
+- [Orders Settings — Get](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/get-orders-settings)
+- [Orders Settings — Update](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/update-orders-settings)
+- [Cancel Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/cancel-order)
+- [Order Transactions](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions)
+- [Gift Cards API](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/payments/gift-cards/gift-cards/introduction)
+- [Orders Settings — Invoice behavior](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/introduction)
