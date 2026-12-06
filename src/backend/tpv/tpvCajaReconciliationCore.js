@@ -5,6 +5,44 @@ function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const ZERO_BALANCE_FIELDS = Object.freeze([
+    "openingCashAmount",
+    "openingCardAmount",
+    "openingBizumAmount",
+    "openingOtherAmount",
+    "cashAmount",
+    "cardAmount",
+    "bizumAmount",
+    "otherAmount",
+    "expectedCash",
+    "countedCash",
+    "difference",
+    "salesCount",
+    "lastOperationAmount",
+    "amountReceived",
+    "changeReturned",
+    "posAmount",
+    "netPrice",
+    "discountAmount",
+    "roundingAmount",
+    "taxableBaseTotal",
+    "appliedTax",
+    "taxTotal",
+    "ticketTotal",
+]);
+
+function isZeroOrAbsent(value) {
+    if (value === undefined || value === null) return true;
+    if (typeof value === "number") return Number.isFinite(value) && value === 0;
+    if (typeof value !== "string" || !value.trim()) return false;
+    const amount = Number(value.trim());
+    return Number.isFinite(amount) && amount === 0;
+}
+
+function hasZeroLegacyBalances(caja) {
+    return ZERO_BALANCE_FIELDS.every((field) => isZeroOrAbsent(caja[field]));
+}
+
 /**
  * Read-only eligibility predicate for the exact unverified legacy CajaActual
  * singleton that SESSION_OPEN may reconcile. The writer rechecks this scope
@@ -26,6 +64,10 @@ export function isLegacyUnverifiedCajaActualReconciliable(caja, {
         caja.snapshotSource === "ONLINE" &&
         !String(caja.sessionId || "").trim() &&
         !String(runtime.sessionId || "").trim() &&
+        caja.lastOperationType === "INITIAL_STATE" &&
+        (caja.lastOperationId == null || caja.lastOperationId === "SIN_OPERACION") &&
+        (caja.cashMovementId == null || caja.cashMovementId === "SIN_MOVIMIENTOS") &&
+        hasZeroLegacyBalances(caja) &&
         (sequenceCounters == null || isRecord(sequenceCounters));
 }
 
@@ -157,6 +199,8 @@ export function buildCanonicalUnverifiedCajaProjection(caja, {
         caja.cashRegisterStatus !== "OPEN" ||
         caja.snapshotSource !== "ONLINE" ||
         !normalizedTraceId ||
+        caja.lastOperationType !== "INITIAL_STATE" ||
+        !hasZeroLegacyBalances(caja) ||
         Number.isNaN(timestamp.getTime())) {
         throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
     }
