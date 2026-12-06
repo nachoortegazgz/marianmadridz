@@ -368,6 +368,10 @@ test("WIX-PREVIEW-16 publish is gated and retries only confirmed transient Wix p
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
     assert.ok(workflow.includes("Production fallback is deliberately disabled"));
+    assert.ok(workflow.includes("git rev-parse refs/remotes/origin/main"));
+    assert.ok(workflow.includes("wix-preview-pty.py --remote-preview"));
+    assert.ok(pty.includes('elif "--remote-preview" in sys.argv'));
+    assert.ok(pty.includes('preview_source == "remote"'));
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(workflow.includes('sleep "$((attempt * 15))"'));
     assert.ok(pty.includes("continue.{0,100}publish"));
@@ -387,6 +391,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     const workflow = await readFile(workflowUrl, "utf8");
     const smoke = await readFile(siteSmokeUrl, "utf8");
     const tpv = await readFile(new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url), "utf8");
+    const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.ok(workflow.includes("Run site-wide read-only page smoke"));
     assert.ok(workflow.includes("node scripts/wix-runtime-site-smoke.mjs"));
     assert.ok(workflow.includes("id: runtime_target"));
