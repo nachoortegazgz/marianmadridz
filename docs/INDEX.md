@@ -11,6 +11,7 @@
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
 - [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
+- [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md): requisitos y procedimiento para Wix CLI Preview + Playwright Runtime E2E.
 - [Plan único de cierre MVP](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): siete hitos, dependencias y criterios de aceptación.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
@@ -23,6 +24,7 @@
 - [Backend TPV](../src/backend/tpv/README.md).
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](../tests/runtime/QA-EXECUTION-MATRIX.md).
+- [Runbook Wix CLI + Playwright Runtime E2E](WIX-RUNTIME-E2E-RUNBOOK.md).
 
 ## Auditorías y evidencias
 
