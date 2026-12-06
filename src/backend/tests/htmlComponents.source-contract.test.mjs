@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Script } from "node:vm";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -353,4 +354,18 @@ test("every page consumer identifies its widget component in bridge options", ()
   ]) {
     assert.ok(source.includes(`component: "${component}"`));
   }
+});
+
+test("TPV HTML component scripts parse as JavaScript", async () => {
+    for (const fileName of ["#htmlTPV.txt", "#htmlAdmin.txt"]) {
+        const html = await readFile(new URL(`../../../${encodeURIComponent(fileName)}`, import.meta.url), "utf8");
+        const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+        assert.ok(scripts.length > 0, fileName + " must contain a script block");
+        for (const [index, match] of scripts.entries()) {
+            assert.doesNotThrow(
+                () => new Script(match[1], { filename: fileName + "#" + index }),
+                fileName + " script " + index + " must parse",
+            );
+        }
+    }
 });
