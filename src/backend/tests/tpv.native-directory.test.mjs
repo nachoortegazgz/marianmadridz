@@ -36,6 +36,7 @@ test("TPV-NATIVE-DIRECTORY-01 searches native Wix Contacts and retains the widge
         identityId: CONTACT_ID,
         displayName: "Ana García",
         emailHint: "a•••@example.es",
+        phoneHint: "••••0000",
     }]);
     assert.doesNotMatch(JSON.stringify(result.items), /ana@example\.es|\+34600000000/);
 });
