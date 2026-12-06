@@ -21,6 +21,7 @@ async function persistTpvSessionClose({
     operatorId,
     closedAt,
     traceId,
+    onPersisted,
 }) {
     const countedCashMinor = countedByPaymentMethodMinor.EFECTIVO;
     const expectedCashMinor = expectedByPaymentMethodMinor.EFECTIVO;
@@ -185,7 +186,7 @@ async function persistZCountAttemptAudit({
 function zMinorMapToMoney(value) {
     return Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [
         method,
-        fromMinorUnits(Number(value?.[method])),
+        fromMinorUnits(Number(value?.[method] ?? 0)),
     ]));
 }
 
@@ -287,9 +288,10 @@ async function finalizeTpvZClose({
     const expectedByPaymentMethodMinor = reconciliation.expectedByPaymentMethodMinor;
     const differenceByPaymentMethodMinor = reconciliation.differenceByPaymentMethodMinor;
     const settledNonCashByPaymentMethodMinor = Object.fromEntries(
-        TPV_Z_PAYMENT_METHODS
-            .filter((method) => method !== "EFECTIVO")
-            .map((method) => [method, countedByPaymentMethodMinor[method]])
+        TPV_Z_PAYMENT_METHODS.map((method) => [
+            method,
+            method === "EFECTIVO" ? 0 : countedByPaymentMethodMinor[method],
+        ])
     );
     const countReconciliationStatus = countAttempt === 1
         ? "MATCHED_FIRST_COUNT"
@@ -335,6 +337,7 @@ async function finalizeTpvZClose({
             immutableAfterCreation: true,
         },
     });
+    onPersisted?.();
     await persistTpvSessionClose({
         sessionId: session.sessionId,
         countedByPaymentMethodMinor,
@@ -564,7 +567,7 @@ export const generarCierreZ = webMethod(
             });
 
             const session = await latestTpvSession();
-            if (!session && requestedSessionId) {
+            if ((!session || session.status !== "ABIERTA") && requestedSessionId) {
                 const priorClose = await queryTpvRecords(
                     TPV_COLLECTIONS.TICKET_Z,
                     wql.eq("sessionId", requestedSessionId)
@@ -603,10 +606,13 @@ export const generarCierreZ = webMethod(
                             traceId,
                             payload: {
                                 sessionId: prior.sessionId,
-                                replayedClose: true,
-                                countAttempt,
-                                cashWithdrawnMinor,
+                                countedByPaymentMethodMinor: priorTotals.countedByPaymentMethodMinor,
+                                expectedByPaymentMethodMinor: priorTotals.expectedByPaymentMethodMinor,
+                                differenceByPaymentMethodMinor: priorTotals.differenceByPaymentMethodMinor,
+                                cashWithdrawnMinor: priorTotals.cashWithdrawnMinor,
                                 fundCashMinor: priorTotals.fundCashMinor,
+                                countAttempt: priorTotals.countAttempt,
+                                countReconciliationStatus: priorTotals.countReconciliationStatus,
                             },
                         });
                         return zCloseResponse(prior, operator, traceId, true);
@@ -742,6 +748,7 @@ export const generarCierreZ = webMethod(
                         reason,
                         totals,
                         traceId,
+                        onPersisted: () => { persisted = true; },
                     });
                 }
 
@@ -757,6 +764,7 @@ export const generarCierreZ = webMethod(
                     reason,
                     totals,
                     traceId,
+                    onPersisted: () => { persisted = true; },
                 });
             });
         } catch (error) {
