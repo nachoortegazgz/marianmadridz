@@ -49,8 +49,10 @@ function createRecordMarker() {
         month: "2-digit",
         day: "2-digit",
     }).format(new Date()).replace(/-/g, "");
-    const uniquePart = String(randomInt(0, 10000000)).padStart(7, "0");
-    return `PRUEBA-${datePart}-${uniquePart}`;
+    const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
+    const marker = `PRUEBA-${datePart}-${uniquePart}`;
+    if (!isPruebaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
+    return marker;
 }
 
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
@@ -131,7 +133,7 @@ const report = {
     openingCashMinor,
     testRunId,
     commitSha,
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-0000XXX",
+    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     previewHttpStatus: null,
     tpvPageHttpStatus: null,
     previewHost: null,
@@ -848,7 +850,7 @@ async function run() {
     await frame.locator("#openingCash").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#openingCash").fill(openingCash.display);
     const openingMarker = createRecordMarker();
-    const openingReason = "APERTURA CONTROLADA " + openingMarker + " " + testRunId.slice(0, 8);
+    const openingReason = withPruebaPrefix("APERTURA CONTROLADA " + testRunId.slice(0, 8), openingMarker, "APERTURA CONTROLADA");
     report.openingMarker = openingMarker;
     await frame.locator("#openingReason").fill(openingReason);
     await frame.locator("#modalConfirm").click();
@@ -922,7 +924,7 @@ async function run() {
     await frame.locator("#movementAmount").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#movementAmount").fill("1,00");
     const cashMovementMarker = createRecordMarker();
-    await frame.locator("#movementConcept").fill(cashMovementMarker + " Entrada de efectivo E2E TPV");
+    await frame.locator("#movementConcept").fill(withPruebaPrefix("Entrada de efectivo E2E TPV", cashMovementMarker, "MOVIMIENTO CAJA"));
     report.cashMovementMarker = cashMovementMarker;
     await frame.locator("#modalConfirm").click();
 
@@ -1024,7 +1026,8 @@ async function run() {
     assert.ok(firstPartialMinor > 0 && secondPartialMinor > 0,
         "The selected service total is too small for a two-part payment smoke test");
     const firstPartialIntentId = randomUUID();
-    const firstPartialReference = createRecordMarker() + "-E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
+    const firstPartialMarker = createRecordMarker();
+    const firstPartialReference = withPruebaPrefix("E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase(), firstPartialMarker, "PAGO PARCIAL TARJETA");
     const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1083,7 +1086,8 @@ async function run() {
 
     phase = "partial-payment-final-bizum";
     const secondPartialIntentId = randomUUID();
-    const secondPartialReference = createRecordMarker() + "-E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
+    const secondPartialMarker = createRecordMarker();
+    const secondPartialReference = withPruebaPrefix("E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase(), secondPartialMarker, "PAGO PARCIAL BIZUM");
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1233,7 +1237,7 @@ async function run() {
 
     const refundIdempotencyKey = randomUUID();
     const refundMarker = createRecordMarker();
-    const refundReason = refundMarker + " Devolución ficticia E2E";
+    const refundReason = withPruebaPrefix("Devolución ficticia E2E", refundMarker, "DEVOLUCION E2E");
     const refundPayload = {
         saleId: cashSale.saleId,
         sessionId,
@@ -1321,7 +1325,7 @@ async function run() {
     async function registerManualOfflineSale(method, prefix) {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
-        const externalReference = recordMarker + "-" + prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
+        const externalReference = withPruebaPrefix(prefix + "-" + randomUUID().slice(0, 8).toUpperCase(), recordMarker, "PAGO " + prefix);
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
