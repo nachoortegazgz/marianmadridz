@@ -1,6 +1,6 @@
 # Directrices maestras del proyecto — Marian Madrid
 
-**Vigencia:** 2026-12-04. **Autoridad:** última instrucción explícita del propietario.  
+**Vigencia:** 2026-12-06. **Autoridad:** última instrucción explícita del propietario.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · `main` · Wix Editor clásico + Velo + JavaScript SDK V2.
 
 Este documento es la directriz operativa común para asistentes IA, agentes de código y colaboradores. Para estado, leer [STATE-NOW](STATE-NOW.md); para reglas de pruebas, [QA-TESTING-POLICY](QA-TESTING-POLICY.md); para arquitectura, [PROJECT-CANON](PROJECT-CANON.md); para cada hallazgo Gemini, [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md).
@@ -34,7 +34,7 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - Simular éxito, rechazo, error, timeout, respuesta parcial y recuperación de proveedores externos con contratos fieles.
 - Revisar automatizaciones y destinatario efectivo antes de provocar eventos; aplicar la política de QA para el único contacto autorizado.
 - La autorización debe residir en la frontera nativa Wix o backend que corresponda; nunca decidirla en HTML. No confiar en identidad, precios, impuestos, totales o capabilities enviados por el navegador.
-- El TPV personalizado conserva el filtro nativo de página Wix: visibilidad por roles asignados. Los WebMethods usan `Permissions.Anyone` para admitir USER y MEMBER, con guard obligatorio backend de token activo, subjectId y siteId exacto. No consultar MapaStaff, rolWebsite ni Bookings staff para autorizar. La visibilidad de página no se transmite al WebMethod: un MEMBER autenticado sin rol de página podría intentar invocación directa. No añadir RBAC duplicado.
+- TPV: la página aplica exclusivamente la visibilidad nativa de Wix. Los WebMethods TPV v3 usan `Permissions.Anyone`; backend, controlador y widget no filtran por token, tipo de sujeto, subjectId, siteId, rol, colaborador ni `MapaStaff`. `auth.getTokenInfo()` solo puede aportar atribución opcional; identidad no resuelta no bloquea la operación. La visibilidad de página no se transmite al WebMethod: la invocación directa de los endpoints queda técnicamente expuesta a quien conozca sus contratos. Esta exposición está aceptada expresamente por el propietario; no describirla como protegida ni reintroducir guards/RBAC.
 - `postMessage`: origen permitido validado y nonce/correlación; nunca usar `targetOrigin: "*"` como solución.
 - Importes monetarios en céntimos enteros/helpers canónicos. Idempotencia, locks con liberación segura, recuperación de incertidumbre y ledgers append-only.
 - No borrar ni sobrescribir movimientos contabilizados, auditoría o cierres finalizados. Rectificar con nuevos registros trazables.
@@ -42,7 +42,7 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 ## 5. Contratos operativos que deben respetarse
 - Reservas simples/duales: Wix Bookings V2 es autoridad de reservas nativas; mantener vínculo de ambas fases, gap, profesional/recurso y compensaciones idempotentes. No declarar atomicidad Bookings/eCommerce/CMS sin prueba.
 - TPV: venta, pedido Wix, pago confirmado, movimiento físico, proyección de caja, devolución y cierre son hechos distintos; no equiparar pedido creado con venta cobrada.
-- Métodos V1 admitidos en el contrato de código inspeccionado: `EFECTIVO`, `TARJETA`, `BIZUM`; el registro de tarjeta/Bizum no acredita integración/captura de datáfono. Pago dividido, bonos, tarjetas regalo y otros medios no se consideran habilitados sin contrato verificado.
+- Métodos TPV V1: `EFECTIVO`, `TARJETA` y `BIZUM`. Los pagos parciales secuenciales de distintos medios se aplican sobre una venta y un pedido Wix únicos; cada parcial se confirma/registrar por separado. No se admite un lote simultáneo de varios medios. Tarjeta/Bizum requieren confirmación y referencia externa; Wix registra el pago offline, no realiza la captura. Bonos y tarjetas regalo siguen fuera de alcance.
 - Ticket X es control parcial; Ticket Z cierra sesión y debe cuadrar con ledger, proyección y movimientos. No aceptar cierres con ventas pendientes ni estados inciertos sin reconciliación.
 - Veri*Factu/SIF se mantiene como dominio fiscal específico; no bloquear pruebas generales de caja por configuración fiscal no disponible. No afirmar cumplimiento legal por tener hashes internos o PDFs.
 
@@ -97,7 +97,7 @@ La regla de pares de contrato, la extracción/sintaxis de scripts #html*.txt, el
 
 - Prohibido || 0, || "", return true o defaults que conviertan dato ausente/ambiguo en importe, texto o éxito. Validar y emitir error tipado/accionable.
 - No usar wix-data legacy en backend nuevo; confirmar paquetes SDK V2 y DAL vigente antes de importar.
-- No escribir ownerToken ni recordNature en raíz cuando la política de datos lo prohíba. No asumir un campo alternativo para archivarlos sin leer esquema, hooks y consumidores.
+- No escribir `ownerToken` ni `recordNature` en raíz cuando la política de datos lo prohíba. La reconciliación del singleton `CajaActual` ya no usa `recordNature` como criterio: aplica elegibilidad estructural, cero actividad económica, validación bajo lock y comprobación de ledgers sin marcador QA. No reintroducir dependencia de ese campo.
 - eventLog.js permanece fail-closed. No relajar configuración fiscal ni escritores SIF.
 - postMessage conserva allowlist, validación de source, nonce, bridgeId y correlación; nunca wildcard.
 - Reutilizar helpers SSOT; eliminar validadores duplicados solo tras verificar compatibilidad y consumidores.
