@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCanonicalPruebaCajaProjection, isLegacyPruebaCajaActualReconciliable } from "../tpv/tpvCajaReconciliationCore.js";
+import { buildCanonicalUnverifiedCajaProjection, isLegacyUnverifiedCajaActualReconciliable } from "../tpv/tpvCajaReconciliationCore.js";
 import { assertTpvCajaIntegrity, getTpvRuntimeState } from "../tpv/tpvUtils.js";
 import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
 
@@ -40,36 +40,38 @@ function fixture() {
     };
 }
 
-test("only the exact legacy PRUEBA CajaActual singleton is exposed as openable", () => {
+test("only the exact unverified legacy CajaActual singleton is exposed as openable", () => {
     const base = fixture();
     const scope = {
         singletonId: "SINGLE_ITEM_ID",
         singletonKey: "CAJA_PRINCIPAL",
     };
 
-    assert.equal(isLegacyPruebaCajaActualReconciliable(base, scope), true);
-    assert.equal(isLegacyPruebaCajaActualReconciliable({ ...base, conceptOperations: [] }, scope), true);
+    assert.equal(isLegacyUnverifiedCajaActualReconciliable(base, scope), true);
+    assert.equal(isLegacyUnverifiedCajaActualReconciliable({ ...base, conceptOperations: [] }, scope), true);
     for (const candidate of [
         { ...base, _id: "OTHER_ITEM" },
         { ...base, singletonKey: "OTHER_REGISTER" },
         { ...base, recordNature: "REAL" },
+        { ...base, recordNature: "PRUEBA" },
+        (() => { const { recordNature, ...withoutRecordNature } = base; return withoutRecordNature; })(),
         { ...base, cashRegisterStatus: "ABIERTA" },
         { ...base, snapshotSource: "TPV_LEDGER" },
         { ...base, sessionId: "TPV-SESSION-20261204" },
         { ...base, conceptOperations: { tpvRuntime: { sessionId: "TPV-SESSION-20261204" } } },
         { ...base, sequenceCounters: [] },
     ]) {
-        assert.equal(isLegacyPruebaCajaActualReconciliable(candidate, scope), false);
+        assert.equal(isLegacyUnverifiedCajaActualReconciliable(candidate, scope), false);
     }
-    assert.equal(isLegacyPruebaCajaActualReconciliable(base, {
+    assert.equal(isLegacyUnverifiedCajaActualReconciliable(base, {
         ...scope,
         singletonId: "WRONG_SINGLETON",
     }), false);
 });
 
-test("unverified PRUEBA CajaActual transitions to a canonical closed bootstrap without legacy root fields", () => {
+test("unverified CajaActual transitions to a canonical closed bootstrap without legacy root fields", () => {
     const now = new Date("2026-12-04T13:00:00.000Z");
-    const updated = buildCanonicalPruebaCajaProjection(fixture(), {
+    const updated = buildCanonicalUnverifiedCajaProjection(fixture(), {
         traceId: "tpv-caja-reconcile-123",
         now,
     });
@@ -107,21 +109,25 @@ test("unverified PRUEBA CajaActual transitions to a canonical closed bootstrap w
     assert.equal(runtime.ledgerVersion, TPV_RUNTIME_POLICY.LEDGER_VERSION);
     assert.equal(runtime.schemaVersion, TPV_RUNTIME_POLICY.SCHEMA_VERSION);
     assert.equal(runtime.sessionId, null);
-    assert.equal(runtime.legacyProjection.recordNature, "PRUEBA");
+    assert.equal(Object.hasOwn(runtime.legacyProjection, "recordNature"), false);
     assert.equal(runtime.legacyProjection.ownerTokenPresent, false);
     assert.equal(runtime.legacyProjection.ownerTokenFingerprint, null);
     assertTpvCajaIntegrity(updated, { allowBootstrap: true });
 });
 
-test("CajaActual reconciliation rejects a different record nature, state or canonical session", () => {
+test("CajaActual reconciliation ignores recordNature and still rejects invalid state or canonical session", () => {
     const base = fixture();
-    assert.throws(() => buildCanonicalPruebaCajaProjection({
-        ...base,
-        recordNature: "REAL",
-    }, { traceId: "trace-123", now: new Date() }), {
-        message: "TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH",
-    });
-    assert.throws(() => buildCanonicalPruebaCajaProjection({
+    for (const candidate of [
+        { ...base, recordNature: "REAL" },
+        { ...base, recordNature: "PRUEBA" },
+        (() => { const { recordNature, ...withoutRecordNature } = base; return withoutRecordNature; })(),
+    ]) {
+        assert.doesNotThrow(() => buildCanonicalUnverifiedCajaProjection(candidate, {
+            traceId: "trace-123",
+            now: new Date(),
+        }));
+    }
+    assert.throws(() => buildCanonicalUnverifiedCajaProjection({
         ...base,
         sessionId: "TPV-SESSION-20261204",
     }, { traceId: "trace-123", now: new Date() }), {
@@ -159,7 +165,7 @@ test("legacy CajaActual CMS placeholders are cleared into the same canonical boo
         lineItems: [],
         conceptQuantities: [],
     };
-    const updated = buildCanonicalPruebaCajaProjection(legacy, {
+    const updated = buildCanonicalUnverifiedCajaProjection(legacy, {
         traceId: "tpv-caja-live-shape-416",
         now: new Date("2026-12-04T18:00:00.000Z"),
     });
