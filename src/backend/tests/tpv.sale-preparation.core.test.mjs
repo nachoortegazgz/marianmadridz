@@ -68,7 +68,7 @@ test("rejects client-originated discounts until a backend discount contract exis
     );
 });
 
-test("accepts each supported offline tender independently and rejects split tender", () => {
+test("accepts one offline tender per payment operation and rejects multi-tender batches", () => {
     assert.equal(assertTpvPaymentMethodsSupported([
         { medioPago: "EFECTIVO", importe: 10, importeCambio: 0 },
     ]), true);
@@ -83,7 +83,7 @@ test("accepts each supported offline tender independently and rejects split tend
             { medioPago: "EFECTIVO", importe: 5, importeCambio: 0 },
             { medioPago: "TARJETA", importe: 5, importeCambio: 0, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ]),
-        { code: "TPV_SPLIT_TENDER_UNSUPPORTED" },
+        { code: "TPV_PAYMENT_BATCH_UNSUPPORTED" },
     );
     assert.throws(
         () => assertTpvPaymentMethodsSupported([{ medioPago: "TARJETA", importe: 10, importeCambio: 0 }]),
