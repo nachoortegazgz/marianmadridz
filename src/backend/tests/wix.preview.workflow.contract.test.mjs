@@ -272,14 +272,14 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(workflow.includes("inputs.mode == 'e2e'"));
     assert.ok(workflow.includes("Active Wix Automations have not been confirmed safe for synthetic QA triggers"));
     assert.ok(workflow.includes("Fictitious transaction confirmation is required"));
-    assert.ok(workflow.includes("Missing Actions secret WIX_QA_CUSTOMER_EMAIL"));
+    assert.ok(workflow.includes("Missing Actions secret WIX_QA_CUSTOMER_PHONE"));
     assert.ok(workflow.includes("wix-preview.log"));
     assert.ok(workflow.includes("secrets.WIX_QA_CUSTOMER_PHONE"));
 
     assert.ok(runner.includes('const testCustomerName = "Nacho Ortega";'));
     assert.ok(runner.includes('phase = "test-customer-resolution"'));
     assert.ok(runner.includes('"CUSTOMERS_SEARCH"'));
-    assert.ok(runner.includes("assert.equal(matches.length, 1"));
+    assert.ok(runner.includes("assert.equal(identityMatches.length, 1"));
     assert.ok(runner.includes("contactId: testCustomerContactId"));
     assert.ok(runner.includes("customerContactId, testCustomerContactId"));
     assert.ok(runner.includes("customerContactId|displayName|firstName|lastName|customerName|email|emailHint|phone"));
