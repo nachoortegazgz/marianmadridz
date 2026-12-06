@@ -65,8 +65,8 @@ export function isLegacyUnverifiedCajaActualReconciliable(caja, {
         !String(caja.sessionId || "").trim() &&
         !String(runtime.sessionId || "").trim() &&
         caja.lastOperationType === "INITIAL_STATE" &&
-        (caja.lastOperationId == null || caja.lastOperationId === "SIN_OPERACION") &&
-        (caja.cashMovementId == null || caja.cashMovementId === "SIN_MOVIMIENTOS") &&
+        (caja.lastOperationId == null || ["SIN_OPERACION", "INITIAL_STATE"].includes(caja.lastOperationId)) &&
+        (caja.cashMovementId == null || ["SIN_MOVIMIENTOS", "INITIAL_STATE"].includes(caja.cashMovementId)) &&
         hasZeroLegacyBalances(caja) &&
         (sequenceCounters == null || isRecord(sequenceCounters));
 }
