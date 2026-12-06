@@ -648,6 +648,8 @@ export const generarCierreZ = webMethod(
                         sessionId: session.sessionId,
                         closed: false,
                         operationalStatus: "CIERRE_PENDIENTE",
+                        cashWithdrawn: fromMinorUnits(cashWithdrawnMinor),
+                        differenceReason: reason,
                     },
                     error: null,
                     traceId,
@@ -676,6 +678,11 @@ export const generarCierreZ = webMethod(
                     totals,
                     countedByPaymentMethodMinor,
                 });
+
+                if ((countAttempt === 2 || reconciliation.matched) &&
+                    cashWithdrawnMinor > countedByPaymentMethodMinor.EFECTIVO) {
+                    throw new Error("TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH");
+                }
 
                 if (countAttempt === 1) {
                     const attempt = await persistZCountAttemptAudit({
@@ -711,6 +718,8 @@ export const generarCierreZ = webMethod(
                                 sessionId: session.sessionId,
                                 closed: false,
                                 operationalStatus: "CIERRE_PENDIENTE",
+                                cashWithdrawn: fromMinorUnits(cashWithdrawnMinor),
+                                differenceReason: reason,
                                 auditReplayed: attempt.replayed === true,
                             },
                             error: null,
