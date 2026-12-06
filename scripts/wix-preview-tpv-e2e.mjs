@@ -677,7 +677,7 @@ async function run() {
         const customerData = assertSuccess(customerEnvelope, "CUSTOMERS_SEARCH_TEST_CUSTOMER");
         const normalizeName = (value) => String(value || "")
             .normalize("NFD")
-            .replace(/[\\u0300-\\u036f]/g, "")
+            .replace(/[\u0300-\u036f]/g, "")
             .trim()
             .replace(/\\s+/g, " ")
             .toLocaleLowerCase("es");
@@ -844,6 +844,7 @@ async function run() {
     });
     const saleReadback = assertSuccess(saleReadbackEnvelope, "SALE_READBACK");
     assert.equal(saleReadback.recordPersisted, true);
+    assert.equal(saleReadback.customerContactId, testCustomerContactId);
     assert.equal(saleReadback.orderId, pendingSale.orderId);
     assert.equal(saleReadback.status, "PENDING_PAYMENT");
     assert.equal(saleReadback.requiresReconciliation, false);
@@ -1053,6 +1054,7 @@ async function run() {
     });
     const cashSaleReadback = assertSuccess(cashSaleReadbackEnvelope, "SALE_READBACK_CASH");
     assert.equal(cashSaleReadback.recordPersisted, true);
+    assert.equal(cashSaleReadback.customerContactId, testCustomerContactId);
     assert.equal(cashSaleReadback.orderId, cashSale.orderId);
     assert.equal(cashSaleReadback.status, "CONFIRMADA");
     assert.equal(cashSaleReadback.requiresReconciliation, false);
@@ -1107,6 +1109,7 @@ async function run() {
         });
         const readback = assertSuccess(readbackEnvelope, "SALE_READBACK_" + method);
         assert.equal(readback.recordPersisted, true);
+        assert.equal(readback.customerContactId, testCustomerContactId);
         assert.equal(readback.order.paymentStatus, "PAID");
         assert.equal(readback.paymentSelection[0].medioPago, method);
         assert.equal(readback.paymentSelection[0].externalReference, externalReference);
