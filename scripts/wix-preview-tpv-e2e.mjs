@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
 const previewUrl = process.env.WIX_PREVIEW_URL;
@@ -11,6 +11,12 @@ const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const writeMode = executionMode === "session-open" || executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
+const testCustomerName = "Nacho Ortega";
+const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim();
+const testCustomerPhone = String(process.env.WIX_QA_CUSTOMER_PHONE || "").trim();
+const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
+const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
+const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
 
 function parseOpeningCash(value) {
     const normalized = String(value ?? "").trim().replace(",", ".");
@@ -37,9 +43,16 @@ const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === 
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
 function createRecordMarker() {
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    const uniquePart = randomUUID().replace(/-/g, "").slice(0, 7).toUpperCase();
-    return `PRUEBA-${datePart}-${uniquePart}`;
+    const datePart = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Madrid",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(new Date()).replace(/-/g, "");
+    const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
+    const marker = `PRUEBA-${datePart}-${uniquePart}`;
+    if (!isPruebaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
+    return marker;
 }
 
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
@@ -49,7 +62,14 @@ if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the owner-designated QA site and synthetic data");
-    assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications, AEAT and Wix automations");
+    assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
+    assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
+    assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
+    if (executionMode === "e2e") {
+        assert.ok(testCustomerEmail, "E2E writes require WIX_QA_CUSTOMER_EMAIL in GitHub Actions secrets");
+        assert.ok(testCustomerPhone, "E2E writes require WIX_QA_CUSTOMER_PHONE in GitHub Actions secrets");
+        assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of Nacho Ortega as the QA customer");
+    }
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
 
@@ -104,11 +124,16 @@ const report = {
     readOnly: !writeMode,
     qaSiteConfirmed,
     externalEffectsGuarded,
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded,
+    automationsGuarded,
+    fictitiousTransactionsConfirmed,
+    testCustomer: null,
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded &&
+        automationsGuarded && fictitiousTransactionsConfirmed &&
+        (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,
     commitSha,
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-0000XXX",
+    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     previewHttpStatus: null,
     tpvPageHttpStatus: null,
     previewHost: null,
@@ -123,6 +148,8 @@ const report = {
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
     externalPaymentsInvoked: false,
+    manualOfflinePaymentsInvoked: false,
+    manualCashRefundInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
     hardwareInvoked: false,
@@ -135,6 +162,7 @@ const report = {
 let browser;
 let page;
 let frame;
+let ownedSessionId = null;
 let phase = "bootstrap";
 
 async function persistReport() {
@@ -147,7 +175,7 @@ function redact(value) {
     if (!value || typeof value !== "object") return value;
     const result = {};
     for (const [key, nested] of Object.entries(value)) {
-        if (/^(operatorId|actorId|authenticatedOperatorId|authenticatedActorId|authenticatedDisplayName|operatorDisplayName|operatorResourceId|memberId|email|token|cookie|secret)$/i.test(key)) continue;
+        if (/^(operatorId|actorId|authenticatedOperatorId|authenticatedActorId|authenticatedDisplayName|operatorDisplayName|operatorResourceId|memberId|identityId|contactId|customerContactId|displayName|firstName|lastName|customerName|email|emailHint|phone|phoneHint|token|cookie|secret)$/i.test(key)) continue;
         result[key] = redact(nested);
     }
     return result;
@@ -394,6 +422,10 @@ function cashTotalFromMovements(items) {
             case "DEVOLUCION":
             case "CIERRE":
                 break;
+            case "DEVOLUCION_EFECTIVO":
+                // Correlated cash evidence; the negative COBRO tender already
+                // subtracts the refund from the expected cash balance.
+                break;
             case "COBRO":
                 if (String(item.paymentMethod || "").toUpperCase() === "EFECTIVO") {
                     totalMinor += minor;
@@ -404,6 +436,162 @@ function cashTotalFromMovements(items) {
         }
     }
     return totalMinor / 100;
+}
+
+const TPV_Z_PAYMENT_METHODS = Object.freeze([
+    "EFECTIVO",
+    "TARJETA",
+    "BIZUM",
+    "BONO",
+    "TARJETA_REGALO",
+    "OTROS",
+]);
+
+function countedByPaymentMethodFromMovements(items) {
+    const totalsMinor = Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, 0]));
+    totalsMinor.EFECTIVO = Math.round(cashTotalFromMovements(items) * 100);
+    for (const item of items) {
+        if (String(item.movementType || "").toUpperCase() !== "COBRO") continue;
+        const method = String(item.paymentMethod || "").toUpperCase();
+        if (method === "EFECTIVO") continue;
+        if (!Object.hasOwn(totalsMinor, method)) {
+            throw new Error("TPV_UNEXPECTED_PAYMENT_METHOD:" + (method || "UNKNOWN"));
+        }
+        const amount = Number(item.amount);
+        if (!Number.isFinite(amount)) throw new Error("TPV_PAYMENT_AMOUNT_INVALID");
+        const minor = Math.round(amount * 100);
+        if (!Number.isSafeInteger(minor) || !Number.isSafeInteger(totalsMinor[method] + minor)) {
+            throw new Error("TPV_PAYMENT_TOTAL_INVALID:" + method);
+        }
+        totalsMinor[method] += minor;
+    }
+    return Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, totalsMinor[method] / 100]));
+}
+
+async function attemptSafeE2eSessionClose() {
+    if (executionMode !== "e2e" || !ownedSessionId || !frame || report.ticketZInvoked === true) return;
+    try {
+        const stateEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
+        const state = assertSuccess(stateEnvelope, "CASHIER_STATE_SAFE_CLEANUP");
+        if (state.sessionId !== ownedSessionId) {
+            report.cleanup = {
+                attempted: true,
+                closed: false,
+                reason: "SESSION_NOT_OWNED",
+                observedSessionId: state.sessionId || null,
+                observedStatus: state.operationalStatus || null,
+            };
+            return;
+        }
+
+        if (state.operationalStatus === "CERRADA") {
+            report.cleanup = {
+                attempted: true,
+                closed: true,
+                reason: "SESSION_ALREADY_CLOSED_BY_E2E",
+                sessionId: ownedSessionId,
+            };
+            return;
+        }
+
+        const pendingClose = state.closePending === true ||
+            state.operationalStatus === "CIERRE_PENDIENTE";
+        if (!pendingClose && state.operationalStatus !== "ABIERTA") {
+            report.cleanup = {
+                attempted: true,
+                closed: false,
+                reason: "SESSION_NOT_OPEN",
+                observedSessionId: state.sessionId || null,
+                observedStatus: state.operationalStatus || null,
+            };
+            return;
+        }
+
+        const ledgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", {
+            sessionId: ownedSessionId,
+        });
+        const ledger = assertSuccess(ledgerEnvelope, "CASH_MOVEMENTS_EXPORT_SAFE_CLEANUP");
+        const ledgerItems = Array.isArray(ledger.items) ? ledger.items : [];
+        const countedByPaymentMethod = countedByPaymentMethodFromMovements(ledgerItems);
+        const expectedCash = countedByPaymentMethod.EFECTIVO;
+        if (!Number.isFinite(expectedCash) || expectedCash < 0) {
+            throw new Error("SAFE_CLEANUP_EXPECTED_CASH_INVALID");
+        }
+
+        let countAttempt = 1;
+        let cleanupReason = "AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE";
+        if (pendingClose) {
+            const auditEnvelope = await invokeWidget(frame, "AUDIT_LIST", {
+                sessionId: ownedSessionId,
+                limit: 100,
+            });
+            const audit = assertSuccess(auditEnvelope, "AUDIT_LIST_SAFE_CLEANUP");
+            const auditItems = Array.isArray(audit.items) ? audit.items : [];
+            const openingAudit = auditItems.find((item) =>
+                item.action === "APERTURA_CAJA" && item.entityId === ownedSessionId
+            );
+            const firstCountAudit = auditItems.find((item) =>
+                item.action === "TICKET_Z_COUNT_ATTEMPT_1" && item.entityId === ownedSessionId
+            );
+            if (
+                !openingAudit?.actorId ||
+                !firstCountAudit?.actorId ||
+                openingAudit.actorId !== firstCountAudit.actorId
+            ) {
+                report.cleanup = {
+                    attempted: true,
+                    closed: false,
+                    reason: "OWNED_RECOUNT_AUDIT_NOT_VERIFIED",
+                    sessionId: ownedSessionId,
+                };
+                return;
+            }
+            countAttempt = 2;
+            cleanupReason = "COMPLETE_OWNED_RECOUNT_AFTER_E2E_FAILURE";
+        }
+
+        const closeEnvelope = await invokeWidget(frame, "TICKET_Z", {
+            sessionId: ownedSessionId,
+            idempotencyKey: randomUUID(),
+            countAttempt,
+            countedByPaymentMethod,
+            cashWithdrawn: 0,
+            differenceReason: "",
+        });
+        const closeData = assertSuccess(closeEnvelope, "TICKET_Z_SAFE_CLEANUP");
+        assert.equal(closeData.sessionId, ownedSessionId);
+        if (closeData.closed !== true) {
+            report.cleanup = {
+                attempted: true,
+                closed: false,
+                reason: "SAFE_CLEANUP_RECOUNT_REQUIRED",
+                countAttempt: closeData.countAttempt || countAttempt,
+                differenceByPaymentMethod: closeData.differenceByPaymentMethod || null,
+            };
+            return;
+        }
+        report.ticketZInvoked = true;
+        report.cleanup = {
+            attempted: true,
+            closed: true,
+            reason: cleanupReason,
+            sessionId: ownedSessionId,
+            reportId: closeData.reportId || null,
+            countAttempt,
+            expectedCash,
+            cashWithdrawn: closeData.cashWithdrawn ?? 0,
+            fundCash: closeData.fundCash ?? expectedCash,
+        };
+    } catch (error) {
+        report.cleanup = {
+            attempted: true,
+            closed: false,
+            error: {
+                code: error?.code || "SAFE_CLEANUP_FAILED",
+                message: String(error?.message || error).slice(0, 500),
+            },
+        };
+    }
 }
 
 async function run() {
@@ -651,6 +839,48 @@ async function run() {
         return;
     }
 
+    let testCustomerContactId = null;
+    if (executionMode === "e2e") {
+        phase = "test-customer-resolution";
+        const customerEnvelope = await invokeWidget(frame, "CUSTOMERS_SEARCH", {
+            search: testCustomerName,
+        });
+        const customerData = assertSuccess(customerEnvelope, "CUSTOMERS_SEARCH_TEST_CUSTOMER");
+        const normalizeName = (value) => String(value || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+            .replace(/\s+/g, " ")
+            .toLocaleLowerCase("es");
+        const matches = (Array.isArray(customerData.items) ? customerData.items : [])
+            .filter((item) => normalizeName(item.displayName) === normalizeName(testCustomerName));
+        assert.ok(matches.length > 0, "No Wix Contact matched the QA customer name");
+        const emailAt = testCustomerEmail.lastIndexOf("@");
+        assert.ok(emailAt > 0 && emailAt < testCustomerEmail.length - 1,
+            "WIX_QA_CUSTOMER_EMAIL is not a valid email address");
+        const expectedEmailHint = testCustomerEmail.slice(0, 1) + "•••@" + testCustomerEmail.slice(emailAt + 1);
+        const phoneDigits = testCustomerPhone.replace(/\D/g, "");
+        assert.ok(phoneDigits.length >= 4, "WIX_QA_CUSTOMER_PHONE must contain at least four digits");
+        const expectedPhoneHint = "••••" + phoneDigits.slice(-4);
+        const identityMatches = matches.filter((item) =>
+            String(item.emailHint || "").toLocaleLowerCase("es") === expectedEmailHint.toLocaleLowerCase("es") &&
+            item.phoneHint === expectedPhoneHint
+        );
+        assert.equal(identityMatches.length, 1,
+            "E2E requires exactly one Nacho Ortega contact matching both private email and phone hints; found " + identityMatches.length);
+        testCustomerContactId = String(identityMatches[0].identityId || "");
+        assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testCustomerContactId),
+            "QA Wix Contact ID is invalid");
+        report.testCustomer = {
+            label: "DESIGNATED_QA_CUSTOMER",
+            contactIdSha256: createHash("sha256").update(testCustomerContactId).digest("hex"),
+            contactResolved: true,
+            selectedForAllSales: true,
+            emailHintMatched: true,
+            phoneHintMatched: true,
+        };
+    }
+
     // Preflight is read-only. Never close, alter, or adopt a session that
     // existed before this E2E run.
     if (state.operationalStatus === "ABIERTA") {
@@ -675,7 +905,7 @@ async function run() {
     await frame.locator("#openingCash").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#openingCash").fill(openingCash.display);
     const openingMarker = createRecordMarker();
-    const openingReason = "APERTURA CONTROLADA " + openingMarker + " " + testRunId.slice(0, 8);
+    const openingReason = withPruebaPrefix("APERTURA CONTROLADA " + testRunId.slice(0, 8), openingMarker, "APERTURA CONTROLADA");
     report.openingMarker = openingMarker;
     await frame.locator("#openingReason").fill(openingReason);
     await frame.locator("#modalConfirm").click();
@@ -684,6 +914,8 @@ async function run() {
     const openData = assertSuccess(openEnvelope, "SESSION_OPEN");
     const sessionId = String(openData.sessionId || "");
     assert.ok(sessionId, "SESSION_OPEN did not return sessionId");
+    ownedSessionId = sessionId;
+    report.sessionId = sessionId;
     assert.ok(openData.openingMovementId, "SESSION_OPEN did not return openingMovementId");
     assert.ok(openData.openingTransactionId, "SESSION_OPEN did not return openingTransactionId");
     assert.equal(openData.openingMovementId, openData.openingTransactionId,
@@ -746,7 +978,9 @@ async function run() {
     await frame.locator("#cashIn").click();
     await frame.locator("#movementAmount").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#movementAmount").fill("1,00");
-    await frame.locator("#movementConcept").fill("Entrada de efectivo E2E TPV");
+    const cashMovementMarker = createRecordMarker();
+    await frame.locator("#movementConcept").fill(withPruebaPrefix("Entrada de efectivo E2E TPV", cashMovementMarker, "MOVIMIENTO CAJA"));
+    report.cashMovementMarker = cashMovementMarker;
     await frame.locator("#modalConfirm").click();
 
     const cashEnvelope = await captureUiOperation(frame, "CASH_MOVEMENT_RES", "CASH_MOVEMENT");
@@ -785,6 +1019,7 @@ async function run() {
         sessionId,
         idempotencyKey: saleIdempotencyKey,
         recordMarker: pendingSaleMarker,
+        contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [],
     });
@@ -796,6 +1031,7 @@ async function run() {
     });
     const saleReadback = assertSuccess(saleReadbackEnvelope, "SALE_READBACK");
     assert.equal(saleReadback.recordPersisted, true);
+    assert.equal(saleReadback.customerContactId, testCustomerContactId);
     assert.equal(saleReadback.orderId, pendingSale.orderId);
     assert.equal(saleReadback.status, "PENDING_PAYMENT");
     assert.equal(saleReadback.requiresReconciliation, false);
@@ -838,14 +1074,15 @@ async function run() {
 
     phase = "sequential-partial-payments";
     report.paymentsInvoked = true;
-    report.externalPaymentsInvoked = true;
+    report.manualOfflinePaymentsInvoked = true;
     const partialSaleTotalMinor = Math.round(Number(pendingSale.totalVenta) * 100);
     const firstPartialMinor = Math.floor(partialSaleTotalMinor / 2);
     const secondPartialMinor = partialSaleTotalMinor - firstPartialMinor;
     assert.ok(firstPartialMinor > 0 && secondPartialMinor > 0,
         "The selected service total is too small for a two-part payment smoke test");
     const firstPartialIntentId = randomUUID();
-    const firstPartialReference = "E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
+    const firstPartialMarker = createRecordMarker();
+    const firstPartialReference = withPruebaPrefix("E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase(), firstPartialMarker, "PAGO PARCIAL TARJETA");
     const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -904,7 +1141,8 @@ async function run() {
 
     phase = "partial-payment-final-bizum";
     const secondPartialIntentId = randomUUID();
-    const secondPartialReference = "E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
+    const secondPartialMarker = createRecordMarker();
+    const secondPartialReference = withPruebaPrefix("E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase(), secondPartialMarker, "PAGO PARCIAL BIZUM");
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -969,6 +1207,7 @@ async function run() {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
         recordMarker: cashSaleMarker,
+        contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [{
             method: "EFECTIVO",
@@ -1004,6 +1243,7 @@ async function run() {
     });
     const cashSaleReadback = assertSuccess(cashSaleReadbackEnvelope, "SALE_READBACK_CASH");
     assert.equal(cashSaleReadback.recordPersisted, true);
+    assert.equal(cashSaleReadback.customerContactId, testCustomerContactId);
     assert.equal(cashSaleReadback.orderId, cashSale.orderId);
     assert.equal(cashSaleReadback.status, "CONFIRMADA");
     assert.equal(cashSaleReadback.requiresReconciliation, false);
@@ -1026,14 +1266,126 @@ async function run() {
         ledgerMovementId: cashSaleReadback.paymentSelection[0].ledgerMovementId,
     };
 
-    async function registerExternalSale(method, prefix) {
+    phase = "cash-refund-options";
+    const refundOptionsEnvelope = await invokeWidget(frame, "REFUND_OPTIONS", {
+        saleId: cashSale.saleId,
+        sessionId,
+    });
+    const refundOptions = assertSuccess(refundOptionsEnvelope, "REFUND_OPTIONS_CASH_SALE");
+    const refundableLine = (Array.isArray(refundOptions.lineItems) ? refundOptions.lineItems : [])
+        .find((item) => Number(item.availableRefundQuantity) >= 1 && item.lineItemId);
+    assert.ok(refundableLine, "Cash sale has no Wix-refundable line item");
+    const refundLineItems = [{
+        lineItemId: String(refundableLine.lineItemId),
+        quantity: 1,
+    }];
+
+    phase = "cash-refund-calculate";
+    const refundQuoteEnvelope = await invokeWidget(frame, "REFUND_CALCULATE", {
+        saleId: cashSale.saleId,
+        sessionId,
+        lineItems: refundLineItems,
+    });
+    const refundQuote = assertSuccess(refundQuoteEnvelope, "REFUND_CALCULATE_CASH_SALE");
+    assert.ok(Number.isSafeInteger(Number(refundQuote.amountMinor)) && Number(refundQuote.amountMinor) > 0,
+        "Cash refund quote must be a positive integer number of cents");
+
+    const refundIdempotencyKey = randomUUID();
+    const refundMarker = createRecordMarker();
+    const refundReason = withPruebaPrefix("Devolución ficticia E2E", refundMarker, "DEVOLUCION E2E");
+    const refundPayload = {
+        saleId: cashSale.saleId,
+        sessionId,
+        idempotencyKey: refundIdempotencyKey,
+        lineItems: refundQuote.lineItems,
+        expectedAmountMinor: Number(refundQuote.amountMinor),
+        reason: refundReason,
+        cashReturnedConfirmed: true,
+    };
+
+    phase = "cash-refund";
+    const refundEnvelope = await invokeWidget(frame, "REFUND", refundPayload);
+    const refundData = assertSuccess(refundEnvelope, "REFUND_CASH_SALE");
+    assert.equal(refundData.persisted, true);
+    assert.equal(refundData.requiresReconciliation, false);
+    assert.equal(refundData.paymentMethod, "EFECTIVO");
+    assert.equal(Number(refundData.amountMinor), Number(refundQuote.amountMinor));
+    assert.equal(refundData.reason, refundReason);
+    assert.ok(refundData.refundId, "Cash refund refundId missing");
+    assert.ok(refundData.wixRefundId, "Wix cash refund reference missing");
+    report.refundsInvoked = true;
+    report.manualCashRefundInvoked = true;
+
+    phase = "cash-refund-idempotent-replay";
+    const refundReplayEnvelope = await invokeWidget(frame, "REFUND", refundPayload);
+    const refundReplay = assertSuccess(refundReplayEnvelope, "REFUND_CASH_SALE_IDEMPOTENT_REPLAY");
+    assert.equal(refundReplay.refundId, refundData.refundId);
+    assert.equal(refundReplay.wixRefundId, refundData.wixRefundId);
+    assert.equal(refundReplay.replayed, true);
+    assert.equal(Number(refundReplay.amountMinor), Number(refundData.amountMinor));
+
+    phase = "cash-refund-ledger-readback";
+    const refundLedgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", { sessionId });
+    const refundLedger = assertSuccess(refundLedgerEnvelope, "CASH_MOVEMENTS_EXPORT_AFTER_REFUND");
+    const refundLedgerItems = Array.isArray(refundLedger.items) ? refundLedger.items : [];
+    const refundLedgerRecords = refundLedgerItems.filter((item) =>
+        item.movementType === "DEVOLUCION" && item.reference === cashSale.saleId
+    );
+    const refundCashMovements = refundLedgerItems.filter((item) =>
+        item.movementType === "DEVOLUCION_EFECTIVO" && item.reference === cashSale.saleId
+    );
+    const refundPaymentRows = refundLedgerItems.filter((item) =>
+        item.movementType === "COBRO" &&
+        item.reference === cashSale.saleId &&
+        item.paymentMethod === "EFECTIVO" &&
+        Number(item.amount) < 0
+    );
+    assert.equal(refundLedgerRecords.length, 1, "Refund record must be persisted exactly once");
+    assert.equal(refundCashMovements.length, 1, "Correlated cash refund movement must be persisted exactly once");
+    assert.equal(refundPaymentRows.length, 1, "Negative cash refund tender must be persisted exactly once");
+    const refundMovement = refundLedgerRecords[0];
+    const refundCashMovement = refundCashMovements[0];
+    const refundPaymentRow = refundPaymentRows[0];
+    for (const [label, item] of [
+        ["refund", refundMovement],
+        ["cash movement", refundCashMovement],
+        ["negative payment", refundPaymentRow],
+    ]) {
+        assert.ok(item.transactionId, "Cash " + label + " transactionId missing");
+        assert.equal(item.movementId, item.transactionId);
+    }
+    assert.equal(Math.round(Number(refundMovement.amount) * 100), Number(refundData.amountMinor));
+    assert.equal(Math.round(Number(refundCashMovement.amount) * 100), Number(refundData.amountMinor));
+    assert.equal(Math.round(Number(refundPaymentRow.amount) * 100), -Number(refundData.amountMinor));
+    report.refund = {
+        refundId: refundData.refundId,
+        wixRefundId: refundData.wixRefundId,
+        saleId: refundData.saleId,
+        amountMinor: Number(refundData.amountMinor),
+        paymentMethod: refundData.paymentMethod,
+        reasonMarker: refundMarker,
+        persisted: refundData.persisted === true,
+        requiresReconciliation: refundData.requiresReconciliation === true,
+        idempotentReplay: refundReplay.replayed === true,
+        cashReturnedConfirmed: true,
+        syntheticCashReturn: true,
+        refundMovementId: refundMovement.movementId,
+        refundTransactionId: refundMovement.transactionId,
+        cashMovementId: refundCashMovement.movementId,
+        cashMovementTransactionId: refundCashMovement.transactionId,
+        negativePaymentId: refundPaymentRow.movementId,
+        negativePaymentTransactionId: refundPaymentRow.transactionId,
+    };
+
+    async function registerManualOfflineSale(method, prefix) {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
-        const externalReference = prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
+        const externalReference = withPruebaPrefix(prefix + "-" + randomUUID().slice(0, 8).toUpperCase(), recordMarker, "PAGO " + prefix);
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
             recordMarker,
+            contactId: testCustomerContactId,
             lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
             payments: [{
                 method,
@@ -1057,6 +1409,7 @@ async function run() {
         });
         const readback = assertSuccess(readbackEnvelope, "SALE_READBACK_" + method);
         assert.equal(readback.recordPersisted, true);
+        assert.equal(readback.customerContactId, testCustomerContactId);
         assert.equal(readback.order.paymentStatus, "PAID");
         assert.equal(readback.paymentSelection[0].medioPago, method);
         assert.equal(readback.paymentSelection[0].externalReference, externalReference);
@@ -1076,11 +1429,11 @@ async function run() {
     }
 
     phase = "card-offline-sale";
-    report.externalPaymentsInvoked = true;
-    report.cardSale = await registerExternalSale("TARJETA", "E2E-CARD");
+    report.manualOfflinePaymentsInvoked = true;
+    report.cardSale = await registerManualOfflineSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
-    report.bizumSale = await registerExternalSale("BIZUM", "E2E-BIZUM");
+    report.bizumSale = await registerManualOfflineSale("BIZUM", "E2E-BIZUM");
 
     phase = "cashier-projection-readback-after-offline-sales";
     const cashierStateAfterOfflineSalesEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
@@ -1089,7 +1442,7 @@ async function run() {
     assert.equal(Number(cajaAfterOfflineSales.salesCount), 4);
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cashAmount) * 100),
-        openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100)
+        openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100) - Number(refundData.amountMinor)
     );
     assert.equal(
         Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100),
@@ -1102,6 +1455,7 @@ async function run() {
     report.cashierProjection = {
         salesCount: Number(cajaAfterOfflineSales.salesCount),
         cashAmount: cajaAfterOfflineSales.cashAmount,
+        cashRefundMinor: Number(refundData.amountMinor),
         cardAmount: cajaAfterOfflineSales.cardAmount,
         bizumAmount: cajaAfterOfflineSales.bizumAmount,
         expectedCash: cajaAfterOfflineSales.expectedCash,
@@ -1142,29 +1496,102 @@ async function run() {
     assert.equal(openingItem.movementId, openingItem.transactionId);
     assert.equal(cashItem.movementId, cashItem.transactionId);
     const expectedCash = cashTotalFromMovements(beforeItems);
-    const expectedCashMinor = openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100);
+    const expectedCashMinor = openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100) - Number(refundData.amountMinor);
     assert.equal(Math.round(expectedCash * 100), expectedCashMinor,
         "Expected cash differs from the 300€ opening, 1€ cash-in and confirmed cash sale");
 
-    phase = "ticket-z";
-    const ticketZEnvelope = await invokeWidget(frame, "TICKET_Z", {
+    const countedByPaymentMethod = countedByPaymentMethodFromMovements(beforeItems);
+    assert.equal(Math.round(Number(countedByPaymentMethod.EFECTIVO) * 100), expectedCashMinor);
+    assert.equal(
+        Math.round(Number(countedByPaymentMethod.TARJETA) * 100),
+        Math.round(Number(cajaAfterOfflineSales.cardAmount) * 100)
+    );
+    assert.equal(
+        Math.round(Number(countedByPaymentMethod.BIZUM) * 100),
+        Math.round(Number(cajaAfterOfflineSales.bizumAmount) * 100)
+    );
+
+    phase = "ticket-z-first-count";
+    const ticketZIdempotencyKey = randomUUID();
+    const firstCountByPaymentMethod = {
+        ...countedByPaymentMethod,
+        EFECTIVO: (expectedCashMinor - 1) / 100,
+    };
+    const firstCountEnvelope = await invokeWidget(frame, "TICKET_Z", {
         sessionId,
-        countedCash: expectedCash,
+        idempotencyKey: ticketZIdempotencyKey,
+        countAttempt: 1,
+        countedByPaymentMethod: firstCountByPaymentMethod,
+        cashWithdrawn: 0,
         differenceReason: "",
     });
-    const ticketZData = assertSuccess(ticketZEnvelope, "TICKET_Z");
+    const firstCountData = assertSuccess(firstCountEnvelope, "TICKET_Z_FIRST_COUNT");
+    assert.equal(firstCountData.sessionId, sessionId);
+    assert.equal(firstCountData.recountRequired, true);
+    assert.equal(firstCountData.closed, false);
+    assert.equal(firstCountData.countAttempt, 1);
+    assert.equal(firstCountData.operationalStatus, "CIERRE_PENDIENTE");
+    assert.equal(Math.round(Number(firstCountData.differenceByPaymentMethod.EFECTIVO) * 100), -1);
+
+    phase = "ticket-z-second-count";
+    const finalCountPayload = {
+        sessionId,
+        idempotencyKey: ticketZIdempotencyKey,
+        countAttempt: 2,
+        countedByPaymentMethod,
+        cashWithdrawn: 0,
+        differenceReason: "",
+    };
+    const ticketZEnvelope = await invokeWidget(frame, "TICKET_Z", finalCountPayload);
+    const ticketZData = assertSuccess(ticketZEnvelope, "TICKET_Z_SECOND_COUNT");
     assert.equal(ticketZData.sessionId, sessionId);
     assert.equal(ticketZData.closed, true);
+    assert.equal(ticketZData.countAttempt, 2);
+    assert.equal(Number(ticketZData.cashWithdrawn), 0);
+    assert.equal(Math.round(Number(ticketZData.fundCash) * 100), expectedCashMinor);
     assert.equal(Math.round(Number(ticketZData.expectedCash) * 100), expectedCashMinor);
     assert.equal(Math.round(Number(ticketZData.countedCash) * 100), expectedCashMinor);
     assert.equal(Math.round(Number(ticketZData.difference) * 100), 0);
+    assert.equal(
+        Math.round(Number(ticketZData.firstCountedByPaymentMethod.EFECTIVO) * 100),
+        expectedCashMinor - 1
+    );
+    assert.equal(
+        Math.round(Number(ticketZData.secondCountedByPaymentMethod.EFECTIVO) * 100),
+        expectedCashMinor
+    );
+    assert.deepEqual(ticketZData.countedByPaymentMethod, countedByPaymentMethod);
+    for (const method of TPV_Z_PAYMENT_METHODS) {
+        assert.equal(
+            Math.round(Number(ticketZData.differenceByPaymentMethod[method]) * 100),
+            0,
+            "Ticket Z payment-method difference is non-zero: " + method
+        );
+    }
     report.ticketZInvoked = true;
+
+    phase = "ticket-z-idempotent-replay";
+    const ticketZReplayEnvelope = await invokeWidget(frame, "TICKET_Z", finalCountPayload);
+    const ticketZReplay = assertSuccess(ticketZReplayEnvelope, "TICKET_Z_IDEMPOTENT_REPLAY");
+    assert.equal(ticketZReplay.reportId, ticketZData.reportId);
+    assert.equal(ticketZReplay.closed, true);
+    assert.equal(ticketZReplay.replayed, true);
     report.ticketZ = {
         reportId: ticketZData.reportId,
         sessionId: ticketZData.sessionId,
         expectedCash: ticketZData.expectedCash,
         countedCash: ticketZData.countedCash,
         difference: ticketZData.difference,
+        expectedByPaymentMethod: ticketZData.expectedByPaymentMethod,
+        countedByPaymentMethod: ticketZData.countedByPaymentMethod,
+        differenceByPaymentMethod: ticketZData.differenceByPaymentMethod,
+        firstCountedByPaymentMethod: ticketZData.firstCountedByPaymentMethod,
+        secondCountedByPaymentMethod: ticketZData.secondCountedByPaymentMethod,
+        firstCountRequiredRecount: firstCountData.recountRequired,
+        idempotentReplay: ticketZReplay.replayed === true,
+        countAttempt: ticketZData.countAttempt,
+        cashWithdrawn: ticketZData.cashWithdrawn,
+        fundCash: ticketZData.fundCash,
         pendingSalesCount: ticketZData.pendingSalesCount,
         closed: ticketZData.closed,
     };
@@ -1200,9 +1627,15 @@ async function run() {
     const auditData = assertSuccess(auditEnvelope, "AUDIT_LIST");
     const auditItems = Array.isArray(auditData.items) ? auditData.items : [];
     const ticketAudit = auditItems.find((item) => item.action === "TICKET_X_GENERATED");
+    const firstCountAudit = auditItems.find((item) => item.action === "TICKET_Z_COUNT_ATTEMPT_1");
+    const secondCountAudit = auditItems.find((item) => item.action === "TICKET_Z_COUNT_ATTEMPT_2");
     const closeAudit = auditItems.find((item) => item.action === "TICKET_Z_CLOSED");
     assert.ok(ticketAudit?.id, "Ticket X audit record not found");
+    assert.ok(firstCountAudit?.id, "Ticket Z first-count audit record not found");
+    assert.ok(secondCountAudit?.id, "Ticket Z second-count audit record not found");
     assert.ok(closeAudit?.id, "Ticket Z audit record not found");
+    report.ticketZ.firstCountAuditId = firstCountAudit.id;
+    report.ticketZ.secondCountAuditId = secondCountAudit.id;
     const saleAudit = auditItems.find((item) => item.action === "VENTA_TPV_REGISTRADA" && item.entityId === saleIdempotencyKey);
     const orderAudit = auditItems.find((item) => item.action === "PEDIDO_WIX_TPV_VINCULADO" && item.entityId === saleIdempotencyKey);
     assert.ok(saleAudit?.id, "Sale audit record not found");
@@ -1257,10 +1690,21 @@ async function run() {
         cashPaymentPersisted: true,
         cardSalePersisted: true,
         bizumSalePersisted: true,
-        externalPaymentsReconciled: true,
+        manualOfflinePaymentsReconciled: true,
+        manualCashRefundReconciled: report.refund?.persisted === true &&
+            report.refund?.requiresReconciliation === false,
+        refundIdempotentReplay: report.refund?.idempotentReplay === true,
+        noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === false,
+        testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
         ticketXVerified: true,
         ticketZVerified: true,
+        ticketZRecountVerified: report.ticketZ?.firstCountRequiredRecount === true &&
+            report.ticketZ?.countAttempt === 2,
+        ticketZIdempotentReplay: report.ticketZ?.idempotentReplay === true,
+        ticketZAllPaymentMethodsReconciled: TPV_Z_PAYMENT_METHODS.every((method) =>
+            Math.round(Number(report.ticketZ?.differenceByPaymentMethod?.[method]) * 100) === 0
+        ),
         sessionClosed: true,
     };
     await persistReport();
@@ -1270,6 +1714,7 @@ try {
     await run();
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
+    await attemptSafeE2eSessionClose();
     if (report.result !== "BLOCKED") report.result = "FAIL";
     report.failedPhase = phase;
     report.error = {

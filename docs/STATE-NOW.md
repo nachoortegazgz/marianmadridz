@@ -1,6 +1,7 @@
-# Estado actual del proyecto — Marian Madrid
+# Estado actual — Marian Madrid
 
-**DIRECTRIZ DE ORO:** `www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio QA accesible por el dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Todos los datos operativos son QA/sintéticos. No añadir cautelas por actividad comercial real ni inferirla del dominio o del estado Published. Solo el propietario puede cambiar esta condición.
+**Corte:** 2026-12-06 · **Rama:** `main` · **HEAD:** `aa2025a8b03397b11913433e9bd2191042cf6b11`
+**Release:** **NO-GO comercial**.
 
 **Última revisión GitHub/Wix:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
@@ -11,9 +12,13 @@
 **Runtime Wix:** [No comprobado] el workflow Wix de PR #968 ejecutó contrato estático SUCCESS; Preview/Published E2E, Playwright autenticado y Wix CLI Runtime se omitieron.  
 **Decisión:** **NO-GO comercial**. Código y CI offline en verde; falta aceptación Runtime de pedidos/pagos/ledger/stock/caja, impresión, devoluciones externas y habilitación fiscal.
 
-> Este documento es la única fuente de estado resumido. Los informes con fecha, SHA o snapshots anteriores son evidencia histórica, no estado vivo. Revalidar GitHub y Wix antes de cada intervención.
+Este es el único resumen del estado vivo. Los snapshots fechados, informes y handoffs son históricos. Revalidar GitHub, Wix y los sistemas externos antes de cada intervención.
 
-## 1. Estado verificable de GitHub
+- Propietario: alcance, prioridades, decisiones funcionales y autorizaciones.
+- GitHub `main`: código versionado; no acredita el código instalado en Wix.
+- Wix Apps: dominios nativos. Wix CMS: entidades propias y proyecciones.
+- Documentación oficial Wix/proveedor: contratos técnicos. BOE/AEAT: normativa fiscal.
+- [Directrices](PROJECT-DIRECTIVES.md) · [QA](QA-TESTING-POLICY.md) · [Canon](PROJECT-CANON.md) · [Readiness](RELEASE-READINESS.md).
 
 - [Verificado en GitHub] PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951), [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), [#957](https://github.com/nachoortegazgz/marianmadridz/pull/957), [#958](https://github.com/nachoortegazgz/marianmadridz/pull/958), [#959](https://github.com/nachoortegazgz/marianmadridz/pull/959), [#968](https://github.com/nachoortegazgz/marianmadridz/pull/968), [#969](https://github.com/nachoortegazgz/marianmadridz/pull/969) y [#970](https://github.com/nachoortegazgz/marianmadridz/pull/970) fusionadas. #957/#958 implementan pagos parciales; #969 recupera auditoría/justificantes; #968 cierra Z por seis medios y configura reserva de stock; #954 gobierna el acceso de página por Wix nativo.
 - [Verificado en GitHub] PR #943, #945, #948, #942 y #946 cerradas. El guard token/siteId que #946 introdujo queda retirado por #954.
@@ -22,13 +27,15 @@
 - [CI post-merge] PR #954: [backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015962) SUCCESS; [secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47581015953) SUCCESS. PR #955 documentación: backend quality gates y secret scanning SUCCESS (runs `47581260029`, `47581259954`). Wix Runtime autenticado sigue sin ejecutarse.
 - [No comprobado] Wix Runtime/Preview, Playwright autenticado, Graph SharePoint y ejecución local en checkout local.
 
-## 2. Avances integrados
+- [Verificado en GitHub] HEAD `aa2025a8b03397b11913433e9bd2191042cf6b11`, merge de PR [#962](https://github.com/nachoortegazgz/marianmadridz/pull/962).
+- [CI ejecutado] Backend offline quality gates: [run 47595445047](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595445047), SUCCESS.
+- [CI ejecutado] Secret scanning: [run 47595445028](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595445028), SUCCESS.
+- [Verificado en diff #962] La reconciliación legacy de `CajaActual` deja de depender de `recordNature`. La elegibilidad se determina por singleton/clave, estado heredado, ausencia de sesión, estado inicial, actividad económica cero y contadores válidos. El writer revalida bajo lock y comprueba todos los ledgers TPV sin marcador QA antes de normalizar y hacer read-back.
+- [Verificado en GitHub] PR [#963](https://github.com/nachoortegazgz/marianmadridz/pull/963) abierta: validación de metadatos de writers Capa 3/outbox. No modifica TPV ni reservas. CI offline run `47595600257` SUCCESS y secret scanning `47595600287` SUCCESS; sigue fuera de `main`.
+- [Verificado en GitHub] PR [#965](https://github.com/nachoortegazgz/marianmadridz/pull/965) abierta y Draft: autenticación del Wix CLI con `CLI_API_KEY` en `workflow_dispatch`. En el check PR `47598994617`, el contrato estático terminó SUCCESS, pero los pasos de instalación/autenticación CLI, validación de URL y E2E Runtime quedaron SKIPPED; ese run no acredita credencial ni Runtime.
+- [Verificado en GitHub] PR [#964](https://github.com/nachoortegazgz/marianmadridz/pull/964) es esta consolidación documental, abierta en Draft y todavía no integrada.
 
-### Reservas y sincronización
-- [Verificado en historial Git] Writer Bookings V2 elevado unificado para F1/F2.
-- [Verificado en historial Git] Reconciliación de cancelación dual condicionada a estados nativos de ambas reservas; pares incompletos permanecen en reparación.
-- [Verificado en historial Git] Retirada de helper de duración F2 contradictorio.
-- [No comprobado] Aceptación E2E autenticada en Wix Preview/dominio público.
+## 3. Estado funcional por dominio
 
 ### TPV y caja
 - [Verificado en PR #969] Recuperación audit-only de ventas ya pagadas sin repetir `addPayments`, read-back del pedido y justificante individual por parcial.
@@ -41,11 +48,9 @@
 - [CI ejecutado PR #968] 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
 - [No comprobado] Preview/Runtime autenticado de apertura, venta, pagos, stock decrement/restock, devolución, Cierre Z, read-back e impresión física.
 
-### Identidad y configuración
-- [Verificado en historial Git] Identidad colaborador USER diferenciada de MEMBER; seeder fiscal administrativo con singleton canónico y validación de identidad fiscal.
-- [No comprobado] Configuración fiscal real aprobada ni activación SIF.
+## 4. Pagos parciales TPV
 
-## 3. Bloqueos abiertos
+[Verificado en PR #957/#958 y CI offline] Una venta utiliza un pedido Wix único y admite cobros secuenciales parciales con medios distintos. Cada parcial conserva su intención, referencia, registro de pago, movimiento/auditoría y justificante. La venta permanece abierta con saldo pendiente hasta alcanzar el total. Un lote simultáneo de varios medios se rechaza; no equivale a bloquear los parciales secuenciales.
 
 | Issue | Prioridad | Situación | Criterio pendiente |
 |---|---|---|---|
@@ -61,29 +66,28 @@
 | [#211](https://github.com/nachoortegazgz/marianmadridz/issues/211) | P1 | Abierta | Campaña E2E autenticada Bookings + Payments + agentes, con efectos externos controlados |
 | [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164) | P1 | Abierta | Handshake del calendario en navegador/Wix Preview; conservar allowlist y validación de source |
 
-El estado de las issues se ha consultado en GitHub durante esta revisión. Los detalles CMS contenidos en sus cuerpos son históricos salvo que incluyan una lectura fechada posterior.
+## 5. Bloqueadores y backlog
 
-## 4. Límites de aceptación
+- [P0 #416](https://github.com/nachoortegazgz/marianmadridz/issues/416): compensaciones `PENDING_RECOVERY` y reconciliación de caja/proyecciones. No reintentar ni alterar ledgers sin reconstruir el origen y usar el flujo canónico.
+- [P0 #209](https://github.com/nachoortegazgz/marianmadridz/issues/209): modelo fiscal, SIF/Veri*Factu y aceptación normativa.
+- [P1 #211](https://github.com/nachoortegazgz/marianmadridz/issues/211): campaña E2E Bookings/Payments/agentes.
+- [P1 #164](https://github.com/nachoortegazgz/marianmadridz/issues/164): handshake del calendario en navegador/Wix Preview.
+- [PR #963](https://github.com/nachoortegazgz/marianmadridz/pull/963): validación de metadatos Capa 3; CI offline y secret scanning SUCCESS, abierta y fuera de `main`.
+- [PR #965](https://github.com/nachoortegazgz/marianmadridz/pull/965): autenticación Wix CLI; Draft. Check PR estático SUCCESS, pasos CLI/Runtime SKIPPED.
+- [PR #964](https://github.com/nachoortegazgz/marianmadridz/pull/964): consolidación documental; Draft, no integrada.
 
-- [No comprobado] SHA/fingerprint de código instalado en Wix y sincronización Git↔dominio público. `GetSiteContext` devolvió estado Wix `Draft` el 2026-12-05, mientras la URL pública respondió con la página del sitio; esta discrepancia queda abierta para Hito 1.
-- [No comprobado] Wix CLI autenticado (`wix whoami`), Preview y dominio público E2E y Playwright autenticado.
-- [Verificado en Wix read-only 2026-12-05] 42 colecciones CMS. `CajaActual`=1 (`PRUEBA/OPEN/ONLINE`, sin `sessionId`, fondo/efectivo/esperado/contado 0 €, `salesCount=0`, última operación `INITIAL_STATE`, referencia `PRUEBA-...-ORDERID`); `ControlOperativo`=119 (3 `COMPENSATION/PENDING_RECOVERY`, 0 intentos; 13 `TPV_TEST_RUN` históricos); `CitasF2`=17 (14 CONFIRMED, 3 PENDING; 2 `PENDING_LEDGER`, ambos importe 0 €); `TransaccionesTPV`=0; `MovimientosCaja`=0. Lectura completa de los 119 registros de `ControlOperativo` y de las 17 proyecciones `CitasF2`. No se han realizado escrituras CMS, pedidos, pagos, reservas ni automatizaciones.
-- [No comprobado] Impresión física, cajón, lector, conciliación bancaria y transporte real de Capa 3.
-- SIF/Veri*Factu permanece separado y fail-closed. No declarar conformidad ni activar remisiones productivas.
+Las cifras de CMS de revisiones anteriores son snapshots fechados, no estado actual. No se ha realizado una lectura CMS nueva en este corte documental.
 
-## 5. Plan de cierre — siete hitos restantes
+## 6. Condiciones de aceptación
 
-La secuencia y criterios de aceptación están centralizados en [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md). El siguiente trabajo ejecutable es Hito 1: baseline Runtime en dominio público y reconciliación canónica #416. No se consideran completados hitos por documentación o tests offline.
+- [No comprobado] Fingerprint de código instalado en Wix y sincronización Git↔Wix.
+- [No comprobado] E2E autenticado de reservas simples/duales, TPV, pagos parciales, devoluciones, X/Z y read-back CMS/Wix Apps.
+- [No comprobado] Reconciliación #416, transporte SharePoint, automatizaciones y hardware.
+- [No comprobado] Aceptación fiscal SIF/Veri*Factu y aprobación del titular/asesoría.
 
-## 6. Documentación rectora
+CI offline no equivale a Runtime. Runtime no equivale a conformidad fiscal ni a GO comercial. Mantener **NO-GO comercial** hasta cerrar los gates y obtener aprobación expresa del propietario.
 
-- [Directrices maestras](PROJECT-DIRECTIVES.md)
-- [Política QA](QA-TESTING-POLICY.md)
-- [Canon de arquitectura](PROJECT-CANON.md)
-- [Flujo TPV](TPV-UNIFIED-FLOW.md)
-- [Plan de cierre y prompts](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md)
-- [Release readiness](RELEASE-READINESS.md)
-- [Índice documental](INDEX.md)
+## 7. Siguiente secuencia
 
 ## 7. Registro de esta revisión
 
