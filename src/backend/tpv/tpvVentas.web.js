@@ -471,6 +471,8 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
             draftOrderReason: "TPV_PAYMENT_LEDGER_PENDING",
         }, { consistency: CONSISTENCY.STRONG });
 
+        const saleCompleted = payment.paymentStatus === "PAID" &&
+            sumConfirmedTpvPayments(current.paymentSelection) + amountMinor === Number(current.totalVentaMinor);
         const paymentRecordMarker = getPruebaMarker(current.lineas?.[0]?.concepto);
         const ledger = await insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
@@ -487,6 +489,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                     ? null
                     : originalPayment.externalPaymentConfirmed === true,
                 amountMinor,
+                saleCompleted,
                 orderPaymentStatus: payment.paymentStatus,
                 concept: (paymentRecordMarker ? paymentRecordMarker + " " : "") +
                     "Cobro TPV " + paymentMethod + " " + current._id + " " + paymentIntentId,
