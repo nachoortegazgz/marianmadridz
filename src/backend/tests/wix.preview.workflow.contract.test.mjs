@@ -393,6 +393,9 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("id: auth_state"));
     assert.ok(workflow.includes("id: playwright"));
     assert.ok(workflow.includes("steps.runtime_target.outcome == 'success'"));
+    assert.ok(workflow.includes("env -u WIX_STORAGE_STATE_PATH node scripts/wix-runtime-site-smoke.mjs"));
+    assert.ok(smoke.includes("wixSiteContainerCount"));
+    assert.ok(tpv.includes('environment: liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW"'));
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
