@@ -106,7 +106,7 @@ test("The first discrepant count locks session writers until the second count", 
     assert.match(repository, /closePending: true/);
     assert.match(repository, /sourceState\.closePending === true[\s\S]*?TPV_SESSION_CLOSE_PENDING/);
     assert.match(repository, /session\.closePending !== true \? session : null/);
-    assert.match(cierres, /pendingReadback\?\.closePending !== true/);
+    assert.match(cierres, /pendingReadback\.closePending !== true/);
 });
 
 test("Ticket Z writes one CIERRE movement and repairs the cash projection idempotently", async () => {
