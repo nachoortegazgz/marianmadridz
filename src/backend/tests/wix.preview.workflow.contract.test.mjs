@@ -257,7 +257,7 @@ test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox
 });
 
 
-test("WIX-PREVIEW-15 controlled QA writes use Nacho Ortega and fictitious offline transactions only", async () => {
+test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and fictitious offline transactions only", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const sales = await readFile(new URL("../tpv/tpvVentas.web.js", import.meta.url), "utf8");
@@ -266,19 +266,15 @@ test("WIX-PREVIEW-15 controlled QA writes use Nacho Ortega and fictitious offlin
 
     assert.ok(workflow.includes("automations_guarded:"));
     assert.ok(workflow.includes("fictitious_transactions_confirmed:"));
-    assert.ok(workflow.includes("test_customer_name:"));
-    assert.ok(workflow.includes("default: Nacho Ortega"));
     assert.ok(workflow.includes("test_customer_confirmed:"));
-    assert.ok(workflow.includes("AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}"));
-    assert.ok(workflow.includes("FICTITIOUS_TRANSACTIONS_CONFIRMED: ${{ inputs.fictitious_transactions_confirmed }}"));
-    assert.ok(workflow.includes("TEST_CUSTOMER_NAME: ${{ inputs.test_customer_name }}"));
-    assert.ok(workflow.includes("TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}"));
+    assert.ok(workflow.includes("WIX_TPV_TEST_CUSTOMER_NAME: ${{ secrets.WIX_TPV_TEST_CUSTOMER_NAME }}"));
     assert.ok(workflow.includes("Wix Automations and outbound notifications have not been disabled or safely scoped to QA"));
     assert.ok(workflow.includes("Fictitious transaction confirmation is required"));
-    assert.ok(workflow.includes("E2E test customer must be exactly Nacho Ortega"));
+    assert.ok(workflow.includes("Missing Actions secret WIX_TPV_TEST_CUSTOMER_NAME"));
     assert.ok(workflow.includes("wix-preview.log"));
+    assert.ok(!workflow.includes("Nacho Ortega"));
 
-    assert.ok(runner.includes('process.env.WIX_TPV_TEST_CUSTOMER_NAME || "Nacho Ortega"'));
+    assert.ok(runner.includes('String(process.env.WIX_TPV_TEST_CUSTOMER_NAME || "").trim()'));
     assert.ok(runner.includes('phase = "test-customer-resolution"'));
     assert.ok(runner.includes('"CUSTOMERS_SEARCH"'));
     assert.ok(runner.includes("assert.equal(matches.length, 1"));
@@ -289,6 +285,7 @@ test("WIX-PREVIEW-15 controlled QA writes use Nacho Ortega and fictitious offlin
     assert.ok(!runner.includes("report.externalPaymentsInvoked = true"));
     assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-CARD-"'));
     assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-BIZUM-"'));
+    assert.ok(!runner.includes("Nacho Ortega"));
     assert.ok(sales.includes("customerContactId,"));
     assert.ok(sales.includes("customerContactId: record.customerContactId || null"));
     assert.ok(nativeCommerce.includes("offlinePayment: true"));
