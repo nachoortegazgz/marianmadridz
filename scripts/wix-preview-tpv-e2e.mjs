@@ -1192,7 +1192,7 @@ async function run() {
         negativePaymentTransactionId: refundPaymentRow.transactionId,
     };
 
-    async function registerExternalSale(method, prefix) {
+    async function registerManualOfflineSale(method, prefix) {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
         const externalReference = recordMarker + "-" + prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
@@ -1245,10 +1245,10 @@ async function run() {
 
     phase = "card-offline-sale";
     report.manualOfflinePaymentsInvoked = true;
-    report.cardSale = await registerExternalSale("TARJETA", "E2E-CARD");
+    report.cardSale = await registerManualOfflineSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
-    report.bizumSale = await registerExternalSale("BIZUM", "E2E-BIZUM");
+    report.bizumSale = await registerManualOfflineSale("BIZUM", "E2E-BIZUM");
 
     phase = "cashier-projection-readback-after-offline-sales";
     const cashierStateAfterOfflineSalesEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
