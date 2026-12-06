@@ -552,7 +552,9 @@ export async function readTpvCajaSnapshot() {
         sessionId: session?.sessionId || null,
         openedAt: session?.openedAt || null,
         openedBy: session?.operatorDisplayName || session?.operatorId || null,
-        fundCash: Number.isSafeInteger(Number(getTpvRuntimeState(caja).fundCashMinor))
+        fundCash: getTpvRuntimeState(caja).fundCashMinor !== undefined &&
+            getTpvRuntimeState(caja).fundCashMinor !== null &&
+            Number.isSafeInteger(Number(getTpvRuntimeState(caja).fundCashMinor))
             ? fromMinorUnits(Number(getTpvRuntimeState(caja).fundCashMinor))
             : null,
     };
