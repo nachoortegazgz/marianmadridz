@@ -6,54 +6,53 @@ const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", im
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
 
-test("WIX-PREVIEW-01 PRs run credential-free checks and manual dispatch keeps an explicit URL", async () => {
+test("WIX-PREVIEW-01 trusted code PRs create a Wix CLI Preview and run authenticated read-only Runtime", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /workflow_dispatch:/);
-    assert.match(workflow, /preview_url:[\s\S]*?required: true[\s\S]*?type: string/);
-    assert.match(workflow, /push:[\s\S]*?branches:[\s\S]*?- main[\s\S]*?- feat\/tpv-z-count-by-payment-method-\*/);
-    assert.match(workflow, /pull_request:[\s\S]*?branches: \[main\]/);
-    const cliJobStart = workflow.indexOf("  wix-cli-auth:");
-    const cliJobEnd = workflow.indexOf("  tpv-e2e:", cliJobStart);
-    assert.ok(cliJobStart >= 0 && cliJobEnd > cliJobStart);
-    const cliJob = workflow.slice(cliJobStart, cliJobEnd);
-    assert.match(cliJob, /if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'/);
-    assert.doesNotMatch(cliJob, /pull_request/);
-    assert.match(workflow, /TPV workflow static contract \(no Wix credentials\)/);
-    assert.match(workflow, /Validate TPV runtime scripts \(PR; no Wix credentials\)/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch'/);
+    assert.match(workflow, /pull_request:[\\s\\S]*?branches: \\[main\\]/);
+    assert.match(workflow, /'src\\/backend\\/\\*\\*'/);
+    assert.match(workflow, /'src\\/public\\/\\*\\*'/);
+    assert.match(workflow, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+    assert.match(workflow, /ref: \\$\\{\\{ github\.sha \\}\\}/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ github\.event_name == 'workflow_dispatch' && inputs\.mode \\|\\| 'read-only' \\}\\}/);
+    assert.match(workflow, /secrets\.CLI_API_KEY/);
+    assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
+    assert.match(workflow, /Create remote Wix Preview from the exact checkout/);
+    assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
 });
 
-test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and never publishes", async () => {
+test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and creates Preview without publishing", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
+    const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(workflow, /188bed94-177c-4bc9-a9f0-35080d874f3e/);
     assert.match(workflow, /uiVersion/);
-    assert.match(workflow, /WIX_PREVIEW_URL/);
-    assert.match(workflow, /public Marian Madrid QA URL/);
-    assert.ok(workflow.includes("WIX_PREVIEW_URL: ${{ inputs.preview_url }}"));
-    assert.doesNotMatch(workflow, /steps\.wix_preview\.outputs\.url/);
-    assert.doesNotMatch(workflow, /npm run wix preview/);
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /npm install --global @wix\\/cli@1\\.2\\.22/);
+    assert.match(workflow, /python3 scripts\\/wix-preview-pty\\.py/);
+    assert.match(workflow, /wix-preview-url\\.txt/);
+    assert.match(pty, /os\.execvp\("wix", \\[\s*"wix", "preview"\\]\\)/);
+    assert.match(pty, /LOCAL_SOURCE_RE/);
+    assert.match(pty, /selected_local/);
+    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
 });
 
-test("WIX-PREVIEW-03 workflow executes the TPV E2E runner and does not cancel an active cash session", async () => {
+test("WIX-PREVIEW-03 workflow executes browser Runtime E2E and does not cancel an active cash session", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /node scripts\/wix-preview-tpv-e2e\.mjs/);
+    assert.match(workflow, /node scripts\\/wix-preview-tpv-e2e\\.mjs/);
     assert.match(workflow, /cancel-in-progress: false/);
-    assert.match(workflow, /timeout-minutes: 45/);
+    assert.match(workflow, /timeout-minutes: 60/);
+    assert.match(workflow, /python3 scripts\\/wix-preview-pty\\.py --self-test/);
 });
 
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.mode != 'bridge-smoke'/);
-    assert.doesNotMatch(workflow, /github\.event_name == 'pull_request' \|\|/);
+    assert.match(workflow, /github\.event_name != 'workflow_dispatch' \\|\\| inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
     assert.match(workflow, /base64url/);
-    assert.match(workflow, /cookies\[\] and origins\[\]/);
+    assert.match(workflow, /cookies\\[\\] and origins\\[\\]/);
     assert.match(workflow, /RUNNER_TEMP/);
     assert.match(workflow, /chmod 600/);
-    assert.match(workflow, /Upload E2E report only \(never storageState\)/);
-    assert.doesNotMatch(workflow, /path:.*storage-state\.json/);
+    assert.match(workflow, /Upload anonymized Runtime evidence and Preview locator/);
+    assert.doesNotMatch(workflow, /path:[\\s\\S]{0,200}storage-state\\.json/);
 });
 
 test("WIX-PREVIEW-05 runner is non-destructive and verifies the native Wix order, Ticket X and Ticket Z", async () => {
@@ -161,16 +160,16 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 });
 
 
-test("WIX-PREVIEW-08 CLI_API_KEY is restricted to trusted pushes and manual dispatch", async () => {
+test("WIX-PREVIEW-08 CLI_API_KEY is available only to trusted pushes, same-repository PRs and manual dispatch", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /preview_url:[\s\S]*?required: true/);
-    assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \}\}/);
-    assert.match(workflow, /npm install --global @wix\/cli@1\.2\.22/);
-    assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
-    assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
+    assert.match(workflow, /npm install --global @wix\\/cli@1\\.2\\.22/);
+    assert.match(workflow, /CLI_API_KEY: \\$\\{\\{ secrets\.CLI_API_KEY \\}\\}/);
+    assert.match(workflow, /wix login --api-key "\\$CLI_API_KEY"/);
     assert.match(workflow, /wix whoami/);
-    assert.match(workflow, /if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'/);
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /if: github\.event_name != 'pull_request' \\|\\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+    assert.match(workflow, /unset CLI_API_KEY/);
+    assert.match(workflow, /python3 scripts\\/wix-preview-pty\\.py/);
+    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
 });
 
 test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
@@ -207,16 +206,17 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
     assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
 });
 
-test("Wix PR validation is credential-free and authenticated Runtime is manual-only", async () => {
+test("Wix code PRs run authenticated read-only Runtime; operational E2E writes remain explicit manual runs", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.ok(workflow.includes("TPV workflow static contract (no Wix credentials)"));
-    assert.ok(workflow.includes("PR scope: workflow/script syntax only."));
-    assert.ok(workflow.includes("Execute authenticated TPV E2E"));
-    assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch'"));
-    assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
-    assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.mode }}"));
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ github\.event_name == 'workflow_dispatch' && inputs\.mode \\|\\| 'read-only' \\}\\}/);
+    assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && \(inputs\.mode == 'e2e' \|\| inputs\.mode == 'session-open'\)/);
+    assert.match(workflow, /CONFIRM_WRITES: \\$\\{\\{ inputs\.confirm_writes \\}\\}/);
+    assert.match(workflow, /QA_SITE_CONFIRMED: \\$\\{\\{ inputs\.qa_site_confirmed \\}\\}/);
+    assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \\$\\{\\{ inputs\.external_effects_guarded \\}\\}/);
+    assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
+    assert.doesNotMatch(workflow, /preview_url:/);
 });
-
 
 test("WIX-PREVIEW-14 session-open mode uses an explicit counted amount and stops after the opening read-back", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
