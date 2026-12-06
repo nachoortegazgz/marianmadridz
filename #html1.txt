@@ -26,6 +26,8 @@ button,input,textarea,select{font:inherit}
 h1,h2,.booking-price{font-family:"Libre Baskerville",Georgia,serif;font-weight:400;letter-spacing:-.035em}
 button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
 :focus-visible{outline:2px solid var(--mm-accent);outline-offset:3px}
+.slot-phase2{font-size:10px;font-weight:600;line-height:1.3;color:var(--muted)}
+.slot-btn.selected .slot-phase2{color:#fff}
 </style>
 </head>
 <body>
@@ -299,7 +301,17 @@ function confirmBooking(){
   state.bookingTimedOut=false;
   showStatus("Enviando la solicitud de reserva...");
   updateConfirmButton();
-  post(MESSAGE_TYPES.BOOK,p);
+  const messageId=makeMessageId("booking");
+  state.activeBookingMessageId=messageId;
+  if(!post(MESSAGE_TYPES.BOOK,p,messageId)){
+    state.activeBookingMessageId="";
+    state.processing=false;
+    showStatus("");
+    updateConfirmButton();
+    showError("No se pudo enviar la solicitud al calendario. Comprueba la conexión e inténtalo de nuevo.");
+    return;
+  }
+  clearTimeout(bookingTimer);
   bookingTimer=setTimeout(()=>{
     /* FIX 3: marcamos timeout, limpiamos estado y banner de envío. */
     state.bookingTimedOut=true;
@@ -350,6 +362,7 @@ function handleMessage(e){
     updateConfirmButton();
   }
   else if(m.type===MESSAGE_TYPES.BOOK){
+    if(!state.activeBookingMessageId||text(m.messageId)!==state.activeBookingMessageId)return;
     clearTimeout(bookingTimer);
 
     /* FIX 3: una respuesta tardía tras timeout no puede confirmar visualmente. */
@@ -362,6 +375,7 @@ function handleMessage(e){
       return;
     }
 
+    if(!state.bookingTimedOut)state.activeBookingMessageId="";
     /* FIX 2: campo único requiresPayment. */
     if(p.status==="SUCCESS"){
       state.completed=true;state.processing=false;
