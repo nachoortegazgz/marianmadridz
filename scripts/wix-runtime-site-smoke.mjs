@@ -76,6 +76,7 @@ async function main() {
         routes: [],
         pageErrors: [],
         navigationFailures: [],
+        resourceFailures: [],
         consoleErrors: [],
         skippedCrossOriginLinks: 0,
         truncated: false,
@@ -106,6 +107,21 @@ async function main() {
                 message: redactText(message.text()),
                 source: safeRoute(message.location()?.url || ""),
             });
+        });
+        page.on("response", (response) => {
+            if (response.status() < 400 || response.request().isNavigationRequest()) return;
+            try {
+                const resourceUrl = new URL(response.url());
+                const currentOrigin = new URL(previewOrigin);
+                if (resourceUrl.origin !== currentOrigin.origin) return;
+                report.resourceFailures.push({
+                    route: activeRoute,
+                    resource: safeRoute(resourceUrl.toString()),
+                    status: response.status(),
+                });
+            } catch {
+                // Invalid resource URLs are not added to the report.
+            }
         });
 
         const queue = [{ url: previewUrl.toString(), depth: 0 }];
@@ -210,7 +226,8 @@ async function main() {
         report.truncated = queue.length > 0;
         report.result = report.pageCount > 0 &&
             report.pageErrors.length === 0 &&
-            report.navigationFailures.length === 0
+            report.navigationFailures.length === 0 &&
+            report.resourceFailures.length === 0
             ? "PASS_SITE_SMOKE"
             : "FAIL_SITE_SMOKE";
         report.completedAt = new Date().toISOString();
@@ -220,6 +237,7 @@ async function main() {
             pageCount: report.pageCount,
             pageErrors: report.pageErrors.length,
             navigationFailures: report.navigationFailures.length,
+            resourceFailures: report.resourceFailures.length,
             consoleErrors: report.consoleErrors.length,
             skippedCrossOriginLinks: report.skippedCrossOriginLinks,
             truncated: report.truncated,
