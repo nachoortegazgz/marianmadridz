@@ -19,7 +19,9 @@ Este es el único resumen del estado vivo. Los snapshots fechados, informes y ha
 - [CI ejecutado] Backend offline quality gates: [run 47595445047](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595445047), SUCCESS.
 - [CI ejecutado] Secret scanning: [run 47595445028](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47595445028), SUCCESS.
 - [Verificado en diff #962] La reconciliación legacy de `CajaActual` deja de depender de `recordNature`. La elegibilidad se determina por singleton/clave, estado heredado, ausencia de sesión, estado inicial, actividad económica cero y contadores válidos. El writer revalida bajo lock y comprueba todos los ledgers TPV sin marcador QA antes de normalizar y hacer read-back.
-- [Verificado en GitHub] PR [#963](https://github.com/nachoortegazgz/marianmadridz/pull/963) abierta: validación de metadatos de writers Capa 3/outbox. No modifica TPV ni reservas. No está integrada en `main`.
+- [Verificado en GitHub] PR [#963](https://github.com/nachoortegazgz/marianmadridz/pull/963) abierta: validación de metadatos de writers Capa 3/outbox. No modifica TPV ni reservas. CI offline run `47595600257` SUCCESS y secret scanning `47595600287` SUCCESS; sigue fuera de `main`.
+- [Verificado en GitHub] PR [#965](https://github.com/nachoortegazgz/marianmadridz/pull/965) abierta y Draft: autenticación del Wix CLI con `CLI_API_KEY` en `workflow_dispatch`. En el check PR `47598994617`, el contrato estático terminó SUCCESS, pero los pasos de instalación/autenticación CLI, validación de URL y E2E Runtime quedaron SKIPPED; ese run no acredita credencial ni Runtime.
+- [Verificado en GitHub] PR [#964](https://github.com/nachoortegazgz/marianmadridz/pull/964) es esta consolidación documental, abierta en Draft y todavía no integrada.
 
 ## 3. Estado funcional por dominio
 
@@ -29,7 +31,7 @@ Este es el único resumen del estado vivo. Los snapshots fechados, informes y ha
 | Reservas Bookings V2 | Implementación versionada | E2E autenticado, cancelación/reprogramación y read-back Runtime pendientes |
 | TPV y caja | Pagos parciales secuenciales implementados en PR #957/#958; reconciliación `CajaActual` actualizada en #962 | Wix Preview/Runtime, pedidos/pagos/read-back, tickets físicos y conciliación pendientes |
 | Acceso TPV | Página mediante visibilidad nativa Wix; WebMethods `Permissions.Anyone`, sin guard paralelo de identidad/rol/siteId | Configuración nativa y operación Runtime no comprobadas; exposición de invocación directa aceptada por el propietario |
-| Capa 3 | Outbox y entrega SharePoint integrados en código | Transporte Graph/SharePoint real y read-back Runtime no comprobados; PR #963 abierta para endurecer metadatos |
+| Capa 3 | Outbox y entrega SharePoint integrados en código; PR #963 tiene CI offline SUCCESS pero sigue abierta | Transporte Graph/SharePoint real y read-back Runtime no comprobados |
 | Fiscal/SIF/Veri*Factu | Separado y no habilitado | Contrato fiscal, configuración, vectores oficiales, aprobación y Runtime pendientes |
 | Git↔Wix | No comprobado | SHA/fingerprint instalado y sincronización no acreditados |
 | Hardware | No comprobado | Impresora, cajón y terminal físico pendientes |
@@ -46,7 +48,9 @@ Este es el único resumen del estado vivo. Los snapshots fechados, informes y ha
 - [P0 #209](https://github.com/nachoortegazgz/marianmadridz/issues/209): modelo fiscal, SIF/Veri*Factu y aceptación normativa.
 - [P1 #211](https://github.com/nachoortegazgz/marianmadridz/issues/211): campaña E2E Bookings/Payments/agentes.
 - [P1 #164](https://github.com/nachoortegazgz/marianmadridz/issues/164): handshake del calendario en navegador/Wix Preview.
-- [PR #963](https://github.com/nachoortegazgz/marianmadridz/pull/963): validación de metadatos Capa 3; abierta, fuera de `main`.
+- [PR #963](https://github.com/nachoortegazgz/marianmadridz/pull/963): validación de metadatos Capa 3; CI offline y secret scanning SUCCESS, abierta y fuera de `main`.
+- [PR #965](https://github.com/nachoortegazgz/marianmadridz/pull/965): autenticación Wix CLI; Draft. Check PR estático SUCCESS, pasos CLI/Runtime SKIPPED.
+- [PR #964](https://github.com/nachoortegazgz/marianmadridz/pull/964): consolidación documental; Draft, no integrada.
 
 Las cifras de CMS de revisiones anteriores son snapshots fechados, no estado actual. No se ha realizado una lectura CMS nueva en este corte documental.
 
