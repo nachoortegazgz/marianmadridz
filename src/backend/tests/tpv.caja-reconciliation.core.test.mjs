@@ -62,6 +62,7 @@ test("only the exact unverified legacy CajaActual singleton is exposed as openab
         { ...base, singletonKey: "OTHER_REGISTER" },
         { ...base, cashRegisterStatus: "ABIERTA" },
         { ...base, snapshotSource: "TPV_LEDGER" },
+        { ...base, openingAmount: 300 },
         { ...base, sessionId: "TPV-SESSION-20261204" },
         { ...base, conceptOperations: { tpvRuntime: { sessionId: "TPV-SESSION-20261204" } } },
         { ...base, sequenceCounters: [] },
@@ -78,7 +79,7 @@ test("only the exact unverified legacy CajaActual singleton is exposed as openab
     }, scope), false);
     assert.throws(() => buildCanonicalUnverifiedCajaProjection({
         ...base,
-        openingCashAmount: 100,
+        openingAmount: 300,
     }, {
         traceId: "trace-nonzero-caja",
         now: new Date(),
