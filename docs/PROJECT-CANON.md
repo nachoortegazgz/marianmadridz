@@ -57,7 +57,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 ## Invariantes
 
 1. Un único código y contrato de dominio para desarrollo, pruebas y producción. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
-2. No usar interruptores globales que bloqueen writers por entorno. Cada operación valida sus precondiciones concretas: identidad, permisos, configuración requerida, esquema, importes, secuencias, hashes, idempotencia y concurrencia.
+2. No usar interruptores globales que bloqueen writers por entorno. Cada operación valida sus precondiciones concretas según su contrato: permisos nativos aplicables, configuración requerida, esquema, importes, secuencias, hashes, idempotencia y concurrencia. No imponer controles de identidad/rol ajenos al contrato TPV vigente.
 3. Una condición incumplida devuelve error explícito y estable; no se omite validación ni se convierte en éxito parcial silencioso.
 4. Wix CMS se escribe mediante DAL, hooks y writers canónicos. Prohibido saltárselos con REST/CMS directo.
 5. No se borran registros ni se purga evidencia física. Los controles efímeros solo se retiran lógicamente bajo su contrato y autorización.
