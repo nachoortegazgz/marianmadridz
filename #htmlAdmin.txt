@@ -464,10 +464,10 @@
       }
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
       function parsePromptAmount(raw) {
-        let value = String(raw ?? '').trim().replace(/\\s+/g, '');
+        let value = String(raw ?? '').trim().replace(/\s+/g, '');
         if (value.includes(',') && value.includes('.')) {
           value = value.lastIndexOf(',') > value.lastIndexOf('.')
-            ? value.replace(/\\./g, '').replace(',', '.')
+            ? value.replace(/\./g, '').replace(',', '.')
             : value.replace(/,/g, '');
         } else if (value.includes(',')) {
           value = value.replace(',', '.');
