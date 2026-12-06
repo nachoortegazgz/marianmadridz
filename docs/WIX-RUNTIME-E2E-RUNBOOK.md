@@ -95,7 +95,7 @@ Ejemplo de codificación en Linux:
 base64 -w 0 storage-state.json
 ```
 
-[No comprobado] No se ha identificado en el repositorio un generador automatizado canónico para iniciar sesión y producir este storage state. No inventar URL de login, selectores ni credenciales. La creación/renovación debe hacerse con el flujo de autenticación real del sitio.
+[Verificado en workflow] El workflow solo decodifica el secret; no realiza login de navegador ni genera el storage state. [No comprobado] No se ha acreditado un generador automatizado canónico. No inventar URL de login, selectores ni credenciales. La creación/renovación debe hacerse con el flujo de autenticación real del sitio.
 
 El workflow decodifica el secreto en `RUNNER_TEMP/wix-auth/storage-state.json`, valida el esquema y aplica permisos `0600`. El archivo no debe adjuntarse como artefacto.
 
@@ -136,7 +136,7 @@ Este modo requiere `CLI_API_KEY` y `STORAGE_STATE_B64`. No abre caja, no registr
 
 | `mode` | Sesión de navegador | Efectos |
 |---|---|---|
-| `bridge-smoke` | No requiere storage state | Comprueba transporte/bridge; sin escrituras |
+| `bridge-smoke` | No requiere storage state según el runner | Intención: comprobar transporte/bridge; sin escrituras. **No usar todavía:** el workflow omite el paso de decode en este modo, pero la condición del paso E2E exige que ese paso haya terminado SUCCESS; el runner puede quedar SKIPPED. Corregir el contrato del workflow antes de dar este modo por operativo |
 | `read-only` | Requerida | Lecturas autenticadas; sin escrituras |
 | `session-open` | Requerida | Abre sesión QA y la deja abierta intencionadamente |
 | `e2e` | Requerida | Batería sintética escritora, devolución interna y Cierre Z |
@@ -166,7 +166,7 @@ Para `session-open` y `e2e`, el workflow exige los cinco gates de escritura: `co
 - Mantener `NO` para las pruebas habituales.
 - No usar `YES` como reintento genérico del Preview.
 - Solo usarlo si el propietario autoriza expresamente una publicación inicial necesaria y se ha revisado el SHA integrado que se publicará.
-- La publicación no repara necesariamente el error de pipeline Preview; el run actual ya demuestra autenticación CLI correcta y Preview fallido.
+- La publicación no repara necesariamente el error de pipeline Preview; el run actual ya demuestra autenticación CLI correcta y Preview fallido. El workflow también admite el bootstrap excepcional de primer push a `main` cuando el título del commit de merge empieza exactamente por `[WIX-PUBLISH-BOOTSTRAP]`; no usar ese mecanismo salvo autorización expresa del propietario.
 - No publicar código de una PR ni código local no integrado.
 
 ## 7. Qué ejecuta Playwright
@@ -262,6 +262,7 @@ Acciones de diagnóstico recomendadas:
 ## 11. Brechas que siguen abiertas
 
 - [No comprobado] Existencia/validez de `STORAGE_STATE_B64` y secretos privados de cliente QA.
+- [Verificado en workflow] Desajuste de condición en `bridge-smoke`: el decode del storage state se omite para este modo, pero el paso que ejecuta el runner exige `steps.auth_state.outcome == 'success'`. No confiar en ese modo hasta corregir y probar la condición.
 - [No comprobado] Playwright/Chromium instalados en una ejecución Runtime que alcance el paso correspondiente.
 - [No comprobado] Autenticación real del miembro QA en Preview y handshake bridge online.
 - [No comprobado] Read-back online de TPV, Orders, pagos offline, movimientos, auditoría y Cierre Z.
