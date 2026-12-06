@@ -311,6 +311,8 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(sales.includes("customerContactId,"));
     assert.ok(sales.includes("customerContactId: record.customerContactId || null"));
     assert.ok(nativeCommerce.includes("offlinePayment: true"));
+    assert.ok(nativeCommerce.includes("externalRefund: true"));
+    assert.ok(!nativeCommerce.includes("sendCustomerEmail: true"));
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
     assert.ok(pty.includes('os.write(master_fd, b"\\x1b[B")'));
     assert.ok(pty.includes("time.sleep(0.2)"));
