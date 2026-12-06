@@ -81,7 +81,9 @@ La batería `e2e` cubre:
 5. Cobros parciales manuales/offline y replay idempotente.
 6. Venta en efectivo, tarjeta offline y Bizum offline.
 7. Devolución ficticia en efectivo, replay idempotente y lectura de sus tres evidencias append-only: devolución, movimiento de caja y pago negativo.
-8. Conciliación de caja, Ticket Z y lectura posterior de estado, ledger y auditoría.
+8. Conciliación por los seis medios de pago admitidos (EFECTIVO, TARJETA, BIZUM, BONO, TARJETA_REGALO y OTROS; los no usados se cuentan a cero).
+9. Primer arqueo con diferencia sintética de 0,01 €, confirmación de `CIERRE_PENDIENTE`, segundo conteo completo exacto, cierre Z e idempotent replay.
+10. Lectura posterior de estado, ledger y auditoría. El efectivo no retirado queda como fondo de caja (`cashWithdrawn=0`).
 
 ## Evidencias y criterio de éxito
 
