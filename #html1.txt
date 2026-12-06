@@ -223,7 +223,16 @@ function updateSummary(){
   el("sumTotal").textContent=money(num(state.service?.price)+e);
   const p=text(el("inputPreferences")?.value);
   el("sumPreferences").textContent=p||"No indicadas";
-  el("sumDate").textContent=state.selectedDay&&state.selectedSlot?`${state.selectedDay}, ${slotTime(slotStart(state.selectedSlot))}`:"Selecciona un día y una hora";
+  if(state.selectedDay&&state.selectedSlot){
+    const f1=slotTime(slotStart(state.selectedSlot));
+    const f2=state.selectedSlot.slotF2?slotTime(state.selectedSlot.slotF2.localStartDate):"";
+    const gap=slotGapMinutes(state.selectedSlot);
+    el("sumDate").textContent=f2
+      ?state.selectedDay+", Fase 1 "+f1+" · Fase 2 "+f2+(gap!==null?" · espera "+gap+" min":"")
+      :state.selectedDay+", "+f1;
+  }else{
+    el("sumDate").textContent="Selecciona un día y una hora";
+  }
   updateConfirmButton();
 }
 function clearSlots(m="Selecciona un día para ver las horas disponibles."){state.slots=[];state.selectedSlot=null;el("slotsContainer").innerHTML=`<div class="hint">${m}</div>`;updateSummary()}
@@ -239,16 +248,44 @@ function renderSlots(raw){
   if(!state.slots.length){
     const hint=document.createElement("div");hint.className="hint";
     hint.textContent=invalidCount
-      ? `La disponibilidad devolvió ${invalidCount} franja(s) con formato no reconocido. Actualiza la disponibilidad; si continúa, contacta con el salón.`
+      ? "La disponibilidad devolvió "+invalidCount+" franja(s) con formato no reconocido. Actualiza la disponibilidad; si continúa, contacta con el salón."
       : "No hay horas disponibles para este día.";
     c.appendChild(hint);updateConfirmButton();return
   }
   if(invalidCount){
     const warning=document.createElement("div");warning.className="hint";
-    warning.textContent=`Se han omitido ${invalidCount} franja(s) con formato no reconocido. Las demás horas siguen disponibles.`;
+    warning.textContent="Se han omitido "+invalidCount+" franja(s) con formato no reconocido. Las demás horas siguen disponibles.";
     c.appendChild(warning);
   }
-  state.slots.forEach(s=>{const b=document.createElement("button"),p=document.createElement("span");b.className="slot-btn";p.textContent=slotTime(slotStart(s));b.appendChild(p);b.classList.toggle("selected",sameSlot(state.selectedSlot,s));b.onclick=()=>{state.selectedSlot=s;renderSlots(state.slots);updateSummary();updateConfirmButton()};c.appendChild(b)});
+  state.slots.forEach(slot=>{
+    const button=document.createElement("button");
+    const phase1=document.createElement("span");
+    const phase2Start=slot?.slotF2?.localStartDate;
+    const gap=slotGapMinutes(slot);
+    button.type="button";
+    button.className="slot-btn";
+    phase1.textContent=slotTime(slotStart(slot));
+    button.appendChild(phase1);
+    if(phase2Start){
+      const phase2=document.createElement("span");
+      phase2.className="slot-phase2";
+      phase2.textContent="Fase 2 · "+slotTime(phase2Start)+(gap!==null?" · espera "+gap+" min":"");
+      button.appendChild(phase2);
+    }
+    const selected=sameSlot(state.selectedSlot,slot);
+    button.classList.toggle("selected",selected);
+    button.setAttribute("aria-pressed",String(selected));
+    button.setAttribute("aria-label",phase2Start
+      ?"Fase 1 "+slotTime(slotStart(slot))+", Fase 2 "+slotTime(phase2Start)+(gap!==null?", espera "+gap+" minutos":"")
+      :"Hora disponible "+slotTime(slotStart(slot)));
+    button.onclick=()=>{
+      state.selectedSlot=slot;
+      renderSlots(state.slots);
+      updateSummary();
+      updateConfirmButton();
+    };
+    c.appendChild(button);
+  });
   updateConfirmButton();
 }
 function buildBookingPayload(){const s=state.selectedSlot,a=normalizePhaseSlot(s?.slotF1||s),b=s?.slotF2?normalizePhaseSlot(s.slotF2):null;if(!a)return null;const full=text(el("inputName").value),parts=full.split(/\s+/).filter(Boolean);return{serviceId:text(state.service?.serviceId),slug:text(state.service?.slug),slotF1:a,slotF2:b,resourceId:null,addOnIds:normalizeAddOnIds([...state.addons]),preferences:text(el("inputPreferences").value),email:text(el("inputEmail").value),firstName:parts.shift()||"",lastName:parts.join(" "),phone:text(el("inputPhone").value),channelType:document.querySelector("input[name='channelType']:checked")?.value==="ONLINE"?"ONLINE":"PRESENCIAL",rgpdConsent:el("inputRGPD").checked,traceId:makeMessageId("booking-trace")}}
