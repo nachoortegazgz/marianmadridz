@@ -98,6 +98,16 @@ Corrección:
 
 Resultado: [Verificado en código] y [Ejecutado en Capa 0].
 
+### 2.6 Fallo de navegación después del ACK MM_BOOK
+
+Archivo: `#htmlWidgetCustomService.txt`, bloque de respuesta MM_BOOK.
+
+Causa: el controlador envía ACK SUCCESS antes de `location.to()` para no perder la confirmación al navegar. Si `location.to()` rechazaba después, el controlador enviaba ERROR con el mismo messageId, pero el iframe ya había borrado la correlación al recibir SUCCESS; por tanto ignoraba el ERROR y mantenía el botón bloqueado.
+
+Corrección: el iframe conserva `activeBookMessageId` tras SUCCESS y solo lo borra al recibir una respuesta no exitosa. Así puede procesar el ERROR tardío y restaurar el botón sin duplicar una reserva. El widget de servicio solo inicia la navegación; la creación de la reserva sigue ocurriendo en el calendario.
+
+Resultado: [Verificado en código]. La aserción de contrato se ejecuta en Capa 0.
+
 ## 3. Contratos y módulos preservados
 
 No se modificaron:
@@ -115,7 +125,7 @@ La reserva simple y la dual continúan usando el contrato backend existente `pro
 
 ## 4. Pruebas offline — evidencia literal de GitHub Actions
 
-Commit de código probado: `a27490beb8a46efd84159be9d75cf6540acce9ae`. Commit de pruebas offline ampliadas: `598c9fc0f397e4667c1c0db41c0bd99288c8329b` (solo tests; sin cambios de lógica productiva).
+Código de producción final: `63a9ea54e642dc38518748c8e4e230a8d7c895ba` (incluye los parches previos de esta rama). Último commit de contratos offline: `3ff67418f04ee5ae08da6f933060529bbffcf35b`.
 
 Workflow: [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277940)
 
