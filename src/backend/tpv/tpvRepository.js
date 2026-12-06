@@ -712,6 +712,7 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
             });
             if (Number(movement.amountMinor) !== cashWithdrawnMinor ||
                 movement.paymentMethod !== "EFECTIVO" ||
+                movement.reason !== "RETIRADA_CIERRE_Z" ||
                 priorFingerprint !== stableSerialize(closeMovementPayload)) {
                 throw new Error("TPV_IDEMPOTENCY_CONFLICT");
             }
