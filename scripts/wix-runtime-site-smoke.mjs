@@ -97,6 +97,7 @@ async function main() {
     try {
         const context = await browser.newContext({
             storageState: storageStatePath,
+            serviceWorkers: "block",
             viewport: { width: 1440, height: 1000 },
         });
         const page = await context.newPage();
