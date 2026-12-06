@@ -9,7 +9,7 @@ import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backe
 import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
-import { isValidTpvSessionId, resolveTpvSalePaymentStatus, toMinorUnits } from "backend/tpv/tpvUtils";
+import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
@@ -562,7 +562,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
     }
 
     let paymentErrorCode = null;
-    if (current.orderId && Array.isArray(current.paymentSelection) && current.paymentSelection.length === 1) {
+    if (current.orderId && Array.isArray(current.paymentSelection) && current.paymentSelection.some((payment) => payment.confirmed !== true || !payment.ledgerMovementId)) {
         const result = await persistSaleOfflinePayment(current, traceId);
         current = result.record;
         paymentErrorCode = result.errorCode;
@@ -584,7 +584,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
             auditErrorCode = auditErrorCode || _safeTpvErrorCode(error, "TPV_ORDER_AUDIT_WRITE_FAILED");
         }
     }
-    if (current.status === "CONFIRMADA" && current.paymentSelection?.[0]?.ledgerMovementId) {
+    if ((current.paymentSelection || []).some((payment) => payment.confirmed === true && payment.ledgerMovementId)) {
         try {
             await appendSalePaymentAudit(current, traceId);
         } catch (error) {
@@ -608,8 +608,9 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
         }
     }
 
-    const paymentReconciled = !current.paymentSelection?.length ||
-        (current.paymentSelection[0]?.confirmed === true && Boolean(current.paymentSelection[0]?.ledgerMovementId));
+    const paymentReconciled = !current.paymentSelection?.length || current.paymentSelection.every((payment) =>
+        payment.confirmed === true && Boolean(payment.ledgerMovementId)
+    );
     if (auditPersisted && current.orderId && paymentReconciled && current.requiresReconciliation === true) {
         try {
             current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
@@ -627,7 +628,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
     }
 
     if (current.status === "CONFIRMADA" && current.requiresReconciliation !== true &&
-        auditPersisted && current.paymentSelection?.[0]?.ledgerMovementId) {
+        auditPersisted && current.paymentSelection?.length > 0 && current.paymentSelection.every((payment) => payment.ledgerMovementId)) {
         return saleSuccessEnvelope(current, { replayed, auditPersisted, traceId });
     }
     return salePendingEnvelope(current, {
@@ -676,41 +677,45 @@ async function appendSaleOrderAudit(record, traceId) {
             orderId: record.orderId,
             externalOrderId: record._id,
             orderStatus: "APPROVED",
-            paymentStatus: resolveTpvSalePaymentStatus(record.paymentSelection),
+            paymentStatus: record.orderPaymentStatus || (record.status === "CONFIRMADA" ? "PAID" : "NOT_PAID"),
             currency: record.currency,
         },
     });
 }
 
 async function appendSalePaymentAudit(record, traceId) {
-    const payment = record.paymentSelection?.[0];
-    if (!payment?.paymentId || !payment?.ledgerMovementId) {
-        throw new Error("TPV_PAYMENT_AUDIT_REFERENCES_MISSING");
+    const payments = (Array.isArray(record.paymentSelection) ? record.paymentSelection : [])
+        .filter((payment) => payment?.confirmed === true && payment?.paymentId && payment?.ledgerMovementId);
+    for (const payment of payments) {
+        const paymentIntentId = String(payment.paymentIntentId || payment.paymentId);
+        const paymentMethod = String(payment.medioPago || "").trim().toUpperCase();
+        if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
+            throw new Error("TPV_PAYMENT_AUDIT_PAYMENT_METHOD_INVALID");
+        }
+        await appendTpvAudit({
+            idempotencyKey: record._id + ":PAYMENT_AUDIT:" + paymentIntentId,
+            action: "PAGO_TPV_CONFIRMADO",
+            actorId: record.actorId || record.operatorId,
+            entityType: "TRANSACCION_TPV",
+            entityId: record._id,
+            traceId: record.traceId || traceId,
+            payload: {
+                sessionId: record.sessionId,
+                orderId: record.orderId,
+                paymentIntentId,
+                paymentId: payment.paymentId,
+                ledgerMovementId: payment.ledgerMovementId,
+                amountTenderedMinor: toMinorUnits(payment.importe ?? payment.importeAplicado),
+                changeMinor: toMinorUnits(payment.importeCambio || 0),
+                amountAppliedMinor: Number(payment.amountMinor) || toMinorUnits(payment.importeAplicado),
+                paymentMethod,
+                paymentStatus: payment.paymentStatus || "APPROVED",
+                orderPaymentStatus: payment.orderPaymentStatus || record.orderPaymentStatus || null,
+                currency: record.currency,
+            },
+        });
     }
-    const paymentMethod = String(payment.medioPago || record.medioPago || "").trim().toUpperCase();
-    if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
-        throw new Error("TPV_PAYMENT_AUDIT_PAYMENT_METHOD_INVALID");
-    }
-    return appendTpvAudit({
-        idempotencyKey: record._id + ":PAYMENT_AUDIT",
-        action: "PAGO_TPV_CONFIRMADO",
-        actorId: record.actorId || record.operatorId,
-        entityType: "TRANSACCION_TPV",
-        entityId: record._id,
-        traceId: record.traceId || traceId,
-        payload: {
-            sessionId: record.sessionId,
-            orderId: record.orderId,
-            paymentId: payment.paymentId,
-            ledgerMovementId: payment.ledgerMovementId,
-            amountTenderedMinor: toMinorUnits(payment.importe ?? payment.importeAplicado),
-            changeMinor: toMinorUnits(payment.importeCambio || 0),
-            amountAppliedMinor: payment.amountMinor,
-            paymentMethod: payment.medioPago || payment.paymentMethod || record.medioPago || null,
-            paymentStatus: payment.paymentStatus,
-            currency: record.currency,
-        },
-    });
+    return { paymentAuditCount: payments.length };
 }
 
 async function persistSaleAuditEntries(record, traceId, { includePayment = false } = {}) {
