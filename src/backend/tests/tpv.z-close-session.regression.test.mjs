@@ -70,7 +70,7 @@ test("Ticket Z requires the six payment-method counts and the second full count 
     assert.match(cierres, /calculateTpvZCountReconciliation\(/);
     assert.match(cierres, /markTpvSessionClosePending\(/);
     assert.match(cierres, /recountRequired: true/);
-    assert.match(cierres, /if \(countAttempt === 2\)[\s\S]*?MISMATCH_ACCEPTED_SECOND_COUNT/);
+    assert.match(cierres, /countReconciliationStatus = countAttempt === 1[\s\S]*?MISMATCH_ACCEPTED_SECOND_COUNT/);
     assert.match(cierres, /TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH/);
     assert.doesNotMatch(cierres, /countedCash: toMinorUnits\(input\.countedCash/);
     assert.match(controller, /countedByPaymentMethod: payload\.countedByPaymentMethod/);
