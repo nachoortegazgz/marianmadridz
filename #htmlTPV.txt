@@ -980,7 +980,6 @@ body {
       TPV_OPERATIONAL_LEDGER_NOT_CONFIGURED: "El ledger fiscal aún no está configurado. La operación fiscal no se ha registrado.",
       TPV_WRITE_V1_CONTRACT_UNSUPPORTED: "La venta no cumple el contrato de escritura V1. Revisa los bloqueos fiscales y de pago.",
       TPV_REFUND_INPUT_INVALID: "La devolución requiere una venta original, sesión, motivo e importe válidos.",
-      TPV_REFUND_DISABLED: "Las devoluciones están deshabilitadas en este modo de operación.",
       TPV_REFUND_PROVIDER_NOT_CONFIGURED: "La solicitud está validada, pero el proveedor de pagos no está configurado. No se ha ejecutado ni registrado el reembolso.",
       TPV_PREVIOUS_SESSION_NOT_CLOSED: "Existe una sesión anterior sin cierre. Consulta el estado antes de abrir otra.",
       TPV_SESSION_ALREADY_CLOSED_TODAY: "La sesión de hoy ya está cerrada y no puede volver a abrirse.",
@@ -1488,7 +1487,6 @@ body {
   $("refreshCatalog").onclick = () => loadCatalog(state.catalogKind || "SERVICES").catch((e) => error(e));
   $("tabServicios").onclick = () => loadCatalog("SERVICES").catch((e) => error(e));
   $("tabProductos").onclick = () => loadCatalog("PRODUCTS").catch((e) => error(e));
-  $("tabPersonalizada").onclick = () => toast("Tarifa personalizada no disponible: falta clasificación fiscal autorizada.");
 
   /* ---------- Preparación fiscal autoritativa ---------- */
   function saleLineRequests() {
