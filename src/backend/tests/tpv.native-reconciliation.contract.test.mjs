@@ -358,7 +358,7 @@ test("TPV sale success reports and audits the verified cash, card or Bizum metho
     const paymentAudit = sales.slice(auditStart, auditEnd);
     assert.match(
         paymentAudit,
-        /const paymentMethod = String\(payment\.medioPago \|\| record\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
+        /const paymentMethod = String\(payment\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
     );
     assert.match(paymentAudit, /SUPPORTED_WRITE_V1_PAYMENT_METHODS\.includes\(paymentMethod\)/);
     assert.match(paymentAudit, /paymentMethod,/);
