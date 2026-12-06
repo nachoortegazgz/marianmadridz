@@ -621,6 +621,137 @@ export async function markTpvSessionClosePending({
     });
 }
 
+
+export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
+    const normalizedSessionId = String(sessionId || "").trim();
+    if (!normalizedSessionId) throw new Error("TPV_SESSION_REQUIRED");
+    return withTpvSessionLock(normalizedSessionId, traceId, async () => {
+        const closures = await queryTpvRecords(
+            TPV_COLLECTIONS.TICKET_Z,
+            wql.eq("sessionId", normalizedSessionId)
+        );
+        const closedRecords = closures.filter((record) => record.closed === true);
+        if (closedRecords.length !== 1) {
+            throw new Error(closedRecords.length > 1
+                ? "TPV_CLOSE_RECORD_DUPLICATE"
+                : "TPV_LAST_CLOSE_RECORD_MISSING");
+        }
+        const closure = closedRecords[0];
+        const totals = closure.totals || {};
+        const methods = ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"];
+        const counted = totals.countedByPaymentMethodMinor;
+        const expected = totals.expectedByPaymentMethodMinor;
+        const differences = totals.differenceByPaymentMethodMinor;
+        const fundCashMinor = Number(totals.fundCashMinor);
+        const cashWithdrawnMinor = Number(totals.cashWithdrawnMinor);
+        if (!counted || !expected || !differences ||
+            !Number.isSafeInteger(fundCashMinor) || fundCashMinor < 0 ||
+            !Number.isSafeInteger(cashWithdrawnMinor) || cashWithdrawnMinor < 0) {
+            return { closure, legacy: true, repaired: false };
+        }
+        for (const method of methods) {
+            if (!Number.isSafeInteger(Number(counted[method])) ||
+                Number(counted[method]) < 0 ||
+                !Number.isSafeInteger(Number(expected[method])) ||
+                !Number.isSafeInteger(Number(differences[method]))) {
+                throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
+            }
+        }
+        const countedCashMinor = Number(counted.EFECTIVO);
+        const expectedCashMinor = Number(expected.EFECTIVO);
+        const differenceMinor = Number(differences.EFECTIVO);
+        if (countedCashMinor - cashWithdrawnMinor !== fundCashMinor ||
+            countedCashMinor - expectedCashMinor !== differenceMinor) {
+            throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
+        }
+        const closeMovementPayload = {
+            countedByPaymentMethodMinor: counted,
+            expectedByPaymentMethodMinor: expected,
+            differenceByPaymentMethodMinor: differences,
+            cashWithdrawnMinor,
+            fundCashMinor,
+            countedCashMinor,
+            expectedCashMinor,
+            differenceMinor,
+        };
+        const priorMovements = await queryTpvRecords(
+            TPV_COLLECTIONS.MOVIMIENTOS_CAJA,
+            wql.and(
+                wql.eq("sessionId", normalizedSessionId),
+                wql.eq("movementType", "CIERRE")
+            )
+        );
+        if (priorMovements.length > 1) throw new Error("TPV_CLOSE_MOVEMENT_DUPLICATE");
+        let movement = priorMovements[0] || null;
+        if (movement) {
+            const payload = movement.payload || {};
+            const priorFingerprint = stableSerialize({
+                ...closeMovementPayload,
+                countedByPaymentMethodMinor: payload.countedByPaymentMethodMinor,
+                expectedByPaymentMethodMinor: payload.expectedByPaymentMethodMinor,
+                differenceByPaymentMethodMinor: payload.differenceByPaymentMethodMinor,
+                cashWithdrawnMinor: Number(payload.cashWithdrawnMinor),
+                fundCashMinor: Number(payload.fundCashMinor),
+                countedCashMinor: Number(payload.countedCashMinor),
+                expectedCashMinor: Number(payload.expectedCashMinor),
+                differenceMinor: Number(payload.differenceMinor),
+            });
+            if (priorFingerprint !== stableSerialize(closeMovementPayload)) {
+                throw new Error("TPV_IDEMPOTENCY_CONFLICT");
+            }
+        } else {
+            const result = await insertTpvEvent(
+                TPV_COLLECTIONS.MOVIMIENTOS_CAJA,
+                normalizedSessionId + "-CIERRE",
+                {
+                    sessionId: normalizedSessionId,
+                    movementType: "CIERRE",
+                    amountMinor: differenceMinor,
+                    paymentMethod: "EFECTIVO",
+                    reason: String(totals.differenceReason || ""),
+                    createdAt: closure.generatedAt || closure._createdDate || new Date(),
+                    operatorId: String(totals.operatorId || closure.closedByMemberId || ""),
+                    payload: {
+                        traceId,
+                        ...closeMovementPayload,
+                        observations: String(totals.differenceReason || ""),
+                        operatorId: String(totals.operatorId || closure.closedByMemberId || ""),
+                    },
+                }
+            );
+            movement = result.item;
+        }
+        const projection = await closeTpvCajaSessionProjection({
+            sessionId: normalizedSessionId,
+            countedCash: fromMinorUnits(countedCashMinor),
+            expectedCash: fromMinorUnits(expectedCashMinor),
+            difference: fromMinorUnits(differenceMinor),
+            countedByPaymentMethod: Object.fromEntries(methods.map((method) => [method, fromMinorUnits(Number(counted[method]))])),
+            expectedByPaymentMethod: Object.fromEntries(methods.map((method) => [method, fromMinorUnits(Number(expected[method]))])),
+            differenceByPaymentMethod: Object.fromEntries(methods.map((method) => [method, fromMinorUnits(Number(differences[method]))])),
+            cashWithdrawn: fromMinorUnits(cashWithdrawnMinor),
+            fundCash: fromMinorUnits(fundCashMinor),
+            operatorId: String(totals.operatorId || closure.closedByMemberId || ""),
+            closedAt: closure.generatedAt || closure._createdDate || new Date(),
+        });
+        await appendTpvAudit({
+            idempotencyKey: "TICKET_Z:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + normalizedSessionId + ":OPEN_REPAIR_AUDIT",
+            action: "TICKET_Z_CLOSE_RECONCILED_BEFORE_OPEN",
+            actorId: String(totals.operatorId || closure.closedByMemberId || "SYSTEM"),
+            entityType: "TICKET_Z",
+            entityId: closure.reportId,
+            traceId,
+            payload: {
+                sessionId: normalizedSessionId,
+                reportId: closure.reportId,
+                fundCashMinor,
+                closeMovementId: movement?._id || null,
+            },
+        });
+        return { closure, movement, projection, legacy: false, repaired: true };
+    });
+}
+
 export async function closeTpvCajaSessionProjection({
     sessionId,
     countedCash,
