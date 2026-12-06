@@ -34,7 +34,7 @@ test("offline cash, card and Bizum payments are recorded in Wix and read back", 
     assert.match(source, /reference.length < 4/);
     assert.match(source, /status: "APPROVED"/);
     assert.match(source, /listTpvNativeOrderPayments/);
-    assert.match(source, /waitForOrderPaymentStatus\(orderId, "PAID"\)/);
+    assert.match(source, /waitForOrderPaymentStatus\(orderId, expectedStatus\)/);
     assert.match(source, /allowCreate = true/);
     assert.match(source, /if \(!allowCreate\)[\s\S]*?TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE/);
 });
@@ -56,7 +56,7 @@ test("cash refund adapter checks Wix refundability, calculates amounts server-si
         /auth\.elevate\(orderBilling\.getOrderRefundability\)/,
         /auth\.elevate\(orderBilling\.calculateRefund\)/,
         /auth\.elevate\(orderBilling\.refundPayments\)/,
-        /nativePayments\.length !== 1/,
+        /nativePayments\.find\(\(entry\) =>/,
         /paymentMethod\(nativePayment\) !== "CASH"/,
         /paymentState\.payment\?\.offlinePayment !== true/,
         /paymentState\.manuallyRefundable\?\.reason !== "OFFLINE"/,
