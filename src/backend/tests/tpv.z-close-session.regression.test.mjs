@@ -79,6 +79,8 @@ test("Ticket Z requires the six payment-method counts and the second full count 
     assert.match(html, /zCountFormHtml/);
     assert.match(html, /Segundo conteo obligatorio/);
     assert.match(html, /Efectivo que se retira/);
+    assert.match(html, /primer conteo/);
+    assert.match(html, /conteo definitivo/);
     assert.match(adminHtml, /promptZCount/);
     assert.match(adminHtml, /countAttempt: 2/);
 });
@@ -117,12 +119,15 @@ test("Ticket Z writes one CIERRE movement and repairs the cash projection idempo
     assert.match(cierres, /wql\.and\(wql\.eq\("sessionId", sessionId\), wql\.eq\("movementType", "CIERRE"\)\)/);
     assert.match(cierres, /sessionId \+ "-CIERRE"/);
     assert.match(cierres, /movementType: "CIERRE"/);
+    assert.match(cierres, /amountMinor: cashWithdrawnMinor/);
+    assert.match(cierres, /firstCountedByPaymentMethod/);
     assert.match(cierres, /await closeTpvCajaSessionProjection\(/);
     assert.match(repository, /function _shouldProject\(collection, record\)/);
     assert.match(repository, /record\?\.movementType \|\| ""\)\.toUpperCase\(\) === "CIERRE"\) return false/);
     assert.match(repository, /export async function closeTpvCajaSessionProjection\(/);
     assert.match(repository, /export async function repairTpvSessionCloseFromTicketZ\(/);
     assert.match(repository, /fundCashMinor/);
+    assert.match(repository, /amountMinor: cashWithdrawnMinor/);
 });
 
 test("Opening inherits the last new-format Z fund and never adds the opening movement twice", async () => {
