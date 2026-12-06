@@ -1157,6 +1157,7 @@ export const registrarCobroVentaPendiente = webMethod(
                 );
                 const auditOnlyReconciliation = current.requiresReconciliation === true &&
                     !hasUnresolvedPaymentIntent;
+                if (auditOnlyReconciliation) paymentIntentPersisted = true;
                 const prepared = auditOnlyReconciliation ? null : prepareTpvPendingSalePayment(current, {
                     method: input.method,
                     externalReference: input.externalReference,
