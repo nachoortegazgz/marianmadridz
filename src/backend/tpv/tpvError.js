@@ -100,6 +100,69 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         remediation: ["La caja requiere una inicialización administrativa controlada antes de abrir una sesión."],
         requiresReconciliation: true,
     }),
+    TPV_Z_COUNT_METHODS_INVALID: Object.freeze({
+        userMessage: "El cierre Z requiere el conteo completo de los seis medios de pago.",
+        remediation: ["Declara efectivo, tarjeta, Bizum, bono, tarjeta regalo y otros; usa cero cuando no haya importe."],
+    }),
+    TPV_Z_COUNT_ATTEMPT_INVALID: Object.freeze({
+        userMessage: "El intento de conteo del cierre Z no es válido.",
+        remediation: ["El flujo admite primer conteo o segundo conteo pendiente."],
+    }),
+    TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH: Object.freeze({
+        userMessage: "No puedes retirar más efectivo del que has declarado en el conteo definitivo.",
+        remediation: ["Corrige la retirada o el conteo de efectivo. El fondo restante nunca puede ser negativo."],
+    }),
+    TPV_SESSION_CLOSE_PENDING: Object.freeze({
+        userMessage: "La caja está bloqueada a la espera del segundo conteo del cierre Z.",
+        remediation: ["Completa el segundo conteo de los seis medios de pago antes de continuar con operaciones."],
+    }),
+    TPV_SESSION_CLOSE_ALREADY_PENDING: Object.freeze({
+        userMessage: "La sesión ya tiene un segundo conteo pendiente.",
+        remediation: ["Continúa el cierre pendiente de la sesión activa; no inicies otro conteo."],
+    }),
+    TPV_Z_FIRST_COUNT_REQUIRED: Object.freeze({
+        userMessage: "No existe un primer conteo discrepante que habilite el segundo conteo.",
+        remediation: ["Inicia el cierre con el primer conteo completo o recupera el estado de la sesión."],
+    }),
+    TPV_CLOSE_PENDING_READBACK_FAILED: Object.freeze({
+        userMessage: "No se pudo verificar el bloqueo de la caja tras el primer conteo discrepante.",
+        remediation: ["No continúes con el segundo conteo hasta comprobar CajaActual y la auditoría mediante el traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_OPENING_FUND_MISMATCH: Object.freeze({
+        userMessage: "El fondo de apertura no coincide con el fondo registrado en el último Cierre Z.",
+        remediation: ["No modifiques el fondo heredado. Actualiza el estado de caja y vuelve a abrir con el importe del último cierre."],
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_RECORD_MISSING: Object.freeze({
+        userMessage: "No se ha encontrado el Cierre Z que debe respaldar la apertura de caja.",
+        remediation: ["No abras la sesión. Comprueba el histórico de cierres y CajaActual mediante el traceId."],
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_RECORD_DUPLICATE: Object.freeze({
+        userMessage: "Hay más de un Cierre Z para la última sesión.",
+        remediation: ["No abras una nueva sesión. Reconcilia los cierres duplicados antes de continuar."],
+        requiresReconciliation: true,
+    }),
+    TPV_LAST_CLOSE_FUND_INVALID: Object.freeze({
+        userMessage: "El fondo del último Cierre Z no es válido.",
+        remediation: ["No abras la sesión. Comprueba el importe de fondo persistido en el ticket Z."],
+        requiresReconciliation: true,
+    }),
+    TPV_OPENING_CASH_AMOUNT_INVALID: Object.freeze({
+        userMessage: "El fondo de apertura no es un importe válido.",
+        remediation: ["Introduce un importe no negativo con un máximo de dos decimales."],
+    }),
+    TPV_CLOSE_RECORD_TOTALS_INVALID: Object.freeze({
+        userMessage: "El Cierre Z persistido no contiene el desglose completo de conciliación.",
+        remediation: ["No repitas el cierre. Reconcilia el ticket Z, el movimiento CIERRE y la proyección CajaActual."],
+        requiresReconciliation: true,
+    }),
+    TPV_Z_COUNT_AUDIT_DUPLICATE: Object.freeze({
+        userMessage: "Hay registros duplicados de conteo para el cierre Z.",
+        remediation: ["No repitas el conteo. Reconcilia la auditoría por clave idempotente y sesión."],
+        requiresReconciliation: true,
+    }),
 });
 
 export function normalizeTpvError(
