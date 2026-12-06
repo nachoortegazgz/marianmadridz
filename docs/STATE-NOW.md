@@ -32,7 +32,8 @@
 - [Verificado en PR #933/#934] Idempotencia de venta y refund, recuperación de replay, locks de sesión y lock CAS global del ledger físico, validación de movimientos, filtro de Ticket Z por sesión y recuperación protegida por estado de pedido PAID.
 - [Verificado en PR #934] Reconciliador CajaActual usa `recordSource` canónico, comprueba identidad del singleton y conserva snapshot monetario legado antes de normalizar la proyección.
 - [Verificado en PR #951] Export C3 usa `hasPruebaMarker()`; rechaza paquetes con filas sin marcador, no clasifica por año y pagina el outbox append-only desde el evento más antiguo, con error explícito ante límite de escaneo.
-- [Verificado en GitHub] #949, #950 y #951 integradas; suite offline/SDK/lint pre-merge SUCCESS en #951.
+- [Verificado en rama de PR #966; aún no integrado en main] `integrationOutbox.js` valida metadatos de manifiesto, read-back SharePoint y reintentos antes de append; su test contractual incorpora regresiones para entradas numéricas inválidas, `attemptNumber` booleano y `nextAttemptAt` no textual.
+- [Verificado en GitHub] PR #951 integrada; PR #966 abierta, mergeable y con CI offline/secret scanning SUCCESS. No presentar el endurecimiento #966 como código de `main` hasta su merge.
 - [No comprobado] Caja, venta, pago, devolución, X/Z, read-back, conciliación y entrega SharePoint en Wix Runtime.
 
 ### Identidad y configuración
@@ -97,3 +98,15 @@ La revisión integra #949 (limpieza de import), #950 (auditoría Bookings), #951
 - [No comprobado] El estado de sincronización Git↔Wix y fingerprint del código servido. No se ha desplegado con Wix CLI ni se ha modificado CMS/configuración.
 
 **Criterio de aceptación de pagos parciales:** un único pedido; por ejemplo, 30,00 EUR efectivo + 20,00 EUR tarjeta externa confirmada + resto Bizum confirmado. Después de cada parcial: ticket del importe aplicado, venta abierta y saldo pendiente correcto. Al último parcial: total conciliado, estado PAID/CONFIRMADA y saldo cero. No se acepta una prueba de mocks como evidencia Runtime.
+
+
+## Addendum vigente — 2026-12-06 — Capa 3 outbox SharePoint
+
+- [Verificado en GitHub] PR [#966](https://github.com/nachoortegazgz/marianmadridz/pull/966) abierta y mergeable; rama `fix/c3-outbox-writer-validation-20261206-main`, HEAD `8bbbb8c2c4c4d00781b73f7c7c7fc4ceddd90238`, base main `aa2025a8b03397b11913433e9bd2191042cf6b11`. PR #963 quedó cerrada como sustituida. La PR #966 no está fusionada: los cambios no forman todavía parte de main.
+- [Verificado en código de la rama #966] `src/backend/exports/integrationOutbox.js`: `appendC3PreparedEvent`, `appendC3VerifiedEvent` y `appendC3DeliveryFailureEvent` usan normalización/validación estricta de exportId, artifactId, checksum SHA-256, año, trimestre y recordCount; exigen fileName/itemId y checksum coincidente en read-back; rechazan attemptNumber booleano y nextAttemptAt no textual/inválido. Se mantienen ID determinista, idempotencia, read-back fuerte y append-only.
+- [Verificado en tests de la rama #966] `src/backend/tests/integrationOutbox.contract.test.mjs`: regresiones para recordCount inválido, periodo inválido, fileName ausente, attemptNumber booleano y timestamp numérico.
+- [CI offline PASS] Backend quality gates run [47600190049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190049): Capa 1 = 40 suites / 525 PASS / 0 FAIL; Capa 2 = 18 suites / 291 PASS / 0 FAIL; suite completa = 118 suites / 1.064 PASS / 0 FAIL; contrato outbox = 8 PASS / 0 FAIL; SDK eCommerce Cart, SDK eCommerce Transactions, SDK TPV y ESLint SUCCESS. Secret scanning run [47600190100](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600190100) SUCCESS.
+- [No comprobado] Wix Runtime/Preview/Published, Microsoft Graph real, permisos efectivos de la biblioteca y read-back real SharePoint. CI offline no acredita transporte ni despliegue.
+- [Pendiente de cierre Git] Fusionar PR #966 tras revisión/aceptación y verificar post-merge CI sobre el nuevo SHA de main.
+- [Pendiente Runtime Capa 3] Confirmar biblioteca/carpeta y permisos SharePoint; ejecutar entrega controlada y read-back con identidad/traceId/testRunId y sin PII/secrets innecesarios.
+- [Alcance de este hilo] No se modifican TPV ni reservas.
