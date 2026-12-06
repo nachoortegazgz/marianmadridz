@@ -49,7 +49,7 @@ export function getTpvWriteV1Blockers({ lineas, pagos, totalVenta } = {}) {
     if (pagos !== undefined && pagos !== null && !Array.isArray(pagos)) {
         blockers.push("TPV_WRITE_V1_PAYMENTS_INVALID");
     } else if (Array.isArray(pagos) && pagos.length > 1) {
-        blockers.push("TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED");
+        blockers.push("TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED");
     } else if (Array.isArray(pagos) && pagos.length === 1) {
         const payment = pagos[0];
         const method = String(payment?.medioPago || "").trim().toUpperCase();
@@ -72,7 +72,7 @@ export function getTpvWriteV1Blockers({ lineas, pagos, totalVenta } = {}) {
         try {
             const appliedMinor = toMinorUnits(payment?.importeAplicado, "PAYMENT_APPLIED");
             const totalMinor = toMinorUnits(totalVenta, "SALE_TOTAL");
-            if (appliedMinor <= 0 || appliedMinor !== totalMinor) {
+            if (appliedMinor <= 0 || appliedMinor > totalMinor) {
                 blockers.push("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH");
             }
         } catch {
