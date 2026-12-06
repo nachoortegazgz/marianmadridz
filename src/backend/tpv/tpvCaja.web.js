@@ -46,6 +46,9 @@ async function resolveNextOpeningFund(session) {
         wql.eq("sessionId", session.sessionId)
     );
     const closedRecords = closures.filter((record) => record.closed === true);
+    if (closures.length === 0) {
+        return { openingCashMinor: null, openingCashSource: "LEGACY_CLOSE_REQUIRES_DECLARATION" };
+    }
     if (closedRecords.length !== 1) {
         throw new Error(closedRecords.length > 1
             ? "TPV_LAST_CLOSE_RECORD_DUPLICATE"
