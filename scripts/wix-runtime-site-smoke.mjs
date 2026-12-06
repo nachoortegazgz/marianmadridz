@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
 const PREVIEW_URL_FILE = "wix-preview-url.txt";
 const REPORT_FILE = "wix-runtime-site-smoke-report.json";
 const MAX_PAGES = 40;
-const MAX_DEPTH = 2;
+const MAX_DEPTH = 3;
 const NAVIGATION_TIMEOUT_MS = 25000;
 const BODY_TIMEOUT_MS = 10000;
 const SKIP_PATH = /\/(?:logout|signout|cancel|delete|remove|refund|checkout|payment|pay|unsubscribe|tpv|cart)(?:\/|$)/i;
@@ -214,9 +214,19 @@ async function main() {
                 });
             }
 
-            const bookingConfirmCount = await page.frameLocator("#html1")
-                .locator("#btnConfirm").count().catch(() => 0);
-            if (bookingConfirmCount > 0) {
+            let bookingWidgetFound = false;
+            if (await page.locator("#html1").count().catch(() => 0)) {
+                try {
+                    await page.frameLocator("#html1").locator("#btnConfirm").waitFor({
+                        state: "attached",
+                        timeout: 8000,
+                    });
+                    bookingWidgetFound = true;
+                } catch {
+                    bookingWidgetFound = false;
+                }
+            }
+            if (bookingWidgetFound) {
                 try {
                     const bookingFrame = page.frameLocator("#html1");
                     await bookingFrame.locator("#heroServiceTitle").waitFor({
