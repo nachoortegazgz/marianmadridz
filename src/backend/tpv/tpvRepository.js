@@ -22,7 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { buildCanonicalPruebaCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyPruebaCajaActualReconciliable } from "backend/tpv/tpvCajaReconciliationCore";
+import { buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -404,15 +404,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        if (caja.recordNature !== "PRUEBA") {
-            return {
-                item: caja,
-                created: false,
-                replayed: true,
-                skipped: true,
-                reason: "NOT_LEGACY_PRUEBA_PROJECTION",
-            };
-        }
+        // Eligibility is structural and ledger-based, never recordNature-based.
 
         const runtime = getTpvRuntimeState(caja);
         const topLevelSessionId = String(caja.sessionId || "").trim();
@@ -439,17 +431,16 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
         }
 
         if (
-            caja.recordNature !== "PRUEBA" ||
             caja.cashRegisterStatus !== "OPEN" ||
             caja.snapshotSource !== "ONLINE"
         ) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        const hasRealTransactions = await _hasRealLedgerRows(
+        const hasRealTransactions = await _hasUnmarkedLedgerRows(
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
         );
-        const hasRealTpvMovements = await _hasRealLedgerRows(
+        const hasRealTpvMovements = await _hasUnmarkedLedgerRows(
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
             wql.eq("recordSource", TPV_LEDGER_SOURCE)
         );
@@ -458,7 +449,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
         }
 
         const now = new Date();
-        const updated = buildCanonicalPruebaCajaProjection(caja, {
+        const updated = buildCanonicalUnverifiedCajaProjection(caja, {
             traceId: normalizedTraceId,
             now,
         });
@@ -480,7 +471,7 @@ export async function reconcileUnverifiedPruebaCajaActual(traceId) {
     });
 }
 
-async function _hasRealLedgerRows(collection, filter = undefined) {
+async function _hasUnmarkedLedgerRows(collection, filter = undefined) {
     let page = await queryItems({
         dataCollectionId: collection,
         filter,
@@ -490,7 +481,7 @@ async function _hasRealLedgerRows(collection, filter = undefined) {
     });
     while (page) {
         if (page.items.some((item) =>
-            item?.recordNature !== "PRUEBA" && !hasPruebaMarker(item)
+            !hasPruebaMarker(item)
         )) return true;
         page = page.hasNext ? await page.next() : null;
     }
@@ -550,7 +541,7 @@ export async function readTpvCajaSnapshot() {
         Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION &&
         !String(runtime.sessionId || "").trim();
     const legacyOpenable = _isLegacyUnverifiedProjection(caja);
-    const legacyPruebaCandidate = isLegacyPruebaCajaActualReconciliable(caja, {
+    const legacyPruebaCandidate = isLegacyUnverifiedCajaActualReconciliable(caja, {
         singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         singletonKey: SINGLETONS.CAJA_PRINCIPAL,
     });
