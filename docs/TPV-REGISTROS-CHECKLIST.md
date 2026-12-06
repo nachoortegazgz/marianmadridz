@@ -1,6 +1,6 @@
 # Checklist de cierre TPV y registros — Marian Madrid
 
-> Fuente de migración: [bugstpv.md](../bugstpv.md), auditoría de 28-11-2026. Este documento es la lista viva de cierre. No se elimina ningún hallazgo hasta demostrar su resolución en código, CI y, cuando afecte a Wix/CMS/pagos/caja, Runtime Preview.
+> Fuente de migración: [bugstpv.md](../bugstpv.md), con relectura Wix/CMS consistente del 06-12-2026. Este documento es la lista viva de cierre. No se elimina ningún hallazgo hasta demostrar su resolución en código, CI y, cuando afecte a Wix/CMS/pagos/caja, Runtime Preview.
 >
 > **Regla de marcado:** `[x]` solo significa que el estado indicado está acreditado en el alcance señalado. Una corrección estática no equivale a Runtime PASS. Los elementos con proveedores no configurados permanecen pendientes y se documentan como tales; no se simulan como operaciones reales.
 
@@ -11,7 +11,7 @@
 - [ ] Venta → pago → ledger → Ticket X → Cierre Z → exportación: mismo contrato y mismos importes en todos los módulos.
 - [ ] Cada operación fiscal se calcula en céntimos y con clasificación/IVA obtenidos de fuente autorizada.
 - [ ] Efectivo: el operador confirma la recepción física; tarjeta/Bizum: confirma el cobro completado en el terminal/app externa y aporta referencia. En los tres casos, el TPV solo marca pagado tras Add Payments offline y readback Wix. Add Payments no ejecuta el cobro.
-- [ ] Los permisos se validan en backend; UI solo refleja capabilities efectivas.
+- [ ] El acceso a la página TPV lo gobierna la visibilidad nativa de Wix. No duplicar RBAC por `MapaStaff` ni rol en backend; los WebMethods conservan validaciones de sesión, integridad, idempotencia y límites de abuso.
 - [ ] Los eventos cerrados y auditoría son append-only; no se editan ni eliminan para corregir estados.
 - [ ] Preview E2E ejecutado con evidencias de CMS, Wix Orders y caja; CI offline no sustituye Runtime.
 - [ ] Go productivo condicionado a proveedor de tarjeta, devoluciones, facturación y cumplimiento fiscal efectivamente integrados y probados.
@@ -32,7 +32,20 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] Ejecutar cobro efectivo completo en Runtime, confirmar efectivo físico y conciliar caja.
 - [ ] Integrar terminal/proveedor de tarjeta si se requiere automatizar autorización/cobro. El flujo actual de tarjeta/Bizum es manual: `addPayments` solo registra el pago offline y no sustituye al proveedor.
 - [ ] Completar Runtime y conciliación de devoluciones: el código admite la ruta de devolución en efectivo con confirmación física; devoluciones de tarjeta/Bizum externas siguen fuera de alcance. Cancelación de pedidos pagados y recibo/factura requieren validación específica.
-- [ ] Probar visibilidad nativa de la página TPV con un miembro que tenga cualquier rol asignado y otro sin rol; probar que `Permissions.Anyone` + guard rechaza visitante, APP, UNKNOWN y token cross-site. El WebMethod no replica roles de página: un MEMBER autenticado sin rol podría invocarlo directamente.
+- [ ] Probar en Preview la visibilidad nativa de la página TPV: miembro con cualquier rol asignado (acceso) y miembro sin rol (sin acceso). Por decisión del propietario, los WebMethods `Permissions.Anyone` no replican el filtro de página; no exigir un rechazo backend por rol ni añadir un filtro paralelo.
+
+## Estado live Wix/CMS — lectura consistente 06-12-2026
+
+> Solo lectura. No se modificaron colecciones, permisos, configuración fiscal ni caja. El sitio devuelve estado `Draft`; no se ha ejecutado Preview autenticado ni una venta real.
+
+- `MapaStaff`: 5 registros, revisión 137, 45 campos. Permisos CMS `PRIVILEGED` para lectura/escritura/borrado. Registros: 1 `GESTORIA` con `PLACEHOLDER_NO_VERIFICADO`; 1 `TERCERO` de Marian Madrid con identidad marcada `VERIFICADO`; 3 `STAFF` (Marian, Andrea y Alba) con `identityStatus=VERIFICADO`, `memberId`, `staffMemberId` y `resourceId` presentes. Roles guardados: `ADMIN ROL` y `ESTILISTA ROL`; no se usan como filtro backend de TPV.
+- No existe colección `DatosFiscales` ni registro `MapaStaff.recordType=CONFIG_SISTEMA` / `_id=CONFIG_SISTEMA_FISCAL`. El registro `TERCERO` no sustituye al singleton emisor: el agregador fiscal falla cerrado y no infiere identidad de emisor desde terceros. La fila `GESTORIA` continúa como placeholder; no copiar sus datos al emisor.
+- La identidad `TERCERO` tiene datos identificativos presentes, pero `taxRegime` no está informado. No se han leído ni reproducido NIF, teléfonos, emails o direcciones. La configuración fiscal productiva y Veri*Factu siguen pendientes de validación documental por titular/asesoría.
+- Wix eCommerce `taxSettings.taxIncludedInItemPrices=true`. La preparación TPV consulta esa opción y calcula impuestos mediante `taxCalculation.calculateTax` con país `ES` y clasificación fiscal del catálogo; no se ha inferido un tipo de IVA fijo desde esta lectura.
+- `CajaActual`: singleton `PRUEBA/OPEN/ONLINE`, sin `sessionId`, apertura inicial 0 €, `openedAt=closedAt`, `conceptOperations` vacío. El código clasifica el estado como legado no verificado y permite iniciar la apertura explícita; `abrirSesionCaja` reconcilia ese singleton exacto bajo lock antes de crear sesión canónica. No se ha ejecutado la mutación ni se debe editar CMS manualmente.
+- `TransaccionesTPV=0`, `MovimientosCaja=0`, `HistoricoCierresZ=1` (`Z_SIMULATED/NOT_SIGNED/NOT_SENT`), `LibroAsientosContablesDetalle=3` (todos `SIMULATED_ONLY`, sin identidad fiscal del emisor). No hay ventas/pagos TPV reales registrados en estos ledgers.
+- `ControlOperativo=123`; hay 3 compensaciones `FISCAL_LEDGER/PENDING_RECOVERY`, todas con `attempts=0`. Dos esperan configuración fiscal/runtime y una registra `ORIGINAL_ORDER_LEDGER_MISSING`. No reintentar ni crear asientos manuales: requieren reconciliación fiscal del origen y configuración legal verificada.
+- Los módulos TPV no integran actualmente un PSP para autorizar/capturar tarjeta o Bizum, ni `@wix/invoices` para facturación TPV. `Add Payments` registra pagos offline ya recibidos; no realiza el cobro. Hardware sigue deshabilitado. Bonos/tarjetas regalo, otros medios, multi-IVA, descuentos/tarifa libre y devoluciones externas continúan pendientes.
 
 ## 1. Matriz original de 40 bloqueos
 
@@ -48,8 +61,8 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] **TPV-10 — Bono bloqueado** (Fricción temporal (V1)).
 - [ ] **TPV-11 — Tarjeta regalo bloqueada** (Fricción temporal (V1)).
 - [ ] **TPV-12 — Otros medios bloqueados** (Fricción temporal (V1)).
-- [x] **TPV-13 — Pago dividido bloqueado** (decisión V1). Un único medio de pago por venta; validado en widget, controlador y backend. El backend rechaza arrays con más de un pago mediante `TPV_SPLIT_TENDER_UNSUPPORTED`.
-- [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio se calcula solo para EFECTIVO; los demás medios no están habilitados. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [ ] **TPV-13 — Pagos parciales secuenciales**. Implementación acumulativa en PR #957 y endurecimiento de reintentos en PR #958: una venta/pedido Wix, un intent y ledger por parcial, saldo pendiente y justificante por pago. Los lotes multimedio en una sola petición se rechazan con `TPV_PAYMENT_BATCH_UNSUPPORTED`; no se rechazan los parciales secuenciales. CI offline PASS en SHA `9cdbf4df0ddc8f370a24304c585951c02ec36b49` (118 suites, 1.063 PASS, 0 FAIL); Runtime Wix pendiente.
+- [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio solo se admite para EFECTIVO; TARJETA y BIZUM no admiten cambio. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-15 — Ticket vacío bloqueado** (Integridad). Se rechazan tickets vacíos antes de persistir. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-16 — Registro sin sesión bloqueado** (Seguridad / Integridad). Los WebMethods de escritura exigen sesión de caja abierta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-17 — Apertura sin previsualización** (Integridad). La apertura requiere previsualización y confirmación del arqueo inicial. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
@@ -266,10 +279,10 @@ La siguiente matriz evita confundir una suite verde con cobertura completa. **PA
 | TPV-10 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza bono no verificado. |
 | TPV-11 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza tarjeta regalo no verificada. |
 | TPV-12 | PASS offline | `tpv.write-v1-contract.test.mjs` rechaza otros medios no soportados. |
-| TPV-13 | PASS offline | Sale preparation y writer V1 rechazan split tender. |
+| TPV-13 | PENDIENTE CI / Runtime | PR #957 implementa pagos acumulativos por intent; PR #958 añade protección de reintento por importe/intent. Tests unitarios cubren parciales mixtos, saldo, cambio y replay; pendiente CI verde y prueba Wix Preview con un pedido y varios `Add Payments`. |
 | TPV-14 | PASS offline | Pruebas de cambio: solo efectivo; importe aplicado exacto en céntimos. |
 | TPV-15 | PARCIAL | Existe validación backend `TPV_LINES_REQUIRED`; no se localizó una prueba conductual dedicada que envíe ticket vacío al writer. |
-| TPV-16 | PASS offline contractual | Guards de WebMethods, sesión abierta y política de autorización backend. |
+| TPV-16 | PASS offline contractual | La sesión abierta se exige en backend; el acceso a la página lo gobierna la visibilidad nativa de Wix, sin RBAC duplicado por MapaStaff. |
 | TPV-17 | PASS offline contractual | Apertura exige `expectedSessionId` y previsualización; suite de apertura/handshake. |
 | TPV-18 | PASS offline contractual | Lock/CAS de sesión, singleton y bootstrap explícito cubiertos por pruebas de persistencia y apertura. |
 | TPV-19 | PARCIAL | El contrato comprueba `TPV_SESSION_PREVIEW_STALE`; no se ejecuta una carrera real de dos operadores en Wix. |

@@ -208,7 +208,7 @@ test("TPV sale draft rejects split tender before it can reach an operational wri
             { medioPago: "EFECTIVO", importe: 40 },
             { medioPago: "TARJETA", importe: 60, externalReference: "TPV-84721", externalPaymentConfirmed: true },
         ],
-    }), /TPV_SPLIT_TENDER_UNSUPPORTED/);
+    }), /TPV_PAYMENT_BATCH_UNSUPPORTED/);
 });
 
 test("TPV sale draft rejects invalid tax, overpayment, unknown methods and sub-cent arithmetic", () => {
@@ -489,7 +489,7 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.ok(cancelBlock.indexOf("appendSaleCancellationAudit") < cancelBlock.indexOf('status: "CANCELADA"'));
     assert.match(cancelBlock, /cancellationPersisted: true/);
     assert.match(controller, /case "SALE_CANCEL_PENDING":[\s\S]*?cancelarVentaPendienteTPV/);
-    assert.match(saleResolutionCore, /importe: amount/);
+    assert.match(saleResolutionCore, /importe: tenderedMinor \/ 100/);
     assert.match(saleResolutionCore, /TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED/);
     assert.match(controller, /case "SALE_COLLECT_PAYMENT":[\s\S]*?registrarCobroVentaPendiente/);
     assert.match(closures, /getPendingTpvRefunds\(session\.sessionId\)/);
@@ -609,7 +609,7 @@ test("registrarVenta persists intent before native Wix order and offline payment
     assert.doesNotMatch(sales, /draftOrders|createDraftOrder|auth\.elevate/);
     assert.doesNotMatch(sales, /QA_EXTERNAL_SIDE_EFFECTS_DISABLED|SANDBOX|SIMULATION/);
     assert.match(sales, /status: "PENDING_PAYMENT"/);
-    assert.match(sales, /status: "CONFIRMADA"/);
+    assert.match(sales, /status: saleIsPaid \? "CONFIRMADA" : "PENDING_PAYMENT"/);
     assert.match(sales, /sourceType: TPV_RUNTIME_POLICY\.SOURCE_TYPE/);
     assert.match(sales, /createTpvRecordMetadata/);
     assert.match(sales, /TPV_SALE_NOT_READY/);
@@ -623,7 +623,7 @@ test("registrarVenta persists intent before native Wix order and offline payment
     assert.match(sales, /obtenerEstadoVentaTPV/);
     assert.match(sales, /appendSaleOrderAudit/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(sales, /paymentMethod: payment\.medioPago \|\| payment\.paymentMethod \|\| record\.medioPago/);
+    assert.match(sales, /paymentMethod,/);
     assert.doesNotMatch(sales, /paymentMethod: "EFECTIVO"/);
     assert.doesNotMatch(sales, /wixPay|checkout\.create|createPayment|capturePayment/);
     assert.ok(sales.indexOf("insertItem(") < sales.indexOf("createTpvNativeOrder("),
@@ -1032,7 +1032,7 @@ test("TPV sale writer and readback use the shared canonical daily session ID val
         source("tpv/tpvUtils.js"),
     ]);
     assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
-    assert.ok(sales.includes('import { isValidTpvSessionId, resolveTpvSalePaymentStatus, toMinorUnits } from "backend/tpv/tpvUtils"'));
+    assert.ok(sales.includes('import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils"'));
     assert.match(utils, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
     assert.match(utils, /export function isValidTpvSessionId\(value\)/);
     assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 4);
@@ -1048,10 +1048,10 @@ test("TPV sale readback returns the reconciliation fields consumed by the widget
     assert.match(readback, /found: true/);
     assert.match(readback, /persisted: true/);
     assert.match(readback, /recordPersisted: true/);
-    assert.match(readback, /const paymentStatus = order\?\.paymentStatus \|\| payment\?\.paymentStatus/);
+    assert.match(readback, /const paymentStatus = order\?\.paymentStatus \|\| paymentSummary\.paymentStatus/);
     assert.match(readback, /nativeStateRequiresReconciliation = record\.status === "PENDING_PAYMENT"/);
-    assert.match(readback, /paymentPersisted: payment\?\.confirmed === true/);
-    assert.match(readback, /ledgerPersisted: Boolean\(payment\?\.ledgerMovementId\)/);
+    assert.match(readback, /paymentPersisted: paymentSummary\.paymentPersisted/);
+    assert.match(readback, /ledgerPersisted: paymentSummary\.ledgerPersisted/);
 });
 
 

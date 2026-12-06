@@ -350,7 +350,7 @@ test("TPV sale success reports and audits the verified cash, card or Bizum metho
     ]);
     assert.match(sales, /medioPago: payment\.medioPago \|\| "EFECTIVO"/);
     assert.match(sales, /paymentMethod !== TPV_PAYMENT_METHOD\.EFECTIVO/);
-    assert.match(nativeCommerce, /amountMinor !== order\.totalMinor/);
+    assert.match(nativeCommerce, /cumulativeMinor > order\.totalMinor/);
 
     const auditStart = sales.indexOf("async function appendSalePaymentAudit");
     const auditEnd = sales.indexOf("export const registrarVenta", auditStart);
@@ -358,10 +358,10 @@ test("TPV sale success reports and audits the verified cash, card or Bizum metho
     const paymentAudit = sales.slice(auditStart, auditEnd);
     assert.match(
         paymentAudit,
-        /const paymentMethod = String\(payment\.medioPago \|\| record\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
+        /const paymentMethod = String\(payment\.medioPago \|\| ""\)\.trim\(\)\.toUpperCase\(\)/
     );
     assert.match(paymentAudit, /SUPPORTED_WRITE_V1_PAYMENT_METHODS\.includes\(paymentMethod\)/);
-    assert.match(paymentAudit, /paymentMethod: payment\.medioPago \|\| payment\.paymentMethod \|\| record\.medioPago \|\| null,/);
+    assert.match(paymentAudit, /paymentMethod,/);
     assert.doesNotMatch(paymentAudit, /paymentMethod:\s*"EFECTIVO"/);
 
     assert.match(writeContract, /export const SUPPORTED_WRITE_V1_PAYMENT_METHODS = Object\.freeze\(\[/);

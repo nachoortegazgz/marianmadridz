@@ -71,12 +71,12 @@ test("accepts card and Bizum only with external reference and operator confirmat
     }), ["TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED"]);
 });
 
-test("rejects split tender until a multi-payment writer exists", () => {
+test("rejects multi-tender batches while allowing sequential partial payments", () => {
     assert.deepEqual(getTpvWriteV1Blockers({
         lineas: [validLine()],
         pagos: [validPayment("EFECTIVO"), validPayment("TARJETA")],
         totalVenta: 121,
-    }), ["TPV_WRITE_V1_SPLIT_TENDER_UNSUPPORTED"]);
+    }), ["TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED"]);
 });
 
 
@@ -91,7 +91,7 @@ test("blocks unverified voucher, gift-card and other tenders", () => {
     }
 });
 
-test("requires a supported physical tender and exact applied amount", () => {
+test("requires a supported physical tender and permits partial applied amounts", () => {
     assert.deepEqual(getTpvWriteV1Blockers({
         lineas: [validLine()],
         pagos: [validPayment("WIX_PAYMENTS", 121)],
@@ -101,6 +101,12 @@ test("requires a supported physical tender and exact applied amount", () => {
     assert.deepEqual(getTpvWriteV1Blockers({
         lineas: [validLine()],
         pagos: [validPayment("EFECTIVO", 120)],
+        totalVenta: 121,
+    }), []);
+
+    assert.deepEqual(getTpvWriteV1Blockers({
+        lineas: [validLine()],
+        pagos: [validPayment("EFECTIVO", 122)],
         totalVenta: 121,
     }), ["TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH"]);
 });

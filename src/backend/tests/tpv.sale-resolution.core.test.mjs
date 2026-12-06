@@ -14,16 +14,18 @@ const pendingSale = {
     requiresReconciliation: false,
 };
 
-test("pending sale payment amount comes from the persisted sale total", () => {
+test("pending sale accepts a partial payment and preserves the remaining balance", () => {
     const result = prepareTpvPendingSalePayment(pendingSale, {
         method: "EFECTIVO",
+        paymentIntentId: "11111111-1111-4111-8111-111111111111",
         cashReceivedConfirmed: true,
-        amount: 0.01,
+        amount: 5,
     });
 
     assert.equal(result.isNew, true);
-    assert.equal(result.payment.importe, 12.5);
-    assert.equal(result.payment.importeAplicado, 12.5);
+    assert.equal(result.payment.importe, 5);
+    assert.equal(result.payment.importeAplicado, 5);
+    assert.equal(result.payment.amountMinor, 500);
     assert.equal(result.payment.importeCambio, 0);
 });
 
@@ -31,6 +33,8 @@ test("external payment requires operator confirmation and a bounded reference", 
     assert.throws(
         () => prepareTpvPendingSalePayment(pendingSale, {
             method: "TARJETA",
+            paymentIntentId: "22222222-2222-4222-8222-222222222222",
+            amount: 2.5,
             externalReference: "terminal-123",
         }),
         { message: "TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED" },
@@ -38,6 +42,8 @@ test("external payment requires operator confirmation and a bounded reference", 
     assert.throws(
         () => prepareTpvPendingSalePayment(pendingSale, {
             method: "BIZUM",
+            paymentIntentId: "33333333-3333-4333-8333-333333333333",
+            amount: 2.5,
             externalReference: "x",
             externalPaymentConfirmed: true,
         }),
@@ -47,7 +53,11 @@ test("external payment requires operator confirmation and a bounded reference", 
 
 test("cash payment requires explicit receipt confirmation", () => {
     assert.throws(
-        () => prepareTpvPendingSalePayment(pendingSale, { method: "EFECTIVO" }),
+        () => prepareTpvPendingSalePayment(pendingSale, {
+            method: "EFECTIVO",
+            paymentIntentId: "44444444-4444-4444-8444-444444444444",
+            amount: 2.5,
+        }),
         { message: "TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED" },
     );
 });
@@ -56,6 +66,7 @@ test("retries reuse the stored payment selection and reject tender changes", () 
     const saleWithIntent = {
         ...pendingSale,
         paymentSelection: [{
+            paymentIntentId: "55555555-5555-4555-8555-555555555555",
             medioPago: "TARJETA",
             importe: 12.5,
             importeCambio: 0,
@@ -67,11 +78,24 @@ test("retries reuse the stored payment selection and reject tender changes", () 
         }],
     };
 
-    const retry = prepareTpvPendingSalePayment(saleWithIntent);
+    const retry = prepareTpvPendingSalePayment(saleWithIntent, {
+        paymentIntentId: "55555555-5555-4555-8555-555555555555",
+    });
     assert.equal(retry.isNew, false);
     assert.equal(retry.payment, saleWithIntent.paymentSelection[0]);
     assert.throws(
-        () => prepareTpvPendingSalePayment(saleWithIntent, { method: "BIZUM" }),
+        () => prepareTpvPendingSalePayment(saleWithIntent, {
+            paymentIntentId: "55555555-5555-4555-8555-555555555555",
+            method: "BIZUM",
+        }),
+        { message: "TPV_IDEMPOTENCY_CONFLICT" },
+    );
+    assert.throws(
+        () => prepareTpvPendingSalePayment(saleWithIntent, {
+            paymentIntentId: "55555555-5555-4555-8555-555555555555",
+            method: "TARJETA",
+            amount: 10,
+        }),
         { message: "TPV_IDEMPOTENCY_CONFLICT" },
     );
 });
@@ -89,6 +113,78 @@ test("new payment cannot bypass a prior reconciliation requirement", () => {
     );
 });
 
+
+test("legacy unstarted payment intents recover with the sale UUID", () => {
+    const legacySale = {
+        ...pendingSale,
+        _id: "99999999-9999-4999-8999-999999999999",
+        paymentSelection: [{
+            medioPago: "EFECTIVO",
+            importe: 5,
+            importeAplicado: 5,
+            importeCambio: 0,
+            writeStatus: "NOT_STARTED",
+            confirmed: false,
+        }],
+    };
+    const recovered = prepareTpvPendingSalePayment(legacySale, {
+        paymentIntentId: legacySale._id,
+        method: "EFECTIVO",
+        amount: 5,
+        cashReceivedConfirmed: true,
+    });
+    assert.equal(recovered.isNew, false);
+    assert.equal(recovered.payment.paymentIntentId, undefined);
+});
+
+test("sequential partials use distinct intents and cannot exceed the remaining balance", () => {
+    const first = prepareTpvPendingSalePayment(pendingSale, {
+        method: "TARJETA",
+        paymentIntentId: "66666666-6666-4666-8666-666666666666",
+        amount: 5,
+        externalReference: "TPV-REF-001",
+        externalPaymentConfirmed: true,
+    });
+    const afterFirst = {
+        ...pendingSale,
+        paymentSelection: [{
+            ...first.payment,
+            confirmed: true,
+            ledgerMovementId: "TPV_" + "a".repeat(64),
+        }],
+    };
+    const second = prepareTpvPendingSalePayment(afterFirst, {
+        method: "BIZUM",
+        paymentIntentId: "77777777-7777-4777-8777-777777777777",
+        amount: 4.5,
+        externalReference: "BIZUM-REF-002",
+        externalPaymentConfirmed: true,
+    });
+    assert.equal(first.payment.paymentIntentId, "66666666-6666-4666-8666-666666666666");
+    assert.equal(second.payment.paymentIntentId, "77777777-7777-4777-8777-777777777777");
+    assert.equal(second.payment.amountMinor, 450);
+    assert.equal(1250 - 500 - second.payment.amountMinor, 300);
+    const finalCash = prepareTpvPendingSalePayment(afterFirst, {
+        method: "EFECTIVO",
+        paymentIntentId: "88888888-8888-4888-8888-888888888888",
+        amount: 8,
+        cashReceivedConfirmed: true,
+    });
+    assert.equal(finalCash.payment.amountMinor, 750);
+    assert.equal(finalCash.payment.importeCambio, 0.5);
+    const cashRetry = prepareTpvPendingSalePayment({
+        ...afterFirst,
+        paymentSelection: [{ ...finalCash.payment, confirmed: false, ledgerMovementId: null }],
+    }, {
+        paymentIntentId: "88888888-8888-4888-8888-888888888888",
+        method: "EFECTIVO",
+        amount: 8,
+        cashReceivedConfirmed: true,
+    });
+    assert.equal(cashRetry.isNew, false);
+    assert.equal(cashRetry.payment.importe, 8);
+    assert.equal(cashRetry.payment.amountMinor, 750);
+});
 
 function persistedSaleReplayFixture() {
     const sessionId = "TPV-SESSION-20261204";

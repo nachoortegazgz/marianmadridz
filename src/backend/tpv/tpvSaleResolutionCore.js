@@ -92,13 +92,25 @@ export function prepareTpvPendingSalePayment(record, input = {}) {
 
     if (pendingIntent) {
         const requestedIntentId = String(input.paymentIntentId || "").trim();
-        if (!requestedIntentId || requestedIntentId !== pendingIntent.paymentIntentId) {
+        const storedIntentId = String(pendingIntent.paymentIntentId || "").trim();
+        const legacyIntentCanBeRecovered = !storedIntentId &&
+            ["", "NOT_STARTED"].includes(String(pendingIntent.writeStatus || "").toUpperCase()) &&
+            requestedIntentId === String(record._id || "");
+        if (!requestedIntentId ||
+            (storedIntentId ? requestedIntentId !== storedIntentId : !legacyIntentCanBeRecovered)) {
             throw new Error("TPV_SALE_PAYMENT_RECONCILIATION_REQUIRED");
         }
         const requestedMethod = String(input.method || "").trim().toUpperCase();
         const requestedReference = String(input.externalReference || "").trim();
+        const requestedAmountMinor = input.amount === undefined || input.amount === null
+            ? null
+            : paymentAmountMinor(input.amount);
+        const persistedAmountMinor = paymentAmountMinor(
+            pendingIntent.importe ?? pendingIntent.importeAplicado
+        );
         if ((requestedMethod && requestedMethod !== String(pendingIntent.medioPago || "").toUpperCase()) ||
-            (requestedReference && requestedReference !== String(pendingIntent.externalReference || ""))) {
+            (requestedReference && requestedReference !== String(pendingIntent.externalReference || "")) ||
+            (requestedAmountMinor !== null && requestedAmountMinor !== persistedAmountMinor)) {
             throw new Error("TPV_IDEMPOTENCY_CONFLICT");
         }
         return { payment: pendingIntent, isNew: false };
