@@ -115,19 +115,19 @@ La reserva simple y la dual continúan usando el contrato backend existente `pro
 
 ## 4. Pruebas offline — evidencia literal de GitHub Actions
 
-Commit de código probado: `a27490beb8a46efd84159be9d75cf6540acce9ae`.
+Commit de código probado: `a27490beb8a46efd84159be9d75cf6540acce9ae`. Commit de pruebas offline ampliadas: `598c9fc0f397e4667c1c0db41c0bd99288c8329b` (solo tests; sin cambios de lógica productiva).
 
-Workflow: [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600915178)
+Workflow: [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277940)
 
 Salida literal:
 - `LAYER 1 TOTAL: suites=40 pass=527 fail=0 failedSuites=0`
 - `LAYER 2 TOTAL: suites=18 pass=291 fail=0 failedSuites=0`
-- `TOTAL: suites=118 pass=1070 fail=0 failedSuites=0`
+- `TOTAL: suites=118 pass=1072 fail=0 failedSuites=0`
 
 Suites relevantes:
 - `htmlComponents.source-contract.test.mjs`: 30/30 PASS.
 - `servicePage.bookingRoute.contract.test.mjs`: 6/6 PASS.
-- `widget.handshake.contract.test.mjs`: 12/12 PASS.
+- `widget.handshake.contract.test.mjs`: 14/14 PASS, incluyendo ejecución funcional offline de nonce 256-bit y cálculo del gap dual.
 
 Otros controles:
 - Wix eCommerce Cart V2 SDK: SUCCESS.
@@ -137,12 +137,12 @@ Otros controles:
 - Gitleaks full-history scan: SUCCESS — no leaks found.
 - TPV workflow static contract (sin credenciales Wix): SUCCESS.
 
-La primera ejecución de esta rama detectó dos aserciones heredadas que describían el comportamiento anterior de la interfaz dual y del bridge. Se actualizaron para comprobar el nuevo contrato; la siguiente ejecución completa terminó con 1.070 tests y cero fallos.
+La primera ejecución de esta rama detectó dos aserciones heredadas que describían el comportamiento anterior de la interfaz dual y del bridge. Se actualizaron para comprobar el nuevo contrato. Después se añadieron pruebas funcionales offline para el generador de nonce y el cálculo de la espera F1/F2. La ejecución final completa terminó con 1.072 tests y cero fallos.
 
 Referencias:
 - [Backend quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600915178)
-- [Gitleaks](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600915052)
-- [TPV static contract](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47600915060)
+- [Gitleaks](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277941)
+- [TPV static contract](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47601277949)
 
 ## 5. Runtime pendiente — no declarar aceptación final
 
