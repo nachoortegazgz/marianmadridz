@@ -1028,7 +1028,9 @@ async function dispatch(message) {
             return registrarCobroVentaPendiente({
                 sessionId,
                 saleId: saleUuidV4Key(payload.saleId),
+                paymentIntentId: saleUuidV4Key(payload.paymentIntentId),
                 method: optionalString(payload.method, 32)?.toUpperCase(),
+                amount: numeric(payload.amount, "PAYMENT_AMOUNT", { allowZero: false }),
                 externalReference: optionalString(payload.externalReference, 100),
                 ...(payload.externalPaymentConfirmed === true ? { externalPaymentConfirmed: true } : {}),
                 cashReceivedConfirmed: payload.cashReceivedConfirmed === true,
