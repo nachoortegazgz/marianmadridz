@@ -78,7 +78,7 @@ jobs:
           node-version: "24.22.1"
       - name: Install Wix CLI
         run: |
-          npm install --global @wix/cli
+          npm install --global @wix/cli@1.2.22
           npm list --global @wix/cli --depth=0
       - name: Authenticate with repository secret
         env:
