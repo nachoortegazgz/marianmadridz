@@ -57,7 +57,7 @@
 | Wix CRM Contacts V5 | Búsqueda y revalidación backend del contacto seleccionado; asociación al pedido. |
 | Wix Payments | No hay captura PSP/terminal en la TPV. Datáfono y Bizum son externos. |
 | Wix Gift Cards | App instalada, pero redemption/void y conciliación TPV no integrados. Medio deshabilitado. |
-| Wix Invoices V1 | App instalada, sin writer TPV. No confundir justificante de pago ni factura automática Wix con factura fiscal española. |
+| Wix Invoices API | App instalada, sin writer TPV. El justificante de pago no equivale por sí mismo a factura; no hay emisión fiscal TPV integrada. |
 | Wix Members Area | Página gobernada por permisos nativos; no autoriza WebMethods. |
 
 ### Inventario Wix live — 2026-12-06
