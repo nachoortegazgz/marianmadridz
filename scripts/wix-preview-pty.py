@@ -181,9 +181,11 @@ def self_test() -> None:
     print("Wix CLI for Sites PTY controller self-test: PASS")
 
 
-def run_cli(command: str) -> None:
+def run_cli(command: str, preview_source: str = "local") -> None:
     if command not in ("preview", "publish"):
         raise ValueError("Unsupported Wix CLI command")
+    if preview_source not in ("local", "remote") or (command == "publish" and preview_source != "local"):
+        raise ValueError("Unsupported Wix CLI source selection")
 
     env = preview_environment(os.environ)
     os.environ.clear()
@@ -244,7 +246,17 @@ def run_cli(command: str) -> None:
                             )
 
                         if not selected_source and selector_ready(text, command):
-                            if command == "preview":
+                            if command == "preview" and preview_source == "remote":
+                                if not DEFAULT_BRANCH_SOURCE_RE.search(text):
+                                    raise RuntimeError(
+                                        "Wix Preview did not offer the Remote - default branch source."
+                                    )
+                                os.write(master_fd, b"\r")
+                                print(
+                                    "\n[preview] Selected Remote - default branch after the workflow verified an exact main SHA match.",
+                                    flush=True,
+                                )
+                            elif command == "preview":
                                 # The tested PR/commit is checked out locally.
                                 os.write(master_fd, b"\x1b[B")
                                 time.sleep(0.2)
@@ -358,5 +370,7 @@ if __name__ == "__main__":
         self_test()
     elif "--publish" in sys.argv:
         run_cli("publish")
+    elif "--remote-preview" in sys.argv:
+        run_cli("preview", "remote")
     else:
         run_cli("preview")
