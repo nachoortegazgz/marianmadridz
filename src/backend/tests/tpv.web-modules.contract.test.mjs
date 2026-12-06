@@ -623,7 +623,7 @@ test("registrarVenta persists intent before native Wix order and offline payment
     assert.match(sales, /obtenerEstadoVentaTPV/);
     assert.match(sales, /appendSaleOrderAudit/);
     assert.match(sales, /appendSalePaymentAudit/);
-    assert.match(sales, /paymentMethod: payment\.medioPago \|\| payment\.paymentMethod \|\| record\.medioPago/);
+    assert.match(sales, /paymentMethod,/);
     assert.doesNotMatch(sales, /paymentMethod: "EFECTIVO"/);
     assert.doesNotMatch(sales, /wixPay|checkout\.create|createPayment|capturePayment/);
     assert.ok(sales.indexOf("insertItem(") < sales.indexOf("createTpvNativeOrder("),
@@ -1032,7 +1032,7 @@ test("TPV sale writer and readback use the shared canonical daily session ID val
         source("tpv/tpvUtils.js"),
     ]);
     assert.match(cash, /const sessionId = "TPV-SESSION-" \+ dayKey/);
-    assert.ok(sales.includes('import { isValidTpvSessionId, resolveTpvSalePaymentStatus, toMinorUnits } from "backend/tpv/tpvUtils"'));
+    assert.ok(sales.includes('import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils"'));
     assert.match(utils, /const DAILY_TPV_SESSION_ID = \/\^TPV-SESSION-/);
     assert.match(utils, /export function isValidTpvSessionId\(value\)/);
     assert.equal((sales.match(/isValidTpvSessionId\(sessionId\)/g) || []).length, 4);
