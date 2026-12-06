@@ -349,7 +349,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes('os.write(master_fd, b"\\x1b[B")'));
     assert.ok(pty.includes("time.sleep(0.2)"));
     assert.ok(pty.includes('os.write(master_fd, b"\\r")'));
-    assert.ok(pty.includes("if process_exit_code is None and preview_success:"));
+    assert.ok(pty.includes('if command == "preview" and process_exit_code is None and preview_success:'));
 });
 
 test("WIX-PREVIEW-16 publish is manually gated and Preview failures report the Wix prerequisite", async () => {
