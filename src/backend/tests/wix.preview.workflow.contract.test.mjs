@@ -357,8 +357,9 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes('if command == "preview" and process_exit_code is None and preview_success:'));
 });
 
-test("WIX-PREVIEW-16 publish is manually gated and Preview failures report the Wix prerequisite", async () => {
+test("WIX-PREVIEW-16 publish is gated and retries only confirmed transient Wix pipeline failures", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
+    const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.ok(workflow.includes("workflow_dispatch:"));
     assert.ok(!workflow.includes("site_published_once"));
     assert.ok(!workflow.includes("Verify Wix Preview prerequisite"));
