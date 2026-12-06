@@ -1657,6 +1657,9 @@ body {
           medioPago: saleData.medioPago || null,
           paymentStatus: saleData.paymentStatus || "PENDING",
           paymentId: saleData.paymentId || null,
+          lastPayment: saleData.lastPayment || null,
+          amountPaidMinor: Number(saleData.amountPaidMinor || 0),
+          pendingBalanceMinor: Number(saleData.pendingBalanceMinor || 0),
           paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
           paymentPersisted: saleData.paymentPersisted === true,
           ledgerPersisted: saleData.ledgerPersisted === true,
@@ -2238,43 +2241,7 @@ body {
     }
     const saleData = normalizeSaleResponse(result?.data ?? result);
     if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
-    state.lastSale = saleData;
-    state.lastReceipt = { ...saleData, type: "SALE" };
-    try {
-      sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
-        type: "SALE",
-        saleId: saleData.saleId || saleData.idempotencyKey,
-        sessionId: saleData.sessionId || salePayload.sessionId,
-        orderId: saleData.orderId || null,
-        createdAt: saleData.createdAt || null,
-        totalVenta: saleData.totalVenta,
-        totalVentaMinor: saleData.totalVentaMinor,
-        subtotalNeto: saleData.subtotalNeto,
-        impuestosTotal: saleData.impuestosTotal,
-        currency: saleData.currency || "EUR",
-        lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
-        medioPago: saleData.medioPago || "EFECTIVO",
-        paymentStatus: saleData.paymentStatus || "PENDING",
-        paymentId: saleData.paymentId || null,
-        paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
-        paymentPersisted: saleData.paymentPersisted === true,
-        ledgerPersisted: saleData.ledgerPersisted === true,
-        orderPersisted: saleData.orderPersisted === true,
-        auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
-        auditErrorCode: saleData.auditErrorCode || null,
-        paymentErrorCode: saleData.paymentErrorCode || null,
-        orderErrorCode: saleData.orderErrorCode || null,
-        resolutionErrorCode: saleData.resolutionErrorCode || null,
-        cancelledAt: saleData.cancelledAt || null,
-        orderStatus: saleData.orderStatus || null,
-        status: saleData.status || null,
-        cancellationPersisted: saleData.cancellationPersisted === true,
-        requiresReconciliation: saleData.requiresReconciliation === true,
-        persisted: saleData.persisted === true,
-      }));
-    } catch (storageError) {
-      toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
-    }
+    storeLastSale(saleData, salePayload.sessionId);
     const paymentConfirmed = saleData.paymentStatus === "PAID" &&
       saleData.paymentPersisted === true &&
       saleData.ledgerPersisted === true &&
@@ -2282,10 +2249,12 @@ body {
     if (saleData.auditPersisted === false) {
       const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
       toast("Venta registrada, pero falló la persistencia de auditoría (" + auditErrorCode + "). No repitas el cobro ni cierres la caja.", { persistent: true });
-    } else if (selectedPayments.length === 1 && paymentConfirmed) {
-      toast("Venta registrada y cobrada por " + selectedPayments[0].method + ".");
+    } else if (paymentConfirmed) {
+      toast("Venta registrada y cobrada íntegramente. Medios: " + (saleData.medioPago || selectedPayments.map((payment) => payment.method).join(", ")) + ".");
+    } else if (saleData.paymentStatus === "PARTIALLY_PAID" && saleData.requiresReconciliation !== true) {
+      toast("Pago parcial registrado. Pendiente: " + money((saleData.pendingBalanceMinor || 0) / 100) + ". Puedes completar la venta con otro medio.");
     } else if (selectedPayments.length === 1) {
-      toast("Venta registrada, pero el cobro no está confirmado. No repitas el cobro; revisa la conciliación.");
+      toast("Venta registrada, pero el pago requiere conciliación. No repitas el cobro externo.");
     } else {
       toast("Venta registrada como pendiente de cobro.");
     }
