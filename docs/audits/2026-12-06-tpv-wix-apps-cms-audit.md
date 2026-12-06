@@ -177,6 +177,7 @@ No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni
 7. Devolución de efectivo y read-back; no extrapolar a tarjeta/Bizum/Gift Cards.
 8. Primer conteo Z discrepante → segundo conteo completo → motivo si persiste diferencia → cierre → apertura con fondo heredado.
 9. Read-back de `TransaccionesTPV`, `MovimientosCaja`, `CajaActual`, `ControlOperativo`; confirmar secuencias, locks liberados y ausencia de huérfanos.
+10. Resolver issue #972: clasificar #10017/#10030/#10031/#10034 y reconciliar la discrepancia #10001 sin modificar pagos ni crear ledger por inferencia.
 
 ## 9. Fuentes oficiales Wix
 
