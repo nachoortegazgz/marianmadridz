@@ -50,6 +50,9 @@ async function persistTpvSessionClose({
             differenceByPaymentMethodMinor: payload.differenceByPaymentMethodMinor,
             cashWithdrawnMinor: Number(payload.cashWithdrawnMinor),
             fundCashMinor: Number(payload.fundCashMinor),
+            countedCashMinor: Number(payload.countedCashMinor),
+            expectedCashMinor: Number(payload.expectedCashMinor),
+            differenceMinor: Number(payload.differenceMinor),
         }) !== makeRequestFingerprint(closeMovementPayload)) {
             throw new Error("TPV_IDEMPOTENCY_CONFLICT");
         }
@@ -270,6 +273,7 @@ async function finalizeTpvZClose({
             throw new Error("TPV_IDEMPOTENCY_CONFLICT");
         }
         const priorTotals = prior.totals || {};
+        onPersisted?.();
         await persistTpvSessionClose({
             sessionId: prior.sessionId,
             countedByPaymentMethodMinor: priorTotals.countedByPaymentMethodMinor,
