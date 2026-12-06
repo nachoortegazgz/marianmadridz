@@ -111,3 +111,6 @@ El artefacto `wix-runtime-e2e-report.json` contiene fases, métodos invocados, r
 - **Escrituras:** solo se declaran SUCCESS si la batería completa termina, los replays son idempotentes, el cierre Z persiste y no hay conciliaciones pendientes.
 
 Un resultado Capa 0 SUCCESS no se presenta como Runtime SUCCESS.
+
+
+Para Preview desde `main`, `scripts/wix-preview-pty.py --remote-preview` selecciona `Remote - default branch` solo después de comprobar que `HEAD`, `GITHUB_SHA` y `origin/main` son idénticos. En PR mantiene `Local code` del checkout exacto.
