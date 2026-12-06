@@ -541,13 +541,13 @@ export async function readTpvCajaSnapshot() {
         Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION &&
         !String(runtime.sessionId || "").trim();
     const legacyOpenable = _isLegacyUnverifiedProjection(caja);
-    const legacyPruebaCandidate = isLegacyUnverifiedCajaActualReconciliable(caja, {
+    const legacyUnverifiedCandidate = isLegacyUnverifiedCajaActualReconciliable(caja, {
         singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         singletonKey: SINGLETONS.CAJA_PRINCIPAL,
     });
     return {
         projectionStatus: session ? "CANONICAL" : (canonicalBootstrap ? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"),
-        canStartSession: canonicalBootstrap || legacyOpenable || legacyPruebaCandidate,
+        canStartSession: canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate,
         cashRegisterStatus: caja.cashRegisterStatus || "DESCONOCIDO",
         snapshotSource: caja.snapshotSource || null,
         sessionId: session?.sessionId || null,
