@@ -210,7 +210,14 @@ function zCloseResponse(record, operator, traceId, replayed = false) {
             difference: fromMinorUnits(Number(totals.differenceMinor)),
             expectedByPaymentMethod: zMinorMapToMoney(expectedByPaymentMethodMinor),
             countedByPaymentMethod: zMinorMapToMoney(countedByPaymentMethodMinor),
+            firstCountedByPaymentMethod: zMinorMapToMoney(
+                totals.firstCountedByPaymentMethodMinor || countedByPaymentMethodMinor
+            ),
+            secondCountedByPaymentMethod: totals.secondCountedByPaymentMethodMinor
+                ? zMinorMapToMoney(totals.secondCountedByPaymentMethodMinor)
+                : null,
             differenceByPaymentMethod: zMinorMapToMoney(differenceByPaymentMethodMinor),
+            differenceReason: String(totals.differenceReason || ""),
             cashWithdrawn: fromMinorUnits(Number(totals.cashWithdrawnMinor)),
             fundCash: fromMinorUnits(Number(totals.fundCashMinor)),
             settledNonCashByPaymentMethod: zMinorMapToMoney(totals.settledNonCashByPaymentMethodMinor || {}),
