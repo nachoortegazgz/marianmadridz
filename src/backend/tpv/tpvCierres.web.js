@@ -44,7 +44,9 @@ async function persistTpvSessionClose({
     let movement = priorMovements[0] || null;
     if (movement) {
         const payload = movement.payload || {};
-        if (makeRequestFingerprint({
+        if (Number(movement.amountMinor) !== cashWithdrawnMinor ||
+            movement.paymentMethod !== "EFECTIVO" ||
+            makeRequestFingerprint({
             countedByPaymentMethodMinor: payload.countedByPaymentMethodMinor,
             expectedByPaymentMethodMinor: payload.expectedByPaymentMethodMinor,
             differenceByPaymentMethodMinor: payload.differenceByPaymentMethodMinor,
