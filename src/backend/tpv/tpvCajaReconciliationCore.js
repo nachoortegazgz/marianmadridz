@@ -6,11 +6,11 @@ function isRecord(value) {
 }
 
 /**
- * Read-only eligibility predicate for the exact legacy PRUEBA CajaActual
+ * Read-only eligibility predicate for the exact unverified legacy CajaActual
  * singleton that SESSION_OPEN may reconcile. The writer rechecks this scope
  * and ledger emptiness under lock before changing the singleton.
  */
-export function isLegacyPruebaCajaActualReconciliable(caja, {
+export function isLegacyUnverifiedCajaActualReconciliable(caja, {
     singletonId,
     singletonKey,
 } = {}) {
@@ -22,7 +22,6 @@ export function isLegacyPruebaCajaActualReconciliable(caja, {
     const sequenceCounters = caja.sequenceCounters;
     return String(caja._id || "") === String(singletonId) &&
         String(caja.singletonKey || "") === String(singletonKey) &&
-        caja.recordNature === "PRUEBA" &&
         caja.cashRegisterStatus === "OPEN" &&
         caja.snapshotSource === "ONLINE" &&
         !String(caja.sessionId || "").trim() &&
@@ -32,7 +31,7 @@ export function isLegacyPruebaCajaActualReconciliable(caja, {
 
 /**
  * Single canonical empty CajaActual shape shared by first bootstrap and
- * migration of the unverified legacy PRUEBA singleton.
+ * migration of the unverified legacy singleton.
  */
 export function buildCanonicalTpvCajaBootstrap({
     _id,
@@ -148,14 +147,13 @@ export function buildCanonicalTpvCajaBootstrap({
     };
 }
 
-export function buildCanonicalPruebaCajaProjection(caja, {
+export function buildCanonicalUnverifiedCajaProjection(caja, {
     traceId,
     now,
 } = {}) {
     const normalizedTraceId = String(traceId || "").trim();
     const timestamp = now instanceof Date ? now : new Date(now);
     if (!caja || typeof caja !== "object" || Array.isArray(caja) ||
-        caja.recordNature !== "PRUEBA" ||
         caja.cashRegisterStatus !== "OPEN" ||
         caja.snapshotSource !== "ONLINE" ||
         !normalizedTraceId ||
@@ -184,7 +182,6 @@ export function buildCanonicalPruebaCajaProjection(caja, {
         : {};
     const legacyProjection = {
         ...(isRecord(previousRuntime.legacyProjection) ? previousRuntime.legacyProjection : {}),
-        recordNature: caja.recordNature,
         ownerTokenPresent: ownerTokenValue.length > 0,
         ownerTokenFingerprint: ownerTokenValue
             ? createHash("sha256").update(ownerTokenValue, "utf8").digest("hex")
