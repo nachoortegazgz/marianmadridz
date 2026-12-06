@@ -456,7 +456,8 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 },
                 messageId: null
             });
-        }
+        },
+        refresh() {
             if (!lastReadyNonce) {
                 const error = new Error("WIDGET_CONTEXT_NONCE_REQUIRED");
                 error.code = "WIDGET_CONTEXT_NONCE_REQUIRED";
