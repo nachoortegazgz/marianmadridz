@@ -988,7 +988,12 @@ async function _writeCajaProjection(collection, record, eventId, eventHash) {
                 if (!Number.isSafeInteger(amountMinor)) throw new Error("TPV_PROJECTION_MINOR_UNITS_INVALID");
                 // A refund is a negative tender event, not a new sale.
                 if (record.status !== "REEMBOLSO_CONFIRMADO") {
-                    next.salesCount = Number(caja.salesCount || 0) + 1;
+                    if (typeof record.saleCompleted !== "boolean") {
+                        throw new Error("TPV_PAYMENT_COMPLETION_FLAG_INVALID");
+                    }
+                    if (record.saleCompleted) {
+                        next.salesCount = Number(caja.salesCount || 0) + 1;
+                    }
                 }
                 if (method === "EFECTIVO") next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, amountMinor, "CASH_AMOUNT");
                 else if (method === "TARJETA") next.cardAmount = addMinorUnitDelta(caja.cardAmount || 0, amountMinor, "CARD_AMOUNT");
@@ -1348,7 +1353,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         paymentMethod: String(record.paymentMethod || "OTROS").toUpperCase(),
         channelType: "PRESENCIAL",
         operationDescription: withPruebaPrefix(record.concept || record.description || "Operación TPV", record.recordMarker || "", "OPERACION TPV").slice(0, 180),
-        staffResourceId: String(record.operatorResourceId || ""),
+        staffResourceId: record.operatorResourceId || null,
         recordSource: TPV_LEDGER_SOURCE,
         payloadFiscal: envelope,
         lineItems: { ledgerRecord: record.lineItems || [] },
