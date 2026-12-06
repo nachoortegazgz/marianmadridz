@@ -487,9 +487,9 @@ test("TPV invalidates prepared payments after ticket edits and keeps a persisten
 test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
     const html = await source("#htmlTPV.txt");
     assert.match(html, /function ticketZReceiptHtml\(ticket, differenceReason = ""\)/);
-    assert.match(html, /Conciliación por medio de pago[\s\S]*?esc\(method\.label\)\} · esperado[\s\S]*?esc\(method\.label\)\} · contado[\s\S]*?esc\(method\.label\)\} · diferencia/);
+    assert.match(html, /Conciliación por medio de pago[\s\S]*?esc\(method\.label\)\} · esperado[\s\S]*?esc\(method\.label\)\} · conteo definitivo[\s\S]*?esc\(method\.label\)\} · diferencia/);
     assert.match(html, /ticket\.closed === true && ticket\.operationalStatus === "CERRADA"/);
-    assert.match(html, /ticketZReceiptHtml\(closed, differenceReason\)/);
+    assert.match(html, /ticketZReceiptHtml\(closed, closed\.differenceReason \|\| differenceReason\)/);
     assert.match(html, /\$\("printTicketZ"\)\.onclick = \(\) => window\.print\(\)/);
     assert.match(html, /return \{ keepOpen: true \};[\s\S]*?Cierre Z registrado y comprobante generado/);
 });
