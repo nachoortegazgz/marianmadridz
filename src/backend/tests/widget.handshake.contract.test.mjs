@@ -238,6 +238,51 @@ test("admin page verifies postMessage capability before using the fallback widge
 });
 
 
+test("service iframe session nonce is a 256-bit lowercase hexadecimal value and fails closed without crypto", () => {
+  const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
+  const start = serviceWidget.indexOf("function createSessionNonce(){");
+  const end = serviceWidget.indexOf("\nfunction resolveParentOrigin", start);
+  assert.ok(start >= 0 && end > start);
+  const nonceFactorySource = serviceWidget.slice(start, end);
+  const nonceFactory = new Function("window", nonceFactorySource + "\nreturn createSessionNonce;")({
+    crypto: {
+      getRandomValues(bytes) {
+        bytes.fill(0xab);
+        return bytes;
+      },
+    },
+  });
+  const nonce = nonceFactory();
+  assert.match(nonce, /^[0-9a-f]{64}$/);
+  assert.equal(nonce, "ab".repeat(32));
+
+  const unavailableFactory = new Function("window", nonceFactorySource + "\nreturn createSessionNonce;")({});
+  assert.equal(unavailableFactory(), "");
+});
+
+test("calendar dual gap helper returns the exact wait duration and rejects invalid intervals", () => {
+  const start = calendar.indexOf("function slotGapMinutes(slot){");
+  const end = calendar.indexOf("\nconst sameSlot=", start);
+  assert.ok(start >= 0 && end > start);
+  const helperSource = calendar.slice(start, end);
+  const gapMinutes = new Function("text", helperSource + "\nreturn slotGapMinutes;")(
+    (value) => String(value ?? "").trim(),
+  );
+
+  assert.equal(gapMinutes({
+    slotF1: { localEndDate: "2026-12-06T10:40:00" },
+    slotF2: { localStartDate: "2026-12-06T11:00:00" },
+  }), 20);
+  assert.equal(gapMinutes({
+    slotF1: { localEndDate: "2026-12-06T10:40:00+01:00" },
+    slotF2: { localStartDate: "2026-12-06T11:00:00+01:00" },
+  }), 20);
+  assert.equal(gapMinutes({
+    slotF1: { localEndDate: "2026-12-06T11:00:00" },
+    slotF2: { localStartDate: "2026-12-06T10:40:00" },
+  }), null);
+});
+
 test("service iframe validates parent source, exact origin and a cryptographic session nonce", () => {
   const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
   const servicePage = readFileSync(resolve(process.cwd(), "src/pages/Pagina de servicio 2.xnfr4.js"), "utf8");
