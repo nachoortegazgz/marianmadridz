@@ -248,7 +248,7 @@ jobs:
           WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
           WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
           WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.fictitious_transactions_confirmed }}
-          WIX_TPV_TEST_CUSTOMER_NAME: ${{ secrets.WIX_TPV_TEST_CUSTOMER_NAME }}
+          WIX_TPV_TEST_CUSTOMER_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'e2e' && secrets.WIX_TPV_TEST_CUSTOMER_NAME || '' }}
           WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
         run: |
           set -euo pipefail
