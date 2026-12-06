@@ -480,7 +480,7 @@ test("TPV invalidates prepared payments after ticket edits and keeps a persisten
     assert.match(html, /function invalidatePreparedPayments\(\)[\s\S]*?state\.payments = \[\][\s\S]*?state\.paymentInvalidated = true/);
     assert.match(html, /invalidatePreparedPayments\(\);[\s\S]*?state\.items\.push/);
     assert.match(html, /if \(state\.paymentInvalidated\)[\s\S]*?pago anterior se ha invalidado/);
-    assert.match(html, /changeMinor: tenderedMinor - totalMinor/);
+    assert.match(html, /const changeMinor = tenderedMinor - appliedMinor/);
 });
 
 test("TPV Ticket Z renders a persisted operational close receipt after projection confirmation", async () => {
