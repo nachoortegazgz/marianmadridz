@@ -42,7 +42,7 @@
 3. Corregir causa raíz con parche mínimo y tests contractuales.
 4. Revisar diff y CI del SHA final; no confundir análisis estático, CI offline, Preview y Runtime.
 5. Antes de mutar CMS, obtener snapshot read-only actual, correlacionar origen y definir read-back/compensación.
-6. Actualizar STATE-NOW y RELEASE-READINESS solo con evidencia comprobada.
+6. Actualizar STATE-NOW, RELEASE-READINESS y el checklist del hito afectado solo con evidencia comprobada; separar estado de main, PR y Runtime.
 
 ## Decisión TPV de seguridad
 
