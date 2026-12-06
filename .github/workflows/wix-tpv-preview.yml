@@ -1,6 +1,26 @@
 name: Wix Runtime E2E — CLI Preview
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/backend/**"
+      - "src/public/**"
+      - "src/pages/**"
+      - "#htmlTPV.txt"
+      - "scripts/wix-preview-tpv-e2e.mjs"
+      - "scripts/wix-preview-pty.py"
+      - ".github/workflows/wix-tpv-preview.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/backend/**"
+      - "src/public/**"
+      - "src/pages/**"
+      - "#htmlTPV.txt"
+      - "scripts/wix-preview-tpv-e2e.mjs"
+      - "scripts/wix-preview-pty.py"
+      - ".github/workflows/wix-tpv-preview.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -13,14 +33,8 @@ on:
           - session-open
           - e2e
         default: read-only
-      site_published_once:
-        description: Type YES only after confirming this site has been published at least once; Wix currently reports Draft, which does not establish publication history
-        required: true
-        type: choice
-        options: [NO, YES]
-        default: NO
       opening_cash:
-        description: Physical opening cash counted in the drawer; required for session-open and e2e
+        description: Synthetic opening cash counted in the drawer; required for session-open and e2e
         required: false
         type: string
       confirm_writes:
@@ -42,7 +56,7 @@ on:
         options: [NO, YES]
         default: NO
       automations_guarded:
-        description: Type YES only after confirming active Wix Automations do not match the synthetic QA triggers
+        description: Type YES only after confirming active Wix Automations do not send to non-QA recipients for the synthetic triggers
         required: true
         type: choice
         options: [NO, YES]
@@ -71,9 +85,10 @@ jobs:
   wix-runtime-e2e:
     name: Wix CLI Preview + authenticated TPV Runtime
     runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 60
     env:
-      WIX_TPV_E2E_MODE: ${{ inputs.mode }}
+      WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
 
     steps:
       - name: Checkout exact tested commit
@@ -124,16 +139,6 @@ jobs:
           wix whoami
           unset CLI_API_KEY
 
-      - name: Verify Wix Preview prerequisite
-        env:
-          SITE_PUBLISHED_ONCE: ${{ inputs.site_published_once }}
-        run: |
-          set -euo pipefail
-          test "$SITE_PUBLISHED_ONCE" = "YES" || {
-            echo "::error::Wix CLI Preview requires the site to have been published at least once. Wix currently reports Marian Madrid as Draft, which does not prove publication history. Confirm the prior publication in Wix; if none exists, the owner must publish manually. This workflow never publishes the site."
-            exit 1
-          }
-
       - name: Create remote Wix Preview from the exact checkout
         run: |
           set -euo pipefail
@@ -183,7 +188,7 @@ jobs:
           fi
 
       - name: Decode authenticated Playwright state
-        if: inputs.mode != 'bridge-smoke'
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'
         env:
           STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
         run: |
@@ -228,7 +233,7 @@ jobs:
 
       - name: Execute Wix Runtime E2E against generated Preview
         env:
-          WIX_TPV_E2E_MODE: ${{ inputs.mode }}
+          WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
           WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
           WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
           WIX_TPV_PAGE_PATH: /tpv
@@ -262,7 +267,7 @@ jobs:
       - name: Publish Runtime result in job summary
         if: always()
         env:
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           {
