@@ -38,6 +38,17 @@ test("offline payment validation errors expose actionable guidance", () => {
     assert.equal(normalized.technicalDetail, "TPV_SPLIT_TENDER_UNSUPPORTED");
 });
 
+test("multi-tender batch rejection explains the supported sequential partial flow", () => {
+    for (const code of ["TPV_PAYMENT_BATCH_UNSUPPORTED", "TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED"]) {
+        const normalized = normalizeTpvError(Object.assign(new Error(code), { code }));
+        assert.equal(
+            normalized.userMessage,
+            "Registra un único parcial por operación. Después podrás completar la misma venta con otro medio de pago."
+        );
+        assert.match(normalized.remediation.join(" "), /Registrar pago restante/);
+    }
+});
+
 test("untrusted error strings cannot become public error codes", () => {
     const normalized = normalizeTpvError("password=secret-value", "TPV_OPERATION_FAILED");
     assert.equal(normalized.code, "TPV_OPERATION_FAILED");
