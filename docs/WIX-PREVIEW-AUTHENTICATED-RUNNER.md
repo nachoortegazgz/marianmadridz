@@ -76,7 +76,7 @@ Entre las activas había avisos de tarjeta guardada, suscripciones, autenticaci�
 
 ## Datos sintéticos y trazabilidad
 
-Todos los registros de la batería usan marcador `PRUEBA-AAAAMMDD-NNNNNNN` generado por el runner. El marcador se incorpora a la apertura, movimientos, ventas, referencias de pago y motivo de devolución. Las operaciones quedan vinculadas a la sesión QA.
+Todos los registros de la batería usan marcador `PRUEBA-AAAAMMDD-XXXXXXX` generado por el runner. El marcador se incorpora a la apertura, movimientos, ventas, referencias de pago y motivo de devolución. Las operaciones quedan vinculadas a la sesión QA.
 
 La batería `e2e` cubre:
 
