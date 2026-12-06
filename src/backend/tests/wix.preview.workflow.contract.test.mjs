@@ -23,18 +23,23 @@ test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and suppor
     assert.ok(!workflow.includes("site_published_once"));
 });
 
-test("WIX-PREVIEW-02 workflow targets the configured Wix Editor site and creates Preview without publishing", async () => {
+test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only through confirmed main-branch publish", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(workflow, /188bed94-177c-4bc9-a9f0-35080d874f3e/);
     assert.match(workflow, /uiVersion/);
     assert.match(workflow, /npm install --global @wix\/cli@1\.2\.22/);
+    assert.match(workflow, /publish_site_confirmed:[\s\S]*?default: NO/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.publish_site_confirmed == 'YES'/);
+    assert.match(workflow, /GITHUB_REF.*refs\/heads\/main/);
+    assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
     assert.match(workflow, /wix-preview-url\.txt/);
-    assert.match(pty, /os\.execvp/);
-    assert.match(pty, /LOCAL_SOURCE_RE/);
-    assert.match(pty, /selected_local/);
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(pty, /os\.execvp\("wix", \["wix", command\]\)/);
+    assert.match(pty, /PUBLISH_SELECTOR_RE/);
+    assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
+    assert.match(pty, /PUBLISH_CONFIRM_RE/);
+    assert.match(pty, /published_site_url/);
 });
 
 test("WIX-PREVIEW-03 workflow executes browser Runtime E2E and does not cancel an active cash session", async () => {
@@ -172,7 +177,7 @@ test("WIX-PREVIEW-08 CLI_API_KEY is available only to trusted pushes, same-repos
     assert.ok(workflow.includes("workflow_dispatch:"));
     assert.match(workflow, /unset CLI_API_KEY/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
 });
 
 test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV route", async () => {
@@ -340,24 +345,25 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(nativeCommerce.includes("offlinePayment: true"));
     assert.ok(nativeCommerce.includes("externalRefund: true"));
     assert.ok(!nativeCommerce.includes("sendCustomerEmail: true"));
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
+    assert.match(workflow, /publish_site_confirmed/);
     assert.ok(pty.includes('os.write(master_fd, b"\\x1b[B")'));
     assert.ok(pty.includes("time.sleep(0.2)"));
     assert.ok(pty.includes('os.write(master_fd, b"\\r")'));
     assert.ok(pty.includes("if process_exit_code is None and preview_success:"));
 });
 
-test("WIX-PREVIEW-16 Preview never publishes the site and does not block QA on Wix status labels", async () => {
+test("WIX-PREVIEW-16 publish is manually gated and Preview failures report the Wix prerequisite", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("workflow_dispatch:"));
     assert.ok(!workflow.includes("site_published_once"));
     assert.ok(!workflow.includes("Verify Wix Preview prerequisite"));
     assert.ok(workflow.includes('node-version: "24.22.1"'));
-    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
-    assert.ok(workflow.includes('while [ "$attempt" -le 3 ]'));
-    assert.ok(workflow.includes('grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log'));
-    assert.ok(workflow.includes("Wix CLI for Sites - Git Integration site permission"));
-    assert.ok(workflow.includes("wix-preview-attempt-*.log"));
+    assert.match(workflow, /publish_site_confirmed/);
+    assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
+    assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+    assert.match(workflow, /Wix CLI for Sites - Git Integration permission/);
+    assert.doesNotMatch(workflow, /while \[ "\$attempt" -le 3 \]/);
+    assert.ok(workflow.includes("wix-publish.log"));
 });
 
 test("WIX-PREVIEW-17 PR quality gates execute Wix Runtime tooling syntax checks offline", async () => {
