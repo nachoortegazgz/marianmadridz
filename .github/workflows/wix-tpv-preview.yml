@@ -162,11 +162,11 @@ jobs:
             echo "::error::Production publish is allowed only from workflow_dispatch on refs/heads/main."
             exit 1
           }
-          test "$(git branch --show-current)" = "main" || {
-            echo "::error::The checked-out source is not main; refusing to publish a feature/PR checkout."
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main || {
+            echo "::error::The dispatched commit is not part of the integrated main branch; refusing to publish."
             exit 1
           }
-          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           rm -f wix-publish-url.txt wix-publish.log
           python3 scripts/wix-preview-pty.py --publish
           test -s wix-publish-url.txt || {
@@ -178,8 +178,11 @@ jobs:
         run: |
           set -euo pipefail
           rm -f wix-preview-url.txt wix-preview.log
-          if ! python3 scripts/wix-preview-pty.py; then
-            status=$?
+          set +e
+          python3 scripts/wix-preview-pty.py
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
             if grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
               echo "::error::Wix Preview requires a prior site publication. Run workflow_dispatch on main with publish_site_confirmed=YES; also verify CLI_API_KEY has Wix CLI for Sites - Git Integration permission."
             fi
