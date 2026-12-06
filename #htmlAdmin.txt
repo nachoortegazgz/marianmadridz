@@ -444,13 +444,13 @@
             appendLine(method + ': ' + money(amount));
           }
         }
-        if (t.firstCount && typeof t.firstCount === 'object') {
-          appendLine('--- Primer conteo ---');
-          for (const [method, amount] of Object.entries(t.firstCount)) {
-            appendLine(method + ': ' + money(amount));
-          }
-        }
         if (t.secondCount && typeof t.secondCount === 'object') {
+          if (t.firstCount && typeof t.firstCount === 'object') {
+            appendLine('--- Primer conteo ---');
+            for (const [method, amount] of Object.entries(t.firstCount)) {
+              appendLine(method + ': ' + money(amount));
+            }
+          }
           appendLine('--- Conteo definitivo ---');
           for (const [method, amount] of Object.entries(t.secondCount)) {
             appendLine(method + ': ' + money(amount));
