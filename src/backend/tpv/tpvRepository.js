@@ -437,13 +437,13 @@ export async function reconcileUnverifiedCajaActual(traceId) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        const hasRealTransactions = await _hasUnmarkedLedgerRows(
+        const hasUnmarkedTransactions = await _hasUnmarkedLedgerRows(
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
         );
         const hasUnmarkedCashMovements = await _hasUnmarkedLedgerRows(
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA
         );
-        if (hasRealTransactions || hasUnmarkedCashMovements) {
+        if (hasUnmarkedTransactions || hasUnmarkedCashMovements) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY");
         }
 
