@@ -475,6 +475,9 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.ok(collectBlock.indexOf("persistSaleAuditEntries") < collectBlock.indexOf("requiresReconciliation: false"));
     assert.match(collectBlock, /persisted: paymentIntentPersisted/);
     assert.match(collectBlock, /paymentErrorCode: paymentResult\.errorCode/);
+    assert.match(collectBlock, /auditOnlyReconciliation/);
+    assert.match(collectBlock, /nativeOrder\.paymentStatus !== summary\.paymentStatus/);
+    assert.match(collectBlock, /status: saleIsPaid \? "CONFIRMADA" : "PENDING_PAYMENT"/);
     assert.match(sales, /export const cancelarVentaPendienteTPV = webMethod/);
     const cancelStart = sales.indexOf("export const cancelarVentaPendienteTPV = webMethod(");
     const cancelEnd = sales.indexOf("export const obtenerEstadoVentaTPV = webMethod(", cancelStart);
