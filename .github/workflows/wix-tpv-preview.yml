@@ -164,11 +164,29 @@ jobs:
           }
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main || {
-            echo "::error::The dispatched commit is not part of the integrated main branch; refusing to publish."
+            echo "::error::The current commit is not part of the integrated main branch; refusing to publish."
             exit 1
           }
-          rm -f wix-publish-url.txt wix-publish.log
-          python3 scripts/wix-preview-pty.py --publish
+          status=1
+          for attempt in 1 2 3; do
+            rm -f wix-publish-url.txt wix-publish.log
+            if python3 scripts/wix-preview-pty.py --publish; then
+              status=0
+              break
+            else
+              status=$?
+            fi
+            if [ "$attempt" -lt 3 ] && grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-publish.log; then
+              echo "::warning::Wix reported a temporary PUBLISH_PIPELINE_TASK_NOT_FOUND deployment error; retrying publish (attempt $((attempt + 1))/3)."
+              sleep "$((attempt * 15))"
+              continue
+            fi
+            break
+          done
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Wix production publish failed after bounded transient-error retries."
+            exit "$status"
+          fi
           test -s wix-publish-url.txt || {
             echo "::error::Wix publish did not produce a verified Marian Madrid URL."
             exit 1
