@@ -8,7 +8,7 @@
 
 ## Orden de lectura
 
-1. [STATE-NOW](STATE-NOW.md) — estado resumido, SHA, CI y bloqueadores vigentes.
+1. [STATE-NOW](STATE-NOW.md) — estado resumido, SHA, CI y bloqueadores vigentes; distingue main de PR #966 pendiente de merge.
 2. [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) — autoridad y reglas de ejecución.
 3. [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — directriz de oro, identidad QA, marcador y efectos externos.
 4. [PROJECT-CANON](PROJECT-CANON.md) — arquitectura e invariantes.
@@ -41,7 +41,7 @@
 3. Corregir causa raíz con parche mínimo y tests contractuales.
 4. Revisar diff y CI del SHA final; no confundir análisis estático, CI offline, Preview y Runtime.
 5. Antes de mutar CMS, obtener snapshot read-only actual, correlacionar origen y definir read-back/compensación.
-6. Actualizar STATE-NOW y RELEASE-READINESS solo con evidencia comprobada.
+6. Actualizar STATE-NOW, RELEASE-READINESS y el checklist del hito afectado solo con evidencia comprobada; separar estado de main, PR y Runtime.
 
 ## Decisión TPV de seguridad
 

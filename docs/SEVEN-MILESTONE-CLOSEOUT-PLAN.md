@@ -70,7 +70,21 @@ Este plan sustituye la secuencia fragmentada de planes anteriores. Son exactamen
 - [ ] Verificar permisos de lectura/exportación y redacción de PII/secrets.
 - [ ] Configurar el destino SharePoint acordado y comprobar escritura, permisos y read-back.
 - [ ] Generar paquete de evidencia por `testRunId`: SHA, entorno, IDs, trazas, resultados, conciliaciones y errores.
-**Cierre:** paquete reproducible, íntegro, legible y recuperable; sin secretos ni PII innecesaria.
+
+### Subchecklist de validación de writers C3 — PR #966
+
+- [x] Validar metadatos del manifiesto antes del append: exportId, artifactId, SHA-256, año, trimestre y recordCount.
+- [x] Validar el contrato del resultado de read-back entregado al writer: fileName, itemId y checksum idéntico al manifiesto (sin afirmar lectura real de Graph).
+- [x] Validar eventos de fallo/reintento: metadatos heredados, attemptNumber entero válido y nextAttemptAt textual/fecha válida.
+- [x] Mantener identificadores deterministas, idempotencia, read-back fuerte ante duplicados y append-only.
+- [x] Añadir regresiones contractuales para recordCount/período inválidos, fileName ausente, intento booleano y timestamp numérico.
+- [x] Ejecutar CI offline: 118 suites / 1.064 PASS / 0 FAIL; Capa 1 40/525/0; Capa 2 18/291/0; outbox 8/8; SDK y ESLint SUCCESS. Runs #47600659759 y #47600659732.
+- [ ] Fusionar PR #966 y verificar CI post-merge en el SHA actualizado de main.
+- [ ] Confirmar biblioteca/carpeta y permisos efectivos SharePoint.
+- [ ] Ejecutar entrega controlada con Microsoft Graph y verificar read-back real del elemento y checksum.
+- [ ] Registrar SHA desplegado, entorno, identidad, traceId/testRunId y evidencia sin secretos/PII innecesaria.
+
+**Cierre:** paquete reproducible, íntegro, legible y recuperable; sin secretos ni PII innecesaria. Las casillas de código/CI marcadas no cierran el hito Runtime ni acreditan recepción efectiva en SharePoint.
 
 ## Hito 6 — Fiscalidad, facturación y SIF/Veri*Factu (#209)
 **Objetivo:** cerrar el dominio fiscal conforme a normativa española vigente y fuentes oficiales.
