@@ -654,6 +654,10 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
             !Number.isSafeInteger(cashWithdrawnMinor) || cashWithdrawnMinor < 0) {
             throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
         }
+        const settledNonCash = totals.settledNonCashByPaymentMethodMinor;
+        if (!settledNonCash || typeof settledNonCash !== "object" || Array.isArray(settledNonCash)) {
+            throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
+        }
         for (const method of methods) {
             if (counted[method] === undefined || counted[method] === null ||
                 expected[method] === undefined || expected[method] === null ||
@@ -661,7 +665,8 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
                 !Number.isSafeInteger(Number(counted[method])) ||
                 Number(counted[method]) < 0 ||
                 !Number.isSafeInteger(Number(expected[method])) ||
-                !Number.isSafeInteger(Number(differences[method]))) {
+                !Number.isSafeInteger(Number(differences[method])) ||
+                Number(settledNonCash[method]) !== (method === "EFECTIVO" ? 0 : Number(counted[method]))) {
                 throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
             }
         }
