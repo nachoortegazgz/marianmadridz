@@ -36,7 +36,7 @@ La búsqueda debe resolver exactamente un contacto con nombre normalizado `Nacho
 
 ## Site-wide Runtime smoke
 
-Antes de TPV, `scripts/wix-runtime-site-smoke.mjs` usa el storage state autenticado para recorrer enlaces internos del Preview (máximo 40 páginas, profundidad 2). Solo navega por GET: no pulsa botones ni envía formularios. Comprueba carga de documento, cuerpo visible, excepciones JavaScript y respuestas 4xx/5xx de recursos del mismo origen. Registra errores de consola como diagnóstico no bloqueante. El informe no guarda títulos personalizados, query strings ni identificadores completos de ruta. Enlaces externos y rutas de logout/cancelación/pago se omiten.
+Antes de TPV, `scripts/wix-runtime-site-smoke.mjs` usa el storage state autenticado para recorrer enlaces internos del Preview (máximo 40 páginas, profundidad 2). Solo navega por GET: no pulsa botones ni envía formularios. Comprueba carga de documento, cuerpo visible, excepciones JavaScript y respuestas 4xx/5xx de recursos del mismo origen. Registra errores de consola como diagnóstico no bloqueante. El informe no guarda títulos personalizados, query strings ni identificadores completos de ruta. Enlaces externos y rutas de logout/cancelación/pago, carrito y TPV se omiten; TPV lo cubre el runner funcional dedicado.
 
 Este smoke amplía la cobertura de páginas y widgets; no sustituye la batería offline de contratos ni las pruebas funcionales de reservas, TPV y backend.
 
