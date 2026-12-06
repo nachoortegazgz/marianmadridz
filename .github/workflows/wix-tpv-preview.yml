@@ -202,7 +202,18 @@ jobs:
           status=1
           for attempt in 1 2 3; do
             rm -f wix-preview-url.txt wix-preview.log
-            if python3 scripts/wix-preview-pty.py; then
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+              test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+              test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA" || {
+                echo "::error::Remote main changed during this run; refusing to preview a different commit."
+                exit 1
+              }
+              PREVIEW_COMMAND=(python3 scripts/wix-preview-pty.py --remote-preview)
+            else
+              PREVIEW_COMMAND=(python3 scripts/wix-preview-pty.py)
+            fi
+            if "${PREVIEW_COMMAND[@]}"; then
               status=0
               break
             else
