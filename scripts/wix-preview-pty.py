@@ -368,14 +368,14 @@ def run_cli(command: str, preview_source: str = "local") -> None:
         if process_exit_code is None:
             terminate_child(pid)
         with open(log_path, "a", encoding="utf-8") as transcript:
-            transcript.write("\\n[controller] " + str(error) + "\\n")
+            transcript.write("\n[controller] " + str(error) + "\n")
             if (
                 command == "preview"
                 and isinstance(error, TimeoutError)
                 and "did not complete within" in str(error)
                 and selected_source
             ):
-                transcript.write("WIX_PREVIEW_RETRYABLE_TIMEOUT\\n")
+                transcript.write("WIX_PREVIEW_RETRYABLE_TIMEOUT\n")
         raise
     finally:
         os.close(master_fd)
