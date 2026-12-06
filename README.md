@@ -10,7 +10,6 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md).
 - [Política QA](docs/QA-TESTING-POLICY.md).
 - [Canon de arquitectura](docs/PROJECT-CANON.md).
-- [Política QA](docs/QA-TESTING-POLICY.md).
 - [Contrato TPV](docs/TPV-UNIFIED-FLOW.md).
 - [Release readiness](docs/RELEASE-READINESS.md).
 - [Plan único de cierre MVP](docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
