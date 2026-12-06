@@ -367,8 +367,29 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
     );
     if (!originalPayment) return { record: current, errorCode: null };
 
-    const paymentIntentId = String(originalPayment.paymentIntentId || "").trim();
-    if (!paymentIntentId) return { record: current, errorCode: "TPV_PAYMENT_INTENT_ID_MISSING" };
+    let paymentIntentId = String(originalPayment.paymentIntentId || "").trim();
+    if (!paymentIntentId) {
+        const legacyWriteStatus = String(originalPayment.writeStatus || "NOT_STARTED").toUpperCase();
+        if (!["NOT_STARTED", ""].includes(legacyWriteStatus)) {
+            return { record: current, errorCode: "TPV_PAYMENT_INTENT_ID_MISSING_REQUIRES_RECONCILIATION" };
+        }
+        paymentIntentId = current._id;
+        const createdDate = current.createdAt || current.recordTimestamp || new Date().toISOString();
+        current = await updateItem(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+            ...current,
+            paymentSelection: (current.paymentSelection || []).map((payment) =>
+                payment === originalPayment
+                    ? {
+                        ...payment,
+                        paymentIntentId,
+                        createdDate,
+                        amountMinor: toMinorUnits(payment.importeAplicado, "PAYMENT_APPLIED"),
+                    }
+                    : payment
+            ),
+        }, { consistency: CONSISTENCY.STRONG });
+        originalPayment = current.paymentSelection.find((payment) => payment.paymentIntentId === paymentIntentId);
+    }
     const paymentMethod = String(originalPayment.medioPago || "").trim().toUpperCase();
     if (!SUPPORTED_WRITE_V1_PAYMENT_METHODS.includes(paymentMethod)) {
         return { record: current, errorCode: "TPV_PAYMENT_METHOD_UNSUPPORTED" };
