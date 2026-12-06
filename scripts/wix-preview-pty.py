@@ -143,6 +143,7 @@ def self_test() -> None:
     assert selector_ready(preview_selector, "preview")
     assert selector_ready(publish_selector, "publish")
     assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
+    assert DEFAULT_BRANCH_SOURCE_RE.search(preview_selector)
     assert PREVIEW_SUCCESS_RE.search(preview_success)
     assert preview_url(preview_success) == "https://wix.to/DEMO123"
     assert PUBLISH_CONFIRM_RE.search(publish_confirmation)
