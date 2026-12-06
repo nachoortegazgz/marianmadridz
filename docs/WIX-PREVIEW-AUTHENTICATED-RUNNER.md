@@ -22,6 +22,7 @@ El comando `wix preview` crea un Preview remoto y Wix documenta que solo está d
 El bootstrap solo se ejecuta si se cumple una de estas autorizaciones explícitas: (A) evento `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o (B) primer intento del evento `push` a `main` cuyo mensaje de commit comienza exactamente por `[WIX-PUBLISH-BOOTSTRAP]`. En ambos casos se exige `GITHUB_REF=refs/heads/main`.
 - El commit despachado pertenece al historial remoto integrado `origin/main`.
 - El CLI presenta `Remote - default branch` y `Local code`. El runner verifica que la ejecución está en `main`, que el SHA pertenece a `origin/main` y selecciona la opción remota; nunca publica el checkout local de un PR.
+- El CLI solicita `Continue with publish? (Y/n)` después de generar su preview previo; el controlador confirma solo ese prompt. Si Wix devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, declina la solicitud de feedback y el workflow reintenta como máximo 3 veces con pausas de 15 y 30 segundos. No repite otros errores.
 - El CLI presenta la confirmación de publicación y el controlador envía `y` solo en ese paso.
 - El proceso termina correctamente y emite una URL bajo `marianmadrid.es`.
 
