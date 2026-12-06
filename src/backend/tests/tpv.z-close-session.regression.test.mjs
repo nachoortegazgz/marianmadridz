@@ -121,6 +121,7 @@ test("Ticket Z writes one CIERRE movement and repairs the cash projection idempo
     assert.match(repository, /function _shouldProject\(collection, record\)/);
     assert.match(repository, /record\?\.movementType \|\| ""\)\.toUpperCase\(\) === "CIERRE"\) return false/);
     assert.match(repository, /export async function closeTpvCajaSessionProjection\(/);
+    assert.match(repository, /export async function repairTpvSessionCloseFromTicketZ\(/);
     assert.match(repository, /fundCashMinor/);
 });
 
