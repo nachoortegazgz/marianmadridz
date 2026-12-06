@@ -184,7 +184,7 @@ jobs:
           if [ "${{ inputs.mode }}" = "e2e" ]; then
             test -n "$QA_CUSTOMER_EMAIL" || { echo "::error::Missing Actions secret WIX_QA_CUSTOMER_EMAIL"; exit 1; }
             test -n "$QA_CUSTOMER_PHONE" || { echo "::error::Missing Actions secret WIX_QA_CUSTOMER_PHONE"; exit 1; }
-            test "$TEST_CUSTOMER_CONFIRMED" = "YES" || { echo "::error::The secret-designated QA customer has not been confirmed"; exit 1; }
+            test "$TEST_CUSTOMER_CONFIRMED" = "YES" || { echo "::error::Nacho Ortega has not been confirmed as the designated QA customer"; exit 1; }
           fi
 
       - name: Decode authenticated Playwright state
