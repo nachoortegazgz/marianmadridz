@@ -134,9 +134,18 @@ jobs:
           CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
         run: |
           set +x
+          set -euo pipefail
           test -n "$CLI_API_KEY" || { echo "::error::Missing GitHub Actions secret CLI_API_KEY"; exit 1; }
-          wix login --api-key "$CLI_API_KEY"
-          wix whoami
+          if ! wix login --api-key "$CLI_API_KEY" > "$RUNNER_TEMP/wix-login.log" 2>&1; then
+            echo "::error::Wix CLI login failed; account identity output was withheld."
+            exit 1
+          fi
+          if ! wix whoami > "$RUNNER_TEMP/wix-whoami.log" 2>&1; then
+            echo "::error::Wix CLI authentication check failed; account identity output was withheld."
+            exit 1
+          fi
+          test -s "$RUNNER_TEMP/wix-whoami.log"
+          echo "Wix CLI authentication verified; account identity redacted."
           unset CLI_API_KEY
 
       - name: Create remote Wix Preview from the exact checkout
