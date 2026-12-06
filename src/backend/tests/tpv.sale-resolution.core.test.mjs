@@ -149,6 +149,18 @@ test("sequential partials use distinct intents and cannot exceed the remaining b
     });
     assert.equal(finalCash.payment.amountMinor, 750);
     assert.equal(finalCash.payment.importeCambio, 0.5);
+    const cashRetry = prepareTpvPendingSalePayment({
+        ...afterFirst,
+        paymentSelection: [{ ...finalCash.payment, confirmed: false, ledgerMovementId: null }],
+    }, {
+        paymentIntentId: "88888888-8888-4888-8888-888888888888",
+        method: "EFECTIVO",
+        amount: 8,
+        cashReceivedConfirmed: true,
+    });
+    assert.equal(cashRetry.isNew, false);
+    assert.equal(cashRetry.payment.importe, 8);
+    assert.equal(cashRetry.payment.amountMinor, 750);
 });
 
 function persistedSaleReplayFixture() {
