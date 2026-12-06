@@ -1,95 +1,110 @@
-# Wix Editor Preview, Wix CLI for Sites y runner E2E — Marian Madrid
+# Wix CLI Preview y Runtime E2E en GitHub Actions — Marian Madrid
 
-**Corte:** 2026-12-04 · Sitio QA designado: `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+**Sitio QA:** `https://www.marianmadrid.es`  
+**Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
+**Editor:** Wix Editor clásico + Velo  
+**Workflow:** `.github/workflows/wix-tpv-preview.yml`  
+**Runner browser:** `scripts/wix-preview-tpv-e2e.mjs`
 
-## 1. Estado verificado del workflow
+## 1. Objetivo y alcance
 
-Archivo: `.github/workflows/wix-tpv-preview.yml`.
+El workflow valida en Wix Runtime el código del commit exacto que GitHub Actions está probando. No utiliza el sitio publicado como sustituto del código de la PR:
 
-- En `pull_request`: valida sintaxis del runner, contrato estático y scripts. No usa credenciales Wix ni ejecuta Runtime.
-- En `workflow_dispatch`: recibe `preview_url`, `mode`, `confirm_writes`, `qa_site_confirmed` y `external_effects_guarded`.
-- Modos: `bridge-smoke` (por defecto), `read-only`, `e2e`.
-- El modo `read-only` y `e2e` decodifican el secreto **`STORAGE_STATE_B64`** a `RUNNER_TEMP`. El estado nunca se sube como artefacto.
-- El modo `e2e` requiere las tres confirmaciones YES y una sesión autenticada.
-- El runner sube solo el informe JSON con retención de 7 días.
-- `cancel-in-progress: false` evita interrumpir una batería que pueda dejar una sesión de caja abierta.
-- El workflow no instala Wix CLI, no ejecuta `wix login` ni `wix whoami`, y no consume `CLI_API_KEY`. No afirmar que el CLI está autenticado en GitHub Actions.
-- El secreto correcto es `STORAGE_STATE_B64`; cualquier referencia anterior a `WIX_STORAGE_STATE_B64` queda supersedida.
+1. Checkout del SHA del evento (`github.sha`; en pull_request es el merge ref de GitHub).
+2. Instalación del Wix CLI for Sites fijado a `@wix/cli@1.2.22`.
+3. Login no interactivo con `CLI_API_KEY` y comprobación `wix whoami`.
+4. Creación de un Wix Preview remoto desde **Local code** del checkout mediante `scripts/wix-preview-pty.py`.
+5. Resolución de la URL corta `wix.to` por Playwright.
+6. Navegación a `/tpv`, handshake real del HTML Component, contexto de usuario y permisos/capacidades, lectura `CASHIER_STATE` y lecturas paginadas de ledger/auditoría cuando hay sesión.
+7. Informe JSON anonimizado y artefacto con retención de 7 días.
 
-## 2. Wix CLI aplicable
+El workflow nunca ejecuta `wix publish`. Crear Preview no publica ni actualiza la versión productiva.
 
-El sitio es Wix Editor clásico + Velo. Se utiliza **Wix CLI for Sites**, no Wix CLI for Apps/Headless.
+## 2. Activación
 
-La instalación local oficial es global:
+- `pull_request → main`: crea Preview y ejecuta E2E autenticado **read-only** sobre el merge commit. Solo se habilita el job con PR cuyo head pertenece al mismo repositorio; las PR de forks no reciben secretos.
+- `push → main`: ejecuta el mismo read-only sobre el commit incorporado.
+- `workflow_dispatch`: permite seleccionar `bridge-smoke`, `read-only`, `session-open` o `e2e`. La URL Preview se crea automáticamente desde el checkout; ya no se pega manualmente.
 
-```powershell
-npm install -g @wix/cli
-```
+Los cambios en `src/backend/**`, `src/public/**`, `src/pages/**`, `#html*.txt`, configuración Wix, runner o workflow activan el flujo.
 
-Con el repositorio clonado y Node.js 24.22.1 o superior:
+La concurrencia global usa `cancel-in-progress: false`: una ejecución nunca se cancela automáticamente mientras pudiera mantener una sesión de caja abierta.
 
-```powershell
-git fetch origin
-git checkout main
-git pull --ff-only origin main
-npm ci
-wix login
-wix whoami
-npm run dev
-```
+## 3. Secretos de GitHub Actions
 
-`npm run dev` invoca el script `wix dev` y abre Local Editor. Para probar main, trabajar sobre un checkout limpio y no modificar archivos sin commit.
+Configurar en **Repository → Settings → Secrets and variables → Actions**:
 
-`wix preview` crea un Preview compartible y requiere que el sitio se haya publicado previamente. No es el Preview del Editor ni un Test Site. El runner actual está diseñado para URL de Wix Editor Preview o URL QA Published. No introducir una URL CLI Preview hasta verificar que el origen padre está permitido por el bridge y por el runner.
+| Secreto | Uso |
+|---|---|
+| `CLI_API_KEY` | Wix CLI for Sites. La API key debe tener permiso **Wix CLI for Sites - Git Integration**. |
+| `STORAGE_STATE_B64` | Estado Playwright autenticado del Wix Editor Preview, JSON o base64/base64url. |
 
-`wix publish` es un despliegue productivo. Solo tras GO y autorización expresa, elegir **Latest commit from origin/main**. No publicar **Local code**, porque puede dejar Wix y GitHub desincronizados. El CLI usa la UI version declarada en `wix.config.json`.
+El workflow falla explícitamente si falta un secreto requerido por el modo seleccionado. No se puede verificar la existencia ni el contenido de los secretos desde el código del repositorio.
 
-## 3. CLI API key y GitHub Actions
+`STORAGE_STATE_B64` se decodifica solo en `RUNNER_TEMP`, con permisos de archivo `0600`. Nunca se imprime ni se sube como artefacto. El artefacto contiene únicamente el informe E2E anonimizado y el localizador de Preview.
 
-Wix documenta que GitHub Actions puede autenticar Wix CLI for Sites con una API key que tenga permiso **Wix CLI for Sites - Git Integration**. El repositorio tiene un procedimiento histórico que menciona `CLI_API_KEY`, pero el workflow actual no lo utiliza.
+El estado de sesión Playwright caduca. Si la autenticación falla, regenerarlo localmente con `scripts/generate-wix-preview-storage-state.mjs` y actualizar el secreto sin guardar el archivo en Git.
 
-No añadir pasos de publicación automática a `main` hasta disponer de:
-- confirmación de que el secreto `CLI_API_KEY` existe, tiene el scope mínimo y pertenece al sitio correcto;
-- workflow separado de preview no productivo;
-- prueba de que el comando es no interactivo y el preview resultante es compatible con el bridge;
-- política de retención y logs que nunca expongan la clave.
+## 4. Modos de ejecución
 
-## 4. Preparar estado Playwright
+| Evento / modo | Autenticación | Escrituras de negocio |
+|---|---|---|
+| PR automática | CLI + Playwright | No; read-only |
+| Push a main | CLI + Playwright | No; read-only |
+| Manual `bridge-smoke` | CLI; browser sin storageState | No; handshake |
+| Manual `read-only` | CLI + Playwright | No; lecturas |
+| Manual `session-open` | CLI + Playwright | Sí; apertura explícita |
+| Manual `e2e` | CLI + Playwright | Sí; ciclo TPV completo |
 
-El archivo de estado contiene cookies y almacenamiento de sesión. Es una credencial; no se sube al repo, issues, chat ni artefactos.
+Los modos `session-open` y `e2e` exigen simultáneamente:
 
-```powershell
-npm install --global @playwright/test@1.65.1
-$env:PLAYWRIGHT_MODULE_ROOT = (npm root -g)
-playwright install chromium
-$env:WIX_PREVIEW_URL = "PEGA_AQUI_LA_URL_HTTPS_DEL_PREVIEW_DE_WIX_EDITOR"
-node scripts/generate-wix-preview-storage-state.mjs
-```
+- `confirm_writes=YES`
+- `qa_site_confirmed=YES`
+- `external_effects_guarded=YES`
+- `opening_cash` válido
 
-Completar login Wix en Chromium y confirmar que el Preview está autenticado. El script guarda el estado local bajo `.local/`, excluido de Git. Para Actions, codificar el archivo y guardar el contenido en el secreto `STORAGE_STATE_B64`; nunca imprimirlo.
+La batería escritora puede crear movimientos de caja, ventas, pedidos Wix y pagos offline de prueba, Ticket X y Ticket Z. Add Payments registra un pago offline ya recibido; no procesa tarjeta ni recauda fondos. No se invocan PSP reales ni remisiones AEAT.
 
-## 5. Ejecución
+La batería de escritura no se ejecuta automáticamente por cada commit: usa la sesión de caja del sitio QA, Ticket Z la cierra y la sesión diaria no se puede reabrir por diseño. Los registros son append-only. Lanzarla en cada actualización de PR haría que ejecuciones repetidas chocasen con la sesión ya cerrada o acumulasen operaciones QA sin necesidad.
 
-Actions → **Wix TPV Runtime E2E — Editor Preview / Published QA** → Run workflow → rama `main`.
+## 5. Seguridad y trazabilidad
 
-1. `bridge-smoke`: smoke de bridge sin estado autenticado.
-2. `read-only`: sesión autenticada; consulta capacidades/estado; no escribe.
-3. `e2e`: solo después de auditar automatizaciones, destinatarios y efectos externos; requiere confirmaciones YES.
+- La API key solo se entrega al job en push, dispatch y PR del mismo repositorio; nunca a PR de forks.
+- No se usa `pull_request_target`.
+- El checkout usa `github.sha`, no una rama mutable.
+- No se imprime `CLI_API_KEY` ni el storageState.
+- El proceso de Preview comprueba que Wix seleccionó explícitamente **Local code** y exige el mensaje de Preview listo y una URL `wix.to` verificable.
+- El runner rechaza hosts ajenos a Wix/Marian Madrid y valida el bridge sin destino `*`.
+- La navegación de prueba bloquea Service Workers y recoge errores de consola/página.
+- El runner read-only solo permite `CASHIER_STATE`, `CASH_MOVEMENTS_EXPORT` y `AUDIT_LIST`; falla si detecta un WebMethod de escritura.
+- Una sesión de caja preexistente nunca se adopta, modifica ni cierra.
+- El workflow no hace deploy ni publish.
 
-La batería TPV no acredita reservas Bookings simples/duales. #211 requiere un runner browser específico que interactúe con la UI real de reservas. No crear bookings con token owner como sustituto del flujo de visitante.
+## 6. Qué acredita cada resultado
 
-## 6. Limitaciones vigentes
+**PASS CI/offline:** contratos, suites, SDK y lint en el SHA probado.
 
-- No hay Runtime PASS acreditado en el corte.
-- No se ha comprobado el SHA/fingerprint instalado en Wix Editor/Published.
-- Las automatizaciones Wix se han reconsultado: 8 activas; 7 bloqueadas para cambio de estado y 1 modificable. Los emails nativos de Bookings requieren auditoría separada.
-- El workflow manual actual no usa `CLI_API_KEY`; la integración CLI local es un procedimiento del desarrollador.
-- El runner E2E TPV no cubre toda la matriz de Bookings, pagos, automatizaciones, hardware y Capa 3.
+**PASS Wix Runtime read-only:** el código del SHA se cargó en Wix Preview; se completó el handshake real, se resolvió el contexto autenticado y las lecturas WebMethod permitidas respondieron correctamente.
 
+**PASS Wix Runtime E2E escritor:** además, los writers canónicos persistieron las operaciones sintéticas y los read-backs, ledger, proyecciones y auditoría coincidieron; Ticket X/Z y cierre finalizaron correctamente.
 
-## Referencias oficiales
+Un Preview creado, un `wix whoami` correcto, un HTTP 200, un contrato estático o un informe sin `result=PASS_READ_ONLY`/`PASS` no acreditan Runtime PASS.
 
-- [Wix CLI for Sites — setup](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/setting-up-git-integration-wix-cli-for-sites).
-- [Wix CLI for Sites — commands](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands).
+El runner TPV no cubre toda la matriz de Bookings simples/duales, inventario, devoluciones externas, automatizaciones, hardware ni aceptación fiscal. Esas áreas requieren runners y criterios específicos; no se deben dar por aprobadas por este workflow.
+
+## 7. Diagnóstico de fallos
+
+- `Missing GitHub Actions secret CLI_API_KEY`: configurar la API key Wix con el permiso exacto.
+- `wix whoami` falla: revisar permiso, cuenta, revocación y acceso de red a Wix.
+- `PUBLISH_PIPELINE_TASK_NOT_FOUND` o falta del selector Preview: Wix rechazó o no ofreció la creación de Preview; no se continúa con URL inventada.
+- `Missing GitHub Actions secret STORAGE_STATE_B64`: configurar el storageState para los modos autenticados.
+- `TPV_WIDGET_FRAME_NOT_FOUND`: revisar ruta `/tpv`, publicación/sincronización, HTML Component y carga del Preview.
+- `TPV_PARENT_ORIGIN_UNAVAILABLE`: comprobar el origen padre real del Preview y el allowlist; no introducir comodines.
+- `PASS_READ_ONLY` ausente: Runtime no aceptado, aunque CLI Preview haya sido creado.
+
+## 8. Referencias oficiales Wix
+
+- [Git Integration & Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/setting-up-git-integration-wix-cli-for-sites).
+- [Set Up GitHub Actions to Work with the Wix CLI for Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/set-up-github-actions-to-work-with-the-wix-cli-for-sites).
+- [Wix CLI for Sites commands](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands).
 - [Local Editor](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/test-your-code-in-the-local-editor).
-- [GitHub Actions](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/set-up-github-actions-with-wix-cli-for-sites).
