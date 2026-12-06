@@ -25,7 +25,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] Venta TPV persistida antes del pedido Wix, con recuperación por clave idempotente — **código + CI offline indicados en fuente**.
 - [x] Efectivo, tarjeta con datáfono externo y Bizum externo se registran como pagos offline mediante `orderTransactions.addPayments`, después de confirmación del operador; sin cobro ni autorización bancaria por Wix — **código + CI offline indicados en PR #864; Runtime pendiente**.
 - [x] Ledger `TPV_PAYMENT`, auditoría independiente y read-back `SALE_READBACK` — **código + CI offline indicados en fuente**.
-- [x] Stock gestionado por Wix Orders; sin inventario paralelo del TPV — **código + CI offline indicados en fuente**.
+- [x] Stock gestionado por Wix Orders; sin inventario paralelo. Orders Settings `ON_ORDER_PLACED` leído y configurado en Wix; el writer exige esta política y la cancelación solicita reposición según el trigger. **Configuración + read-back live y CI offline; decremento/reposición por pedido siguen Runtime pendientes.**
 - [x] `CASHIER_STATE` read-only; singleton `CajaActual` inicializado en `SESSION_OPEN` — **código + CI offline indicados en fuente**.
 - [x] Runner E2E no cierra sesiones preexistentes y ejecuta movimientos, Ticket X de solo lectura, venta/pedido y Ticket Z — **código + CI offline indicados en fuente**.
 - [ ] Ejecutar Wix Editor Preview real y verificar CMS/Orders por read-back.
@@ -36,15 +36,15 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 
 ## Estado live Wix/CMS — lectura consistente 06-12-2026
 
-> Solo lectura. No se modificaron colecciones, permisos, configuración fiscal ni caja. El sitio devuelve estado `Draft`; no se ha ejecutado Preview autenticado ni una venta real.
+ > CMS y Apps consultados en solo lectura. Se actualizó únicamente Wix Orders Settings `inventoryUpdateTrigger` de `ON_ORDER_PAID` a `ON_ORDER_PLACED` y el GET confirmó el valor; `createInvoice=false` se conservó. No se modificaron colecciones, permisos, configuración fiscal ni caja. No se ha ejecutado Preview autenticado ni una venta real.
 
 - `MapaStaff`: 5 registros, revisión 137, 45 campos. Permisos CMS `PRIVILEGED` para lectura/escritura/borrado. Registros: 1 `GESTORIA` con `PLACEHOLDER_NO_VERIFICADO`; 1 `TERCERO` de Marian Madrid con identidad marcada `VERIFICADO`; 3 `STAFF` (Marian, Andrea y Alba) con `identityStatus=VERIFICADO`, `memberId`, `staffMemberId` y `resourceId` presentes. Roles guardados: `ADMIN ROL` y `ESTILISTA ROL`; no se usan como filtro backend de TPV.
 - No existe colección `DatosFiscales` ni registro `MapaStaff.recordType=CONFIG_SISTEMA` / `_id=CONFIG_SISTEMA_FISCAL`. El registro `TERCERO` no sustituye al singleton emisor: el agregador fiscal falla cerrado y no infiere identidad de emisor desde terceros. La fila `GESTORIA` continúa como placeholder; no copiar sus datos al emisor.
 - La identidad `TERCERO` tiene datos identificativos presentes, pero `taxRegime` no está informado. No se han leído ni reproducido NIF, teléfonos, emails o direcciones. La configuración fiscal productiva y Veri*Factu siguen pendientes de validación documental por titular/asesoría.
 - Wix eCommerce `taxSettings.taxIncludedInItemPrices=true`. La preparación TPV consulta esa opción y calcula impuestos mediante `taxCalculation.calculateTax` con país `ES` y clasificación fiscal del catálogo; no se ha inferido un tipo de IVA fijo desde esta lectura.
 - `CajaActual`: singleton `PRUEBA/OPEN/ONLINE`, sin `sessionId`, apertura inicial 0 €, `openedAt=closedAt`, `conceptOperations` vacío. El código clasifica el estado como legado no verificado y permite iniciar la apertura explícita; `abrirSesionCaja` reconcilia ese singleton exacto bajo lock antes de crear sesión canónica. No se ha ejecutado la mutación ni se debe editar CMS manualmente.
-- `TransaccionesTPV=0`, `MovimientosCaja=0`, `HistoricoCierresZ=1` (`Z_SIMULATED/NOT_SIGNED/NOT_SENT`), `LibroAsientosContablesDetalle=3` (todos `SIMULATED_ONLY`, sin identidad fiscal del emisor). No hay ventas/pagos TPV reales registrados en estos ledgers.
-- `ControlOperativo=123`; hay 3 compensaciones `FISCAL_LEDGER/PENDING_RECOVERY`, todas con `attempts=0`. Dos esperan configuración fiscal/runtime y una registra `ORIGINAL_ORDER_LEDGER_MISSING`. No reintentar ni crear asientos manuales: requieren reconciliación fiscal del origen y configuración legal verificada.
+- `TransaccionesTPV=0`, `MovimientosCaja=0`, `HistoricoCierresZ=1` (legacy `SIMULATED`, esquema `TPV-QA-1`, sin `sessionId` ni `cashFund`), `LibroAsientosContablesDetalle=3` (todos `SIMULATED_ONLY`, sin identidad fiscal del emisor). No hay ventas/pagos TPV reales registrados en estos ledgers.
+- `ControlOperativo=123`; 0 locks activos; 13 `TPV_TEST_RUN` y 5 `TPV_FUNCTIONAL_TEST`. Hay 3 controles `COMPENSATION/PENDING_RECOVERY` asociados a eventos webhook; no son movimientos TPV y se dejaron intactos. Su reconciliación queda fuera del alcance de este hito.
 - Los módulos TPV no integran actualmente un PSP para autorizar/capturar tarjeta o Bizum, ni `@wix/invoices` para facturación TPV. `Add Payments` registra pagos offline ya recibidos; no realiza el cobro. Hardware sigue deshabilitado. Bonos/tarjetas regalo, otros medios, multi-IVA, descuentos/tarifa libre y devoluciones externas continúan pendientes.
 
 ## 1. Matriz original de 40 bloqueos
@@ -70,7 +70,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **TPV-19 — Apertura con previsualización obsoleta** (Integridad). Se revalida el estado/versión de caja antes de abrir; un preview obsoleto no escribe. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-20 — Cierre con ventas pendientes** (Integridad). Decisión del propietario (03-12-2026): Ticket Z queda bloqueado mientras haya ventas pendientes; cada venta debe cobrarse o cancelarse y conciliarse antes del cierre. `generarCierreZ()` comprueba el recuento bajo lock y falla cerrado si el recuento no es válido. Prueba offline específica; Runtime Preview pendiente.
 - [x] **TPV-21 — Cierre con devoluciones pendientes** (Normativa / Integridad). Una devolución pendiente de conciliación impide cerrar; no se oculta el estado. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
-- [x] **TPV-22 — Cierre con diferencias no justificadas** (Normativa / Integridad). Diferencia de arqueo exige motivo antes de cerrar. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
+- [x] **TPV-22 — Cierre con diferencias no justificadas** (Normativa / Integridad). Si el segundo conteo sigue discrepando, exige motivo antes de cerrar; el segundo conteo declarado queda como definitivo. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-23 — Producto sin variante válida** (Integridad). Se valida producto y variante nativa Wix antes de crear pedido. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-24 — Servicio sin precio fijo** (Integridad). Los servicios se validan con precio fijo del catálogo. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-25 — Línea sin clasificación fiscal** (Normativa (Fiscal)). La línea debe tener clasificación fiscal válida antes de preparar venta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
@@ -87,18 +87,18 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [x] **TPV-36 — Catálogo sin precio** (Integridad). El catálogo bloquea líneas sin precio válido; el precio procede de catálogo Wix. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-37 — Error de catálogo por `traceId`** (Desalineado (Corregido)). Corregido en la auditoría estática de origen; falta prueba runtime/Preview.
 - [ ] **TPV-38 — Auditoría sin trazabilidad — PARCIAL.** `appendSalePaymentAudit()` toma el medio desde los datos de pago/registro y no fija `EFECTIVO`; el flujo de resolución reintenta auditorías de venta, pedido y pago y mantiene la conciliación bloqueada si falla alguna. La UI expone `auditPersisted/auditErrorCode` y separa el error de pago. Sigue faltando una prueba de comportamiento que ejecute EFECTIVO, TARJETA y BIZUM y compruebe cada evento persistido; Runtime pendiente.
-- [ ] **TPV-39 — Frontera de acceso TPV** (Seguridad). PR #946 usa `Permissions.Anyone` en los diez módulos y guard backend de token activo/subjectType USER/MEMBER/subjectId/siteId. No consulta roles, `MapaStaff` ni `requireCajero`. La página mantiene su visibilidad nativa por roles Wix; un MEMBER autenticado sin rol podría intentar invocación directa.
+- [x] **TPV-39 — Frontera de acceso TPV** (Seguridad). PR #954 supersede el guard de token/siteId de PR #946. Los WebMethods usan `Permissions.Anyone` sin filtro de rol, token, siteId ni `MapaStaff`, conforme a decisión del propietario. La visibilidad de página sigue siendo nativa Wix; la invocación directa de endpoints queda como riesgo conocido y aceptado, no como protección backend. Runtime de página pendiente.
 - [x] **TPV-40 — Contexto Wix no autorizado (`onContextReady`)** (Seguridad). El contexto del widget se acepta solo desde el transporte/origen autorizado y con handshake válido. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 
 ## 2. Bugs críticos de ciclo de venta y caja
 
 - [x] **B1 — `PENDING` conocido e idempotencia — CORREGIDO EN CÓDIGO + CI OFFLINE.** Una intención ya persistida libera la clave local para el siguiente ticket; un resultado incierto conserva la clave y requiere reconciliación/read-back. El ciclo de cobro/cancelación de la intención sigue pendiente en TPV-3.
 - [x] **B2 — Cierre Z con ventas pendientes**. Por decisión del propietario (03-12-2026), no se permite cerrar mientras haya ventas pendientes. El writer consulta el resumen bajo lock y rechaza el cierre con `TPV_PENDING_SALES_PREVENT_CLOSE`; no considera cobrado el pedido `NOT_PAID`. El cobro/cancelación y read-back de pedidos pendientes siguen siendo necesarios para liberar el cierre. Código + prueba offline; Runtime pendiente.
-- [x] **B3 — `ReferenceError` en `exportarAuditoriaTPV` — CORREGIDO EN CÓDIGO.** El WebMethod usa `getMyCajeroContext()` solo para atribución y rate limit `TPV_READ`; no depende de `requireAdmin` ni de roles TPV. El acceso al WebMethod usa `Permissions.Anyone` + guard token/siteId; Runtime pendiente.
+- [x] **B3 — `ReferenceError` en `exportarAuditoriaTPV` — CORREGIDO EN CÓDIGO.** El WebMethod usa `getMyCajeroContext()` solo para atribución/rate limit; no depende de `requireAdmin`, roles, token ni siteId. PR #954 retiró el guard de token/siteId; riesgo de invocación directa aceptado por propietario. Runtime pendiente.
 - [x] **B4 — B4. Inconsistencia de estados `"CONFIRMED"` vs `"CONFIRMADA"` en ventas**. Unificar enum de estados de venta en repositorio, proyección, exportación y auditoría. Lectores y exportación aceptan el estado canónico `CONFIRMADA` y el legado `CONFIRMED`; el writer persiste importes fiscales en céntimos. Código + CI offline PASS (PR #718); Runtime pendiente.
-- [x] **B5 — B5. `registrarVenta` bloquea cualquier venta que incluya productos**. Permitir productos si variante, stock/política y pedido Wix están confirmados; no bloquear por bandera fija. Catálogo Stores valida variante/precio y Wix Orders gestiona la línea/stock; no existe bloqueo global de PRODUCTO. Código + CI offline PASS (PR #718); Runtime pendiente.
+- [x] **B5 — B5. `registrarVenta` bloquea cualquier venta que incluya productos**. Permitir productos si variante, stock/política y pedido Wix están confirmados; no bloquear por bandera fija. Catálogo Stores valida variante/precio; Wix Orders gestiona la línea/stock con `ON_ORDER_PLACED`, exigido por backend. No existe bloqueo global de PRODUCTO; decremento real pendiente de Runtime. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B6 — B6. El cliente seleccionado en el TPV se descarta al guardar la venta**. Propagar customerIdentityId por widget, controller y registrarVenta; revalidar contacto en servidor. `contactId` llega al WebMethod, se valida con `resolveTpvContact`, entra en el fingerprint y se asocia al pedido Wix; no se duplica PII en el ledger TPV. Código + CI offline PASS (PR #718); Runtime pendiente.
-- [x] **B7 — `obtenerPermisosTPV` deshabilita funciones implementadas**. El descriptor devuelve capabilities comunes tras superar guard de token/siteId; no deriva permisos de rol. Los flags variables corresponden a políticas globales de notificaciones/hardware.
+- [x] **B7 — `obtenerPermisosTPV` deshabilita funciones implementadas**. El descriptor devuelve capabilities comunes; no deriva permisos de rol ni usa guard de token/siteId, conforme a PR #954. Los flags variables corresponden a políticas globales de notificaciones/hardware.
 - [x] **B8 — B8. Dos flujos incompatibles para cerrar la caja (`SESSION_CLOSE` vs `TICKET_Z`)**. Consolidar SESSION_CLOSE y TICKET_Z en una única transacción de cierre idempotente. Retirado el endpoint duplicado `cerrarSesionCaja`, el mensaje `SESSION_CLOSE` y la capability `closeSession`; Ticket Z es el único cierre físico y crea movimiento CIERRE + proyección CajaActual. Código + CI offline PASS en SHA `6e94e5415f241622b5fcc7584698e2b0358289a6`; Runtime pendiente.
 - [x] **B9 — B9. `buildTpvSessionSummary` consulta `VENTA_LINEAS` de forma insegura**. Filtrar líneas por sesión/venta y verificar totales de cierre. El resumen toma `lineas` del snapshot `TransaccionesTPV`, valida `totalMinor` y filtra pagos por `sessionId` raíz/payload; no escanea una colección histórica de líneas. Código + CI offline PASS (PR #718); Runtime pendiente.
 - [x] **B10 — B10. `obtenerEstadoCaja` carece de `try/catch`**. Normalizar errores de lectura de caja y devolver error accionable. `obtenerEstadoCaja` ya encapsula lectura de proyección y resumen en try/catch y devuelve error estructurado con traceId. Código + CI offline PASS (PR #718); Runtime pendiente.
@@ -346,17 +346,13 @@ Detalle: [Contrato de conciliación de sesión TPV](audits/2026-12-03-tpv-sessio
 - No ejecutar un flujo que pueda disparar cargos reales, remisiones AEAT, firma fiscal productiva o hardware. Las notificaciones solo pueden dirigirse al cliente QA autorizado, después de auditar trigger y destinatario efectivo; los demás destinos deben neutralizarse. Las ocho automatizaciones `PREINSTALLED` activas de #520 requieren revisión individual.
 - [No ejecutado] No se ha despachado `workflow_dispatch` ni se ha completado un E2E autenticado por esta intervención.
 
-## Addendum 2026-12-05 — filtro nativo de página y guard USER/MEMBER
+## Addendum 2026-12-06 — acceso nativo confirmado
 
-La corrección se implementa en PR #946:
-
-- Los WebMethods TPV v3 usan `Permissions.Anyone` para admitir USER/MEMBER y guard backend de token activo, subjectId y siteId exacto.
-- El guard de token valida subjectType USER/MEMBER, subjectId y siteId; no consulta roles, MapaStaff ni Bookings staff para autorizar.
-- Auditoría/rate limit usan identidad USER/MEMBER con prefijo `WIX_USER:<subjectId>` o `WIX_MEMBER:<subjectId>`; no existe fallback compartido.
-- No se aplican filtros de `MapaStaff`, `rolWebsite` ni Bookings staff.
-- La visibilidad de la página sigue en Wix por roles asignados. No se transmite al WebMethod; un MEMBER autenticado sin rol de página podría intentar invocación directa.
-- **Riesgo:** Wix `auth.getTokenInfo()` no devuelve roles de página. Un MEMBER autenticado sin rol podría invocar directamente los WebMethods. La visibilidad nativa protege la navegación/UI, no constituye una autorización backend. Este límite debe aceptarse o resolverse con una autorización backend antes de datos comerciales reales.
-- No declarar PASS hasta CI del HEAD, pruebas USER/MEMBER/visitante/cross-site y Preview autenticado.
+PR #954 supersede el guard token/siteId que se había añadido en PR #946:
+- Los WebMethods TPV v3 usan `Permissions.Anyone` y no aplican guard de token, subjectType, subjectId, siteId, rol ni `MapaStaff`.
+- La visibilidad de la página TPV sigue gobernada por permisos nativos de Wix.
+- `auth.getTokenInfo()` se usa solo para atribución opcional.
+- La visibilidad de página no protege la invocación directa de WebMethods. El propietario acepta expresamente este límite; no reintroducir RBAC ni filtros paralelos no solicitados.
 
 ## Addendum — auditoría de main y bugs abiertos de release (2026-12-04)
 
@@ -386,3 +382,36 @@ El release permanece NO-GO hasta resolver #416, CI final de #927 y pruebas Runti
 - [ ] #164: source/origin corregidos en código; navegador/Wix Preview pendiente.
 - [ ] Wix Automations: 8 activas; 7 bloqueadas para cambio de estado y 1 modificable. No disparar triggers de miembros/suscripciones sin control de destinatario.
 - [ ] SharePoint: conector autenticado; ubicación documental del proyecto no encontrada en búsqueda inicial.
+
+
+## Addendum vigente — 2026-12-06: Cierre Z, inventario Wix y CI
+
+### Integraciones y correcciones fusionadas
+- [x] PR #969: recuperación audit-only de pagos ya registrados, read-back Wix y justificante individual por parcial.
+- [x] PR #968: conteo Z de seis medios; segundo conteo completo; motivo obligatorio si persiste discrepancia; segundo conteo definitivo; retirada de efectivo y fondo heredado; recuperación idempotente de CIERRE/proyección; evita doble proyección APERTURA.
+- [x] Wix Orders Settings: `inventoryUpdateTrigger=ON_ORDER_PLACED` configurado y releído el 06-12-2026 04:42:12.828 UTC; `createInvoice=false` conservado.
+- [x] Backend: creación de pedido bloqueada si Wix no mantiene `ON_ORDER_PLACED`; cancelación consulta el trigger y usa `restockAllItems` solo cuando el pedido reservó stock al colocarse.
+- [x] Sin inventario paralelo CMS.
+
+### Evidencia Wix live
+- [x] 24 productos, 30 variantes, 30 inventory items; 30/30 con seguimiento de stock; una ubicación; cantidades observadas 7–20; cero items agotados.
+- [x] Apps instaladas/enabled: Stores, eCommerce, Bookings, Gift Cards, Invoices, Members Area y Blog (una instancia cada una).
+- [x] CMS: TransaccionesTPV 0; MovimientosCaja 0; CajaActual 1 legacy OPEN/ONLINE/PRUEBA sin sessionId; ControlOperativo 123, 0 locks activos; HistoricoCierresZ 1 legacy SIMULATED sin sessionId/fondo.
+- [x] Tres controles COMPENSATION/PENDING_RECOVERY identificados y no modificados; fuera del ledger TPV.
+
+### CI offline PR #968
+- [x] 118 suites / 1.071 PASS / 0 FAIL.
+- [x] Layer 1: 40 suites / 532 PASS / 0 FAIL.
+- [x] Layer 2: 18 suites / 293 PASS / 0 FAIL.
+- [x] Wix eCommerce cart/transactions SDK, TPV SDK, ESLint y secret scanning SUCCESS.
+- [x] PR #968 fusionada en `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`.
+
+### Pendientes Runtime y de producto
+- [ ] Preview autenticado: apertura y reconciliación del singleton CajaActual legacy.
+- [ ] Venta de producto: comprobar reserva real de stock al crear pedido y reposición tras cancelación.
+- [ ] Venta con dos pagos parciales: read-back de pedido, dos pagos Wix, ledger, justificantes y saldo.
+- [ ] Cierre Z completo y fondo heredado en apertura siguiente.
+- [ ] Devoluciones tarjeta/Bizum; proveedor de cobro externo; integración Gift Cards (balance/redemption/void/refund); bonos propios.
+- [ ] Facturación TPV/Veri*Factu, impresión física y conciliación fiscal.
+- [ ] Runtime no ejecutado; mantener NO-GO comercial.
+
