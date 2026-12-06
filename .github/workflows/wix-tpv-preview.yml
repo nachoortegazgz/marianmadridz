@@ -373,7 +373,7 @@ jobs:
             printf '%s\n' "## Wix Runtime E2E"
             printf '%s\n' "- Mode: $MODE"
             printf '%s\n' "- Tested commit: $COMMIT_SHA"
-            printf '%s\n' "- Preview source: exact GitHub checkout (Local code)"
+            printf '%s\n' "- Runtime target: \${RUNTIME_TARGET:-wix-preview}"
             printf '%s\n' "- Trigger: PR/push run authenticated read-only; workflow_dispatch enables controlled write modes"
             printf '%s\n' "- Publish bootstrap: one-time [WIX-PUBLISH-BOOTSTRAP] main merge or confirmed manual dispatch; ordinary pushes remain read-only and do not republish"
             printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, safe automation recipients and external effects"
