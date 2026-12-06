@@ -248,7 +248,7 @@ async function waitForOrderPaymentStatus(orderId, expectedStatus, attempts = 8) 
 
 /**
  * Adds one already-received offline partial payment to the existing Wix order.
- * It never charges money. A stable createdDate plus the persisted TPV intent
+ * This operation does not collect or authorize money; it only records an offline payment already received. A stable createdDate plus the persisted TPV intent
  * lets an uncertain write be read back without creating a duplicate payment.
  */
 export async function addTpvNativeOfflinePayment(
