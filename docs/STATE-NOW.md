@@ -35,7 +35,7 @@
 
 ### Capa 3 — auditoría, exportación y custodia
 - [Verificado en PR #951] Export C3 usa `hasPruebaMarker()`; rechaza paquetes con filas sin marcador, no clasifica por año y pagina el outbox append-only desde el evento más antiguo, con error explícito ante límite de escaneo.
-- [Verificado en rama de PR #966; aún no integrado en main] `integrationOutbox.js` valida metadatos de manifiesto, read-back SharePoint y reintentos antes de append; su test contractual incorpora regresiones para entradas numéricas inválidas, `attemptNumber` booleano y `nextAttemptAt` no textual.
+- [Verificado en rama de PR #966; aún no integrado en main] `integrationOutbox.js` valida metadatos de manifiesto, metadatos del resultado de entrega SharePoint recibido por el writer y reintentos antes de append; su test contractual incorpora regresiones para entradas numéricas inválidas, `attemptNumber` booleano y `nextAttemptAt` no textual.
 - [Verificado en GitHub] PR #951 integrada; PR #966 abierta, mergeable y con CI offline/secret scanning SUCCESS. No presentar el endurecimiento #966 como código de `main` hasta su merge.
 - [No comprobado] Entrega efectiva SharePoint/Microsoft Graph y read-back real en Wix Runtime.
 
