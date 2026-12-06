@@ -46,6 +46,7 @@ async function persistTpvSessionClose({
         const payload = movement.payload || {};
         if (Number(movement.amountMinor) !== cashWithdrawnMinor ||
             movement.paymentMethod !== "EFECTIVO" ||
+            movement.reason !== "RETIRADA_CIERRE_Z" ||
             makeRequestFingerprint({
             countedByPaymentMethodMinor: payload.countedByPaymentMethodMinor,
             expectedByPaymentMethodMinor: payload.expectedByPaymentMethodMinor,
