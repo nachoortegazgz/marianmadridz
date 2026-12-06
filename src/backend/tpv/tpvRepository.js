@@ -659,8 +659,9 @@ export async function repairTpvSessionCloseFromTicketZ(sessionId, traceId) {
             throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
         }
         const settledMethods = Object.keys(settledNonCash).sort();
-        if (settledMethods.length !== methods.length ||
-            settledMethods.some((method, index) => method !== [...methods].sort()[index])) {
+        const expectedMethods = [...methods].sort();
+        if (settledMethods.length !== expectedMethods.length ||
+            settledMethods.some((method, index) => method !== expectedMethods[index])) {
             throw new Error("TPV_CLOSE_RECORD_TOTALS_INVALID");
         }
         for (const method of methods) {
