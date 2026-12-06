@@ -3,7 +3,7 @@ import { resolveTpvContext } from "backend/tpv/tpvContext";
 import { enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
-import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedCajaActual, withTpvSessionLock } from "backend/tpv/tpvRepository";
+import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedCajaActual, repairTpvSessionCloseFromTicketZ, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
 import { wql } from "backend/dataAccess";
 import { fromMinorUnits, makeTpvPayload, toMinorUnits } from "backend/tpv/tpvUtils";
@@ -147,9 +147,12 @@ export const obtenerEstadoCaja = webMethod(
             const summary = status === OPERATIONAL_CASH_STATUS.OPEN
                 ? await buildTpvSessionSummary(session)
                 : null;
+            const hasClosedZForPreviousSession = status === OPERATIONAL_CASH_STATUS.CLOSED &&
+                Boolean(session.closureReportId);
             const canOpenSession = (
                 cajaActual.projectionStatus === "NOT_INITIALIZED" ||
-                cajaActual.cashRegisterStatus === OPERATIONAL_CASH_STATUS.CLOSED
+                cajaActual.cashRegisterStatus === OPERATIONAL_CASH_STATUS.CLOSED ||
+                hasClosedZForPreviousSession
             ) && session.sessionId !== "TPV-SESSION-" + dayKey && !closePending;
             return {
                 status: "SUCCESS",
@@ -236,6 +239,9 @@ export const abrirSesionCaja = webMethod(
                         throw new Error("TPV_OPENING_FUND_MISMATCH");
                     }
                 } else if (previousSession?.status === OPERATIONAL_CASH_STATUS.CLOSED) {
+                    if (previousSession.sessionId !== sessionId) {
+                        await repairTpvSessionCloseFromTicketZ(previousSession.sessionId, traceId);
+                    }
                     const previousClose = await resolveNextOpeningFund(previousSession);
                     openingCashMinor = previousClose.openingCashMinor === null
                         ? toMinorUnits(input.openingCash, "OPENING_CASH")
