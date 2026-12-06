@@ -3,7 +3,7 @@ import { resolveTpvContext } from "backend/tpv/tpvContext";
 import { enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
-import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedPruebaCajaActual, withTpvSessionLock } from "backend/tpv/tpvRepository";
+import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedCajaActual, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
 import { wql } from "backend/dataAccess";
 import { fromMinorUnits, makeTpvPayload, toMinorUnits } from "backend/tpv/tpvUtils";
@@ -174,8 +174,8 @@ export const abrirSesionCaja = webMethod(
             }
             // Reconcile only the exact unverified PRUEBA singleton, after operator
             // authorization and request validation, under the canonical projection lock.
-            // Every non-PRUEBA projection is an idempotent no-op.
-            await reconcileUnverifiedPruebaCajaActual(traceId);
+            // Only the exact unverified legacy projection is eligible for normalization.
+            await reconcileUnverifiedCajaActual(traceId);
             // Bootstrap is an explicit side effect of the SESSION_OPEN command,
             // never a side effect of the read-only CASHIER_STATE query.
             await initializeTpvCaja(traceId);
