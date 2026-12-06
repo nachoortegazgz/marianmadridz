@@ -45,7 +45,7 @@ test("WIX-PREVIEW-03 workflow executes browser Runtime E2E and does not cancel a
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /github\.event_name != 'workflow_dispatch' \|\| inputs\.mode != 'bridge-smoke'/);
+    assert.match(workflow, /if: inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
     assert.match(workflow, /base64url/);
     assert.match(workflow, /cookies\[\] and origins\[\]/);
@@ -208,7 +208,7 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
 
 test("Wix remote Runtime uses manual dispatch; writes require independent confirmations", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.mode \|\| 'read-only' \}\}/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.mode \}\}/);
     assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && \(inputs\.mode == 'e2e' \|\| inputs\.mode == 'session-open'\)/);
     assert.match(workflow, /CONFIRM_WRITES: \$\{\{ inputs\.confirm_writes \}\}/);
@@ -304,6 +304,6 @@ test("WIX-PREVIEW-16 never publishes the Wix site and fails fast until the site 
     assert.ok(workflow.includes("default: NO"));
     assert.ok(workflow.includes("Wix currently reports Marian Madrid as Draft"));
     assert.ok(workflow.includes("this workflow never publishes the site"));
-    assert.doesNotMatch(workflow, /\\bwix publish\\b|npm run wix publish/i);
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
     assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
 });
