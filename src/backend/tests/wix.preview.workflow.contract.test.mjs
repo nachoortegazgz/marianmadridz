@@ -303,6 +303,10 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(runner.includes("Correlated cash evidence"));
     assert.ok(runner.includes("refundReplay.replayed"));
     assert.ok(runner.includes("syntheticCashReturn: true"));
+    assert.ok(runner.includes("attemptSafeE2eSessionClose"));
+    assert.ok(runner.includes('executionMode !== "e2e"'));
+    assert.ok(runner.includes("ownedSessionId"));
+    assert.ok(runner.includes("AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE"));
     assert.ok(runner.includes("externalPaymentsInvoked: false"));
     assert.ok(!runner.includes("report.externalPaymentsInvoked = true"));
     assert.ok(runner.includes('createRecordMarker() + "-E2E-PARTIAL-CARD-"'));
