@@ -322,6 +322,9 @@ jobs:
           const report = JSON.parse(await readFile(process.argv[2], "utf8"));
           console.log("- Site-wide smoke: " + String(report.result || "UNKNOWN"));
           console.log("- Pages checked: " + String(report.pageCount || 0));
+          console.log("- Booking widgets checked / failures: " +
+            String((report.bookingWidgetChecks || []).length) + " / " +
+            String((report.bookingFailures || []).length));
           console.log("- Page errors / navigation / resource failures: " +
             String((report.pageErrors || []).length) + " / " +
             String((report.navigationFailures || []).length) + " / " +
