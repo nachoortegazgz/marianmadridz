@@ -1031,12 +1031,6 @@ async function dispatch(message) {
         }
         case "CUSTOMERS_SEARCH":
             return buscarClientesTPV({ search: optionalString(payload.search, 100) || "" });
-        case "CUSTOMER_BOOKINGS":
-            return obtenerReservasClienteTPV({
-                identityId: optionalString(payload.contactId, 64) || "",
-                limit: boundedInteger(payload.limit ?? 50, "BOOKINGS_LIMIT", 1, 100),
-                cursor: optionalString(payload.cursor, 16000) || "",
-            });
         case "SALE_VALIDATE": {
             if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) {
                 throw new Error("TPV_LINES_REQUIRED");
