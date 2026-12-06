@@ -195,3 +195,21 @@ No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni
 - [Auditoría POS nativo 2026-11-23](../../archive/2026-11/qa/TPV-WIX-NATIVE-RECONCILIATION-AUDIT-2026-11-23.md)
 - [Issue #972 — clasificación de pagos históricos](https://github.com/nachoortegazgz/marianmadridz/issues/972)
 - [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order)
+
+
+## 10. Addendum — replay de pagos parciales y smoke ampliado (2026-12-06)
+
+PR #973 (`108594350a3f4a2a6c7b088b54caae5ac4828e10`) detectó y corrigió un caso de idempotencia no cubierto: si el mismo `paymentIntentId` se repetía después de que el parcial estuviera confirmado, el core solo buscaba intents no confirmados y podía tratar el replay como un nuevo parcial. La corrección busca primero el identificador en toda la selección persistida y devuelve el pago original como replay. También rechaza más de una aparición del mismo intent, importes de retry inválidos y cambios de medio/referencia/importe.
+
+**Pruebas offline ejecutadas en GitHub Actions:**
+- Backend quality gates run [47612578195](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47612578195): SUCCESS.
+- Layer 1: `LAYER 1 TOTAL: suites=40 pass=533 fail=0 failedSuites=0`.
+- Layer 2: `LAYER 2 TOTAL: suites=18 pass=293 fail=0 failedSuites=0`.
+- Suite completa: `TOTAL: suites=118 pass=1072 fail=0 failedSuites=0`.
+- Wix eCommerce cart/transactions SDK, Wix TPV SDK y ESLint: SUCCESS.
+- Secret scanning run [47612578162](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47612578162): SUCCESS.
+- Workflow TPV Runtime run [47612578171](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47612578171): contrato estático del runner SUCCESS; autenticación, Playwright y secuencia Preview/Published omitidos por tratarse de evento pull_request.
+
+**Smoke Runtime ampliado, todavía no ejecutado:** crea intención pendiente, registra parcial TARJETA, relee pedido/saldo, repite el mismo intent y exige un único pago/ledger, completa saldo con BIZUM en el mismo pedido, comprueba dos pagos y dos auditorías, proyección por medios y continúa con efectivo, tarjeta/Bizum completos, Ticket X y Ticket Z. No declarar Runtime PASS hasta ejecutar workflow_dispatch en Preview autenticado con las guardas externas confirmadas.
+
+**Veredicto:** la regresión de replay está corregida y CI offline PASS. No se crearon pedidos, pagos, sesiones ni movimientos Wix/CMS en esta intervención. Runtime real y efectos de inventario/automatizaciones siguen sin comprobarse.
