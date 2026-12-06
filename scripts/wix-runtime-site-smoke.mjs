@@ -98,7 +98,10 @@ async function main() {
         truncated: false,
     };
 
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({
+        channel: process.env.PLAYWRIGHT_CHANNEL || "msedge",
+        headless: true,
+    });
     try {
         const contextOptions = {
             serviceWorkers: "block",
