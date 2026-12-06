@@ -100,6 +100,72 @@ test("retries reuse the stored payment selection and reject tender changes", () 
     );
 });
 
+test("retrying a confirmed partial with the same intent is idempotent", () => {
+    const paymentIntentId = "99999999-9999-4999-8999-999999999999";
+    const first = prepareTpvPendingSalePayment(pendingSale, {
+        method: "TARJETA",
+        paymentIntentId,
+        amount: 5,
+        externalReference: "TPV-REPLAY-001",
+        externalPaymentConfirmed: true,
+    });
+    const confirmedPayment = {
+        ...first.payment,
+        confirmed: true,
+        writeStatus: "CONFIRMED",
+        paymentId: "wix-payment-001",
+        ledgerMovementId: "TPV_" + "b".repeat(64),
+    };
+    const afterFirst = {
+        ...pendingSale,
+        paymentSelection: [confirmedPayment],
+    };
+
+    const retry = prepareTpvPendingSalePayment(afterFirst, {
+        method: "TARJETA",
+        paymentIntentId,
+        amount: 5,
+        externalReference: "TPV-REPLAY-001",
+        externalPaymentConfirmed: true,
+    });
+
+    assert.equal(retry.isNew, false);
+    assert.equal(retry.payment, confirmedPayment);
+    assert.equal(retry.payment.paymentId, "wix-payment-001");
+    assert.equal(retry.payment.ledgerMovementId, "TPV_" + "b".repeat(64));
+    assert.equal(afterFirst.paymentSelection.length, 1);
+    assert.throws(
+        () => prepareTpvPendingSalePayment(afterFirst, {
+            method: "TARJETA",
+            paymentIntentId,
+            amount: 4.99,
+            externalReference: "TPV-REPLAY-001",
+            externalPaymentConfirmed: true,
+        }),
+        { message: "TPV_IDEMPOTENCY_CONFLICT" },
+    );
+    assert.throws(
+        () => prepareTpvPendingSalePayment(afterFirst, {
+            method: "BIZUM",
+            paymentIntentId,
+            amount: 5,
+            externalReference: "TPV-REPLAY-001",
+            externalPaymentConfirmed: true,
+        }),
+        { message: "TPV_IDEMPOTENCY_CONFLICT" },
+    );
+    assert.throws(
+        () => prepareTpvPendingSalePayment(afterFirst, {
+            method: "TARJETA",
+            paymentIntentId,
+            amount: 0,
+            externalReference: "TPV-REPLAY-001",
+            externalPaymentConfirmed: true,
+        }),
+        { message: "TPV_INVALID_PAYMENT_AMOUNT" },
+    );
+});
+
 test("new payment cannot bypass a prior reconciliation requirement", () => {
     assert.throws(
         () => prepareTpvPendingSalePayment({
