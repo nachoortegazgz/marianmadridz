@@ -260,7 +260,7 @@ test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox
     assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
     assert.match(runner, /const qaSiteConfirmed = process\.env\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
     assert.match(runner, /const externalEffectsGuarded = process\.env\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
-    assert.match(runner, /qaEnvironmentClassification: "OWNER_DESIGNATED_QA_SITE"/);
+    assert.match(runner, /qaEnvironmentClassification: liveSiteReadOnly \? "LIVE_SITE_READ_ONLY" : "OWNER_DESIGNATED_QA_SITE"/);
     assert.match(runner, /cmsDataPlane: "UNVERIFIED_BY_RUNNER"/);
     assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
     assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
@@ -367,7 +367,7 @@ test("WIX-PREVIEW-16 publish is gated and retries only confirmed transient Wix p
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
-    assert.match(workflow, /Wix CLI for Sites - Git Integration permission/);
+    assert.match(workflow, /Live-site fallback requires read-only mode and an HTTP 2xx\/3xx response/);
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(workflow.includes('sleep "$((attempt * 15))"'));
     assert.ok(pty.includes("continue.{0,100}publish"));
