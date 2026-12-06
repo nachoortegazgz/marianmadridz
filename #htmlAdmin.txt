@@ -692,7 +692,11 @@
           case 'Z_CLOSING_RES':
             setLoading(btnZClosing, false);
             if (ok && data?.recountRequired === true) {
-              info('El primer conteo no coincide. La caja queda bloqueada hasta completar el segundo conteo.');
+              const differenceSummary = Object.entries(data.differenceByPaymentMethod || {})
+                .map(([method, amount]) => method + ': ' + money(amount))
+                .join(' · ');
+              info('El primer conteo no coincide. Diferencias: ' + differenceSummary +
+                '. La caja queda bloqueada hasta completar el segundo conteo.');
               const second = promptZCount({
                 attempt: 2,
                 cashWithdrawnDefault: String(Number(data.cashWithdrawn || 0).toFixed(2)).replace('.', ','),
@@ -705,6 +709,7 @@
               const secondKey = createOperationUuid();
               if (!secondKey) {
                 err('No se pudo generar una clave segura para el segundo conteo. Recarga y continúa desde la sesión pendiente.');
+                send(MESSAGE_TYPES.CASHIER_STATE, {});
                 break;
               }
               if (!confirm('¿Confirmas el segundo conteo completo de los seis medios de pago?')) {
