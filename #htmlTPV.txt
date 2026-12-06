@@ -1707,7 +1707,7 @@ body {
       }
 
       const paymentIntentStorageKey = "tpv_payment_key_" + String(sale.saleId || sale.idempotencyKey);
-      let paymentIntentId = pendingIntent?.paymentIntentId || null;
+      let paymentIntentId = pendingIntent?.paymentIntentId || (pendingIntent ? (sale.saleId || sale.idempotencyKey) : null);
       if (!existingPayment) {
         paymentIntentId = sessionStorage.getItem(paymentIntentStorageKey);
         if (!paymentIntentId) {
