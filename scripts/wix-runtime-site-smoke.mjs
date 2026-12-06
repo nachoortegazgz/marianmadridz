@@ -84,6 +84,8 @@ async function main() {
         pageCount: 0,
         routes: [],
         pageErrors: [],
+        bookingWidgetChecks: [],
+        bookingFailures: [],
         navigationFailures: [],
         resourceFailures: [],
         consoleErrors: [],
@@ -212,6 +214,57 @@ async function main() {
                 });
             }
 
+            const bookingConfirmCount = await page.frameLocator("#html1")
+                .locator("#btnConfirm").count().catch(() => 0);
+            if (bookingConfirmCount > 0) {
+                try {
+                    const bookingFrame = page.frameLocator("#html1");
+                    await bookingFrame.locator("#heroServiceTitle").waitFor({
+                        state: "visible",
+                        timeout: 20000,
+                    });
+                    await bookingFrame.locator("#monthTitle").waitFor({
+                        state: "visible",
+                        timeout: 20000,
+                    });
+                    const serviceTitle = (await bookingFrame.locator("#heroServiceTitle").innerText()).trim();
+                    const monthTitle = (await bookingFrame.locator("#monthTitle").innerText()).trim();
+                    const errorText = (await bookingFrame.locator("#errorBanner").innerText()).trim();
+                    const calendarCellCount = await bookingFrame.locator("#calendarGrid .day-cell").count();
+                    const availableDayCount = await bookingFrame.locator("#calendarGrid .day-cell.available").count();
+                    const confirmDisabled = await bookingFrame.locator("#btnConfirm").isDisabled();
+                    const check = {
+                        route: routeRecord.route,
+                        serviceContextReady: Boolean(serviceTitle) && serviceTitle !== "Cargando servicio...",
+                        calendarReady: Boolean(monthTitle) && monthTitle !== "Cargando calendario...",
+                        calendarCellCount,
+                        availableDayCount,
+                        confirmDisabled,
+                    };
+                    report.bookingWidgetChecks.push(check);
+                    if (
+                        !check.serviceContextReady ||
+                        !check.calendarReady ||
+                        calendarCellCount === 0 ||
+                        errorText ||
+                        confirmDisabled !== true
+                    ) {
+                        report.bookingFailures.push({
+                            route: routeRecord.route,
+                            reason: "BOOKING_WIDGET_NOT_READY",
+                            check,
+                            errorPresent: Boolean(errorText),
+                        });
+                    }
+                } catch (error) {
+                    report.bookingFailures.push({
+                        route: routeRecord.route,
+                        reason: "BOOKING_WIDGET_CHECK_FAILED",
+                        message: redactText(error?.message || error),
+                    });
+                }
+            }
+
             if (item.depth >= MAX_DEPTH) continue;
             const hrefs = await page.locator("a[href]").evaluateAll((anchors) =>
                 anchors.map((anchor) => anchor.href).filter(Boolean)
@@ -239,6 +292,8 @@ async function main() {
         report.truncated = queue.length > 0;
         report.result = report.pageCount > 0 &&
             report.pageErrors.length === 0 &&
+            report.bookingWidgetChecks.length > 0 &&
+            report.bookingFailures.length === 0 &&
             report.navigationFailures.length === 0 &&
             report.resourceFailures.length === 0
             ? "PASS_SITE_SMOKE"
@@ -249,6 +304,8 @@ async function main() {
             result: report.result,
             pageCount: report.pageCount,
             pageErrors: report.pageErrors.length,
+            bookingWidgets: report.bookingWidgetChecks.length,
+            bookingFailures: report.bookingFailures.length,
             navigationFailures: report.navigationFailures.length,
             resourceFailures: report.resourceFailures.length,
             consoleErrors: report.consoleErrors.length,
