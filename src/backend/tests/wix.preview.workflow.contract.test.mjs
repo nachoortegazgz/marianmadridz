@@ -450,7 +450,8 @@ test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only recogn
 
 test("WIX-PREVIEW-21 Playwright CI pins Chromium, verifies a real browser launch and isolates browser binaries", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH: \$\{\{ runner\.temp \}\}\/playwright-browsers/);
+    assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH="\$RUNNER_TEMP\/playwright-browsers"/);
+    assert.match(workflow, /echo "PLAYWRIGHT_BROWSERS_PATH=\$PLAYWRIGHT_BROWSERS_PATH" >> "\$GITHUB_ENV"/);
     assert.match(workflow, /npm install --global @playwright\/test@1\.65\.1/);
     assert.match(workflow, /playwright install --with-deps chromium/);
     assert.match(workflow, /timeout-minutes: 15/);
