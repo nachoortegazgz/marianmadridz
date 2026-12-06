@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
+const siteSmokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
 const qualityWorkflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
 
@@ -357,4 +358,21 @@ test("WIX-PREVIEW-17 PR quality gates execute Wix Runtime tooling syntax checks 
     assert.ok(workflow.includes("python3 scripts/wix-preview-pty.py --self-test"));
     assert.ok(workflow.includes("Validate Wix Runtime E2E runner syntax"));
     assert.ok(workflow.includes("node --check scripts/wix-preview-tpv-e2e.mjs"));
+    assert.ok(workflow.includes("node --check scripts/wix-runtime-site-smoke.mjs"));
+});
+
+test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without business writes", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    const smoke = await readFile(siteSmokeUrl, "utf8");
+    assert.ok(workflow.includes("Run site-wide read-only page smoke"));
+    assert.ok(workflow.includes("node scripts/wix-runtime-site-smoke.mjs"));
+    assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
+    assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
+    assert.ok(smoke.includes("storageState: storageStatePath"));
+    assert.ok(smoke.includes("page.goto(target"));
+    assert.ok(smoke.includes('page.on("pageerror"'));
+    assert.ok(smoke.includes("MAX_PAGES = 40"));
+    assert.ok(smoke.includes("MAX_DEPTH = 2"));
+    assert.ok(smoke.includes("PASS_SITE_SMOKE"));
+    assert.doesNotMatch(smoke, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|TICKET_Z|REFUND/);
 });
