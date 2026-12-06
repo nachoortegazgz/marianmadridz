@@ -203,11 +203,24 @@ jobs:
           set -e
           if [ "$status" -ne 0 ]; then
             if grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log; then
-              echo "::error::Wix Preview requires a prior site publication. Merge the authorized [WIX-PUBLISH-BOOTSTRAP] commit to main, or run workflow_dispatch on main with publish_site_confirmed=YES; also verify CLI_API_KEY has Wix CLI for Sites - Git Integration permission."
+              if [ "$WIX_TPV_E2E_MODE" = "read-only" ]; then
+                LIVE_URL="https://www.marianmadrid.es/"
+                HTTP_STATUS="$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "$LIVE_URL" || true)"
+                case "$HTTP_STATUS" in
+                  2??|3??)
+                    printf '%s\\n' "$LIVE_URL" > wix-preview-url.txt
+                    echo "WIX_RUNTIME_TARGET=published-site-read-only" >> "$GITHUB_ENV"
+                    echo "::warning::Wix Preview deployment pipeline is unavailable; falling back to the published site for read-only tests only. Operational writes remain disabled."
+                    exit 0
+                    ;;
+                esac
+              fi
+              echo "::error::Wix Preview deployment pipeline is unavailable. Live-site fallback requires read-only mode and an HTTP 2xx/3xx response."
             fi
             exit "$status"
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
+          echo "WIX_RUNTIME_TARGET=wix-preview" >> "$GITHUB_ENV"
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt)"
           node --input-type=module - "$PREVIEW_URL" <<'NODE'
           const value = process.argv[2] || "";
@@ -345,6 +358,7 @@ jobs:
         env:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
           COMMIT_SHA: ${{ github.sha }}
+          RUNTIME_TARGET: ${{ env.WIX_RUNTIME_TARGET }}
         run: |
           {
             printf '%s\n' "## Wix Runtime E2E"
