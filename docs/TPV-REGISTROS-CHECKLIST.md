@@ -48,7 +48,7 @@ Según el encabezado de actualización de `bugstpv.md`, los siguientes elementos
 - [ ] **TPV-10 — Bono bloqueado** (Fricción temporal (V1)).
 - [ ] **TPV-11 — Tarjeta regalo bloqueada** (Fricción temporal (V1)).
 - [ ] **TPV-12 — Otros medios bloqueados** (Fricción temporal (V1)).
-- [x] **TPV-13 — Pago dividido bloqueado** (decisión V1). Un único medio de pago por venta; validado en widget, controlador y backend. El backend rechaza arrays con más de un pago mediante `TPV_SPLIT_TENDER_UNSUPPORTED`.
+- [ ] **TPV-13 — Pagos parciales secuenciales**. Implementación de código en PR #957: una venta/pedido Wix con pagos individuales acumulativos, saldo pendiente y justificante por parcial. El lote de varios medios en una sola petición se rechaza con `TPV_PAYMENT_BATCH_UNSUPPORTED`. CI post-merge falló y Runtime Wix no está comprobado; pendiente corregir contratos y validar el ciclo completo.
 - [x] **TPV-14 — Cambio limitado al efectivo** (Seguridad / Integridad). El cambio se calcula solo para EFECTIVO; los demás medios no están habilitados. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-15 — Ticket vacío bloqueado** (Integridad). Se rechazan tickets vacíos antes de persistir. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
 - [x] **TPV-16 — Registro sin sesión bloqueado** (Seguridad / Integridad). Los WebMethods de escritura exigen sesión de caja abierta. Código verificado y CI offline PASS en PR #718/#720/#722; Runtime Preview pendiente.
