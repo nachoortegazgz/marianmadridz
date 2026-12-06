@@ -207,8 +207,8 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
     const nativeCommerce = await readFile(new URL("../tpv/tpvNativeCommerce.js", import.meta.url), "utf8");
-    assert.match(runner, /WIX_PUBLISHED_QA/);
-    assert.match(runner, /WIX_PUBLISHED_QA_SITE_DATA/);
+    assert.match(runner, /WIX_PUBLISHED_SITE_READ_ONLY/);
+    assert.match(runner, /LIVE_SITE_DATA_READ_ONLY/);
     assert.match(runner, /externalPaymentConfirmed/);
     assert.match(runner, /externalReference/);
     assert.doesNotMatch(runner, /simulated-payment-gateway|simulatedGatewayInvoked|PAYMENT_SIMULATE/);
