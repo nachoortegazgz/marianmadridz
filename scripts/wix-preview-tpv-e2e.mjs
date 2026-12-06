@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
 const previewUrl = process.env.WIX_PREVIEW_URL;
@@ -11,7 +11,9 @@ const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const writeMode = executionMode === "session-open" || executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
-const testCustomerName = String(process.env.WIX_TPV_TEST_CUSTOMER_NAME || "").trim();
+const testCustomerName = "Nacho Ortega";
+const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim();
+const testCustomerPhone = String(process.env.WIX_QA_CUSTOMER_PHONE || "").trim();
 const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
 const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
 const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
@@ -42,7 +44,7 @@ const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
 function createRecordMarker() {
     const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    const uniquePart = randomUUID().replace(/-/g, "").slice(0, 7).toUpperCase();
+    const uniquePart = String(randomInt(0, 10000000)).padStart(7, "0");
     return `PRUEBA-${datePart}-${uniquePart}`;
 }
 
@@ -57,8 +59,9 @@ if (writeMode) {
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
     if (executionMode === "e2e") {
-        assert.ok(testCustomerName, "E2E writes require WIX_TPV_TEST_CUSTOMER_NAME in GitHub Actions secrets");
-        assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of the secret-designated test customer");
+        assert.ok(testCustomerEmail, "E2E writes require WIX_QA_CUSTOMER_EMAIL in GitHub Actions secrets");
+        assert.ok(testCustomerPhone, "E2E writes require WIX_QA_CUSTOMER_PHONE in GitHub Actions secrets");
+        assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of Nacho Ortega as the QA customer");
     }
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
@@ -687,16 +690,30 @@ async function run() {
             .toLocaleLowerCase("es");
         const matches = (Array.isArray(customerData.items) ? customerData.items : [])
             .filter((item) => normalizeName(item.displayName) === normalizeName(testCustomerName));
-        assert.equal(matches.length, 1,
-            "E2E requires exactly one existing Wix Contact matching the secret-designated customer; found " + matches.length);
-        testCustomerContactId = String(matches[0].identityId || "");
+        assert.ok(matches.length > 0, "No Wix Contact matched the QA customer name");
+        const emailAt = testCustomerEmail.lastIndexOf("@");
+        assert.ok(emailAt > 0 && emailAt < testCustomerEmail.length - 1,
+            "WIX_QA_CUSTOMER_EMAIL is not a valid email address");
+        const expectedEmailHint = testCustomerEmail.slice(0, 1) + "•••@" + testCustomerEmail.slice(emailAt + 1);
+        const phoneDigits = testCustomerPhone.replace(/\D/g, "");
+        assert.ok(phoneDigits.length >= 4, "WIX_QA_CUSTOMER_PHONE must contain at least four digits");
+        const expectedPhoneHint = "••••" + phoneDigits.slice(-4);
+        const identityMatches = matches.filter((item) =>
+            String(item.emailHint || "").toLocaleLowerCase("es") === expectedEmailHint.toLocaleLowerCase("es") &&
+            item.phoneHint === expectedPhoneHint
+        );
+        assert.equal(identityMatches.length, 1,
+            "E2E requires exactly one Nacho Ortega contact matching both private email and phone hints; found " + identityMatches.length);
+        testCustomerContactId = String(identityMatches[0].identityId || "");
         assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testCustomerContactId),
-            "Secret-designated Wix Contact ID is invalid");
+            "QA Wix Contact ID is invalid");
         report.testCustomer = {
             label: "DESIGNATED_QA_CUSTOMER",
             contactIdSha256: createHash("sha256").update(testCustomerContactId).digest("hex"),
             contactResolved: true,
             selectedForAllSales: true,
+            emailHintMatched: true,
+            phoneHintMatched: true,
         };
     }
 
