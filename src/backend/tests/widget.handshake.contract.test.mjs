@@ -240,7 +240,7 @@ test("admin page verifies postMessage capability before using the fallback widge
 
 test("service iframe session nonce is a 256-bit lowercase hexadecimal value and fails closed without crypto", () => {
   const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
-  const start = serviceWidget.indexOf("function createSessionNonce(){");
+  const start = serviceWidget.indexOf("function createSessionNonce() {");
   const end = serviceWidget.indexOf("\nfunction resolveParentOrigin", start);
   assert.ok(start >= 0 && end > start);
   const nonceFactorySource = serviceWidget.slice(start, end);
