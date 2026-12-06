@@ -1639,6 +1639,12 @@ async function run() {
         expectedCashMinor,
         ticketXVerified: true,
         ticketZVerified: true,
+        ticketZRecountVerified: report.ticketZ?.firstCountRequiredRecount === true &&
+            report.ticketZ?.countAttempt === 2,
+        ticketZIdempotentReplay: report.ticketZ?.idempotentReplay === true,
+        ticketZAllPaymentMethodsReconciled: TPV_Z_PAYMENT_METHODS.every((method) =>
+            Math.round(Number(report.ticketZ?.differenceByPaymentMethod?.[method]) * 100) === 0
+        ),
         sessionClosed: true,
     };
     await persistReport();
