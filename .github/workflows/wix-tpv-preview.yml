@@ -1,6 +1,10 @@
 name: Wix TPV Runtime E2E — Editor Preview / Published QA
 
 on:
+  push:
+    branches:
+      - main
+      - feat/tpv-z-count-by-payment-method-*
   pull_request:
     branches: [main]
     paths:
@@ -67,6 +71,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  wix-cli-auth:
+    name: Wix CLI API-key authentication (push/manual only)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+      - name: Install Wix CLI
+        run: |
+          npm install --global @wix/cli
+          npm list --global @wix/cli --depth=0
+      - name: Authenticate with repository secret
+        env:
+          CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
+        run: |
+          set +x
+          test -n "$CLI_API_KEY" || { echo "::error::Missing repository Actions secret CLI_API_KEY"; exit 1; }
+          wix login --api-key "$CLI_API_KEY"
+          wix whoami
   tpv-e2e:
     name: ${{ github.event_name == 'pull_request' && 'TPV workflow static contract (no Wix credentials)' || 'TPV Runtime E2E (manual dispatch)' }}
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
