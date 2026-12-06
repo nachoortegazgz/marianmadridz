@@ -237,7 +237,7 @@ def run_cli(command: str) -> None:
                         if PIPELINE_ERROR_RE.search(text) and command == "publish":
                             # Wix CLI asks for feedback after this deployment failure.
                             # Decline it so the runner exits with the actual deployment error.
-                            os.write(master_fd, b"n\\r")
+                            os.write(master_fd, b"n\r")
                             raise RuntimeError(
                                 "Wix production publish failed with PUBLISH_PIPELINE_TASK_NOT_FOUND. "
                                 "The CLI reported a temporary deployment-pipeline system error."
