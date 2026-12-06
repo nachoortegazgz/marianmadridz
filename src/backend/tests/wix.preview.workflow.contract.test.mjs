@@ -46,7 +46,7 @@ test("WIX-PREVIEW-03 workflow executes browser Runtime E2E and does not cancel a
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /if: inputs\.mode != 'bridge-smoke'/);
+    assert.match(workflow, /if: github\.event_name != 'workflow_dispatch' \|\| inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
     assert.match(workflow, /base64url/);
     assert.match(workflow, /cookies\[\] and origins\[\]/);
@@ -77,7 +77,7 @@ test("WIX-PREVIEW-06 authenticated read-only is the default; bridge smoke is exp
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
     assert.ok(workflow.includes("default: read-only"));
-    assert.match(workflow, /inputs\.mode != 'bridge-smoke'/);
+    assert.match(workflow, /github\.event_name != 'workflow_dispatch' \|\| inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
     assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site[\s\S]*?default: NO/);
     assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges[\s\S]*?default: NO/);
@@ -209,7 +209,7 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
 
 test("Wix Runtime uses read-only on PR/push and manual dispatch for writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.mode \}\}/);
+    assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}"));
     assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && \(inputs\.mode == 'e2e' \|\| inputs\.mode == 'session-open'\)/);
     assert.match(workflow, /CONFIRM_WRITES: \$\{\{ inputs\.confirm_writes \}\}/);
@@ -277,6 +277,13 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(workflow.includes("secrets.WIX_QA_CUSTOMER_PHONE"));
 
     assert.ok(runner.includes('const testCustomerName = "Nacho Ortega";'));
+    assert.ok(runner.includes("WIX_QA_CUSTOMER_EMAIL"));
+    assert.ok(runner.includes("WIX_QA_CUSTOMER_PHONE"));
+    assert.ok(runner.includes("search: testCustomerName"));
+    assert.ok(runner.includes("item.emailHint") && runner.includes("item.phoneHint"));
+    assert.ok(runner.includes("randomInt(0, 10000000)"));
+    assert.ok(!runner.includes("WIX_TPV_TEST_CUSTOMER_NAME"));
+    assert.ok(!workflow.includes("WIX_TPV_TEST_CUSTOMER_NAME"));
     assert.ok(runner.includes('phase = "test-customer-resolution"'));
     assert.ok(runner.includes('"CUSTOMERS_SEARCH"'));
     assert.ok(runner.includes("assert.equal(identityMatches.length, 1"));
@@ -303,7 +310,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(sales.includes("customerContactId,"));
     assert.ok(sales.includes("customerContactId: record.customerContactId || null"));
     assert.ok(nativeCommerce.includes("offlinePayment: true"));
-
+    assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
     assert.ok(pty.includes('os.write(master_fd, b"\\x1b[B")'));
     assert.ok(pty.includes("time.sleep(0.2)"));
     assert.ok(pty.includes('os.write(master_fd, b"\\r")'));
