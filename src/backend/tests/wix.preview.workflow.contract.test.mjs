@@ -41,7 +41,7 @@ test("WIX-PREVIEW-03 workflow executes browser Runtime E2E and does not cancel a
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /node scripts\/wix-preview-tpv-e2e\.mjs/);
     assert.match(workflow, /cancel-in-progress: false/);
-    assert.match(workflow, /timeout-minutes: 60/);
+    assert.match(workflow, /timeout-minutes: 75/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --self-test/);
 });
 
