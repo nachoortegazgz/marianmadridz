@@ -173,5 +173,6 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - Inventario live: 24 productos, 30 variantes, 30 inventory items rastreados, una ubicación, sin stock cero/negativo.
 - Wix Apps instaladas/enabled: Stores, eCommerce, Bookings, Gift Cards, Invoices, Members Area y Blog.
 - CMS live: TransaccionesTPV 0; MovimientosCaja 0; CajaActual 1 legacy OPEN/ONLINE/PRUEBA sin sessionId; ControlOperativo 123 y 0 locks activos; HistoricoCierresZ 1 legacy SIMULATED sin sessionId/fondo.
+- Payments API: 8 registros históricos (5 POS Cash, 2 Pay in Person, 1 tarjeta por `com.wix.wixpay.us`; 7 APPROVED, 1 REFUND). Los ocho `transaction.order.id` devuelven 404 en Orders; no están enlazados al ledger TPV propio y su origen real/QA no está determinado.
 - CI PR #968: 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
 - Wix Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
