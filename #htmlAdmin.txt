@@ -380,7 +380,7 @@
           cashSessionMetaBody.textContent='Sin datos de sesión.'; cashLastOperationBody.textContent='Sin operaciones registradas en esta sesión.';
           return;
         }
-        btnZClosing.disabled = state.cashRegisterStatus !== 'ABIERTA';
+        btnZClosing.disabled = !['ABIERTA', 'CIERRE_PENDIENTE'].includes(state.cashRegisterStatus);
         cashSaldo.textContent = money(state.netAmount);
         cashOps.textContent = Number.isFinite(Number(state.totalOperations)) ? String(state.totalOperations) : '--';
         cashDiaKey.textContent = state.operationDate || '--';
@@ -438,36 +438,94 @@
         if (t.ticketNumber) appendLine('Nº: ' + t.ticketNumber);
         if (t.concept) appendLine('Concepto: ' + t.concept);
         if (t.amount != null) appendLine('Importe: ' + money(t.amount));
+        if (t.breakdown && typeof t.breakdown === 'object') {
+          for (const [method, amount] of Object.entries(t.breakdown)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
+        if (t.cashWithdrawn != null) appendLine('Efectivo retirado: ' + money(t.cashWithdrawn));
+        if (t.fundCash != null) appendLine('Fondo restante: ' + money(t.fundCash));
+        if (t.countReconciliationStatus) appendLine('Conciliación: ' + t.countReconciliationStatus);
         if (t.traceId) appendLine('Traza: ' + t.traceId);
         if (t.fiscalFingerprint) appendLine('Huella fiscal: ' + t.fiscalFingerprint);
       }
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
+      function parsePromptAmount(raw) {
+        let value = String(raw ?? '').trim().replace(/\\s+/g, '');
+        if (value.includes(',') && value.includes('.')) {
+          value = value.lastIndexOf(',') > value.lastIndexOf('.')
+            ? value.replace(/\\./g, '').replace(',', '.')
+            : value.replace(/,/g, '');
+        } else if (value.includes(',')) {
+          value = value.replace(',', '.');
+        }
+        const amount = Number(value);
+        return Number.isFinite(amount) && amount >= 0 ? amount : null;
+      }
+
+      function promptZCount({ attempt, cashWithdrawnDefault = '0,00', reasonDefault = '' }) {
+        const methods = [
+          ['EFECTIVO', 'Efectivo'],
+          ['TARJETA', 'Tarjeta'],
+          ['BIZUM', 'Bizum'],
+          ['BONO', 'Bono'],
+          ['TARJETA_REGALO', 'Tarjeta regalo'],
+          ['OTROS', 'Otros']
+        ];
+        const countedByPaymentMethod = {};
+        for (const [key, label] of methods) {
+          const raw = window.prompt(
+            (attempt === 2 ? 'SEGUNDO CONTEO · ' : 'PRIMER CONTEO · ') +
+              'Importe contado de ' + label + ' en euros (ej. 300,00):'
+          );
+          if (raw === null) return null;
+          const amount = parsePromptAmount(raw);
+          if (amount === null) {
+            err('El importe contado de ' + label + ' no es válido.');
+            return null;
+          }
+          countedByPaymentMethod[key] = amount;
+        }
+        const rawWithdrawal = window.prompt(
+          'Efectivo que se retira del cajón (ej. 200,00):',
+          String(cashWithdrawnDefault)
+        );
+        if (rawWithdrawal === null) return null;
+        const cashWithdrawn = parsePromptAmount(rawWithdrawal);
+        if (cashWithdrawn === null) {
+          err('El efectivo a retirar debe ser un importe válido igual o superior a cero.');
+          return null;
+        }
+        const differenceReason = window.prompt('Observaciones del cierre (opcional):', reasonDefault);
+        if (differenceReason === null) return null;
+        return { countedByPaymentMethod, cashWithdrawn, differenceReason: differenceReason.trim() };
+      }
+
       btnZClosing.addEventListener('click', () => {
-        const sessionId = String(contextData?.cashierState?.sessionId || '').trim();
-        if (!sessionId) {
-          err('No hay una sesión TPV v3 abierta identificada. Actualiza el estado de caja.');
+        const cashierState = contextData?.cashierState || {};
+        const sessionId = String(cashierState.sessionId || '').trim();
+        if (!sessionId || !['ABIERTA', 'CIERRE_PENDIENTE'].includes(cashierState.cashRegisterStatus)) {
+          err('No hay una sesión TPV v3 abierta o pendiente de segundo conteo. Actualiza el estado de caja.');
           return;
         }
-        const rawCountedCash = window.prompt('Introduce el efectivo contado físicamente en euros (ej. 300,00):');
-        if (rawCountedCash === null) return;
-        const countedCash = Number(String(rawCountedCash).trim().replace(',', '.'));
-        if (!Number.isFinite(countedCash) || countedCash < 0) {
-          err('El efectivo contado debe ser un importe válido igual o superior a cero.');
-          return;
-        }
-        const differenceReason = window.prompt('Motivo de la diferencia (déjalo vacío si el efectivo coincide):');
-        if (differenceReason === null) return;
+        const attempt = cashierState.closePending === true ||
+          cashierState.cashRegisterStatus === 'CIERRE_PENDIENTE' ? 2 : 1;
+        const form = promptZCount({ attempt });
+        if (!form) return;
         const idempotencyKey = createOperationUuid();
         if (!idempotencyKey) {
           err('No se pudo generar una clave segura para el cierre. Recarga la página e inténtalo de nuevo.');
           return;
         }
-        if (!confirm('¿Confirmas el Cierre Z de la sesión ' + sessionId + '? La caja quedará cerrada.')) return;
+        if (!confirm('¿Confirmas el ' + (attempt === 2 ? 'segundo conteo y cierre Z' : 'primer conteo del cierre Z') +
+          ' de la sesión ' + sessionId + '?')) return;
         setLoading(btnZClosing, true);
         send(MESSAGE_TYPES.Z_CLOSING, {
           sessionId,
-          countedCash,
-          differenceReason: differenceReason.trim(),
+          countedByPaymentMethod: form.countedByPaymentMethod,
+          cashWithdrawn: form.cashWithdrawn,
+          countAttempt: attempt,
+          differenceReason: form.differenceReason,
           idempotencyKey
         });
       });
@@ -620,17 +678,50 @@
             break;
           case 'Z_CLOSING_RES':
             setLoading(btnZClosing, false);
-            if (ok) {
+            if (ok && data?.recountRequired === true) {
+              info('El primer conteo no coincide. La caja queda bloqueada hasta completar el segundo conteo.');
+              const second = promptZCount({
+                attempt: 2,
+                cashWithdrawnDefault: String(Number(data.cashWithdrawn || 0).toFixed(2)).replace('.', ','),
+                reasonDefault: data.differenceReason || ''
+              });
+              if (!second) break;
+              const secondKey = createOperationUuid();
+              if (!secondKey) {
+                err('No se pudo generar una clave segura para el segundo conteo. Recarga y continúa desde la sesión pendiente.');
+                break;
+              }
+              if (!confirm('¿Confirmas el segundo conteo completo de los seis medios de pago?')) break;
+              setLoading(btnZClosing, true);
+              send(MESSAGE_TYPES.Z_CLOSING, {
+                sessionId: data.sessionId,
+                countedByPaymentMethod: second.countedByPaymentMethod,
+                cashWithdrawn: second.cashWithdrawn,
+                countAttempt: 2,
+                differenceReason: second.differenceReason,
+                idempotencyKey: secondKey
+              });
+              break;
+            }
+            if (ok && data?.closed === true) {
               info('Cierre Z TPV v3 completado.');
               renderTicket({
                 title: 'TICKET Z',
                 ticketNumber: data?.reportId,
                 concept: 'Cierre de sesión ' + String(data?.sessionId || ''),
                 amount: data?.countedCash,
+                breakdown: data?.countedByPaymentMethod,
+                cashWithdrawn: data?.cashWithdrawn,
+                fundCash: data?.fundCash,
+                countReconciliationStatus: data?.countReconciliationStatus,
                 traceId: payload.traceId || msg.traceId || null
               });
               send(MESSAGE_TYPES.CASHIER_STATE, {});
-            } else err(error?.message || 'Error en Cierre Z.');
+            } else if (!ok) {
+              err(error?.message || 'Error en Cierre Z.');
+            } else {
+              err('El backend no confirmó el cierre Z.');
+            }
             break;
           case 'FISCAL_SUMMARY_RES':
             setLoading(btnFiscalSummary, false);
