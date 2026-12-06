@@ -1,6 +1,6 @@
 # Índice documental — Marian Madrid
 
-**Vigencia:** 2026-12-05 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-06 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## Documentación activa
 
