@@ -162,6 +162,16 @@ async function main() {
                     timeout: NAVIGATION_TIMEOUT_MS,
                 });
                 await page.locator("body").waitFor({ state: "visible", timeout: BODY_TIMEOUT_MS });
+                if (isPublishedSite) {
+                    await page.waitForFunction(
+                        () => Boolean(document.body && (
+                            document.body.innerText.trim().length > 0 ||
+                            document.querySelector("#SITE_CONTAINER, #PAGES_CONTAINER")
+                        )),
+                        null,
+                        { timeout: 20000 }
+                    ).catch(() => {});
+                }
                 await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
             } catch (error) {
                 report.navigationFailures.push({
@@ -201,6 +211,10 @@ async function main() {
                 status,
                 titlePresent: Boolean(String(title || "").trim()),
                 bodyTextLength,
+                bodyHtmlLength: await page.locator("body").evaluate((element) => element.innerHTML.length).catch(() => 0),
+                documentReadyState: await page.evaluate(() => document.readyState).catch(() => "unknown"),
+                wixSiteContainerCount: await page.locator("#SITE_CONTAINER").count().catch(() => 0),
+                wixPagesContainerCount: await page.locator("#PAGES_CONTAINER").count().catch(() => 0),
                 visibleElementCount,
                 depth: item.depth,
             };
