@@ -95,6 +95,7 @@ jobs:
     timeout-minutes: 75
     env:
       WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright-browsers
 
     steps:
       - name: Checkout exact tested commit
@@ -323,9 +324,33 @@ jobs:
 
       - name: Install pinned Playwright and Chromium
         id: playwright
+        timeout-minutes: 15
         run: |
+          set -euo pipefail
           npm install --global @playwright/test@1.65.1
+          PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           playwright install --with-deps chromium
+          node --input-type=module - "$PLAYWRIGHT_MODULE_ROOT" <<'NODE'
+          import assert from "node:assert/strict";
+          import { createRequire } from "node:module";
+
+          const moduleRoot = process.argv[2];
+          assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT is required");
+          const require = createRequire(moduleRoot + "/@playwright/test/index.js");
+          const { chromium } = require("playwright");
+          assert.ok(chromium, "Playwright Chromium API is unavailable");
+
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const page = await browser.newPage();
+            await page.setContent("<!doctype html><title>Marian Madrid Playwright CI</title>");
+            assert.equal(await page.title(), "Marian Madrid Playwright CI");
+            console.log("PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS");
+            console.log("PLAYWRIGHT_BROWSER=chromium");
+          } finally {
+            await browser.close();
+          }
+          NODE
 
       - name: Run site-wide read-only page smoke
         if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'
