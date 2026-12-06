@@ -21,7 +21,6 @@ async function persistTpvSessionClose({
     operatorId,
     closedAt,
     traceId,
-    onPersisted,
 }) {
     const countedCashMinor = countedByPaymentMethodMinor.EFECTIVO;
     const expectedCashMinor = expectedByPaymentMethodMinor.EFECTIVO;
@@ -244,6 +243,7 @@ async function finalizeTpvZClose({
     reason,
     totals,
     traceId,
+    onPersisted,
 }) {
     const countedCashMinor = countedByPaymentMethodMinor.EFECTIVO;
     if (cashWithdrawnMinor > countedCashMinor) {
@@ -282,6 +282,7 @@ async function finalizeTpvZClose({
             closedAt: prior.generatedAt,
             traceId,
         });
+        onPersisted?.();
         return zCloseResponse(prior, operator, traceId, true);
     }
 
@@ -585,6 +586,7 @@ export const generarCierreZ = webMethod(
                             throw new Error("TPV_IDEMPOTENCY_CONFLICT");
                         }
                         const priorTotals = prior.totals || {};
+                        persisted = true;
                         await persistTpvSessionClose({
                             sessionId: prior.sessionId,
                             countedByPaymentMethodMinor: priorTotals.countedByPaymentMethodMinor,
@@ -600,7 +602,7 @@ export const generarCierreZ = webMethod(
                         await appendTpvAudit({
                             idempotencyKey: "TICKET_Z:" + TPV_RUNTIME_POLICY.SITE_ID + ":" + prior.sessionId + ":AUDIT",
                             action: "TICKET_Z_CLOSED",
-                            actorId: operator.operatorId,
+                            actorId: String(priorTotals.operatorId || operator.operatorId),
                             entityType: "TICKET_Z",
                             entityId: prior.reportId,
                             traceId,
@@ -654,10 +656,6 @@ export const generarCierreZ = webMethod(
             if (countAttempt === 2 && session.closePending !== true) {
                 throw new Error("TPV_Z_FIRST_COUNT_REQUIRED");
             }
-            if (countAttempt === 1 && session.closePending === true) {
-                throw new Error("TPV_CLOSE_PENDING_STATE_INVALID");
-            }
-
             return await withTpvSessionLock(session.sessionId, traceId, async () => {
                 const activeSession = await latestTpvSession();
                 if (!activeSession || activeSession.sessionId !== session.sessionId ||
