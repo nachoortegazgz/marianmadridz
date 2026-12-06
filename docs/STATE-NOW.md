@@ -13,7 +13,7 @@
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951), [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), [#957](https://github.com/nachoortegazgz/marianmadridz/pull/957) y [#958](https://github.com/nachoortegazgz/marianmadridz/pull/958) fusionadas. #957/#958 contienen el flujo de pagos parciales secuenciales y sus pruebas; #954 gobierna el acceso de página por Wix nativo.
+- [Verificado en GitHub] PR [#949](https://github.com/nachoortegazgz/marianmadridz/pull/949), [#950](https://github.com/nachoortegazgz/marianmadridz/pull/950), [#951](https://github.com/nachoortegazgz/marianmadridz/pull/951), [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), [#957](https://github.com/nachoortegazgz/marianmadridz/pull/957), [#958](https://github.com/nachoortegazgz/marianmadridz/pull/958) y [#959](https://github.com/nachoortegazgz/marianmadridz/pull/959) fusionadas. #957/#958 contienen el flujo de pagos parciales secuenciales y sus pruebas; #954 gobierna el acceso de página por Wix nativo.
 - [Verificado en GitHub] PR #943, #945, #948, #942 y #946 cerradas. El guard token/siteId que #946 introdujo queda retirado por #954.
 - [CI ejecutado] PR #951 backend offline quality gates: [run 47475510914](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47475510914) — `completed / success`; log literal: `TOTAL: suites=118 pass=1062 fail=0 failedSuites=0`; Layer 1 `40/523/0`; Layer 2 `18/291/0`; SDK checks y `npm run lint` SUCCESS.
 - [CI ejecutado] PR #951 secret scanning: run `47475510908` SUCCESS. Audit artifact: 13 advisories moderate, 0 high, 0 critical.
@@ -84,7 +84,7 @@ La revisión integra #949 (limpieza de import), #950 (auditoría Bookings), #951
 
 ## Addendum vigente — 2026-12-06 — pagos parciales secuenciales
 
-- [Verificado en GitHub] main apunta a fceaf3a590d0ea30b31017f9066245d65e2b9945. PR #957 y #958 están fusionadas; PR #959 es esta actualización documental y permanece abierta hasta superar sus comprobaciones.
+- [Verificado en GitHub] main apunta a fceaf3a590d0ea30b31017f9066245d65e2b9945. PR #957 y #958 están fusionadas; PR #959 es esta actualización documental y está fusionada en main (`8227ebe3`).
 - [Verificado en código por diff de PR] Una venta conserva un único pedido Wix. Cada cobro parcial se envía de forma secuencial con un paymentIntentId propio y orderTransactions.addPayments; el backend acumula pagos confirmados, calcula amountPaidMinor y pendingBalanceMinor, y solo considera pagada la venta al alcanzar el total.
 - [Verificado en diff/tests de PR] La interfaz muestra total, pagado y pendiente; ofrece registro del pago restante, mantiene intent/medio/referencia/importe en reintentos, y evita repetir un cobro externo ya iniciado. El exceso de efectivo se trata como cambio; solo el importe aplicado se añade al pedido.
 - [Verificado en GitHub Actions] Backend offline quality gates run [47592715273](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47592715273) SUCCESS; 118 suites, 1.063 PASS, 0 FAIL; Layer 1 40/525/0; Layer 2 18/291/0; SDK y ESLint SUCCESS. Secret scanning [47592715276](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47592715276) SUCCESS.
