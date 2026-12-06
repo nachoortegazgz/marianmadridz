@@ -258,13 +258,16 @@ test("TPV parent-origin allowlist includes the Wix parastorage parent host", () 
   assert.ok(tpvHtml.includes('.parastorage.com'));
 });
 
-test("dual booking slots show only phase-one start time while preserving the F2 payload", () => {
+test("dual booking slots show both phase times and the F2 gap while preserving the payload", () => {
   const renderStart = calendarHtml.indexOf("function renderSlots(raw){");
   const renderEnd = calendarHtml.indexOf("\nfunction buildBookingPayload", renderStart);
   assert.ok(renderStart >= 0 && renderEnd > renderStart);
   const renderer = calendarHtml.slice(renderStart, renderEnd);
-  assert.match(renderer, /p\.textContent=slotTime\(slotStart\(s\)\)/);
-  assert.doesNotMatch(renderer, /slotF2|slot-subtime|F2 /);
+  assert.match(renderer, /phase2Start=slot\?\.slotF2\?\.localStartDate/);
+  assert.match(renderer, /Fase 2 · /);
+  assert.match(renderer, /espera /);
+  assert.match(renderer, /aria-pressed/);
+  assert.match(calendarHtml, /function slotGapMinutes\(slot\)/);
   const payloadStart = calendarHtml.indexOf("function buildBookingPayload()");
   const payloadEnd = calendarHtml.indexOf("\nfunction confirmBooking", payloadStart);
   assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
@@ -339,8 +342,14 @@ test("service widget updates total duration with selected add-ons and renders Pr
   assert.match(serviceHtml, /Bono de sesiones para utilizar en Marian Madrid/);
 });
 
-test("service widget validates bridgeId before accepting an MM_BOOK response", () => {
-  assert.match(serviceHtml, /if \(!state\.bridgeId \|\| clean\(message\.bridgeId\) !== state\.bridgeId\)/);
+test("service widget validates bridgeId, source, origin, nonce and response correlation", () => {
+  assert.match(serviceHtml, /!state\.bridgeId[\s\S]{0,120}clean\(message\.bridgeId\) !== state\.bridgeId/);
+  assert.match(serviceHtml, /event\.source !== window\.parent/);
+  assert.match(serviceHtml, /isTrustedOrigin\(eventOrigin, message\)/);
+  assert.match(serviceHtml, /message\.messageId\) !== state\.activeBookMessageId/);
+  assert.match(serviceHtml, /window\.crypto\.getRandomValues/);
+  assert.match(serviceHtml, /responseStatus !== "SUCCESS"[\s\S]{0,100}state\.activeBookMessageId = ""/);
+  assert.match(serviceHtml, /Keep the correlation after SUCCESS/);
 });
 
 

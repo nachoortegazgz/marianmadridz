@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { mergeLocationQuery } from '../../public/mmUtils.js';
 
 const pageSource = readFileSync(
   new URL('../../pages/Pagina de servicio 2.xnfr4.js', import.meta.url),
@@ -57,4 +58,26 @@ test("SERVICE-ROUTE-04 acknowledges MM_BOOK before calendar navigation and requi
   assert.ok(bookingStart >= 0 && successIndex > bookingStart);
   assert.ok(navigationIndex > successIndex,
     "the widget must receive MM_BOOK SUCCESS before navigation starts");
+});
+
+
+test('SERVICE-ROUTE-05 canonical URL serviceId wins over a Preview route slug', () => {
+  const serviceId = '11111111-1111-4111-8111-111111111111';
+  const query = mergeLocationQuery(
+    { slug: 'booking-calendar', referral: 'preview' },
+    'https://preview.wixsite.com/booking-calendar?serviceId=' + serviceId + '&slug=alisado-espejo-premium&referral=service_list_widget',
+  );
+
+  assert.equal(query.serviceId, serviceId);
+  assert.equal(query.slug, 'alisado-espejo-premium');
+  assert.equal(query.referral, 'service_list_widget');
+  assert.match(pageSource, /query = mergeLocationQuery\(query, location\.url\)/);
+});
+
+test('SERVICE-ROUTE-06 service iframe uses nonce-bound Wix HtmlComponent transport', () => {
+  assert.match(pageSource, /transport: "wix-html-component"/);
+  assert.match(pageSource, /requireNonce: true/);
+  assert.match(pageSource, /onContextReady: async \(readyMessage\)/);
+  assert.match(pageSource, /nonce: readyMessage\?\.payload\?\.nonce/);
+  assert.doesNotMatch(pageSource, /allowOpaqueOrigin:\s*true/);
 });

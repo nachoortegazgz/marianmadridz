@@ -69,6 +69,8 @@ let parentOrigin = "";
 
 const state = {
   bridgeId: "",
+  nonce: "",
+  activeBookMessageId: "",
   serviceId: "",
   pricingPlanId: "",
   catalogEntryType: "SERVICE",
@@ -138,10 +140,15 @@ function hostMatchesSuffix(host, suffix) {
   );
 }
 
-function isTrustedOrigin(origin) {
+function isTrustedOrigin(origin, message) {
   const normalizedOrigin = normalizeOrigin(origin);
+  const nonce = clean(message?.payload?.nonce);
 
-  if (!normalizedOrigin) {
+  if (
+    !normalizedOrigin ||
+    !state.nonce ||
+    nonce !== state.nonce
+  ) {
     return false;
   }
 
@@ -153,6 +160,25 @@ function isTrustedOrigin(origin) {
     );
   } catch (_) {
     return false;
+  }
+}
+
+function createSessionNonce() {
+  try {
+    if (
+      !window.crypto ||
+      typeof window.crypto.getRandomValues !== "function"
+    ) {
+      return "";
+    }
+
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (value) =>
+      value.toString(16).padStart(2, "0")
+    ).join("");
+  } catch (_) {
+    return "";
   }
 }
 
@@ -343,6 +369,11 @@ function renderAddOns() {
     price.className = "addon-price";
     price.textContent = `+${formatPrice(addon.price)}`;
     checkbox.addEventListener("change", () => {
+      if (checkbox.checked && state.selectedAddonIds.size >= CONFIG.MAX_ADDONS) {
+        checkbox.checked = false;
+        showError(`Puedes seleccionar un máximo de ${CONFIG.MAX_ADDONS} complementos.`);
+        return;
+      }
       if (checkbox.checked) state.selectedAddonIds.add(addon.addonId);
       else state.selectedAddonIds.delete(addon.addonId);
       state.selectedAddOns = state.addOnOptions.filter((item) => state.selectedAddonIds.has(item.addonId));
@@ -497,7 +528,7 @@ function createMessageId() {
   return `service-${Date.now().toString(36)}-${sequence.toString(36)}`;
 }
 
-function sendMessage(type, payload = {}) {
+function sendMessage(type, payload = {}, messageId = createMessageId()) {
   if (!window.parent || window.parent === window) {
     return false;
   }
@@ -519,10 +550,11 @@ function sendMessage(type, payload = {}) {
     const message = {
       version: CONFIG.PROTOCOL_VERSION,
       type: normalizedType,
-      payload: payload && typeof payload === "object"
-        ? payload
-        : {},
-      messageId: createMessageId()
+      payload: {
+        ...(payload && typeof payload === "object" ? payload : {}),
+        nonce: state.nonce
+      },
+      messageId
     };
 
     if (state.bridgeId) {
@@ -530,7 +562,7 @@ function sendMessage(type, payload = {}) {
     }
 
     window.parent.postMessage(message, parentOrigin);
-    return true;
+    return messageId;
   } catch (error) {
     console.error(
       "[service-widget] Error enviando mensaje",
@@ -615,15 +647,16 @@ function handleBookReply(payload) {
 }
 
 function handleIncomingMessage(event) {
-  // SEC-01 (P0): validar origin ANTES de procesar nada. Rechaza orígenes
-  // opacos, orígenes fuera de la allowlist y, cuando se conoce, cualquier
-  // origen distinto del documento padre real.
+  // SEC-01/02: bind messages to the actual parent window, exact origin and
+  // cryptographic nonce generated for this iframe session.
+  const message = event?.data;
   const eventOrigin = normalizeOrigin(event?.origin);
 
   if (
     !event ||
+    event.source !== window.parent ||
     !eventOrigin ||
-    !isTrustedOrigin(eventOrigin) ||
+    !isTrustedOrigin(eventOrigin, message) ||
     (parentOrigin && eventOrigin !== parentOrigin)
   ) {
     try {
@@ -634,8 +667,6 @@ function handleIncomingMessage(event) {
     } catch (_) { /* no-op */ }
     return;
   }
-
-  const message = event.data;
 
   if (
     !message ||
@@ -652,6 +683,11 @@ function handleIncomingMessage(event) {
   const type = clean(message.type).toUpperCase();
 
   if (type === MESSAGE_TYPES.CONTEXT) {
+    if (!clean(message.bridgeId)) {
+      console.warn("[service-widget] MM_CONTEXT sin bridgeId; mensaje ignorado");
+      return;
+    }
+
     console.log("[service-widget] mensaje recibido:", {
       type: message.type,
       version: message.version,
@@ -687,9 +723,22 @@ function handleIncomingMessage(event) {
   }
 
   if (type === MESSAGE_TYPES.BOOK) {
-    if (!state.bridgeId || clean(message.bridgeId) !== state.bridgeId) {
-      console.warn("[service-widget] MM_BOOK rechazado: bridgeId no válido");
+    if (
+      !state.bridgeId ||
+      clean(message.bridgeId) !== state.bridgeId ||
+      !state.activeBookMessageId ||
+      clean(message.messageId) !== state.activeBookMessageId
+    ) {
+      console.warn("[service-widget] MM_BOOK rechazado: sesión o correlación no válida");
       return;
+    }
+
+    // Keep the correlation after SUCCESS: the page acknowledges the
+    // request before location.to(). If navigation then rejects, its ERROR
+    // reply must still reach this widget and restore the button safely.
+    const responseStatus = clean(message.payload?.status).toUpperCase();
+    if (responseStatus !== "SUCCESS") {
+      state.activeBookMessageId = "";
     }
     handleBookReply(message.payload);
     return;
@@ -697,6 +746,12 @@ function handleIncomingMessage(event) {
 }
 
 function initialize() {
+  state.nonce = createSessionNonce();
+  if (!state.nonce) {
+    showError("No se pudo establecer una sesión segura. Recarga la página.");
+    return;
+  }
+
   parentOrigin = resolveParentOrigin();
 
   if (!parentOrigin) {
@@ -746,7 +801,9 @@ function initialize() {
       bookPayload.pricingPlanId = state.pricingPlanId;
     }
 
-    if (!sendMessage(MESSAGE_TYPES.BOOK, bookPayload)) {
+    state.activeBookMessageId = createMessageId();
+    if (!sendMessage(MESSAGE_TYPES.BOOK, bookPayload, state.activeBookMessageId)) {
+      state.activeBookMessageId = "";
       state.bookingStarted = false;
       button.disabled = false;
       button.textContent = state.primaryActionLabel;
