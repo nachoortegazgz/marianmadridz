@@ -438,8 +438,21 @@
         if (t.ticketNumber) appendLine('Nº: ' + t.ticketNumber);
         if (t.concept) appendLine('Concepto: ' + t.concept);
         if (t.amount != null) appendLine('Importe: ' + money(t.amount));
+        if (t.expectedByPaymentMethod && typeof t.expectedByPaymentMethod === 'object') {
+          appendLine('--- Esperado por medio ---');
+          for (const [method, amount] of Object.entries(t.expectedByPaymentMethod)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
         if (t.breakdown && typeof t.breakdown === 'object') {
+          appendLine('--- Contado por medio ---');
           for (const [method, amount] of Object.entries(t.breakdown)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
+        if (t.differenceByPaymentMethod && typeof t.differenceByPaymentMethod === 'object') {
+          appendLine('--- Diferencia por medio ---');
+          for (const [method, amount] of Object.entries(t.differenceByPaymentMethod)) {
             appendLine(method + ': ' + money(amount));
           }
         }
@@ -685,13 +698,19 @@
                 cashWithdrawnDefault: String(Number(data.cashWithdrawn || 0).toFixed(2)).replace('.', ','),
                 reasonDefault: data.differenceReason || ''
               });
-              if (!second) break;
+              if (!second) {
+                send(MESSAGE_TYPES.CASHIER_STATE, {});
+                break;
+              }
               const secondKey = createOperationUuid();
               if (!secondKey) {
                 err('No se pudo generar una clave segura para el segundo conteo. Recarga y continúa desde la sesión pendiente.');
                 break;
               }
-              if (!confirm('¿Confirmas el segundo conteo completo de los seis medios de pago?')) break;
+              if (!confirm('¿Confirmas el segundo conteo completo de los seis medios de pago?')) {
+                send(MESSAGE_TYPES.CASHIER_STATE, {});
+                break;
+              }
               setLoading(btnZClosing, true);
               send(MESSAGE_TYPES.Z_CLOSING, {
                 sessionId: data.sessionId,
@@ -711,6 +730,8 @@
                 concept: 'Cierre de sesión ' + String(data?.sessionId || ''),
                 amount: data?.countedCash,
                 breakdown: data?.countedByPaymentMethod,
+                expectedByPaymentMethod: data?.expectedByPaymentMethod,
+                differenceByPaymentMethod: data?.differenceByPaymentMethod,
                 cashWithdrawn: data?.cashWithdrawn,
                 fundCash: data?.fundCash,
                 countReconciliationStatus: data?.countReconciliationStatus,
