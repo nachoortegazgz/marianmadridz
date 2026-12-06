@@ -108,6 +108,20 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         userMessage: "El intento de conteo del cierre Z no es válido.",
         remediation: ["El flujo admite primer conteo o segundo conteo pendiente."],
     }),
+    TPV_COUNT_DIFFERENCE_REASON_REQUIRED: Object.freeze({
+        userMessage: "El segundo conteo sigue discrepando. Debes justificar la diferencia antes de cerrar la caja.",
+        remediation: ["Introduce el motivo de la diferencia. El cierre conservará como definitivo el segundo conteo declarado."],
+    }),
+    TPV_WIX_ORDERS_SETTINGS_READ_FAILED: Object.freeze({
+        userMessage: "No se pudo leer la configuración de inventario de Wix.",
+        remediation: ["No se ha cancelado el pedido. Comprueba Orders Settings y vuelve a intentar la cancelación con el mismo pedido."],
+        requiresReconciliation: true,
+    }),
+    TPV_WIX_INVENTORY_UPDATE_TRIGGER_UNSUPPORTED: Object.freeze({
+        userMessage: "La configuración de actualización de inventario de Wix no es reconocible.",
+        remediation: ["No se ha cancelado el pedido. Comprueba inventoryUpdateTrigger antes de reintentar."],
+        requiresReconciliation: true,
+    }),
     TPV_CASH_WITHDRAWAL_EXCEEDS_COUNTED_CASH: Object.freeze({
         userMessage: "No puedes retirar más efectivo del que has declarado en el conteo definitivo.",
         remediation: ["Corrige la retirada o el conteo de efectivo. El fondo restante nunca puede ser negativo."],
