@@ -45,6 +45,8 @@ La búsqueda debe resolver exactamente un contacto con nombre normalizado `Nacho
 
 El modo por defecto en PR/push es `read-only`.
 
+Si una ejecución `e2e` falla después de abrir su propia sesión, el runner intenta un cierre seguro solo cuando puede demostrar que el `sessionId` pertenece a esa ejecución, la caja sigue ABIERTA y no hay cierre pendiente. Calcula el efectivo esperado desde el ledger y solicita Ticket Z. Si el estado no es inequívoco o el backend rechaza el cierre por ventas/devoluciones pendientes, no fuerza la operación: registra `cleanup.closed=false` en el informe. El modo `session-open` nunca ejecuta esta compensación porque deja la sesión abierta intencionadamente.
+
 ## Autorización de escrituras
 
 Para `session-open` o `e2e` deben marcarse explícitamente:
