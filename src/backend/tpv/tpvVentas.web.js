@@ -856,8 +856,11 @@ export const registrarVenta = webMethod(
                     createdAt: operationTimestamp,
                     traceId,
                 });
-                const paymentSelection = validated.pagos.map((payment) => ({
+                const paymentSelection = validated.pagos.map((payment, index) => ({
                     ...payment,
+                    paymentIntentId: idempotencyKey + ":PAYMENT:" + String(index + 1),
+                    createdDate: operationTimestamp.toISOString(),
+                    amountMinor: toMinorUnits(payment.importeAplicado, "PAYMENT_APPLIED"),
                     confirmed: false,
                     writeStatus: "NOT_STARTED",
                 }));
@@ -875,6 +878,7 @@ export const registrarVenta = webMethod(
                     totalVentaMinor: toMinorUnits(validated.totalVenta, "SALE_TOTAL"),
                     medioPago: paymentSelection.length === 1 ? paymentSelection[0].medioPago : null,
                     paymentSelection,
+                    orderPaymentStatus: "NOT_PAID",
                     operatorId: operator?.operatorId || null,
                     operatorResourceId,
                     createdAt: recordMetadata.recordTimestamp,
@@ -934,6 +938,7 @@ export const registrarVenta = webMethod(
                         {
                             ...saved,
                             orderId: nativeOrder.orderId,
+                            orderPaymentStatus: nativeOrder.paymentStatus,
                             requiresReconciliation: paymentSelection.length > 0,
                             draftOrderReason: paymentSelection.length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
                         },
@@ -961,7 +966,7 @@ export const registrarVenta = webMethod(
                 }
 
                 let paymentErrorCode = null;
-                if (saved.orderId && saved.paymentSelection?.length === 1) {
+                if (saved.orderId && saved.paymentSelection?.length > 0) {
                     const paymentResult = await persistSaleOfflinePayment(saved, traceId);
                     saved = paymentResult.record;
                     paymentErrorCode = paymentResult.errorCode;
@@ -983,7 +988,7 @@ export const registrarVenta = webMethod(
                         auditErrorCode = auditErrorCode || _safeTpvErrorCode(error, "TPV_ORDER_AUDIT_WRITE_FAILED");
                     }
                 }
-                if (saved.status === "CONFIRMADA" && saved.paymentSelection?.[0]?.ledgerMovementId) {
+                if ((saved.paymentSelection || []).some((payment) => payment.confirmed === true && payment.ledgerMovementId)) {
                     try {
                         await appendSalePaymentAudit(saved, traceId);
                     } catch (error) {
@@ -1012,7 +1017,7 @@ export const registrarVenta = webMethod(
                 }
 
                 if (saved.status === "CONFIRMADA" && saved.requiresReconciliation !== true &&
-                    auditPersisted && saved.paymentSelection?.[0]?.ledgerMovementId) {
+                    auditPersisted && salePaymentSummary(saved).paymentPersisted && salePaymentSummary(saved).ledgerPersisted) {
                     return saleSuccessEnvelope(saved, {
                         replayed: false,
                         auditPersisted,
