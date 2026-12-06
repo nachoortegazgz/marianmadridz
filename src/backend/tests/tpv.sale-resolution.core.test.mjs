@@ -106,6 +106,41 @@ test("new payment cannot bypass a prior reconciliation requirement", () => {
 });
 
 
+test("sequential partials use distinct intents and cannot exceed the remaining balance", () => {
+    const first = prepareTpvPendingSalePayment(pendingSale, {
+        method: "TARJETA",
+        paymentIntentId: "66666666-6666-4666-8666-666666666666",
+        amount: 5,
+        externalReference: "TPV-REF-001",
+        externalPaymentConfirmed: true,
+    });
+    const afterFirst = {
+        ...pendingSale,
+        paymentSelection: [{
+            ...first.payment,
+            confirmed: true,
+            ledgerMovementId: "TPV_" + "a".repeat(64),
+        }],
+    };
+    const second = prepareTpvPendingSalePayment(afterFirst, {
+        method: "BIZUM",
+        paymentIntentId: "77777777-7777-4777-8777-777777777777",
+        amount: 4.5,
+        externalReference: "BIZUM-REF-002",
+        externalPaymentConfirmed: true,
+    });
+    assert.equal(first.payment.paymentIntentId, "66666666-6666-4666-8666-666666666666");
+    assert.equal(second.payment.paymentIntentId, "77777777-7777-4777-8777-777777777777");
+    assert.equal(second.payment.amountMinor, 450);
+    assert.equal(1250 - 500 - second.payment.amountMinor, 300);
+    assert.throws(() => prepareTpvPendingSalePayment(afterFirst, {
+        method: "EFECTIVO",
+        paymentIntentId: "88888888-8888-4888-8888-888888888888",
+        amount: 8,
+        cashReceivedConfirmed: true,
+    }), { message: "TPV_OVERPAYMENT" });
+});
+
 function persistedSaleReplayFixture() {
     const sessionId = "TPV-SESSION-20261204";
     const rawLine = {
