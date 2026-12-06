@@ -87,7 +87,7 @@ export function prepareTpvPendingSalePayment(record, input = {}) {
 
     const paymentSelection = Array.isArray(record.paymentSelection) ? record.paymentSelection : [];
     const pendingIntent = paymentSelection.find((payment) =>
-        payment?.confirmed !== true && ["STARTED", "UNKNOWN"].includes(String(payment?.writeStatus || "").toUpperCase())
+        payment?.confirmed !== true || !payment?.ledgerMovementId
     );
 
     if (pendingIntent) {
