@@ -356,16 +356,14 @@ test("every page consumer identifies its widget component in bridge options", ()
   }
 });
 
-test("TPV HTML component scripts parse as JavaScript", async () => {
-    for (const fileName of ["#htmlTPV.txt", "#htmlAdmin.txt"]) {
-        const html = await readFile(new URL(`../../../${encodeURIComponent(fileName)}`, import.meta.url), "utf8");
-        const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-        assert.ok(scripts.length > 0, fileName + " must contain a script block");
-        for (const [index, match] of scripts.entries()) {
-            assert.doesNotThrow(
-                () => new Script(match[1], { filename: fileName + "#" + index }),
-                fileName + " script " + index + " must parse",
-            );
-        }
+test("TPV HTML component scripts parse as JavaScript", () => {
+  for (const fileName of ["#htmlTPV.txt", "#htmlAdmin.txt"]) {
+    const html = read(fileName);
+    for (const [index, source] of extractInlineScripts(html, fileName).entries()) {
+      assert.doesNotThrow(
+        () => new Script(source, { filename: fileName + "#" + index }),
+        fileName + " script " + index + " must parse",
+      );
     }
+  }
 });
