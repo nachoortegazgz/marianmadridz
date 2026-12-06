@@ -57,4 +57,5 @@ La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENT
 - Se documentaron pagos parciales secuenciales de distintos medios sobre una venta/pedido único y la actualización de reconciliación `CajaActual` de PR #962, que ya no depende de `recordNature`.
 - `MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md` se convirtió en redirección; la secuencia vigente queda centralizada en `SEVEN-MILESTONE-CLOSEOUT-PLAN.md`.
 - `STATE-NOW` registra PR #963 como abierta y fuera de main; su alcance declarado es Capa 3/outbox, no TPV ni reservas.
+- `STATE-NOW-ADDENDUM-2026-12-01.md` y `NEXT-SESSION-2026-12-01.md` se convirtieron en redirecciones históricas; el contenido previo permanece en el historial Git.
 - Esta intervención es documental. No modifica código, CMS, Wix Runtime, automatizaciones, pedidos, pagos, reservas ni ledgers.
