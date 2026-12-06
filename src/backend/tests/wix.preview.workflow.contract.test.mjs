@@ -327,7 +327,10 @@ test("WIX-PREVIEW-16 Preview never publishes the site and does not block QA on W
     assert.ok(!workflow.includes("Verify Wix Preview prerequisite"));
     assert.ok(workflow.includes('node-version: "24.22.1"'));
     assert.doesNotMatch(workflow, /\bwix publish\b|npm run wix publish/i);
-    assert.doesNotMatch(workflow, /retrying attempt|PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+    assert.ok(workflow.includes('while [ "$attempt" -le 3 ]'));
+    assert.ok(workflow.includes('grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-preview.log'));
+    assert.ok(workflow.includes("Wix CLI for Sites - Git Integration site permission"));
+    assert.ok(workflow.includes("wix-preview-attempt-*.log"));
 });
 
 test("WIX-PREVIEW-17 PR quality gates execute Wix Runtime tooling syntax checks offline", async () => {
