@@ -1,10 +1,10 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Revisión:** 2026-12-05 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
+**Revisión:** 2026-12-06 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA del proyecto, accesible por su dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Toda actividad y dato operativo del proyecto es QA/sintético. No volver a tratarlo como un negocio activo ni añadir cautelas por actividad comercial. Solo el propietario puede cambiar esta clasificación.  
-**Baseline funcional revisado:** `41c3354f75c249fb5d29a07eab356b20a16711f3`; consolidación documental PR #936: `086b7abb3d8e22f947981e9351c5bdede877c78c`. CI offline y secret scanning SUCCESS en el baseline; 0 PR abiertas tras el merge.  
-**Release:** NO-GO comercial. Runtime Wix, sincronización Git↔Wix y conciliación CMS actual no comprobados.
+**HEAD main:** `aa2025a8b03397b11913433e9bd2191042cf6b11` (PR #962, 2026-12-06). CI post-merge: backend offline quality gates run `47595445047` SUCCESS; secret scanning run `47595445028` SUCCESS. PR #963 está abierta y limitada a Capa 3/outbox; no forma parte de main.  
+**Release:** NO-GO comercial. Wix Runtime, sincronización Git↔Wix y conciliación CMS actual no comprobados.
 
 ## Orden de lectura
 
@@ -15,9 +15,8 @@
 5. [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — contrato TPV.
 6. [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
 7. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) — siete hitos restantes y criterios de cierre.
-8. [MVP-CLOSEOUT-PLAN](MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md) — procedimientos técnicos históricos que sigan vigentes.
-9. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) — contraste de hallazgos de la auditoría original.
-10. [INDEX](INDEX.md) — catálogo y archivo histórico.
+8. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) — contraste de hallazgos de la auditoría original.
+9. [INDEX](INDEX.md) — catálogo y archivo histórico.
 
 ## Autoridad
 
@@ -46,7 +45,7 @@
 
 ## Decisión TPV de seguridad
 
-La visibilidad de la página TPV se configura mediante roles nativos Wix. Los WebMethods aplican `Permissions.SiteMember`; no duplicar RBAC por rol en HTML. La visibilidad de página no debe interpretarse como autorización de dominio de los WebMethods. Verificar el contrato vigente en código y documentación antes de cambiarlo.
+La página TPV usa visibilidad nativa Wix. Los WebMethods TPV v3 declaran `Permissions.Anyone` y no aplican guards de identidad, token, siteId, rol o `MapaStaff`. `auth.getTokenInfo()` solo se usa para atribución opcional. La invocación directa de WebMethods fuera de la página es técnicamente posible y está aceptada expresamente por el propietario. No reintroducir filtros paralelos.
 
 ## Evidencia y certeza
 
