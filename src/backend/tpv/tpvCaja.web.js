@@ -33,6 +33,35 @@ function operationalStatus(value) {
     return OPERATIONAL_CASH_STATUS.NONE;
 }
 
+
+async function resolveNextOpeningFund(session) {
+    if (!session) {
+        return { openingCashMinor: null, openingCashSource: "INITIAL_DECLARATION" };
+    }
+    if (session.status !== OPERATIONAL_CASH_STATUS.CLOSED) {
+        return { openingCashMinor: null, openingCashSource: null };
+    }
+    const closures = await queryTpvRecords(
+        TPV_COLLECTIONS.TICKET_Z,
+        wql.eq("sessionId", session.sessionId)
+    );
+    const closedRecords = closures.filter((record) => record.closed === true);
+    if (closedRecords.length !== 1) {
+        throw new Error(closedRecords.length > 1
+            ? "TPV_LAST_CLOSE_RECORD_DUPLICATE"
+            : "TPV_LAST_CLOSE_RECORD_MISSING");
+    }
+    const fundValue = closedRecords[0].totals?.fundCashMinor;
+    if (fundValue === undefined || fundValue === null) {
+        return { openingCashMinor: null, openingCashSource: "LEGACY_CLOSE_REQUIRES_DECLARATION" };
+    }
+    const openingCashMinor = Number(fundValue);
+    if (!Number.isSafeInteger(openingCashMinor) || openingCashMinor < 0) {
+        throw new Error("TPV_LAST_CLOSE_FUND_INVALID");
+    }
+    return { openingCashMinor, openingCashSource: "LAST_CIERRE_Z" };
+}
+
 function responseClock() {
     return { now: new Date().toISOString(), timeZone: SDK_CONFIG.TZ };
 }
@@ -72,10 +101,15 @@ export const obtenerEstadoCaja = webMethod(
                 };
             }
             const dayKey = madridDayKey();
+            const nextOpeningFund = await resolveNextOpeningFund(session);
             const nextSessionPreview = {
                 operationDate: dayKey.slice(0, 4) + "-" + dayKey.slice(4, 6) + "-" + dayKey.slice(6, 8),
                 sessionId: "TPV-SESSION-" + dayKey,
                 timeZone: SDK_CONFIG.TZ,
+                openingCash: nextOpeningFund.openingCashMinor === null
+                    ? null
+                    : fromMinorUnits(nextOpeningFund.openingCashMinor),
+                openingCashSource: nextOpeningFund.openingCashSource,
                 preparedAt: new Date().toISOString(),
             };
             if (!session) {
@@ -164,7 +198,6 @@ export const abrirSesionCaja = webMethod(
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
-            const openingCashMinor = toMinorUnits(input.openingCash, "OPENING_CASH");
             const dayKey = madridDayKey();
             const sessionId = "TPV-SESSION-" + dayKey;
             const expectedSessionId = String(input.expectedSessionId || "").trim();
@@ -180,6 +213,35 @@ export const abrirSesionCaja = webMethod(
             await initializeTpvCaja(traceId);
             return await withTpvSessionLock(sessionId, traceId, async () => {
                 const idempotencyKey = "SESSION_OPEN:" + dayKey;
+                const previousSession = await latestTpvSession();
+                if (previousSession?.status === OPERATIONAL_CASH_STATUS.OPEN &&
+                    previousSession.closePending === true) {
+                    throw new Error("TPV_SESSION_CLOSE_PENDING");
+                }
+                if (previousSession?.status === OPERATIONAL_CASH_STATUS.OPEN &&
+                    previousSession.sessionId !== sessionId) {
+                    throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
+                }
+                let openingCashMinor;
+                if (previousSession?.status === OPERATIONAL_CASH_STATUS.OPEN &&
+                    previousSession.sessionId === sessionId) {
+                    openingCashMinor = Number(previousSession.openingCashMinor);
+                } else if (previousSession?.status === OPERATIONAL_CASH_STATUS.CLOSED) {
+                    const previousClose = await resolveNextOpeningFund(previousSession);
+                    openingCashMinor = previousClose.openingCashMinor === null
+                        ? toMinorUnits(input.openingCash, "OPENING_CASH")
+                        : previousClose.openingCashMinor;
+                    if (previousClose.openingCashMinor !== null &&
+                        input.openingCash !== undefined && input.openingCash !== null && input.openingCash !== "" &&
+                        toMinorUnits(input.openingCash, "OPENING_CASH") !== openingCashMinor) {
+                        throw new Error("TPV_OPENING_FUND_MISMATCH");
+                    }
+                } else {
+                    openingCashMinor = toMinorUnits(input.openingCash, "OPENING_CASH");
+                }
+                if (!Number.isSafeInteger(openingCashMinor) || openingCashMinor < 0) {
+                    throw new Error("TPV_OPENING_CASH_AMOUNT_INVALID");
+                }
                 const current = await latestOpenTpvSession();
                 if (current && current.sessionId !== sessionId) return errorResult("TPV_PREVIOUS_SESSION_NOT_CLOSED", "TPV_PREVIOUS_SESSION_NOT_CLOSED", traceId);
                 const alreadyClosed = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, wql.eq("sessionId", sessionId));
