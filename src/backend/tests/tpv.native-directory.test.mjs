@@ -39,7 +39,7 @@ test("TPV-NATIVE-DIRECTORY-01 searches native Wix Contacts and retains the widge
         emailHint: "a•••@example.es",
         phoneHint: "••••0000",
     }]);
-    assert.doesNotMatch(JSON.stringify(result.items), /ana@example\.es|\+34600000000/);
+    assert.doesNotMatch(JSON.stringify(result.items), /ana@example\.es|\+34600000000|\+34 600 000 000/);
 });
 
 test("TPV-NATIVE-DIRECTORY-02 re-resolves a selected native Contact before a sale", async () => {
