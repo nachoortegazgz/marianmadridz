@@ -84,11 +84,22 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 - Los tres medios se anotan en Wix mediante `orderTransactions.addPayments` con `offlinePayment: true`, estado/readback nativo y ledger `PAGOS`. La referencia externa y la confirmación del operador se conservan en `TransaccionesTPV` y `PAGOS`.
 - **Límite esencial:** Wix `Add Payments` añade un registro de pago al pedido; no ejecuta un cargo, no autoriza la tarjeta ni verifica por sí mismo el datáfono/Bizum. La confirmación externa es una atestación del operador, no una autorización bancaria emitida por Wix. No se almacenan PAN, caducidad ni CVV.
 - Las devoluciones TPV de esta fase se limitan a efectivo y requieren confirmación explícita de que el efectivo se ha devuelto físicamente. Devoluciones externas de tarjeta/Bizum quedan pendientes de un flujo específico.
-- El cierre físico suma solo efectivo; tarjeta y Bizum se desglosan como medios no monetarios. Los pagos parciales secuenciales se permiten sobre la misma venta; no se admite enviar varios medios en un único lote. Gift cards, bonos y otros medios siguen deshabilitados hasta disponer de su contrato completo.
+- El arqueo Z se declara por separado para cada medio de pago habilitado; no se compara únicamente un total agregado. El efectivo físico se distingue de tarjeta/Bizum y de cualquier otro medio habilitado. Los pagos parciales secuenciales se permiten sobre la misma venta; no se admite enviar varios medios en un único lote. Gift cards, bonos y otros medios siguen deshabilitados hasta disponer de su contrato completo.
+
+## Cierre Z manual y arqueo declarado
+
+- El cierre Z solo comienza cuando el profesional ejecuta expresamente la acción **Cerrar caja / Cierre Z**. No existe cierre automático por hora, fecha, inactividad, cierre de sesión de usuario ni finalización de la última venta.
+- El profesional declara el importe contado de forma desglosada por cada medio de pago habilitado en esa sesión. El sistema compara cada medio individualmente con su importe esperado registrado; no compensa diferencias entre medios mediante un total global.
+- Si el primer arqueo presenta cualquier diferencia, el sistema solicita un segundo arqueo completo, volviendo a declarar todos los medios, no solo el que discrepó.
+- Si el segundo arqueo sigue presentando diferencias, el cierre se completa usando como valores finales las cantidades declaradas en el segundo conteo. Se conservan el primer conteo, el segundo, las diferencias por medio y la decisión de cierre como evidencia auditable; no se reemplaza el segundo conteo por el esperado del sistema.
+- En efectivo, el profesional retira la ganancia/excedente y deja en el cajón el fondo que declara mantener para la siguiente apertura. El cierre registra el efectivo contado, el fondo retenido y el efectivo retirado, además del desglose de tarjeta, Bizum y los demás medios habilitados. Los medios no monetarios no se tratan como efectivo físico.
+- El cierre Z finaliza manualmente la sesión y genera su evidencia conforme a los writers/ledgers canónicos e idempotencia. No se inventan importes para cuadrar: una diferencia aceptada tras el segundo conteo queda explícita y trazable.
 
 ## 8. Evidencia
 
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
+
+[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
 
 
 ## Acceso TPV — decisión vigente del propietario, 2026-12-06
