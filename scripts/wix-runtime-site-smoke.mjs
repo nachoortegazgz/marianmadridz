@@ -138,7 +138,9 @@ async function main() {
 
         while (queue.length && report.pageCount < MAX_PAGES) {
             const item = queue.shift();
-            const normalized = normalizeInternalLink(item.url, item.url, previewOrigin);
+            const normalized = item.depth === 0 && report.pageCount === 0
+                ? item.url
+                : normalizeInternalLink(item.url, item.url, previewOrigin);
             const target = normalized || item.url;
             const key = new URL(target).origin + new URL(target).pathname + new URL(target).search;
             if (visited.has(key)) continue;
