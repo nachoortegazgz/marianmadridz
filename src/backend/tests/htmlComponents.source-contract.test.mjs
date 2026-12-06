@@ -243,7 +243,7 @@ test("admin cashier session remains readable when closed; Z close is guarded unl
   assert.match(adminPage, /obtenerEstadoCaja\(\)/);
   assert.match(adminPage, /generarCierreZ\(/);
   assert.doesNotMatch(adminPage, /registerZClosing|getCashierState/);
-  assert.match(adminHtml, /btnZClosing\.disabled = state\.cashRegisterStatus !== 'ABIERTA'/);
+  assert.match(adminHtml, /btnZClosing\.disabled = !\['ABIERTA', 'CIERRE_PENDIENTE'\]\.includes\(state\.cashRegisterStatus\)/);
 });
 
 
