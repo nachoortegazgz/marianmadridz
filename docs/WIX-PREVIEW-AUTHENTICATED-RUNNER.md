@@ -51,7 +51,7 @@ Este smoke amplía la cobertura de páginas y widgets; no sustituye la batería 
 
 El modo por defecto en PR/push es `read-only`.
 
-Si una ejecución `e2e` falla después de abrir su propia sesión, el runner intenta un cierre seguro solo cuando puede demostrar que el `sessionId` pertenece a esa ejecución, la caja sigue ABIERTA y no hay cierre pendiente. Calcula el efectivo esperado desde el ledger y solicita Ticket Z. Si el estado no es inequívoco o el backend rechaza el cierre por ventas/devoluciones pendientes, no fuerza la operación: registra `cleanup.closed=false` en el informe. El modo `session-open` nunca ejecuta esta compensación porque deja la sesión abierta intencionadamente.
+Si una ejecución `e2e` falla después de abrir su propia sesión, el runner intenta un cierre seguro solo cuando puede demostrar que el `sessionId` pertenece a esa ejecución, la caja sigue ABIERTA y no hay cierre pendiente. Calcula el efectivo esperado desde el ledger y solicita Ticket Z. Si la sesión está en `CIERRE_PENDIENTE`, solo completa el segundo conteo cuando la auditoría confirma que el primer conteo pertenece al mismo operador que abrió la sesión; usa los importes exactos derivados del ledger. Si no puede demostrarlo o el backend rechaza el cierre por ventas/devoluciones pendientes, no fuerza la operación: registra `cleanup.closed=false`. El modo `session-open` nunca ejecuta esta compensación porque deja la sesión abierta intencionadamente.
 
 ## Autorización de escrituras
 
