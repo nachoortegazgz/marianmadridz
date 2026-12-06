@@ -16,7 +16,7 @@ ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 PREVIEW_SELECTOR_RE = re.compile(r"What would you like to preview\?", re.IGNORECASE)
 PUBLISH_SELECTOR_RE = re.compile(r"What would you like to publish\?", re.IGNORECASE)
 REMOTE_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?[^\s]+|Remote\s*-\s*default branch)", re.IGNORECASE)
-DEFAULT_BRANCH_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?main\b|Remote\s*-\s*default branch)", re.IGNORECASE)
+DEFAULT_BRANCH_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:(?:origin/)?main\b|the default branch)|Remote\s*-\s*default branch)", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
@@ -125,6 +125,11 @@ def self_test() -> None:
         "❯ Remote - default branch\n"
         "  Local code"
     )
+    preview_default_branch_selector = clean_output(
+        "What would you like to preview?\\n"
+        "❯ Latest commit from the default branch\\n"
+        "  Local code"
+    )
     preview_success = clean_output(
         "Creating preview deployment...\n"
         "Your preview deployment is now available at https://wix.to/DEMO123"
@@ -144,6 +149,7 @@ def self_test() -> None:
     assert selector_ready(publish_selector, "publish")
     assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
     assert DEFAULT_BRANCH_SOURCE_RE.search(preview_selector)
+    assert DEFAULT_BRANCH_SOURCE_RE.search(preview_default_branch_selector)
     assert PREVIEW_SUCCESS_RE.search(preview_success)
     assert preview_url(preview_success) == "https://wix.to/DEMO123"
     assert PUBLISH_CONFIRM_RE.search(publish_confirmation)
