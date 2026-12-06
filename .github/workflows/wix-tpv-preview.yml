@@ -63,6 +63,29 @@ on:
         type: choice
         options: [NO, YES]
         default: NO
+      automations_guarded:
+        description: Type YES only after Wix Automations, email, webhook and CRM/Bookings notifications are disabled or safely scoped to QA
+        required: true
+        type: choice
+        options: [NO, YES]
+        default: NO
+      fictitious_transactions_confirmed:
+        description: Type YES to confirm every sale/payment in this run is fictitious and uses Wix offline/manual payment only
+        required: true
+        type: choice
+        options: [NO, YES]
+        default: NO
+      test_customer_name:
+        description: Exact existing Wix Contact used for all E2E sales
+        required: true
+        type: string
+        default: Nacho Ortega
+      test_customer_confirmed:
+        description: Type YES to confirm Nacho Ortega is the designated test customer
+        required: true
+        type: choice
+        options: [NO, YES]
+        default: NO
 
 permissions:
   contents: read
@@ -150,6 +173,10 @@ jobs:
           CONFIRM_WRITES: ${{ inputs.confirm_writes }}
           QA_SITE_CONFIRMED: ${{ inputs.qa_site_confirmed }}
           EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
+          AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
+          FICTITIOUS_TRANSACTIONS_CONFIRMED: ${{ inputs.fictitious_transactions_confirmed }}
+          TEST_CUSTOMER_NAME: ${{ inputs.test_customer_name }}
+          TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
           OPENING_CASH: ${{ inputs.opening_cash }}
         run: |
           set -euo pipefail
@@ -163,6 +190,12 @@ jobs:
           test "$CONFIRM_WRITES" = "YES" || { echo "::error::E2E writes were not explicitly authorized"; exit 1; }
           test "$QA_SITE_CONFIRMED" = "YES" || { echo "::error::Owner-designated QA site and synthetic data have not been confirmed"; exit 1; }
           test "$EXTERNAL_EFFECTS_GUARDED" = "YES" || { echo "::error::External payment, notification and AEAT effects have not been guarded"; exit 1; }
+          test "$AUTOMATIONS_GUARDED" = "YES" || { echo "::error::Wix Automations and outbound notifications have not been disabled or safely scoped to QA"; exit 1; }
+          test "$FICTITIOUS_TRANSACTIONS_CONFIRMED" = "YES" || { echo "::error::Fictitious transaction confirmation is required"; exit 1; }
+          if [ "${{ inputs.mode }}" = "e2e" ]; then
+            test "$TEST_CUSTOMER_NAME" = "Nacho Ortega" || { echo "::error::E2E test customer must be exactly Nacho Ortega"; exit 1; }
+            test "$TEST_CUSTOMER_CONFIRMED" = "YES" || { echo "::error::Nacho Ortega has not been confirmed as the designated test customer"; exit 1; }
+          fi
 
       - name: Decode authenticated Playwright state
         if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'
@@ -218,6 +251,10 @@ jobs:
           WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes }}
           WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.qa_site_confirmed }}
           WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
+          WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
+          WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.fictitious_transactions_confirmed }}
+          WIX_TPV_TEST_CUSTOMER_NAME: ${{ inputs.test_customer_name }}
+          WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
         run: |
           set -euo pipefail
           export WIX_PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt)"
@@ -232,6 +269,7 @@ jobs:
           path: |
             ${{ runner.temp }}/wix-tpv-e2e.json
             wix-preview-url.txt
+            wix-preview.log
           if-no-files-found: warn
           retention-days: 7
 
@@ -242,10 +280,21 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           {
-            echo "## Wix Runtime E2E"
-            echo "- Mode: $MODE"
-            echo "- Tested commit: `$COMMIT_SHA`"
-            echo "- Preview source: exact GitHub checkout (Local code)"
-            echo "- Automatic PR/push mode: authenticated read-only; no cash, sales, payment or close writes"
-            echo "- Operational write modes: manual dispatch + three explicit YES gates"
+            printf '%s\n' "## Wix Runtime E2E"
+            printf '%s\n' "- Mode: $MODE"
+            printf '%s\n' "- Tested commit: $COMMIT_SHA"
+            printf '%s\n' "- Preview source: exact GitHub checkout (Local code)"
+            printf '%s\n' "- Automatic PR/push mode: authenticated read-only; no business writes"
+            printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, disabled/scoped automations and external effects"
+            if [ -s "$RUNNER_TEMP/wix-tpv-e2e.json" ]; then
+              node --input-type=module - "$RUNNER_TEMP/wix-tpv-e2e.json" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const report = JSON.parse(await readFile(process.argv[2], "utf8"));
+          console.log("- Runtime result: " + String(report.result || "UNKNOWN"));
+          console.log("- Completed/failed phase: " + String(report.completedPhase || report.failedPhase || "NOT_REACHED"));
+          console.log("- Operations recorded: " + String(Array.isArray(report.operations) ? report.operations.length : 0));
+          NODE
+            else
+              printf '%s\n' "- Runtime result: NOT_REACHED (inspect Wix Preview controller log artifact)"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
