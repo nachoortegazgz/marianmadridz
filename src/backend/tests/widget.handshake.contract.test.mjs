@@ -166,6 +166,70 @@ test("calendar bridge rejects requests without the session nonce and echoes it o
   }
 });
 
+test("service widget bridge rejects nonce-less BOOK and echoes the session nonce", async () => {
+  const harness = createWidgetHarness();
+  const errors = [];
+  let handled = 0;
+  const nonce = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+  const bridgeInstance = createWidgetBridge(harness.widget, {
+    component: "htmlWidgetCustomService",
+    allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT, MESSAGE_TYPES.BOOK],
+    transport: "wix-html-component",
+    requireBridgeId: true,
+    requireNonce: true,
+    onContextReady: async (ready) => ({
+      nonce: ready.payload.nonce,
+      serviceId: "11111111-1111-4111-8111-111111111111",
+    }),
+    onWidgetMessage: async (message, reply) => {
+      if (message.type !== MESSAGE_TYPES.BOOK) return;
+      handled += 1;
+      reply(MESSAGE_TYPES.BOOK, { status: "SUCCESS" }, message);
+    },
+    onError: (error) => errors.push(error.code),
+  });
+
+  try {
+    harness.emit({
+      type: MESSAGE_TYPES.READY,
+      version: 1,
+      messageId: "service-ready-1",
+      requestId: "service-ready-1",
+      payload: { nonce },
+    });
+    await waitFor(() => harness.posted.length === 1);
+    const bridgeId = harness.posted[0].bridgeId;
+    assert.equal(harness.posted[0].payload.nonce, nonce);
+
+    harness.emit({
+      type: MESSAGE_TYPES.BOOK,
+      version: 1,
+      bridgeId,
+      messageId: "service-book-no-nonce",
+      requestId: "service-book-no-nonce",
+      payload: {},
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+    assert.equal(handled, 0);
+    assert.ok(errors.includes("WIDGET_NONCE_INVALID"));
+
+    harness.emit({
+      type: MESSAGE_TYPES.BOOK,
+      version: 1,
+      bridgeId,
+      messageId: "service-book-valid",
+      requestId: "service-book-valid",
+      payload: { nonce },
+    });
+    await waitFor(() => harness.posted.length === 2);
+    assert.equal(handled, 1);
+    assert.equal(harness.posted[1].type, MESSAGE_TYPES.BOOK);
+    assert.equal(harness.posted[1].payload.nonce, nonce);
+  } finally {
+    bridgeInstance.destroy();
+  }
+});
+
 test("admin page verifies postMessage capability before using the fallback widget selector", () => {
   const adminPage = readFileSync(resolve(process.cwd(), "src/pages/ZONA MARIAN.gn7mx.js"), "utf8");
   assert.match(adminPage, /typeof primaryWidget\.postMessage === "function"/);
