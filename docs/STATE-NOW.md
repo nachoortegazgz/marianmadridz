@@ -16,6 +16,8 @@
 
 [No comprobado] Existencia/validez de `STORAGE_STATE_B64`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; sus pasos no llegaron a ejecutarse.
 
+[Verificado en workflow] El modo `bridge-smoke` está declarado, pero el workflow omite la decodificación del storage state para ese modo y la condición del paso E2E exige que `auth_state` termine SUCCESS. No dar el modo por operativo hasta corregir y probar esa condición.
+
 **Conclusión:** autenticación básica Wix CLI verificada; creación de Preview no verificada y fallida en este run; Playwright y Runtime funcional no ejecutados. No atribuir el fallo a TPV/Playwright. No usar el dominio publicado como fallback.
 
 ## Estado de código y CI
@@ -49,20 +51,7 @@ El resto de snapshots y ejecuciones descritos más abajo son evidencia históric
 
 ## Histórico de estado anterior
 
-
-**Corte:** 2026-12-06 · **Rama:** `main` · **HEAD:** `aa2025a8b03397b11913433e9bd2191042cf6b11`
-**Release:** **NO-GO comercial**.
-
-**Última revisión GitHub/Wix:** 2026-12-06  
-**Repositorio:** `nachoortegazgz/marianmadridz`  
-**Último commit funcional TPV:** PR #968 fusionada en `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`; PR #969 (`891d006340ce90e6a62ac6606a48c9d23022cac0`) integra recuperación audit-only y justificantes parciales; PR #970 (`3d8a73ece5f3a3a09e0cb79b11b836947e2a4772`) alinea documentación. PR #954 conserva el acceso de página gobernado por Wix nativo, sin filtros paralelos por `MapaStaff`/rol.  
-**CI PR #968:** backend offline quality gates run `47609403130` SUCCESS; `118 suites / 1.071 PASS / 0 FAIL`; Layer 1 `40 suites / 532 PASS / 0 FAIL`; Layer 2 `18 suites / 293 PASS / 0 FAIL`; Wix eCommerce cart/transactions SDK, TPV SDK y ESLint SUCCESS. Secret scanning run `47609403132` SUCCESS.  
-**Wix live:** Orders Settings `inventoryUpdateTrigger=ON_ORDER_PLACED` actualizado y verificado por GET; `createInvoice=false` conservado. Catálogo: 24 productos, 30 variantes, 30 inventory items rastreados, una ubicación, sin stock cero/negativo.  
-**CMS live:** `TransaccionesTPV=0`, `MovimientosCaja=0`; `CajaActual` conserva un singleton legado `OPEN/ONLINE/PRUEBA` sin `sessionId`; `ControlOperativo=123`, 0 locks activos; `HistoricoCierresZ=1` registro legacy simulado sin fondo verificable.  
-**Runtime Wix:** [No comprobado] el workflow Wix de PR #968 ejecutó contrato estático SUCCESS; Preview/Published E2E, Playwright autenticado y Wix CLI Runtime se omitieron.  
-**Decisión:** **NO-GO comercial**. Código y CI offline en verde; falta aceptación Runtime de pedidos/pagos/ledger/stock/caja, impresión, devoluciones externas y habilitación fiscal.
-
-Este es el único resumen del estado vivo. Los snapshots fechados, informes y handoffs son históricos. Revalidar GitHub, Wix y los sistemas externos antes de cada intervención.
+Los datos y estados del snapshot previo se conservan únicamente como trazabilidad histórica; no deben usarse como estado vivo.
 
 - Propietario: alcance, prioridades, decisiones funcionales y autorizaciones.
 - GitHub `main`: código versionado; no acredita el código instalado en Wix.
