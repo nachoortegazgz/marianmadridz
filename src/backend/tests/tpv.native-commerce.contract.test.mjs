@@ -39,10 +39,13 @@ test("offline cash, card and Bizum payments are recorded in Wix and read back", 
     assert.match(source, /if \(!allowCreate\)[\s\S]*?TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE/);
 });
 
-test("unpaid native order cancellation restocks Wix inventory and refuses paid orders", async () => {
+test("unpaid native order cancellation follows Wix inventory trigger and refuses paid orders", async () => {
     const source = await readFile(adapterUrl, "utf8");
     assert.match(source, /TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND/);
-    assert.match(source, /restockAllItems: false/);
+    assert.match(source, /getOrdersSettingsElevated\(\)/);
+    assert.match(source, /inventoryUpdateTrigger === "ON_ORDER_PLACED"/);
+    assert.match(source, /restockAllItems: inventoryPolicy\.restockAllItems/);
+    assert.doesNotMatch(source, /restockAllItems: false/);
     assert.match(source, /sendOrderCanceledEmail: false/);
     assert.match(source, /TPV_WIX_ORDER_CANCEL_READBACK_FAILED/);
     assert.match(source, /order\.status === "CANCELED" && order\.paymentStatus === "NOT_PAID"\)[\s\S]*?return order/);
