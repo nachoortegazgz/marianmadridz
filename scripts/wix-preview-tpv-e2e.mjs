@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
 const previewUrl = process.env.WIX_PREVIEW_URL;
@@ -11,6 +11,10 @@ const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const writeMode = executionMode === "session-open" || executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
+const testCustomerName = process.env.WIX_TPV_TEST_CUSTOMER_NAME || "Nacho Ortega";
+const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
+const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
+const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
 
 function parseOpeningCash(value) {
     const normalized = String(value ?? "").trim().replace(",", ".");
@@ -49,7 +53,13 @@ if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the owner-designated QA site and synthetic data");
-    assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications, AEAT and Wix automations");
+    assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
+    assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
+    assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
+    if (executionMode === "e2e") {
+        assert.equal(testCustomerName, "Nacho Ortega", "E2E test customer must be exactly Nacho Ortega");
+        assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of Nacho Ortega as test customer");
+    }
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
 
@@ -104,7 +114,13 @@ const report = {
     readOnly: !writeMode,
     qaSiteConfirmed,
     externalEffectsGuarded,
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded,
+    automationsGuarded,
+    fictitiousTransactionsConfirmed,
+    testCustomerName: executionMode === "e2e" ? testCustomerName : null,
+    testCustomer: null,
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded &&
+        automationsGuarded && fictitiousTransactionsConfirmed &&
+        (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,
     commitSha,
@@ -123,6 +139,7 @@ const report = {
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
     externalPaymentsInvoked: false,
+    manualOfflinePaymentsInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
     hardwareInvoked: false,
@@ -651,6 +668,34 @@ async function run() {
         return;
     }
 
+    let testCustomerContactId = null;
+    if (executionMode === "e2e") {
+        phase = "test-customer-resolution";
+        const customerEnvelope = await invokeWidget(frame, "CUSTOMERS_SEARCH", {
+            search: testCustomerName,
+        });
+        const customerData = assertSuccess(customerEnvelope, "CUSTOMERS_SEARCH_TEST_CUSTOMER");
+        const normalizeName = (value) => String(value || "")
+            .normalize("NFD")
+            .replace(/[\\u0300-\\u036f]/g, "")
+            .trim()
+            .replace(/\\s+/g, " ")
+            .toLocaleLowerCase("es");
+        const matches = (Array.isArray(customerData.items) ? customerData.items : [])
+            .filter((item) => normalizeName(item.displayName) === normalizeName(testCustomerName));
+        assert.equal(matches.length, 1,
+            "E2E requires exactly one existing Wix Contact named Nacho Ortega; found " + matches.length);
+        testCustomerContactId = String(matches[0].identityId || "");
+        assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testCustomerContactId),
+            "Nacho Ortega Wix Contact ID is invalid");
+        report.testCustomer = {
+            displayName: matches[0].displayName,
+            contactIdSha256: createHash("sha256").update(testCustomerContactId).digest("hex"),
+            contactResolved: true,
+            selectedForAllSales: true,
+        };
+    }
+
     // Preflight is read-only. Never close, alter, or adopt a session that
     // existed before this E2E run.
     if (state.operationalStatus === "ABIERTA") {
@@ -746,7 +791,9 @@ async function run() {
     await frame.locator("#cashIn").click();
     await frame.locator("#movementAmount").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#movementAmount").fill("1,00");
-    await frame.locator("#movementConcept").fill("Entrada de efectivo E2E TPV");
+    const cashMovementMarker = createRecordMarker();
+    await frame.locator("#movementConcept").fill(cashMovementMarker + " Entrada de efectivo E2E TPV");
+    report.cashMovementMarker = cashMovementMarker;
     await frame.locator("#modalConfirm").click();
 
     const cashEnvelope = await captureUiOperation(frame, "CASH_MOVEMENT_RES", "CASH_MOVEMENT");
@@ -785,6 +832,7 @@ async function run() {
         sessionId,
         idempotencyKey: saleIdempotencyKey,
         recordMarker: pendingSaleMarker,
+        contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [],
     });
@@ -838,14 +886,14 @@ async function run() {
 
     phase = "sequential-partial-payments";
     report.paymentsInvoked = true;
-    report.externalPaymentsInvoked = true;
+    report.manualOfflinePaymentsInvoked = true;
     const partialSaleTotalMinor = Math.round(Number(pendingSale.totalVenta) * 100);
     const firstPartialMinor = Math.floor(partialSaleTotalMinor / 2);
     const secondPartialMinor = partialSaleTotalMinor - firstPartialMinor;
     assert.ok(firstPartialMinor > 0 && secondPartialMinor > 0,
         "The selected service total is too small for a two-part payment smoke test");
     const firstPartialIntentId = randomUUID();
-    const firstPartialReference = "E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
+    const firstPartialReference = createRecordMarker() + "-E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
     const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -904,7 +952,7 @@ async function run() {
 
     phase = "partial-payment-final-bizum";
     const secondPartialIntentId = randomUUID();
-    const secondPartialReference = "E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
+    const secondPartialReference = createRecordMarker() + "-E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -969,6 +1017,7 @@ async function run() {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
         recordMarker: cashSaleMarker,
+        contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [{
             method: "EFECTIVO",
@@ -1029,11 +1078,12 @@ async function run() {
     async function registerExternalSale(method, prefix) {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
-        const externalReference = prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
+        const externalReference = recordMarker + "-" + prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
             recordMarker,
+            contactId: testCustomerContactId,
             lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
             payments: [{
                 method,
@@ -1076,7 +1126,7 @@ async function run() {
     }
 
     phase = "card-offline-sale";
-    report.externalPaymentsInvoked = true;
+    report.manualOfflinePaymentsInvoked = true;
     report.cardSale = await registerExternalSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
@@ -1257,7 +1307,9 @@ async function run() {
         cashPaymentPersisted: true,
         cardSalePersisted: true,
         bizumSalePersisted: true,
-        externalPaymentsReconciled: true,
+        manualOfflinePaymentsReconciled: true,
+        noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === false,
+        testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
         ticketXVerified: true,
         ticketZVerified: true,
