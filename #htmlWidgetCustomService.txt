@@ -140,27 +140,27 @@ function hostMatchesSuffix(host, suffix) {
   );
 }
 
-function isTrustedOrigin(origin, message) {
+function isAllowedOrigin(origin) {
   const normalizedOrigin = normalizeOrigin(origin);
-  const nonce = clean(message?.payload?.nonce);
-
-  if (
-    !normalizedOrigin ||
-    !state.nonce ||
-    nonce !== state.nonce
-  ) {
-    return false;
-  }
+  if (!normalizedOrigin) return false;
 
   try {
     const host = new URL(normalizedOrigin).hostname.toLowerCase();
-
     return CONFIG.ALLOWED_ORIGIN_SUFFIXES.some((suffix) =>
       hostMatchesSuffix(host, suffix)
     );
   } catch (_) {
     return false;
   }
+}
+
+function isTrustedOrigin(origin, message) {
+  const nonce = clean(message?.payload?.nonce);
+  return Boolean(
+    state.nonce &&
+    nonce === state.nonce &&
+    isAllowedOrigin(origin)
+  );
 }
 
 function createSessionNonce() {
@@ -192,7 +192,7 @@ function resolveParentOrigin() {
         window.location.ancestorOrigins[0]
       );
 
-      if (origin && isTrustedOrigin(origin)) {
+      if (origin && isAllowedOrigin(origin)) {
         return origin;
       }
     }
@@ -203,7 +203,7 @@ function resolveParentOrigin() {
   try {
     const origin = normalizeOrigin(document.referrer);
 
-    if (origin && isTrustedOrigin(origin)) {
+    if (origin && isAllowedOrigin(origin)) {
       return origin;
     }
   } catch (_) {
