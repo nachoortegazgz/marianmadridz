@@ -447,3 +447,14 @@ test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only recogn
     assert.match(workflow, /sleep "\$\(\(attempt \* 30\)\)"/);
     assert.match(workflow, /wix-preview-attempt-\*\.log/);
 });
+
+test("WIX-PREVIEW-21 Playwright CI pins Chromium, verifies a real browser launch and isolates browser binaries", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH: \$\{\{ runner\.temp \}\}\/playwright-browsers/);
+    assert.match(workflow, /npm install --global @playwright\/test@1\.65\.1/);
+    assert.match(workflow, /playwright install --with-deps chromium/);
+    assert.match(workflow, /timeout-minutes: 15/);
+    assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
+    assert.match(workflow, /chromium\.launch\(\{ headless: true \}\)/);
+    assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
+});
