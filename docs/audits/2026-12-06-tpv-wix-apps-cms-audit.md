@@ -115,7 +115,7 @@ Corrección aplicada:
 
 ## 4. CMS — contraste con datos reales
 
-La ausencia de ventas en el ledger propio no equivale a ausencia de historial en Wix Payments: existen los ocho registros históricos descritos en §3.2, sin pedido recuperable.
+La ausencia de ventas en el ledger propio no equivale a ausencia de historial en Wix: los ocho registros Payments se correlacionaron mediante Search Orders/Order Transactions con los pedidos #10001, #10017 y #10030–#10034. Ninguno está en el ledger TPV personalizado.
 
 Consultas CMS read-only con `consistentRead=true`:
 
@@ -131,7 +131,7 @@ En `ControlOperativo` existen 3 controles `COMPENSATION/PENDING_RECOVERY`: pago 
 
 ### 4.1 CajaActual legacy
 
-El singleton tiene `cashRegisterStatus=OPEN`, `snapshotSource=ONLINE`, `recordNature=PRUEBA`, sin `sessionId`, importes de caja a cero y `conceptOperations` legado. No se modificó manualmente. El writer TPV dispone de reconciliación controlada del singleton legado bajo lock antes de crear una sesión canónica, siempre que el ledger esté vacío y el scope coincida. Esa escritura aún no se ha ejecutado en Runtime.
+El singleton tiene `cashRegisterStatus=OPEN`, `snapshotSource=ONLINE`, `recordNature=PRUEBA`, sin `sessionId`, `openedAt=closedAt=2026-12-04T00:11:34.665Z`, importes de caja a cero y `conceptOperations` legado. No se modificó manualmente. `abrirSesionCaja()` ejecuta la reconciliación del singleton bajo lock como parte de `SESSION_OPEN` y continúa abriendo la sesión; no existe una operación separada de reconciliación que deje la caja cerrada. La apertura de 300 EUR fue autorizada previamente en issue #416, pero no se ejecutó en esta auditoría.
 
 ### 4.2 Colecciones físicas y discriminadores lógicos
 
