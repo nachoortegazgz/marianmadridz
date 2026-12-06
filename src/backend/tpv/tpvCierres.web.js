@@ -650,10 +650,6 @@ export const generarCierreZ = webMethod(
                     Number(priorAttempt.payload?.cashWithdrawnMinor) !== cashWithdrawnMinor) {
                     throw new Error("TPV_IDEMPOTENCY_CONFLICT");
                 }
-                const priorReconciliation = calculateTpvZCountReconciliation({
-                    totals: await buildTpvSessionSummary(session),
-                    countedByPaymentMethodMinor,
-                });
                 return {
                     status: "SUCCESS",
                     data: {
