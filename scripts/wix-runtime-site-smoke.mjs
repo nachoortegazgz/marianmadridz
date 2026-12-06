@@ -73,6 +73,10 @@ async function main() {
     const previewText = (await readFile(PREVIEW_URL_FILE, "utf8")).trim();
     const previewUrl = new URL(previewText);
     assert.equal(previewUrl.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
+    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(previewUrl.hostname);
+    if (isPublishedSite) {
+        assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
+    }
 
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
     assert.ok(storageStatePath, "WIX_STORAGE_STATE_PATH_REQUIRED");
@@ -81,6 +85,7 @@ async function main() {
         startedAt: new Date().toISOString(),
         previewHost: previewUrl.hostname,
         mode: "READ_ONLY",
+        runtimeTarget: isPublishedSite ? "PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
         pageCount: 0,
         routes: [],
         pageErrors: [],
