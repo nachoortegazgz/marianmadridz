@@ -133,12 +133,14 @@ test("sequential partials use distinct intents and cannot exceed the remaining b
     assert.equal(second.payment.paymentIntentId, "77777777-7777-4777-8777-777777777777");
     assert.equal(second.payment.amountMinor, 450);
     assert.equal(1250 - 500 - second.payment.amountMinor, 300);
-    assert.throws(() => prepareTpvPendingSalePayment(afterFirst, {
+    const finalCash = prepareTpvPendingSalePayment(afterFirst, {
         method: "EFECTIVO",
         paymentIntentId: "88888888-8888-4888-8888-888888888888",
         amount: 8,
         cashReceivedConfirmed: true,
-    }), { message: "TPV_OVERPAYMENT" });
+    });
+    assert.equal(finalCash.payment.amountMinor, 750);
+    assert.equal(finalCash.payment.importeCambio, 0.5);
 });
 
 function persistedSaleReplayFixture() {
