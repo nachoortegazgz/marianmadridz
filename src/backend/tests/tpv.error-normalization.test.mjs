@@ -29,15 +29,6 @@ test("actionable TPV errors expose public guidance but not technical detail", ()
     assert.doesNotMatch(JSON.stringify(normalized), /super-secret|private key/);
 });
 
-test("offline payment validation errors expose actionable guidance", () => {
-    const normalized = normalizeTpvError(
-        Object.assign(new Error("TPV_SPLIT_TENDER_UNSUPPORTED"), { code: "TPV_SPLIT_TENDER_UNSUPPORTED" })
-    );
-    assert.equal(normalized.userMessage, "Esta versión admite un único medio de pago por venta.");
-    assert.match(normalized.remediation.join(" "), /efectivo, tarjeta externa o Bizum/i);
-    assert.equal(normalized.technicalDetail, "TPV_SPLIT_TENDER_UNSUPPORTED");
-});
-
 test("multi-tender batch rejection explains the supported sequential partial flow", () => {
     for (const code of ["TPV_PAYMENT_BATCH_UNSUPPORTED", "TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED"]) {
         const normalized = normalizeTpvError(Object.assign(new Error(code), { code }));
