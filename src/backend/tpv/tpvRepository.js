@@ -842,6 +842,7 @@ export async function closeTpvCajaSessionProjection({
             stableSerialize(state.countedByPaymentMethodMinor || {}) === stableSerialize(countedByPaymentMethodMinor) &&
             stableSerialize(state.expectedByPaymentMethodMinor || {}) === stableSerialize(expectedByPaymentMethodMinor) &&
             stableSerialize(state.differenceByPaymentMethodMinor || {}) === stableSerialize(differenceByPaymentMethodMinor) &&
+            Number(caja.cashAmount) === Number(fundCash) &&
             Number(caja.countedCash) === Number(countedCash) &&
             Number(caja.expectedCash) === Number(expectedCash) &&
             Number(caja.difference) === Number(difference);
