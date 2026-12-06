@@ -1677,6 +1677,11 @@ export async function latestTpvSession() {
         return {
             ...session,
             status: "CERRADA",
+            closePending: false,
+            closePendingAt: null,
+            closePendingBy: null,
+            closePendingAttemptId: null,
+            closePendingTraceId: null,
             closedAt: session.closedAt || closure.generatedAt || closure._createdDate || null,
             closureReportId: closure.reportId || null,
         };
