@@ -95,7 +95,6 @@ jobs:
     timeout-minutes: 75
     env:
       WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright-browsers
 
     steps:
       - name: Checkout exact tested commit
@@ -327,6 +326,8 @@ jobs:
         timeout-minutes: 15
         run: |
           set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
           npm install --global @playwright/test@1.65.1
           PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           playwright install --with-deps chromium
