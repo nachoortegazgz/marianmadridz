@@ -327,6 +327,7 @@ jobs:
             String((report.navigationFailures || []).length) + " / " +
             String((report.resourceFailures || []).length));
           console.log("- Console errors logged (non-blocking): " + String((report.consoleErrors || []).length));
+          console.log("- Crawl truncated at page limit: " + String(report.truncated === true));
           NODE
             else
               printf '%s\n' "- Site-wide smoke: NOT_REACHED"
