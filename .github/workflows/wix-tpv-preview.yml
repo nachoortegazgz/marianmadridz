@@ -75,13 +75,8 @@ on:
         type: choice
         options: [NO, YES]
         default: NO
-      test_customer_name:
-        description: Exact existing Wix Contact used for all E2E sales
-        required: true
-        type: string
-        default: Nacho Ortega
       test_customer_confirmed:
-        description: Type YES to confirm Nacho Ortega is the designated test customer
+        description: Type YES to confirm the secret-designated Wix Contact is the approved QA customer
         required: true
         type: choice
         options: [NO, YES]
@@ -175,7 +170,7 @@ jobs:
           EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
           AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
           FICTITIOUS_TRANSACTIONS_CONFIRMED: ${{ inputs.fictitious_transactions_confirmed }}
-          TEST_CUSTOMER_NAME: ${{ inputs.test_customer_name }}
+          TEST_CUSTOMER_NAME: ${{ secrets.WIX_TPV_TEST_CUSTOMER_NAME }}
           TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
           OPENING_CASH: ${{ inputs.opening_cash }}
         run: |
@@ -193,8 +188,8 @@ jobs:
           test "$AUTOMATIONS_GUARDED" = "YES" || { echo "::error::Wix Automations and outbound notifications have not been disabled or safely scoped to QA"; exit 1; }
           test "$FICTITIOUS_TRANSACTIONS_CONFIRMED" = "YES" || { echo "::error::Fictitious transaction confirmation is required"; exit 1; }
           if [ "${{ inputs.mode }}" = "e2e" ]; then
-            test "$TEST_CUSTOMER_NAME" = "Nacho Ortega" || { echo "::error::E2E test customer must be exactly Nacho Ortega"; exit 1; }
-            test "$TEST_CUSTOMER_CONFIRMED" = "YES" || { echo "::error::Nacho Ortega has not been confirmed as the designated test customer"; exit 1; }
+            test -n "$TEST_CUSTOMER_NAME" || { echo "::error::Missing Actions secret WIX_TPV_TEST_CUSTOMER_NAME"; exit 1; }
+            test "$TEST_CUSTOMER_CONFIRMED" = "YES" || { echo "::error::The secret-designated QA customer has not been confirmed"; exit 1; }
           fi
 
       - name: Decode authenticated Playwright state
@@ -253,7 +248,7 @@ jobs:
           WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
           WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
           WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.fictitious_transactions_confirmed }}
-          WIX_TPV_TEST_CUSTOMER_NAME: ${{ inputs.test_customer_name }}
+          WIX_TPV_TEST_CUSTOMER_NAME: ${{ secrets.WIX_TPV_TEST_CUSTOMER_NAME }}
           WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
         run: |
           set -euo pipefail
