@@ -167,6 +167,7 @@ jobs:
             echo "::error::The current commit is not part of the integrated main branch; refusing to publish."
             exit 1
           }
+          # Retry only Wix's explicit transient deployment-pipeline error; auth and configuration failures stop immediately.
           status=1
           for attempt in 1 2 3; do
             rm -f wix-publish-url.txt wix-publish.log
