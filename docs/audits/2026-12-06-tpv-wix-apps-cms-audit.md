@@ -49,7 +49,7 @@ La API Get Installed Apps devolvió 109 instancias. Los siguientes appDefId se e
 | Wix eCommerce | Instalada/enabled | Orders y Order Transactions. |
 | Wix Bookings | Instalada/enabled | Catálogo de servicios/proveedores; una venta de servicio TPV no crea reserva ni bookingId. |
 | Wix Gift Cards | Instalada/enabled | No integrada como tender TPV; saldo/redemption/void/refund/idempotencia y auditoría pendientes. |
-| Wix Invoices | Instalada/enabled | No hay writer TPV; no emitir factura fiscal desde el justificante. |
+| Wix Invoices | Instalada/enabled | No hay writer TPV; no se ha probado creación de factura ni compatibilidad fiscal española. |
 | Wix Members Area | Instalada/enabled | Permisos nativos de página; no son guard backend de WebMethods. |
 | Wix Blog | Instalada/enabled | No participa en TPV. |
 
@@ -82,7 +82,7 @@ Corrección aplicada:
 ### 3.3 Facturación y Gift Cards
 
 - Wix Gift Cards está instalado, pero no se habilita como medio TPV porque el flujo de redemption, void/refund, reintentos inciertos, conciliación y auditoría no está implementado de extremo a extremo. `TARJETA_REGALO` y `BONO` solo se cuentan en Cierre Z.
-- Wix Invoices está instalado, pero no hay writer TPV de `@wix/invoices`. Orders Settings mantiene `createInvoice=false`. La documentación oficial de Wix advierte que la factura generada por Orders no es una factura fiscal y no refleja reembolsos; no sustituye la facturación española/Veri*Factu.
+- Wix Invoices está instalado, pero no hay writer TPV de `@wix/invoices`. Orders Settings mantiene `createInvoice=false`. No se ha probado creación de facturas ni su encaje fiscal español; el justificante TPV no se presenta como factura ni sustituye un flujo fiscal validado.
 - El response de Orders Settings devolvió además `autoGenerateInvoiceOnPaidOrder=true` como campo adicional; el esquema vigente documenta `createInvoice`. No se infiere ni modifica el campo adicional.
 
 ## 4. CMS — contraste con datos reales
