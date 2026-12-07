@@ -39,6 +39,18 @@ test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only th
     assert.match(pty, /os\.execvp\("wix", \["wix", command\]\)/);
     assert.match(pty, /PUBLISH_SELECTOR_RE/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
+    assert.match(pty, /def highlighted_source/);
+    assert.match(pty, /ansi_publish_selector/);
+    assert.match(pty, /Remote - default branch/);
+    assert.match(pty, /Latest commit from origin\\/main/);
+    assert.match(pty, /SOURCE_SELECTION_ACK_RE[\\s\\S]*Latest commit from/);
+    assert.match(pty, /finally:[\\s\\S]*clean_output\\(output\.decode/);
+    assert.match(pty, /WIX_PUBLISH_LOG_PATH/);
+    assert.match(pty, /os\.write\\(master_fd, b"\\\\r"\\)/);
+    assert.match(workflow, /inputs\.publish_site_confirmed == 'YES'/);
+    assert.match(workflow, /startsWith\\(github\.event\.head_commit\.message, '\\[WIX-PUBLISH-BOOTSTRAP\\]'\\)/);
+    assert.match(workflow, /wix-publish\.log/);
+    assert.ok(workflow.includes("Selecting remote default branch (main)."));
     assert.match(pty, /Remote\\s\*-\\s\*default branch/);
     assert.ok(pty.includes("❯ Remote - default branch"));
     assert.match(pty, /PUBLISH_CONFIRM_RE/);
