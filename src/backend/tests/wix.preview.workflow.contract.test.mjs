@@ -457,19 +457,24 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch once; PR Pre
     assert.ok(!workflow.includes("wix-preview-attempt-"));
 });
 
-test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
+test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries and modules", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH="\$RUNNER_TEMP\/playwright-browsers"/);
     assert.match(workflow, /echo "PLAYWRIGHT_BROWSERS_PATH=\$PLAYWRIGHT_BROWSERS_PATH" >> "\$GITHUB_ENV"/);
-    assert.match(workflow, /npm install --global @playwright\/test@1\.65\.1/);
+    assert.match(workflow, /npm install --prefix "\$RUNNER_TEMP\/playwright" --no-audit --no-fund @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
     assert.match(workflow, /PLAYWRIGHT_CHANNEL: msedge/);
-    assert.match(workflow, /playwright install --with-deps msedge/);
+    assert.match(workflow, /node_modules\/\.bin\/playwright" install --with-deps msedge/);
+    assert.match(workflow, /PLAYWRIGHT_MODULE_ROOT="\$RUNNER_TEMP\/playwright\/node_modules"/);
+    assert.match(workflow, /echo "PLAYWRIGHT_MODULE_ROOT=\$PLAYWRIGHT_MODULE_ROOT" >> "\$GITHUB_ENV"/);
+    assert.match(workflow, /test -d "\$PLAYWRIGHT_MODULE_ROOT\/playwright"/);
     assert.match(workflow, /timeout-minutes: 15/);
     assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
+    assert.match(workflow, /const moduleRoot = process\.env\.PLAYWRIGHT_MODULE_ROOT/);
     assert.match(workflow, /const browserChannel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
     assert.match(workflow, /chromium\.launch\(\{ channel: browserChannel, headless: true \}\)/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ browserChannel/);
+    assert.doesNotMatch(workflow, /npm root --global/);
     assert.ok(
         workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
         workflow.indexOf("Create Wix Preview from the exact checkout"),
