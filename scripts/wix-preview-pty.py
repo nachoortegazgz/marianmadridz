@@ -60,7 +60,7 @@ def selector_ready(text: str, command: str) -> bool:
 def highlighted_source(text: str) -> str | None:
     """Return the option marked by the CLI cursor after ANSI cleanup."""
     for line in text.splitlines():
-        match = re.match(r"^\\s*❯\\s*(.*?)\\s*$", line)
+        match = re.match(r"^\s*❯\s*(.*?)\s*$", line)
         if not match:
             continue
         option = match.group(1)
@@ -307,7 +307,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                     f"Wix CLI {command} selector was visible but its highlighted option could not be identified."
                                 )
                             if current_source != requested_source:
-                                arrow = b"\\x1b[A" if requested_source == "remote" else b"\\x1b[B"
+                                arrow = b"\x1b[A" if requested_source == "remote" else b"\x1b[B"
                                 os.write(master_fd, arrow)
                                 time.sleep(0.2)
                                 refreshed = clean_output(output.decode("utf-8", errors="replace"))
@@ -315,11 +315,11 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                     raise RuntimeError(
                                         f"Wix CLI {command} selector did not highlight the requested {requested_source} source after navigation."
                                     )
-                            os.write(master_fd, b"\\r")
+                            os.write(master_fd, b"\r")
                             selection_sent_at = time.monotonic()
                             selection_submitted = True
                             print(
-                                f"\\n[{command}] Submitted Enter for the highlighted {requested_source} source; waiting for Wix CLI acknowledgement.",
+                                f"\n[{command}] Submitted Enter for the highlighted {requested_source} source; waiting for Wix CLI acknowledgement.",
                                 flush=True,
                             )
 
