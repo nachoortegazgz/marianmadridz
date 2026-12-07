@@ -174,7 +174,7 @@ jobs:
           }
           rm -f wix-publish-url.txt wix-publish.log
           if ! python3 scripts/wix-preview-pty.py --publish; then
-            echo "::error::Wix publish failed. transient Preview pipeline lookup errors are retried up to three attempts; inspect wix-publish.log."
+            echo "::error::Wix publish failed; no automatic retry is performed because deployment state is unconfirmed. Inspect wix-publish.log and the Wix Request ID."
             exit 1
           fi
           test -s wix-publish-url.txt || {
