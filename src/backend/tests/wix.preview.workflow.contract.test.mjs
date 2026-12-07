@@ -357,7 +357,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes('if command == "preview" and process_exit_code is None and preview_success:'));
 });
 
-test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the remote default-branch commit", async () => {
+test("WIX-PREVIEW-16 publish remains gated and Preview uses the exact tested local checkout", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.ok(workflow.includes("workflow_dispatch:"));
@@ -371,14 +371,12 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.doesNotMatch(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR|retrying Preview is safe/);
     assert.ok(workflow.includes("no automatic retry is performed because deployment state is unconfirmed"));
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
-    assert.ok(workflow.includes('REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk'));
-    assert.ok(workflow.includes('test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA"'));
     assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
-    assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
-    assert.ok(workflow.includes('Latest commit from the default branch (main)'));
-    assert.ok(workflow.includes('git ls-remote origin refs/heads/main'));
-    assert.ok(workflow.includes('REMOTE_MAIN_SHA" = "$GITHUB_SHA'));
-    assert.ok(workflow.includes('Pull-request run: selecting Local code'));
+    assert.ok(workflow.includes("[preview] Selecting Local code from the exact checkout validated by this workflow."));
+    assert.ok(workflow.includes("WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py"));
+    assert.ok(!workflow.includes("--remote-preview"));
+    assert.ok(!workflow.includes("REMOTE_MAIN_SHA"));
+    assert.ok(!workflow.includes("git ls-remote origin refs/heads/main"));
     assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(pty.includes("continue.{0,100}publish"));
     assert.match(pty, /Failed to get deployment pipeline details/i);
@@ -415,7 +413,8 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
     assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(!workflow.includes("sleep \"$((attempt * 30))\""));
-    assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
+    assert.ok(workflow.includes('WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py'));
+    assert.ok(!workflow.includes("--remote-preview"));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
     assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
@@ -445,23 +444,24 @@ test("WIX-PREVIEW-19 bridge-smoke bypasses only the auth-state decode gate and r
     assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
 });
 
-test("WIX-PREVIEW-20 main Preview selects the remote default branch once; PR Preview preserves the exact local checkout", async () => {
+test("WIX-PREVIEW-20 main and PR Preview select Local code from the exact tested checkout", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(pty, /TIMEOUT_SECONDS = 720/);
     assert.match(pty, /SELECTION_ACK_TIMEOUT_SECONDS = 45/);
     assert.match(pty, /SELECTION_SUBMIT_DELAY_SECONDS = 0\.75/);
     assert.match(pty, /time\.sleep\(SELECTION_SUBMIT_DELAY_SECONDS\)/);
-    assert.match(pty, /Submitted Return once for Remote - default branch after selector settle/);
+    assert.match(pty, /Submitted Enter for Local code/);
     assert.doesNotMatch(pty, /retrying Preview is safe/);
     assert.doesNotMatch(pty, /sys\.stdout\.buffer\.write\(chunk\)/);
     assert.match(pty, /Keep raw PTY redraws in the artifact only/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
-    assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
-    assert.match(pty, /if command == "preview" and preview_source == "remote"/);
-    assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
+    assert.match(pty, /LOCAL_SOURCE_RE/);
+    assert.ok(workflow.includes('WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py'));
+    assert.ok(!workflow.includes("--remote-preview"));
+    assert.ok(!workflow.includes("REMOTE_MAIN_SHA"));
     assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(!workflow.includes("wix-preview-attempt-"));
 });
