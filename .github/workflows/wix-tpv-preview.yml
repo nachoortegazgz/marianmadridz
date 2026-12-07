@@ -218,6 +218,7 @@ jobs:
       - name: Publish Wix site — authorized bootstrap only
         if: >
           github.ref == 'refs/heads/main' &&
+          github.run_attempt == 1 &&
           (
             (
               github.event_name == 'workflow_dispatch' &&
@@ -228,8 +229,7 @@ jobs:
               startsWith(
                 github.event.head_commit.message,
                 '[WIX-PUBLISH-BOOTSTRAP]'
-              ) &&
-              github.run_attempt == 1
+              )
             )
           )
         run: |
@@ -238,11 +238,11 @@ jobs:
           git fetch --no-tags origin \
             +refs/heads/main:refs/remotes/origin/main
 
-          git merge-base --is-ancestor \
-            "$GITHUB_SHA" refs/remotes/origin/main || {
-              echo "::error::El commit no pertenece a main"
-              exit 1
-            }
+          REMOTE_MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
+          test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA" || {
+            echo "::error::main avanzó desde el evento; se rechaza publicar un SHA distinto del probado."
+            exit 1
+          }
 
           rm -f wix-publish-url.txt wix-publish.log
 

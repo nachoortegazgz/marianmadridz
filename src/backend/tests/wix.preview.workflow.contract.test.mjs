@@ -594,3 +594,17 @@ test("WIX-PREVIEW-26 the source selector is submitted only once per CLI process"
         "the controller must latch selection before processing later terminal redraws"
     );
 });
+
+test("WIX-PREVIEW-27 publish requires explicit main authorization, exact SHA and first run attempt", async () => {
+    const publishStart = workflow.indexOf("Publish Wix site");
+    const publishEnd = workflow.indexOf("Install pinned Playwright", publishStart);
+    assert.notEqual(publishStart, -1, "publish step must exist");
+    assert.ok(publishEnd > publishStart, "publish step must end before Playwright setup");
+    const publishBlock = workflow.slice(publishStart, publishEnd);
+    assert.match(publishBlock, /github\.run_attempt == 1/);
+    assert.match(publishBlock, /inputs\.publish_site_confirmed == 'YES'/);
+    assert.match(publishBlock, /github\.ref == 'refs\/heads\/main'/);
+    assert.match(publishBlock, /REMOTE_MAIN_SHA=.*git rev-parse refs\/remotes\/origin\/main/);
+    assert.match(publishBlock, /test "\$REMOTE_MAIN_SHA" = "\$GITHUB_SHA"/);
+    assert.doesNotMatch(publishBlock, /git merge-base --is-ancestor/);
+});
