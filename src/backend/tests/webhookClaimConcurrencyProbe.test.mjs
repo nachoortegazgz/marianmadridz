@@ -115,7 +115,7 @@ test("the probe module never imports backend/events (static safety guard)", () =
 });
 
 
-import { runWebhookClaimConcurrencyRuntimeTest } from "../../../tests/runtime/webhook-claim-concurrency.spec.js";
+import { runWebhookClaimConcurrencyRuntimeTest } from "../../../tests/runtime/webhook-claim-concurrency.harness.js";
 
 test("runtime harness releases acquired claims when the concurrency invariant fails", async () => {
     const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
