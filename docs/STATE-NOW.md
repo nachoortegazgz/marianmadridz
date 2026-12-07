@@ -22,6 +22,7 @@ Detalle y secuencia pendiente: [Capa 3 — estado de integración Wix → ShareP
 ## Actualización Capa 3 — creación automática de carpetas — 2026-12-07
 
 - [Verificado en código de la rama de continuidad] `sharePointGraph.js` ahora crea automáticamente todos los segmentos faltantes de las rutas allowlist: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. Incluye la raíz productiva, que antes debía existir.
+- [Verificado en código de la rama de continuidad] El POST de creación de carpetas envía `@microsoft.graph.conflictBehavior=fail` en la URL (query parameter), no en el body, conforme a la nota oficial del recurso `driveItem` de Microsoft Graph.
 - [Verificado en código] `sharePointGraph.contract.test.mjs` incorpora aserciones de regresión para la creación de todos los segmentos y el mantenimiento de `conflictBehavior=fail`.
 - [No ejecutado] La prueba no se ha ejecutado en esta intervención; no hay resultado CI ni Runtime asociado al cambio.
 - [No comprobado] Grant Graph `write`, secretos Wix correctos, creación real de carpetas, upload y read-back SHA-256.
