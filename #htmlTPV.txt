@@ -520,6 +520,7 @@ body {
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
 
+    <button id="reconcileCash" class="btn warning" hidden>Regularizar caja inicial</button>
     <button id="openCash" class="btn primary">Abrir caja</button>
   </div>
 
@@ -879,7 +880,7 @@ body {
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
   const WRITE_OPERATIONS = Object.freeze(new Set([
-    "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
+    "SESSION_RECONCILE", "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
     "TICKET_Z"
   ]));
 
@@ -909,7 +910,7 @@ body {
   };
 
   const TPV_CONTROL_IDS = Object.freeze([
-    "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
+    "reconcileCash", "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
     "audit", "exportMovements", "exportAudit", "refreshCatalog",
     "tabServicios", "tabProductos", "selectClient", "printLast",
   ]);
@@ -1245,6 +1246,9 @@ body {
     const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession;
+    const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
+    $("reconcileCash").hidden = !legacyProjection;
+    $("reconcileCash").disabled = state.busy || !legacyProjection || isOpen;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
@@ -1278,6 +1282,8 @@ body {
       : "Hora: —";
     $("cashStatus").className = "dot " + (isOpen ? "ok" : "error");
     const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
+    $("reconcileCash").hidden = !legacyProjection;
+    $("reconcileCash").disabled = state.busy || !legacyProjection || isOpen;
     $("cashLabel").textContent = isClosePending
       ? "CIERRE PENDIENTE · SEGUNDO CONTEO OBLIGATORIO"
       : (isOpen
@@ -1289,6 +1295,7 @@ body {
   }
 
   const STATE_SYNCHRONIZED_OPERATIONS = new Set([
+    "SESSION_RECONCILE",
     "SESSION_OPEN",
     "SALE_REGISTER",
     "SALE_COLLECT_PAYMENT",
@@ -2363,6 +2370,34 @@ body {
       <p class="status">La impresión se abre mediante el diálogo del navegador. El cajón físico no está integrado en esta versión.</p>
     `;
   }
+
+  $("reconcileCash").onclick = () => {
+    if (state.busy || state.session?.cajaActual?.projectionStatus !== "LEGACY_UNVERIFIED") return;
+    openModal("Regularizar caja inicial", `
+      <p>Se verificará el singleton histórico de CajaActual y los ledgers físicos.</p>
+      <p>Si sigue vacío y sin sesión, se convertirá en una proyección canónica <strong>CERRADA</strong>.</p>
+      <p>Se conservará la fotografía histórica y se añadirá un evento de auditoría idempotente.</p>
+      <p><strong>Esta acción no abre la caja, no declara fondo inicial y no registra movimientos.</strong></p>
+    `, async () => {
+      if (state.busy) return { keepOpen: true };
+      setBusy(true);
+      try {
+        const result = await call("SESSION_RECONCILE", {}, "SESSION_RECONCILE_RES");
+        if (result?.status !== "SUCCESS" ||
+            result?.data?.projectionStatus !== "CANONICAL_BOOTSTRAP" ||
+            result?.data?.cashRegisterStatus !== "CERRADA" ||
+            result?.data?.auditPersisted !== true ||
+            result?.data?.sessionId) {
+          throw new Error(result?.error?.code || "TPV_CASH_REGISTER_RECONCILIATION_NOT_CONFIRMED");
+        }
+        toast("Proyección inicial regularizada y auditada. La caja sigue cerrada.");
+        closeModal();
+        return { keepOpen: false };
+      } finally {
+        setBusy(false);
+      }
+    });
+  };
 
   $("openCash").onclick = async () => {
     if (state.busy) return;
