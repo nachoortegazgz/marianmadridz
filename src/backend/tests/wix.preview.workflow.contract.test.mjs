@@ -556,7 +556,7 @@ test("WIX-PREVIEW-25 each bounded Wix Preview retry is identified in the Actions
     const retryEnd = workflow.indexOf("\n          done", retryStart);
     assert.notEqual(retryEnd, -1, "bounded retry loop must close");
     const retryBlock = workflow.slice(retryStart, retryEnd);
-    assert.match(retryBlock, /echo "\\[preview\\] Attempt \\$\\{attempt\\}\\/5\\."/);
+    assert.ok(retryBlock.includes('echo "[preview] Attempt ${attempt}/5."'));
     assert.match(retryBlock, /else\\s+status=\\$\\?/);
     assert.doesNotMatch(retryBlock, /if ! WIX_PREVIEW_LOG_PATH/);
 });
