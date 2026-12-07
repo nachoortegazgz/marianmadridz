@@ -1,5 +1,7 @@
 # Directrices maestras del proyecto — Marian Madrid
 
+> **Directriz vigente 2026-12-07:** el método de prueba acordado es smoke público read-only sobre el dominio publicado; no Wix CLI Preview ni fallback a Preview. El smoke no ejecuta login ni operaciones de negocio. Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [AI-CONTEXT](AI-CONTEXT.md). Las instrucciones históricas de Preview quedan supersedidas.
+
 **Vigencia:** 2026-12-06. **Autoridad:** última instrucción explícita del propietario.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · `main` · Wix Editor clásico + Velo + JavaScript SDK V2.
 
