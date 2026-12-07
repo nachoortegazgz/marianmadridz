@@ -237,7 +237,7 @@ test("Wix Runtime uses read-only on PR/push and manual dispatch for writes", asy
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}"));
     assert.match(workflow, /Execute TPV E2E against Wix Preview/);
-    assert.match(workflow, /if:\s*github\.event_name == 'workflow_dispatch'\s*&&\s*\(\s*inputs\.mode == 'e2e'\s*\|\|\s*inputs\.mode == 'session-open'\s*\)/);
+    assert.match(workflow, /if:\s*>\s*github\.event_name == 'workflow_dispatch'\s*&&\s*\(\s*inputs\.mode == 'session-open'\s*\|\|\s*inputs\.mode == 'e2e'\s*\)/);
     assert.match(workflow, /CONFIRM_WRITES: \$\{\{ inputs\.confirm_writes \}\}/);
     assert.match(workflow, /QA_SITE_CONFIRMED: \$\{\{ inputs\.qa_site_confirmed \}\}/);
     assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
@@ -559,4 +559,21 @@ test("WIX-PREVIEW-25 each bounded Wix Preview retry is identified in the Actions
     assert.ok(retryBlock.includes('echo "[preview] Attempt ${attempt}/5."'));
     assert.ok(retryBlock.includes("else\n              status=$?"));
     assert.doesNotMatch(retryBlock, /if ! WIX_PREVIEW_LOG_PATH/);
+});
+
+
+test("WIX-PREVIEW-26 the source selector is submitted only once per CLI process", async () => {
+    const controller = await readFile(controllerUrl, "utf8");
+    const selectorGuard = controller.indexOf(
+        "if not selection_submitted and selector_ready(text, command):"
+    );
+    const submissionLatch = controller.indexOf(
+        "selection_submitted = True",
+        selectorGuard
+    );
+    assert.notEqual(selectorGuard, -1, "selector must have a one-shot submission guard");
+    assert.ok(
+        submissionLatch > selectorGuard,
+        "the controller must latch selection before processing later terminal redraws"
+    );
 });
