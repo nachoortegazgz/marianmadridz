@@ -338,6 +338,7 @@ jobs:
           rm -f wix-preview-run-*.log
 
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "[preview] Selecting remote default branch (main)."
             REMOTE_MAIN_SHA="$(
               git ls-remote origin refs/heads/main | awk '{print $1}'
             )"
