@@ -3,11 +3,6 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
-const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
-assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
-const require = createRequire(moduleRoot + "/@playwright/test/index.js");
-const { chromium } = require("playwright");
-
 const REPORT_FILE = "wix-runtime-site-smoke-report.json";
 const MAX_PAGES = 40;
 const MAX_DEPTH = 3;
@@ -68,6 +63,10 @@ export function normalizeInternalLink(href, currentUrl, runtimeOrigin) {
 }
 
 async function main() {
+    const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
+    assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
+    const require = createRequire(moduleRoot + "/@playwright/test/index.js");
+    const { chromium } = require("playwright");
     const baseURLValue = String(process.env.WIX_RUNTIME_URL || "").trim();
     assert.ok(baseURLValue, "WIX_RUNTIME_URL_REQUIRED");
     const baseURL = new URL(baseURLValue);
