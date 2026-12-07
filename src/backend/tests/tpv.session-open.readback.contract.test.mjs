@@ -116,7 +116,7 @@ test("next SESSION_OPEN preview inherits only a verified fund from the last clos
 test("TPV-416 independent legacy reconciliation is audited and never opens a cash session", async () => {
     const source = await readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8");
     const start = source.indexOf("export const reconciliarCajaLegacy = webMethod(");
-    const end = source.indexOf("\\n);", start);
+    const end = source.indexOf("\n);", start);
     assert.ok(start >= 0, "independent legacy reconciliation WebMethod must exist");
     assert.ok(end > start, "independent legacy reconciliation WebMethod must close");
     const block = source.slice(start, end);
