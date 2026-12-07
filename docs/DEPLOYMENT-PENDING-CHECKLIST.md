@@ -136,13 +136,13 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 
 **Decisión del propietario:** no usar Wix Preview. No ejecutar verificación online de PR ni smoke Runtime publicado como gate de aceptación. La aceptación de PR se limita a calidad offline.
 
-### G0 — Candidata offline #994
+### G0 — Candidata offline #999
 
-- [x] Consolidar Runtime publicado read-only y corrección SharePoint en PR #994.
+- [x] Consolidar Runtime publicado read-only, SharePoint y guard fiscal POS en PR #999.
 - [x] Eliminar el workflow heredado Wix CLI Preview de `main` (commit `8806d0e`).
 - [x] Retirar trigger `pull_request` del workflow Runtime publicado.
 - [x] Excluir `npm audit` online del workflow de validación de PR.
-- [x] Añadir contratos de URL y regresión SharePoint.
+- [x] Añadir contratos de URL, regresión SharePoint y CRON-FISCAL-RECOVERY-05.
 - [x] Ejecutar `npm ci --ignore-scripts --include=dev --no-audit --no-fund` (run 47812807958).
 - [x] Ejecutar `npm run test:layer1`: 40 suites / 538 PASS / 0 FAIL.
 - [x] Ejecutar `npm run test:layer2`: 18 suites / 295 PASS / 0 FAIL.
@@ -152,15 +152,16 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 - [x] Ejecutar `npm run verify:wix-tpv-native-sdk`: PASS.
 - [x] Ejecutar `npm run lint`: PASS.
 - [x] Guardar salida literal y SHA exacto: run 47812807958, SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
+- [ ] Repetir `npm ci`, Layer 1, Layer 2, `npm test`, los tres verificadores SDK y ESLint sobre el HEAD actual de #999; registrar nuevo run y SHA.
 
-**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. El run fue anterior a la eliminación del workflow Preview; `main` ya no contiene ese workflow desde `8806d0e`.
+**Baseline G0 verificado:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. Ese run es anterior al guard POS y a la retirada del PTY. El run #999 [47816273385](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47816273385) falló porque un test Z aún leía el workflow Preview eliminado; se corrigió. **Pendiente** repetir la batería completa sobre el HEAD actual #999, que incorpora el guard POS, su test y la eliminación del PTY.
 
 ### G1 — Integración SharePoint (sin escrituras reales todavía)
 
 - [x] Corregir creación de cada segmento dentro de las rutas allowlist.
 - [x] Mover `@microsoft.graph.conflictBehavior=fail` a la query URL.
 - [x] Añadir contrato offline para ambos cambios.
-- [ ] Ejecutar `sharePointGraph.contract.test.mjs` dentro de `npm test`.
+- [x] Ejecutar `sharePointGraph.contract.test.mjs` dentro de `npm test` en el baseline verde 47812807958; repetir en el HEAD actual #999.
 - [ ] Confirmar grant Graph `Sites.Selected` con `write` efectivo.
 - [ ] Resolver productor de `PRODUCTION_CANDIDATE` y mapeo Choice `TipoDocumento`.
 - [ ] Solo tras autorización: upload controlado, PATCH, read-back bytes/metadatos y SHA-256.
