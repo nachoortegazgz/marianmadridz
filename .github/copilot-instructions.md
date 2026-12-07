@@ -11,7 +11,7 @@ Wix Editor clásico + Velo + JavaScript SDK V2. Wix Apps own native domains; Wix
 - Use canonical DAL/hooks and writers. No direct CMS bypasses.
 - Keep money in integer minor units/canonical helpers. Preserve append-only ledgers and finalized closes.
 - Treat uncertain external writes as uncertain; use read-back and recovery, not blind retries.
-- Validate `postMessage` origin and nonce; never use wildcard target origin.
+- Validate `postMessage` origin/source, protocol version, peer bridgeId, cryptographic 256-bit nonce and message/request correlation in both directions; never use wildcard target origin. The TPV handshake nonce must use `crypto.getRandomValues` and fail closed if unavailable. Retry the initial handshake with bounded exponential backoff and keep the total retry budget below the Velo watchdog. Cancel retry timers when destroying/replacing a bridge. Never automatically retry a write with an unknown outcome; preserve idempotency and require read-back/reconciliation.
 - Current V1 payment methods in inspected code: `EFECTIVO`, `TARJETA`, `BIZUM`. This is manual/external payment registration, not PSP capture. Split tender, vouchers and gift cards remain unsupported unless code contract changes.
 - Synthetic records use the shared explicit marker `PRUEBA-AAAAMMDD-0000XXX`; date is never the classifier.
 - Do not expose personal data, tokens, API keys or secrets in code, logs, fixtures or public documentation.
