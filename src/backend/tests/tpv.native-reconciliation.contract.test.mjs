@@ -135,7 +135,7 @@ test("TPV WebMethods use server identity authorization and preserve session life
 
     assert.match(security, /export async function requireTpvOperator/);
     const memberGuardStart = security.indexOf("export async function getMyCajeroContext");
-    const memberGuardEnd = security.indexOf("\\nexport async function requireTpvOperator", memberGuardStart);
+    const memberGuardEnd = security.indexOf("\nexport async function requireTpvOperator", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
     assert.match(memberGuard, /getMyStaffContext\\(traceId\\)/);
     assert.match(memberGuard, /TPV_OPERATOR_ROLES\\.includes\\(staffContext\\?\\.rolWebsite\\)/);
