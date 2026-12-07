@@ -606,6 +606,14 @@ function _createTpvAuthenticationRequiredError(traceId, cause = null) {
     return error;
 }
 
+function _createTpvStaffRoleRequiredError(traceId, cause = null) {
+    const error = new Error("TPV_STAFF_ROLE_REQUIRED");
+    error.code = "TPV_STAFF_ROLE_REQUIRED";
+    error.traceId = traceId || null;
+    if (cause?.code) error.causeCode = String(cause.code);
+    return error;
+}
+
 /**
  * WebMethods are callable at the Wix transport boundary for both USER
  * collaborators and MEMBER identities. This mandatory server gate rejects
@@ -636,6 +644,38 @@ export async function getMyCajeroContext(traceId = null) {
             active: tokenInfo?.active === true,
         });
         throw _createTpvAuthenticationRequiredError(traceId);
+    }
+
+    if (subjectType === "MEMBER") {
+        let staffContext;
+        try {
+            staffContext = await getMyStaffContext(traceId);
+        } catch (cause) {
+            log.error("TPV member staff authorization could not be verified", {
+                traceId: traceId || null,
+                subjectId,
+                errorCode: String(cause?.code || "STAFF_PROVIDER_UNAVAILABLE"),
+            });
+            const error = new Error("TPV_STAFF_AUTHORIZATION_UNAVAILABLE");
+            error.code = "TPV_STAFF_AUTHORIZATION_UNAVAILABLE";
+            error.traceId = traceId || null;
+            error.cause = cause;
+            throw error;
+        }
+
+        const staffIdentityMatches = staffContext?.memberId === subjectId &&
+            Boolean(staffContext?.contactId) &&
+            Boolean(staffContext?.resourceId);
+        if (!staffIdentityMatches ||
+            !TPV_OPERATOR_ROLES.includes(staffContext?.rolWebsite)) {
+            log.warn("TPV member request rejected because no authorized staff identity is linked", {
+                traceId: traceId || null,
+                subjectId,
+                staffIdentityResolved: staffIdentityMatches,
+                role: staffContext?.rolWebsite || null,
+            });
+            throw _createTpvStaffRoleRequiredError(traceId);
+        }
     }
 
     const operatorId = "WIX_" + subjectType + ":" + subjectId;

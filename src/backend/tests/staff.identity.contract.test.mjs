@@ -322,52 +322,95 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-IDENTITY-01 only active Wix USER and MEMBER identities may invoke TPV WebMethods', async () => {
+test('SECURITY-TPV-IDENTITY-01 requires an authorized staff record for MEMBER TPV calls', async () => {
   const security = await import('../security.js');
+  const { STAFF } = await import('../internalConfig.js');
   const userId = '66666666-6666-4666-8666-666666666666';
   const memberId = '77777777-7777-4777-8777-777777777777';
+  const contactId = '88888888-8888-4888-8888-888888888888';
+  const staffMemberId = '99999999-9999-4999-8999-999999999999';
   const siteId = '188bed94-177c-4bc9-a9f0-35080d874f3e';
+  const staffResourceId = STAFF.IDS[0];
 
-  mocks.wixData._reset();
-  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId };
-  const collaborator = await security.getMyCajeroContext('tpv-wix-user');
-  assert.equal(collaborator.actorId, 'WIX_USER:' + userId);
-  assert.equal(collaborator.operatorId, 'WIX_USER:' + userId);
-  assert.equal(collaborator.operatorResourceId, null);
-  assert.equal(collaborator.rolWebsite, null);
-  assert.equal(collaborator.isCollaborator, null);
-  assert.equal(collaborator.identityKind, 'USER');
-  assert.equal(collaborator.identityResolved, true);
+  const configureStaffDirectory = (resourceId = staffResourceId) => {
+    staff.invalidateStaffCache();
+    mocks.members._current = { _id: memberId, contactId };
+    mocks.sdk['bookings::staffMembers'] = {
+      queryStaffMembers: async (query = {}) => {
+        const requestedResourceId = query?.filter?.resourceId?.$eq || '';
+        const rows = [{
+          _id: staffMemberId,
+          resourceId,
+          name: 'Operador TPV',
+          resource: { workingHoursSchedules: [], eventsSchedule: {} },
+          associatedWixIdentity: {
+            identificationData: { contactId, memberId },
+            connection: { status: 'CONNECTED' },
+          },
+        }];
+        return {
+          staffMembers: requestedResourceId && requestedResourceId !== resourceId ? [] : rows,
+          pagingMetadata: { hasNext: false, cursors: {} },
+        };
+      },
+    };
+  };
 
-  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
-  const member = await security.getMyCajeroContext('tpv-wix-member');
-  assert.equal(member.actorId, 'WIX_MEMBER:' + memberId);
-  assert.equal(member.operatorId, 'WIX_MEMBER:' + memberId);
-  assert.equal(member.operatorResourceId, null);
-  assert.equal(member.rolWebsite, null);
-  assert.equal(member.isCollaborator, null);
-  assert.equal(member.identityKind, 'MEMBER');
-  assert.equal(member.identityResolved, true);
+  try {
+    mocks.wixData._reset();
+    mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId };
+    const collaborator = await security.getMyCajeroContext('tpv-wix-user');
+    assert.equal(collaborator.operatorId, 'WIX_USER:' + userId);
+    assert.equal(collaborator.identityKind, 'USER');
+    assert.equal(collaborator.identityResolved, true);
 
-  // No role/siteId gate: any active Wix USER or MEMBER identity is accepted.
-  mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
-  await assert.rejects(
-    () => security.getMyCajeroContext('tpv-visitor-authentication'),
-    { code: 'TPV_AUTHENTICATION_REQUIRED' }
-  );
+    mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
+    mocks.members._current = { _id: memberId, contactId };
+    staff.invalidateStaffCache();
+    mocks.sdk['bookings::staffMembers'] = {
+      queryStaffMembers: async () => ({
+        staffMembers: [],
+        pagingMetadata: { hasNext: false, cursors: {} },
+      }),
+    };
+    await assert.rejects(
+      () => security.getMyCajeroContext('tpv-normal-member-denied'),
+      { code: 'TPV_STAFF_ROLE_REQUIRED' }
+    );
 
-  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
-  const crossSite = await security.getMyCajeroContext('tpv-cross-site-identity');
-  assert.equal(crossSite.operatorId, 'WIX_MEMBER:' + memberId);
-  assert.equal(crossSite.identityResolved, true);
+    configureStaffDirectory(staffResourceId);
+    const authorizedMember = await security.getMyCajeroContext('tpv-authorized-member');
+    assert.equal(authorizedMember.operatorId, 'WIX_MEMBER:' + memberId);
+    assert.equal(authorizedMember.identityKind, 'MEMBER');
+    assert.equal(authorizedMember.identityResolved, true);
 
-  mocks.auth._tokenInfo = null;
-  await assert.rejects(
-    () => security.getMyCajeroContext('tpv-missing-token'),
-    { code: 'TPV_AUTHENTICATION_REQUIRED' }
-  );
+    configureStaffDirectory('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    await assert.rejects(
+      () => security.getMyCajeroContext('tpv-member-without-allowed-role'),
+      { code: 'TPV_STAFF_ROLE_REQUIRED' }
+    );
 
-  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId };
-  assert.equal(await security.requireTpvOperator('tpv-active-user'), true);
-  mocks.wixData._reset();
+    configureStaffDirectory(staffResourceId);
+    mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
+    const crossSiteStaff = await security.getMyCajeroContext('tpv-cross-site-staff');
+    assert.equal(crossSiteStaff.identityResolved, true);
+
+    mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
+    await assert.rejects(
+      () => security.getMyCajeroContext('tpv-visitor-authentication'),
+      { code: 'TPV_AUTHENTICATION_REQUIRED' }
+    );
+
+    mocks.auth._tokenInfo = null;
+    await assert.rejects(
+      () => security.getMyCajeroContext('tpv-missing-token'),
+      { code: 'TPV_AUTHENTICATION_REQUIRED' }
+    );
+  } finally {
+    mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
+    mocks.members._current = null;
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+    mocks.wixData._reset();
+  }
 });

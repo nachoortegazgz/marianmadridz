@@ -3,8 +3,8 @@ import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
  * Builds TPV ledger attribution after getMyCajeroContext has enforced an
- * active Wix USER or MEMBER identity. Wix page permissions remain the only
- * role filter; no role, MapaStaff or siteId gate is applied here.
+ * active Wix identity and, for MEMBER callers, a verified staff identity
+ * with an authorized operational role. Wix page visibility remains native.
  */
 export async function resolveTpvContext(traceId = null) {
     const operator = await getTpvOperatorContext(traceId);
