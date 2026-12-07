@@ -1,47 +1,36 @@
 # Índice documental — Marian Madrid
 
-**Vigencia:** 2026-12-07 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Entrada IA:** [AI-CONTEXT](AI-CONTEXT.md).  
+**Estado vivo:** [STATE-NOW](STATE-NOW.md).  
+**Última revisión documental:** 2026-12-07.
 
-## Documentación activa
+## Fuentes activas y autoridad
 
-- [STATE-NOW](STATE-NOW.md): estado actual único, SHA, CI, bloqueadores y certeza.
-- [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md): checklist operativa activa y criterios para marcar tareas.
-- [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): secuencia de cierre, dependencias y criterios por hito.
-- [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
-- [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md): reglas maestras de autoridad y ejecución.
-- [QA-TESTING-POLICY](QA-TESTING-POLICY.md): entorno QA, marcador, trazabilidad y efectos externos.
-- [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
-- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): sitio, biblioteca, árbol documental y estado real de integración.
-- [ADR-2026-10-04-001-Metadatos-Condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md): copia de referencia del ADR alojado en SharePoint.
-- [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
-- [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md): requisitos y procedimiento para Wix CLI Preview + Playwright Runtime E2E.
-- [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
-- [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
-- [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.
-- [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md): política y localización de históricos.
+1. [AI-CONTEXT](AI-CONTEXT.md): guía consultiva compacta para modelos IA; leer primero.
+2. [STATE-NOW](STATE-NOW.md): único estado de GitHub, CI, PR/issues y pendientes.
+3. [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md): autoridad y reglas de ejecución.
+4. [QA-TESTING-POLICY](QA-TESTING-POLICY.md): clasificación QA, trazabilidad y efectos externos.
+5. [PROJECT-CANON](PROJECT-CANON.md): arquitectura, SSOT e invariantes.
+6. [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV, pagos, caja y Cierre Z.
+7. [RELEASE-READINESS](RELEASE-READINESS.md): decisión GO/NO-GO.
+8. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): secuencia de cierre.
+9. [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md): tareas verificables pendientes.
+10. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
+11. [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye lectura CMS actual.
+12. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): trazabilidad de hallazgos de auditoría.
 
-## Código y ejecución
+## Código y pruebas
 
 - [Backend general](../src/backend/README.md).
 - [Backend TPV](../src/backend/tpv/README.md).
-- [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
+- [Plan de pruebas Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Runbook Wix CLI + Playwright Runtime E2E](WIX-RUNTIME-E2E-RUNBOOK.md).
+- [Smoke web pública](../scripts/wix-runtime-site-smoke.mjs): navegación HTTPS pública read-only; no es E2E de negocio.
 
-## Auditorías y evidencias
+## Históricos y documentos supersedidos
 
-- [Auditoría Gemini original](../AUDITORI%20GEMINI%20H2O.md): fuente histórica; no asumir que sus hallazgos siguen vigentes.
-- [Alineación TPV 40 puntos](audits/2026-12-03-tpv-40-point-checklist-alignment.md).
-- [Auditoría actualización TPV/widget](audits/2026-12-03-tpv-runtime-and-widget-update.md).
-- [Auditoría issues abiertas](audits/2026-12-03-open-issues-deployment-audit.md).
-- [Baseline Wix QA read-only](audits/2026-12-03-wix-readonly-qa-baseline.md).
-- [Contrato conciliación de sesión TPV](audits/2026-12-03-tpv-session-reconciliation-contract.md).
+Los snapshots, auditorías y handoffs fechados se conservan en [archive/](archive/) y se consultan solo para reconstruir decisiones. No son instrucciones operativas ni estado actual.
 
-## Histórico
-
-Los snapshots, handoffs y auditorías fechados se conservan en [archive/](archive/). No son instrucciones operativas ni lecturas CMS actuales. Recuperar solo el documento necesario para la tarea; no cargar el histórico completo por defecto.
-
-## Sustituciones
-
-- `MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md` queda como redirección de compatibilidad; su contenido duplicado y snapshots obsoletos no son instrucciones vigentes.
-- `CAPA_EXTERNA_PLAN.md` queda supersedido por la arquitectura real SharePoint y los dossiers Capa 3.
+- [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define conservación y precedencia histórica.
+- Los runbooks de Wix CLI Preview y controladores PTY quedan fuera del flujo vigente de esta fase. No ejecutar ni restaurar Preview como requisito/fallback.
+- Los documentos de estado anteriores al corte de [STATE-NOW](STATE-NOW.md) no se deben utilizar para métricas, SHA, estado de PR o lectura CMS.
