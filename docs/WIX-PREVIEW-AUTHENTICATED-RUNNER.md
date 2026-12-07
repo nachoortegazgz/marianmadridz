@@ -1,4 +1,4 @@
-> **HISTÓRICO / SUPERSEDED — 2026-12-07.** Wix CLI Preview y su workflow han sido retirados de `main`. No ejecutar `wix preview`, `wix publish`, el antiguo controlador PTY ni los pasos operativos descritos debajo. El smoke vigente es público y read-only: [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md). Los PR ejecutan únicamente gates offline; el smoke publicado no se ejecuta en PR. Se conserva el resto del documento exclusivamente como registro histórico.
+> **HISTÓRICO / SUPERSEDED — 2026-12-07.** Wix CLI Preview y su workflow han sido retirados de `main`. No ejecutar `wix preview`, `wix publish`, el antiguo controlador PTY ni los pasos operativos descritos debajo. El procedimiento TPV autenticado vigente está en [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md); el smoke público read-only está en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md). Los PR ejecutan únicamente gates offline; no hay Runtime E2E en PR. Se conserva el resto del documento exclusivamente como registro histórico.
 
 ---
 
