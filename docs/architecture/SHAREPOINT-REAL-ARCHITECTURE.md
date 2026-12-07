@@ -204,3 +204,14 @@ El estado contrastado del código de `main` en SHA `496bfe0d43f9b4d388a84fce53d1
 Hallazgo pendiente: el constructor de manifest inspeccionado en `src/backend/exports/exportContract.js` devuelve `SYNTHETIC_TEST` para filas marcadas y rechaza conjuntos sin marcador. No genera `PRODUCTION_CANDIDATE`, aunque el adaptador Graph contempla esa ruta. Por tanto, la ruta productiva no tiene productor demostrado en el flujo actual. No resolverlo mediante clasificación por fecha.
 
 **Estado actualizado:** estructura SharePoint identificada; permiso `Sites.Selected` consentido; grant específico `write` pendiente; mapeo de metadatos incompleto; transporte Wix → SharePoint y verificación SHA-256 extremo a extremo no comprobados.
+
+
+## 9. Comprobación administrativa adicional — 2026-12-07
+
+- [Verificado en Entra portal] La app `wix-marianmadrid-capa3-sync` (Client ID `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`) tiene Microsoft Graph `Sites.Selected` tipo Application con admin consent Granted.
+- [Verificado mediante SharePoint connector] El sitio y la biblioteca de destino existen; Site ID y Drive ID coinciden con los registrados en la sección 1. La biblioteca `Documentos` es distinta y no debe sustituir a `MarianMadrid_RegistroFiscal`.
+- [No verificado] El grant de recurso `write` para esta app. La ficha de permisos de Enterprise Application no mostró un contexto de sitio, pero esa observación no sustituye `GET /sites/{site-id}/permissions`. Registrar el grant como pendiente de consulta autoritativa, no como inexistencia demostrada.
+- [Pendiente] Consultar `GET /sites/{site-id}/permissions`; comprobar `application.id` igual al Client ID de Wix y `roles` que incluya `write`. Si falta, crear el grant con `POST /sites/{site-id}/permissions`, rol `write`, usando identidad de aprovisionamiento separada. No añadir `Sites.ReadWrite.All` ni `Sites.FullControl.All` a la app Wix.
+- [Pendiente] Confirmar los cinco secretos Wix, resolver clasificación productiva y metadatos, y ejecutar upload/read-back SHA-256 desde Wix Runtime con datos sintéticos. No activar cron antes de completar la prueba.
+
+La sesión administrativa y la lectura del conector no han modificado SharePoint ni Entra. El acceso delegado del conector no demuestra acceso app-only de Wix.
