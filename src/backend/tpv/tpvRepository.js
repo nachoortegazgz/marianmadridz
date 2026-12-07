@@ -422,10 +422,21 @@ export async function reconcileUnverifiedCajaActual(traceId) {
             Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION
         ) {
             assertTpvCajaIntegrity(caja, { allowBootstrap: true });
+            let audit;
+            try {
+                audit = await ensureLegacyCajaReconciliationAudit(caja, normalizedTraceId);
+            } catch (error) {
+                error.persisted = true;
+                error.requiresReconciliation = true;
+                error.code = error.code || "TPV_CASH_REGISTER_RECONCILIATION_AUDIT_PENDING";
+                throw error;
+            }
             return {
                 item: caja,
                 created: false,
                 replayed: true,
+                auditPersisted: audit.persisted,
+                auditId: audit.auditId || null,
                 snapshot: await readTpvCajaSnapshot(),
             };
         }
@@ -466,7 +477,30 @@ export async function reconcileUnverifiedCajaActual(traceId) {
         ) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_READBACK_INVALID");
         }
-        return { item: saved, created: true, replayed: false, snapshot };
+        let audit;
+        try {
+            audit = await ensureLegacyCajaReconciliationAudit(saved, normalizedTraceId);
+        } catch (error) {
+            error.persisted = true;
+            error.requiresReconciliation = true;
+            error.code = error.code || "TPV_CASH_REGISTER_RECONCILIATION_AUDIT_PENDING";
+            throw error;
+        }
+        if (!audit.persisted) {
+            const error = new Error("TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED");
+            error.code = "TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED";
+            error.persisted = true;
+            error.requiresReconciliation = true;
+            throw error;
+        }
+        return {
+            item: saved,
+            created: true,
+            replayed: false,
+            auditPersisted: true,
+            auditId: audit.auditId,
+            snapshot,
+        };
     });
 }
 
@@ -1836,6 +1870,57 @@ export async function appendTpvAudit({
         return { item: winner, replayed: true };
     }
 }
+async function ensureLegacyCajaReconciliationAudit(caja, traceId) {
+    const runtime = getTpvRuntimeState(caja);
+    const legacy = runtime?.legacyProjection;
+    if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) {
+        return { persisted: false, skipped: true };
+    }
+
+    const payload = {
+        source: {
+            cashRegisterStatus: legacy.cashRegisterStatus ?? null,
+            snapshotSource: legacy.snapshotSource ?? null,
+            lastOperationType: legacy.lastOperationType ?? null,
+            lastOperationId: legacy.lastOperationId ?? null,
+            cashMovementId: legacy.cashMovementId ?? null,
+            openingCashAmount: legacy.openingCashAmount ?? null,
+            cashAmount: legacy.cashAmount ?? null,
+            expectedCash: legacy.expectedCash ?? null,
+            countedCash: legacy.countedCash ?? null,
+            difference: legacy.difference ?? null,
+            salesCount: legacy.salesCount ?? null,
+            previousTraceId: legacy.previousTraceId ?? null,
+            sourceUpdatedDate: legacy.sourceUpdatedDate ?? null,
+        },
+        destination: {
+            cashRegisterStatus: "CERRADA",
+            snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
+            projectionStatus: "CANONICAL_BOOTSTRAP",
+            sessionId: null,
+        },
+        ledgerPrecondition: {
+            unmarkedMovements: 0,
+            unmarkedTransactions: 0,
+        },
+    };
+
+    const audit = await appendTpvAudit({
+        idempotencyKey: "TPV_CAJA_LEGACY_RECONCILIATION:" + SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+        action: "CAJA_LEGACY_PROJECTION_RECONCILED",
+        actorId: "SYSTEM_RECONCILIATION",
+        entityType: "CAJA_ACTUAL",
+        entityId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+        traceId,
+        payload,
+    });
+    return {
+        persisted: Boolean(audit?.item?._id),
+        replayed: audit?.replayed === true,
+        auditId: audit?.item?._id || null,
+    };
+}
+
 
 export async function latestTpvSession() {
     const sessions = await queryTpvRecords(
