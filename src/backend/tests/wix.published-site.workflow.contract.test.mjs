@@ -14,16 +14,19 @@ test("published-site Runtime targets the live domain without invoking Wix Previe
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish/);
 });
 
-test("legacy Preview workflow is disabled so pushes cannot create Preview deployments", async () => {
+test("legacy Preview job is disabled with one valid YAML condition", async () => {
     const workflow = await readFile(legacyWorkflowUrl, "utf8");
     assert.match(workflow, /wix-runtime-e2e:[\s\S]*?if: false/);
+    assert.equal((workflow.match(/^\s+if:/gm) || []).length, 1);
 });
 
-test("published-site smoke accepts only HTTPS Marian Madrid production origins and remains read-only", async () => {
+test("published-site smoke permits only the production domain and does not require authenticated storage state", async () => {
     const smoke = await readFile(smokeUrl, "utf8");
     assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| process\.env\.WIX_PREVIEW_URL/);
     assert.match(smoke, /WIX_RUNTIME_URL_HOST_NOT_ALLOWED/);
     assert.match(smoke, /LIVE_SITE_SMOKE_MUST_BE_READ_ONLY/);
-    assert.match(smoke, /if \(!isPublishedSite && \["marianmadrid\.es", "www\.marianmadrid\.es"\]/);
-    assert.match(smoke, /if \(!isPublishedSite && \["marianmadrid\.es", "www\.marianmadrid\.es"\]/);
+    assert.match(smoke, /storageStatePath \|\| isPublishedSite/);
+    assert.match(smoke, /PUBLISHED_SITE_READ_ONLY/);
+    assert.match(smoke, /waitUntil: isPublishedSite \? "load" : "commit"/);
+    assert.doesNotMatch(smoke, /context\.route\("\*\*\/\*"/);
 });
