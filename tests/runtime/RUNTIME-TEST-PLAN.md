@@ -1,3 +1,5 @@
+> **Cambio operativo 2026-12-07:** Wix CLI Preview y su workflow han sido retirados. No ejecutar las secciones Preview ni usar Wix Preview como gate. Las PR ejecutan solo tests offline. El sitio publicado `www.marianmadrid.es` es el destino QA; el smoke público read-only está descrito en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md). Las pruebas E2E autenticadas de negocio, cuando se habiliten, se ejecutarán en el sitio publicado fuera de PR con identidad QA y efectos externos aislados.
+
 # Wix Editor / Velo — plan de ejecución y aceptación TPV
 
 > **Política QA prioritaria:** aplicar [docs/QA-TESTING-POLICY.md](../../docs/QA-TESTING-POLICY.md). Esta política sustituye cualquier paso de este runbook que exija Sandbox obligatorio, identidades cliente sintéticas alternativas, bloqueo general de escrituras QA o prohibición absoluta de notificaciones. El runbook describe pruebas técnicas; la política QA decide las condiciones operativas.
@@ -24,9 +26,9 @@
 | Entorno | Qué acredita | Límite |
 |---|---|---|
 | CI offline | Contratos, lógica, validaciones, lint y suites con mocks/fixtures | No ejecuta WebMethods Velo ni CMS real |
-| Wix Editor Preview | Código guardado ejecutado por Wix Runtime, bridge, permisos de Preview, WebMethods y operaciones CMS | Preview asigna rol Admin; no valida la visibilidad nativa de la página TPV para miembros con/sin rol |
+| Wix Editor Preview | RETIRADO del procedimiento | No ejecutar; las notas de Preview que siguen son referencia histórica |
 | Local Editor (`wix dev`) | Código local sincronizado con Wix Editor sin publicar | Requiere Git Integration y vínculo de sitio/repo comprobados |
-| Wix CLI `wix preview` | Preview remoto compartible del proyecto CLI | No confundir con Preview del Editor clásico; la documentación de CLI for Sites condiciona el flujo remoto a que el sitio haya sido publicado |
+| Wix CLI `wix preview` | RETIRADO; workflow eliminado de `main` | No ejecutar ni reintroducir como gate de PR |
 | Test Site / Release Manager | Validación de funciones que requieren una versión publicada | Requiere publicación previa y exposición configurada |
 | Producción | Permisos, integraciones y efectos reales | Solo tras aceptación completa y aprobación productiva |
 
@@ -114,29 +116,29 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 
 **Importante sobre datos:** las colecciones propias del TPV pueden usar Sandbox si está activado. Las colecciones de aplicaciones Wix (incluidos Orders y Bookings) usan Live también desde Preview. La batería heredada crea un pedido Wix real en Orders sin notificación y usa una línea de servicio para no tocar stock; este comportamiento describe ese escenario concreto, no una prohibición general de notificaciones. Los casos nuevos siguen QA-TESTING-POLICY. Se identifica mediante el marcador sintético y `externalOrderId`; la fecha no determina su clasificación. El pedido debe permanecer claramente marcado como test o cancelarse después de la verificación si el protocolo de pruebas lo exige.
 
-## 7. Workflow y secretos
+## 7. Workflow y secretos — procedimiento vigente
 
-Workflow: `.github/workflows/wix-tpv-preview.yml`. Procedimiento operativo: [WIX-RUNTIME-E2E-RUNBOOK](../../docs/WIX-RUNTIME-E2E-RUNBOOK.md). Diseño y contrato: [WIX-PREVIEW-AUTHENTICATED-RUNNER](../../docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+**PR:** `.github/workflows/backend-offline-quality.yml`. Ejecuta instalación bloqueada, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint. `npm audit` online se omite en eventos `pull_request`.
 
-- En PR, el workflow usa `Local code` del checkout exacto. En push a `main`, valida que `HEAD`, `GITHUB_SHA` y `origin/main` coinciden y selecciona `Remote - default branch`. Después crea Preview con Wix CLI y ejecuta Playwright autenticado en modo `read-only`.
-- En PR de forks no se exponen secretos y no se ejecuta el job Wix.
-- `workflow_dispatch` crea también el Preview automáticamente. Permite `bridge-smoke`, `read-only`, `session-open` y `e2e`; los dos últimos requieren apertura autorizada y los tres gates YES.
-- Secretos: `CLI_API_KEY` (permiso Wix CLI for Sites - Git Integration), `STORAGE_STATE_B64` (Playwright storageState), `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` (solo modo `e2e`). El storage state se decodifica en `RUNNER_TEMP` y nunca se publica ni se adjunta.
-- Estado del último run [47689709687](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709687): CLI login y whoami SUCCESS; Preview FAILURE por `PUBLISH_PIPELINE_TASK_NOT_FOUND`/timeout; Playwright y Runtime E2E SKIPPED. Consultar [runbook](../../docs/WIX-RUNTIME-E2E-RUNBOOK.md).
-- El modo automático read-only consulta bridge, contexto, permisos/capacidades, `CASHIER_STATE` y ledger/auditoría cuando procede; no abre caja, registra ventas/pagos, genera Ticket X/Z ni escribe.
-- Los modos escritores usan el runner existente y sus writers canónicos. No se programan automáticamente por commit: abren y cierran una sesión de caja diaria, escriben pedidos/movimientos/auditoría y requieren autorización explícita.
-- El workflow crea Preview, nunca publica. Usa concurrencia sin cancelación automática para no interrumpir una sesión escritora.
-- La ausencia de secretos, rechazo de Preview, falta de autenticación o fallo de handshake debe producir un workflow fallido, no un PASS estático.
-- No se ejecuta una URL de Preview suministrada manualmente: el enlace se genera desde el commit comprobado y el helper exige selección explícita de Local code.
-- El informe JSON anonimizado y el localizador de Preview se conservan como artefacto durante 7 días; storageState y logs de credenciales nunca se adjuntan.
+**Smoke público:** `.github/workflows/wix-published-site-runtime.yml`. No tiene trigger `pull_request`; solo push a `main` o despacho manual autorizado. Runbook: [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+
+- El smoke fija `WIX_RUNTIME_URL=https://www.marianmadrid.es` y `WIX_TPV_E2E_MODE=read-only`.
+- Solo admite HTTPS, hosts apex/www, puerto estándar y ruta raíz.
+- No usa `CLI_API_KEY`, `WIX_PREVIEW_URL`, `WIX_STORAGE_STATE_PATH`, cookies ni storage state autenticado.
+- No ejecuta writers, reservas, pagos, devoluciones, caja, cierres ni cambios CMS.
+- El informe `wix-runtime-site-smoke-report.json` acredita únicamente disponibilidad/renderizado público, navegación interna segura y carga DOM.
+- La ausencia de Runtime smoke en PR es deliberada; no lanzar workflow manual como sustituto de los tests offline.
+
+**E2E autenticado de negocio en el sitio publicado:** todavía no existe un runner activo de aceptación completa. Debe diseñarse/autorizarse por separado, con identidad QA única, testRunId/traceId, writers canónicos, controles de efectos externos, auditoría y read-back. No usar Preview ni ejecutar acciones económicas externas.
+
 
 ## 8. Criterios de aceptación
 
 **PASS CI offline:** suite y gates del SHA concreto terminan en SUCCESS.
 
-**PASS Runtime E2E:** el runner termina PASS en Wix Preview y verifica bridge, WebMethods, escritura, read-back, idempotencia aplicable, arqueo, Ticket X, Ticket Z, cierre y auditoría.
+**PASS Runtime E2E:** runner autenticado en el sitio publicado termina PASS y verifica bridge, WebMethods, escritura QA autorizada, read-back, idempotencia aplicable, arqueo, Ticket X, Ticket Z, cierre y auditoría. El smoke público read-only no satisface este criterio.
 
-**GO TPV:** CI offline PASS + Runtime E2E PASS + revisión de los efectos de datos + verificación de capacidades y permisos relevantes. El rol Admin automático de Preview no basta para certificar la visibilidad nativa de la página TPV para miembros con/sin rol.
+**GO TPV:** CI offline PASS + Runtime E2E PASS + revisión de los efectos de datos + verificación de capacidades y permisos relevantes. La visibilidad nativa de la página TPV debe comprobarse con perfiles QA autorizados; no inferirla del smoke público anónimo.
 
 **GO producción:** requiere además implementar y verificar el adaptador productivo Wix Payments y su confirmación nativa antes de cerrar ventas; validar devoluciones reales, configuración fiscal vigente, facturación, permisos, conciliación y obligaciones aplicables. No activar remisión AEAT, firma fiscal productiva ni efectos irreversibles durante QA. Estas exclusiones no bloquean las pruebas funcionales de caja, ventas simuladas, devoluciones internas de prueba o cierres X/Z.
 
@@ -144,9 +146,9 @@ Workflow: `.github/workflows/wix-tpv-preview.yml`. Procedimiento operativo: [WIX
 
 Por ejecución guardar:
 - SHA/branch de GitHub y versión de controlador observada.
-- Site ID, tipo de Editor, URL de Preview y hora Europe/Madrid.
+- Site ID, URL pública `https://www.marianmadrid.es`, SHA y hora Europe/Madrid.
 - Contexto de datos: Sandbox o Live (no inferido); informativo, no gate de autorización para el sitio QA designado.
-- Identidad/rol efectivo de Preview.
+- Identidad/rol efectivo del miembro QA en el sitio publicado cuando el caso requiera autenticación.
 - IDs de sesión, movimientos, venta pendiente, Ticket X/Z.
 - Read-back CMS/ledger, secuencias, hashes, auditoría y resultado.
 - Logs de consola y errores explícitos.
