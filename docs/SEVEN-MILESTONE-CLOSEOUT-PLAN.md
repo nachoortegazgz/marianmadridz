@@ -40,8 +40,10 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - Diseñar writer canónico idempotente y read-back; ejecutar solo después de comprobar origen y precondiciones.
 
 ### G5 — SharePoint
-- Verificar permiso Graph write efectivo y secretos sin exponer valores.
-- Ejecutar transporte permitido, metadatos, read-back de bytes/metadatos y SHA-256.
+- [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
+- [x] Layer 2: 20 suites / 303 PASS / 0 FAIL; suite completa 121 / 1.089 PASS / 0 FAIL en run `47827517805` (PR #1012 head).
+- [ ] Verificar permiso Graph write efectivo y secretos sin exponer valores.
+- [ ] Ejecutar transporte real, metadatos, read-back de bytes/metadatos y SHA-256 contra SharePoint autorizado.
 - No declarar integrado por tener rutas o código de cliente.
 
 ### G6 — Fiscalidad y hardware
