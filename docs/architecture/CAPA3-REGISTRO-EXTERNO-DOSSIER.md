@@ -5,7 +5,8 @@
 **Estado global:** DISEÑO CONSOLIDADO / TRANSPORTE EXTERNO PENDIENTE  
 **Rama de referencia inspeccionada:** `main` · HEAD documentado `944eb225b63260353cf283c87b0c0b6f07af6caf`  
 **Propietario transaccional:** Wix Apps nativas + Wix CMS propio, según dominio  
-**Repositorio documental identificado:** SharePoint · sitio `Marian Madrid - Archivo de Cumplimiento` · biblioteca `MarianMadrid_RegistroFiscal`
+**Repositorio documental identificado:** SharePoint · sitio `Marian Madrid - Archivo de Cumplimiento` · biblioteca `MarianMadrid_RegistroFiscal`  
+**Estado de identificación:** existencia confirmada mediante Microsoft Graph; permisos y entrega no comprobados
 
 > Este dossier consolida decisiones, contratos y hallazgos encontrados en el repositorio. No constituye dictamen fiscal, aprobación del PGC, certificación SIF/VERI*FACTU, ni evidencia de que SharePoint, Microsoft 365 o Power Automate estén conectados.
 
@@ -271,7 +272,7 @@ La exportación laboral deberá conservar los datos exigibles, identidad del tra
 | C3-09 | Power Automate PA-01…PA-07 | NO VERIFICADO | Inventario real del tenant, triggers/actions, conexiones, historial y DLP |
 | C3-10 | Automatización programada | NO IMPLEMENTADA para export | Job/cron aprobado y probado en tenant aislado |
 | C3-11 | Aceptación asesoría | PENDIENTE | Formato, nomenclatura, periodos, controles y recepción aprobados |
-| C3-12 | E2E Wix → SharePoint → read-back | PENDIENTE | Artefacto sintético en tenant aislado, checksum coincidente, ACL correcta |
+| C3-12 | E2E Wix → SharePoint → read-back | PENDIENTE | Artefacto sintético en la biblioteca existente, checksum coincidente, ACL correcta y evidencia de extremo a extremo |
 | C3-13 | Remisión normativa AEAT | NO HABILITADA | SIF/modalidad, datos legales, certificados, especificación y autorización validados |
 | C3-14 | Exportación laboral | PENDIENTE | Contrato laboral, datos, permisos, retención y E2E verificados |
 
