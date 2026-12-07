@@ -98,7 +98,7 @@ test("TPV operator attribution is best-effort and does not gate access", async (
 
     const caja = await source("tpv/tpvCaja.web.js");
     const sales = await source("tpv/tpvVentas.web.js");
-    assert.ok(controller.includes('import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web"'));
+    assert.ok(controller.includes('import { obtenerEstadoCaja, abrirSesionCaja, reconciliarCajaLegacy } from "backend/tpv/tpvCaja.web"'));
     assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
     assert.match(caja, /export const abrirSesionCaja = webMethod[\s\S]*?await initializeTpvCaja\(traceId\)/);
     assert.match(caja, /export const obtenerEstadoCaja = webMethod/);
