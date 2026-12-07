@@ -258,7 +258,22 @@ jobs:
             else
               preview_status=$?
               cat "$ATTEMPT_LOG" >> wix-preview.log
-              if ! grep -q '^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR
+              if ! grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"; then
+                echo "::error::Wix Preview failed with a non-retryable error; inspect $ATTEMPT_LOG."
+                exit "$preview_status"
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                delay="$((attempt * 15))"
+                echo "[preview] Wix reported a temporary pipeline lookup error; retrying after ${delay}s."
+                sleep "$delay"
+              fi
+            fi
+          done
+
+          test "$preview_created" = "true" || {
+            echo "::error::Wix Preview failed after 3 bounded attempts; inspect wix-preview.log and attempt logs."
+            exit 1
+          }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
           test -n "$PREVIEW_URL" || {
             echo "::error::WIX_PREVIEW_URL is empty after trimming the Wix CLI output."
