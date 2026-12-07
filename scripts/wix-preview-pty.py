@@ -57,6 +57,19 @@ def selector_ready(text: str, command: str) -> bool:
         and LOCAL_SOURCE_RE.search(text)
     )
 
+def highlighted_source(text: str) -> str | None:
+    """Return the option marked by the CLI cursor after ANSI cleanup."""
+    for line in text.splitlines():
+        match = re.match(r"^\\s*❯\\s*(.*?)\\s*$", line)
+        if not match:
+            continue
+        option = match.group(1)
+        if REMOTE_SOURCE_RE.fullmatch(option) or DEFAULT_BRANCH_SOURCE_RE.fullmatch(option):
+            return "remote"
+        if LOCAL_SOURCE_RE.fullmatch(option):
+            return "local"
+    return None
+
 
 def preview_url(text: str) -> str | None:
     match = PREVIEW_URL_RE.search(text)
@@ -152,6 +165,16 @@ def self_test() -> None:
     publish_success = clean_output(
         "Site published successfully: https://www.marianmadrid.es"
     )
+    ansi_publish_selector = (
+        "\x1b[36m?\x1b[39m \x1b[1mWhat would you like to publish?\x1b[22m "
+        "\x1b[90m›\x1b[39m \x1b[90m- Use arrow-keys. Return to submit.\x1b[39m\n"
+        "\x1b[36m❯\x1b[39m   \x1b[36m\x1b[4m\x1b[36mRemote - default branch\x1b[39m"
+        "\x1b[36m\x1b[39m\x1b[24m\x1b[90m\x1b[39m\n"
+        "    \x1b[36mLocal code\x1b[39m\x1b[90m\x1b[39m"
+    )
+    clean_ansi_publish_selector = clean_output(ansi_publish_selector)
+    assert selector_ready(clean_ansi_publish_selector, "publish")
+    assert highlighted_source(clean_ansi_publish_selector) == "remote"
     assert selector_ready(preview_selector, "preview")
     assert selector_ready(publish_selector, "publish")
     assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
@@ -159,6 +182,7 @@ def self_test() -> None:
     assert DEFAULT_BRANCH_SOURCE_RE.search(preview_default_branch_selector)
     assert SOURCE_SELECTION_ACK_RE.search("✔ Local code")
     assert SOURCE_SELECTION_ACK_RE.search("✔ Remote - default branch")
+    assert SOURCE_SELECTION_ACK_RE.search("✔ Latest commit from origin/main")
     assert PREVIEW_START_RE.search("Creating preview deployment...")
     assert PREVIEW_SUCCESS_RE.search(preview_success)
     assert preview_url(preview_success) == "https://wix.to/DEMO123"
@@ -224,6 +248,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     preview_started = False
     preview_success = False
     retryable_pipeline_error = False
+    controller_error = None
     selection_sent_at = None
     process_exit_code = None
     started = time.monotonic()
@@ -271,44 +296,33 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                             )
 
                         if not selection_submitted and selector_ready(text, command):
-                            if command == "preview" and preview_source == "remote":
-                                if not DEFAULT_BRANCH_SOURCE_RE.search(text):
-                                    raise RuntimeError(
-                                        "Wix Preview did not offer the Remote - default branch source."
-                                    )
-                                os.write(master_fd, b"\r")
-                                selection_sent_at = time.monotonic()
-                                selection_submitted = True
-                                print(
-                                    "\n[preview] Submitted Enter for Remote - default branch; waiting for Wix CLI acknowledgement.",
-                                    flush=True,
+                            requested_source = (
+                                "remote"
+                                if command == "publish" or preview_source == "remote"
+                                else "local"
+                            )
+                            current_source = highlighted_source(text)
+                            if current_source not in ("remote", "local"):
+                                raise RuntimeError(
+                                    f"Wix CLI {command} selector was visible but its highlighted option could not be identified."
                                 )
-                            elif command == "preview":
-                                # The tested PR/commit is checked out locally.
-                                os.write(master_fd, b"\x1b[B")
+                            if current_source != requested_source:
+                                arrow = b"\\x1b[A" if requested_source == "remote" else b"\\x1b[B"
+                                os.write(master_fd, arrow)
                                 time.sleep(0.2)
-                                os.write(master_fd, b"\r")
-                                selection_sent_at = time.monotonic()
-                                selection_submitted = True
-                                print(
-                                    "\n[preview] Submitted Enter for Local code; waiting for Wix CLI acknowledgement.",
-                                    flush=True,
-                                )
-                            else:
-                                # Publish only the integrated site's default branch (main),
-                                # never the PR checkout or unpushed local files.
-                                if not DEFAULT_BRANCH_SOURCE_RE.search(text):
+                                refreshed = clean_output(output.decode("utf-8", errors="replace"))
+                                if highlighted_source(refreshed) != requested_source:
                                     raise RuntimeError(
-                                        "Wix publish did not offer the Remote - default branch source for main."
+                                        f"Wix CLI {command} selector did not highlight the requested {requested_source} source after navigation."
                                     )
-                                os.write(master_fd, b"\r")
-                                selection_submitted = True
-                                selected_source = True
-                                print(
-                                    "\n[publish] Selected Remote - default branch (main).",
-                                    flush=True,
-                                )
- 
+                            os.write(master_fd, b"\\r")
+                            selection_sent_at = time.monotonic()
+                            selection_submitted = True
+                            print(
+                                f"\\n[{command}] Submitted Enter for the highlighted {requested_source} source; waiting for Wix CLI acknowledgement.",
+                                flush=True,
+                            )
+
                         if (
                             selection_submitted
                             and not selected_source
@@ -355,7 +369,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                     if waited:
                         process_exit_code = os.waitstatus_to_exitcode(status)
 
-                if not selected_source and time.monotonic() >= selection_deadline:
+                if not selection_submitted and time.monotonic() >= selection_deadline:
                     raise TimeoutError(
                         f"Wix CLI did not display the documented {command} source selector "
                         "and both source options within 90 seconds."
@@ -428,6 +442,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                     url_file.write(final_url + "\n")
                 print(f"\nWix site published successfully: {final_url}", flush=True)
     except Exception as error:
+        controller_error = str(error)
         if process_exit_code is None:
             terminate_child(pid)
         with open(log_path, "a", encoding="utf-8") as transcript:
@@ -443,7 +458,16 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                 transcript.write("WIX_PREVIEW_RETRYABLE_TIMEOUT\n")
         raise
     finally:
-        os.close(master_fd)
+        try:
+            final_log = clean_output(output.decode("utf-8", errors="replace"))
+            if controller_error:
+                final_log += "\n[controller] " + controller_error + "\n"
+                if command == "preview" and retryable_pipeline_error:
+                    final_log += "WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\n"
+            with open(log_path, "w", encoding="utf-8") as transcript:
+                transcript.write(final_log)
+        finally:
+            os.close(master_fd)
 
 
 if __name__ == "__main__":
