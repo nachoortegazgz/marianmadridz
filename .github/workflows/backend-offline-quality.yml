@@ -153,6 +153,37 @@ jobs:
       - name: Verify Wix TPV SDK
         run: npm run verify:wix-tpv-native-sdk
 
+      - name: Set up Node 24 for Wix CLI for Sites
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+
+      - name: Generate Velo dependency manifest with Wix CLI for Sites
+        env:
+          WIX_CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
+        run: |
+          test -n "$WIX_CLI_API_KEY"
+          npx --yes @wix/cli@1.2.22 login --api-key "$WIX_CLI_API_KEY"
+          npx --yes @wix/cli@1.2.22 install --npm @wix/bookings@1.0.1704
+          npx --yes @wix/cli@1.2.22 install --npm @wix/crm@1.0.1686
+          npx --yes @wix/cli@1.2.22 install --npm @wix/data@1.0.527
+          npx --yes @wix/cli@1.2.22 install --npm @wix/ecom@1.0.2539
+          npx --yes @wix/cli@1.2.22 install --npm @wix/essentials@1.0.15
+          npx --yes @wix/cli@1.2.22 install --npm @wix/members@1.0.519
+          npx --yes @wix/cli@1.2.22 install --npm @wix/sdk@1.21.17
+          npx --yes @wix/cli@1.2.22 install --npm @wix/secrets@1.0.75
+          npx --yes @wix/cli@1.2.22 install --npm @wix/site-location@1.34.0
+          npx --yes @wix/cli@1.2.22 install --npm @wix/site-pricing-plans@1.35.0
+          npx --yes @wix/cli@1.2.22 install --npm @wix/site-window@1.59.0
+          npx --yes @wix/cli@1.2.22 install --npm @wix/stores@1.0.997
+          test -s src/velo.dependencies.json
+          cat src/velo.dependencies.json
+
+      - name: Restore Node 20 for ESLint
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.19.0"
+
       - name: Run ESLint
         run: npm run lint
 
