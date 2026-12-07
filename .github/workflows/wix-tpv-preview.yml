@@ -174,7 +174,7 @@ jobs:
           }
           rm -f wix-publish-url.txt wix-publish.log
           if ! python3 scripts/wix-preview-pty.py --publish; then
-            echo "::error::Wix publish failed. PUBLISH_PIPELINE_TASK_NOT_FOUND is a prerequisite/configuration failure and is not retried; inspect wix-publish.log."
+            echo "::error::Wix publish failed. transient Preview pipeline lookup errors are retried up to three attempts; inspect wix-publish.log."
             exit 1
           fi
           test -s wix-publish-url.txt || {
@@ -251,15 +251,19 @@ jobs:
               break
             fi
             if [ "$attempt" -lt 3 ] && [ -f "$ATTEMPT_LOG" ] &&
-              grep -q 'WIX_PREVIEW_RETRYABLE_TIMEOUT' "$ATTEMPT_LOG"; then
-              echo "::warning::Wix Preview deployment timed out after confirmed startup; retrying (attempt $((attempt + 1))/3)."
+              grep -Eq 'WIX_PREVIEW_RETRYABLE_TIMEOUT|WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR' "$ATTEMPT_LOG"; then
+              if grep -q 'WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR' "$ATTEMPT_LOG"; then
+                echo "::warning::Wix reported a temporary deployment-pipeline lookup error after accepting Local code; retrying Preview safely (attempt $((attempt + 1))/3)."
+              else
+                echo "::warning::Wix Preview deployment timed out after confirmed startup; retrying (attempt $((attempt + 1))/3)."
+              fi
               sleep "$((attempt * 30))"
               continue
             fi
             break
           done
           if [ "$status" -ne 0 ]; then
-            echo "::error::Wix Preview failed. Production fallback is deliberately disabled; review wix-preview-attempt-*.log. PUBLISH_PIPELINE_TASK_NOT_FOUND requires the one-time authorized wix publish bootstrap; it is not retried. No tests were run against the published site."
+            echo "::error::Wix Preview failed. Production fallback is deliberately disabled; review wix-preview-attempt-*.log. transient deployment-pipeline lookup errors and confirmed deployment timeouts are retried up to three attempts. No tests were run against the published site."
             exit "$status"
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
