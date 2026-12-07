@@ -70,3 +70,11 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - Se añadieron runbooks separados para smoke público y TPV publicado autenticado. La identidad QA (nombre/email/teléfono) se obtiene de secretos privados; no se versiona ni se imprime en informes.
 - Se incorporaron correcciones selectivas de recuperación fiscal POS y SharePoint Graph. CI del SHA actual debe consultarse en STATE-NOW; los checks de otros SHA no se atribuyen a main.
 - Los cierres de PR como supersedidas no equivalen a merges. El código útil se integró mediante commits selectivos en main; no fusionar ramas divergidas completas.
+
+
+## Limpieza QA residual — 2026-12-07
+
+- Se eliminaron del árbol activo las herramientas Preview que habían sobrevivido a la retirada inicial: `wix-preview-smoke.mjs`, `generate-wix-preview-storage-state.mjs`, `wix-preview-authenticated.mjs`, `generate-storage-state.js`, `wix-publish-pty.py` y `PLAYWRIGHT-EDGE-AUTH.md`. Los snapshots históricos que describen decisiones anteriores permanecen en `archive/` y no son instrucciones ejecutables.
+- `tpv.caja-reconciliation.core.test.mjs` se registró en Layer 2; los contratos de smoke público y runner TPV publicado también se incorporaron a Layer 2. Se quitaron tres suites duplicadas ya ejecutadas en Layer 1.
+- Se añadió cobertura contractual para asegurar que `reconciliarCajaLegacy` no llama a SESSION_OPEN ni crea sesión, movimiento, venta o cierre.
+- Los cambios quedan pendientes de CI en la PR; no se atribuye PASS ni ejecución Wix Runtime.
