@@ -28,6 +28,13 @@
 - El smoke público verifica disponibilidad y navegación; no acredita identidad, backend autenticado, persistencia ni conciliación.
 
 ### Wix Runtime autenticado
+
+- El runner `scripts/wix-published-site-tpv-e2e.mjs` permite validar el TPV autenticado en el sitio publicado. Su modo predeterminado es `read-only`; requiere storage state QA privado y no invoca métodos de negocio mutadores en ese modo.
+- Los modos `session-open` y `e2e` escriben datos sintéticos. Solo pueden ejecutarse con autorización expresa, secretos privados y comprobación real de las guardas de cargos, notificaciones, automatizaciones y AEAT. Los flags no sustituyen la comprobación: quien los establece debe haberla realizado.
+- La identidad de la clienta QA (nombre, email y teléfono) se almacena exclusivamente en secretos privados; nunca en código, informes o documentación pública.
+- El runner no se ejecuta en eventos `pull_request`; PRs permanecen offline-only.
+
+### Wix Runtime autenticado
 - Es una categoría de evidencia separada; no confundirla con CI/offline o smoke público.
 - No usar Wix CLI Preview como requisito ni como fallback en esta fase. Los workflows, runbooks y tests históricos que exijan Preview/PTY están supersedidos por esta directriz.
 - Cualquier ejecución Runtime debe ser explícita, autorizada y documentada con SHA desplegado, entorno, identidad técnica, caso, request/response, `traceId` y read-back.
