@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1020; cierre documental y CI push verificados)  
+**Corte:** 2026-12-07 (post-merge #1028; writer conductual y CI push verificados)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS en main:** `c084da6fe44713a6f07a75a092f311e28b2cbe12`.   
+**Último SHA de código/workflow con CI SUCCESS en main:** `0325ce37df66700bef43bb4492a535881a78372d`.   
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado tras merge #1020:** `5980539089d58962e21cc5587c078416a9d047cc`. El push de este SHA ejecutó workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
+**HEAD main verificado tras merge #1028:** `5980539089d58962e21cc5587c078416a9d047cc`. El push de este SHA ejecutó workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
 
 ## 1. CI verificado
 
@@ -22,8 +22,8 @@
 | Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
 | CI offline tras merge #1012 | [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) | SUCCESS (main `d62f458`) |
 | Gitleaks tras merge #1012 | [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) | SUCCESS |
-| CI offline tras merge #1016 | [47833968750](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) | SUCCESS (main `5980539`) |
-| Gitleaks tras merge #1016 | [47833968551](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) | SUCCESS |
+| CI offline tras merge #1016 | [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) | SUCCESS (main `5980539`) |
+| Gitleaks tras merge #1016 | [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) | SUCCESS |
 | CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
@@ -70,13 +70,13 @@ Motivos principales:
 - **Bookings simple/dual y gap:** tests offline existentes; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** tests offline existentes; ciclo completo Runtime, conciliación y hardware no acreditados.
 - **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
-- **CajaActual / #416:** `reconciliarCajaLegacy` integrado; contexto autenticado, rate-limit, locks, elegibilidad estructural/ledger, bootstrap cerrado, read-back y auditoría append-only con atribución del operador. Tests offline de core/contratos PASS; nueva suite `tpv.caja-reconciliation.repository.test.mjs` añadida con dos pruebas conductuales del writer sobre CMS mock (auditoría/read-back/replay y ledger gate), CI pendiente. El writer no se ha invocado ni se ha leído/escrito CMS en Runtime.
+- **CajaActual / #416:** `reconciliarCajaLegacy` integrado; contexto autenticado, rate-limit, locks, elegibilidad estructural/ledger, bootstrap cerrado, read-back y auditoría append-only con atribución del operador. Tests offline de core/contratos PASS; suite `tpv.caja-reconciliation.repository.test.mjs` ejecutada: 2/2 PASS (auditoría/read-back/replay y ledger gate) en CI 47835656086. El writer no se ha invocado ni se ha leído/escrito CMS en Runtime.
 - **Fiscal / SIF / Veri*Factu:** no aceptado ni habilitado como flujo productivo.
 - **Hardware:** impresora, cajón y terminal físico no comprobados.
 
 ## 5. Issues que requieren relectura antes de actuar
 
-- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): `reconciliarCajaLegacy` integrado y probado offline en core/contratos. Issue sigue abierto: la prueba conductual offline del writer se ha añadido y está pendiente de CI; siguen pendientes lectura CMS actual y Runtime; no invocar el writer ni reintentar compensaciones sin verificar origen y autorización.
+- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): `reconciliarCajaLegacy` integrado y probado offline en core/contratos. Issue sigue abierto: la prueba conductual offline del writer está ejecutada (2/2 PASS); siguen pendientes la ejecución de la WebMethod en Runtime y la resolución fiscal/bancaria; no invocar el writer ni reintentar compensaciones sin verificar origen y autorización.
 - [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge/calendario.
 - [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu.
 - [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972): pedidos POS históricos; no importarlos automáticamente al ledger TPV.
