@@ -371,7 +371,7 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.ok(workflow.includes('REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk'));
     assert.ok(workflow.includes('test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA"'));
     assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
-    assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
+    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
     assert.ok(workflow.includes('Latest commit from the default branch (main)'));
     assert.ok(workflow.includes('git ls-remote origin refs/heads/main'));
     assert.ok(workflow.includes('REMOTE_MAIN_SHA" = "$GITHUB_SHA'));
@@ -411,7 +411,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
     assert.ok(workflow.includes("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR"));
     assert.ok(workflow.includes("sleep \"$delay\""));
-    assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
+    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
     assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
@@ -451,7 +451,7 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview 
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
     assert.match(pty, /if command == "preview" and preview_source == "remote"/);
-    assert.ok(workflow.includes("python3 scripts/wix-preview-pty.py --remote-preview"));
+    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
     assert.match(workflow, /for attempt in 1 2 3; do/);
     assert.ok(workflow.includes('grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"'));
     assert.match(workflow, /sleep "\$delay"/);
