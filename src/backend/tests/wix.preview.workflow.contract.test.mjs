@@ -437,6 +437,8 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(tpv.includes('environment: "WIX_EDITOR_PREVIEW"'));
     assert.ok(tpv.includes("previewSourceCommitSha: null"));
     assert.ok(tpv.includes("SOURCE_OPTION_ACKNOWLEDGED_REMOTE_COMMIT_SHA_NOT_VERIFIED_BY_CONTROLLER"));
+    assert.ok(workflow.includes("Wix Preview data plane: NON_ISOLATED"));
+    assert.ok(workflow.includes("HTTP functions: published versions only"));
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(tpv.includes("report.cleanup = {") && tpv.includes("attempted: true"));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));

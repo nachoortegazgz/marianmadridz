@@ -674,6 +674,8 @@ jobs:
             echo "- Workflow commit: $COMMIT_SHA"
             echo "- Preview source: $WIX_PREVIEW_SOURCE"
             echo "- Preview source SHA: NOT_VERIFIED_BY_CONTROLLER"
+            echo "- Wix Preview data plane: NON_ISOLATED"
+            echo "- HTTP functions: published versions only; changes are not tested by this Preview"
             echo "- Runtime target: $RUNTIME_TARGET"
             echo "- Target: Wix Preview"
             echo "- Published-domain fallback: disabled"
