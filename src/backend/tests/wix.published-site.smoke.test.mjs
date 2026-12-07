@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     normalizeInternalLink,
     sameOriginOrMarianAlias,
-} from "../../scripts/wix-runtime-site-smoke.mjs";
+} from "../../../scripts/wix-runtime-site-smoke.mjs";
 
 const runtimeOrigin = "https://www.marianmadrid.es";
 
