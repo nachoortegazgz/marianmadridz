@@ -1,7 +1,23 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-06 20:44 Europe/Madrid · **Rama:** `main` · **SHA probado:** `e5b2f5939648cd830437582944948fe08d1b7d46`
+**Corte documental:** 2026-12-07 · **Rama de código inspeccionada:** `main` · **SHA observado:** `496bfe0d43f9b4d388a84fce53d186f752c70434` (no equivale a SHA Runtime probado)
 **Release:** **NO-GO comercial**.
+
+## Actualización documental — 2026-12-07
+
+**HEAD de `main` observado antes de esta actualización:** `496bfe0d43f9b4d388a84fce53d186f752c70434` (commit `test(ci): assert Wix pipeline error in PTY controller`). Esta referencia identifica el código contrastado; no implica que los workflows de ese SHA hayan terminado correctamente.
+
+### Capa 3 — SharePoint
+
+- [Verificado en evidencia externa aportada el 2026-12-07] Sitio `Marian Madrid - Archivo de Cumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`, IDs de site/drive/list y árbol de ocho áreas documentados en [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [Verificado en evidencia Entra aportada el 2026-12-07] La app `wix-marianmadrid-capa3-sync` tiene `Sites.Selected` Application y se mostró `Grant consent successful`.
+- [Pendiente] Grant explícito `write` a la app sobre la site collection `MarianMadridCumplimiento`; el consentimiento `Sites.Selected` no concede por sí solo acceso al sitio.
+- [Verificado en SharePoint REST aportado el 2026-12-07] `TipoDocumento` es Choice sin valores libres; opciones: `F1`, `F2`, `R1`, `Albaran`, `CierreZ`, `Paquete`, `Laboral`, `Inventario`, `Otro`. No usar `ACCOUNTING_QUARTERLY` como valor.
+- [Verificado en código, main SHA anterior] Hay contrato de exportación, adaptador Graph y outbox C3. Hallazgo abierto: el clasificador actual del manifest solo genera `SYNTHETIC_TEST` (o falla); el adaptador contempla `PRODUCTION_CANDIDATE`, pero el flujo inspeccionado no produce esa clasificación.
+- [No comprobado] Secretos Wix correctos, grant efectivo, upload, PATCH de metadatos, read-back, SHA-256 extremo a extremo y Wix Runtime.
+- [No ejecutado] No se realizaron escrituras SharePoint ni se activó automatización recurrente.
+
+Detalle y secuencia pendiente: [Capa 3 — estado de integración Wix → SharePoint](integraciones/CAPA3-SHAREPOINT-IMPLEMENTATION-STATE-2026-12-07.md).
 
 ## Revalidación GitHub / Wix Runtime — 2026-12-06
 
