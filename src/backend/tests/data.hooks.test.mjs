@@ -305,6 +305,7 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
       externalPaymentConfirmed: false,
       paymentIntentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       amountMinor: 1000,
+      confirmed: false,
       writeStatus: "NOT_STARTED",
     }],
   };
