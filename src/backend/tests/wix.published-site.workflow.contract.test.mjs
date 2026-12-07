@@ -11,19 +11,27 @@ test("published-site Runtime targets the live domain without invoking Wix Previe
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
-    assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish/);
+    assert.doesNotMatch(workflow, /^  pull_request:/m);
+    assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
-test("legacy Preview workflow is disabled so pushes cannot create Preview deployments", async () => {
+test("legacy Preview job is disabled with one valid YAML condition", async () => {
     const workflow = await readFile(legacyWorkflowUrl, "utf8");
-    assert.match(workflow, /wix-runtime-e2e:[\s\S]*?if: false/);
+    const job = workflow.match(/  wix-runtime-e2e:\n([\s\S]*?)\n    env:/);
+    assert.ok(job, "legacy Preview job must remain structurally present");
+    assert.match(job[1], /^    if: false$/m);
+    assert.doesNotMatch(job[1], /^    if: github\./m);
 });
 
-test("published-site smoke accepts only HTTPS Marian Madrid production origins and remains read-only", async () => {
+test("published-site smoke permits only the production domain and does not require authenticated storage state", async () => {
     const smoke = await readFile(smokeUrl, "utf8");
-    assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| process\.env\.WIX_PREVIEW_URL/);
+    assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| ""/);
+    assert.doesNotMatch(smoke, /process\.env\.WIX_PREVIEW_URL/);
     assert.match(smoke, /WIX_RUNTIME_URL_HOST_NOT_ALLOWED/);
     assert.match(smoke, /LIVE_SITE_SMOKE_MUST_BE_READ_ONLY/);
-    assert.match(smoke, /if \(!isPublishedSite && \["marianmadrid\.es", "www\.marianmadrid\.es"\]/);
-    assert.match(smoke, /if \(!isPublishedSite && \["marianmadrid\.es", "www\.marianmadrid\.es"\]/);
+    assert.match(smoke, /PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE/);
+    assert.match(smoke, /runtimeTarget: "PUBLISHED_SITE_READ_ONLY"/);
+    assert.match(smoke, /waitUntil: "load"/);
+    assert.doesNotMatch(smoke, /isPublishedSite|previewOrigin|previewHost|WIX_EDITOR_PREVIEW/);
+    assert.doesNotMatch(smoke, /context\.route\("\*\*\/\*"/);
 });
