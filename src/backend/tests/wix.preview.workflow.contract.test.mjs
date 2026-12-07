@@ -374,7 +374,7 @@ test("WIX-PREVIEW-16 publish is gated and missing Wix pipeline tasks fail as pre
     assert.ok(!workflow.includes("--remote-preview"));
     assert.ok(!workflow.includes("git rev-parse refs/remotes/origin/main"));
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
-    assert.ok(workflow.includes("PUBLISH_PIPELINE_TASK_NOT_FOUND is a prerequisite/configuration failure and is not retried;"));
+    assert.ok(workflow.includes("transient Preview pipeline lookup errors are retried up to three attempts;"));
     assert.ok(pty.includes("continue.{0,100}publish"));
     assert.match(pty, /Failed to get deployment pipeline details/i);
     assert.ok(workflow.includes("wix-publish.log"));
@@ -440,7 +440,7 @@ test("WIX-PREVIEW-19 bridge-smoke bypasses only the auth-state decode gate and r
     assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
 });
 
-test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only confirmed deployment timeouts", async () => {
+test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only confirmed transient pipeline errors or deployment timeouts", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(pty, /TIMEOUT_SECONDS = 720/);
@@ -449,8 +449,9 @@ test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only confir
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
     assert.match(pty, /WIX_PREVIEW_RETRYABLE_TIMEOUT/);
+    assert.match(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR/);
     assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
-    assert.match(workflow, /grep -q 'WIX_PREVIEW_RETRYABLE_TIMEOUT'/);
+    assert.match(workflow, /grep -Eq 'WIX_PREVIEW_RETRYABLE_TIMEOUT\|WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR'/);
     assert.match(workflow, /sleep "\$\(\(attempt \* 30\)\)"/);
     assert.match(workflow, /wix-preview-attempt-\*\.log/);
 });
