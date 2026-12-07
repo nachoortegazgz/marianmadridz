@@ -47,7 +47,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
 - La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
 - Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
-- #416: `reconciliarCajaLegacy` integrado como operación separada, con auth/rate-limit, lock, ledger gate, bootstrap CERRADA, read-back y auditoría append-only atribuida al operador. Tests offline core/contratos PASS; falta test conductual offline del writer contra CMS mock y lectura CMS actual. No invocar el writer hasta verificar singleton/ledgers/orígenes y autorización; las tres compensaciones fiscales siguen PENDING_RECOVERY y no deben reintentarse.
+- #416: `reconciliarCajaLegacy` integrado como operación separada, con auth/rate-limit, lock, ledger gate, bootstrap CERRADA, read-back y auditoría append-only atribuida al operador. Tests offline core/contratos PASS; test conductual offline del writer 2/2 PASS; siguen pendientes ejecución/read-back Runtime y resolución fiscal/bancaria. No invocar writers fiscales ni reintentar compensaciones; las tres compensaciones fiscales siguen PENDING_RECOVERY y no deben reintentarse.
 - No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
 ## 5. Pruebas y evidencia
