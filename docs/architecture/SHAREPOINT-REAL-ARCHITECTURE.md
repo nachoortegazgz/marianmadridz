@@ -1,6 +1,6 @@
 # Arquitectura documental real de SharePoint — Marian Madrid
 
-**Estado:** estructura física identificada; integración Wix → SharePoint diseñada, no activada.  
+**Estado:** estructura física identificada; transporte Wix → SharePoint implementado parcialmente en código; permisos Graph y Runtime E2E no acreditados.  
 **Fuente operativa:** inventario de árbol SharePoint facilitado por el propietario y ADR alojado en SharePoint.  
 **Última comprobación de conexión y árbol:** 2026-12-07.
 
@@ -161,14 +161,14 @@ La presencia de código de transporte en el repositorio no demuestra que las cre
 
 [Verificado en código de `main`] `src/backend/exports/sharePointGraph.js` implementa `ensureTargetFolder()` y `ensureChildFolder()`:
 - Comprueba primero si el segmento ya existe; si existe, exige que sea carpeta y tenga ID.
-- Crea el segmento ausente cuando `allowCreate` está habilitado, mediante Microsoft Graph `POST /drives/{driveId}/items/{parentId}/children`.
+- El recorrido de rutas permitidas invoca `ensureChildFolder(..., true)` en cada segmento ausente y crea automáticamente tanto la raíz como las subcarpetas mediante Microsoft Graph `POST /drives/{driveId}/items/{parentId}/children`.
 - En `SYNTHETIC_TEST`, permite crear la raíz `_QA_SINTETICO`.
-- En `PRODUCTION_CANDIDATE`, permite crear el segmento hijo `{year}-T{quarter}` dentro de `05_Paquetes_Gestoria_Trimestral`; esta carpeta raíz productiva debe existir previamente.
+- En `PRODUCTION_CANDIDATE`, permite crear automáticamente la raíz `05_Paquetes_Gestoria_Trimestral` y el segmento hijo `{year}-T{quarter}`.
 - Ante conflicto HTTP 409/412 vuelve a consultar el padre y reutiliza la carpeta si ya existe y es válida.
 - El listado de hijos sigue paginación Graph con un máximo de cinco páginas; si quedan más páginas, falla de forma explícita.
 - Valida la ruta y rechaza segmentos vacíos, `.`, `..`, barras invertidas y `:`.
 
-La implementación no crea una raíz productiva desconocida ni rutas arbitrarias. La capacidad está [Verificada en código]; la creación efectiva desde Wix Runtime y los permisos efectivos siguen [No comprobados].
+La implementación solo puede crear segmentos de las dos rutas cerradas que devuelve `targetFolderPath()`: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. No admite rutas arbitrarias ni crea bibliotecas. La capacidad está [Verificada en código de la rama de continuidad]; la creación efectiva desde Wix Runtime y los permisos efectivos siguen [No comprobados].
 
 La regla anterior que impedía crear automáticamente carpetas con la convención alternativa `AAAAMM` se mantiene: no usar esa convención ni alterar el árbol funcional sin decisión expresa. La creación automática utiliza las rutas canónicas ya definidas.
 
@@ -222,8 +222,8 @@ Hallazgo pendiente: el constructor de manifest inspeccionado en `src/backend/exp
 
 ## Actualización técnica — 2026-12-07 — creación automática de carpetas
 
-Esta sección corrige el estado anterior: la creación automática de carpetas no está prohibida. El adaptador Graph ya contiene la implementación controlada descrita en §6.1. El dossier operativo completo, incluida la matriz exacta de creación, errores, secretos, crons y pendientes, es [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](../integraciones/CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
+La creación automática está autorizada por el propietario y queda implementada para todos los segmentos de las rutas permitidas. La corrección de código de la rama `docs/c3-development-handoff-20261207` elimina la condición que obligaba a preexistir la raíz productiva. El dossier operativo completo, incluida la matriz exacta de creación, errores, secretos, crons y pendientes, es [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](../integraciones/CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
 
 No confundir:
-- [Verificado en código] capacidad de crear `_QA_SINTETICO` y la carpeta trimestral hija de la raíz productiva existente.
+- [Verificado en código de la rama de continuidad] creación automática de `_QA_SINTETICO`, `05_Paquetes_Gestoria_Trimestral` y `{year}-T{quarter}`, limitada a las dos rutas codificadas.
 - [No comprobado] ejecución efectiva desde Wix Runtime, por falta de prueba de Graph app-only y grant específico `write`.
