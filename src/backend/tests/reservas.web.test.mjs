@@ -415,9 +415,11 @@ test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', asy
   resetState();
   await invalidateStaffCache();
   const s1 = baseServiceRow({ mainMedia: 'https://cdn.example/img.jpg' });
+  seedService(s1);
   const m1 = await RW._mapServiceImport2ToUX(s1);
   assert.match(String(m1.mainMedia), /img\.jpg/);
   const s2 = baseServiceRow({ mainMedia: { url: 'https://cdn.example/obj.png' } });
+  seedService(s2);
   const m2 = await RW._mapServiceImport2ToUX(s2);
   assert.match(String(m2.mainMedia), /obj\.png/);
 });

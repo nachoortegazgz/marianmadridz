@@ -29,7 +29,7 @@ test("P0-LEDGER-01 fiscal readers exclude the independent TPV movement chain", a
     const fiscalReaders = [
         section(cajas, "async function _getLastMovement()", "async function _assertPeriodNotClosed"),
         section(cajas, "async function _countMovementsOfDay(diaKey)", "async function _registerZClosing"),
-        section(cajas, "async function _registerZClosing", "export const registerZClosing"),
+        section(cajas, "async function _registerZClosing", "export async function verifyFiscalHashChainIntegrity"),
         section(cajas, "export async function verifyFiscalHashChainIntegrity", "\nexport "),
         section(eventLog, "async function _getLastCashEvent()", "// ============================================================================\n// SECCION 3"),
         section(eventLog, "const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)", "for (const evento of (pending.items || []))"),
@@ -73,7 +73,7 @@ test("P0-Z-01 nightly Z job is observational and never fabricates a system close
 
 test("P0-Z-02 public Z close does not trust recordDomain supplied by the browser", async () => {
     const cajas = await source("cajas.web.js");
-    const zClose = section(cajas, "async function _registerZClosing", "export const registerZClosing");
+    const zClose = section(cajas, "async function _registerZClosing", "export async function verifyFiscalHashChainIntegrity");
 
     assert.match(zClose, /const recordDomain = authorizeCashier \? "" : _safeTrim\(options\?\.recordDomain\)/);
     assert.match(zClose, /Z_CLOSING_REQUIRED_FIELDS_UNRESOLVED/);

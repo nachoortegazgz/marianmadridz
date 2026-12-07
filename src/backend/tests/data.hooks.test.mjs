@@ -306,7 +306,7 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
     /TPV_TRANSACTION_IMMUTABLE_FIELD:lineas/
   );
   await assert.rejects(
-    () => H.TransaccionesTPV_beforeUpdate({ ...item, status: "CANCELADA" }),
+    () => H.TransaccionesTPV_beforeUpdate({ ...item, status: "ELIMINADA" }),
     /TPV_STATUS_TRANSITION_INVALID/
   );
   const paidIntent = await H.TransaccionesTPV_beforeUpdate({ ...item, status: "PAID" });
