@@ -186,45 +186,6 @@ function _readField(item, field) {
     return item[field] ?? item.data?.[field] ?? item.fields?.[field] ?? null;
 }
 
-function _parseAddons(value) {
-    if (Array.isArray(value)) return value;
-    if (typeof value !== "string") return [];
-    try {
-        const parsed = JSON.parse(value);
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-        return [];
-    }
-}
-
-function _extractMediaUrl(value) {
-    if (!value) return "";
-    if (typeof value === "string") return _safeTrim(value);
-    if (typeof value === "object") return _safeTrim(value.url || value.src || value.fileUrl || "");
-    return "";
-}
-
-function _extractFirstRelationId(value) {
-    if (!value) return "";
-    if (typeof value === "string") return _safeTrim(value);
-    if (Array.isArray(value)) return _extractFirstRelationId(value[0]);
-    if (typeof value === "object") return _safeTrim(value._id || value.id || value.locationId || "");
-    return "";
-}
-
-function _normalizeAddon(addon) {
-    if (!addon || typeof addon !== "object") return null;
-    const addonId = _safeTrim(addon.addonId || "");
-    if (!_looksLikeGuid(addonId)) return null;
-    const rawPrice = Number(addon.price ?? 0);
-    const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
-    return {
-        addonId,
-        name: _safeTrim(addon.name || addon.nombreComplemento) || "Complemento",
-        price,
-    };
-}
-
 function _resolveAddonContext(service, requestedAddonIds) {
     const catalog = Array.isArray(service?.addOnOptions) ? service.addOnOptions : [];
     const catalogIds = new Set(catalog.map((a) => _safeTrim(a?.addonId || "")).filter((id) => _looksLikeGuid(id)));
@@ -654,11 +615,6 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const tagLine = _safeTrim(nativeService.tagLine || _readField(service, "tagLine")) || null;
     const description = _safeTrim(nativeService.description || _readField(service, "description")) || null;
     const recommendations = _normalizeRecommendations(_readField(service, "recomendaciones"));
-    const nameRef = _readField(service, "name");
-    const referencedAddons = Array.isArray(nameRef) ? nameRef : [];
-    const rawAddons = referencedAddons.length > 0
-        ? referencedAddons
-        : (_readField(service, "addOnOptions") ?? _readField(service, "addons"));
     const nativeAddonIds = Array.from(new Set(
         (Array.isArray(nativeService.addOnDetails) ? nativeService.addOnDetails : [])
             .map((detail) => _safeTrim(detail?.addOnId))
@@ -839,6 +795,7 @@ export function _toPublicService(service) {
                 addonId: _looksLikeGuid(item.addonId) ? _safeTrim(item.addonId) : "",
                 name: text(item.name),
                 price: finiteNonNegative(item.price),
+                currency: _safeTrim(item.currency || service.currency).toUpperCase() || null,
             }))
             .filter((item) => item.addonId && item.name)
         : [];
