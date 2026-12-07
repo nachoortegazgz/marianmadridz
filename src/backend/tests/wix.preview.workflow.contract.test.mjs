@@ -454,6 +454,8 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch once; PR Pre
     assert.match(pty, /time\.sleep\(SELECTION_SUBMIT_DELAY_SECONDS\)/);
     assert.match(pty, /Submitted Return once for Remote - default branch after selector settle/);
     assert.doesNotMatch(pty, /retrying Preview is safe/);
+    assert.doesNotMatch(pty, /sys\.stdout\.buffer\.write\(chunk\)/);
+    assert.match(pty, /Keep raw PTY redraws in the artifact only/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
