@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1031; #416 source correlation completed read-only; Runtime action pending)  
+**Corte:** 2026-12-07 (post-merge #1033; #416 source correlation completed read-only; Runtime action pending)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**HEAD main actual:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, documentación).  
+**HEAD main verificado antes de esta PR documental:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, documentación).  
 **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`  
 **Release:** **NO-GO comercial**.
 
