@@ -6,20 +6,20 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
-**G0 offline completado:** push post-merge #1016 [47833968750](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574), SHA `5980539...`: 121 suites / 1.094 PASS / 0 FAIL; Layer 1 541/0; Layer 2 276/0; SDK, ESLint y npm audit SUCCESS. Gitleaks [47833968551](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294): SUCCESS.
+**G0 offline completado:** push post-merge #1028 [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086), SHA `0325ce37df66700bef43bb4492a535881a78372d`: 122 suites / 1.096 PASS / 0 FAIL; Layer 1 40/541; Layer 2 21/278; SDK, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491): SUCCESS.
 
 ## Pendientes prioritarios
 
-- [x] **PRs revisadas hasta #1016:** #1010, #1012, #1014 y #1016 integradas; #1011, #1013, #1018 y #1019 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
-- [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1014; #1016 añade la intervención #416. CI offline y Gitleaks SUCCESS.
+- [x] **PRs revisadas hasta #1028:** #1028 integrada; #1024, #1026 y #1027 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
+- [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados con el merge #1028 y CI main `47835656086`.
 - [ ] **Smoke público (diferido por alcance offline):** no ejecutado en esta intervención. Cuando se autorice, solo crawler HTTPS read-only; sin login, credenciales, acciones de negocio ni escrituras.
 - [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 541 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
-- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; suite completa 121 / 1.093 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
+- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; Layer 2 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
 - [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
-- [x] **#416 offline:** core de elegibilidad/bootstrap, contrato WebMethod/UI, rate-limit, locks, atribución de operador y auditoría append-only integrados; `tpv.caja-reconciliation.core.test.mjs` 4/4 PASS. Se añade `tpv.caja-reconciliation.repository.test.mjs` con dos pruebas conductuales de persistencia/read-back/auditoría/replay y ledger gate sobre CMS mock; CI de esta rama pendiente.
+- [x] **#416 offline:** core y contratos, más dos pruebas conductuales del writer contra CMS mock PASS en main. Cubren bootstrap CERRADA, read-back, auditoría append-only con actor y snapshot legado, replay idempotente, liberación del lock y ledger gate.
 - [ ] **#416 Runtime:** releer CMS actual, validar singleton/ledgers/orígenes y read-back antes de autorizar/invocar el writer. Issue permanece abierto.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
-- [x] **SharePoint offline:** mock determinista ejecuta token flow, selección de biblioteca, creación de carpeta, upload, read-back SHA-256, conflicto 409 y fallo por checksum distinto; 3 tests PASS en push main `47832101574`.
+- [x] **SharePoint offline:** mock determinista ejecuta token flow, selección de biblioteca, creación de carpeta, upload, read-back SHA-256, conflicto 409 y fallo por checksum distinto; cobertura incluida en Layer 2 del push main `47835656086`.
 - [ ] **SharePoint Runtime:** comprobar permiso Graph write efectivo, metadatos, read-back real y checksum contra tenant/biblioteca autorizados.
 - [ ] **Fiscalidad:** validar configuración de emisor, facturación y SIF/Veri*Factu con fuentes BOE/AEAT vigentes.
 - [ ] **Hardware:** probar impresora, cajón y terminal físico.
