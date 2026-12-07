@@ -156,3 +156,17 @@ El propietario ha ordenado omitir Wix Preview y la verificación online de PR. E
 Reservas Bookings V2, ciclo TPV/caja, devoluciones/inventario, SharePoint Runtime, fiscalidad y hardware siguen pendientes según sus listas originales. La retirada de Preview no convierte esos hitos en aceptados: Runtime, CMS, proveedores, permisos externos, hardware y conformidad fiscal siguen sin comprobarse.
 
 **Release:** NO-GO comercial. G0 está cerrado con CI offline verde; Runtime/CMS/SharePoint, reservas, TPV operativo, fiscalidad y hardware siguen pendientes.
+
+
+### G1 — snapshot y reconciliación P0 #416 (2026-12-07)
+
+- [x] Snapshot consistente read-only de CMS.
+- [x] Cruce de Wix eCommerce Orders + Transactions.
+- [x] Cruce de Wix Bookings Reader V2.
+- [x] Evidencia incorporada al issue #416.
+- [ ] Confirmación del titular y conciliación bancaria de #10032 y #10033.
+- [ ] Resolver discrepancia Bookings `PAID` / eCommerce `FULLY_REFUNDED` para #10033.
+- [ ] Reconciliar espejo `CitasF2` solo con evidencia de origen.
+- [ ] Recuperar documento fiscal original antes de proyectar ventas/refunds.
+
+**P0 sigue abierto:** pedidos `demo=false`; #10032 PAID 92,45 EUR sin refund y composición mixta; #10033 FULLY_REFUNDED 18,15 EUR con refund `SUCCEEDED`; ambos bookings `CANCELED` pero `paymentStatus=PAID`. La caja singleton es PRUEBA/OPEN y no tiene movimientos. No crear movimientos, asientos, rectificativas ni cierre Z.
