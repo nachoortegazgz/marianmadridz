@@ -68,7 +68,7 @@ Motivos principales:
 - **Smoke web pública:** workflow y crawler versionados; no ejecutado en esta intervención, cuyo alcance fue offline.
 - **TPV publicado autenticado:** runner versionado, modo read-only por defecto; no ejecutado.
 - **Escrituras QA E2E:** no ejecutadas en este corte.
-- **Wix Runtime autenticado / persistencia:** no acreditado.
+- **Wix Runtime autenticado / persistencia:** no acreditado; sincronización/despliegue del SHA main al sitio publicado no verificado.
 - **Bookings simple/dual y gap:** tests offline existentes; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** tests offline existentes; ciclo completo Runtime, conciliación y hardware no acreditados.
 - **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
@@ -78,7 +78,7 @@ Motivos principales:
 
 ## 5. Issues que requieren relectura antes de actuar
 
-- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): implementación y pruebas offline de core/contratos/writer completas. Issue sigue abierto: pendiente snapshot CMS read-only, correlación de orígenes y decisión autorizada antes de ejecutar reconciliación Runtime; no reintentar las compensaciones fiscales pendientes.
+- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): implementación y pruebas offline de core/contratos/writer completas. Issue sigue abierto. Snapshot CMS read-only capturado el 2026-12-07: 3 compensaciones en `PENDING_RECOVERY` con `attempts=0`; #10033 reembolso sin asiento fiscal original/rectificativa fuente y pago con canal nativo POS frente a payload histórico ONLINE; #10032 mixto Stores+Bookings y procesador MANUAL; `CajaActual` legacy `PRUEBA/OPEN/ONLINE` sin sesión ni actividad TPV real, ledgers físicos sin filas no marcadas QA. Los asientos/cierre sintéticos no prueban settlement. Antes del writer: refrescar snapshot, correlacionar orígenes y verificar que el SHA está desplegado en el sitio publicado. Runtime no ejecutado; no reintentar compensaciones.
 - [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge/calendario.
 - [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu.
 - [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972): pedidos POS históricos; no importarlos automáticamente al ledger TPV.
