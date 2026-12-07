@@ -6,9 +6,11 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
+**G0 offline:** [x] 120 suites / 1.086 PASS / 0 FAIL, Layer 1 538/0, Layer 2 296/0, SDK y ESLint SUCCESS en run [47823156788](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823156788), SHA `278d232...`. Gitleaks SUCCESS en run 47823156978.
+
 ## Pendientes prioritarios
 
-- [ ] **PRs:** revisar #999, #996, #979, #982 y #983; comprobar diff completo, SHA de head, checks requeridos y solapamientos antes de fusionar.
+- [ ] **PR #1006:** revisar diff de eliminación de runners Preview residuales y sintaxis offline; CI verde en SHA `278d232...` (run 47823156788). Fusionar solo tras revisión explícita.
 - [ ] **Documentación:** mantener AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan e índice sincronizados con main; retirar del árbol activo documentos supersedidos.
 - [ ] **Smoke público:** verificar workflow y crawler HTTPS read-only en el dominio publicado; no login, no credenciales, no acciones de negocio ni escrituras.
 - [ ] **Reservas:** completar cobertura offline contractual de reserva simple/dual, gap, cancelación, idempotencia y compensación; Runtime autenticado permanece separado.
