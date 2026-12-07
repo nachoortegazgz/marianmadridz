@@ -2,11 +2,11 @@
 
 **Corte:** 2026-12-07 13:18 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
-**HEAD actual:** `b4cebe81a4857f9fe02e02e753d837e5d5dbe878`  
-**SHA de código verificado:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
+**Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
+**Último SHA de código con CI SUCCESS:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
 **Release:** **NO-GO comercial**.
 
-La comparación GitHub confirma que entre el SHA de código verificado y el HEAD actual solo cambió `docs/ARCHIVE-MANIFEST.md`. Por tanto, los checks del SHA `bdacee` verifican el mismo código que contiene el HEAD actual.
+La comparación GitHub confirma que los commits posteriores al SHA `bdacee` son exclusivamente documentales. Los checks del SHA `bdacee` verifican el código vigente; antes de una nueva intervención, confirmar que `main` no contiene commits de código posteriores.
 
 ## 1. CI verificado
 
