@@ -638,7 +638,3 @@ jobs:
             echo "- Published-domain fallback: disabled"
             echo "- Operational writes: explicitly gated"
           } >> "$GITHUB_STEP_SUMMARY"
-WIX_QA_CUSTOMER_PHONE
-```
-
-Para la primera ejecución utiliza `read-only` y deja todas las confirmaciones en `NO`.
