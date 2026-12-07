@@ -1,8 +1,8 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte verificado:** 2026-12-07 13:18 Europe/Madrid  
+**Corte verificado:** 2026-12-07  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
-**HEAD:** `cd6088e0ff37f6d0ce47d8bb3c62cb63f5aadfff`  
+**HEAD:** `f5d75c65572baeac741a44ccd279e9ee1d077bcc`  
 **Plataforma:** Wix Editor clásico · Velo · JavaScript SDK V2  
 **Release:** **NO-GO comercial**.
 
@@ -21,12 +21,16 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 
 ## 2. Estado actual verificado
 
-- `main@cd6088e0ff37f6d0ce47d8bb3c62cb63f5aadfff`.
-- Checks del HEAD: Backend quality gates **SUCCESS** (run [47818608276](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818608276)); Gitleaks full-history scan **SUCCESS** (run [47818608270](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818608270)).
-- Candidata de código `25e5cae00d74a48756815b14df0fe3bb5af719cf`: run [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216), 120 suites / 1.085 PASS / 0 FAIL; ESLint y verificadores SDK indicados SUCCESS. Los seis commits posteriores hasta el HEAD actual modifican únicamente documentación (comparación GitHub verificada).
-- PR abiertas observadas: [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999), [#996](https://github.com/nachoortegazgz/marianmadridz/pull/996), [#979](https://github.com/nachoortegazgz/marianmadridz/pull/979), [#982](https://github.com/nachoortegazgz/marianmadridz/pull/982), [#983](https://github.com/nachoortegazgz/marianmadridz/pull/983). No declarar fusionadas por sus descripciones ni por checks de otro SHA.
-- Wix Preview ya no es el método de prueba acordado para esta fase. El smoke web del dominio publicado es exclusivamente público, HTTPS, read-only y sin credenciales/storage state. No ejecutar flujos de negocio, login, reservas, pagos, escrituras CMS ni acciones destructivas en ese smoke.
-- Runner E2E TPV autenticado sobre el sitio publicado añadido en `scripts/wix-published-site-tpv-e2e.mjs`; modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
+- `main@f5d75c65572baeac741a44ccd279e9ee1d077bcc`.
+- Candidata de cleanup [PR #1006](https://github.com/nachoortegazgz/marianmadridz/pull/1006), head probado `278d232970e234ea574a461de8730c323f897d35`, `mergeable=true`.
+- Backend offline quality gates [run 47823156788](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823156788): 120 suites / 1.086 PASS / 0 FAIL; Layer 1 538/0; Layer 2 296/0; verificadores SDK, ESLint y sintaxis de runner/URL guard SUCCESS.
+- Gitleaks full-history scan [run 47823156978](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823156978): SUCCESS.
+- El run 47823156788 corresponde al SHA de PR #1006, no al HEAD main f5d75. No atribuirlo a otro SHA.
+- Única PR abierta observada: #1006. Elimina runners Preview residuales y amplía el gate de sintaxis offline. Las PR antiguas/duplicadas están cerradas.
+- `main` contiene el guard de canal nativo POS en `crons.js`, la corrección SharePoint y el runner `scripts/wix-published-site-tpv-e2e.mjs`. La PR #1006 elimina los scripts Preview residuales que aún permanecen en el árbol main.
+- Wix CLI Preview no es método de prueba ni fallback. Las PR ejecutan gates offline; el workflow de smoke publicado no tiene trigger `pull_request`.
+- Smoke web público: HTTPS, allowlist, read-only y sin credenciales/storage state. No ejecutar negocio.
+- Runner E2E TPV autenticado sobre sitio publicado: modo `read-only` por defecto; requiere storage state QA privado. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Wix Runtime autenticado, Bookings/TPV E2E con persistencia, SharePoint write/read-back, hardware y aceptación fiscal **no acreditados**.
 - Issues operativas relevantes: #416 (reconciliación auditable de compensaciones/proyecciones); #164 (bridge/calendario); #209 (SIF/Veri*Factu); #972 (pedidos POS históricos). Releer cada issue antes de intervenir.
 - Decisión: **NO-GO comercial**. CI offline verde no equivale a Runtime, conciliación, aceptación fiscal ni hardware.
