@@ -1,10 +1,10 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (main post-merge #1012; PR #1013 en verificación)  
+**Corte:** 2026-12-07 (main post-merge #1012; PR #1014 en verificación)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
 **Último SHA de código/workflow con CI SUCCESS en main:** `d62f458288c76d8c22507ea112c025875779ab17`  
-**PR #1012:** integrada en `d62f458288c76d8c22507ea112c025875779ab17`; CI push SUCCESS. **PR #1013:** `fix/416-qa-cleanup-20261207`, draft, CI pendiente.  
+**PR #1012:** integrada en `d62f458288c76d8c22507ea112c025875779ab17`; CI push SUCCESS. **PR #1014:** `fix/416-qa-cleanup-final-20261207`, CI pendiente.  
 **Release:** **NO-GO comercial**.
 
 **HEAD main verificado tras merge #1012:** `d62f458288c76d8c22507ea112c025875779ab17`. Backend offline quality gates y Gitleaks del push finalizaron SUCCESS.
@@ -51,7 +51,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**Corte previo a esta intervención:** PR #1012 integrada mediante squash; no había PR abiertas en la consulta inmediatamente posterior. La intervención actual está en [PR #1013](https://github.com/nachoortegazgz/marianmadridz/pull/1013), draft; no fusionar sin CI del SHA exacto.
+**Corte previo a esta intervención:** PR #1012 integrada mediante squash; no había PR abiertas en la consulta inmediatamente posterior. La intervención actual está en [PR #1014](https://github.com/nachoortegazgz/marianmadridz/pull/1014), draft; no fusionar sin CI del SHA exacto.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
@@ -83,7 +83,7 @@ Motivos principales:
 
 - Retirados del árbol activo los residuos de Wix Preview: `wix-preview-smoke.mjs`, `generate-wix-preview-storage-state.mjs`, `wix-preview-authenticated.mjs`, `generate-storage-state.js`, `wix-publish-pty.py` y `PLAYWRIGHT-EDGE-AUTH.md`.
 - `tpv.caja-reconciliation.core.test.mjs` y los contratos de smoke público/runner TPV publicado se registran en Layer 2. Se eliminan de Layer 2 tres suites duplicadas ya ejecutadas en Layer 1 (`controlOperativo.hooks`, `events.booking-canceled.integrity`, `unit.ssot.v5011`).
-- Test contractual añadido para asegurar que `reconciliarCajaLegacy` no abre sesión ni escribe movimientos/ventas/cierres; se comprueba también el puente `SESSION_RECONCILE` y la UI confirmatoria. La ejecución CI de esta rama está pendiente.
+- Test contractual añadido para asegurar que `reconciliarCajaLegacy` no abre sesión ni escribe movimientos/ventas/cierres; se comprueba también el puente `SESSION_RECONCILE` y la UI confirmatoria. La ejecución CI de esta rama está pendiente. La primera PR #1013 falló por omisión de la nueva WebMethod en el catálogo de clasificación de persistencia; la clasificación ya está corregida en esta rama de reemplazo.
 
 ## 7. Decisiones operativas vigentes
 
