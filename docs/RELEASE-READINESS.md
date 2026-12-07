@@ -9,8 +9,8 @@
 
 | Dominio | Estado probado | Pendiente para cerrar |
 |---|---|---|
-| CI offline baseline | SUCCESS: 120 suites / 1.084 PASS / 0 FAIL en SHA `a0041d8...` | Repetir batería tras el guard POS añadido a `crons.js` y su nuevo test |
-| SDK Cart V2 / Order Transactions / TPV | SUCCESS en run 47812807958 | Repetir en el SHA candidato actual |
+| CI offline baseline | SUCCESS: 120 suites / 1.085 PASS / 0 FAIL en SHA `25e5cae...` | CI verde tras el guard POS; los commits posteriores solo actualizan documentación |
+| SDK Cart V2 / Order Transactions / TPV | SUCCESS en run 47812807958 | SUCCESS en run 47818064216 |
 | ESLint | SUCCESS en run 47812807958 | Repetir en el SHA candidato actual |
 | Secret scanning | SUCCESS en run 47812807905 | Mantener verde en el SHA de release |
 | Wix CLI Preview | RETIRADO; workflow eliminado de `main` en `8806d0e` | No reintroducir |
@@ -24,16 +24,16 @@
 
 ## 2. Evidencia CI
 
-[Ejecutado en GitHub Actions] Run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`:
+[Ejecutado en GitHub Actions] Run [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216), SHA `25e5cae00d74a48756815b14df0fe3bb5af719cf`:
 - Layer 1: 40 suites / 538 PASS / 0 FAIL.
-- Layer 2: 18 suites / 295 PASS / 0 FAIL.
-- Suite completa: 120 suites / 1.084 PASS / 0 FAIL.
+- Layer 2: 18 suites / 296 PASS / 0 FAIL.
+- Suite completa: 120 suites / 1.085 PASS / 0 FAIL.
 - SDK Cart V2, Order Transactions y TPV: SUCCESS.
 - ESLint: SUCCESS.
 
-[Ejecutado en GitHub Actions] Secret scanning [run 47812807905](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905): SUCCESS.
+[Ejecutado en GitHub Actions] Secret scanning [run 47818064079](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064079): SUCCESS.
 
-**Laguna actual:** la candidata #999 añade una revalidación de `order.channelInfo.type` para bloquear la recuperación automática de pedidos POS y un test `CRON-FISCAL-RECOVERY-05`. Esa nueva regresión aún no dispone de una ejecución CI verde. La última ejecución #999 falló en una aserción de test Z que aún esperaba el workflow Preview ya eliminado; se corrigió para comprobar su ausencia. Nueva ejecución pendiente.
+**Cierre de la laguna:** la ejecución final #1002 [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216) pasó con el guard POS y `CRON-FISCAL-RECOVERY-05` incluidos. Las dos ejecuciones anteriores detectaron contratos que todavía leían el workflow Preview eliminado; se corrigieron. Los commits posteriores al SHA probado modifican únicamente documentación.
 
 ## 3. Política de Runtime vigente
 
@@ -57,7 +57,7 @@ No ejecutar replays, writers fiscales, movimientos, devoluciones, cierres Z ni c
 
 ## 5. Secuencia de cierre
 
-1. **G0 offline:** ejecutar batería completa sobre el SHA actual de #999; corregir fallos y repetir.
+1. **G0 offline:** [x] batería completa verde en SHA `25e5cae...`; repetir si cambia código.
 2. **G1 integridad QA:** resolver las tres compensaciones sin ledger productivo y reconciliar Booking V2/CitasF2 mediante writer canónico/read-back autorizado.
 3. **G2 Bookings/TPV:** completar tests offline y después E2E en el sitio publicado QA con efectos externos aislados.
 4. **G3 SharePoint:** grant Graph efectivo, clasificación, metadatos, upload, read-back y checksum.
