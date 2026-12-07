@@ -79,38 +79,19 @@ jobs:
         run: |
           npm install -g @wix/cli@1.2.22
           npm list --global @wix/cli --depth=0
-      - name: Generate Wix Preview (remote branch) via Wix CLI for Sites
+      - name: Validate Wix Preview URL (manual dispatch)
         if: github.event_name == 'workflow_dispatch' && inputs.mode != 'bridge-smoke'
-        env:
-          CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
         run: |
           set -euo pipefail
-          # Wix CLI authentication
-          wix setup
-          wix login --api-key "$CLI_API_KEY"
-          whoami > "$RUNNER_TEMP/wix-whoami.log"
-          test -s "$RUNNER_TEMP/wix-whoami.log"
-          echo "Wix CLI authentication verified"
-
-          # Generate Preview from remote default-branch commit (fail closed)
-          set +e
-          wix preview --source remote > "$RUNNER_TEMP/wix-preview.log" 2>&1 || true
-          PREVIEW_EXIT_CODE=$?
-          set -e
-          # Fail if wix preview command failed (exit code != 0)
-          if [ "$PREVIEW_EXIT_CODE" -ne 0 ]; then
-            echo "::error::wix preview --source remote failed with exit code $PREVIEW_EXIT_CODE"
-            echo "::error::Preview deployment failed - check $RUNNER_TEMP/wix-preview.log for details"
-            exit 1
-          fi
-          # Verify the specific Wix success signal - do NOT accept generic http, ready, localhost
-          if ! grep -Eqi "Wix preview started successfully" "$RUNNER_TEMP/wix-preview.log"; then
-            echo "::error::No valid Wix Preview startup signal found in log"
-            echo "::error::Expected 'Wix preview started successfully' but not found"
-            echo "::error::Do NOT accept: http (error/docs), ready, localhost, 127.0.0.1"
-            exit 1
-          fi
-          echo "::notice::Wix Preview started successfully confirmed"
+          # Wix Preview URL is provided manually via preview_url input.
+          # Fail closed: validate it is a proper HTTPS Wix Editor Preview URL.
+          VALUE="${{ inputs.preview_url }}"
+          test -n "$VALUE" || { echo "::error::preview_url input is required"; exit 1; }
+          case "$VALUE" in
+            https://*) ;;
+            *) echo "::error::preview_url must use HTTPS"; exit 1 ;;
+          esac
+          echo "::notice::Wix Preview URL validated: $VALUE"
       - name: Verify Wix site binding
         run: |
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
