@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1020; repository writer test in progress)  
+**Corte:** 2026-12-07 (post-merge #1028; repository writer behavior test verified)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código/workflow con CI SUCCESS:** `c084da6fe44713a6f07a75a092f311e28b2cbe12`  
+**Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -22,7 +22,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 ## 2. Estado verificado
 
 - `main` es la referencia viva; HEAD verificado tras merge #1012: `d62f458288c76d8c22507ea112c025875779ab17`. El push de ese SHA ejecutó workflow offline y Gitleaks con SUCCESS; código, tests y documentación quedan integrados.
-- Backend offline quality gates en main tras merge #1016: [run 47833968750](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) SUCCESS. 121 suites / 1.094 PASS / 0 FAIL; Layer 1: 40 suites / 541 PASS; Layer 2: 20 suites / 275 PASS; SDK checks, ESLint y npm audit SUCCESS. Gitleaks [47833968551](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) SUCCESS.
+- Backend offline quality gates en main tras merge #1016: [run 47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) SUCCESS. 122 suites / 1.096 PASS / 0 FAIL; Layer 1: 40 suites / 541 PASS; Layer 2: 20 suites / 275 PASS; SDK checks, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
 - CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
 - CI PR #1012: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS.
