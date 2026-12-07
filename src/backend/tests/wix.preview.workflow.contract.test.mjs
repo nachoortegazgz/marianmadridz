@@ -467,7 +467,7 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview 
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted \{command\} source selection/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
-    assert.match(pty, /if command == "preview" and preview_source == "remote"/);
+    assert.match(pty, /command == "publish" or preview_source == "remote"/);
     assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
     assert.match(workflow, /for attempt in 1 2 3 4 5; do/);
     assert.ok(workflow.includes('grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"'));
