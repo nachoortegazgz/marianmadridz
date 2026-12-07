@@ -180,6 +180,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     const onError = typeof settings.onError === "function" ? settings.onError : () => {};
     let destroyed = false, sequence = 0, handshakeCompleted = false, contextInFlight = false;
     let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null, bridge = null, handshakeTimer = null;
+    let retryDelayTimer = null, retryDelayResolve = null;
     const listeners = new Set(), timers = new Set();
 
     function isAllowedType(type) {
@@ -194,7 +195,32 @@ export function createWidgetBridge(widgetElement, options = {}) {
         try { onError(error, detail); } catch (_) { /* no romper entrega */ }
         return error;
     }
-    function clearAllTimers() { timers.forEach((t) => clearTimeout(t)); timers.clear(); handshakeTimer = null; }
+    function clearAllTimers() {
+        timers.forEach((timer) => clearTimeout(timer));
+        timers.clear();
+        handshakeTimer = null;
+        if (retryDelayTimer !== null) {
+            clearTimeout(retryDelayTimer);
+            retryDelayTimer = null;
+            const resume = retryDelayResolve;
+            retryDelayResolve = null;
+            if (resume) resume();
+        }
+    }
+    function waitForRetry(delayMs) {
+        return new Promise((resolve) => {
+            if (destroyed) {
+                resolve();
+                return;
+            }
+            retryDelayResolve = resolve;
+            retryDelayTimer = setTimeout(() => {
+                retryDelayTimer = null;
+                retryDelayResolve = null;
+                resolve();
+            }, Math.max(0, Number(delayMs) || 0));
+        });
+    }
 
     function extractEvent(event) {
         if (!wixHtmlComponentTransport) {
@@ -332,7 +358,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
                                 cause
                             }));
                         } catch (_) { /* el log no debe bloquear el reintento */ }
-                        await new Promise((resolve) => setTimeout(resolve, delayMs));
+                        await waitForRetry(delayMs);
                     }
                 }
                 throw lastError || new Error(WIDGET_ERROR_CODE.CONTEXT_FAILED);
