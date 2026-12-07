@@ -4,7 +4,7 @@
 **Fecha de revisión:** 2026-11-28  
 **Estado:** OUTBOX + TRANSPORTE GRAPH IMPLEMENTADOS EN CÓDIGO · SECRETOS Y RUNTIME PENDIENTES
 
-> Punto de entrada operativo para configurar SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados y herramientas AEAT. No acredita que tenant, biblioteca, gestoría, autorizaciones AEAT o transporte estén conectados.
+> Punto de entrada operativo para SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados y herramientas AEAT. El sitio y la biblioteca de cumplimiento existen; esto no acredita que el transporte Graph, permisos de aplicación, validadores o entregas estén conectados.
 
 ## 1. Resumen ejecutivo
 
@@ -30,7 +30,8 @@ Decisión documental vigente: preservar el sitio `Marian Madrid - Archivo de Cum
 - Existe la colección RegistroIntegracion con campos de evento, origen, correlación, idempotencia, hash, estado, intentos, siguiente intento, entrega y último error.
 - Existen LibroAsientosContablesDetalle, MovimientosCaja, CajaActual, HistoricoCierresZ, RegistrosHorariosStaff, CitasF2, ControlOperativo, ServiciosCatalogo, ComplementosCatalogo, MapaStaff y TransaccionesTPV.
 - El contrato de exportación genera un artefacto determinista en memoria y registra su manifiesto minimizado en RegistroIntegracion mediante un evento C3 append-only e idempotente. El transporte Graph ya está implementado en código: exige configuración de secretos, usa nombre de archivo versionado sin sobrescritura, verifica el drive asociado al site, descarga el archivo y compara SHA-256 antes de anexar C3_PACKAGE_VERIFIED. No hay evidencia de ejecución real en Runtime.
-- No hay evidencia de ejecución real contra tenant/site/biblioteca, ni de que los secretos MM_GRAPH_* estén configurados. La identidad técnica debe tener permiso de aplicación Sites.Selected y concesión explícita write sobre el sitio; no se debe conceder Sites.ReadWrite.All. La carpeta configurada debe existir. Tampoco hay evidencia de retención, DLP o aceptación de gestoría.
+- [Verificado mediante Microsoft Graph, 2026-12-07] Existe el sitio `Marian Madrid - Archivo de Cumplimiento` y la biblioteca `MarianMadrid_RegistroFiscal`. Esto verifica su identidad/existencia, no permisos de escritura ni transporte desde Wix.
+- No hay evidencia de ejecución real de carga Graph contra esa biblioteca, ni de que los secretos MM_GRAPH_* estén configurados. La identidad técnica debe tener permiso de aplicación Sites.Selected y concesión explícita write sobre el sitio; no se debe conceder Sites.ReadWrite.All. Tampoco hay evidencia de retención, DLP o aceptación de gestoría.
 - El sitio figura Draft/no publicado en la última evidencia del proyecto; Runtime y producción no están acreditados.
 
 ### 2.2 Snapshot Wix y limitaciones
@@ -214,8 +215,8 @@ Privacidad: no exportar PAN/CVV, tokens, contraseñas, secretos, cookies ni cred
 | ID | Entrega | Responsable | Evidencia | Estado |
 |---|---|---|---|---|
 | EXT-01 | Identificar tenant M365/dominio | Propietario/IT | Tenant ID y dominio verificados | PENDIENTE |
-| EXT-02 | Crear sitio y cinco bibliotecas | Admin M365 | URLs, IDs site/library/drive, ACL | PENDIENTE |
-| EXT-03 | Columnas, content types y vistas | Admin M365 | Diccionario y read-back | PENDIENTE |
+| EXT-02 | Identificar y preservar sitio/biblioteca existentes | Admin M365 | Site ID, drive ID y read-back de la biblioteca existente | VERIFICADO EN EXISTENCIA; ACL PENDIENTE |
+| EXT-03 | Metadatos condicionales y vista documental | Admin M365 | ADR declara 13 columnas opcionales, siete índices y vista All Documents; validar configuración/validadores | APLICADO PROVISIONALMENTE; VALIDADORES PENDIENTES |
 | EXT-04 | Versionado, retención, DLP, auditoría, MFA | Admin M365 + asesoría | Configuración real aprobada | PENDIENTE |
 | EXT-05 | Identidad técnica/permisos mínimos | IT | App/identidad, scopes, vault | PENDIENTE |
 | EXT-06 | Requisitos software gestor | Gestoría | Formato, plan, muestras y acuse | PENDIENTE |
