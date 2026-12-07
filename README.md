@@ -1,24 +1,25 @@
 # Marian Madrid — repositorio técnico
 
 Sitio: https://www.marianmadrid.es/  
-Repositorio: `nachoortegazgz/marianmadridz` · rama principal `main`  
-Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
+Repositorio: `nachoortegazgz/marianmadridz` · rama `main`  
+Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
-## Entrada y documentación rectora
+## Entrada para personas y modelos IA
 
-- [Estado actual](docs/STATE-NOW.md).
-- [Directrices maestras](docs/PROJECT-DIRECTIVES.md).
-- [Política QA](docs/QA-TESTING-POLICY.md).
-- [Canon de arquitectura](docs/PROJECT-CANON.md).
-- [Contrato TPV](docs/TPV-UNIFIED-FLOW.md).
-- [Release readiness](docs/RELEASE-READINESS.md).
-- [Plan único de cierre MVP](docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
-- [Auditoría Gemini](docs/GEMINI-AUDIT-TRACKER.md).
+- **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes, estado verificado y mapa documental.
+- [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
+- [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
-## Estado
+## Contratos canónicos
 
-**NO-GO comercial.** CI offline PASS en main no acredita Wix Runtime, sincronización Git↔Wix, conciliación CMS, aceptación fiscal ni hardware. Consultar [STATE-NOW](docs/STATE-NOW.md) para HEAD, runs y bloqueadores vigentes.
+- [Arquitectura e invariantes](docs/PROJECT-CANON.md).
+- [Política QA y efectos externos](docs/QA-TESTING-POLICY.md).
+- [Contrato TPV y Cierre Z](docs/TPV-UNIFIED-FLOW.md).
+- [Release readiness](docs/RELEASE-READINESS.md).
+- [Plan de cierre por hitos](docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
+- [Checklist operativa](docs/DEPLOYMENT-PENDING-CHECKLIST.md).
+- [Arquitectura SharePoint](docs/architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 
 ## Código y pruebas
 
@@ -26,15 +27,16 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 - [Backend TPV](src/backend/tpv/README.md).
 - [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Runbook Wix CLI + Playwright Runtime E2E](docs/WIX-RUNTIME-E2E-RUNBOOK.md).
-- [Diseño del runner autenticado](docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+
+## Estado
+
+**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
 
 ## Invariantes
 
-- Wix Apps gobierna dominios nativos; Wix CMS gobierna entidades propias; GitHub gobierna código versionado; SharePoint custodia evidencias tras validar transporte.
-- Frontend presenta; Wix aplica permisos nativos y backend valida/persiste.
-- Una sola lógica de dominio. Fixtures/adaptadores solo sustituyen efectos externos.
-- Marcador `PRUEBA-AAAAMMDD-0000XXX` como clasificador sintético, conforme a la política QA.
-- El sitio `www.marianmadrid.es` es el sitio QA accesible por el dominio público y carece de clientes reales, actividad comercial y registros operativos reales. Los efectos externos irreversibles (cargos/capturas bancarias y remisiones AEAT) se mantienen aislados; las notificaciones QA usan exclusivamente la identidad autorizada.
+- Wix Apps gobierna sus dominios nativos; Wix CMS gobierna entidades propias; GitHub gobierna código versionado; SharePoint custodia evidencias.
+- Frontend presenta/orquesta; backend valida y persiste según los contratos vigentes.
+- Una sola lógica de dominio para pruebas y operación; fixtures/adaptadores sustituyen solo dependencias/efectos externos.
+- El smoke del sitio publicado es público y read-only. No ejecuta reservas, ventas, pagos ni escrituras.
 - No borrar ledgers ni cierres; rectificaciones trazables y append-only.
-- CI PASS no equivale a Runtime PASS ni a GO comercial.
+- No inferir despliegue Wix desde GitHub ni GO comercial desde CI.
