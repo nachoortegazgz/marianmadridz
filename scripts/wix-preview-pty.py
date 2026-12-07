@@ -58,17 +58,18 @@ def selector_ready(text: str, command: str) -> bool:
     )
 
 def highlighted_source(text: str) -> str | None:
-    """Return the option marked by the CLI cursor after ANSI cleanup."""
+    """Return the latest option marked by the CLI cursor after ANSI cleanup."""
+    selected = None
     for line in text.splitlines():
         match = re.match(r"^\s*❯\s*(.*?)\s*$", line)
         if not match:
             continue
         option = match.group(1)
         if REMOTE_SOURCE_RE.fullmatch(option) or DEFAULT_BRANCH_SOURCE_RE.fullmatch(option):
-            return "remote"
-        if LOCAL_SOURCE_RE.fullmatch(option):
-            return "local"
-    return None
+            selected = "remote"
+        elif LOCAL_SOURCE_RE.fullmatch(option):
+            selected = "local"
+    return selected
 
 
 
@@ -208,6 +209,13 @@ def self_test() -> None:
     clean_ansi_publish_selector = clean_output(ansi_publish_selector)
     assert selector_ready(clean_ansi_publish_selector, "publish")
     assert highlighted_source(clean_ansi_publish_selector) == "remote"
+    selector_cursor_moved = clean_output(
+        "What would you like to preview?\\n"
+        "❯ Remote - default branch\\n"
+        "  Local code\\n"
+        "❯ Local code"
+    )
+    assert highlighted_source(selector_cursor_moved) == "local"
     assert selector_ready(preview_selector, "preview")
     assert selector_ready(publish_selector, "publish")
     assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
