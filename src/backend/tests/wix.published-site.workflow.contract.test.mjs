@@ -27,7 +27,8 @@ test("published-site smoke is HTTPS-only, allowlisted and does not use authentic
     assert.match(smoke, /LIVE_SITE_SMOKE_MUST_BE_READ_ONLY/);
     assert.match(smoke, /PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE/);
     assert.match(smoke, /runtimeTarget: "PUBLISHED_SITE_READ_ONLY"/);
-    assert.match(smoke, /WIX_STORAGE_STATE_PATH/);
+    assert.match(smoke, /const storageStatePath = String\(process\.env\.WIX_STORAGE_STATE_PATH \|\| ""\)\.trim\(\)/);
     assert.match(smoke, /assert\.equal\(storageStatePath, "", "PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE"\)/);
+    assert.doesNotMatch(smoke, /storageState\s*:/);
     assert.doesNotMatch(smoke, /WIX_EDITOR_PREVIEW|WIX_PREVIEW_URL/);
 });
