@@ -1,58 +1,59 @@
 # Release readiness — Marian Madrid
 
-**Corte:** 2026-12-06 20:44 Europe/Madrid · **SHA probado en main:** `e5b2f5939648cd830437582944948fe08d1b7d46`
+**Corte:** 2026-12-07 08:05 Europe/Madrid  
+**HEAD de main observado:** `699182358488e32badb62b3b9c8fb34a706a44ad`  
 **Veredicto:** **NO-GO comercial**.
 
-## Matriz de aceptación
+## 1. Matriz de aceptación
 
-| Dominio | Estado | Gate pendiente |
+| Dominio | Estado probado | Gate para cerrar |
 |---|---|---|
-| Capa 0 | CI offline SUCCESS en `e5b2f5939648cd830437582944948fe08d1b7d46`, run 47689709695 | Runtime autenticado de persistencia, locks, idempotencia y permisos aplicables |
-| Bookings V2 | Correcciones Fase 2 integradas | E2E Preview simple/dual, gap, cancelación/reprogramación, calendario y read-back |
-| TPV/caja | Pagos parciales secuenciales, Cierre Z y recuperación de justificantes integrados | Preview/Runtime, Add Payments, read-back, ledger, X/Z, devoluciones y conciliación |
-| Wix CLI | `wix login --api-key` y `wix whoami` SUCCESS en run 47689709687 | Resolver `PUBLISH_PIPELINE_TASK_NOT_FOUND` durante creación Preview |
-| Playwright | Runner y smoke versionados; instalación no alcanzada | Crear Preview, decodificar storage state, instalar Chromium y ejecutar bridge/runner |
-| Git↔Wix | Checkout exacto y selección remota de main verificados en workflow | Fingerprint de código del Editor clásico instalado/guardado en Wix |
-| Capa 3 | PR #966 integrada; writers endurecidos; sitio y biblioteca SharePoint identificados | Configurar/validar identidad y permisos Graph, ingesta, validadores y read-back E2E |
-| Fiscal/SIF/Veri*Factu | No habilitado | Contrato oficial, configuración, vectores BOE/AEAT y aceptación profesional |
-| Hardware | No comprobado | Impresora, cajón y terminal físico |
+| CI offline | FAILURE en HEAD actual: 118 suites / 1.097 PASS / 1 FAIL | Corregir `wix.preview.workflow.contract.test.mjs` y conseguir suite completa verde |
+| Secret scanning | SUCCESS en run 47762878994 | Mantener verde en el SHA de release |
+| Wix CLI | Login SUCCESS en run histórico 47689709687; HEAD actual no llega al login | Recuperar preflight PTY y repetir autenticación sobre SHA integrado |
+| Wix Preview | FAILURE histórico `PUBLISH_PIPELINE_TASK_NOT_FOUND`; HEAD actual bloqueado antes de CLI | Crear Preview real desde SHA exacto y obtener URL Wix Preview |
+| Playwright | No ejecutado en HEAD actual | Storage state autenticado, browser launch, bridge y smoke read-only |
+| GitHub ↔ Wix | Checkout exacto de GitHub verificado en workflow histórico | Fingerprint del código instalado/guardado en Wix Editor y reconciliación con SHA |
+| Bookings V2 | Correcciones integradas en main | E2E simple/dual, gap, cancelación, reprogramación, calendario y read-back |
+| TPV / caja | Contratos de pagos parciales, Cierre Z y recuperación integrados | Apertura, venta, pagos, movimientos, X/Z, devoluciones, conciliación y read-back Runtime |
+| #416 | Pendiente | Relectura CMS, resolución de compensaciones/proyecciones y reconciliación canónica |
+| #972 | Pendiente | Clasificar pedidos históricos y resolver discrepancia Wix Payments/Order #10001 sin contaminar ledger |
+| Capa 3 | Sitio/biblioteca identificados; permiso Graph write y Runtime no acreditados | Grant Sites.Selected específico, secretos correctos, upload, metadatos, read-back y checksum |
+| Fiscal / SIF / Veri*Factu | No aceptado ni habilitado | Contrato fiscal, configuración, vectores BOE/AEAT y validación profesional |
+| Hardware | No comprobado | Impresora, cajón y terminal compatibles probados físicamente |
 
-## CI y Runtime del SHA probado
+## 2. Runs del HEAD actual
 
-- [Backend offline quality gates](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709695): SUCCESS.
-- [Secret scanning](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709674): SUCCESS.
-- [Wix Runtime E2E — CLI Preview](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47689709687): FAILURE.
-  - Instalación CLI y autenticación con `CLI_API_KEY`: SUCCESS.
-  - Selección remota del default branch: SUCCESS.
-  - Creación Preview: `PUBLISH_PIPELINE_TASK_NOT_FOUND`; segundo intento timeout a nueve minutos.
-  - Playwright, Chromium, smoke online y TPV E2E: SKIPPED.
-  - No hubo escrituras TPV ni mutaciones CMS en este run.
+- [Backend offline quality gates — FAILURE](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762879040): 118 suites, 1.097 PASS, 1 FAIL; suite `wix.preview.workflow.contract.test.mjs` (25 tests, 24 PASS, 1 FAIL).
+- [Wix Runtime E2E — FAILURE](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762878890): falla en `Validate runtime runner and PTY controller`; no alcanza login CLI, Preview ni Playwright.
+- [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762878994).
 
-El error es de provisión del Preview Wix. No es evidencia de fallo de Playwright ni de lógica TPV, porque esos pasos no se ejecutaron.
+En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47768130567), el self-test falla en `highlighted_source(clean_ansi_publish_selector) == "remote"`. Esta PR no está lista para fusionar.
 
-## Bloqueadores y próximos gates
+## 3. Secuencia obligatoria de gates
 
-1. Resolver el pipeline Preview de Wix y obtener URL `https://wix.to/...` sin fallback a producción.
-2. Confirmar secretos `STORAGE_STATE_B64` y, para `e2e`, identidad QA privada.
-3. Ejecutar `read-only`: smoke site-wide, autenticación Playwright, bridge, contexto, permisos/capacidades, `CASHIER_STATE`, ledger y auditoría.
-4. Ejecutar batería escritora `e2e` solo con autorización expresa y todos los gates YES; validar pedido, pagos offline, parcialidades, devoluciones internas, Cierre Z y read-back.
-5. Ejecutar E2E Bookings simple/dual y gap, con read-back.
-6. Resolver las incidencias históricas de caja/compensaciones mediante lectura actual y trazabilidad, sin fabricar ledger.
-7. Verificar Wix Orders/Payments, stock, automatizaciones y ausencia de estados huérfanos.
-8. Completar SIF/Veri*Factu, Graph/SharePoint y hardware aplicable.
-9. Registrar SHA, run ID, entorno, testRunId, traceId y evidencias; obtener aprobación expresa del propietario.
+1. **G0 — CI/PTY:** test unitario del parser, self-test PTY y workflow contract pasan; Backend quality gates y secret scan SUCCESS en el mismo SHA.
+2. **G1 — Preview:** autenticación Wix CLI, selección explícita de fuente, confirmación visible del inicio de despliegue y URL Preview verificada. Sin fallback al dominio publicado.
+3. **G2 — Playwright read-only:** sesión privada válida, browser instalado, autenticación, smoke site-wide, bridge y lecturas CMS sin escrituras.
+4. **G3 — Estado y reconciliación:** snapshot CMS actual; resolver #416 por writers canónicos; read-back y evidencia por operación.
+5. **G4 — Bookings/TPV:** pruebas por sublotes, identidad QA, marcador, `testRunId`, `traceId`, SHA, control de automatizaciones y efectos externos, conciliación completa.
+6. **G5 — Capa 3:** grant Graph efectivo, clasificación de exportación, mapeo Choice, carga y read-back/checksum reales.
+7. **G6 — Fiscalidad:** aceptación SIF/Veri*Factu y facturación según fuentes oficiales y validación profesional.
+8. **G7 — Operación física y aceptación:** hardware, regresión integral, evidencia y decisión técnica/operativa/fiscal separadas.
 
-## Reglas de aceptación
+## 4. Reglas de decisión
 
-- CI offline SUCCESS no equivale a Runtime SUCCESS.
-- CLI login SUCCESS no equivale a Preview SUCCESS.
-- Preview SUCCESS no equivale a Playwright autenticado.
-- Playwright smoke SUCCESS no equivale a E2E funcional de reservas/TPV.
-- Add Payments offline no equivale a cobro de tarjeta ni captura PSP.
-- Runtime SUCCESS no acredita conformidad fiscal ni GO comercial.
-- No ejecutar pruebas E2E contra el dominio publicado como sustituto del Preview.
-- No ejecutar escritores si no se puede atribuir sesión, testRunId, trazas y read-back.
-- No borrar ledgers, movimientos contabilizados ni cierres; rectificar mediante eventos trazables.
+- No fusionar PR #980 ni #979 con checks fallidos.
+- No ejecutar E2E contra el dominio publicado como sustituto de un Preview fallido.
+- No ejecutar writers antes del read-only y del snapshot actual.
+- No usar escrituras directas CMS para reconciliar caja, reservas o ledger.
+- No confundir pagos Wix offline/manuales con captura PSP real.
+- No declarar SharePoint conectado por consentimiento Entra o por existencia de adaptador.
+- No declarar SIF/Veri*Factu conforme por tener una bandera o un módulo aislado.
+- No declarar GO comercial hasta cerrar los gates técnicos, operativos y fiscales aplicables.
 
-**Runbook operativo:** [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md).  
+**Runbook:** [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md).  
+**Checklist operativa:** [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md).  
+**Plan de hitos:** [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
+
 **Decisión vigente: NO-GO comercial.**

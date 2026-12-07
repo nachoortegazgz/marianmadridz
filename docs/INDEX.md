@@ -1,20 +1,20 @@
 # Índice documental — Marian Madrid
 
-**Vigencia:** 2026-12-06 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-07 · **Entrada:** [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## Documentación activa
 
-- [STATE-NOW](STATE-NOW.md): estado actual único, SHA, CI, bloqueadores y siguiente secuencia.
-- [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): los siete hitos restantes y sus criterios de cierre.
+- [STATE-NOW](STATE-NOW.md): estado actual único, SHA, CI, bloqueadores y certeza.
+- [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md): checklist operativa activa y criterios para marcar tareas.
+- [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): secuencia de cierre, dependencias y criterios por hito.
+- [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
 - [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md): reglas maestras de autoridad y ejecución.
 - [QA-TESTING-POLICY](QA-TESTING-POLICY.md): entorno QA, marcador, trazabilidad y efectos externos.
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
-- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): sitio, biblioteca existente, árbol documental, ADR de metadatos y estado real de integración.
+- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): sitio, biblioteca, árbol documental y estado real de integración.
 - [ADR-2026-10-04-001-Metadatos-Condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md): copia de referencia del ADR alojado en SharePoint.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
-- [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
 - [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md): requisitos y procedimiento para Wix CLI Preview + Playwright Runtime E2E.
-- [Plan único de cierre MVP](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): siete hitos, dependencias y criterios de aceptación.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
 - [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.
@@ -39,10 +39,9 @@
 
 ## Histórico
 
-Los snapshots, handoffs y auditorías fechados se conservan en [archive](archive/). No son instrucciones operativas ni lecturas CMS actuales. Recuperar solo el documento necesario para la tarea; no cargar el histórico completo por defecto.
+Los snapshots, handoffs y auditorías fechados se conservan en [archive/](archive/). No son instrucciones operativas ni lecturas CMS actuales. Recuperar solo el documento necesario para la tarea; no cargar el histórico completo por defecto.
 
 ## Sustituciones
 
-- `MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md` queda como redirección de compatibilidad; su contenido duplicado y snapshots obsoletos se retiraron del circuito activo.
-- `DEPLOYMENT-PENDING-CHECKLIST.md` queda como redirección de compatibilidad.
-- [RELEASE-READINESS](RELEASE-READINESS.md) contiene los gates; [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) contiene la secuencia operativa.
+- `MVP-CLOSEOUT-PLAN-AND-DEPLOYMENT-CHECKLIST-2026-12-04.md` queda como redirección de compatibilidad; su contenido duplicado y snapshots obsoletos no son instrucciones vigentes.
+- `CAPA_EXTERNA_PLAN.md` queda supersedido por la arquitectura real SharePoint y los dossiers Capa 3.
