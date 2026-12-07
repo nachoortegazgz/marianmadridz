@@ -122,7 +122,16 @@ const nativeServiceLookups = [];
 mocks.sdk['@wix/bookings::services'] = {
   getService: async (serviceId) => {
     nativeServiceLookups.push(serviceId);
-    return { onlineBooking: { enabled: serviceId === F1_SERVICE_ID } };
+    return {
+      _id: serviceId,
+      name: serviceId === F1_SERVICE_ID ? "QA Servicio Dual" : "QA Servicio Dual F2",
+      payment: {
+        rateType: "FIXED",
+        fixed: { price: { value: serviceId === F1_SERVICE_ID ? "80" : "0", currency: "EUR" } },
+        options: { online: serviceId === F1_SERVICE_ID, inPerson: true },
+      },
+      onlineBooking: { enabled: serviceId === F1_SERVICE_ID },
+    };
   },
 };
 
@@ -222,9 +231,9 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF2.bookedEntity.slot.resource.id || bodyF2.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
   assert.equal(writerCalls[1].options, undefined, 'native availability validation remains enabled for F2');
-  assert.deepEqual(nativeServiceLookups, [F1_SERVICE_ID],
+  assert.deepEqual(nativeServiceLookups, [F1_SERVICE_ID, F2_SERVICE_ID],
     'only the public parent service is gated by onlineBooking; hidden linked F2 is an internal phase');
-  assert.equal(nativeServiceLookups.includes(F2_SERVICE_ID), false,
+  assert.equal(nativeServiceLookups.includes(F2_SERVICE_ID), true,
     'F2 with native onlineBooking.enabled=false must not be rejected by the public booking gate');
 
   const citas = wixDataMock._store.get('CitasF2') || [];

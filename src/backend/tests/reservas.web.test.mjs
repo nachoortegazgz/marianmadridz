@@ -203,6 +203,7 @@ function seedService(row, nativeOverrides = {}) {
     hidden: false,
     mainSlug: row.slug ? { name: row.slug } : null,
     addOnDetails: nativeAddonDetails,
+    onlineBooking: { enabled: row.onlineBooking !== false },
     payment: {
       rateType: "FIXED",
       fixed: { price: { value: String(row.price), currency: row.currency } },

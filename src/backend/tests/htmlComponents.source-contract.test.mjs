@@ -27,7 +27,7 @@ const bridge = read("src/public/widgetBridge.js");
 const adminPage = read("src/pages/ZONA MARIAN.gn7mx.js");
 const calendarPage = read("src/pages/Calendario de reservas 2.q39h6.js");
 const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
-const cashierBackend = read("src/backend/cajas.web.js");
+const cashierBackend = read("src/backend/tpv/tpvCaja.web.js");
 
 test("HTML component snapshots contain syntactically valid JavaScript", () => {
   for (const [label, html] of [
