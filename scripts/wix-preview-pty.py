@@ -53,7 +53,7 @@ def selector_ready(text: str, command: str) -> bool:
     selector = PUBLISH_SELECTOR_RE if command == "publish" else PREVIEW_SELECTOR_RE
     return bool(
         selector.search(text)
-        and REMOTE_SOURCE_RE.search(text)
+        and DEFAULT_BRANCH_SOURCE_RE.search(text)
         and LOCAL_SOURCE_RE.search(text)
     )
 
