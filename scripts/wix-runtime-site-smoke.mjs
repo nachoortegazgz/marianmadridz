@@ -69,15 +69,15 @@ function normalizeInternalLink(href, currentUrl, previewOrigin) {
 }
 
 async function main() {
-    const previewText = String(process.env.WIX_PREVIEW_URL || "").trim();
-    assert.ok(previewText, "WIX_PREVIEW_URL_REQUIRED");
-    const previewUrl = new URL(previewText);
-    assert.equal(previewUrl.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
-    assert.equal(previewUrl.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
-    assert.match(previewUrl.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
-    assert.ok(!previewUrl.username && !previewUrl.password && !previewUrl.search && !previewUrl.hash,
+    const baseURL = String(process.env.WIX_PREVIEW_URL || "").trim();
+    assert.ok(baseURL, "WIX_PREVIEW_URL_REQUIRED");
+    const baseURL = new URL(baseURL);
+    assert.equal(baseURL.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
+    assert.equal(baseURL.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
+    assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
+    assert.ok(!baseURL.username && !baseURL.password && !baseURL.search && !baseURL.hash,
         "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
-    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(previewUrl.hostname);
+    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
     if (isPublishedSite) {
         assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
     }
@@ -87,7 +87,7 @@ async function main() {
     const report = {
         result: "RUNNING",
         startedAt: new Date().toISOString(),
-        previewHost: previewUrl.hostname,
+        previewHost: baseURL.hostname,
         mode: "READ_ONLY",
         runtimeTarget: isPublishedSite ? "PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
         pageCount: 0,
@@ -126,7 +126,7 @@ async function main() {
         });
         const page = await context.newPage();
         let activeRoute = "/";
-        let previewOrigin = previewUrl.origin;
+        let previewOrigin = baseURL.origin;
         let previewOriginLocked = false;
 
         page.on("pageerror", (error) => {
@@ -160,7 +160,7 @@ async function main() {
             }
         });
 
-        const queue = [{ url: previewUrl.toString(), depth: 0 }];
+        const queue = [{ url: baseURL.toString(), depth: 0 }];
         const visited = new Set();
 
         while (queue.length && report.pageCount < MAX_PAGES) {

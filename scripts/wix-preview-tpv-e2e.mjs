@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
-const previewUrl = String(process.env.WIX_PREVIEW_URL || "").trim();
+const baseURL = String(process.env.WIX_PREVIEW_URL || "").trim();
 const statePath = process.env.WIX_STORAGE_STATE_PATH;
 const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
@@ -55,8 +55,8 @@ function createRecordMarker() {
     return marker;
 }
 
-assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
-const configuredPreviewUrl = new URL(previewUrl);
+assert.ok(baseURL && reportPath && moduleRoot, "Missing Preview E2E configuration");
+const configuredPreviewUrl = new URL(baseURL);
 assert.equal(configuredPreviewUrl.protocol, "https:", "WIX_PREVIEW_URL_MUST_USE_HTTPS");
 assert.equal(configuredPreviewUrl.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
 assert.match(configuredPreviewUrl.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
@@ -64,7 +64,7 @@ assert.ok(!configuredPreviewUrl.username && !configuredPreviewUrl.password &&
     !configuredPreviewUrl.search && !configuredPreviewUrl.hash, "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
 assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
-const runtimeHostname = new URL(previewUrl).hostname;
+const runtimeHostname = new URL(baseURL).hostname;
 const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(runtimeHostname);
 const liveSiteReadOnly = isPublishedSite && executionMode === "read-only";
 assert.ok(!isPublishedSite || liveSiteReadOnly, "LIVE_SITE_E2E_MUST_BE_READ_ONLY");
@@ -609,7 +609,7 @@ async function attemptSafeE2eSessionClose() {
 }
 
 async function run() {
-    let startUrl = new URL(previewUrl);
+    let startUrl = new URL(baseURL);
     assert.equal(startUrl.protocol, "https:", "Wix runtime URL must use HTTPS");
     assert.ok(wixHost(startUrl.hostname), "URL is not an allowed Wix or Marian Madrid host");
     report.environment = process.env.WIX_TPV_ENVIRONMENT ||
