@@ -177,6 +177,14 @@ jobs:
             echo "::error::Wix publish did not produce a verified Marian Madrid URL."
             exit 1
           }
+          PUBLISHED_URL="$(tr -d '\r\n' < wix-publish-url.txt | xargs)"
+          node --input-type=module - "$PUBLISHED_URL" <<'NODE'
+          const url = new URL(process.argv[2] || "");
+          if (url.protocol !== "https:" || !["marianmadrid.es", "www.marianmadrid.es"].includes(url.hostname)) {
+            throw new Error("Wix publish did not finish on the configured Marian Madrid production domain");
+          }
+          console.log("Published Marian Madrid domain verified:", url.origin);
+          NODE
 
       - name: Install pinned Playwright and Microsoft Edge
         id: playwright
@@ -185,7 +193,7 @@ jobs:
           set -euo pipefail
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
           echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
-          npm install --global @playwright/test@1.65.1
+          npm install --global @playwright/test@1.65.1 playwright@1.65.1
           PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           playwright install --with-deps msedge
           node --input-type=module - "$PLAYWRIGHT_MODULE_ROOT" <<'NODE'
@@ -198,13 +206,14 @@ jobs:
           const { chromium } = require("playwright");
           assert.ok(chromium, "Playwright Chromium API is unavailable");
 
-          const browser = await chromium.launch({ channel: "msedge", headless: true });
+          const browserChannel = process.env.PLAYWRIGHT_CHANNEL || "msedge";
+          const browser = await chromium.launch({ channel: browserChannel, headless: true });
           try {
             const page = await browser.newPage();
             await page.setContent("<!doctype html><title>Marian Madrid Playwright CI</title>");
             assert.equal(await page.title(), "Marian Madrid Playwright CI");
             console.log("PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS");
-            console.log("PLAYWRIGHT_BROWSER=msedge");
+            console.log("PLAYWRIGHT_BROWSER=" + browserChannel);
           } finally {
             await browser.close();
           }
@@ -250,16 +259,25 @@ jobs:
             exit "$status"
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
-          echo "WIX_RUNTIME_TARGET=wix-preview" >> "$GITHUB_ENV"
-          PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt)"
+          PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
+          test -n "$PREVIEW_URL" || {
+            echo "::error::WIX_PREVIEW_URL is empty after trimming the Wix CLI output."
+            exit 1
+          }
           node --input-type=module - "$PREVIEW_URL" <<'NODE'
           const value = process.argv[2] || "";
           const url = new URL(value);
-          if (url.protocol !== "https:" || url.hostname !== "wix.to") {
-            throw new Error("Wix CLI Preview must return an HTTPS wix.to short URL");
+          if (url.protocol !== "https:" || url.hostname !== "wix.to" ||
+              !/^\/[A-Za-z0-9]+$/.test(url.pathname) ||
+              url.username || url.password || url.search || url.hash) {
+            throw new Error("Wix CLI Preview must return a clean HTTPS wix.to short URL");
           }
           console.log("Wix Preview URL validated:", url.origin + url.pathname);
           NODE
+          {
+            printf 'WIX_RUNTIME_TARGET=%s\n' "wix-preview"
+            printf 'WIX_PREVIEW_URL=%s\n' "$PREVIEW_URL"
+          } >> "$GITHUB_ENV"
 
       - name: Require explicit authorization for operational E2E writes
         if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'e2e' || inputs.mode == 'session-open')
@@ -371,7 +389,10 @@ jobs:
           WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
         run: |
           set -euo pipefail
-          export WIX_PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt)"
+          test -n "${WIX_PREVIEW_URL:-}" || {
+            echo "::error::WIX_PREVIEW_URL was not propagated from the verified Wix Preview step."
+            exit 1
+          }
           export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
           node scripts/wix-preview-tpv-e2e.mjs
 
@@ -396,13 +417,14 @@ jobs:
         env:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
           COMMIT_SHA: ${{ github.sha }}
-          RUNTIME_TARGET: ${{ env.WIX_RUNTIME_TARGET }}
         run: |
+          set -euo pipefail
+          RUNTIME_TARGET="${WIX_RUNTIME_TARGET:-NOT_SET}"
           {
             printf '%s\n' "## Wix Runtime E2E"
             printf '%s\n' "- Mode: $MODE"
             printf '%s\n' "- Tested commit: $COMMIT_SHA"
-            printf '%s\n' "- Runtime target: \${RUNTIME_TARGET:-wix-preview}"
+            printf '%s\n' "- Runtime target: $RUNTIME_TARGET"
             printf '%s\n' "- Trigger: PR/push run authenticated read-only; workflow_dispatch enables controlled write modes"
             printf '%s\n' "- Publish bootstrap: one-time [WIX-PUBLISH-BOOTSTRAP] main merge or confirmed manual dispatch; ordinary pushes remain read-only and do not republish"
             printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, safe automation recipients and external effects"

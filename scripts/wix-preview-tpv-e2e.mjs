@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
-const previewUrl = process.env.WIX_PREVIEW_URL;
+const previewUrl = String(process.env.WIX_PREVIEW_URL || "").trim();
 const statePath = process.env.WIX_STORAGE_STATE_PATH;
 const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
@@ -56,6 +56,12 @@ function createRecordMarker() {
 }
 
 assert.ok(previewUrl && reportPath && moduleRoot, "Missing Preview E2E configuration");
+const configuredPreviewUrl = new URL(previewUrl);
+assert.equal(configuredPreviewUrl.protocol, "https:", "WIX_PREVIEW_URL_MUST_USE_HTTPS");
+assert.equal(configuredPreviewUrl.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
+assert.match(configuredPreviewUrl.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
+assert.ok(!configuredPreviewUrl.username && !configuredPreviewUrl.password &&
+    !configuredPreviewUrl.search && !configuredPreviewUrl.hash, "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
 assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
 const runtimeHostname = new URL(previewUrl).hostname;
@@ -617,6 +623,17 @@ async function run() {
         headless: true,
     });
     const context = await browser.newContext({ ...(storageState ? { storageState } : {}), serviceWorkers: "block" });
+    await context.route("**/*", async (route) => {
+        const request = route.request();
+        if (request.isNavigationRequest()) {
+            const target = new URL(request.url());
+            if (["marianmadrid.es", "www.marianmadrid.es"].includes(target.hostname)) {
+                await route.abort("blockedbyclient");
+                return;
+            }
+        }
+        await route.continue();
+    });
     // Capture the first MM_CONTEXT from document start: Wix can complete the
     // READY handshake before Playwright discovers the HTML Component frame.
     await context.addInitScript(() => {
@@ -663,6 +680,8 @@ async function run() {
         startUrl = new URL(page.url());
         assert.equal(startUrl.protocol, "https:", "Resolved Wix Preview URL must use HTTPS");
         assert.ok(wixHost(startUrl.hostname), "Wix CLI Preview redirected outside Wix");
+        assert.ok(!["marianmadrid.es", "www.marianmadrid.es"].includes(startUrl.hostname),
+            "WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE");
         report.siteHost = startUrl.hostname;
     }
 
