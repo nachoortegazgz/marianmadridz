@@ -3,7 +3,7 @@
 **Corte:** 2026-12-07  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama base:** `main`  
 **HEAD main:** `8806d0e394e42757923159a8f7b64637a8734ed1`  
-**Candidata:** [PR #999](https://github.com/nachoortegazgz/marianmadridz/pull/999) · rama `fix/release-candidate-current-main-20261207` · HEAD `25e5cae00d74a48756815b14df0fe3bb5af719cf`  
+**Candidata:** [PR #999](https://github.com/nachoortegazgz/marianmadridz/pull/999) · rama `fix/release-candidate-current-main-20261207` · HEAD `cd6088e0ff37f6d0ce47d8bb3c62cb63f5aadfff`  
 **Release:** **NO-GO comercial**.
 
 ## 1. Política vigente
@@ -37,10 +37,10 @@
 [Ejecutado en GitHub Actions] Los dos primeros runs #999 detectaron contratos heredados que leían el workflow Preview eliminado y se corrigieron. La ejecución final [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216) pasó 120 suites / 1.085 PASS / 0 FAIL, incluidos `CRON-FISCAL-RECOVERY-05`, los contratos publicados y SharePoint. Los tres verificadores SDK y ESLint también pasaron.
 ## 3. PRs y ramas
 
-- [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999): candidata actual, 25 archivos; mergeable según metadatos GitHub. No fusionar hasta CI offline verde del código actual y revisión del P0 #416.
-- [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994): candidata antigua basada en main anterior; incluye referencia al workflow Preview retirado. Sustituida por #999.
+- [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999): candidata actual, 25 archivos; mergeable=true según metadatos GitHub. El código probado es SHA `25e5cae...`; los commits posteriores solo cambian documentación. No fusionar hasta CI offline verde del código actual y revisión del P0 #416.
+- [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994): CERRADA como candidata antigua basada en main anterior; sustituida por #999.
 - #995 cerrada como duplicada de SharePoint; sus cambios se reconstruyeron en #999.
-- #997 y #998 cerradas como ramas de validación temporales.
+- #997, #998, #1000, #1001 y #1002 cerradas como ramas/PRs temporales de validación.
 - #979, #982 y #983 permanecen Draft; bases/documentación antiguas o diff inseguro, no fusionar.
 
 ## 4. Cambios incluidos en #999
