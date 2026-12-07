@@ -505,14 +505,19 @@ test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and i
     assert.match(smoke, /request\.isNavigationRequest\(\)/);
 });
 
-test("WIX-PREVIEW-23 Playwright packages are pinned explicitly and browser channel is consumed", async () => {
+test("WIX-PREVIEW-23 Playwright packages are installed in the isolated module root and browser channel is consumed", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const smoke = await readFile(siteSmokeUrl, "utf8");
-    assert.match(workflow, /npm install --global @playwright\/test@1\.65\.1 playwright@1\.65\.1/);
-    assert.match(workflow, /process\.env\.PLAYWRIGHT_CHANNEL \\|\\| "msedge"/);
+    assert.match(workflow, /npm install --prefix "\$RUNNER_TEMP\/playwright" --no-audit --no-fund @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
+    assert.match(workflow, /PLAYWRIGHT_MODULE_ROOT="\$RUNNER_TEMP\/playwright\/node_modules"/);
+    assert.match(workflow, /test -d "\$PLAYWRIGHT_MODULE_ROOT\/playwright"/);
+    assert.doesNotMatch(workflow, /npm root --global/);
+    assert.match(workflow, /process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
     assert.match(runner, /process\.env\.PLAYWRIGHT_CHANNEL/);
-    assert.match(smoke, /process\.env\.PLAYWRIGHT_CHANNEL \\|\\| "msedge"/);
+    assert.match(runner, /process\.env\.PLAYWRIGHT_MODULE_ROOT/);
+    assert.match(smoke, /process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
+    assert.match(smoke, /process\.env\.PLAYWRIGHT_MODULE_ROOT/);
 });
 
 test("WIX-PREVIEW-24 authenticated read-only TPV retains storage state while bridge-smoke can bypass it", async () => {
