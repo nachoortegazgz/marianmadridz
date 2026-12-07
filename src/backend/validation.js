@@ -543,6 +543,9 @@ export function assertTransaccionesTPVRecord(item) {
     for (const field of ["sessionId", "traceId", "requestFingerprint"]) {
         if (!String(item[field] || "").trim()) throw new Error("SCHEMA_VIOLATION: TransaccionesTPV requires " + field);
     }
+    if (typeof item.operatorId !== "string" || !item.operatorId.trim()) {
+        throw new Error("SCHEMA_VIOLATION: TransaccionesTPV requires non-empty TEXT operatorId");
+    }
     if (item.operatorResourceId != null &&
         (typeof item.operatorResourceId !== "string" || !item.operatorResourceId.trim())) {
         throw new Error("SCHEMA_VIOLATION: TransaccionesTPV.operatorResourceId must be null or non-empty TEXT");
