@@ -1,12 +1,20 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1033; correlación fuente #416 completada en read-only; Runtime autenticado pendiente)  
+**Corte:** 2026-12-07 (auditoría de acceso TPV alineada con roles nativos Wix; Runtime autenticado pendiente)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
 **Último SHA de código/workflow con CI SUCCESS en main:** `0325ce37df66700bef43bb4492a535881a78372d`.    
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado antes de esta PR documental:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
+**HEAD main verificado como base de esta intervención:** `04b68ff05b75f7761747ad0be742f56609364260` (`docs(tpv): link audit backlog into canonical project docs`). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
+
+## Corrección de acceso TPV — 2026-12-07
+
+- [Declarado por el propietario] La página TPV usa permisos nativos de Wix para los roles `PROPIETARIO MIEMBROS ROL` y `STAFF MIEMBROS ROL`; ambos pueden operar todas las funciones TPV.
+- [Verificado en código sobre HEAD base `04b68ff`] Los diez módulos TPV v3 declaran `Permissions.Anyone`; ninguno invoca guards por usuario/rol. `getMyCajeroContext()` es atribución opcional; `MapaStaff` no autoriza. Los límites GCRA son antiabuso, no RBAC.
+- [Verificado en código] Los helpers legacy `isCajero/requireCajero` permanecen en módulos no TPV v3 (caja/fiscalidad y administración); no deben confundirse con controles del TPV ni importarse desde sus diez WebMethods.
+- [No comprobado] No se ha leído la configuración de permisos del Dashboard Wix ni se ha probado con sesiones reales de ambos roles en Preview/Published. La declaración de roles procede del propietario.
+- [Límite técnico] `Permissions.Anyone` no hereda la visibilidad nativa de página: los WebMethods pueden invocarse directamente por quien conozca sus contratos. No añadir guards de rol en código según la decisión del propietario; mantener esta limitación explícita.
 
 ## Backlog TPV consolidado — auditoría 2026-12-07
 
