@@ -380,7 +380,8 @@ test("TPV HTML component scripts parse as JavaScript", () => {
 
 test("legacy CajaActual reconciliation is visible only for the unverified projection and requires explicit confirmation", () => {
   assert.match(tpvHtml, /id="reconcileCash"/);
-  assert.match(tpvHtml, /legacyProjection[\\s\\S]*?reconcileCash/);
+  assert.ok(tpvHtml.includes('const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED"'));
+  assert.ok(tpvHtml.includes('$("reconcileCash").hidden = !legacyProjection'));
   assert.match(tpvHtml, /Regularizar caja inicial/);
   assert.match(tpvHtml, /Esta acción no abre la caja, no declara fondo inicial y no registra movimientos/);
   assert.match(tpvHtml, /auditPersisted !== true/);
