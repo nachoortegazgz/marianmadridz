@@ -807,7 +807,7 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   assert.strictEqual(pub.serviceId, GID);
   assert.strictEqual(pub.onlinePayment, true);
   assert.strictEqual(pub.inPersonPayment, true);
-  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5 }]);
+  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5, currency: 'EUR' }]);
   assert.deepStrictEqual(pub.recommendations, ['Public tip']);
   for (const key of ['margin', 'precioCosteBase', 'internalNotes', 'ownerEmail', 'arbitraryPrivateField', 'availableStaff', 'staffOptions', 'status']) {
     assert.ok(!(key in pub), key + ' must never be exposed');
