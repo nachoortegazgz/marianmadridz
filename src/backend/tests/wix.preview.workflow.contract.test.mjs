@@ -475,7 +475,7 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview 
     assert.match(workflow, /for attempt in 1 2 3 4 5; do/);
     assert.ok(workflow.includes('grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"'));
     assert.match(workflow, /sleep "\$delay"/);
-    assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
+    assert.match(workflow, /wix-preview-run-\$\{attempt\}\.log/);
     assert.match(workflow, /Wix Preview did not become ready after 5 attempts and bounded waits/);
 });
 
