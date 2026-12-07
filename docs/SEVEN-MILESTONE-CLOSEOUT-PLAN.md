@@ -10,10 +10,10 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar PR y estabilizar main
-- Revisar #999, #996, #979, #982 y #983 por SHA, diff, checks y solapamientos.
-- Corregir cambios pendientes; integrar solo código único con CI verde en el SHA exacto.
-- Actualizar STATE-NOW después de cada integración.
-- No cerrar PR hasta demostrar que sus cambios están integrados o descartados.
+- Revisar PR #1006: elimina los runners Preview residuales y añade syntax-check del runner TPV publicado.
+- CI offline verde en SHA `278d232...`: 120 suites / 1.086 PASS / 0 FAIL; SDK y ESLint SUCCESS.
+- POS channel guard, SharePoint y runner TPV publicado ya constan en `main`; no duplicar.
+- Actualizar STATE-NOW después de integrar o descartar #1006.
 
 ### G1 — Smoke web pública
 - Ejecutar solo el crawler público HTTPS read-only en `www.marianmadrid.es` y apex allowlisted.
@@ -25,7 +25,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - Runtime autenticado y read-back siguen siendo una evidencia independiente pendiente; no usar Preview como requisito.
 
 ### G3 — TPV y caja
-- Ejecutar primero `PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK` en modo `read-only` sobre el sitio publicado, con storage state QA privado.
+- Ejecutar primero [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) en modo `read-only` sobre el sitio publicado, con storage state QA privado.
 - No ejecutar `session-open` ni `e2e` hasta verificar las guardas externas y autorizar explícitamente las escrituras sintéticas.
 - Verificar contratos de venta, pagos parciales, ledger, devoluciones admitidas, Ticket X y Cierre Z manual.
 - Mantener arqueo separado por medio de pago y rectificaciones append-only.
