@@ -6,11 +6,6 @@ on:
     paths:
       - "scripts/wix-runtime-site-smoke.mjs"
       - ".github/workflows/wix-published-site-runtime.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "scripts/wix-runtime-site-smoke.mjs"
-      - ".github/workflows/wix-published-site-runtime.yml"
   workflow_dispatch:
 
 permissions:
