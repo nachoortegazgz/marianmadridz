@@ -37,7 +37,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Comprobación manual web read-only: homepage devolvió contenido público; `/tpv` devolvió solo shell nav/footer. El crawler Playwright automatizado aún no se ha ejecutado. La homepage muestra un bloque `Members / Invite / Bobby Fitness Studio` que debe revisarse.
 - TPV publicado autenticado: `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Identidad QA (nombre/email/teléfono) solo en secretos `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; nunca hardcoded ni en informes.
-- Wix CLI Preview, workflow Preview, PTY y runner TPV Preview retirados del árbol activo.
+- Wix CLI Preview, workflow Preview, PTY, runner TPV Preview y suite/configuración Playwright de navegación al Editor retirados del árbol activo. `scripts/playwright-auth.mjs` permanece como utilidad opcional externa de storageState; no forma parte de los gates.
 
 ## 4. Invariantes técnicas
 
