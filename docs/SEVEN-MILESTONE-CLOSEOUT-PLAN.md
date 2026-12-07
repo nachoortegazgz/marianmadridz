@@ -124,3 +124,49 @@ Tareas:
 7. Registrar por separado CI offline, Preview, Runtime, integración externa y aceptación fiscal.
 
 La lista ejecutable por tareas está en [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). Los criterios GO/NO-GO están en [RELEASE-READINESS](RELEASE-READINESS.md).
+
+
+---
+
+## Addendum de secuencia vigente — 2026-12-07 (sustituye G0/G1 Preview)
+
+El propietario ha ordenado omitir Wix Preview y la verificación online de PR. El flujo de aceptación de cambios se limita a tests offline. El workflow Runtime publicado no participa en los checks de PR.
+
+### G0 — Calidad offline de la candidata #994
+
+- [x] Consolidar cambios de crawler publicado read-only y SharePoint en una sola PR Draft.
+- [x] Deshabilitar job heredado Wix Preview.
+- [x] Quitar trigger `pull_request` del workflow de Runtime publicado.
+- [x] Retirar auditoría npm online del evento PR.
+- [x] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA exacto de #994: run 47812807958, 120 suites / 1.084 PASS / 0 FAIL.
+- [x] Ejecutar verificadores SDK (Cart V2, Order Transactions, TPV) y ESLint: SUCCESS.
+- [ ] Corregir fallos con diffs verificables; no aceptar mocks que oculten defectos.
+
+**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0; SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS. Secret scanning SUCCESS en run 47812807905. El job Preview Runtime quedó SKIPPED por diseño. G0 offline está cerrado; no acredita Runtime, CMS, SharePoint ni aceptación comercial.
+
+### G1 — Readiness funcional sin Preview
+
+- [ ] Mantener el crawler publicado exclusivamente read-only y fuera del gate PR.
+- [ ] Revisar estáticamente el bridge y sus contratos offline.
+- [ ] Reconciliar #416 únicamente tras snapshot CMS actual y writer canónico.
+- [ ] No efectuar reservas, pagos, cierres ni cambios CMS como parte de este hito offline.
+
+### Hitos 2–7 conservan su alcance
+
+Reservas Bookings V2, ciclo TPV/caja, devoluciones/inventario, SharePoint Runtime, fiscalidad y hardware siguen pendientes según sus listas originales. La retirada de Preview no convierte esos hitos en aceptados: Runtime, CMS, proveedores, permisos externos, hardware y conformidad fiscal siguen sin comprobarse.
+
+**Release:** NO-GO comercial. G0 está cerrado con CI offline verde; Runtime/CMS/SharePoint, reservas, TPV operativo, fiscalidad y hardware siguen pendientes.
+
+
+### G1 — snapshot y reconciliación P0 #416 (2026-12-07)
+
+- [x] Snapshot consistente read-only de CMS.
+- [x] Cruce de Wix eCommerce Orders + Transactions.
+- [x] Cruce de Wix Bookings Reader V2.
+- [x] Evidencia incorporada al issue #416.
+- [ ] Confirmación del titular y conciliación bancaria de #10032 y #10033.
+- [ ] Resolver discrepancia Bookings `PAID` / eCommerce `FULLY_REFUNDED` para #10033.
+- [ ] Reconciliar espejo `CitasF2` solo con evidencia de origen.
+- [ ] Recuperar documento fiscal original antes de proyectar ventas/refunds.
+
+**P0 sigue abierto:** pedidos `demo=false`; #10032 PAID 92,45 EUR sin refund y composición mixta; #10033 FULLY_REFUNDED 18,15 EUR con refund `SUCCEEDED`; ambos bookings `CANCELED` pero `paymentStatus=PAID`. La caja singleton es PRUEBA/OPEN y no tiene movimientos. No crear movimientos, asientos, rectificativas ni cierre Z.
