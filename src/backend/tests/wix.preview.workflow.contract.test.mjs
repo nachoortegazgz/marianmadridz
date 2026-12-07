@@ -22,6 +22,8 @@ test("published-site Runtime workflow targets Marian Madrid and never invokes Wi
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
     assert.ok(workflow.includes("node scripts/wix-runtime-site-smoke.mjs"));
     assert.ok(workflow.includes("permissions:\n  contents: read"));
+    assert.doesNotMatch(workflow, /^  pull_request:/m,
+        "published-site Runtime must not execute as an online pull-request check");
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
