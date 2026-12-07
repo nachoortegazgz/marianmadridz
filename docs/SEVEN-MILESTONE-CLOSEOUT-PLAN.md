@@ -40,8 +40,8 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - [x] El evento de auditoría conserva el actor autenticado original en `legacyProjection.reconciliationActorId`; replay usa ese actor estable para mantener idempotencia.
 - [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47832101574`.
 - [ ] Ejecutar CI de `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales contra CMS mock cubren persistencia/read-back/auditoría/actor/replay y ledger gate.
-- [ ] Obtener snapshot CMS actual read-only; correlacionar compensaciones/proyecciones con eventos, pedidos y reservas de origen.
-- [ ] Invocar el writer solo después de verificar origen, singleton, ledgers y precondiciones. No se ha invocado en Runtime ni se han reintentado las tres compensaciones fiscales pendientes.
+- [x] Snapshot CMS consistente read-only y correlación nativa Wix Orders/Bookings V2. `CajaActual` legacy vacío; 0 movimientos/0 transacciones; sin lock. #10033 POS/FULLY_REFUNDED; #10032 POS/PAID mixto; ambos bookings CANCELED/PAID vs CitasF2 CONFIRMED/PENDING_LEDGER/0 €. Tres compensaciones PENDING_RECOVERY; una refund carece de IDs de origen.
+- [ ] Invocar `SESSION_RECONCILE` solo desde sesión autenticada del sitio publicado, mediante `Regularizar caja inicial` y su confirmación. Verificar read-back `CANONICAL_BOOTSTRAP`, `CERRADA`, `auditPersisted=true`, sin `sessionId`. No se ha invocado en Runtime. No reintentar las tres compensaciones fiscales.
 
 ### G5 — SharePoint
 - [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
