@@ -93,3 +93,15 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 5. Completar Bookings/TPV, SharePoint Runtime, fiscalidad y hardware en gates separados.
 
 No trasladar PASS de `a409d2f...` a #994. No fusionar por `mergeable=true`. No declarar GO comercial por CI offline.
+
+
+### G1 — evidencia read-only #416 (2026-12-07)
+
+- Snapshot actual CMS y cross-check Wix Orders/Transactions/Bookings completados sin escrituras.
+- #10032: `demo=false`, `PAID` 92,45 EUR, sin refund, pedido mixto.
+- #10033: `demo=false`, `FULLY_REFUNDED` 18,15 EUR, refund `SUCCEEDED`.
+- Ambos bookings: `CANCELED` / `PAID`; espejo `CitasF2` aún `CONFIRMED` / `PENDING_LEDGER`.
+- CajaActual: `PRUEBA` / `OPEN`, 0 importes; MovimientosCaja y TransaccionesTPV vacías.
+- Tres compensaciones PENDING_RECOVERY, attempts 0; ledger productivo ausente.
+
+**G1 snapshot: completado. G1 reconciliation: bloqueado por confirmación del titular, conciliación bancaria y documento fiscal original.** No ejecutar writers ni efectos económicos. Issue [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
