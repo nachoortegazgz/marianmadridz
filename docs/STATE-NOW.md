@@ -6,7 +6,7 @@
 **Último SHA de código/workflow con CI SUCCESS en main:** `0325ce37df66700bef43bb4492a535881a78372d`.    
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado tras merge #1028:** `0325ce37df66700bef43bb4492a535881a78372d`. Push CI `47835656086` y Gitleaks `47835655491` finalizaron SUCCESS.
+**HEAD main actual:** `23a5ccb72668c9ca8e3ea6d4839cbbfb51efbd53` (PR #1031, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
 
 ## 1. CI verificado
 
