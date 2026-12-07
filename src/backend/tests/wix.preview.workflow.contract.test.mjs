@@ -447,6 +447,9 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch once; PR Pre
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(pty, /TIMEOUT_SECONDS = 720/);
     assert.match(pty, /SELECTION_ACK_TIMEOUT_SECONDS = 45/);
+    assert.match(pty, /SELECTION_SUBMIT_DELAY_SECONDS = 0\.75/);
+    assert.match(pty, /time\.sleep\(SELECTION_SUBMIT_DELAY_SECONDS\)/);
+    assert.match(pty, /Submitted Return once for Remote - default branch after selector settle/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
