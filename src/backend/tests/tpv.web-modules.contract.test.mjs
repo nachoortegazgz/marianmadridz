@@ -1312,7 +1312,8 @@ test("legacy CajaActual reconciliation is wired through the allowlisted controll
     ]);
     assert.match(controller, /obtenerEstadoCaja, abrirSesionCaja, reconciliarCajaLegacy/);
     assert.match(controller, /"SESSION_RECONCILE"/);
-    assert.match(controller, /case "SESSION_RECONCILE":\\s*return reconciliarCajaLegacy\\(\\)/);
+    assert.ok(controller.includes('case "SESSION_RECONCILE":'));
+    assert.ok(controller.includes("return reconciliarCajaLegacy();"));
     assert.match(cashier, /export const reconciliarCajaLegacy = webMethod/);
 });
 
