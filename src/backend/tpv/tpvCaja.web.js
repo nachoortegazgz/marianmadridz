@@ -212,6 +212,50 @@ export const obtenerEstadoCaja = webMethod(
         }
     }
 );
+export const reconciliarCajaLegacy = webMethod(
+    Permissions.Anyone,
+    async () => {
+        const traceId = makeTraceId("tpv-caja-legacy-reconcile");
+        try {
+            const operator = await resolveTpvContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
+            const result = await reconcileUnverifiedCajaActual(traceId);
+            if (result.auditPersisted !== true) {
+                const error = new Error("TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED");
+                error.code = "TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED";
+                error.persisted = result.created === true;
+                error.requiresReconciliation = true;
+                throw error;
+            }
+            return {
+                status: "SUCCESS",
+                data: {
+                    projectionStatus: result.snapshot.projectionStatus,
+                    cashRegisterStatus: result.snapshot.cashRegisterStatus,
+                    canStartSession: result.snapshot.canStartSession,
+                    sessionId: result.snapshot.sessionId,
+                    auditPersisted: true,
+                    auditId: result.auditId,
+                    replayed: result.replayed === true,
+                },
+                error: null,
+                traceId,
+                persisted: true,
+            };
+        } catch (error) {
+            return errorResult(
+                error,
+                "TPV_CASH_REGISTER_RECONCILIATION_FAILED",
+                traceId,
+                {
+                    persisted: error?.persisted === true,
+                    recoverable: error?.requiresReconciliation === true,
+                }
+            );
+        }
+    }
+);
+
 export const abrirSesionCaja = webMethod(
     Permissions.Anyone,
     async (input = {}) => {
