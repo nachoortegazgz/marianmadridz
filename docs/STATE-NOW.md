@@ -1,11 +1,11 @@
 # Estado actual — Marian Madrid
 
-**Corte documental:** 2026-12-07 · **Rama de código inspeccionada:** `main` · **SHA observado:** `496bfe0d43f9b4d388a84fce53d186f752c70434` (no equivale a SHA Runtime probado)
+**Corte documental:** 2026-12-07 · **Rama de código inspeccionada:** `main` · **SHA observado al corte documental:** `9e40f355e57713e45557c7be5e2ed80c74b8eeec` (no equivale a SHA Runtime probado)
 **Release:** **NO-GO comercial**.
 
 ## Actualización documental — 2026-12-07
 
-**HEAD de `main` observado antes de esta actualización:** `496bfe0d43f9b4d388a84fce53d186f752c70434` (commit `test(ci): assert Wix pipeline error in PTY controller`). Esta referencia identifica el código contrastado; no implica que los workflows de ese SHA hayan terminado correctamente.
+**HEAD de `main` confirmado para esta revisión:** `9e40f355e57713e45557c7be5e2ed80c74b8eeec`. El SHA anterior `496bfe0d43f9b4d388a84fce53d186f752c70434` es un baseline histórico de Capa 3 y no debe usarse como HEAD actual. El código de la corrección posterior está en PR #979, no en `main`.
 
 ### Capa 3 — SharePoint
 
