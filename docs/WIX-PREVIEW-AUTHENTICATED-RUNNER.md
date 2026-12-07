@@ -1,5 +1,8 @@
 # Wix Preview + authenticated Runtime E2E
 
+> **RETIRADO — NO EJECUTAR NI RESTAURAR.** El flujo Wix CLI Preview/runner autenticado no forma parte del método acordado para esta fase. Consultar [AI-CONTEXT](AI-CONTEXT.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md). Se conserva únicamente para trazabilidad histórica.
+
+
 **Estado:** workflow implementado; Runtime SUCCESS requiere que la creación de Preview y Playwright terminen correctamente.
 
 ## Alcance
