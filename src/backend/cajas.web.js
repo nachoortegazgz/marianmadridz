@@ -621,7 +621,8 @@ async function _assertPeriodNotClosed(operationDate, traceId) {
         if (!ticketDay && ticket.sessionId) {
             if (!latestSession) latestSession = await latestTpvSession();
             if (latestSession?.sessionId === ticket.sessionId) {
-                ticketDay = _madridDateKey(latestSession.openedAt);
+                ticketDay = _madridDateKey(latestSession.operationDate) ||
+                    _madridDateKey(latestSession.openedAt);
             }
         }
         if (!ticketDay) ticketDay = _madridDateKey(ticket.generatedAt);
