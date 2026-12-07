@@ -99,7 +99,7 @@ CI offline no equivale a Runtime; login CLI no equivale a Preview; Preview no eq
 
 ### Candidata consolidada
 
-PR [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994), Draft, rama `fix/published-site-runtime-against-main`, HEAD `2839395770d66741104a9a92ee5c4698fcba77c1`.
+PR [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994), Draft, rama `fix/published-site-runtime-against-main`, HEAD `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
 
 Incluye:
 - Smoke crawler del dominio publicado en modo exclusivamente read-only, sin autenticación/storage state, sin escrituras y con allowlist HTTPS.
@@ -112,7 +112,15 @@ Incluye:
 - `backend-offline-quality.yml` omite `npm audit` y su artefacto en eventos `pull_request`; conserva Layer 1, Layer 2, suite completa, SDK checks y ESLint.
 
 [Verificado en GitHub] Diff de #994: 13 archivos, base main `a409d2f...`, mergeable según metadatos GitHub.  
-[No ejecutado] No hay salida de tests offline para el HEAD `2839395...`; no atribuir PASS.
+[Ejecutado en GitHub Actions] Run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`:
+- Layer 1: 40 suites / 538 PASS / 0 FAIL.
+- Layer 2: 18 suites / 295 PASS / 0 FAIL.
+- Suite completa: 120 suites / 1.084 PASS / 0 FAIL.
+- Wix eCommerce Cart V2, Order Transactions y TPV SDK: SUCCESS.
+- ESLint: SUCCESS.
+- PTY self-test: PASS; el job Wix Preview Runtime permanece SKIPPED por diseño.
+[Ejecutado en GitHub Actions] Secret scanning SUCCESS en run [47812807905](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905).
+[No ejecutado] No se ejecutó el smoke contra la web publicada, Wix Preview, CMS ni SharePoint real.
 
 PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido en #994. PR #979 permanece Draft con documentación/handoff antiguo; #983 permanece Draft por diff fiscal/TPV inseguro; #982 requiere reconciliación documental.
 
