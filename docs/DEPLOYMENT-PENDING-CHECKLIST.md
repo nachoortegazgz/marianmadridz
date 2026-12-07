@@ -6,15 +6,15 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
-**G0 offline completado:** push post-merge [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004), SHA `251d711...`: 120 suites / 1.086 PASS / 0 FAIL; Layer 1 538/0; Layer 2 296/0; SDK, ESLint y sintaxis de smoke/TPV runner/URL guard SUCCESS. Gitleaks [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877): SUCCESS.
+**G0 offline completado:** push post-merge #1012 [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214), SHA `d62f458...`: 121 suites / 1.089 PASS / 0 FAIL; Layer 1 538/0; Layer 2 303/0; SDK, ESLint y npm audit SUCCESS. Gitleaks [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259): SUCCESS.
 
 ## Pendientes prioritarios
 
-- [x] **PRs:** no quedan PR abiertas; #1010 se fusionó con checks SUCCESS. Candidatas antiguas cerradas como supersedidas/no integrables.
+- [x] **PRs:** no quedan PR abiertas; #1010 y #1012 se fusionaron con checks SUCCESS. #1011 cerrada como supersedida, no fusionada.
 - [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1010; push de main con CI offline y Gitleaks SUCCESS.
 - [ ] **Smoke público:** verificar workflow y crawler HTTPS read-only en el dominio publicado; no login, no credenciales, no acciones de negocio ni escrituras.
 - [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 538 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
-- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; 18 suites / 296 PASS / 0 FAIL en Layer 2. Runtime y hardware siguen pendientes.
+- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; Layer 2 20 suites / 303 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
 - [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
 - [ ] **#416:** releer CMS actual y reconstruir orígenes antes de cualquier writer; read-back obligatorio.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
