@@ -367,7 +367,8 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
-    assert.ok(workflow.includes("Production fallback is deliberately disabled"));
+    assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
+    assert.ok(!workflow.includes("WIX_PREVIEW_URL=https://www.marianmadrid.es"));
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
     assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
     assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
@@ -409,9 +410,9 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
-    assert.ok(workflow.includes("for attempt in 1 2 3; do"));
-    assert.ok(workflow.includes("sleep \"$((attempt * 30))\""));
-    assert.ok(workflow.includes("Production fallback is deliberately disabled"));
+    assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
+    assert.ok(!workflow.includes("sleep \"$((attempt * 30))\""));
+    assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
     assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
@@ -451,10 +452,14 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch once; PR Pre
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
     assert.match(pty, /WIX_PREVIEW_RETRYABLE_TIMEOUT/);
     assert.match(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\\n/);
-    assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
-    assert.match(workflow, /grep -Eq 'WIX_PREVIEW_RETRYABLE_TIMEOUT\|WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR'/);
-    assert.match(workflow, /sleep "\$\(\(attempt \* 30\)\)"/);
-    assert.match(workflow, /wix-preview-attempt-\*\.log/);
+    assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+    assert.match(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR/);
+    assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --remote-preview/);
+    assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
+    assert.doesNotMatch(workflow, /for attempt in 1 2 3; do/);
+    assert.doesNotMatch(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
+    assert.match(workflow, /wix-preview\.log/);
+    assert.match(workflow, /wix-preview-url\.txt/);
 });
 
 test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
