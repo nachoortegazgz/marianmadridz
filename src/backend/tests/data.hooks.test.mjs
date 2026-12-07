@@ -65,6 +65,7 @@ test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', () => {
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, scheduleId: 'invalid-schedule' }), /scheduleId.*GUID/);
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, serviceId: 'invalid-service' }), /serviceId.*GUID/);
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, resourceId: 'invalid-resource' }), /resourceId.*GUID/);
+  assert.throws(() => H.TransaccionesTPV_beforeInsert({ ...valid, orderId: 'not-a-guid' }), /orderId.*GUID/);
 
   assert.throws(() => H.CitasF2_beforeRemove({}), /cancelacion formal/);
 });
