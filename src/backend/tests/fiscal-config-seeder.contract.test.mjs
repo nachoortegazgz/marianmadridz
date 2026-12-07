@@ -45,7 +45,8 @@ test("fiscal config seeder validates and persists the optional SIF payload", () 
     assert.ok(source.includes("FISCAL_SIF_CONFIG_FIELDS_INVALID"));
     assert.ok(source.includes("FISCAL_SIF_CONFIG_FIELD_INVALID"));
     assert.ok(source.includes("FISCAL_SIF_CONFIG_DATE_INVALID"));
-    assert.ok(source.includes('typeof sifConfig[field] !== "boolean"'));
+    assert.ok(source.includes('["S", "SI", "TRUE", "1"].includes(token)'));
+    assert.ok(source.includes('["N", "NO", "FALSE", "0"].includes(token)'));
     assert.ok(source.includes("Object.assign(record, sifConfig)"));
     assert.ok(source.includes("SIF_CONFIG_FIELDS.every"));
     assert.ok(source.includes("if (sifConfig === undefined || sifConfig === null) return null"));
