@@ -32,6 +32,11 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
     assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
     assert.match(graphSource, /dataClassification === "SYNTHETIC_TEST"/);
     assert.match(graphSource, /dataClassification === "PRODUCTION_CANDIDATE"/);
+    assert.match(graphSource, /for \(const segment of segments\)/);
+    assert.match(graphSource, /ensureChildFolder\(driveId, parentId, segment, token, true\)/);
+    assert.doesNotMatch(graphSource, /allowCreate\s*=\s*syntheticPath\s*\|\|\s*index\s*>\s*0/);
+    assert.match(graphSource, /children\?%40microsoft\.graph\.conflictBehavior=fail/);
+    assert.doesNotMatch(graphSource, /"@microsoft\.graph\.conflictBehavior": "fail"/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
 });
 
