@@ -228,43 +228,22 @@ jobs:
         run: |
           set -euo pipefail
           # The CLI must preview the exact commit checked out by actions/checkout.
-          # Never compare against a moving remote main ref or silently switch commits.
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || {
             echo "::error::Checked-out source does not match the workflow event SHA."
             exit 1
           }
-          # Only Wix-generated Preview is accepted. Never fall back to the published domain.
-          status=1
-          rm -f wix-preview-url.txt wix-preview.log wix-preview-attempt-*.log
-          for attempt in 1 2 3; do
-            ATTEMPT_LOG="wix-preview-attempt-${attempt}.log"
-            rm -f "$ATTEMPT_LOG"
-            if WIX_PREVIEW_LOG_PATH="$ATTEMPT_LOG" python3 scripts/wix-preview-pty.py; then
-              status=0
-            else
-              status=$?
-            fi
-            if [ -f "$ATTEMPT_LOG" ]; then
-              cat "$ATTEMPT_LOG" >> wix-preview.log
-            fi
-            if [ "$status" -eq 0 ]; then
-              break
-            fi
-            if [ "$attempt" -lt 3 ] && [ -f "$ATTEMPT_LOG" ] &&
-              grep -Eq 'WIX_PREVIEW_RETRYABLE_TIMEOUT|WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR' "$ATTEMPT_LOG"; then
-              if grep -q 'WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR' "$ATTEMPT_LOG"; then
-                echo "::warning::Wix reported a temporary deployment-pipeline lookup error after accepting Local code; retrying Preview safely (attempt $((attempt + 1))/3)."
-              else
-                echo "::warning::Wix Preview deployment timed out after confirmed startup; retrying (attempt $((attempt + 1))/3)."
-              fi
-              sleep "$((attempt * 30))"
-              continue
-            fi
-            break
-          done
-          if [ "$status" -ne 0 ]; then
-            echo "::error::Wix Preview failed. Production fallback is deliberately disabled; review wix-preview-attempt-*.log. transient deployment-pipeline lookup errors and confirmed deployment timeouts are retried up to three attempts. No tests were run against the published site."
-            exit "$status"
+          rm -f wix-preview-url.txt wix-preview.log
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+            test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA" || {
+              echo "::error::Remote main has moved; refusing to Preview a different commit than the tested workflow SHA."
+              exit 1
+            }
+            echo "[preview] Selecting Latest commit from the default branch (main)."
+            WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py --remote-preview
+          else
+            echo "[preview] Pull-request run: selecting Local code to preserve the exact tested PR checkout."
+            WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
