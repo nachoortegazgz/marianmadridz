@@ -282,14 +282,26 @@ jobs:
 
           playwright install --with-deps msedge
 
+          PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
+          export PLAYWRIGHT_MODULE_ROOT
+
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
-          import { chromium } from "playwright";
+          import { createRequire } from "node:module";
 
-          const channel = process.env.PLAYWRIGHT_CHANNEL || "msedge";
+          const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
+          assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT is required");
+
+          const require = createRequire(
+            moduleRoot + "/@playwright/test/index.js"
+          );
+          const { chromium } = require("playwright");
+          assert.ok(chromium, "Playwright Chromium API is unavailable");
+
+          const browserChannel = process.env.PLAYWRIGHT_CHANNEL || "msedge";
 
           const browser = await chromium.launch({
-            channel,
+            channel: browserChannel,
             headless: true
           });
 
@@ -306,7 +318,7 @@ jobs:
             );
 
             console.log("PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS");
-            console.log("PLAYWRIGHT_BROWSER=" + channel);
+            console.log("PLAYWRIGHT_BROWSER=" + browserChannel);
           } finally {
             await browser.close();
           }
