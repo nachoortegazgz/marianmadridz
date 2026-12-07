@@ -1,10 +1,10 @@
 # AI-ENTRYPOINT — Marian Madrid
 
-**Revisión:** 2026-12-07 08:05 Europe/Madrid · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
+**Revisión:** 2026-12-07 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.
 
-**DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA designado por el propietario; los datos/operaciones de prueba son sintéticos. Para automatización Runtime se requiere Wix Preview; nunca sustituir un Preview fallido por el dominio publicado. La clasificación QA solo cambia por orden expresa del propietario.
+**DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA designado por el propietario; los datos/operaciones de prueba son sintéticos. Wix CLI Preview y su workflow han sido retirados. Las PR ejecutan gates offline; el smoke del sitio publicado es read-only y no se ejecuta en PR. La clasificación QA solo cambia por orden expresa del propietario.
 
-**HEAD observado en main:** `699182358488e32badb62b3b9c8fb34a706a44ad`. Backend offline quality gates FAILURE (118 suites, 1.097 PASS, 1 FAIL); Runtime FAILURE en validación PTY antes de CLI/Preview; Secret scanning SUCCESS. PR #980 abierta con self-test PTY fallido; PR #979 abierta con CI pendiente/fallido. **Release: NO-GO comercial.** GitHub main no acredita código instalado en Wix.
+**HEAD observado en main:** `8806d0e394e42757923159a8f7b64637a8734ed1`. La candidata anterior pasó 120 suites / 1.084 PASS / 0 FAIL en run 47812807958 (SHA `a0041d8...`). La candidata actual #999 añade revalidación del canal POS y una regresión offline aún pendiente de nueva ejecución. **Release: NO-GO comercial.** GitHub main no acredita código instalado en Wix.
 
 ## Orden de lectura
 
@@ -16,7 +16,7 @@
 6. [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — contrato TPV.
 7. [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
 8. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) — secuencia y criterios de cierre.
-9. [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md) — CLI, Preview, secretos, dispatch y diagnóstico.
+9. [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) — smoke público read-only y límites de aceptación.
 10. [INDEX](INDEX.md) — catálogo y archivo histórico.
 
 ## Autoridad
@@ -39,7 +39,7 @@
 1. Consultar main, PR, issues y workflows actuales; no reutilizar SHA o métricas de documentos antiguos.
 2. Inspeccionar productor, consumidor, persistencia y tests del contrato afectado.
 3. Corregir causa raíz con parche mínimo y tests contractuales.
-4. Revisar diff y CI del SHA final; no confundir análisis estático, CI offline, Preview y Runtime.
+4. Revisar diff y CI offline del SHA final; el smoke público solo se ejecuta fuera de PR. No confundir CI offline, smoke read-only y Runtime E2E.
 5. Antes de mutar CMS, obtener snapshot read-only actual, correlacionar origen y definir read-back/compensación.
 6. Actualizar STATE-NOW, RELEASE-READINESS y DEPLOYMENT-PENDING-CHECKLIST solo con evidencia comprobada.
 
@@ -51,7 +51,7 @@ La página TPV usa visibilidad nativa Wix. Los WebMethods TPV v3 declaran `Permi
 
 - `[Verificado en código]`: inspección directa del SHA indicado.
 - `[Ejecutado en GitHub Actions]`: log de workflow y SHA exactos.
-- `[Ejecutado en Wix Preview/Runtime]`: ejecución autenticada real con entorno, identidad, caso y read-back.
+- `[Ejecutado en sitio publicado/Runtime]`: ejecución real con entorno, identidad QA, caso y read-back. Wix Preview queda retirado.
 - `[No comprobado]`: ausencia de evidencia suficiente.
 
 No inventar APIs, rutas, colecciones, cifras ni ejecuciones. No declarar GO comercial por CI offline.
