@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-run #1009)  
+**Corte:** 2026-12-07 (post-merge #1010)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
 **Último SHA de código/workflow con CI SUCCESS:** `55c7ca9db8e73d6013b37ff79ea0388ba518d0d8`  
 **Release:** **NO-GO comercial**.
 
-**HEAD main observado:** `dd80e2fde5cb3142486ed246366ca587cc8dd3f6`. La comparación GitHub desde `55c7ca9` confirma que el contenido del workflow offline es idéntico y los cambios restantes son documentales. El SHA `55c7ca9` valida el código y el workflow vigentes; confirmar HEAD antes de cada nueva intervención.
+**HEAD main observado:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`. La comparación GitHub desde `55c7ca9` confirma que el contenido del workflow offline es idéntico y los cambios restantes son documentales. El SHA `55c7ca9` valida el código y el workflow vigentes; confirmar HEAD antes de cada nueva intervención.
 
 ## 1. CI verificado
 
@@ -44,7 +44,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**Única PR abierta al corte:** [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only. No hay PR de código abiertas. Las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges.
+**No hay PR abiertas al corte.** La PR documental #1010 se integró en `main` mediante merge commit `251d71149d50e06bcf6356c6836f2b8659cafeb3`. Las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
