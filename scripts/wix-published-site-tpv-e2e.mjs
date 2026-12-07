@@ -601,10 +601,8 @@ async function attemptSafeE2eSessionClose() {
 }
 
 async function run() {
-    let startUrl = new URL(baseURL);
-    assert.ok(startUrl.protocol === "https:" || (startUrl.protocol === "http:" && startUrl.hostname === "www.marianmadrid.es"),
-        "Wix runtime URL must use HTTPS or the documented HTTP www.marianmadrid.es short link.");
-    assert.ok(isAllowedPublishedSiteOrigin(startUrl.hostname), "URL is not an allowed Wix or Marian Madrid host");
+    const startUrl = configuredRuntimeUrl;
+    assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
     report.environment = process.env.WIX_TPV_ENVIRONMENT || "WIX_PUBLISHED_SITE";
     report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
         (qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
