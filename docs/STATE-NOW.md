@@ -16,6 +16,15 @@
 - [No comprobado] No se ha leído la configuración de permisos del Dashboard Wix ni se ha probado con sesiones reales de ambos roles en Preview/Published. La declaración de roles procede del propietario.
 - [Límite técnico] `Permissions.Anyone` no hereda la visibilidad nativa de página: los WebMethods pueden invocarse directamente por quien conozca sus contratos. No añadir guards de rol en código según la decisión del propietario; mantener esta limitación explícita.
 
+## Revisión de comunicación TPV — 2026-12-07
+
+- [Verificado en código, rama PR #1035] Se detectó una incompatibilidad de protocolo: el HTML generaba nonce de 16 bytes/32 hex, mientras el controlador exigía 32 bytes/64 hex (`requireNonce: true`). Corregido: nonce 256-bit con `crypto.getRandomValues`; ausencia de CSPRNG falla cerrada sin enviar READY.
+- [Verificado en código, rama PR #1035] Handshake actualizado de 120 envíos fijos cada 500 ms a backoff exponencial 250/500/1.000/2.000/4.000 ms (cap 4.000), con presupuesto 60 s y margen de 5 s frente al watchdog Velo 65 s. El primer envío sigue siendo inmediato.
+- [Verificado en código, rama PR #1035] El backoff de carga de contexto ya existente (500 ms, 1.000 ms; máximo 4.000 ms, tres intentos) ahora cancela y libera la espera si el bridge se destruye o sustituye.
+- [Verificado en código, rama PR #1035] Eliminado `pendingRequests`: el Map solo recibía set/delete y no participaba en la búsqueda ni validación de respuestas. La correlación real permanece en el listener temporal de cada petición y en messageId/requestId.
+- [Verificado en código] El iframe valida parent source/origen HTTPS, nonce, bridgeId, versión y correlación; no usa `postMessage(..., "*")`. El controlador valida allowlist, nonce, versión, bridgeId del peer y correlación. Las operaciones de escritura no se reintentan automáticamente ante timeout incierto.
+- [No comprobado] CI de esta revisión pendiente; Wix Preview/Published Runtime y sincronización manual del HTML Component pendientes. No declarar comunicación E2E PASS hasta probar ambos sentidos en Wix Runtime.
+
 ## Backlog TPV consolidado — auditoría 2026-12-07
 
 [Verificado en documentación GitHub] Los 22 hallazgos de la auditoría TPV/Wix están incorporados en [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md) y referenciados desde la checklist operativa. Se ordenan por dependencias: baseline (#416/#972 y discrepancias de snapshots), ledger/caja/Cierre Z, Orders/Payments/refunds, Bookings/CitasF2/dual, fiscalidad/privacidad/jornada y Runtime/UI/hardware.
