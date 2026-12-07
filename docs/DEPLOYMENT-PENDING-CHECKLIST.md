@@ -39,6 +39,8 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 ## Revisión TPV/Wix — auditoría externa read-only 2026-12-07
 
 > Fuente: informe de lectura aportado por el propietario, con corte de datos 07-12-2026. No se ejecutaron escrituras ni operaciones de negocio. Los resultados son hallazgos observados en ese snapshot; no sustituyen una nueva lectura live ni se consideran corregidos por CI offline. Las cifras de colecciones difieren de snapshots anteriores (#416 y checklist histórica): verificar entorno, hora, paginación y filtros antes de reconciliar o modificar datos.
+>
+> **Clasificación de actividad:** PROJECT-CANON establece que el sitio no tiene actividad comercial real y que los registros operativos son QA/sintéticos hasta instrucción expresa del propietario. Por tanto, los pedidos PAID/refund de este informe no se clasifican como operaciones reales por su estado; primero se debe comprobar el marcador QA y la trazabilidad nativa. Si el propietario confirma expresamente un cambio de baseline, actualizar PROJECT-CANON antes de tratar importes como actividad real.
 
 ### P0 — dinero, caja y fiscalidad
 
