@@ -219,7 +219,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     confirmation_sent = False
     preview_started = False
     preview_success = False
-    retryable_pipeline_error = False
+    pipeline_task_missing = False
     selection_sent_at = None
     process_exit_code = None
     started = time.monotonic()
@@ -249,12 +249,12 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                         text = clean_output(output.decode("utf-8", errors="replace"))
 
                         if PIPELINE_ERROR_RE.search(text) and command == "preview":
-                            retryable_pipeline_error = True
+                            pipeline_task_missing = True
                             raise RuntimeError(
-                                "WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR: Wix could not retrieve the Preview "
-                                "deployment pipeline (PUBLISH_PIPELINE_TASK_NOT_FOUND). Wix identifies "
-                                "this as a temporary system error; retrying Preview is safe because no "
-                                "production publish or business operation is performed."
+                                "WIX_PREVIEW_PIPELINE_TASK_NOT_FOUND: Wix CLI could not retrieve the "
+                                "Preview deployment pipeline (PUBLISH_PIPELINE_TASK_NOT_FOUND). The "
+                                "deployment state and cleanup are unconfirmed; no automatic retry is "
+                                "performed. Inspect the Wix Request ID and deployment status."
                             )
 
                         if PIPELINE_ERROR_RE.search(text) and command == "publish":
@@ -405,8 +405,8 @@ def run_cli(command: str, preview_source: str = "local") -> None:
             terminate_child(pid)
         with open(log_path, "a", encoding="utf-8") as transcript:
             transcript.write("\n[controller] " + str(error) + "\n")
-            if command == "preview" and retryable_pipeline_error:
-                transcript.write("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\n")
+            if command == "preview" and pipeline_task_missing:
+                transcript.write("WIX_PREVIEW_PIPELINE_TASK_NOT_FOUND\n")
             if (
                 command == "preview"
                 and isinstance(error, TimeoutError)
