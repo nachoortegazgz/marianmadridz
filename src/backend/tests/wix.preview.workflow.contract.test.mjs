@@ -39,6 +39,7 @@ test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only th
     assert.match(pty, /os\.execvp\("wix", \["wix", command\]\)/);
     assert.match(pty, /PUBLISH_SELECTOR_RE/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
+    assert.match(pty, /and DEFAULT_BRANCH_SOURCE_RE\.search\(text\)/);
     assert.match(pty, /def highlighted_source/);
     assert.match(pty, /selector_cursor_moved/);
     assert.match(pty, /wait_for_highlighted_source/);
