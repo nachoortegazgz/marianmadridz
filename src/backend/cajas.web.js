@@ -51,6 +51,8 @@ import {
     readTaxAmount,
 } from "backend/data";
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
+import { TPV_COLLECTIONS } from "backend/internalConfig";
+import { queryTpvRecords, latestTpvSession } from "backend/tpv/tpvRepository";
 import { buildVerifactuQrUrl } from "backend/aeatQr";
 
 
@@ -597,10 +599,44 @@ async function _getLastMovement() {
     return (res?.items || [])[0] || null;
 }
 
+function _madridDateKey(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
+}
+
 async function _assertPeriodNotClosed(operationDate, traceId) {
+    // Canonical source: immutable Ticket Z. operationDate wins; openedAt is
+    // the session-day fallback; generatedAt is only the final fallback.
+    const tickets = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, undefined, {
+        limit: 1000,
+        maxRecords: 10000,
+    });
+    let latestSession = null;
+    for (const ticket of tickets) {
+        if (ticket?.closed !== true) continue;
+        let ticketDay = _madridDateKey(ticket.operationDate);
+        if (!ticketDay && ticket.openedAt) ticketDay = _madridDateKey(ticket.openedAt);
+        if (!ticketDay && ticket.sessionId) {
+            if (!latestSession) latestSession = await latestTpvSession();
+            if (latestSession?.sessionId === ticket.sessionId) {
+                ticketDay = _madridDateKey(latestSession.openedAt);
+            }
+        }
+        if (!ticketDay) ticketDay = _madridDateKey(ticket.generatedAt);
+        if (ticketDay === operationDate) {
+            log.error("PERIOD_CLOSED: Ticket Z canonico encontrado", {
+                operationDate, reportId: ticket.reportId || null, traceId,
+            });
+            throw new Error("PERIOD_CLOSED: No se pueden insertar movimientos en un periodo con cierre Z");
+        }
+    }
+
+    // Read-only compatibility fallback for periods closed before Ticket Z.
     const existingZ = await dalGet(HISTORICO_CIERRES_Z_COL, `Z_${operationDate}`, "strong");
     if (existingZ) {
-        log.error("PERIOD_CLOSED: Intento de insertar movimiento en periodo cerrado", { operationDate, traceId });
+        log.error("PERIOD_CLOSED: Cierre histórico encontrado", { operationDate, traceId });
         throw new Error("PERIOD_CLOSED: No se pueden insertar movimientos en un periodo con cierre Z");
     }
 }
@@ -1307,6 +1343,14 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
 async function _updateCajaActual(movement, traceId, sharedLock = null) {
     let ownedLock = null;
     try {
+        if (_safeTrim(movement?.recordSource).toUpperCase() === TPV_LEDGER_SOURCE) {
+            return {
+                status: "SUCCESS",
+                skipped: true,
+                reason: "TPV_LEDGER_OWNED_BY_TPV_REPOSITORY",
+                movementId: _safeTrim(movement?._id || movement?.transactionId) || null,
+            };
+        }
         const method = _safeTrim(movement?.paymentMethod).toUpperCase();
         const channelType = _safeTrim(movement?.channelType).toUpperCase();
         const supportedMethods = [
@@ -1625,159 +1669,6 @@ async function _resolveStaffDisplayName(resourceId) {
         return id;
     }
 }
-
-export const getCashierState = webMethod(Permissions.SiteMember, async (options = {}) => {
-    const { traceId, diaKey } = options;
-    try {
-        await requireCajero(traceId);
-        const cashRegister = await getCashRegisterSingleton();
-        if (!cashRegister) throw new Error("CAJA_PRINCIPAL_MISSING");
-        const cashRegisterStatus = _safeTrim(cashRegister[CAJA_KEYS.STATUS]).toUpperCase();
-        if (!Object.values(CASH_REGISTER_STATUS).includes(cashRegisterStatus)) {
-            throw new Error("CAJA_PRINCIPAL_STATUS_INVALID");
-        }
-        const stateAmounts = {
-            netAmount: _readRequiredLedgerAmount(cashRegister, CAJA_KEYS.TOTAL, cashRegister[CAJA_KEYS.TOTAL], "CAJA_STATE_NUMERIC_FIELD_INVALID"),
-            cashAmount: _readRequiredLedgerAmount(cashRegister, CAJA_KEYS.CASH, cashRegister[CAJA_KEYS.CASH], "CAJA_STATE_NUMERIC_FIELD_INVALID"),
-            cardAmount: _readRequiredLedgerAmount(cashRegister, CAJA_KEYS.CARD, cashRegister[CAJA_KEYS.CARD], "CAJA_STATE_NUMERIC_FIELD_INVALID"),
-            otherAmount: _readRequiredLedgerAmount(cashRegister, CAJA_KEYS.OTHER, cashRegister[CAJA_KEYS.OTHER], "CAJA_STATE_NUMERIC_FIELD_INVALID"),
-        };
-        const salesCount = _readRequiredLedgerAmount(
-            cashRegister, CAJA_KEYS.OPERATIONS, cashRegister[CAJA_KEYS.OPERATIONS], "CAJA_STATE_OPERATIONS_INVALID"
-        );
-        if (!Number.isSafeInteger(salesCount) || salesCount < 0) {
-            throw new Error("CAJA_STATE_OPERATIONS_INVALID");
-        }
-        const openingCashAmount = cashRegister[CAJA_KEYS.OPENING_CASH] == null
-            ? null
-            : _readRequiredLedgerAmount(cashRegister, CAJA_KEYS.OPENING_CASH, cashRegister[CAJA_KEYS.OPENING_CASH], "CAJA_STATE_NUMERIC_FIELD_INVALID");
-        const expectedCash = cashRegister.expectedCash == null
-            ? null
-            : _readRequiredLedgerAmount(cashRegister, "expectedCash", cashRegister.expectedCash, "CAJA_STATE_NUMERIC_FIELD_INVALID");
-        if (cashRegisterStatus === CASH_REGISTER_STATUS.ABIERTA &&
-            (openingCashAmount === null || expectedCash === null)) {
-            throw new Error("CAJA_OPEN_SESSION_BALANCE_MISSING");
-        }
-        const openedAt = cashRegister[CAJA_KEYS.OPENED_AT] instanceof Date
-            ? cashRegister[CAJA_KEYS.OPENED_AT]
-            : new Date(cashRegister[CAJA_KEYS.OPENED_AT] || "");
-        if (cashRegisterStatus === CASH_REGISTER_STATUS.ABIERTA &&
-            (!cashRegister[CAJA_KEYS.OPENED_AT] || Number.isNaN(openedAt.getTime()))) {
-            throw new Error("CAJA_OPEN_SESSION_TIMESTAMP_INVALID");
-        }
-        const countedCash = cashRegister.countedCash == null
-            ? null
-            : _readRequiredLedgerAmount(cashRegister, "countedCash", cashRegister.countedCash, "CAJA_STATE_NUMERIC_FIELD_INVALID");
-        const difference = cashRegister.difference == null
-            ? null
-            : _readRequiredLedgerAmount(cashRegister, "difference", cashRegister.difference, "CAJA_STATE_NUMERIC_FIELD_INVALID");
-        const day = diaKey || new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
-        const res = await dalQuery(MOVIMIENTOS_CAJA_COL)
-            .eq("fechaExpedicionFactura", day)
-            .gt("sequenceNumber", 0)
-            .ne("recordSource", "SMOKE_TEST")
-            .limit(1)
-            .find(STRONG_READ);
-        const totalOperations = (res.items || []).length > 0
-            ? await _countMovementsOfDay(day)
-            : 0;
-        const sessionSummary = await _readCashierSessionSummary(cashRegister);
-        const lastMovement = sessionSummary?.lastMovement || null;
-        const lastActorId = _safeTrim(lastMovement?.staffResourceId);
-        const actorVerified = lastMovement?.recordSource === "MANUAL_PRESENCIAL_AUTHENTICATED";
-        const [openedByName, closedByName, lastActorName] = await Promise.all([
-            _resolveStaffDisplayName(cashRegister?.openedBy),
-            _resolveStaffDisplayName(cashRegister?.closedBy),
-            actorVerified ? _resolveStaffDisplayName(lastActorId) : Promise.resolve(null),
-        ]);
-        const lastOperationSequence = lastMovement
-            ? _readRequiredLedgerAmount(
-                lastMovement, "sequenceNumber", lastMovement.sequenceNumber, "CAJA_SESSION_SEQUENCE_INVALID"
-            )
-            : null;
-        if (lastMovement && (!Number.isSafeInteger(lastOperationSequence) || lastOperationSequence <= 0)) {
-            throw new Error("CAJA_SESSION_SEQUENCE_INVALID");
-        }
-        const lastOperation = lastMovement ? {
-            movementId: lastMovement._id,
-            sourceMovementIds: [lastMovement._id],
-            actor: {
-                resourceId: lastActorId || null,
-                displayName: actorVerified ? lastActorName : null,
-                verificationStatus: actorVerified ? "VERIFIED_BACKEND" : "UNVERIFIED_SOURCE",
-            },
-            operationTimestamp: lastMovement.recordTimestamp || null,
-            operationDate: readOperationDate(lastMovement) || null,
-            movementType: lastMovement.movementType || null,
-            description: lastMovement.operationDescription || null,
-            amount: _readRequiredLedgerAmount(
-                lastMovement,
-                "accountingAmount",
-                lastMovement.accountingAmount ?? lastMovement.totalAmount,
-                "CAJA_SESSION_LAST_MOVEMENT_AMOUNT_INVALID"
-            ),
-            paymentMethod: lastMovement.paymentMethod || null,
-            hash: lastMovement.hash || null,
-            previousRecordHash: lastMovement.previousRecordHash || null,
-            sequenceNumber: lastOperationSequence,
-            recordTimestamp: lastMovement.recordTimestamp || null,
-            digitalSignature: lastMovement.digitalSignature || null,
-            traceId: lastMovement.traceId || null,
-        } : null;
-        return {
-            status: "SUCCESS",
-            data: {
-                _id: cashRegister._id,
-                singletonKey: cashRegister[CAJA_KEYS.SINGLETON_KEY],
-                operationDate: _getSessionDayKey(cashRegister[CAJA_KEYS.OPENED_AT]),
-                cashRegisterStatus,
-                ...stateAmounts,
-                salesCount,
-                totalOperations,
-                openedAt: cashRegister?.[CAJA_KEYS.OPENED_AT] ?? null,
-                openedBy: cashRegister?.openedBy ?? null,
-                openingCashAmount,
-                expectedCash,
-                countedCash,
-                difference,
-                differenceReason: cashRegister?.differenceReason ?? null,
-                openedByName,
-                closedAt: _effectiveSessionClosedAt(cashRegister),
-                closedBy: cashRegister?.closedBy ?? null,
-                closedByName,
-                lastMovementAt: cashRegister?.[CAJA_KEYS.LAST_MOVEMENT_AT] ?? null,
-                lastOperation,
-                sessionPayments: sessionSummary?.payments || null,
-            },
-            error: null,
-        };
-    } catch (err) {
-        return { status: "ERROR", data: null, error: _toPublicError(err, "CASHIER_STATE_FAIL") };
-    }
-});
-
-async function _countMovementsOfDay(diaKey) {
-    let count = 0;
-    let res = await dalQuery(MOVIMIENTOS_CAJA_COL)
-        .eq("fechaExpedicionFactura", diaKey)
-        .gt("sequenceNumber", 0)
-        .ne("recordSource", "SMOKE_TEST")
-        .ne("recordSource", TPV_LEDGER_SOURCE)
-        .limit(LEDGER_PAGE_SIZE)
-        .find();
-    count += (res.items || []).length;
-    let page = 2;
-    while (res.hasNext() && page <= MAX_LEDGER_BATCH_PAGES) {
-        res = await res.next();
-        count += (res.items || []).length;
-        page++;
-    }
-    return count;
-}
-
-// ============================================================================
-// REGISTER Z CLOSING
-// ============================================================================
 
 async function _registerZClosing(diaKey, options = {}, authorizeCashier = true) {
     const traceId = _safeTrim(options?.traceId) || makeTraceId("z-close");
@@ -2158,18 +2049,6 @@ async function _registerZClosing(diaKey, options = {}, authorizeCashier = true) 
             });
         }
     }
-}
-
-export const registerZClosing = webMethod(
-    Permissions.SiteMember,
-    async (diaKey, options = {}) => _registerZClosing(diaKey, options, true)
-);
-
-// Internal backend entry point for the trusted scheduled job only.
-// Not a webMethod: it is not exposed as a frontend-callable web module method.
-// Keep the same validation, fiscal integrity, signature, and persistence path.
-export async function registerZClosingInternal(diaKey, options = {}) {
-    return _registerZClosing(diaKey, options, false);
 }
 
 // ============================================================================
