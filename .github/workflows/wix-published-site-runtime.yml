@@ -45,8 +45,10 @@ jobs:
       - name: Install locked repository dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Validate published-site smoke runner
-        run: node --check scripts/wix-runtime-site-smoke.mjs
+      - name: Validate published-site Runtime contract
+        run: |
+          node --check scripts/wix-runtime-site-smoke.mjs
+          node --test src/backend/tests/wix.published-site.workflow.contract.test.mjs
 
       - name: Install isolated Playwright and Microsoft Edge
         timeout-minutes: 15
