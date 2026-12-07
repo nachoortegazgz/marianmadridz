@@ -35,7 +35,7 @@ on:
         default: read-only
 
       publish_site_confirmed:
-        description: "Escribe YES para publicar main y desbloquear Preview"
+        description: "Escribe YES para autorizar una publicación en esta ejecución; los reruns están bloqueados"
         required: true
         type: choice
         options: [NO, YES]
@@ -215,7 +215,7 @@ jobs:
 
           unset CLI_API_KEY
 
-      - name: Publish Wix site — authorized bootstrap only
+      - name: Publish Wix site — explicit authorization
         if: >
           github.ref == 'refs/heads/main' &&
           github.run_attempt == 1 &&

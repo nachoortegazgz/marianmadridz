@@ -84,6 +84,7 @@ try {
     await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 120000 });
     const finalUrl = assertAllowedPreviewUrl(page.url(), "Authenticated TPV Preview");
     assert.equal(finalUrl.protocol, "https:", "Authenticated TPV Preview must resolve to HTTPS.");
+    assert.equal(finalUrl.origin, landingUrl.origin, "Authenticated Preview origin must remain unchanged.");
     assert.equal(finalUrl.origin, landingUrl.origin, "TPV route changed the authenticated Preview origin.");
 
     // Storage-state capture is independent from the TPV bridge. A disconnected widget
