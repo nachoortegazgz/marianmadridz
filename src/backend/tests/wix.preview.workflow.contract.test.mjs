@@ -9,7 +9,7 @@ const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.u
 const wixPreviewPtyUrl = new URL("../../../scripts/wix-preview-pty.py", import.meta.url);
 const qualityWorkflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
 
-test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and supports manual synthetic writes", async () => {
+test("WIX-PREVIEW-01 Runtime is main-only; PR validation is offline; manual dispatch supports synthetic writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("push:"));
     assert.ok(workflow.includes("pull_request:"));
@@ -85,7 +85,7 @@ test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uplo
     assert.match(workflow, /!Array\.isArray\(state\.cookies\)[\s\S]*?!Array\.isArray\(state\.origins\)/);
     assert.match(workflow, /RUNNER_TEMP/);
     assert.match(workflow, /chmod 600/);
-    assert.match(workflow, /Upload anonymized Runtime evidence and Preview locator/);
+    assert.match(workflow, /Upload anonymized evidence/);
     assert.doesNotMatch(workflow, /path:[\s\S]{0,200}storage-state\.json/);
 });
 
