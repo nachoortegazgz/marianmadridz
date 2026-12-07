@@ -250,6 +250,7 @@ export function buildCanonicalUnverifiedCajaProjection(caja, {
         sessionId: caja.sessionId ?? null,
         runtimeSessionId: runtime?.sessionId ?? null,
         previousTraceId: caja.traceId ?? null,
+        sourceUpdatedDate: caja._updatedDate ?? null,
         openedAt: caja.openedAt ?? null,
         closedAt: caja.closedAt ?? null,
         openedBy: caja.openedBy ?? null,
