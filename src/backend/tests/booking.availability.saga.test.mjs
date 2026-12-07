@@ -20,13 +20,21 @@ const BC = await import('backend/booking/bookingCore.js');
 const BS = await import('backend/booking/bookingSaga.js');
 const IC = await import('backend/internalConfig');
 const MU = await import('public/mmUtils');
+const nativePaymentOptions = new Map();
 mocks.sdk['@wix/bookings::services'] = {
-  getService: async (serviceId) => ({
-    _id: serviceId,
-    name: "Servicio de prueba",
-    payment: { rateType: "FIXED", fixed: { price: { value: "50", currency: "EUR" } }, options: { online: true, inPerson: true } },
-    onlineBooking: { enabled: true },
-  }),
+  getService: async (serviceId) => {
+    const paymentOptions = nativePaymentOptions.get(serviceId) || { online: true, inPerson: true };
+    return {
+      _id: serviceId,
+      name: "Servicio de prueba",
+      payment: {
+        rateType: "FIXED",
+        fixed: { price: { value: "50", currency: "EUR" } },
+        options: { online: paymentOptions.online, inPerson: paymentOptions.inPerson },
+      },
+      onlineBooking: { enabled: true },
+    };
+  },
 };
 
 test('CMS-CONTROL-01 slot lock persists only physical ControlOperativo columns', () => {
@@ -261,6 +269,10 @@ function seedPaymentTestService(serviceId, overrides = {}) {
     ...overrides,
   };
   wixDataMock._store.set('ServiciosCatalogo', [row]);
+  nativePaymentOptions.set(serviceId, {
+    online: row.onlinePayment !== false,
+    inPerson: row.inPersonPayment !== false,
+  });
 }
 
 async function sagaEnvelope(payload) {
