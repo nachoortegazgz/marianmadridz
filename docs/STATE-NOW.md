@@ -39,7 +39,7 @@ No se ha inspeccionado aquí el log detallado de cada job de estos dos runs; el 
 - **CI offline en main:** checks SUCCESS indicados arriba.
 - **Smoke web público:** existe el workflow `.github/workflows/wix-published-site-runtime.yml`. El smoke previsto debe limitarse a HTTPS público, allowlist de dominios, navegación read-only, sin credenciales, storage state ni acciones de negocio. La presencia del workflow no acredita que el último smoke se haya ejecutado correctamente.
 - **Wix CLI Preview:** no es el método acordado para esta fase. No reintroducir Preview como requisito ni como fallback. La web publicada se usa solo para smoke público read-only.
-- **Wix Runtime autenticado / persistencia:** no acreditado en este corte.
+- **Wix Runtime autenticado / persistencia:** no acreditado en este corte. Runner `scripts/wix-published-site-tpv-e2e.mjs` y runbook disponibles; no ejecutados. `read-only` requiere sesión QA privada; modos de escritura están protegidos por flags y no se han autorizado/ejecutado.
 - **Bookings simple/dual, gap y reconciliación:** implementación previa en el repositorio; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** contratos y código existen; ciclo completo con persistencia Runtime, conciliación y hardware no acreditado.
 - **SharePoint:** el contrato Graph y las rutas de carpeta están en código; permiso efectivo Graph write, escritura real, metadatos, read-back y checksum no acreditados.
