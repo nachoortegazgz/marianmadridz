@@ -10,13 +10,14 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar main y gates offline
-- [x] Candidatas antiguas revisadas; #1010 y #1012 integradas. #1011 cerrada como supersedida; no quedan PR abiertas.
+- [x] PR revisadas hasta #1012: #1010 y #1012 integradas; #1011 cerrada como supersedida. Consultar GitHub para PRs documentales posteriores.
 - [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
 - [x] CI offline y sintaxis de runners: 121 suites / 1.089 PASS / 0 FAIL en run `47828192214`; Gitleaks `47828192259` SUCCESS.
 - [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
 - Mantener la regla: cada cambio de código nuevo debe pasar los gates offline en su SHA exacto.
 
 ### G1 — Smoke web pública
+- [ ] Diferido por alcance: esta intervención se limita a CI/tests offline; no se ha ejecutado smoke online.
 - Ejecutar solo el crawler público HTTPS read-only en `www.marianmadrid.es` y apex allowlisted.
 - Sin login, credenciales, storage state, acciones de negocio ni escrituras.
 - Guardar URL, SHA, resultado y errores; no atribuir a este smoke pruebas backend.
@@ -47,6 +48,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - No declarar integrado por tener rutas o código de cliente.
 
 ### G6 — Fiscalidad y hardware
+- [x] Tests offline de agregación/facsimile fiscal ejecutados dentro de la suite completa; esto no acredita conformidad normativa ni habilita SIF/Veri*Factu.
 - Validar emisor, facturación, SIF/Veri*Factu y normativa vigente con fuentes oficiales y asesoría.
 - Probar impresora, cajón y terminal físico.
 - No habilitar producción comercial hasta cerrar los gates aplicables y obtener aceptación del propietario.
