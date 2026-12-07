@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - mvp/release-prep
   pull_request:
     branches:
       - main
