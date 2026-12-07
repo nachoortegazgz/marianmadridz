@@ -310,4 +310,4 @@ Se conserva comprobación previa de existencia, validación de tipo carpeta, con
 | Creación real de carpetas desde Wix/Graph | [No comprobado] |
 | Permiso Graph `write` efectivo | [Pendiente] |
 
-**Commits de la rama de continuidad:** código adaptador `a8ec121a13d5ff05e475568e9edfd33e43f33429`; prueba de contrato `341ce04d8e7246e28754ef03afa93b8507b0c83c`. Estos commits están en la rama `docs/c3-development-handoff-20261207`, no en `main` hasta que se revise y fusione el PR.
+**Commits de la rama de continuidad:** código adaptador `a8ec121a13d5ff05e475568e9edfd33e43f33429`; primera prueba `341ce04d8e7246e28754ef03afa93b8507b0c83c`; refuerzo de prueba `432ddc69f1ff23633ad074b025404a1c2149de0c`. La rama `docs/c3-development-handoff-20261207` se presenta en [PR #979](https://github.com/nachoortegazgz/marianmadridz/pull/979), actualmente abierta y sin resultado CI disponible para el HEAD más reciente. No está fusionada en `main`.
