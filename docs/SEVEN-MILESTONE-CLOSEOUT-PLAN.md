@@ -124,3 +124,35 @@ Tareas:
 7. Registrar por separado CI offline, Preview, Runtime, integración externa y aceptación fiscal.
 
 La lista ejecutable por tareas está en [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). Los criterios GO/NO-GO están en [RELEASE-READINESS](RELEASE-READINESS.md).
+
+
+---
+
+## Addendum de secuencia vigente — 2026-12-07 (sustituye G0/G1 Preview)
+
+El propietario ha ordenado omitir Wix Preview y la verificación online de PR. El flujo de aceptación de cambios se limita a tests offline. El workflow Runtime publicado no participa en los checks de PR.
+
+### G0 — Calidad offline de la candidata #994
+
+- [x] Consolidar cambios de crawler publicado read-only y SharePoint en una sola PR Draft.
+- [x] Deshabilitar job heredado Wix Preview.
+- [x] Quitar trigger `pull_request` del workflow de Runtime publicado.
+- [x] Retirar auditoría npm online del evento PR.
+- [ ] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA exacto de #994.
+- [ ] Ejecutar verificadores SDK y ESLint.
+- [ ] Corregir fallos con diffs verificables; no aceptar mocks que oculten defectos.
+
+**Evidencia del SHA base `a409d2f...`:** Layer 1 40/538/0; Layer 2 18/295/0; suite completa 119/1.096/8. Los ocho fallos corresponden a contratos Preview heredados. Estos resultados no certifican el SHA candidato.
+
+### G1 — Readiness funcional sin Preview
+
+- [ ] Mantener el crawler publicado exclusivamente read-only y fuera del gate PR.
+- [ ] Revisar estáticamente el bridge y sus contratos offline.
+- [ ] Reconciliar #416 únicamente tras snapshot CMS actual y writer canónico.
+- [ ] No efectuar reservas, pagos, cierres ni cambios CMS como parte de este hito offline.
+
+### Hitos 2–7 conservan su alcance
+
+Reservas Bookings V2, ciclo TPV/caja, devoluciones/inventario, SharePoint Runtime, fiscalidad y hardware siguen pendientes según sus listas originales. La retirada de Preview no convierte esos hitos en aceptados: Runtime, CMS, proveedores, permisos externos, hardware y conformidad fiscal siguen sin comprobarse.
+
+**Release:** NO-GO comercial. El cierre de G0 solo acredita calidad offline del código candidato.
