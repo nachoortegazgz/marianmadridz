@@ -223,7 +223,8 @@ test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV r
 test("WIX-PREVIEW-12 Playwright bridge resolver", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     assert.match(runner, /let previewOrigin = null/);
-    assert.match(runner, /expectedParentOrigin/);
+    assert.match(runner, /window\.location\.ancestorOrigins\[0\]/);
+    assert.match(runner, /immediateParentOrigin === expectedParentOrigin/);
     assert.match(runner, /assert\.equal\(targetOrigin, previewOrigin/);
     assert.doesNotMatch(runner, /previewFallbackOrigin|allowedParentOrigins/);
     assert.match(runner, /report\.parentOriginResolution = originResolution/);

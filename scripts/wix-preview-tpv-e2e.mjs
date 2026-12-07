@@ -350,9 +350,13 @@ async function invokeWidget(targetFrame, type, payload = {}, timeoutMs = 30000) 
     const messageId = "e2e-" + randomUUID().replace(/-/g, "");
     assert.ok(previewOrigin, "TPV_PREVIEW_ORIGIN_UNAVAILABLE: Wix Preview origin was not resolved.");
     const originResolution = await targetFrame.evaluate(({ expectedParentOrigin }) => {
-        const rawCandidates = Array.from(window.location.ancestorOrigins || []);
-        if (document.referrer) rawCandidates.push(document.referrer);
-        const candidates = rawCandidates.flatMap((candidate) => {
+        const ancestorOrigins = Array.from(window.location.ancestorOrigins || []);
+        const parentCandidate = ancestorOrigins[0] && ancestorOrigins[0] !== "null"
+            ? ancestorOrigins[0]
+            : document.referrer;
+        const candidates = [...ancestorOrigins];
+        if (document.referrer) candidates.push(document.referrer);
+        const normalizedCandidates = candidates.flatMap((candidate) => {
             try {
                 const origin = new URL(candidate).origin;
                 return origin && origin !== "null" ? [origin] : [];
@@ -360,9 +364,18 @@ async function invokeWidget(targetFrame, type, payload = {}, timeoutMs = 30000) 
                 return [];
             }
         });
-        const resolvedOrigin = candidates.find((origin) => origin === expectedParentOrigin) || null;
+        let immediateParentOrigin = null;
+        try {
+            immediateParentOrigin = new URL(parentCandidate).origin;
+        } catch (_) {
+            immediateParentOrigin = null;
+        }
+        const resolvedOrigin = immediateParentOrigin === expectedParentOrigin
+            ? immediateParentOrigin
+            : null;
         return {
-            candidates: [...new Set(candidates)],
+            candidates: [...new Set(normalizedCandidates)],
+            immediateParentOrigin,
             expectedParentOrigin,
             resolvedOrigin,
             fallbackUsed: false,
