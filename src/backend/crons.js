@@ -464,6 +464,15 @@ action: kind,
 reason: "Authoritative Wix order could not be verified before original-sale fiscal recovery",
 };
 }
+const nativeChannelType = _safeTrim(currentOrder?.channelInfo?.type).toUpperCase();
+if (nativeChannelType !== "WEB") {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: `Authoritative Wix order channel is ${nativeChannelType || "UNVERIFIED"}; only WEB orders are eligible for automatic EventLog recovery`,
+};
+}
 if (!isOrderEligibleForOriginalSaleRecovery(currentOrder.paymentStatus)) {
 return {
 ok: false,
