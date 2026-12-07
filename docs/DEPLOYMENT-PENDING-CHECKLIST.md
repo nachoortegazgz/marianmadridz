@@ -6,7 +6,7 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
-**G0 offline completado:** push post-merge #1016 [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086), SHA `0325ce3...`: 122 suites / 1.096 PASS / 0 FAIL; Layer 1 541/0; Layer 2 278/0; SDK, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491): SUCCESS.
+**G0 offline completado:** push post-merge #1028 [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086), SHA `0325ce3...`: 122 suites / 1.096 PASS / 0 FAIL; Layer 1 541/0; Layer 2 278/0; SDK, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491): SUCCESS.
 
 ## Pendientes prioritarios
 
