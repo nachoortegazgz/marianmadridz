@@ -243,8 +243,9 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                     if chunk:
                         transcript.write(chunk)
                         transcript.flush()
-                        sys.stdout.buffer.write(chunk)
-                        sys.stdout.buffer.flush()
+                        # Keep raw PTY redraws in the artifact only. Wix CLI uses
+                        # cursor-addressed updates; forwarding them makes one prompt
+                        # appear as a repeated loop in GitHub Actions logs.
                         output.extend(chunk)
                         text = clean_output(output.decode("utf-8", errors="replace"))
 
