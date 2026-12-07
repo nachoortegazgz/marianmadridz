@@ -1,0 +1,60 @@
+name: Offline validation candidate
+
+on:
+  push:
+    branches:
+      - chore/offline-validation-20261207
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-validation-candidate
+  cancel-in-progress: false
+
+jobs:
+  offline:
+    name: Offline tests and static gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check scripts/wix-runtime-site-smoke.mjs
+          node --check src/backend/tests/wix.published-site.smoke.test.mjs
+          node --check src/backend/tests/wix.preview.workflow.contract.test.mjs
+
+      - name: Run Layer 1
+        run: npm run test:layer1
+
+      - name: Run Layer 2
+        run: npm run test:layer2
+
+      - name: Run complete offline suite
+        run: npm test
+
+      - name: Verify Wix eCommerce cart SDK
+        run: npm run verify:wix-ecom-cart-v2
+
+      - name: Verify Wix eCommerce transactions SDK
+        run: npm run verify:wix-ecom-order-transactions
+
+      - name: Verify Wix TPV SDK
+        run: npm run verify:wix-tpv-native-sdk
+
+      - name: Run ESLint
+        run: npm run lint
