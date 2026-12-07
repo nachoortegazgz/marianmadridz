@@ -57,3 +57,32 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 **Plan de hitos:** [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
 
 **Decisión vigente: NO-GO comercial.**
+
+
+---
+
+## Addendum vigente — 2026-12-07
+
+**Decisión actual:** NO-GO comercial. Wix Preview queda fuera del plan por instrucción del propietario. La verificación online de PR y el smoke publicado no forman parte del gate de aceptación de cambios.
+
+| Gate | Estado actual |
+|---|---|
+| CI offline base `a409d2f...` | Layer 1 538 PASS / 0 FAIL; Layer 2 295 PASS / 0 FAIL; suite completa 1.096 PASS / 8 FAIL por contratos Preview heredados |
+| Candidata consolidada #994 | Draft; 9 archivos modificados/añadidos; tests de ese HEAD no ejecutados |
+| Contratos Preview heredados | Sustituidos en candidata por contratos de job deshabilitado y smoke publicado |
+| SharePoint | Corrección de rutas y conflicto Graph en candidata; tests no ejecutados; permiso/write/read-back pendientes |
+| Runtime publicado | Workflow sin trigger PR; smoke read-only no ejecutado y no requerido para aceptar PR |
+| #416 | Pendiente; snapshot CMS actual obligatorio antes de writers |
+| Bookings/TPV | Tests offline por ejecutar en candidata; Runtime y read-back no comprobados |
+| Fiscal/SIF/Veri*Factu | No aceptado |
+| Hardware | No comprobado |
+
+### Secuencia de aceptación
+
+1. Ejecutar en el SHA exacto de #994: `npm ci`, Layer 1, Layer 2, `npm test`, verificadores SDK y ESLint.
+2. Corregir cada fallo y repetir hasta obtener salida literal sin errores.
+3. Mantener fuera de PR el Runtime publicado, Wix Preview y toda escritura externa.
+4. Releer CMS para #416 antes de cualquier reconciliación.
+5. Completar Bookings/TPV, SharePoint Runtime, fiscalidad y hardware en gates separados.
+
+No trasladar PASS de `a409d2f...` a #994. No fusionar por `mergeable=true`. No declarar GO comercial por CI offline.
