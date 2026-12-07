@@ -28,8 +28,8 @@
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
 **Salida literal del run 47823327654:**
-- Layer 1: 40 suites · 538 PASS · 0 FAIL.
-- Layer 2: 18 suites · 296 PASS · 0 FAIL.
+- Layer 1: 40 suites · 541 PASS · 0 FAIL (main tras merge #1016).
+- Layer 2: 20 suites · 275 PASS · 0 FAIL (main tras merge #1016).
 - Suite offline completa: 120 suites · 1.086 PASS · 0 FAIL.
 - Verificadores SDK eCommerce cart, transactions y TPV: SUCCESS.
 - ESLint: SUCCESS.
@@ -76,7 +76,7 @@ Motivos principales:
 
 ## 5. Issues que requieren relectura antes de actuar
 
-- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): conciliación auditable de compensaciones/proyecciones; no ejecutar writer sin lectura CMS actual.
+- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): `reconciliarCajaLegacy` integrado y probado offline en core/contratos. Issue sigue abierto: falta test conductual offline del writer de repositorio y lectura CMS actual; no invocar el writer ni reintentar compensaciones sin verificar origen y autorización.
 - [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge/calendario.
 - [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu.
 - [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972): pedidos POS históricos; no importarlos automáticamente al ledger TPV.
