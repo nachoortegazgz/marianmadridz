@@ -121,7 +121,7 @@ async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
     let response;
     try {
         response = await wixFetch.fetch(
-            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children`,
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?%40microsoft.graph.conflictBehavior=fail`,
             {
                 method: "POST",
                 headers: {
@@ -132,7 +132,6 @@ async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
                 body: JSON.stringify({
                     name,
                     folder: {},
-                    "@microsoft.graph.conflictBehavior": "fail",
                 }),
             }
         );
@@ -160,11 +159,10 @@ async function ensureTargetFolder(driveId, folderPath, token) {
 
     const segments = String(folderPath).split("/").filter(Boolean);
     let parentId = String(root.body.id);
-    for (let index = 0; index < segments.length; index++) {
-        const segment = segments[index];
-        const syntheticPath = segments.length === 1 && segment === SYNTHETIC_QA_ROOT;
-        const allowCreate = syntheticPath || index > 0;
-        parentId = await ensureChildFolder(driveId, parentId, segment, token, allowCreate);
+    for (const segment of segments) {
+        // targetFolderPath() returns only the two approved integration paths.
+        // Every missing segment in those allowlisted paths may be created.
+        parentId = await ensureChildFolder(driveId, parentId, segment, token, true);
     }
     return parentId;
 }
