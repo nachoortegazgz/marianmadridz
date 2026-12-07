@@ -77,7 +77,6 @@ async function main() {
     assert.equal(baseURL.pathname, "/", "WIX_RUNTIME_URL_MUST_BE_ROOT");
     assert.ok(!baseURL.search && !baseURL.hash && !baseURL.username && !baseURL.password,
         "WIX_RUNTIME_URL_MUST_NOT_CONTAIN_QUERY_OR_CREDENTIALS");
-    const isPublishedSite = true;
     assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
 
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
@@ -85,7 +84,7 @@ async function main() {
     const report = {
         result: "RUNNING",
         startedAt: new Date().toISOString(),
-        previewHost: baseURL.hostname,
+        runtimeHost: baseURL.hostname,
         mode: "READ_ONLY",
         runtimeTarget: "PUBLISHED_SITE_READ_ONLY",
         pageCount: 0,
@@ -110,8 +109,8 @@ async function main() {
         });
         const page = await context.newPage();
         let activeRoute = "/";
-        let previewOrigin = baseURL.origin;
-        let previewOriginLocked = false;
+        let runtimeOrigin = baseURL.origin;
+        let runtimeOriginLocked = false;
 
         page.on("pageerror", (error) => {
             report.pageErrors.push({
@@ -132,7 +131,7 @@ async function main() {
             if (response.status() < 400 || response.request().isNavigationRequest()) return;
             try {
                 const resourceUrl = new URL(response.url());
-                const currentOrigin = new URL(previewOrigin);
+                const currentOrigin = new URL(runtimeOrigin);
                 if (!sameOriginOrMarianAlias(resourceUrl.origin, currentOrigin.origin)) return;
                 report.resourceFailures.push({
                     route: activeRoute,
@@ -151,7 +150,7 @@ async function main() {
             const item = queue.shift();
             const normalized = item.depth === 0 && report.pageCount === 0
                 ? item.url
-                : normalizeInternalLink(item.url, item.url, previewOrigin);
+                : normalizeInternalLink(item.url, item.url, runtimeOrigin);
             const target = normalized || item.url;
             const key = new URL(target).origin + new URL(target).pathname + new URL(target).search;
             if (visited.has(key)) continue;
@@ -165,21 +164,19 @@ async function main() {
                     timeout: 60000,
                 });
                 await page.locator("body").waitFor({ state: "visible", timeout: BODY_TIMEOUT_MS });
-                if (isPublishedSite) {
-                    await page.waitForFunction(
-                        () => Boolean(document.body && (
-                            document.body.innerText.trim().length > 0 ||
-                            document.querySelector("#SITE_CONTAINER, #PAGES_CONTAINER")
-                        )),
-                        null,
-                        { timeout: 20000 }
-                    ).catch((error) => {
-                        report.navigationFailures.push({
-                            route: activeRoute,
-                            message: "PUBLISHED_DOM_RENDER_TIMEOUT:" + redactText(error?.message || error),
-                        });
+                await page.waitForFunction(
+                    () => Boolean(document.body && (
+                        document.body.innerText.trim().length > 0 ||
+                        document.querySelector("#SITE_CONTAINER, #PAGES_CONTAINER")
+                    )),
+                    null,
+                    { timeout: 20000 }
+                ).catch((error) => {
+                    report.navigationFailures.push({
+                        route: activeRoute,
+                        message: "PUBLISHED_DOM_RENDER_TIMEOUT:" + redactText(error?.message || error),
                     });
-                }
+                });
                 await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
             } catch (error) {
                 report.navigationFailures.push({
@@ -190,47 +187,25 @@ async function main() {
             }
 
             const finalUrl = new URL(page.url());
-            if (!sameOriginOrMarianAlias(finalUrl.origin, previewOrigin)) {
+            if (!sameOriginOrMarianAlias(finalUrl.origin, runtimeOrigin)) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "PUBLISHED_SITE_REDIRECTED_TO_UNTRUSTED_ORIGIN",
                 });
                 continue;
             }
-            if (!isPublishedSite && ["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
-                report.navigationFailures.push({
-                    route: activeRoute,
-                    message: "WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE",
-                });
-                continue;
-            }
-            if (isPublishedSite && !["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
-                report.navigationFailures.push({ route: activeRoute, message: "PUBLISHED_SITE_REDIRECTED_TO_UNTRUSTED_HOST:" + finalUrl.hostname });
-                continue;
-            }
-            if (!isPublishedSite && !(/(^|\\.)wix\\.com$|(^|\\.)wixsite\\.com$/i.test(finalUrl.hostname))) {
-                report.navigationFailures.push({ route: activeRoute, message: "WIX_PREVIEW_RESOLVED_TO_UNTRUSTED_HOST:" + finalUrl.hostname });
-                continue;
-            }
-            if (!previewOriginLocked) {
-                previewOrigin = finalUrl.origin;
-                report.previewHost = finalUrl.hostname;
-                previewOriginLocked = true;
-            } else if (!sameOriginOrMarianAlias(finalUrl.origin, previewOrigin)) {
+            if (!runtimeOriginLocked) {
+                runtimeOrigin = finalUrl.origin;
+                report.runtimeHost = finalUrl.hostname;
+                runtimeOriginLocked = true;
+            } else if (!sameOriginOrMarianAlias(finalUrl.origin, runtimeOrigin)) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "CROSS_ORIGIN_REDIRECT:" + finalUrl.hostname,
                 });
                 continue;
             } else {
-                previewOrigin = finalUrl.origin;
-            }
-            if (!isPublishedSite && /^(?:accounts|login|manage)\.wix\.com$/i.test(finalUrl.hostname)) {
-                report.navigationFailures.push({
-                    route: activeRoute,
-                    message: "AUTHENTICATION_REDIRECT",
-                });
-                continue;
+                runtimeOrigin = finalUrl.origin;
             }
             const status = response?.status() ?? null;
             const title = await page.title().catch(() => "");
@@ -330,7 +305,7 @@ async function main() {
                 anchors.map((anchor) => anchor.href).filter(Boolean)
             ).catch(() => []);
             for (const href of hrefs) {
-                const normalizedHref = normalizeInternalLink(href, page.url(), previewOrigin);
+                const normalizedHref = normalizeInternalLink(href, page.url(), runtimeOrigin);
                 if (!normalizedHref) {
                     try {
                         const candidate = new URL(href, page.url());
