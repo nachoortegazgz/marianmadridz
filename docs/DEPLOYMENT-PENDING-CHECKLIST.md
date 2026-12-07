@@ -6,15 +6,15 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
-**G0 offline completado:** run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570), SHA `55c7ca9...`: 120 suites / 1.086 PASS / 0 FAIL; Layer 1 538/0; Layer 2 296/0; SDK, ESLint y sintaxis de smoke/TPV runner/URL guard SUCCESS. Gitleaks [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571): SUCCESS.
+**G0 offline completado:** push post-merge [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004), SHA `251d711...`: 120 suites / 1.086 PASS / 0 FAIL; Layer 1 538/0; Layer 2 296/0; SDK, ESLint y sintaxis de smoke/TPV runner/URL guard SUCCESS. Gitleaks [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877): SUCCESS.
 
 ## Pendientes prioritarios
 
-- [x] **PRs de código:** no quedan PR abiertas. Única PR abierta: [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only; candidatas antiguas cerradas como supersedidas/no integrables.
-- [ ] **Documentación:** mantener AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan e índice sincronizados con main; retirar del árbol activo documentos supersedidos.
+- [x] **PRs:** no quedan PR abiertas; #1010 se fusionó con checks SUCCESS. Candidatas antiguas cerradas como supersedidas/no integrables.
+- [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1010; push de main con CI offline y Gitleaks SUCCESS.
 - [ ] **Smoke público:** verificar workflow y crawler HTTPS read-only en el dominio publicado; no login, no credenciales, no acciones de negocio ni escrituras.
-- [ ] **Reservas:** completar cobertura offline contractual de reserva simple/dual, gap, cancelación, idempotencia y compensación; Runtime autenticado permanece separado.
-- [ ] **TPV:** completar tests offline de venta, cobro, pagos parciales, devoluciones admitidas, ledger, Ticket X y Cierre Z manual.
+- [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 538 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
+- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; 18 suites / 296 PASS / 0 FAIL en Layer 2. Runtime y hardware siguen pendientes.
 - [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
 - [ ] **#416:** releer CMS actual y reconstruir orígenes antes de cualquier writer; read-back obligatorio.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
