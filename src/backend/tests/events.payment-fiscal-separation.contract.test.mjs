@@ -125,7 +125,7 @@ test("BOOKING-PAYMENT-06 fiscal recovery never downgrades the operational paid s
     const paidProjection = section(
         events,
         "async function _markCitasPaidByBookingIds(",
-        "/**\\n * Repairs only the CitasF2 payment projection"
+        " * Repairs only the CitasF2 payment projection"
     );
     assert.ok(
         paidProjection.includes("[BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID"),
