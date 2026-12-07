@@ -70,7 +70,7 @@ Motivos principales:
 - **Bookings simple/dual y gap:** tests offline existentes; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** tests offline existentes; ciclo completo Runtime, conciliación y hardware no acreditados.
 - **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
-- **CajaActual / #416:** `reconciliarCajaLegacy` integrado; contexto autenticado, rate-limit, locks, elegibilidad estructural/ledger, bootstrap cerrado, read-back y auditoría append-only con atribución del operador. Tests offline de core y contratos PASS; el writer no se ha invocado ni se ha leído/escrito CMS en Runtime.
+- **CajaActual / #416:** `reconciliarCajaLegacy` integrado; contexto autenticado, rate-limit, locks, elegibilidad estructural/ledger, bootstrap cerrado, read-back y auditoría append-only con atribución del operador. Tests offline de core y contratos PASS; test conductual del writer sobre CMS mock añadido (2 casos), CI pendiente. El writer no se ha invocado ni se ha leído/escrito CMS en Runtime.
 - **Fiscal / SIF / Veri*Factu:** no aceptado ni habilitado como flujo productivo.
 - **Hardware:** impresora, cajón y terminal físico no comprobados.
 
