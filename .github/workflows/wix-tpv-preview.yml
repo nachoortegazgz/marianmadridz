@@ -9,6 +9,8 @@ on:
       - "src/pages/**"
       - "#htmlTPV.txt"
       - "scripts/wix-preview-tpv-e2e.mjs"
+      - "scripts/wix-runtime-site-smoke.mjs"
+      - "scripts/generate-wix-preview-storage-state.mjs"
       - "scripts/wix-preview-pty.py"
       - ".github/workflows/wix-tpv-preview.yml"
   pull_request:
@@ -19,6 +21,8 @@ on:
       - "src/pages/**"
       - "#htmlTPV.txt"
       - "scripts/wix-preview-tpv-e2e.mjs"
+      - "scripts/wix-runtime-site-smoke.mjs"
+      - "scripts/generate-wix-preview-storage-state.mjs"
       - "scripts/wix-preview-pty.py"
       - ".github/workflows/wix-tpv-preview.yml"
   workflow_dispatch:
