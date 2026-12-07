@@ -57,21 +57,18 @@ function createRecordMarker() {
 
 assert.ok(baseURL && reportPath && moduleRoot, "Missing Preview E2E configuration");
 const configuredPreviewUrl = new URL(baseURL);
-assert.equal(configuredPreviewUrl.protocol, "https:", "WIX_PREVIEW_URL_MUST_USE_HTTPS");
+assert.ok(configuredPreviewUrl.protocol === "https:" || (configuredPreviewUrl.protocol === "http:" && configuredPreviewUrl.hostname === "wix.to"),
+    "WIX_PREVIEW_URL_MUST_BE_HTTPS_OR_DOCUMENTED_HTTP_WIX_TO");
 assert.equal(configuredPreviewUrl.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
 assert.match(configuredPreviewUrl.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
 assert.ok(!configuredPreviewUrl.username && !configuredPreviewUrl.password &&
     !configuredPreviewUrl.search && !configuredPreviewUrl.hash, "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
 assert.ok(!authRequired || statePath, "Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH");
-const runtimeHostname = new URL(baseURL).hostname;
-const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(runtimeHostname);
-const liveSiteReadOnly = isPublishedSite && executionMode === "read-only";
-assert.ok(!isPublishedSite || liveSiteReadOnly, "LIVE_SITE_E2E_MUST_BE_READ_ONLY");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the owner-designated QA site and synthetic data");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records on the non-isolated Wix site");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
@@ -108,31 +105,30 @@ const require = createRequire(moduleRoot + "/@playwright/test/index.js");
 const { chromium } = require("playwright");
 
 const wixHost = (hostname) =>
-    hostname === "wix.to" ||
-    hostname === "wix.com" ||
-    hostname.endsWith(".wix.com") ||
-    hostname === "wixsite.com" ||
-    hostname.endsWith(".wixsite.com") ||
-    hostname === "marianmadrid.es" ||
-    hostname === "www.marianmadrid.es";
+    !/^(login|accounts|manage)\./i.test(hostname) && (
+        hostname === "wix.to" ||
+        hostname === "wix.com" ||
+        hostname.endsWith(".wix.com") ||
+        hostname === "wixsite.com" ||
+        hostname.endsWith(".wixsite.com") ||
+        hostname === "marianmadrid.es" ||
+        hostname === "www.marianmadrid.es"
+    );
 
-const previewFallbackOrigin = "https://nachoortegazgz-marianmadrid.editor.wix.com";
-const allowedParentOrigins = [
-    "https://www.marianmadrid.es",
-    "https://marianmadrid.es",
-    previewFallbackOrigin,
-];
+let previewOrigin = null;
 
 const report = {
     result: "FAIL",
-    environment: liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
-    qaEnvironmentClassification: liveSiteReadOnly
-        ? "LIVE_SITE_READ_ONLY"
-        : (qaSiteConfirmed ? "OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX" : "WIX_EDITOR_PREVIEW_UNCONFIRMED"),
-    dataEnvironment: liveSiteReadOnly
-        ? "LIVE_SITE_DATA_READ_ONLY"
-        : (qaSiteConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX" : "WIX_EDITOR_PREVIEW_UNCONFIRMED"),
-    cmsDataPlane: qaSiteConfirmed ? "OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX" : "NOT_OWNER_CONFIRMED",
+    environment: "WIX_EDITOR_PREVIEW",
+    qaEnvironmentClassification: qaSiteConfirmed
+        ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_NON_ISOLATED_WIX_PREVIEW"
+        : "WIX_PREVIEW_NON_ISOLATED_UNCONFIRMED",
+    dataEnvironment: qaSiteConfirmed
+        ? "WIX_PREVIEW_NON_ISOLATED_SYNTHETIC_QA"
+        : "WIX_PREVIEW_NON_ISOLATED_UNCONFIRMED",
+    cmsDataPlane: qaSiteConfirmed
+        ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS"
+        : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
@@ -147,6 +143,9 @@ const report = {
     openingCashMinor,
     testRunId,
     commitSha,
+    previewSource: process.env.WIX_PREVIEW_SOURCE || "remote-default-branch",
+    previewSourceCommitSha: null,
+    previewSourceCommitVerification: "SOURCE_OPTION_ACKNOWLEDGED_REMOTE_COMMIT_SHA_NOT_VERIFIED_BY_CONTROLLER",
     recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     previewHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -349,32 +348,43 @@ async function waitForCapturedResponse(targetFrame, responseType, timeoutMs = 30
 
 async function invokeWidget(targetFrame, type, payload = {}, timeoutMs = 30000) {
     const messageId = "e2e-" + randomUUID().replace(/-/g, "");
-    const originResolution = await targetFrame.evaluate(({ origins, fallbackOrigin }) => {
-        const rawCandidates = Array.from(window.location.ancestorOrigins || []);
-        if (document.referrer) rawCandidates.push(document.referrer);
-        const candidates = rawCandidates.flatMap((candidate) => {
+    assert.ok(previewOrigin, "TPV_PREVIEW_ORIGIN_UNAVAILABLE: Wix Preview origin was not resolved.");
+    const originResolution = await targetFrame.evaluate(({ expectedParentOrigin }) => {
+        const ancestorOrigins = Array.from(window.location.ancestorOrigins || []);
+        const parentCandidate = ancestorOrigins[0] && ancestorOrigins[0] !== "null"
+            ? ancestorOrigins[0]
+            : document.referrer;
+        const candidates = [...ancestorOrigins];
+        if (document.referrer) candidates.push(document.referrer);
+        const normalizedCandidates = candidates.flatMap((candidate) => {
             try {
                 const origin = new URL(candidate).origin;
                 return origin && origin !== "null" ? [origin] : [];
             } catch (_) {
-                // Ignore non-URL ancestor values; no wildcard fallback is allowed.
                 return [];
             }
         });
-        const matchedOrigin = candidates.find((origin) => origins.includes(origin)) || null;
-        const resolvedOrigin = matchedOrigin ||
-            (origins.includes(fallbackOrigin) ? fallbackOrigin : null);
+        let immediateParentOrigin = null;
+        try {
+            immediateParentOrigin = new URL(parentCandidate).origin;
+        } catch (_) {
+            immediateParentOrigin = null;
+        }
+        const resolvedOrigin = immediateParentOrigin === expectedParentOrigin
+            ? immediateParentOrigin
+            : null;
         return {
-            candidates: [...new Set(candidates)],
+            candidates: [...new Set(normalizedCandidates)],
+            immediateParentOrigin,
+            expectedParentOrigin,
             resolvedOrigin,
-            fallbackOrigin,
-            fallbackUsed: Boolean(resolvedOrigin && !matchedOrigin && resolvedOrigin === fallbackOrigin),
+            fallbackUsed: false,
         };
-    }, { origins: allowedParentOrigins, fallbackOrigin: previewFallbackOrigin });
+    }, { expectedParentOrigin: previewOrigin });
 
     report.parentOriginResolution = originResolution;
     const targetOrigin = originResolution.resolvedOrigin;
-    assert.ok(targetOrigin, "TPV_PARENT_ORIGIN_UNAVAILABLE: no allowed parent origin or exact Preview fallback found");
+    assert.equal(targetOrigin, previewOrigin, "TPV_PARENT_ORIGIN_MISMATCH: parent origin must equal the validated Wix Preview origin.");
 
     const envelope = await targetFrame.evaluate(({ type, payload, messageId, targetOrigin, timeoutMs }) =>
         new Promise((resolve, reject) => {
@@ -610,12 +620,12 @@ async function attemptSafeE2eSessionClose() {
 
 async function run() {
     let startUrl = new URL(baseURL);
-    assert.equal(startUrl.protocol, "https:", "Wix runtime URL must use HTTPS");
+    assert.ok(startUrl.protocol === "https:" || (startUrl.protocol === "http:" && startUrl.hostname === "wix.to"),
+        "Wix runtime URL must use HTTPS or the documented HTTP wix.to short link.");
     assert.ok(wixHost(startUrl.hostname), "URL is not an allowed Wix or Marian Madrid host");
-    report.environment = process.env.WIX_TPV_ENVIRONMENT ||
-        (liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW");
+    report.environment = process.env.WIX_TPV_ENVIRONMENT || "WIX_EDITOR_PREVIEW";
     report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (liveSiteReadOnly ? "LIVE_SITE_DATA_READ_ONLY" : (qaSiteConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX" : "WIX_EDITOR_PREVIEW_UNCONFIRMED"));
+        (qaSiteConfirmed ? "WIX_PREVIEW_NON_ISOLATED_SYNTHETIC_QA" : "WIX_PREVIEW_NON_ISOLATED_UNCONFIRMED");
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
@@ -690,6 +700,7 @@ async function run() {
 
         startUrl = new URL(page.url());
         assert.equal(startUrl.protocol, "https:", "Resolved Wix Preview URL must use HTTPS");
+        previewOrigin = startUrl.origin;
         assert.ok(wixHost(startUrl.hostname) && startUrl.hostname !== "wix.to",
             "Wix CLI Preview did not resolve to a Wix site host");
         assert.ok(!["marianmadrid.es", "www.marianmadrid.es"].includes(startUrl.hostname),

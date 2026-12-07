@@ -22,13 +22,9 @@ function redactText(value) {
         .slice(0, 500);
 }
 
-function sameOriginOrMarianAlias(left, right) {
-    const a = new URL(left);
-    const b = new URL(right);
-    if (a.origin === b.origin) return true;
-    const isMarianDomain = (hostname) =>
-        hostname === "marianmadrid.es" || hostname === "www.marianmadrid.es";
-    return isMarianDomain(a.hostname) && isMarianDomain(b.hostname);
+function isAllowedWixPreviewHost(hostname) {
+    return hostname === "wix.com" || hostname.endsWith(".wix.com") ||
+        hostname === "wixsite.com" || hostname.endsWith(".wixsite.com");
 }
 
 function safeRoute(value) {
@@ -51,15 +47,7 @@ function normalizeInternalLink(href, currentUrl, previewOrigin) {
     }
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     const currentHost = new URL(previewOrigin).hostname;
-    const currentIsMarianDomain = currentHost === "marianmadrid.es" || currentHost === "www.marianmadrid.es";
-    const targetIsMarianDomain = url.hostname === "marianmadrid.es" || url.hostname === "www.marianmadrid.es";
-    if (url.hostname !== currentHost) {
-        if (currentIsMarianDomain && targetIsMarianDomain) {
-            url = new URL(url.pathname + url.search + url.hash, previewOrigin);
-        } else {
-            return null;
-        }
-    }
+    if (url.protocol !== "https:" || url.hostname !== currentHost) return null;
     if (SKIP_PATH.test(url.pathname)) return null;
     for (const key of [...url.searchParams.keys()]) {
         if (SENSITIVE_QUERY_KEY.test(key)) url.searchParams.delete(key);
@@ -69,27 +57,33 @@ function normalizeInternalLink(href, currentUrl, previewOrigin) {
 }
 
 async function main() {
-    const baseURLValue = String(process.env.WIX_PREVIEW_URL || "").trim();
+    const baseURLValue = String(process.env.WIX_RUNTIME_URL || process.env.WIX_PREVIEW_URL || "").trim();
     assert.ok(baseURLValue, "WIX_PREVIEW_URL_REQUIRED");
     const baseURL = new URL(baseURLValue);
-    assert.equal(baseURL.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
-    assert.equal(baseURL.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
-    assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
+    assert.equal(baseURL.protocol, "https:", "WIX_RUNTIME_URL_MUST_BE_HTTPS");
+    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
+    assert.ok(isPublishedSite || baseURL.hostname === "wix.to", "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
+    if (!isPublishedSite) {
+        assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
+    } else {
+        assert.equal(baseURL.pathname, "/", "WIX_PUBLISHED_SITE_URL_MUST_BE_ROOT");
+        assert.ok(!baseURL.search && !baseURL.hash && !baseURL.username && !baseURL.password,
+            "WIX_PUBLISHED_SITE_URL_MUST_NOT_CONTAIN_QUERY_OR_CREDENTIALS");
+    }
     assert.ok(!baseURL.username && !baseURL.password && !baseURL.search && !baseURL.hash,
         "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
-    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
     if (isPublishedSite) {
         assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
     }
 
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
-    assert.ok(storageStatePath || isPublishedSite, "WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW");
+    assert.ok(storageStatePath, "WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW");
     const report = {
         result: "RUNNING",
         startedAt: new Date().toISOString(),
         previewHost: baseURL.hostname,
         mode: "READ_ONLY",
-        runtimeTarget: isPublishedSite ? "PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
+        runtimeTarget: "WIX_EDITOR_PREVIEW",
         pageCount: 0,
         routes: [],
         pageErrors: [],
@@ -117,7 +111,7 @@ async function main() {
             const request = route.request();
             if (request.isNavigationRequest()) {
                 const target = new URL(request.url());
-                if (["marianmadrid.es", "www.marianmadrid.es"].includes(target.hostname)) {
+                if (!isPublishedSite && ["marianmadrid.es", "www.marianmadrid.es"].includes(target.hostname)) {
                     await route.abort("blockedbyclient");
                     return;
                 }
@@ -149,7 +143,7 @@ async function main() {
             try {
                 const resourceUrl = new URL(response.url());
                 const currentOrigin = new URL(previewOrigin);
-                if (!sameOriginOrMarianAlias(resourceUrl.origin, currentOrigin.origin)) return;
+                if (resourceUrl.origin !== currentOrigin.origin) return;
                 report.resourceFailures.push({
                     route: activeRoute,
                     resource: safeRoute(resourceUrl.toString()),
@@ -177,20 +171,10 @@ async function main() {
             let response;
             try {
                 response = await page.goto(target, {
-                    waitUntil: isPublishedSite ? "commit" : "domcontentloaded",
+                    waitUntil: "domcontentloaded",
                     timeout: NAVIGATION_TIMEOUT_MS,
                 });
                 await page.locator("body").waitFor({ state: "visible", timeout: BODY_TIMEOUT_MS });
-                if (isPublishedSite) {
-                    await page.waitForFunction(
-                        () => Boolean(document.body && (
-                            document.body.innerText.trim().length > 0 ||
-                            document.querySelector("#SITE_CONTAINER, #PAGES_CONTAINER")
-                        )),
-                        null,
-                        { timeout: 20000 }
-                    ).catch(() => {});
-                }
                 await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
             } catch (error) {
                 report.navigationFailures.push({
@@ -201,30 +185,25 @@ async function main() {
             }
 
             const finalUrl = new URL(page.url());
-            if (["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
+            if (!isPublishedSite && ["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE",
                 });
                 continue;
             }
+            if (!isAllowedWixPreviewHost(finalUrl.hostname) || /^(login|accounts|manage)\./i.test(finalUrl.hostname)) {
+                report.navigationFailures.push({ route: activeRoute, message: "WIX_PREVIEW_RESOLVED_TO_UNTRUSTED_HOST:" + finalUrl.hostname });
+                continue;
+            }
             if (!previewOriginLocked) {
                 previewOrigin = finalUrl.origin;
                 report.previewHost = finalUrl.hostname;
                 previewOriginLocked = true;
-            } else if (!sameOriginOrMarianAlias(finalUrl.origin, previewOrigin)) {
+            } else if (finalUrl.origin !== previewOrigin) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "CROSS_ORIGIN_REDIRECT:" + finalUrl.hostname,
-                });
-                continue;
-            } else {
-                previewOrigin = finalUrl.origin;
-            }
-            if (/^(?:accounts|login|manage)\.wix\.com$/i.test(finalUrl.hostname)) {
-                report.navigationFailures.push({
-                    route: activeRoute,
-                    message: "AUTHENTICATION_REDIRECT",
                 });
                 continue;
             }
