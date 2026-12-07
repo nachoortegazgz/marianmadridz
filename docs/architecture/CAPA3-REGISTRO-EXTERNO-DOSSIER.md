@@ -5,7 +5,7 @@
 **Estado global:** DISEÑO CONSOLIDADO / TRANSPORTE EXTERNO PENDIENTE  
 **Rama de referencia inspeccionada:** `main` · HEAD documentado `944eb225b63260353cf283c87b0c0b6f07af6caf`  
 **Propietario transaccional:** Wix Apps nativas + Wix CMS propio, según dominio  
-**Repositorio documental externo previsto:** SharePoint (tenant/biblioteca aún no verificados)
+**Repositorio documental identificado:** SharePoint · sitio `Marian Madrid - Archivo de Cumplimiento` · biblioteca `MarianMadrid_RegistroFiscal`
 
 > Este dossier consolida decisiones, contratos y hallazgos encontrados en el repositorio. No constituye dictamen fiscal, aprobación del PGC, certificación SIF/VERI*FACTU, ni evidencia de que SharePoint, Microsoft 365 o Power Automate estén conectados.
 
@@ -311,6 +311,6 @@ La exportación laboral deberá conservar los datos exigibles, identidad del tra
 
 ## 15. Conclusión ejecutiva
 
-La Capa 3 ya dispone de una base backend real para preparar un paquete JSON contable/fiscal minimizado, determinista y verificable. No existe evidencia de transporte externo operativo. SharePoint, Power Automate, tenant, biblioteca, permisos, retención, DLP y recepción por asesoría siguen pendientes. El mapeo PGC automático no está aprobado. La remisión AEAT/SIF es un flujo normativo separado y no debe confundirse con el archivo documental. El registro laboral requiere su propio contrato y controles.
+La Capa 3 dispone de una base backend para preparar un paquete JSON contable/fiscal minimizado, determinista y verificable. El sitio y la biblioteca SharePoint existentes están identificados, pero no existe evidencia de transporte externo operativo. Siguen pendientes los permisos de aplicación, la ingesta, los validadores automáticos, Power Automate, retención, DLP y aceptación por asesoría. El mapeo PGC automático no está aprobado. La remisión AEAT/SIF es un flujo normativo separado y no debe confundirse con el archivo documental. El registro laboral requiere su propio contrato y controles.
 
 **Estado final:** preparación de exportación IMPLEMENTADA; automatización y transporte externo PENDIENTES; registro normativo oficial NO HABILITADO; aceptación E2E NO ACREDITADA.
