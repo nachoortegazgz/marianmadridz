@@ -41,7 +41,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47835656086`.
 - [x] `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales PASS contra CMS mock. Validan bootstrap cerrado, read-back, auditoría append-only, atribución del actor, replay idempotente, liberación del lock y ledger gate (run `47835656086`).
 - [x] Snapshot CMS consistente y correlación Wix Orders/Bookings V2: CajaActual legacy PRUEBA/OPEN/ONLINE sin sesión ni actividad; 0 movimientos/0 transacciones; sin lock. #10033 POS/FULLY_REFUNDED y booking CANCELED/PAID; #10032 POS/PAID mixto y booking CANCELED/PAID; CitasF2 conserva CONFIRMED/PENDING_LEDGER/0 € para ambos. Tres compensaciones PENDING_RECOVERY/attempts=0; una refund sin IDs de origen.
-- [ ] Verificar sincronización del SHA main en Wix y refrescar snapshot justo antes de ejecutar.
+- [ ] Verificar en el sitio publicado que el botón `Regularizar caja inicial` aparece para LEGACY_UNVERIFIED y refrescar snapshot justo antes de ejecutar; no inferir despliegue desde GitHub main.
 - [ ] Invocar `SESSION_RECONCILE` desde el botón `Regularizar caja inicial` en sesión autenticada publicada, confirmar la modal y comprobar read-back `CANONICAL_BOOTSTRAP`, `CERRADA`, auditoría persistida y sin sessionId. No se ha invocado en Runtime; no reintentar las tres compensaciones fiscales.
 
 ### G5 — SharePoint
