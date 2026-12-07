@@ -72,9 +72,16 @@ async function main() {
     const baseURLValue = String(process.env.WIX_PREVIEW_URL || "").trim();
     assert.ok(baseURLValue, "WIX_PREVIEW_URL_REQUIRED");
     const baseURL = new URL(baseURLValue);
-    assert.equal(baseURL.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
-    assert.equal(baseURL.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
-    assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
+    assert.equal(baseURL.protocol, "https:", "WIX_RUNTIME_URL_MUST_BE_HTTPS");
+    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
+    assert.ok(isPublishedSite || baseURL.hostname === "wix.to", "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
+    if (!isPublishedSite) {
+        assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
+    } else {
+        assert.equal(baseURL.pathname, "/", "WIX_PUBLISHED_SITE_URL_MUST_BE_ROOT");
+        assert.ok(!baseURL.search && !baseURL.hash && !baseURL.username && !baseURL.password,
+            "WIX_PUBLISHED_SITE_URL_MUST_NOT_CONTAIN_QUERY_OR_CREDENTIALS");
+    }
     assert.ok(!baseURL.username && !baseURL.password && !baseURL.search && !baseURL.hash,
         "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
     const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
@@ -117,7 +124,7 @@ async function main() {
             const request = route.request();
             if (request.isNavigationRequest()) {
                 const target = new URL(request.url());
-                if (["marianmadrid.es", "www.marianmadrid.es"].includes(target.hostname)) {
+                if (!isPublishedSite && ["marianmadrid.es", "www.marianmadrid.es"].includes(target.hostname)) {
                     await route.abort("blockedbyclient");
                     return;
                 }
@@ -201,7 +208,7 @@ async function main() {
             }
 
             const finalUrl = new URL(page.url());
-            if (["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
+            if (!isPublishedSite && ["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE",
