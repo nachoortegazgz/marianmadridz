@@ -8,6 +8,10 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 
 **G0 offline completado:** push post-merge #1028 [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086), SHA `0325ce37df66700bef43bb4492a535881a78372d`: 122 suites / 1.096 PASS / 0 FAIL; Layer 1 40/541; Layer 2 21/278; SDK, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491): SUCCESS.
 
+## Consolidación de desarrollo TPV — 2026-12-07
+
+La auditoría TPV/Wix (AUD-TPV-001…022) ya está integrada en el backlog único de ejecución: [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md). La checklist conserva los hallazgos, IDs y criterios de cierre como evidencia; el backlog los ordena por dependencias y aceptación. No mantener tareas duplicadas ni marcar resuelto sin evidencia por SHA, run, entorno y read-back.
+
 ## Pendientes prioritarios
 
 - [x] **PRs revisadas hasta #1028:** #1028 integrada; #1024, #1026 y #1027 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
