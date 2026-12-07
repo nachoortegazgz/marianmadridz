@@ -257,6 +257,33 @@ test("TPV bridge cancels a pending exponential context retry when destroyed", as
     assert.equal(harness.posted.length, 0, "destroyed bridge must not publish a late context");
 });
 
+test("TPV bridge does not retry timed-out bootstrap reads that Wix cannot cancel", async () => {
+    const harness = createWidgetHarness();
+    let contextCalls = 0;
+    const bridge = createWidgetBridge(harness.widget, {
+        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT],
+        transport: "wix-html-component",
+        handshakeTimeoutMs: 1000,
+        contextTimeoutMs: 1000,
+        contextAttemptTimeoutMs: 20,
+        onContextReady: async () => {
+            contextCalls += 1;
+            return new Promise(() => {});
+        },
+    });
+
+    try {
+        harness.emit(readyMessage("c".repeat(64), false, "ready-context-timeout"));
+        await waitFor(() => harness.posted.length === 1);
+        assert.equal(contextCalls, 1, "a timed-out, non-cancellable bootstrap must not be duplicated");
+        assert.equal(harness.posted[0].payload.status, "ERROR");
+        assert.equal(harness.posted[0].payload.data.contextStatus, "UNAVAILABLE");
+        assert.equal(harness.posted[0].payload.error.code, "WIDGET_CONTEXT_TIMEOUT");
+    } finally {
+        bridge.destroy();
+    }
+});
+
 test("TPV bridge reports context failures without inventing custom permission state", async () => {
     const harness = createWidgetHarness();
     const bridgeErrors = [];
