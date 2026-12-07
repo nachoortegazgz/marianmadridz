@@ -88,7 +88,7 @@ test("TPV error catalog exposes the active-identity authentication error", async
 });
 
 
-test("all TPV v3 WebMethods leave page access to Wix-native roles and contain no user/role authorization guard", async () => {
+test("all TPV v3 WebMethods leave role filtering to Wix-native page permissions and contain no user/role-specific authorization guard", async () => {
     const modules = [
         "tpvAuditoria.web.js",
         "tpvCaja.web.js",

@@ -300,7 +300,7 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
 
 // TODO(#416): Add registrarVenta idempotency, product-not-found and Draft Order integration tests when the test environment is available.
  // Local verification was blocked: git clone could not resolve github.com (DNS); npm view @wix/ecom@1.0.2539 timed out.
-test("every TPV WebMethod uses Wix-native page access and best-effort identity attribution", async () => {
+test("every TPV WebMethod uses Wix-native page role access and mandatory server-side identity authentication", async () => {
     const files = [
         "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
         "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",

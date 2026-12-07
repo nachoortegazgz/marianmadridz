@@ -322,7 +322,7 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-ATTRIBUTION-01 Wix identity is best-effort attribution and never an access gate', async () => {
+test('SECURITY-TPV-IDENTITY-01 only active Wix USER and MEMBER identities may invoke TPV WebMethods', async () => {
   const security = await import('../security.js');
   const userId = '66666666-6666-4666-8666-666666666666';
   const memberId = '77777777-7777-4777-8777-777777777777';
