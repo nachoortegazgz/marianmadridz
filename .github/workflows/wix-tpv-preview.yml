@@ -85,11 +85,27 @@ jobs:
           CLI_API_KEY: ${{ secrets.CLI_API_KEY }}
         run: |
           set -euo pipefail
-          wix setup
-          wix login --api-key "$CLI_API_KEY"
-          whoami > "$RUNNER_TEMP/wix-whoami.log"
-          test -s "$RUNNER_TEMP/wix-whoami.log"
-          echo "Wix CLI authentication verified"
+          # Run wix preview and fail closed if preview not properly created
+          set +e
+          npm run wix preview > "$RUNNER_TEMP/wix-preview.log" 2>&1 || true
+          PREVIEW_EXIT_CODE=$?
+          set -e
+          # Fail if wix preview command failed (exit code != 0)
+          if [ "$PREVIEW_EXIT_CODE" -ne 0 ]; then
+            echo "::error::wix preview command failed with exit code $PREVIEW_EXIT_CODE"
+            echo "::error::Preview deployment failed - check $RUNNER_TEMP/wix-preview.log for details"
+            exit 1
+          fi
+          # Verify the specific Wix success signal - do NOT accept generic http, ready, localhost
+          # The grep for "http" alone would match error messages/docs; only accept if
+          # "Wix preview started successfully" is explicitly present
+          if ! grep -Eqi "Wix preview started successfully" "$RUNNER_TEMP/wix-preview.log"; then
+            echo "::error::No valid Wix Preview startup signal found in log"
+            echo "::error::Expected 'Wix preview started successfully' but not found"
+            echo "::error::Do NOT accept: http (error/docs), ready, localhost, 127.0.0.1"
+            exit 1
+          fi
+          echo "::notice::Wix Preview started successfully confirmed"
       - name: Verify Wix site binding
         run: |
           node -e "const c=require('./wix.config.json'); if(c.siteId!=='188bed94-177c-4bc9-a9f0-35080d874f3e'||!c.uiVersion) process.exit(1)"
