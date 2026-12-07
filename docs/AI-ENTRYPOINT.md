@@ -4,7 +4,7 @@
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` es el único sitio QA designado por el propietario; los datos/operaciones de prueba son sintéticos. Wix CLI Preview y su workflow han sido retirados. Las PR ejecutan gates offline; el smoke del sitio publicado es read-only y no se ejecuta en PR. La clasificación QA solo cambia por orden expresa del propietario.
 
-**HEAD observado en main:** `8806d0e394e42757923159a8f7b64637a8734ed1`. La candidata anterior pasó 120 suites / 1.084 PASS / 0 FAIL en run 47812807958 (SHA `a0041d8...`). La candidata actual #999 añade revalidación del canal POS y una regresión offline aún pendiente de nueva ejecución. **Release: NO-GO comercial.** GitHub main no acredita código instalado en Wix.
+**HEAD observado en main:** `8806d0e394e42757923159a8f7b64637a8734ed1`. La candidata #999 pasó 120 suites / 1.085 PASS / 0 FAIL en run 47818064216 (SHA `25e5cae...`), Layer 1 538/0, Layer 2 296/0, tres verificadores SDK y ESLint SUCCESS. El guard POS y `CRON-FISCAL-RECOVERY-05` están incluidos en esa ejecución. **Release: NO-GO comercial.** GitHub main no acredita código instalado en Wix.
 
 ## Orden de lectura
 
