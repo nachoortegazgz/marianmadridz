@@ -294,6 +294,21 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [item]);
   const updatedIntent = { ...item, draftOrderReason: "QA_RESETTABLE" };
   assert.equal(await H.TransaccionesTPV_beforeUpdate(updatedIntent), updatedIntent);
+  const appendedPayment = {
+    ...item,
+    paymentSelection: [{
+      medioPago: "EFECTIVO",
+      importe: 10,
+      importeCambio: 0,
+      importeAplicado: 10,
+      externalReference: null,
+      externalPaymentConfirmed: false,
+      paymentIntentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      amountMinor: 1000,
+      writeStatus: "NOT_STARTED",
+    }],
+  };
+  assert.equal(await H.TransaccionesTPV_beforeUpdate(appendedPayment), appendedPayment);
   await assert.rejects(
     () => H.TransaccionesTPV_beforeUpdate({ ...item, totalVenta: 999, totalVentaMinor: 99900 }),
     /TPV_TRANSACTION_IMMUTABLE_FIELD:totalVenta/
