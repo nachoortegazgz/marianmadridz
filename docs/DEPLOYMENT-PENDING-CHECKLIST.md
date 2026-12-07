@@ -178,3 +178,19 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 - [ ] Emitir GO técnico, operativo y fiscal por separado.
 
 **Estado:** NO-GO comercial hasta cerrar los gates aplicables. Las secciones A/B históricas que describen Wix Preview quedan sustituidas por este addendum.
+
+
+### G1 — snapshot read-only #416 (actualización 2026-12-07)
+
+- [x] Inventario consistente de las 13 colecciones nativas.
+- [x] Query actual de `CajaActual`, `ControlOperativo`, `MovimientosCaja`, `TransaccionesTPV`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ`, `RegistroIntegracion` y `CitasF2`.
+- [x] Get Order + List Transactions para #10032 y #10033.
+- [x] Query Extended Bookings V2 para los dos bookingId.
+- [x] Documentar discrepancias en [issue #416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
+- [ ] Confirmación documental del titular sobre naturaleza real de ambos pedidos.
+- [ ] Conciliación con liquidación Wix Payments y extracto bancario.
+- [ ] Localizar factura/documento original o acreditar que no fue emitido.
+- [ ] Decisión contable sobre el pedido mixto #10032.
+- [ ] Reconciliar Booking V2 y CitasF2 solo tras evidencia y autorización.
+
+**Bloqueo vigente:** ambos pedidos Wix tienen `demo=false`; #10032 está PAID sin refund y #10033 FULLY_REFUNDED con refund SUCCEEDED. Los bookings están CANCELED/PAID. No se permite ningún writer automático.
