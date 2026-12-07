@@ -388,4 +388,11 @@ test("legacy CajaActual reconciliation is visible only for the unverified projec
   assert.match(tpvHtml, /projectionStatus !== "CANONICAL_BOOTSTRAP"/);
   assert.match(tpvHtml, /cashRegisterStatus !== "CERRADA"/);
   assert.match(tpvHtml, /SESSION_RECONCILE/);
+  const writeStart = tpvHtml.indexOf("const WRITE_OPERATIONS");
+  const writeEnd = tpvHtml.indexOf("]);", writeStart);
+  const synchronizedStart = tpvHtml.indexOf("const STATE_SYNCHRONIZED_OPERATIONS");
+  const synchronizedEnd = tpvHtml.indexOf("]);", synchronizedStart);
+  assert.ok(writeStart >= 0 && writeEnd > writeStart);
+  assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("\\\"SESSION_RECONCILE\\\""));
+  assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("\\\"SESSION_RECONCILE\\\""));
 });
