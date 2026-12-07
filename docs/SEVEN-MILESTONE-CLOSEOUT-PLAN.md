@@ -1,3 +1,5 @@
+> **Supersedencia 2026-12-07:** las secciones históricas que exigen Wix CLI Preview quedan retiradas. No ejecutar sus pasos. El flujo vigente es CI offline en PR y smoke público read-only fuera de PR: [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+
 # Plan de cierre y despliegue — Marian Madrid
 
 **Revisión:** 2026-12-07 08:05 Europe/Madrid  
@@ -132,17 +134,18 @@ La lista ejecutable por tareas está en [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMEN
 
 El propietario ha ordenado omitir Wix Preview y la verificación online de PR. El flujo de aceptación de cambios se limita a tests offline. El workflow Runtime publicado no participa en los checks de PR.
 
-### G0 — Calidad offline de la candidata #994
+### G0 — Baseline offline y candidata actual #999
 
 - [x] Consolidar cambios de crawler publicado read-only y SharePoint en una sola PR Draft.
 - [x] Eliminar workflow heredado Wix CLI Preview de `main` (commit `8806d0e`).
 - [x] Quitar trigger `pull_request` del workflow de Runtime publicado.
 - [x] Retirar auditoría npm online del evento PR.
-- [x] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA exacto de #994: run 47812807958, 120 suites / 1.084 PASS / 0 FAIL.
+- [x] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA baseline `a0041d8...`: run 47812807958, 120 suites / 1.084 PASS / 0 FAIL.
 - [x] Ejecutar verificadores SDK (Cart V2, Order Transactions, TPV) y ESLint: SUCCESS.
+- [ ] Repetir `npm ci`, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint sobre el HEAD actual de #999; registrar nuevo run/SHA.
 - [ ] Corregir fallos con diffs verificables; no aceptar mocks que oculten defectos.
 
-**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0; SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS. Secret scanning SUCCESS en run 47812807905. El run fue anterior a la eliminación del workflow Preview; `main` ya no contiene ese workflow desde `8806d0e`. G0 offline está cerrado; no acredita Runtime, CMS, SharePoint ni aceptación comercial.
+**Evidencia baseline:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0; SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS. Secret scanning SUCCESS en run 47812807905. El candidato #999 añade guard POS, test nuevo y elimina PTY; su batería completa aún no tiene run verde. El último run 47816273385 falló porque un test Z leía el workflow Preview eliminado; se corrigió. `main` ya no contiene el workflow Preview desde `8806d0e`.
 
 ### G1 — Readiness funcional sin Preview
 
@@ -155,7 +158,7 @@ El propietario ha ordenado omitir Wix Preview y la verificación online de PR. E
 
 Reservas Bookings V2, ciclo TPV/caja, devoluciones/inventario, SharePoint Runtime, fiscalidad y hardware siguen pendientes según sus listas originales. La retirada de Preview no convierte esos hitos en aceptados: Runtime, CMS, proveedores, permisos externos, hardware y conformidad fiscal siguen sin comprobarse.
 
-**Release:** NO-GO comercial. G0 está cerrado con CI offline verde; Runtime/CMS/SharePoint, reservas, TPV operativo, fiscalidad y hardware siguen pendientes.
+**Release:** NO-GO comercial. El baseline offline está verde; el candidato #999 necesita nueva ejecución por el guard POS añadido. Runtime/CMS/SharePoint, reservas, TPV operativo, fiscalidad y hardware siguen pendientes.
 
 
 ### G1 — snapshot y reconciliación P0 #416 (2026-12-07)
