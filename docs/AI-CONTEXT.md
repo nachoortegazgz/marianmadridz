@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1012; SharePoint offline y CI push verificados)  
+**Corte:** 2026-12-07 (main post-merge #1012; CI push verificado; #416 en intervención)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código/workflow con CI SUCCESS:** `d62f458288c76d8c22507ea112c025875779ab17`  
+**Último SHA de código/workflow con CI SUCCESS:** `7c394ccac7043d74de4ec4678ca963355c3760d4`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -58,7 +58,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - `[Ejecutado en Wix Runtime]`: ejecución real identificada, request/response y read-back.
 - `[No comprobado]`: sin evidencia suficiente.
 
-No convertir CI offline en Runtime PASS. Smoke público no acredita persistencia ni identidad. La existencia de un runner no significa que se haya ejecutado.
+No convertir CI offline en Runtime PASS. Smoke público no acredita persistencia ni identidad. La existencia de un runner no significa que se haya ejecutado. La rama de intervención registra las suites TPV y del sitio publicado omitidas en Layer 2 y corrige el fallo de clasificación detectado en la primera PR de trabajo; CI del HEAD actual sigue pendiente.
 
 ## 6. Documentos canónicos
 
