@@ -183,7 +183,7 @@ async function main() {
             let response;
             try {
                 response = await page.goto(target, {
-                    waitUntil: isPublishedSite ? "commit" : "domcontentloaded",
+                    waitUntil: isPublishedSite ? "domcontentloaded" : "commit",
                     timeout: NAVIGATION_TIMEOUT_MS,
                 });
                 await page.locator("body").waitFor({ state: "visible", timeout: BODY_TIMEOUT_MS });
@@ -195,7 +195,12 @@ async function main() {
                         )),
                         null,
                         { timeout: 20000 }
-                    ).catch(() => {});
+                    ).catch((error) => {
+                        report.navigationFailures.push({
+                            route: activeRoute,
+                            message: "PUBLISHED_DOM_RENDER_TIMEOUT:" + redactText(error?.message || error),
+                        });
+                    });
                 }
                 await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
             } catch (error) {
