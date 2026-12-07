@@ -2,17 +2,19 @@
 
 **Estado:** estructura física identificada; integración Wix → SharePoint diseñada, no activada.  
 **Fuente operativa:** inventario de árbol SharePoint facilitado por el propietario y ADR alojado en SharePoint.  
-**Última comprobación de conexión:** 2026-12-07.
+**Última comprobación de conexión y árbol:** 2026-12-07.
 
 ## 1. Identidad y alcance
 
 - **Sitio:** Marian Madrid - Archivo de Cumplimiento.
 - **URL del sitio:** https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento
 - **Biblioteca documental:** `MarianMadrid_RegistroFiscal`.
+- **Microsoft Graph site ID:** `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- **Microsoft Graph drive ID de la biblioteca:** `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
 - **Naturaleza:** repositorio documental corporativo histórico y operativo estructurado; no es un repositorio temporal de pruebas.
 - **Alcance:** facturación emitida y recibida, cierres Z, libros de registro AEAT, paquetes de gestoría, inventario/stock, documentación laboral y auditoría/trazabilidad.
 
-La consulta de Microsoft 365 confirmó el sitio y devolvió dos bibliotecas disponibles: `Documentos` y `MarianMadrid_RegistroFiscal`. La biblioteca de cumplimiento está presente. El árbol de carpetas de este documento reproduce el inventario facilitado por el propietario; no se afirma que cada carpeta se haya vuelto a enumerar individualmente mediante Graph en esta intervención.
+La consulta de Microsoft Graph confirmó el sitio y devolvió dos bibliotecas: `Documentos` y `MarianMadrid_RegistroFiscal`. Se enumeró la raíz de la biblioteca de cumplimiento y se recorrieron sus ocho áreas y las subcarpetas descritas en el árbol siguiente. La estructura de primer y segundo nivel queda contrastada con el inventario facilitado por el propietario.
 
 **Regla de preservación:** conservar `MarianMadrid_RegistroFiscal` y su contenido histórico. No crear una biblioteca paralela para sustituirla, no migrar, renombrar ni borrar su contenido como parte de la integración. Cualquier futura migración requerirá una decisión explícita, inventario, correspondencia, verificación de integridad y plan de reversión.
 
@@ -75,7 +77,7 @@ El informe de inventario propone estudiar `AAAAMM` (por ejemplo, `202610`) como 
 | `07_Laboral_RD8_2019` | Registros horarios mensuales |
 | `08_Auditoria_y_Trazabilidad` | ADRs, alertas del sistema y logs de integridad/hash-chain |
 
-La ubicación de un artefacto no cambia su naturaleza ni lo convierte por sí sola en factura emitida, asiento contable, presentación AEAT o registro laboral legalmente validado. La SSOT transaccional permanece en Wix y sus aplicaciones nativas según el dominio; SharePoint custodia documentos y evidencias.
+La enumeración Graph confirma la existencia de las ocho carpetas raíz, las carpetas `2026/10` de facturación y cierres, las subcarpetas de libros, paquetes, inventario, laboral y auditoría, así como el ADR en su ubicación indicada. La carpeta `03_Cierres_Z_Diarios/2026/10` aparece sin hijos en la lectura consultada. La ubicación de un artefacto no cambia su naturaleza ni lo convierte por sí sola en factura emitida, asiento contable, presentación AEAT o registro laboral legalmente validado. La SSOT transaccional permanece en Wix y sus aplicaciones nativas según el dominio; SharePoint custodia documentos y evidencias.
 
 ## 4. ADR de metadatos condicionales
 
