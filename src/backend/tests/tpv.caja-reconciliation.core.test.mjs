@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCanonicalUnverifiedCajaProjection, isLegacyUnverifiedCajaActualReconciliable } from "../tpv/tpvCajaReconciliationCore.js";
 import { assertTpvCajaIntegrity, getTpvRuntimeState } from "../tpv/tpvUtils.js";
-import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
+import { TPV_RUNTIME_POLICY, BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, SINGLETONS, CONTROL_TYPE } from "../internalConfig.js";
+import { reconcileUnverifiedCajaActual } from "../tpv/tpvRepository.js";
+import { wixDataMock } from "./loader.mjs";
 
 function fixture() {
     return {
@@ -222,4 +224,109 @@ test("legacy CajaActual CMS placeholders are cleared into the same canonical boo
     assert.deepEqual(updated.conceptOperations.tpvRuntime.legacyProjection.closedAt, legacy.closedAt);
     assert.equal(updated.conceptOperations.tpvRuntime.legacyProjection.ticketMarkersPresent, true);
     assertTpvCajaIntegrity(updated, { allowBootstrap: true });
+});
+
+
+test.beforeEach(() => {
+    wixDataMock._reset();
+});
+
+function controlRows() {
+    return wixDataMock._store.get(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+}
+
+function auditRows() {
+    return controlRows().filter((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT);
+}
+
+function releasedFiscalLock() {
+    return controlRows().find((row) =>
+        row.controlType === CONTROL_TYPE.SLOT_LOCK &&
+        row.dedupeKey === "FISCAL_LEDGER_HASH_SEQUENCE"
+    );
+}
+
+test("repository writer reconciles the exact legacy singleton, confirms read-back and appends one stable audit", async () => {
+    const legacy = fixture();
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, [legacy]);
+
+    const first = await reconcileUnverifiedCajaActual("trace-416-repository-writer-001", {
+        actorId: "MEMBER:qa-reconciliation-operator",
+    });
+
+    assert.equal(first.created, true);
+    assert.equal(first.replayed, false);
+    assert.equal(first.auditPersisted, true);
+    assert.ok(first.auditId);
+    assert.equal(first.snapshot.projectionStatus, "CANONICAL_BOOTSTRAP");
+    assert.equal(first.snapshot.cashRegisterStatus, "CERRADA");
+    assert.equal(first.snapshot.canStartSession, true);
+
+    const saved = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0];
+    assert.equal(saved._id, SINGLETONS.CAJA_ACTUAL_ITEM_ID);
+    assert.equal(saved.singletonKey, SINGLETONS.CAJA_PRINCIPAL);
+    assert.equal(saved.cashRegisterStatus, "CERRADA");
+    assert.equal(saved.snapshotSource, TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE);
+    assert.equal(saved.conceptOperations.tpvRuntime.legacyProjection.reconciliationActorId, "MEMBER:qa-reconciliation-operator");
+    assert.equal(Object.hasOwn(saved, "recordNature"), false);
+    assert.equal(Object.hasOwn(saved, "sessionId"), false);
+
+    assert.equal(auditRows().length, 1);
+    const audit = auditRows()[0];
+    assert.equal(audit._id, first.auditId);
+    assert.equal(audit.operationDescription, "CAJA_LEGACY_PROJECTION_RECONCILED");
+    assert.equal(audit.payload.action, "CAJA_LEGACY_PROJECTION_RECONCILED");
+    assert.equal(audit.payload.actorId, "MEMBER:qa-reconciliation-operator");
+    assert.equal(audit.payload.entityType, "CAJA_ACTUAL");
+    assert.equal(audit.payload.entityId, SINGLETONS.CAJA_ACTUAL_ITEM_ID);
+    assert.equal(audit.payload.source.cashRegisterStatus, "OPEN");
+    assert.equal(audit.payload.destination.cashRegisterStatus, "CERRADA");
+    assert.deepEqual(audit.payload.ledgerPrecondition, {
+        unmarkedMovements: 0,
+        unmarkedTransactions: 0,
+    });
+    assert.equal((wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+    assert.equal((wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) || []).length, 0);
+    assert.equal(releasedFiscalLock()?.payload?.lockStatus, "RELEASED");
+
+    const replay = await reconcileUnverifiedCajaActual("trace-416-repository-writer-replay", {
+        actorId: "MEMBER:different-operator-must-not-replace-original",
+    });
+
+    assert.equal(replay.created, false);
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.auditPersisted, true);
+    assert.equal(replay.auditId, first.auditId);
+    assert.equal(auditRows().length, 1);
+    assert.equal(auditRows()[0].payload.actorId, "MEMBER:qa-reconciliation-operator");
+    assert.equal(releasedFiscalLock()?.payload?.lockStatus, "RELEASED");
+});
+
+test("repository writer refuses an unmarked movement or transaction ledger and releases its lock", async () => {
+    const ledgerCollections = [
+        BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+        BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+    ];
+
+    for (const collection of ledgerCollections) {
+        wixDataMock._reset();
+        const legacy = fixture();
+        wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, [legacy]);
+        wixDataMock._seed(collection, [{
+            _id: "legacy-unmarked-ledger-row",
+            operationDescription: "legacy row without a QA marker",
+            amount: 1,
+        }]);
+
+        await assert.rejects(
+            () => reconcileUnverifiedCajaActual("trace-416-ledger-gate-" + collection, {
+                actorId: "MEMBER:qa-reconciliation-operator",
+            }),
+            (error) => error?.message === "TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY"
+        );
+
+        assert.deepEqual(wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0], legacy);
+        assert.equal(auditRows().length, 0);
+        assert.equal(releasedFiscalLock()?.payload?.lockStatus, "RELEASED");
+    }
 });
