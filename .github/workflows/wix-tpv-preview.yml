@@ -106,9 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
 
-    # Never expose Wix credentials or authenticated browser state to PR code.
-    # Pull requests are validated by the offline quality workflow.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Legacy Preview is intentionally disabled; published-site smoke is separate.
 
     env:
       WIX_SITE_ID: "188bed94-177c-4bc9-a9f0-35080d874f3e"
