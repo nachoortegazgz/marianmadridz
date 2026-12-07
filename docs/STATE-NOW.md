@@ -25,7 +25,7 @@ Detalle y secuencia pendiente: [Capa 3 — estado de integración Wix → ShareP
 - [Verificado en código] `sharePointGraph.contract.test.mjs` incorpora aserciones de regresión para la creación de todos los segmentos y el mantenimiento de `conflictBehavior=fail`.
 - [No ejecutado] La prueba no se ha ejecutado en esta intervención; no hay resultado CI ni Runtime asociado al cambio.
 - [No comprobado] Grant Graph `write`, secretos Wix correctos, creación real de carpetas, upload y read-back SHA-256.
-- [No fusionado] Los cambios están en `docs/c3-development-handoff-20261207`, pendientes de PR/revisión. No forman parte de `main`.
+- [Verificado en GitHub] PR [#979](https://github.com/nachoortegazgz/marianmadridz/pull/979) abierta contra `main`; rama `docs/c3-development-handoff-20261207`. [No fusionado] Los cambios no forman parte de `main` y no se dispone todavía de resultado CI para este HEAD.
 - Handoff completo: [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](integraciones/CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
 
 ## Revalidación GitHub / Wix Runtime — 2026-12-06
