@@ -25,9 +25,6 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Push CI main [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086) SUCCESS: Layer 1 40 suites / 541 PASS; Layer 2 21 suites / 278 PASS; suite completa 122 suites / 1.096 PASS / 0 FAIL. SDK cart/transactions/TPV, ESLint y npm audit SUCCESS.
 - Gitleaks full-history [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491) SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
-- CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
-- CI PR #1012: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS.
-- Merge #1016 en `5980539`; push CI [47832101574](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) SUCCESS con los recuentos anteriores. Gitleaks [47832101294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) SUCCESS.
 - PR #1028 integrada; #1024, #1026 y #1027 cerradas como supersedidas/no fusionadas. Consultar GitHub para el estado vivo de PR abiertas.
 - Release **NO-GO comercial**.
 
