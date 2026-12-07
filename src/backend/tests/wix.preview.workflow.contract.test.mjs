@@ -53,4 +53,6 @@ test("crawler accepts only HTTPS Marian origins and strips sensitive URL compone
     assert.ok(smoke.includes("function normalizeInternalLink"));
     assert.ok(smoke.includes("SENSITIVE_QUERY_KEY.test(key)"));
     assert.ok(smoke.includes("SKIP_PATH.test(url.pathname)"));
+    assert.ok(smoke.includes("runtimeHost: baseURL.hostname"));
+    assert.doesNotMatch(smoke, /isPublishedSite|previewOrigin|previewHost|WIX_PREVIEW_URL|WIX_EDITOR_PREVIEW/);
 });
