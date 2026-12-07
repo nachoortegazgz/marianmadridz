@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 13:18 Europe/Madrid  
+**Corte:** 2026-12-07 (post-run #1009)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código con CI SUCCESS:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
+**Último SHA de código/workflow con CI SUCCESS:** `55c7ca9db8e73d6013b37ff79ea0388ba518d0d8`  
 **Release:** **NO-GO comercial**.
 
-La comparación GitHub confirma que los commits posteriores al SHA `bdacee` son exclusivamente documentales. Los checks del SHA `bdacee` verifican el código vigente; antes de una nueva intervención, confirmar que `main` no contiene commits de código posteriores.
+**HEAD main observado:** `dd80e2fde5cb3142486ed246366ca587cc8dd3f6`. La comparación GitHub desde `55c7ca9` confirma que el contenido del workflow offline es idéntico y los cambios restantes son documentales. El SHA `55c7ca9` valida el código y el workflow vigentes; confirmar HEAD antes de cada nueva intervención.
 
 ## 1. CI verificado
 
@@ -28,7 +28,7 @@ La comparación GitHub confirma que los commits posteriores al SHA `bdacee` son 
 
 El run anterior [47822718174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47822718174) falló con 1.085 PASS / 1 FAIL por una aserción demasiado amplia que prohibía la mera lectura de `WIX_STORAGE_STATE_PATH`. Se corrigió para comprobar que la variable está vacía y que no se usa `storageState`; el run posterior de main quedó verde.
 
-El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El SHA `bdacee` sigue siendo el último SHA de lógica de negocio con CI ejecutado en main; los commits posteriores son documentación y endurecimiento del workflow.
+El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El SHA `55c7ca9` valida el contenido actual del workflow offline y el código de la rama; `main` solo difiere en documentación respecto a ese árbol validado.
 
 ## 2. Integración de código en main
 
