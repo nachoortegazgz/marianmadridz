@@ -10,9 +10,9 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar main y gates offline
-- [x] PR revisadas hasta #1016: #1010, #1012, #1014 y #1016 integradas; #1011, #1013, #1018 y #1019 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
+- [x] PR revisadas hasta #1028: #1028 integrada; #1024, #1026 y #1027 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
 - [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
-- [x] CI offline y sintaxis de runners: 121 suites / 1.094 PASS / 0 FAIL en run `47833968750`; Gitleaks `47833968551` SUCCESS.
+- [x] CI offline main post-merge #1028: 122 suites / 1.096 PASS / 0 FAIL en run `47835656086`; Gitleaks `47835655491` SUCCESS.
 - [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
 - Mantener la regla: cada cambio de código nuevo debe pasar los gates offline en su SHA exacto.
 
@@ -24,12 +24,12 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 
 ### G2 — Reservas
 - [x] Cobertura offline contractual ejecutada: writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación.
-- [x] CI Layer 1: 40 suites / 541 PASS / 0 FAIL en run `47832101574`.
+- [x] CI Layer 1: 40 suites / 541 PASS / 0 FAIL en run `47835656086`.
 - Runtime autenticado y read-back siguen siendo evidencia independiente pendiente; no usar Preview como requisito.
 
 ### G3 — TPV y caja
 - [x] Cobertura offline contractual ejecutada: venta, pagos nativos/offline, devoluciones, ledger, apertura/read-back, arqueo por medio, segundo conteo, Cierre Z manual e idempotencia.
-- [x] CI Layer 2: 20 suites / 276 PASS / 0 FAIL; suite completa 121 / 1.093 PASS / 0 FAIL en run `47832101574`.
+- [x] CI Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL en run `47835656086`.
 - [ ] Runtime autenticado `read-only` y persistencia real siguen pendientes; esta fase no los ejecuta.
 - No ejecutar `session-open` ni `e2e` sin verificar guardas externas y autorización expresa de escrituras sintéticas.
 - Mantener arqueo separado por medio de pago y rectificaciones append-only.
@@ -38,14 +38,14 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ### G4 — Reconciliación #416
 - [x] Implementado `reconciliarCajaLegacy` como operación separada de SESSION_OPEN, con auth/rate-limit, locks de proyección/fiscal, singleton exacto, ledger gate, bootstrap `CERRADA`, read-back y auditoría append-only.
 - [x] El evento de auditoría conserva el actor autenticado original en `legacyProjection.reconciliationActorId`; replay usa ese actor estable para mantener idempotencia.
-- [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47832101574`.
-- [ ] Ejecutar CI de `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales contra CMS mock cubren persistencia/read-back/auditoría/actor/replay y ledger gate.
+- [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47835656086`.
+- [x] `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales PASS contra CMS mock. Validan bootstrap cerrado, read-back, auditoría append-only, atribución del actor, replay idempotente, liberación del lock y ledger gate (run `47835656086`).
 - [ ] Obtener snapshot CMS actual read-only; correlacionar compensaciones/proyecciones con eventos, pedidos y reservas de origen.
 - [ ] Invocar el writer solo después de verificar origen, singleton, ledgers y precondiciones. No se ha invocado en Runtime ni se han reintentado las tres compensaciones fiscales pendientes.
 
 ### G5 — SharePoint
 - [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
-- [x] Layer 2: 20 suites / 275 PASS / 0 FAIL; suite completa 121 / 1.093 PASS / 0 FAIL en run `47832101574` (main tras merge #1016).
+- [x] Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL en run `47835656086` (main tras merge #1028).
 - [ ] Verificar permiso Graph write efectivo y secretos sin exponer valores.
 - [ ] Ejecutar transporte real, metadatos, read-back de bytes/metadatos y SHA-256 contra SharePoint autorizado.
 - No declarar integrado por tener rutas o código de cliente.

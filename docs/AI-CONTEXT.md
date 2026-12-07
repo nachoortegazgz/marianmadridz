@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1020; repository writer test in progress)  
+**Corte:** 2026-12-07 (post-merge #1028; #416 writer offline verified)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código/workflow con CI SUCCESS:** `c084da6fe44713a6f07a75a092f311e28b2cbe12`  
+**Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -21,13 +21,11 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 
 ## 2. Estado verificado
 
-- `main` es la referencia viva; HEAD verificado tras merge #1012: `d62f458288c76d8c22507ea112c025875779ab17`. El push de ese SHA ejecutó workflow offline y Gitleaks con SUCCESS; código, tests y documentación quedan integrados.
-- Backend offline quality gates en main tras merge #1016: [run 47833968750](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) SUCCESS. 121 suites / 1.094 PASS / 0 FAIL; Layer 1: 40 suites / 541 PASS; Layer 2: 20 suites / 275 PASS; SDK checks, ESLint y npm audit SUCCESS. Gitleaks [47833968551](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) SUCCESS.
+- `main` es la referencia viva; HEAD verificado tras merge #1028: `0325ce37df66700bef43bb4492a535881a78372d`.
+- Push CI main [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086) SUCCESS: Layer 1 40 suites / 541 PASS; Layer 2 21 suites / 278 PASS; suite completa 122 suites / 1.096 PASS / 0 FAIL. SDK cart/transactions/TPV, ESLint y npm audit SUCCESS.
+- Gitleaks full-history [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491) SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
-- CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
-- CI PR #1012: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS.
-- Merge #1016 en `5980539`; push CI [47832101574](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) SUCCESS con los recuentos anteriores. Gitleaks [47832101294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) SUCCESS.
-- PR revisadas hasta #1012: #1010 y #1012 integradas en main; #1011 cerrada como supersedida y no fusionada. Consultar GitHub para el estado vivo de PR abiertas.
+- PR #1028 integrada; #1024, #1026 y #1027 cerradas como supersedidas/no fusionadas. Consultar GitHub para el estado vivo de PR abiertas.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
@@ -47,7 +45,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
 - La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
 - Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
-- #416: `reconciliarCajaLegacy` integrado como operación separada, con auth/rate-limit, lock, ledger gate, bootstrap CERRADA, read-back y auditoría append-only atribuida al operador. Tests offline core/contratos PASS; falta test conductual offline del writer contra CMS mock y lectura CMS actual. No invocar el writer hasta verificar singleton/ledgers/orígenes y autorización; las tres compensaciones fiscales siguen PENDING_RECOVERY y no deben reintentarse.
+- #416: `reconciliarCajaLegacy` integrado como operación separada, con auth/rate-limit, lock, ledger gate, bootstrap CERRADA, read-back y auditoría append-only atribuida al operador. Tests offline core/contratos y writer contra CMS mock PASS. La auditoría conserva el snapshot en `payload.legacySource` y el origen técnico en `payload.source`. Pendientes Runtime: snapshot CMS read-only, correlación de singleton/ledgers/orígenes y autorización; no reintentar compensaciones fiscales `PENDING_RECOVERY`.
 - No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
 ## 5. Pruebas y evidencia
