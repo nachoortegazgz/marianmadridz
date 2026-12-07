@@ -13,7 +13,7 @@
 | Wix CLI | `wix login --api-key` y `wix whoami` SUCCESS en run 47689709687 | Resolver `PUBLISH_PIPELINE_TASK_NOT_FOUND` durante creación Preview |
 | Playwright | Runner y smoke versionados; instalación no alcanzada | Crear Preview, decodificar storage state, instalar Chromium y ejecutar bridge/runner |
 | Git↔Wix | Checkout exacto y selección remota de main verificados en workflow | Fingerprint de código del Editor clásico instalado/guardado en Wix |
-| Capa 3 | PR #966 integrada; writers endurecidos | Transporte Graph/SharePoint real y read-back |
+| Capa 3 | PR #966 integrada; writers endurecidos; sitio y biblioteca SharePoint identificados | Configurar/validar identidad y permisos Graph, ingesta, validadores y read-back E2E |
 | Fiscal/SIF/Veri*Factu | No habilitado | Contrato oficial, configuración, vectores BOE/AEAT y aceptación profesional |
 | Hardware | No comprobado | Impresora, cajón y terminal físico |
 
