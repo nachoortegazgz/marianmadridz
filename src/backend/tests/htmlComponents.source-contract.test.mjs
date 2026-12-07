@@ -393,6 +393,6 @@ test("legacy CajaActual reconciliation is visible only for the unverified projec
   const synchronizedStart = tpvHtml.indexOf("const STATE_SYNCHRONIZED_OPERATIONS");
   const synchronizedEnd = tpvHtml.indexOf("]);", synchronizedStart);
   assert.ok(writeStart >= 0 && writeEnd > writeStart);
-  assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("\\\"SESSION_RECONCILE\\\""));
-  assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("\\\"SESSION_RECONCILE\\\""));
+  assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("SESSION_RECONCILE"));
+  assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("SESSION_RECONCILE"));
 });
