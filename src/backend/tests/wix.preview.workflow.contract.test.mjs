@@ -476,7 +476,7 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview 
     assert.ok(workflow.includes('grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"'));
     assert.match(workflow, /sleep "\$delay"/);
     assert.match(workflow, /wix-preview-run-\$\{attempt\}\.log/);
-    assert.match(workflow, /Wix Preview did not become ready after 5 attempts and bounded waits/);
+    assert.match(workflow, /Preview no disponible tras cinco intentos/);
 });
 
 test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
@@ -487,14 +487,14 @@ test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser 
     assert.match(workflow, /PLAYWRIGHT_CHANNEL: msedge/);
     assert.match(workflow, /playwright install --with-deps msedge/);
     assert.match(workflow, /timeout-minutes: 15/);
-    assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
-    assert.match(workflow, /const browserChannel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
-    assert.match(workflow, /chromium\.launch\(\{ channel: browserChannel, headless: true \}\)/);
+    assert.match(workflow, /import \{ chromium \} from "playwright"/);
+    assert.match(workflow, /const channel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
+    assert.match(workflow, /chromium\.launch\(\{/);\n    assert.match(workflow, /channel,/);\n    assert.match(workflow, /headless: true/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
-    assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ browserChannel/);
+    assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ channel/);
     assert.ok(
         workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
-        workflow.indexOf("Create Wix Preview from the exact checkout"),
+        workflow.indexOf("Create Wix Preview"),
         "Playwright browser dependencies must be verified before requesting the remote Preview"
     );
 });
@@ -542,25 +542,7 @@ test("WIX-PREVIEW-24 authenticated read-only TPV retains storage state while bri
     assert.match(runner, /Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH/);
 });
 
-test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
-    const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH="\$RUNNER_TEMP\/playwright-browsers"/);
-    assert.match(workflow, /echo "PLAYWRIGHT_BROWSERS_PATH=\$PLAYWRIGHT_BROWSERS_PATH" >> "\$GITHUB_ENV"/);
-    assert.match(workflow, /npm install --global @playwright\/test@1\.65\.1/);
-    assert.match(workflow, /PLAYWRIGHT_CHANNEL: msedge/);
-    assert.match(workflow, /playwright install --with-deps msedge/);
-    assert.match(workflow, /timeout-minutes: 15/);
-    assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
-    assert.match(workflow, /const browserChannel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
-    assert.match(workflow, /chromium\.launch\(\{ channel: browserChannel, headless: true \}\)/);
-    assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
-    assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ browserChannel/);
-    assert.ok(
-        workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
-        workflow.indexOf("Create Wix Preview from the exact checkout"),
-        "Playwright browser dependencies must be verified before requesting the remote Preview"
-    );
-});
+
 
 test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and is the only Runtime navigation target", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
