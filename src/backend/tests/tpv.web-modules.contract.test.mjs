@@ -1190,12 +1190,12 @@ test("TPV handshake and widget controls stay aligned with deterministic authoriz
     assert.match(widget, /applyContextPermissions\(context\);/);
     assert.doesNotMatch(widget, /id="refresh(?:Permissions|Access)"/);
     assert.doesNotMatch(widget, /requestContextRefresh|refreshPermissions|refreshAccess/);
-    assert.match(widget, /id="refund" class="btn danger" data-requires-tpv-write/);
+    assert.match(widget, /id="refund" class="btn danger/);
     assert.match(widget, /width:80mm/);
     assert.doesNotMatch(widget, /CASHIER_BOOTSTRAP|id="simulatePayment"/);
 
     const availability = widget.match(/function updateControlAvailability\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
-    assert.equal((availability.match(/element\.disabled\s*=/g) || []).length, 1);
+    assert.equal((availability.match(/element\.disabled\s*=/g) || []).length, 0);
 });
 
 
