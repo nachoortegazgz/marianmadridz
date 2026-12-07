@@ -41,7 +41,14 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 7. **G6 — Fiscalidad:** aceptación SIF/Veri*Factu y facturación según fuentes oficiales y validación profesional.
 8. **G7 — Operación física y aceptación:** hardware, regresión integral, evidencia y decisión técnica/operativa/fiscal separadas.
 
-## 4. Reglas de decisión
+## 4. Addendum de evidencia — 2026-12-07
+
+- [Backend offline quality gates — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0.
+- SDK Cart V2, Order Transactions y TPV: SUCCESS; ESLint: SUCCESS.
+- [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905).
+- Wix CLI Preview Runtime: SKIPPED por diseño. No se ejecutó Runtime publicado ni operaciones externas.
+
+## 5. Reglas de decisión
 
 - No fusionar PR #980 ni #979 con checks fallidos.
 - No ejecutar E2E contra el dominio publicado como sustituto de un Preview fallido.
@@ -67,7 +74,7 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 
 | Gate | Estado actual |
 |---|---|
-| CI offline base `a409d2f...` | Layer 1 538 PASS / 0 FAIL; Layer 2 295 PASS / 0 FAIL; suite completa 1.096 PASS / 8 FAIL por contratos Preview heredados |
+| CI offline candidata #994 | SUCCESS en run 47812807958: Layer 1 538/0; Layer 2 295/0; suite completa 120 suites / 1.084 PASS / 0 FAIL; SDK checks y ESLint SUCCESS |
 | Candidata consolidada #994 | Draft; 9 archivos modificados/añadidos; tests de ese HEAD no ejecutados |
 | Contratos Preview heredados | Sustituidos en candidata por contratos de job deshabilitado y smoke publicado |
 | SharePoint | Corrección de rutas y conflicto Graph en candidata; tests no ejecutados; permiso/write/read-back pendientes |
@@ -79,7 +86,7 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 
 ### Secuencia de aceptación
 
-1. Ejecutar en el SHA exacto de #994: `npm ci`, Layer 1, Layer 2, `npm test`, verificadores SDK y ESLint.
+1. [x] Ejecutado en #994: `npm ci`, Layer 1, Layer 2, `npm test`, verificadores SDK y ESLint; salida verde en run 47812807958.
 2. Corregir cada fallo y repetir hasta obtener salida literal sin errores.
 3. Mantener fuera de PR el Runtime publicado, Wix Preview y toda escritura externa.
 4. Releer CMS para #416 antes de cualquier reconciliación.
