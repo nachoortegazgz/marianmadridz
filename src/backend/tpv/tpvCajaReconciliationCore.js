@@ -194,6 +194,7 @@ export function buildCanonicalTpvCajaBootstrap({
 
 export function buildCanonicalUnverifiedCajaProjection(caja, {
     traceId,
+    actorId,
     now,
 } = {}) {
     const normalizedTraceId = String(traceId || "").trim();
@@ -269,6 +270,7 @@ export function buildCanonicalUnverifiedCajaProjection(caja, {
         differenceReason: caja.differenceReason ?? null,
         reconciledAt: timestamp,
         reconciliationTraceId: normalizedTraceId,
+        reconciliationActorId: String(actorId || "SYSTEM_RECONCILIATION").trim().slice(0, 100) || "SYSTEM_RECONCILIATION",
     };
 
     return buildCanonicalTpvCajaBootstrap({
