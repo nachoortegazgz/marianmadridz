@@ -19,6 +19,7 @@ REMOTE_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?[^\s]+|Remot
 DEFAULT_BRANCH_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:(?:origin/)?main\b|the default branch)|Remote\s*-\s*default branch)", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
+SOURCE_SELECTION_ACK_RE = re.compile(r"(?:✔|✓)\\s*(?:Local code|Remote\\s*-\\s*default branch)", re.IGNORECASE)
 PREVIEW_START_RE = re.compile(r"Creating preview deployment", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
     r"Your preview deployment is now available at", re.IGNORECASE
@@ -38,6 +39,7 @@ PIPELINE_ERROR_RE = re.compile(
 TIMEOUT_SECONDS = 720
 SELECTION_TIMEOUT_SECONDS = 90
 SELECTION_ACK_TIMEOUT_SECONDS = 45
+PREVIEW_DEPLOYMENT_ACK_TIMEOUT_SECONDS = 120
 TERMINAL_ROWS = 40
 TERMINAL_COLUMNS = 120
 
@@ -155,6 +157,8 @@ def self_test() -> None:
     assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
     assert DEFAULT_BRANCH_SOURCE_RE.search(preview_selector)
     assert DEFAULT_BRANCH_SOURCE_RE.search(preview_default_branch_selector)
+    assert SOURCE_SELECTION_ACK_RE.search("✔ Local code")
+    assert SOURCE_SELECTION_ACK_RE.search("✔ Remote - default branch")
     assert PREVIEW_START_RE.search("Creating preview deployment...")
     assert PREVIEW_SUCCESS_RE.search(preview_success)
     assert preview_url(preview_success) == "https://wix.to/DEMO123"
@@ -215,6 +219,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     print(f"[{command}] Launching pinned Wix CLI for Sites in a controlling PTY.", flush=True)
     output = bytearray()
     selected_source = False
+    selection_submitted = False
     confirmation_sent = False
     preview_started = False
     preview_success = False
@@ -265,7 +270,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                 "The CLI reported a temporary deployment-pipeline system error."
                             )
 
-                        if not selected_source and selector_ready(text, command):
+                        if not selection_submitted and selector_ready(text, command):
                             if command == "preview" and preview_source == "remote":
                                 if not DEFAULT_BRANCH_SOURCE_RE.search(text):
                                     raise RuntimeError(
@@ -273,6 +278,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                     )
                                 os.write(master_fd, b"\r")
                                 selection_sent_at = time.monotonic()
+                                selection_submitted = True
                                 print(
                                     "\n[preview] Submitted Enter for Remote - default branch; waiting for Wix CLI acknowledgement.",
                                     flush=True,
@@ -283,6 +289,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                 time.sleep(0.2)
                                 os.write(master_fd, b"\r")
                                 selection_sent_at = time.monotonic()
+                                selection_submitted = True
                                 print(
                                     "\n[preview] Submitted Enter for Local code; waiting for Wix CLI acknowledgement.",
                                     flush=True,
@@ -295,11 +302,23 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                         "Wix publish did not offer the Remote - default branch source for main."
                                     )
                                 os.write(master_fd, b"\r")
+                                selection_submitted = True
+                                selected_source = True
                                 print(
                                     "\n[publish] Selected Remote - default branch (main).",
                                     flush=True,
                                 )
+ 
+                        if (
+                            selection_submitted
+                            and not selected_source
+                            and SOURCE_SELECTION_ACK_RE.search(text)
+                        ):
                             selected_source = True
+                            print(
+                                "\n[preview] Wix CLI acknowledged the selected source; waiting for deployment-start confirmation.",
+                                flush=True,
+                            )
 
                         if (
                             command == "publish"
@@ -344,14 +363,26 @@ def run_cli(command: str, preview_source: str = "local") -> None:
 
                 if (
                     command == "preview"
-                    and selected_source
-                    and not preview_started
+                    and selection_submitted
+                    and not selected_source
                     and selection_sent_at is not None
                     and time.monotonic() - selection_sent_at >= SELECTION_ACK_TIMEOUT_SECONDS
                 ):
                     raise TimeoutError(
                         "Wix CLI did not acknowledge the submitted Preview source selection "
-                        "within 45 seconds; the deployment never reported that it had started."
+                        "within 45 seconds; no selected-source confirmation was received."
+                    )
+
+                if (
+                    command == "preview"
+                    and selected_source
+                    and not preview_started
+                    and selection_sent_at is not None
+                    and time.monotonic() - selection_sent_at >= PREVIEW_DEPLOYMENT_ACK_TIMEOUT_SECONDS
+                ):
+                    raise TimeoutError(
+                        "Wix CLI acknowledged the selected Preview source but did not confirm "
+                        "deployment startup within 120 seconds."
                     )
 
             if process_exit_code is None:
