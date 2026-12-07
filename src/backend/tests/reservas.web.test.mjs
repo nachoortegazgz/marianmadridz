@@ -157,8 +157,8 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
     };
   });
 const nativeServices = new Map();
-mocks.webMethods.register('@wix/bookings', 'services::getService',
-  async (serviceId) => nativeServices.get(String(serviceId)) || null);
+mocks.sdk['services::getService'] = async (serviceId) =>
+  nativeServices.get(String(serviceId)) || null;
 
 
 const RW = await import('backend/reservas.web.js');
