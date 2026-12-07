@@ -115,12 +115,12 @@ test("the probe module never imports backend/events (static safety guard)", () =
 });
 
 
-import { runWebhookClaimConcurrencyPreviewTest } from "../../../tests/runtime/webhook-claim-concurrency.spec.js";
+import { runWebhookClaimConcurrencyRuntimeTest } from "../../../tests/runtime/webhook-claim-concurrency.harness.js";
 
 test("runtime harness releases acquired claims when the concurrency invariant fails", async () => {
     const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
     const releases = [];
-    const result = await runWebhookClaimConcurrencyPreviewTest({
+    const result = await runWebhookClaimConcurrencyRuntimeTest({
         acquire: async () => ({ status: "SUCCESS", data: { status: "ACQUIRED", claim } }),
         complete: async () => ({ status: "SUCCESS", data: { completed: true } }),
         release: async ({ claim: releasedClaim }) => {
@@ -139,7 +139,7 @@ test("runtime harness releases the winner when completion fails", async () => {
     const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
     const releases = [];
     let call = 0;
-    const result = await runWebhookClaimConcurrencyPreviewTest({
+    const result = await runWebhookClaimConcurrencyRuntimeTest({
         acquire: async () => {
             call += 1;
             return {
@@ -163,7 +163,7 @@ test("runtime harness releases the winner when completion fails", async () => {
 test("runtime harness reports cleanup failure instead of hiding it", async () => {
     const claim = { eventId: SYNTHETIC_EVENT_ID, eventType: SYNTHETIC_EVENT_TYPE };
     let call = 0;
-    const result = await runWebhookClaimConcurrencyPreviewTest({
+    const result = await runWebhookClaimConcurrencyRuntimeTest({
         acquire: async () => {
             call += 1;
             return {
