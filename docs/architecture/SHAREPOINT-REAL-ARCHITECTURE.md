@@ -1,5 +1,8 @@
 # Arquitectura documental real de SharePoint — Marian Madrid
 
+> **Actualización de implementación 2026-12-07:** `sharePointGraph.js::ensureTargetFolder()` crea automáticamente todos los segmentos de las dos rutas cerradas que produce `targetFolderPath()`: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. La creación usa comprobación previa de hijos y `@microsoft.graph.conflictBehavior=fail` en la URL de Graph. No crea bibliotecas ni permite rutas libres. [Ver test contractual](../../src/backend/tests/sharePointGraph.contract.test.mjs). Esta capacidad está verificada en código, no en SharePoint Runtime. El productor de manifest sigue generando solo `SYNTHETIC_TEST`; la ruta `PRODUCTION_CANDIDATE` no tiene productor demostrado. Permiso Graph write, transporte, metadatos y read-back siguen pendientes.
+
+
 **Estado:** estructura física identificada; integración Wix → SharePoint diseñada, no activada.  
 **Fuente operativa:** inventario de árbol SharePoint facilitado por el propietario y ADR alojado en SharePoint.  
 **Última comprobación de conexión y árbol:** 2026-12-07.
