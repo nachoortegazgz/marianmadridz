@@ -52,6 +52,17 @@ test("TransaccionesTPV rejects malformed non-null operatorResourceId", () => {
     );
 });
 
+test("TransaccionesTPV rejects missing or empty required operatorId", () => {
+    assert.throws(
+        () => assertTransaccionesTPVRecord(transactionRecord({ operatorId: null })),
+        /requires non-empty TEXT operatorId/
+    );
+    assert.throws(
+        () => assertTransaccionesTPVRecord(transactionRecord({ operatorId: "  " })),
+        /requires non-empty TEXT operatorId/
+    );
+});
+
 test("TransaccionesTPV writer supplies every required CMS business field", async () => {
     const source = await readFile(new URL("../tpv/tpvVentas.web.js", import.meta.url), "utf8");
     const metadataIndex = source.indexOf("const recordMetadata = createTpvRecordMetadata");
