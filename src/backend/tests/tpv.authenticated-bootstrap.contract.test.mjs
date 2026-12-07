@@ -86,3 +86,39 @@ test("TPV error catalog does not expose identity authorization gates", async () 
     assert.match(errors, /TPV_PAYMENT_BATCH_UNSUPPORTED/);
     assert.doesNotMatch(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);
 });
+
+
+test("all TPV v3 WebMethods leave page access to Wix-native roles and contain no user/role authorization guard", async () => {
+    const modules = [
+        "tpvAuditoria.web.js",
+        "tpvCaja.web.js",
+        "tpvCatalogo.web.js",
+        "tpvCierres.web.js",
+        "tpvExport.web.js",
+        "tpvMovimientos.web.js",
+        "tpvPermisos.web.js",
+        "tpvRefunds.web.js",
+        "tpvUtils.web.js",
+        "tpvVentas.web.js",
+    ];
+
+    for (const filename of modules) {
+        const moduleSource = await source("tpv/" + filename);
+        assert.match(moduleSource, /Permissions\\.Anyone/, filename + " must not add a page-access gate");
+        assert.doesNotMatch(
+            moduleSource,
+            /Permissions\\.(?:SiteMember|Admin)/,
+            filename + " must not duplicate native page visibility",
+        );
+        assert.doesNotMatch(
+            moduleSource,
+            /\\b(?:requireAdmin|requireCajero|requireTpvOperator|isAdmin|isCajero|isStaffCollaborator)\\s*\\(/,
+            filename + " must not authorize TPV operations by user or role",
+        );
+    }
+
+    const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
+    assert.match(widget, /PROPIETARIO MIEMBROS ROL/);
+    assert.match(widget, /STAFF MIEMBROS ROL/);
+    assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
+});
