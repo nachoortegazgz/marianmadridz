@@ -6,7 +6,7 @@
 **Último SHA de código/workflow con CI SUCCESS en main:** `06dfdc64d88b49ce77970bf13cc5bd61a596dd17`.    
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado tras merge PR #1035:** `06dfdc64d88b49ce77970bf13cc5bd61a596dd17` (`fix(tpv): align access with native Wix page roles`). Backend offline quality gates `47853871196` SUCCESS; Gitleaks `47853870978` SUCCESS.
+**Último commit funcional en main (merge PR #1035):** `06dfdc64d88b49ce77970bf13cc5bd61a596dd17` (`fix(tpv): align access with native Wix page roles`). Backend offline quality gates `47853871196` SUCCESS; Gitleaks `47853870978` SUCCESS.
 
 ## Corrección de acceso TPV — 2026-12-07
 
@@ -53,6 +53,8 @@
 | Gitleaks tras merge #1016 | [47833968551](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) | SUCCESS |
 | CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
+| CI offline tras merge #1035 | [47853871196](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47853871196) | SUCCESS (main `06dfdc6`) |
+| Gitleaks tras merge #1035 | [47853870978](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47853870978) | SUCCESS |
 
 **Salida literal del push main `47835656086` sobre `0325ce37df66700bef43bb4492a535881a78372d`:**
 - Layer 1: 40 suites · 541 PASS · 0 FAIL.
