@@ -27,7 +27,7 @@
 - Excluir rutas y parámetros sensibles; limitar profundidad, páginas, tiempo y redirecciones.
 - El smoke público verifica disponibilidad y navegación; no acredita identidad, backend autenticado, persistencia ni conciliación.
 
-### Wix Runtime autenticado
+### TPV E2E autenticado en sitio publicado
 
 - El runner `scripts/wix-published-site-tpv-e2e.mjs` permite validar el TPV autenticado en el sitio publicado. Su modo predeterminado es `read-only`; requiere storage state QA privado y no invoca métodos de negocio mutadores en ese modo.
 - Los modos `session-open` y `e2e` escriben datos sintéticos. Solo pueden ejecutarse con autorización expresa, secretos privados y comprobación real de las guardas de cargos, notificaciones, automatizaciones y AEAT. Los flags no sustituyen la comprobación: quien los establece debe haberla realizado.
