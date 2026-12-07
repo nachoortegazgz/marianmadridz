@@ -25,6 +25,9 @@ test("WIX-PREVIEW-01 Runtime is main-only; PR validation is offline; manual disp
     assert.ok(workflow.includes("secrets.CLI_API_KEY"));
     assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
     assert.ok(workflow.includes("Create Wix Preview"));
+    assert.match(workflow, /!\["https:", "http:"\]\.includes\(url\.protocol\)/);
+    assert.match(runner, /WIX_PREVIEW_URL_MUST_BE_HTTPS_OR_DOCUMENTED_HTTP_WIX_TO/);
+    assert.match(smoke, /WIX_PREVIEW_URL_MUST_BE_HTTPS_OR_DOCUMENTED_HTTP_WIX_TO/);
     assert.ok(workflow.includes("Execute TPV E2E against Wix Preview"));
     assert.ok(!workflow.includes("site_published_once"));
 });
@@ -276,20 +279,21 @@ test("WIX-PREVIEW-14 session-open mode uses an explicit counted amount and stops
     assert.doesNotMatch(runner, /fill\("300,00"\)|30100|openingCashMinor: 30000/);
 });
 
-test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox selection", async () => {
+test("WIX-PREVIEW-13 E2E write gate identifies synthetic QA on the non-isolated Wix site", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
-    assert.match(workflow, /qa_site_confirmed:[\s\S]*?Confirma sitio QA y datos sintéticos/);
+    assert.match(workflow, /qa_site_confirmed:[\s\S]*?Wix Preview no aísla el backend/);
     assert.match(workflow, /external_effects_guarded:[\s\S]*?Confirma ausencia de cargos, avisos y envíos AEAT/);
     assert.match(workflow, /QA_SITE_CONFIRMED: \$\{\{ inputs\.qa_site_confirmed \}\}/);
     assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
     assert.match(runner, /const qaSiteConfirmed = process\.env\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
     assert.match(runner, /const externalEffectsGuarded = process\.env\.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES"/);
-    assert.match(runner, /qaEnvironmentClassification: liveSiteReadOnly[\s\S]*?OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX/);
-    assert.match(runner, /cmsDataPlane: qaSiteConfirmed \? "OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX" : "NOT_OWNER_CONFIRMED"/);
+    assert.match(runner, /qaEnvironmentClassification: qaSiteConfirmed[\s\S]*?OWNER_CONFIRMED_SYNTHETIC_QA_ON_NON_ISOLATED_WIX_PREVIEW/);
+    assert.match(runner, /cmsDataPlane: qaSiteConfirmed[\s\S]*?OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS/);
     assert.match(runner, /E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES/);
     assert.match(runner, /E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES/);
-    assert.match(runner, /dataEnvironment:[\s\S]*?WIX_EDITOR_PREVIEW_SANDBOX/);
+    assert.match(runner, /dataEnvironment:[\s\S]*?WIX_PREVIEW_NON_ISOLATED_SYNTHETIC_QA/);
+    assert.doesNotMatch(runner, /WIX_EDITOR_PREVIEW_SANDBOX|OWNER_CONFIRMED_WIX_PREVIEW_SANDBOX/);
 });
 
 
@@ -432,7 +436,9 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("wixSiteContainerCount"));
     assert.ok(smoke.includes("WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW"));
     assert.ok(smoke.includes("if (storageStatePath) contextOptions.storageState = storageStatePath;"));
-    assert.ok(tpv.includes('environment: liveSiteReadOnly ? "WIX_PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW"'));
+    assert.ok(tpv.includes('environment: "WIX_EDITOR_PREVIEW"'));
+    assert.ok(tpv.includes("previewSourceCommitSha: null"));
+    assert.ok(tpv.includes("WIX_CLI_ACKNOWLEDGES_SOURCE_SELECTION_BUT_DOES_NOT_EXPOSE_COMMIT_SHA"));
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(tpv.includes("report.cleanup = {") && tpv.includes("attempted: true"));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
@@ -440,13 +446,13 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("sleep \"$delay\""));
     assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
-    assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
-    assert.ok(tpv.includes("LIVE_SITE_DATA_READ_ONLY"));
-    assert.ok(smoke.includes("assert.ok(storageStatePath || isPublishedSite"));
+    assert.doesNotMatch(tpv, /liveSiteReadOnly|isPublishedSite|WIX_EDITOR_PREVIEW_SANDBOX/);
+    assert.ok(smoke.includes("assert.ok(storageStatePath,"));
     assert.ok(smoke.includes('serviceWorkers: "block"'));
     assert.match(smoke, /channel: process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
     assert.ok(smoke.includes("page.goto(target"));
-    assert.ok(smoke.includes('waitUntil: isPublishedSite ? "commit" : "domcontentloaded"'));
+    assert.ok(smoke.includes('waitUntil: "domcontentloaded"'));
+    assert.ok(smoke.includes("WIX_PREVIEW_DID_NOT_RESOLVE_TO_HTTPS"));
     assert.ok(smoke.includes('page.on("pageerror"'));
     assert.ok(smoke.includes("MAX_PAGES = 40"));
     assert.ok(smoke.includes("MAX_DEPTH = 3"));
