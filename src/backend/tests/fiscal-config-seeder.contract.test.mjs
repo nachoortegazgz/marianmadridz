@@ -26,3 +26,27 @@ test("fiscal config seeder cannot enable fiscal writers", () => {
     assert.doesNotMatch(source, /LEDGER_WRITES_ENABLED\s*=\s*true/);
     assert.doesNotMatch(source, /ACCOUNTING_LEDGER_WRITES_ENABLED\s*=\s*true/);
 });
+
+test("fiscal config seeder validates and persists the optional SIF payload", () => {
+    assert.ok(source.includes("async (taxId, legalName, traceId, productionActivationAt, sifConfig)"));
+    assert.ok(source.includes("function _normalizeSifConfig(sifConfig, traceId)"));
+    for (const field of [
+        "sistemaInformaticoNombre",
+        "idSistemaInformatico",
+        "verifactuVersion",
+        "numeroInstalacion",
+        "tipoUsoPosibleSoloVerifactu",
+        "tipoUsoPosibleMultiOT",
+        "indicadorMultiplesOT",
+        "fechaInicioVerifactu",
+    ]) {
+        assert.ok(source.includes('"' + field + '"'), "missing SIF field " + field);
+    }
+    assert.ok(source.includes("FISCAL_SIF_CONFIG_FIELDS_INVALID"));
+    assert.ok(source.includes("FISCAL_SIF_CONFIG_FIELD_INVALID"));
+    assert.ok(source.includes("FISCAL_SIF_CONFIG_DATE_INVALID"));
+    assert.ok(source.includes('typeof sifConfig[field] !== "boolean"'));
+    assert.ok(source.includes("Object.assign(record, sifConfig)"));
+    assert.ok(source.includes("SIF_CONFIG_FIELDS.every"));
+    assert.ok(source.includes("if (sifConfig === undefined || sifConfig === null) return null"));
+});
