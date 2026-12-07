@@ -168,26 +168,10 @@ jobs:
             echo "::error::The current commit is not part of the integrated main branch; refusing to publish."
             exit 1
           }
-          # Retry only Wix's explicit transient deployment-pipeline error; auth and configuration failures stop immediately.
-          status=1
-          for attempt in 1 2 3; do
-            rm -f wix-publish-url.txt wix-publish.log
-            if python3 scripts/wix-preview-pty.py --publish; then
-              status=0
-              break
-            else
-              status=$?
-            fi
-            if [ "$attempt" -lt 3 ] && grep -q "PUBLISH_PIPELINE_TASK_NOT_FOUND" wix-publish.log; then
-              echo "::warning::Wix reported a temporary PUBLISH_PIPELINE_TASK_NOT_FOUND deployment error; retrying publish (attempt $((attempt + 1))/3)."
-              sleep "$((attempt * 15))"
-              continue
-            fi
-            break
-          done
-          if [ "$status" -ne 0 ]; then
-            echo "::error::Wix production publish failed after bounded transient-error retries."
-            exit "$status"
+          rm -f wix-publish-url.txt wix-publish.log
+          if ! python3 scripts/wix-preview-pty.py --publish; then
+            echo "::error::Wix publish failed. PUBLISH_PIPELINE_TASK_NOT_FOUND is a prerequisite/configuration failure and is not retried; inspect wix-publish.log."
+            exit 1
           fi
           test -s wix-publish-url.txt || {
             echo "::error::Wix publish did not produce a verified Marian Madrid URL."
@@ -254,15 +238,15 @@ jobs:
               break
             fi
             if [ "$attempt" -lt 3 ] && [ -f "$ATTEMPT_LOG" ] &&
-              grep -Eq 'PUBLISH_PIPELINE_TASK_NOT_FOUND|WIX_PREVIEW_RETRYABLE_TIMEOUT' "$ATTEMPT_LOG"; then
-              echo "::warning::Wix Preview returned a recognized transient pipeline error or confirmed deployment timeout; retrying (attempt $((attempt + 1))/3)."
+              grep -q 'WIX_PREVIEW_RETRYABLE_TIMEOUT' "$ATTEMPT_LOG"; then
+              echo "::warning::Wix Preview deployment timed out after confirmed startup; retrying (attempt $((attempt + 1))/3)."
               sleep "$((attempt * 30))"
               continue
             fi
             break
           done
           if [ "$status" -ne 0 ]; then
-            echo "::error::Wix Preview failed after bounded retries. Production fallback is deliberately disabled; review wix-preview-attempt-*.log. No tests were run against the published site."
+            echo "::error::Wix Preview failed. Production fallback is deliberately disabled; review wix-preview-attempt-*.log. PUBLISH_PIPELINE_TASK_NOT_FOUND requires the one-time authorized wix publish bootstrap; it is not retried. No tests were run against the published site."
             exit "$status"
           fi
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
