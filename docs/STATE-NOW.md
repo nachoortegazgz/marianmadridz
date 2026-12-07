@@ -3,7 +3,8 @@
 **Corte:** 2026-12-07 (post-merge #1010; CI push verificado)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
+**Último SHA de código/workflow con CI SUCCESS en main:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
+**Último SHA candidato con suite SharePoint ampliada:** `bbad89f9d7b23e7864adebc0849847749bf4a072` (PR #1012; CI SUCCESS, pendiente de merge).  
 **Release:** **NO-GO comercial**.
 
 **HEAD main verificado tras merge #1010:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`. El push de este SHA ejecutó de nuevo el workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
@@ -20,6 +21,8 @@
 | Gitleaks PR #1009 | [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571) | SUCCESS |
 | CI offline tras merge #1010 | [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004) | SUCCESS (main `251d711`) |
 | Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
+| CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
+| Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
 **Salida literal del run 47823327654:**
 - Layer 1: 40 suites · 538 PASS · 0 FAIL.
@@ -63,7 +66,7 @@ Motivos principales:
 - **Wix Runtime autenticado / persistencia:** no acreditado.
 - **Bookings simple/dual y gap:** tests offline existentes; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** tests offline existentes; ciclo completo Runtime, conciliación y hardware no acreditados.
-- **SharePoint:** código y tests contractuales; permiso Graph write, transporte, metadatos y read-back real no acreditados.
+- **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS en `sharePointGraph.offline.integration.test.mjs`. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
 - **Fiscal / SIF / Veri*Factu:** no aceptado ni habilitado como flujo productivo.
 - **Hardware:** impresora, cajón y terminal físico no comprobados.
 
