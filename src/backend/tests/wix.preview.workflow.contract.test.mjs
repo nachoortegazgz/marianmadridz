@@ -508,7 +508,7 @@ test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and i
     assert.match(runner, /page\.waitForURL\(\(url\) =>/);
     assert.match(runner, /url\.hostname !== "wix\.to"/);
     assert.match(runner, /request\.isNavigationRequest\(\)/);
-    assert.match(smoke, /const baseURLValue = String\(process\.env\.WIX_PREVIEW_URL \|\| ""\)\.trim\(\)/);
+    assert.match(smoke, /const baseURLValue = String\(process\.env\.WIX_RUNTIME_URL \|\| process\.env\.WIX_PREVIEW_URL \|\| ""\)\.trim\(\)/);
     assert.doesNotMatch(smoke, /wix-preview-url\.txt/);
     assert.match(smoke, /WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE/);
     assert.match(smoke, /request\.isNavigationRequest\(\)/);
