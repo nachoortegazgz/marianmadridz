@@ -94,15 +94,30 @@ function _normalizeSifConfig(sifConfig, traceId) {
         "tipoUsoPosibleMultiOT",
         "indicadorMultiplesOT",
     ]) {
-        if (typeof sifConfig[field] !== "boolean") {
-            throw _actionable(
-                "FISCAL_SIF_CONFIG_FIELD_INVALID",
-                "Los indicadores de uso SIF deben ser valores booleanos.",
-                field + " must be boolean.",
-                traceId
-            );
+        const value = sifConfig[field];
+        if (typeof value === "boolean") {
+            normalized[field] = value;
+            continue;
         }
-        normalized[field] = sifConfig[field];
+        if (value === 1 || value === 0) {
+            normalized[field] = value === 1;
+            continue;
+        }
+        const token = typeof value === "string" ? value.trim().toUpperCase() : "";
+        if (["S", "SI", "TRUE", "1"].includes(token)) {
+            normalized[field] = true;
+            continue;
+        }
+        if (["N", "NO", "FALSE", "0"].includes(token)) {
+            normalized[field] = false;
+            continue;
+        }
+        throw _actionable(
+            "FISCAL_SIF_CONFIG_FIELD_INVALID",
+            "Los indicadores de uso SIF deben ser booleanos o representar S/ N.",
+            field + " must be boolean or one of S, SI, TRUE, 1, N, NO, FALSE, 0.",
+            traceId
+        );
     }
 
     const date = typeof sifConfig.fechaInicioVerifactu === "string"
