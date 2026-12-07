@@ -376,14 +376,13 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                     )
 
                 if (
-                    command == "preview"
-                    and selection_submitted
+                    selection_submitted
                     and not selected_source
                     and selection_sent_at is not None
                     and time.monotonic() - selection_sent_at >= SELECTION_ACK_TIMEOUT_SECONDS
                 ):
                     raise TimeoutError(
-                        "Wix CLI did not acknowledge the submitted Preview source selection "
+                        f"Wix CLI did not acknowledge the submitted {command} source selection "
                         "within 45 seconds; no selected-source confirmation was received."
                     )
 
