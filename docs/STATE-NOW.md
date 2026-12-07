@@ -111,7 +111,7 @@ Incluye:
 - Regresión contractual SharePoint.
 - `backend-offline-quality.yml` omite `npm audit` y su artefacto en eventos `pull_request`; conserva Layer 1, Layer 2, suite completa, SDK checks y ESLint.
 
-[Verificado en GitHub] Diff de #994: 9 archivos, base main `a409d2f...`, mergeable según metadatos GitHub.  
+[Verificado en GitHub] Diff de #994: 13 archivos, base main `a409d2f...`, mergeable según metadatos GitHub.  
 [No ejecutado] No hay salida de tests offline para el HEAD `2839395...`; no atribuir PASS.
 
 PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido en #994. PR #979 permanece Draft con documentación/handoff antiguo; #983 permanece Draft por diff fiscal/TPV inseguro; #982 requiere reconciliación documental.
