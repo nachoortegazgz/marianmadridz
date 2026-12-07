@@ -210,7 +210,8 @@ def self_test() -> None:
     assert selector_ready(clean_ansi_publish_selector, "publish")
     assert highlighted_source(clean_ansi_publish_selector) == "remote"
     ansi_preview_selector = (
-        "\x1b[?25l\x1b[94m●\x1b[39m \x1b[94mLatest commit from the default branch\x1b[39m\n"
+        "What would you like to preview?\\n"
+        "\x1b[?25l\x1b[94m●\x1b[39m \x1b[94mLatest commit from the default branch\x1b[39m\\n"
         "\x1b[94m○\x1b[39m Local code"
     )
     clean_ansi_preview_selector = clean_output(ansi_preview_selector)
