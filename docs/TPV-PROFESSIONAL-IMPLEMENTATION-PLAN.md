@@ -2,7 +2,9 @@
 
 > **DOCUMENTO DE DISEÑO HISTÓRICO — corte 2026-11-28.** No usar como contrato autónomo del HEAD actual. Prevalecen `docs/TPV-UNIFIED-FLOW.md`, `docs/PROJECT-CANON.md` y `docs/STATE-NOW.md`. La decisión de acceso TPV del 2026-12-04 supersede las referencias de este documento a autorización por roles.
 
-**Fecha:** 2026-11-28  
+**Documento histórico de diseño.** Para el orden de ejecución vigente, usar [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md); para contratos y decisiones técnicas, [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). No usar este snapshot como estado de código actual.
+
+**Fecha:** 2026-11-28**Fecha:** 2026-11-28  
 **Estado:** arquitectura objetivo + implementación incremental en `feat/tpv-native-wix-commerce-2026-11-28`. La documentación oficial Wix/BOE gobierna los contratos; este documento no sustituye las especificaciones vigentes.  
 **Objetivo:** una TPV profesional, nativa en su integración, con el mínimo código propio y trazabilidad completa de cada operación.
 
