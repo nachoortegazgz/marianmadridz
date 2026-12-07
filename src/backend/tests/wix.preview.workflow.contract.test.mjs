@@ -442,6 +442,10 @@ test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only recogn
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(pty, /TIMEOUT_SECONDS = 720/);
+    assert.match(pty, /SELECTION_ACK_TIMEOUT_SECONDS = 45/);
+    assert.match(pty, /PREVIEW_START_RE/);
+    assert.match(pty, /and preview_started/);
+    assert.match(pty, /did not acknowledge the submitted Preview source selection/);
     assert.match(pty, /WIX_PREVIEW_RETRYABLE_TIMEOUT/);
     assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
     assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND\|WIX_PREVIEW_RETRYABLE_TIMEOUT/);
