@@ -126,3 +126,55 @@ Fuentes de autoridad:
 ## Reglas para marcar tareas
 
 Cada casilla completada debe enlazar o identificar evidencia verificable: SHA completo, workflow/run, entorno, caso, `testRunId`, `traceId`, before/after y read-back. No marcar Runtime por mocks, lint o CI offline. No reutilizar snapshots CMS históricos como lectura actual. No alterar ledgers append-only ni cierres finalizados.
+
+
+---
+
+## Addendum operativo vigente — 2026-12-07 (supersede A/B anteriores de Preview)
+
+**Decisión del propietario:** no usar Wix Preview. No ejecutar verificación online de PR ni smoke Runtime publicado como gate de aceptación. La aceptación de PR se limita a calidad offline.
+
+### G0 — Candidata offline #994
+
+- [x] Consolidar Runtime publicado read-only y corrección SharePoint en PR #994.
+- [x] Deshabilitar el job heredado Wix Preview.
+- [x] Retirar trigger `pull_request` del workflow Runtime publicado.
+- [x] Excluir `npm audit` online del workflow de validación de PR.
+- [x] Añadir contratos de URL y regresión SharePoint.
+- [ ] Ejecutar `npm ci --ignore-scripts --include=dev --no-audit --no-fund`.
+- [ ] Ejecutar `npm run test:layer1`.
+- [ ] Ejecutar `npm run test:layer2`.
+- [ ] Ejecutar `npm test`.
+- [ ] Ejecutar `npm run verify:wix-ecom-cart-v2`.
+- [ ] Ejecutar `npm run verify:wix-ecom-order-transactions`.
+- [ ] Ejecutar `npm run verify:wix-tpv-native-sdk`.
+- [ ] Ejecutar `npm run lint`.
+- [ ] Guardar salida literal y SHA exacto de cada ejecución.
+
+**Evidencia base:** en el SHA `a409d2f...`, Layer 1 538/0 y Layer 2 295/0; suite completa 1.096 PASS / 8 FAIL, concentrados en contratos Preview heredados. No trasladar esos resultados al HEAD de #994.
+
+### G1 — Integración SharePoint (sin escrituras reales todavía)
+
+- [x] Corregir creación de cada segmento dentro de las rutas allowlist.
+- [x] Mover `@microsoft.graph.conflictBehavior=fail` a la query URL.
+- [x] Añadir contrato offline para ambos cambios.
+- [ ] Ejecutar `sharePointGraph.contract.test.mjs` dentro de `npm test`.
+- [ ] Confirmar grant Graph `Sites.Selected` con `write` efectivo.
+- [ ] Resolver productor de `PRODUCTION_CANDIDATE` y mapeo Choice `TipoDocumento`.
+- [ ] Solo tras autorización: upload controlado, PATCH, read-back bytes/metadatos y SHA-256.
+
+### G2 — TPV, reservas y caja
+
+- [ ] Mantener #416 bloqueante: snapshot read-only actual antes de reconciliar compensaciones, proyecciones o singleton.
+- [ ] Ejecutar regresión offline de apertura, pagos parciales, idempotencia, devoluciones, Cierre Z y exportación.
+- [ ] Ejecutar regresión offline de reservas simples/duales, gap, cancelación, reprogramación y locks.
+- [ ] Resolver los fallos con diffs completos y evidencia literal.
+- [ ] No inferir aceptación Runtime a partir de mocks/contratos.
+
+### G3 — Gates independientes
+
+- [ ] Fiscal/SIF/Veri*Factu: validación normativa y profesional independiente.
+- [ ] Hardware: impresora, cajón y terminal físico.
+- [ ] Emitir GO técnico, operativo y fiscal por separado.
+
+**Estado:** NO-GO comercial hasta cerrar los gates aplicables. Las secciones A/B históricas que describen Wix Preview quedan sustituidas por este addendum.
