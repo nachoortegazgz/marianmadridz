@@ -15,6 +15,7 @@
 - [ADR-2026-10-04-001-Metadatos-Condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md): copia de referencia del ADR alojado en SharePoint.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
 - [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md): smoke público read-only; sin Wix Preview ni verificación Runtime en PR.
+- [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md): runner autenticado TPV publicado; read-only por defecto y escrituras protegidas.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
 - [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.
