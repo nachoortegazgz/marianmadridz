@@ -31,7 +31,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 
 - Recuperación fiscal POS: el backend revalida el pedido Wix y su canal nativo; solo `WEB` permite recuperación automática. POS/unknown requiere conciliación manual. Test `CRON-FISCAL-RECOVERY-05`.
 - SharePoint Graph: `ensureTargetFolder()` crea los segmentos de las rutas allowlist; `conflictBehavior=fail` está en la query URL de creación de carpetas. Tests contractuales incorporados.
-- Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Workflow/crawler existen; no se ha ejecutado smoke en este corte.
+- Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Comprobación manual web read-only: homepage devolvió contenido público; `/tpv` devolvió solo shell nav/footer. El crawler Playwright automatizado aún no se ha ejecutado. La homepage muestra un bloque `Members / Invite / Bobby Fitness Studio` que debe revisarse.
 - TPV publicado autenticado: `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Identidad QA (nombre/email/teléfono) solo en secretos `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; nunca hardcoded ni en informes.
 - Wix CLI Preview, workflow Preview, PTY y runner TPV Preview retirados del árbol activo.
