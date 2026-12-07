@@ -10,7 +10,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar main y gates offline
-- [x] PR revisadas hasta #1016: #1010, #1012, #1014 y #1016 integradas; #1011, #1013, #1018 y #1019 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
+- [x] PR revisadas hasta #1028: #1010, #1012, #1014, #1016, #1020, #1021 y #1028 integradas; #1011, #1013, #1015, #1017, #1018, #1019, #1024 y #1026 cerradas como supersedidas/no fusionadas.
 - [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
 - [x] CI offline y sintaxis de runners: 122 suites / 1.096 PASS / 0 FAIL en run `47835656086`; Gitleaks `47835655491` SUCCESS.
 - [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
