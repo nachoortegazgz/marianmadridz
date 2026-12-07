@@ -140,3 +140,18 @@ PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido
 - [Ejecutado en GitHub Actions] Solo resultados del HEAD base `a409d2f...` citados arriba.
 - [No ejecutado] Tests de la candidata #994.
 - [No comprobado] CMS actual, Bookings Runtime, TPV Runtime, SharePoint write/read-back, fiscalidad y hardware.
+
+
+### G1 — snapshot Wix real y bloqueo P0 #416 (2026-12-07)
+
+[Ejecutado en Wix Runtime, solo lectura] Se consultaron 13 colecciones nativas, las órdenes eCommerce #10032/#10033, sus transacciones y los dos bookings asociados. No se modificó ningún registro.
+
+**Órdenes:**
+- #10032: `demo=false`, `APPROVED`, `PAID`, 92,45 EUR; dos productos + un servicio Bookings; sin refund. Su recuperación está clasificada `UNSUPPORTED_ORDER_COMPOSITION` / `MANUAL`.
+- #10033: `demo=false`, `APPROVED`, `FULLY_REFUNDED`, 18,15 EUR; refund Wix `SUCCEEDED`, `externalRefund=false`. Su compensación de refund permanece `WAIT_FOR_ORIGINAL_ORDER_LEDGER` / `ORIGINAL_ORDER_LEDGER_MISSING`.
+
+**Bookings V2:** ambos bookings están `CANCELED` pero `paymentStatus=PAID`. Los espejos `CitasF2` siguen `CONFIRMED`, `PENDING_LEDGER`, `totalAmount=0`, `cashMovementId=null`. El booking del pedido #10033 sigue PAID en Bookings aunque el eCommerce order está FULLY_REFUNDED.
+
+**CMS/TPV:** `CajaActual` contiene un único singleton `PRUEBA`/OPEN con apertura y cierre iguales y 0 importes; `MovimientosCaja=0`; `TransaccionesTPV=0`; `LibroAsientosContablesDetalle=3` filas `SIMULATED_ONLY`/NOT_SENT; `HistoricoCierresZ=1` fila SIMULATED/NOT_SIGNED/NOT_SENT. `RegistroIntegracion=2` contiene únicamente eventos TPV-E2E no relacionados con esos pedidos.
+
+**Conclusión:** #416 sigue P0 bloqueante. `demo=false` contradice cualquier clasificación automática como prueba. No reintentar las tres compensaciones; no crear asientos/movimientos/facturas; no cambiar booking/paymentStatus; no cerrar Z. Requiere confirmación documental del titular, conciliación Wix Payments/banco y determinación del documento fiscal original. Evidencia completa en el comentario actualizado de [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
