@@ -158,3 +158,12 @@ Commits de la rama: adaptador `a8ec121a13d5ff05e475568e9edfd33e43f33429`; test `
 - [No comprobado] La aplicación Entra tiene grant efectivo `write` en el sitio y puede crear carpetas mediante su identidad app-only.
 
 La actualización no ha sido fusionada a `main`. El estado de producción, permisos y ejecución externa permanece sin validar. El handoff completo está en [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
+
+
+### Ajuste de Microsoft Graph — conflictBehavior en URL
+
+[Verificado en código de la rama de continuidad] El POST de creación de carpetas usa ahora `children?%40microsoft.graph.conflictBehavior=fail`; el cuerpo JSON se limita a `name` y `folder`. Se corrigió porque la documentación oficial de Microsoft Graph indica que la anotación `@microsoft.graph.conflictBehavior` debe incluirse en la URL y no en el body. La prueba estática comprueba la query y rechaza el atributo antiguo dentro del body.
+
+Fuente oficial: [Microsoft Graph — driveItem resource, Instance Attributes](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0) y [Create a folder](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0).
+
+[No ejecutado] La regresión, CI y llamada real a Graph siguen sin ejecutarse.
