@@ -120,3 +120,41 @@ Hasta completar estos pasos, estado Capa 3: **código preparado / autorización 
 - `ADR-06-capa3-sharepoint-registrofiscal.md` y `CAPA3_REGISTROFISCAL_WIX.md`: decisiones e inventario histórico, sujetos a las evidencias posteriores anteriores.
 
 Los dossiers fechados 2026-11-28 y otros planes del ZIP se conservan como antecedentes, no como estado actual. No se importan sus estados antiguos ni sus diseños alternativos cuando contradicen la evidencia real del 2026-12-07 o el código actual de `main`.
+
+
+## 7. Decisión corregida y actualización de código — creación automática (2026-12-07)
+
+**Decisión expresa del propietario:** se permite la creación automática de carpetas. Cualquier afirmación anterior que la prohibiera queda sustituida. La creación se limita a las rutas de integración aprobadas; no se crean bibliotecas nuevas ni se modifican/eliminan carpetas existentes.
+
+### Estado previo detectado
+
+[Verificado en código de la rama base `main` `9e40f355e57713e45557c7be5e2ed80c74b8eeec`] `ensureTargetFolder()` usaba `allowCreate = syntheticPath || index > 0`. Esto permitía crear `_QA_SINTETICO` y las subcarpetas descendientes, pero no la raíz productiva `05_Paquetes_Gestoria_Trimestral` cuando faltaba.
+
+### Corrección aplicada en la rama de continuidad
+
+[Verificado en código de la rama `docs/c3-development-handoff-20261207`]
+
+- `src/backend/exports/sharePointGraph.js`: cada segmento de la ruta allowlist se resuelve con `ensureChildFolder(driveId, parentId, segment, token, true)`. Si falta, se crea automáticamente con Microsoft Graph.
+- Rutas que el constructor permite: `_QA_SINTETICO` para `SYNTHETIC_TEST`; `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}` para `PRODUCTION_CANDIDATE`.
+- La ruta productiva crea automáticamente la raíz `05_Paquetes_Gestoria_Trimestral` y su subcarpeta trimestral cuando no existan.
+- Se conserva búsqueda previa, validación de tipo e ID, `conflictBehavior=fail`, recuperación de conflicto 409/412, paginación limitada y validación de segmentos. No se admiten rutas externas libres.
+- `src/backend/tests/sharePointGraph.contract.test.mjs`: el contrato estático ahora exige que todos los segmentos allowlist sean creables y que se conserve el comportamiento de conflicto.
+
+Commits de la rama: adaptador `a8ec121a13d5ff05e475568e9edfd33e43f33429`; test `341ce04d8e7246e28754ef03afa93b8507b0c83c`.
+
+### Matriz vigente
+
+| Clasificación | Ruta | Creación automática |
+|---|---|---|
+| `SYNTHETIC_TEST` | `_QA_SINTETICO` | Crea la carpeta raíz si falta |
+| `PRODUCTION_CANDIDATE` | `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}` | Crea raíz productiva y carpeta trimestral si faltan |
+| Cualquier otra clasificación/ruta | No definida | Rechazada por el contrato de ruta |
+
+### Verificación
+
+- [Verificado en código] El código de la rama permite crear todas las carpetas de las dos rutas autorizadas.
+- [Verificado en código] La prueba de contrato incorpora las aserciones de esta política.
+- [No ejecutado] No se ejecutó Node tests, ESLint, CI ni Wix Runtime durante esta intervención.
+- [No comprobado] La aplicación Entra tiene grant efectivo `write` en el sitio y puede crear carpetas mediante su identidad app-only.
+
+La actualización no ha sido fusionada a `main`. El estado de producción, permisos y ejecución externa permanece sin validar. El handoff completo está en [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
