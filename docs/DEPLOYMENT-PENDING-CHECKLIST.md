@@ -1,16 +1,18 @@
 # Checklist operativa de despliegue — Marian Madrid
 
-**Corte:** 2026-12-07 08:05 Europe/Madrid  
-**HEAD observado en main:** `699182358488e32badb62b3b9c8fb34a706a44ad`  
+**Corte vigente:** 2026-12-07  
+**HEAD observado en main:** `8806d0e394e42757923159a8f7b64637a8734ed1`  
 **Estado:** **NO-GO comercial**. Esta checklist es el registro operativo de pendientes; marcar una casilla solo con evidencia verificable del SHA/run/entorno correspondiente.
 
 Fuentes de autoridad:
 - [Estado actual](STATE-NOW.md): HEAD, CI, bloqueadores y certeza.
 - [Release readiness](RELEASE-READINESS.md): gates GO/NO-GO.
 - [Plan de cierre por hitos](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): dependencias y secuencia.
-- [Runbook Wix Runtime](WIX-RUNTIME-E2E-RUNBOOK.md): CLI, Preview, secretos y ejecución.
+- [Smoke sitio publicado read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md): workflow, allowlist, límites y artefacto.
 
-## A. Recuperación inmediata del pipeline — P0
+> **Aviso vigente:** las secciones A/B y las tareas de Preview que aparecen debajo son históricas y no deben ejecutarse. El workflow Wix CLI Preview fue eliminado de `main`. La secuencia actual está en los addenda G0/G1 al final de este documento y en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+
+## A. Recuperación inmediata del pipeline — P0 (HISTÓRICO / SUPERSEDED)
 
 - [ ] Inspeccionar el fallo individual de `wix.preview.workflow.contract.test.mjs` en HEAD `6991823`; el resumen confirma 24/25, pero no identifica la aserción exacta.
 - [ ] Corregir `scripts/wix-preview-pty.py::highlighted_source` y el self-test de selección; contemplar ANSI, texto real del CLI y diferencias entre PR/local code y main/remote default branch.
@@ -24,7 +26,7 @@ Fuentes de autoridad:
 
 **Criterio de salida:** Backend quality gates y Secret scanning SUCCESS en un mismo SHA; preflight PTY y contrato Wix Preview verdes.
 
-## B. Preview y autenticación — P0
+## B. Wix CLI Preview y autenticación — RETIRADO 2026-12-07
 
 - [ ] Ejecutar Wix CLI login con `CLI_API_KEY` sin imprimir ni registrar el secreto.
 - [ ] Confirmar `wix whoami` correctamente, sin exponer datos de cuenta en logs.
