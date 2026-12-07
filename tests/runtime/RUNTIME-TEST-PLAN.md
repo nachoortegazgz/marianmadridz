@@ -129,7 +129,7 @@ La sesión usa actualmente el identificador diario `TPV-SESSION-YYYYMMDD`; por d
 - El informe `wix-runtime-site-smoke-report.json` acredita únicamente disponibilidad/renderizado público, navegación interna segura y carga DOM.
 - La ausencia de Runtime smoke en PR es deliberada; no lanzar workflow manual como sustituto de los tests offline.
 
-**E2E autenticado de negocio en el sitio publicado:** todavía no existe un runner activo de aceptación completa. Debe diseñarse/autorizarse por separado, con identidad QA única, testRunId/traceId, writers canónicos, controles de efectos externos, auditoría y read-back. No usar Preview ni ejecutar acciones económicas externas.
+**E2E autenticado de negocio en el sitio publicado:** runner adaptado disponible en `scripts/wix-published-site-tpv-e2e.mjs`; su runbook es [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](../../docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md). El modo por defecto es `read-only`; `session-open` y `e2e` requieren flags de autorización QA y efectos externos aislados. No existe workflow automático ni trigger PR para este runner y todavía no se ha ejecutado en Runtime. No usar Preview.
 
 
 ## 8. Criterios de aceptación
