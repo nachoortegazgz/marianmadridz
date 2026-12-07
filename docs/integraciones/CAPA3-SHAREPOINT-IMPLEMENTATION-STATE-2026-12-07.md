@@ -123,3 +123,32 @@ Hasta completar estos pasos, estado Capa 3: **código preparado / autorización 
 - `ADR-06-capa3-sharepoint-registrofiscal.md` y `CAPA3_REGISTROFISCAL_WIX.md`: decisiones e inventario histórico, sujetos a las evidencias posteriores anteriores.
 
 Los dossiers fechados 2026-11-28 y otros planes del ZIP se conservan como antecedentes, no como estado actual. No se importan sus estados antiguos ni sus diseños alternativos cuando contradicen la evidencia real del 2026-12-07 o el código actual de `main`.
+
+
+## 7. Actualización de misión — comprobación administrativa y destino (2026-12-07)
+
+Esta sección actualiza el estado de autorización con evidencia de sesión administrativa y de lectura del conector SharePoint. No sustituye una consulta directa del recurso de permisos del sitio.
+
+### Comprobaciones nuevas
+
+- [Verificado en Entra portal] Tenant: MARIANMADRID.EU; Tenant ID `f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+- [Verificado en Entra portal] App `wix-marianmadrid-capa3-sync`; Client ID `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`; Service Principal/Object ID observado `e4827abc-4389-4e7a-9b6f-0c0d908d9ccd`.
+- [Verificado en Entra portal] Microsoft Graph `Sites.Selected` de tipo Application tiene admin consent Granted.
+- [Verificado mediante SharePoint connector] El sitio solicitado resuelve al Site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- [Verificado mediante SharePoint connector] `MarianMadrid_RegistroFiscal` resuelve al Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. Se confirmó también que `Documentos` es un drive distinto y no debe usarse.
+- [No visible en ficha Entra] La inspección de la pestaña Permissions de Enterprise Application no mostró contexto/grant asociado al sitio. Esta observación **no demuestra por sí sola que el grant no exista**; esa ficha no sustituye el endpoint de permisos de SharePoint.
+
+### Precisión del mecanismo de grant
+
+Para `Sites.Selected`, el permiso de aplicación en Graph y su consentimiento administrativo son solo la primera parte. El grant del recurso se consulta en `GET /sites/{site-id}/permissions` y, si falta, se crea en el recurso del sitio mediante `POST /sites/{site-id}/permissions`, con `roles: ["write"]` y la identidad de la aplicación correcta. No usar `POST /sites/{site-id}/drive/permissions` como mecanismo de grant de site collection. La operación requiere una identidad de aprovisionamiento con privilegios administrativos suficientes; no añadir privilegios globales a la app Wix.
+
+### Estado actualizado y siguiente secuencia
+
+1. Consultar `GET /sites/{site-id}/permissions` y buscar `application.id = 7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`; comprobar `roles` incluye `write`.
+2. Solo si la consulta confirma que no existe el grant, crearlo para el Site ID exacto con identidad de aprovisionamiento separada y volver a listar para verificarlo.
+3. Verificar en Wix Secrets Manager los cinco nombres canónicos `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID`, `MM_GRAPH_DRIVE_ID`, sin exponer valores.
+4. Resolver la clasificación `SYNTHETIC_TEST` / `PRODUCTION_CANDIDATE` y el mapeo `ACCOUNTING_QUARTERLY` / `TipoDocumento` antes de habilitar producción.
+5. Ejecutar una única PoC sintética controlada en `_QA_SINTETICO` desde Wix app-only y comprobar upload + read-back SHA-256 + outbox.
+6. No activar cron ni exportación productiva hasta que todo lo anterior esté verificado.
+
+**No se ha cambiado ningún permiso, secreto, archivo, metadato ni automatización de SharePoint/Wix durante esta inspección.**
