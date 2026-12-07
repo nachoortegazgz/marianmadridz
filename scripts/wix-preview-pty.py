@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run Wix CLI for Sites publish/preview commands through a controlled PTY."""
 import errno
+import json
 import fcntl
 import os
 import pty
@@ -60,6 +61,19 @@ def selector_ready(text: str, command: str) -> bool:
 def preview_url(text: str) -> str | None:
     match = PREVIEW_URL_RE.search(text)
     return match.group(0).rstrip(".,);]") if match else None
+
+
+def wix_request_id(text: str) -> str | None:
+    """Extract a Wix request identifier from CLI diagnostics when Wix exposes one."""
+    patterns = (
+        r"(?:Wix\\s+)?Request[\\s_-]*ID\\s*[:=]\\s*([A-Za-z0-9][A-Za-z0-9._:-]{5,})",
+        r"[\"']requestId[\"']\\s*:\\s*[\"']([A-Za-z0-9][A-Za-z0-9._:-]{5,})[\"']",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            return match.group(1).rstrip(".,);]")
+    return None
 
 
 def published_site_url(text: str) -> str | None:
@@ -165,6 +179,9 @@ def self_test() -> None:
     assert not preview_url("NonInteractiveTerminal https://github.com/example")
     assert PIPELINE_ERROR_RE.search("Code: PUBLISH_PIPELINE_TASK_NOT_FOUND")
     assert PIPELINE_ERROR_RE.search("Failed to get deployment pipeline details.")
+    assert wix_request_id("Wix Request ID: 1796640564.976156910211489") == "1796640564.976156910211489"
+    assert wix_request_id('{"requestId":"req_1234567890"}') == "req_1234567890"
+    assert wix_request_id("No request identifier was returned") is None
     assert not PREVIEW_SUCCESS_RE.search(
         "Preview failed: PUBLISH_PIPELINE_TASK_NOT_FOUND"
     )
@@ -404,6 +421,26 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     except Exception as error:
         if process_exit_code is None:
             terminate_child(pid)
+        diagnostic_text = clean_output(output.decode("utf-8", errors="replace"))
+        request_id = wix_request_id(diagnostic_text)
+        diagnostic = {
+            "command": command,
+            "errorType": type(error).__name__,
+            "errorMessage": str(error),
+            "requestId": request_id,
+            "sourceSelected": selected_source,
+            "previewStarted": preview_started,
+            "previewReady": preview_success,
+            "pipelineTaskMissing": pipeline_task_missing,
+            "deploymentState": "UNCONFIRMED" if pipeline_task_missing else "UNKNOWN",
+        }
+        with open("wix-preview-diagnostics.json", "w", encoding="utf-8") as report:
+            json.dump(diagnostic, report, ensure_ascii=False, indent=2)
+            report.write("\\n")
+        if request_id:
+            print(f"[{command}] Wix Request ID: {request_id}", flush=True)
+        else:
+            print(f"[{command}] Wix Request ID: NOT_EXPOSED_IN_CLI_OUTPUT", flush=True)
         with open(log_path, "a", encoding="utf-8") as transcript:
             transcript.write("\n[controller] " + str(error) + "\n")
             if command == "preview" and pipeline_task_missing:
