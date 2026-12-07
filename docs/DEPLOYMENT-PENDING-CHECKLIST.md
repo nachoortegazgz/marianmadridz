@@ -6,7 +6,7 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
-**G0 offline completado:** push post-merge #1016 [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574), SHA `0325ce3...`: 122 suites / 1.096 PASS / 0 FAIL; Layer 1 541/0; Layer 2 278/0; SDK, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294): SUCCESS.
+**G0 offline completado:** push post-merge #1016 [47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086), SHA `0325ce3...`: 122 suites / 1.096 PASS / 0 FAIL; Layer 1 541/0; Layer 2 278/0; SDK, ESLint y npm audit SUCCESS. Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491): SUCCESS.
 
 ## Pendientes prioritarios
 
@@ -14,9 +14,9 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 - [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1014; #1016 añade la intervención #416. CI offline y Gitleaks SUCCESS.
 - [ ] **Smoke público (diferido por alcance offline):** no ejecutado en esta intervención. Cuando se autorice, solo crawler HTTPS read-only; sin login, credenciales, acciones de negocio ni escrituras.
 - [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 541 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
-- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; suite completa 121 / 1.093 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
+- [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; suite completa 122 / 1.096 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
 - [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
-- [x] **#416 offline:** core de elegibilidad/bootstrap, contrato WebMethod/UI, rate-limit, locks, atribución de operador y auditoría append-only integrados; `tpv.caja-reconciliation.core.test.mjs` 4/4 PASS. Se añade `tpv.caja-reconciliation.repository.test.mjs` con dos pruebas conductuales de persistencia/read-back/auditoría/replay y ledger gate sobre CMS mock; CI de PR #1028 y push main SUCCESS.
+- [x] **#416 offline:** core de elegibilidad/bootstrap, contrato WebMethod/UI, rate-limit, locks, atribución de operador y auditoría append-only integrados; `tpv.caja-reconciliation.core.test.mjs` 4/4 PASS. `tpv.caja-reconciliation.repository.test.mjs` ejecutada 2/2 PASS en PR #1028 y push main SUCCESS.
 - [ ] **#416 Runtime:** releer CMS actual, validar singleton/ledgers/orígenes y read-back antes de autorizar/invocar el writer. Issue permanece abierto.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
 - [x] **SharePoint offline:** mock determinista ejecuta token flow, selección de biblioteca, creación de carpeta, upload, read-back SHA-256, conflicto 409 y fallo por checksum distinto; 3 tests PASS en push main `47832101574`.
