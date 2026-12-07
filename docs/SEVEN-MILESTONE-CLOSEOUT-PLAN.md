@@ -25,6 +25,8 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - Runtime autenticado y read-back siguen siendo una evidencia independiente pendiente; no usar Preview como requisito.
 
 ### G3 — TPV y caja
+- Ejecutar primero `PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK` en modo `read-only` sobre el sitio publicado, con storage state QA privado.
+- No ejecutar `session-open` ni `e2e` hasta verificar las guardas externas y autorizar explícitamente las escrituras sintéticas.
 - Verificar contratos de venta, pagos parciales, ledger, devoluciones admitidas, Ticket X y Cierre Z manual.
 - Mantener arqueo separado por medio de pago y rectificaciones append-only.
 - No importar ni compensar pedidos históricos directamente; tratar #972 y #416 por su flujo auditable.
