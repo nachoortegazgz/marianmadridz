@@ -1,12 +1,31 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1033; correlación fuente #416 completada en read-only; Runtime autenticado pendiente)  
+**Corte:** 2026-12-07 (auditoría de acceso TPV alineada con roles nativos Wix; Runtime autenticado pendiente)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
 **Último SHA de código/workflow con CI SUCCESS en main:** `0325ce37df66700bef43bb4492a535881a78372d`.    
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado antes de esta PR documental:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
+**HEAD main verificado como base de esta intervención:** `04b68ff05b75f7761747ad0be742f56609364260` (`docs(tpv): link audit backlog into canonical project docs`). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
+
+## Corrección de acceso TPV — 2026-12-07
+
+- [Declarado por el propietario] La página TPV usa permisos nativos de Wix para los roles `PROPIETARIO MIEMBROS ROL` y `STAFF MIEMBROS ROL`; ambos pueden operar todas las funciones TPV.
+- [Verificado en código sobre HEAD base `04b68ff`] Los diez módulos TPV v3 declaran `Permissions.Anyone`; ninguno invoca guards por usuario/rol. `getMyCajeroContext()` es atribución opcional; `MapaStaff` no autoriza. Los límites GCRA son antiabuso, no RBAC.
+- [Verificado en código] Los helpers legacy `isCajero/requireCajero` permanecen en módulos no TPV v3 (caja/fiscalidad y administración); no deben confundirse con controles del TPV ni importarse desde sus diez WebMethods.
+- [No comprobado] No se ha leído la configuración de permisos del Dashboard Wix ni se ha probado con sesiones reales de ambos roles en Preview/Published. La declaración de roles procede del propietario.
+- [Límite técnico] `Permissions.Anyone` no hereda la visibilidad nativa de página: los WebMethods pueden invocarse directamente por quien conozca sus contratos. No añadir guards de rol en código según la decisión del propietario; mantener esta limitación explícita.
+
+## Revisión de comunicación TPV — 2026-12-07
+
+- [Verificado en código, rama PR #1035] Se detectó una incompatibilidad de protocolo: el HTML generaba nonce de 16 bytes/32 hex, mientras el controlador exigía 32 bytes/64 hex (`requireNonce: true`). Corregido: nonce 256-bit con `crypto.getRandomValues`; ausencia de CSPRNG falla cerrada sin enviar READY.
+- [Verificado en código, rama PR #1035] Handshake actualizado de 120 envíos fijos cada 500 ms a backoff exponencial 250/500/1.000/2.000/4.000 ms (cap 4.000), con presupuesto 60 s y margen de 5 s frente al watchdog Velo 65 s. El primer envío sigue siendo inmediato.
+- [Verificado en código, rama PR #1035] El backoff de carga de contexto ya existente (500 ms, 1.000 ms; máximo 4.000 ms, tres intentos) ahora cancela y libera la espera si el bridge se destruye o sustituye.
+- [Verificado en código, rama PR #1035] Los timeouts de bootstrap no disparan un segundo intento porque Wix no permite cancelar el WebMethod ya enviado; se evita multiplicar lecturas concurrentes. El backoff queda reservado a fallos recuperables del callback.
+- [Verificado en código, rama PR #1035] Eliminado `pendingRequests`: el Map solo recibía set/delete y no participaba en la búsqueda ni validación de respuestas. La correlación real permanece en el listener temporal de cada petición y en messageId/requestId.
+- [Verificado en código, rama PR #1035] Timeouts explícitos por operación: SESSION_OPEN 60 s; SESSION_RECONCILE, CASH_MOVEMENT y SALE_READBACK 45 s; operaciones de cobro/devolución/cancelación 60 s; TICKET_Z 55 s; 30 s por defecto. Son presupuestos de espera del cliente, no métricas de latencia Runtime.
+- [Verificado en código] El iframe valida parent source/origen HTTPS, nonce, bridgeId, versión y correlación; no usa `postMessage(..., "*")`. El controlador valida allowlist, nonce, versión, bridgeId del peer y correlación. Las operaciones de escritura no se reintentan automáticamente ante timeout incierto.
+- [No comprobado] CI de esta revisión pendiente; Wix Preview/Published Runtime y sincronización manual del HTML Component pendientes. No declarar comunicación E2E PASS hasta probar ambos sentidos en Wix Runtime.
 
 ## Backlog TPV consolidado — auditoría 2026-12-07
 
