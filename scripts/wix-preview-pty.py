@@ -71,6 +71,39 @@ def highlighted_source(text: str) -> str | None:
     return None
 
 
+
+def wait_for_highlighted_source(
+    master_fd: int,
+    output: bytearray,
+    transcript,
+    requested_source: str,
+    timeout_seconds: float = 5,
+) -> bool:
+    """Wait for the PTY to redraw the requested selector option as highlighted."""
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        readable, _, _ = select.select([master_fd], [], [], 0.2)
+        if not readable:
+            continue
+        try:
+            chunk = os.read(master_fd, 8192)
+        except OSError as error:
+            if error.errno == errno.EIO:
+                return False
+            raise
+        if not chunk:
+            return False
+        transcript.write(chunk)
+        transcript.flush()
+        sys.stdout.buffer.write(chunk)
+        sys.stdout.buffer.flush()
+        output.extend(chunk)
+        text = clean_output(output.decode("utf-8", errors="replace"))
+        if highlighted_source(text) == requested_source:
+            return True
+    return False
+
+
 def preview_url(text: str) -> str | None:
     match = PREVIEW_URL_RE.search(text)
     return match.group(0).rstrip(".,);]") if match else None
@@ -309,9 +342,9 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                             if current_source != requested_source:
                                 arrow = b"\x1b[A" if requested_source == "remote" else b"\x1b[B"
                                 os.write(master_fd, arrow)
-                                time.sleep(0.2)
-                                refreshed = clean_output(output.decode("utf-8", errors="replace"))
-                                if highlighted_source(refreshed) != requested_source:
+                                if not wait_for_highlighted_source(
+                                    master_fd, output, transcript, requested_source
+                                ):
                                     raise RuntimeError(
                                         f"Wix CLI {command} selector did not highlight the requested {requested_source} source after navigation."
                                     )
