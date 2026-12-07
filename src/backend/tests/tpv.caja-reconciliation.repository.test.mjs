@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { wixDataMock } from "./loader.mjs";
+import { reconcileUnverifiedCajaActual } from "../tpv/tpvRepository.js";
+import {
+    BUSINESS_COLLECTIONS,
+    CONTROL_TYPE,
+    FISCAL_LEDGER_LOCK_CONFIG,
+    SINGLETONS,
+} from "../internalConfig.js";
+import { getTpvRuntimeState } from "../tpv/tpvUtils.js";
+
+function legacyCajaFixture() {
+    const sourceDate = new Date("2026-12-07T10:15:00.000Z");
+    return {
+        _id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+        singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+        recordNature: "PRUEBA",
+        cashRegisterStatus: "OPEN",
+        snapshotSource: "ONLINE",
+        sessionId: null,
+        openingCashAmount: 0,
+        openingCardAmount: 0,
+        openingBizumAmount: 0,
+        openingOtherAmount: 0,
+        expectedCash: 0,
+        countedCash: 0,
+        cashAmount: 0,
+        cardAmount: 0,
+        bizumAmount: 0,
+        otherAmount: 0,
+        difference: 0,
+        salesCount: 0,
+        differenceReason: "SIN_DIFERENCIA",
+        cashMovementId: "SIN_MOVIMIENTOS",
+        lastMovementAt: sourceDate,
+        lastOperationId: "LEGACY_INITIAL_STATE",
+        lastOperationType: "INITIAL_STATE",
+        lastOperationAmount: 0,
+        lastOperationPaymentMethod: "NONE",
+        lastOperationAt: sourceDate,
+        lastOperationStatus: "NONE",
+        sequenceCounters: { invoice: 12, ticket: 8 },
+        snapshotUpdatedAt: [],
+        traceId: "LEGACY_INITIAL_STATE",
+        conceptOperations: {},
+        _createdDate: new Date("2026-12-01T10:00:00.000Z"),
+        _updatedDate: sourceDate,
+    };
+}
+
+function seedEmptyLedgers() {
+    wixDataMock._reset();
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, [legacyCajaFixture()]);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, []);
+}
+
+test("TPV-416 repository writer persists closed CajaActual bootstrap and operator-attributed audit, then replays idempotently", async () => {
+    seedEmptyLedgers();
+
+    const first = await reconcileUnverifiedCajaActual("trace-tpv-416-first", {
+        actorId: "MEMBER:qa-operator",
+    });
+
+    assert.equal(first.created, true);
+    assert.equal(first.replayed, false);
+    assert.equal(first.auditPersisted, true);
+    assert.ok(first.auditId);
+    assert.equal(first.snapshot.projectionStatus, "CANONICAL_BOOTSTRAP");
+    assert.equal(first.snapshot.cashRegisterStatus, "CERRADA");
+    assert.equal(first.snapshot.sessionId, null);
+    assert.equal(first.snapshot.canStartSession, true);
+
+    const caja = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0];
+    const runtime = getTpvRuntimeState(caja);
+    assert.equal(caja.cashRegisterStatus, "CERRADA");
+    assert.equal(runtime.sessionId, null);
+    assert.equal(runtime.legacyProjection.cashRegisterStatus, "OPEN");
+    assert.equal(runtime.legacyProjection.snapshotSource, "ONLINE");
+    assert.equal(runtime.legacyProjection.reconciliationActorId, "MEMBER:qa-operator");
+
+    const controlRows = wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO);
+    const audits = controlRows.filter((row) =>
+        row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT &&
+        row.payload?.action === "CAJA_LEGACY_PROJECTION_RECONCILED"
+    );
+    assert.equal(audits.length, 1);
+    assert.equal(audits[0]._id, first.auditId);
+    assert.equal(audits[0].payload.actorId, "MEMBER:qa-operator");
+    assert.equal(audits[0].payload.traceId, "trace-tpv-416-first");
+    assert.equal(audits[0].payload.source.cashRegisterStatus, "OPEN");
+    assert.equal(audits[0].payload.source.snapshotSource, "ONLINE");
+    assert.equal(audits[0].payload.destination.cashRegisterStatus, "CERRADA");
+    assert.equal(audits[0].payload.destination.projectionStatus, "CANONICAL_BOOTSTRAP");
+    assert.deepEqual(audits[0].payload.ledgerPrecondition, {
+        unmarkedMovements: 0,
+        unmarkedTransactions: 0,
+    });
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 0);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
+
+    const lock = controlRows.find((row) => row._id === FISCAL_LEDGER_LOCK_CONFIG.ID);
+    assert.equal(lock.payload.lockStatus, "RELEASED");
+
+    const replay = await reconcileUnverifiedCajaActual("trace-tpv-416-replay", {
+        actorId: "MEMBER:qa-operator",
+    });
+    assert.equal(replay.created, false);
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.auditPersisted, true);
+    assert.equal(replay.auditId, first.auditId);
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+            .filter((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT &&
+                row.payload?.action === "CAJA_LEGACY_PROJECTION_RECONCILED").length,
+        1
+    );
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+            .find((row) => row._id === FISCAL_LEDGER_LOCK_CONFIG.ID).payload.lockStatus,
+        "RELEASED"
+    );
+});
+
+test("TPV-416 repository writer fails closed when either physical ledger contains an unmarked row", async () => {
+    for (const collection of [
+        BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+        BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+    ]) {
+        seedEmptyLedgers();
+        wixDataMock._seed(collection, [{
+            _id: "UNMARKED-LIVE-LEDGER-ROW",
+            recordNature: "REAL",
+            amountMinor: 1250,
+            traceId: "trace-unmarked-ledger",
+        }]);
+
+        await assert.rejects(
+            () => reconcileUnverifiedCajaActual("trace-tpv-416-ledger-gate", {
+                actorId: "MEMBER:qa-operator",
+            }),
+            (error) => error?.message === "TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY"
+        );
+
+        const caja = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0];
+        assert.equal(caja.cashRegisterStatus, "OPEN");
+        assert.equal(caja.snapshotSource, "ONLINE");
+        assert.equal(caja.conceptOperations.tpvRuntime, undefined);
+        assert.equal(
+            wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+                .some((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT),
+            false
+        );
+        assert.equal(
+            wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+                .find((row) => row._id === FISCAL_LEDGER_LOCK_CONFIG.ID).payload.lockStatus,
+            "RELEASED"
+        );
+    }
+});
