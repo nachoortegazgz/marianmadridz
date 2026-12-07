@@ -39,7 +39,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - [x] Implementado `reconciliarCajaLegacy` como operación separada de SESSION_OPEN, con auth/rate-limit, locks de proyección/fiscal, singleton exacto, ledger gate, bootstrap `CERRADA`, read-back y auditoría append-only.
 - [x] El evento de auditoría conserva el actor autenticado original en `legacyProjection.reconciliationActorId`; replay usa ese actor estable para mantener idempotencia.
 - [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47832101574`.
-- [ ] Falta test conductual offline del writer `reconcileUnverifiedCajaActual` contra CMS mock; los contratos actuales no prueban una escritura de repositorio.
+- [ ] Ejecutar CI del nuevo `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales contra CMS mock cubren persistencia/read-back/auditoría/actor/replay y ledger gate.
 - [ ] Obtener snapshot CMS actual read-only; correlacionar compensaciones/proyecciones con eventos, pedidos y reservas de origen.
 - [ ] Invocar el writer solo después de verificar origen, singleton, ledgers y precondiciones. No se ha invocado en Runtime ni se han reintentado las tres compensaciones fiscales pendientes.
 
