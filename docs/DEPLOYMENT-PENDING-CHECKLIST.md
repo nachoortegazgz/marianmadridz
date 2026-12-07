@@ -126,3 +126,71 @@ Fuentes de autoridad:
 ## Reglas para marcar tareas
 
 Cada casilla completada debe enlazar o identificar evidencia verificable: SHA completo, workflow/run, entorno, caso, `testRunId`, `traceId`, before/after y read-back. No marcar Runtime por mocks, lint o CI offline. No reutilizar snapshots CMS históricos como lectura actual. No alterar ledgers append-only ni cierres finalizados.
+
+
+---
+
+## Addendum operativo vigente — 2026-12-07 (supersede A/B anteriores de Preview)
+
+**Decisión del propietario:** no usar Wix Preview. No ejecutar verificación online de PR ni smoke Runtime publicado como gate de aceptación. La aceptación de PR se limita a calidad offline.
+
+### G0 — Candidata offline #994
+
+- [x] Consolidar Runtime publicado read-only y corrección SharePoint en PR #994.
+- [x] Deshabilitar el job heredado Wix Preview.
+- [x] Retirar trigger `pull_request` del workflow Runtime publicado.
+- [x] Excluir `npm audit` online del workflow de validación de PR.
+- [x] Añadir contratos de URL y regresión SharePoint.
+- [x] Ejecutar `npm ci --ignore-scripts --include=dev --no-audit --no-fund` (run 47812807958).
+- [x] Ejecutar `npm run test:layer1`: 40 suites / 538 PASS / 0 FAIL.
+- [x] Ejecutar `npm run test:layer2`: 18 suites / 295 PASS / 0 FAIL.
+- [x] Ejecutar `npm test`: 120 suites / 1.084 PASS / 0 FAIL.
+- [x] Ejecutar `npm run verify:wix-ecom-cart-v2`: PASS.
+- [x] Ejecutar `npm run verify:wix-ecom-order-transactions`: PASS.
+- [x] Ejecutar `npm run verify:wix-tpv-native-sdk`: PASS.
+- [x] Ejecutar `npm run lint`: PASS.
+- [x] Guardar salida literal y SHA exacto: run 47812807958, SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
+
+**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. El job Wix Preview Runtime quedó SKIPPED por diseño.
+
+### G1 — Integración SharePoint (sin escrituras reales todavía)
+
+- [x] Corregir creación de cada segmento dentro de las rutas allowlist.
+- [x] Mover `@microsoft.graph.conflictBehavior=fail` a la query URL.
+- [x] Añadir contrato offline para ambos cambios.
+- [ ] Ejecutar `sharePointGraph.contract.test.mjs` dentro de `npm test`.
+- [ ] Confirmar grant Graph `Sites.Selected` con `write` efectivo.
+- [ ] Resolver productor de `PRODUCTION_CANDIDATE` y mapeo Choice `TipoDocumento`.
+- [ ] Solo tras autorización: upload controlado, PATCH, read-back bytes/metadatos y SHA-256.
+
+### G2 — TPV, reservas y caja
+
+- [ ] Mantener #416 bloqueante: snapshot read-only actual antes de reconciliar compensaciones, proyecciones o singleton.
+- [ ] Ejecutar regresión offline de apertura, pagos parciales, idempotencia, devoluciones, Cierre Z y exportación.
+- [ ] Ejecutar regresión offline de reservas simples/duales, gap, cancelación, reprogramación y locks.
+- [ ] Resolver los fallos con diffs completos y evidencia literal.
+- [ ] No inferir aceptación Runtime a partir de mocks/contratos.
+
+### G3 — Gates independientes
+
+- [ ] Fiscal/SIF/Veri*Factu: validación normativa y profesional independiente.
+- [ ] Hardware: impresora, cajón y terminal físico.
+- [ ] Emitir GO técnico, operativo y fiscal por separado.
+
+**Estado:** NO-GO comercial hasta cerrar los gates aplicables. Las secciones A/B históricas que describen Wix Preview quedan sustituidas por este addendum.
+
+
+### G1 — snapshot read-only #416 (actualización 2026-12-07)
+
+- [x] Inventario consistente de las 13 colecciones nativas.
+- [x] Query actual de `CajaActual`, `ControlOperativo`, `MovimientosCaja`, `TransaccionesTPV`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ`, `RegistroIntegracion` y `CitasF2`.
+- [x] Get Order + List Transactions para #10032 y #10033.
+- [x] Query Extended Bookings V2 para los dos bookingId.
+- [x] Documentar discrepancias en [issue #416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
+- [ ] Confirmación documental del titular sobre naturaleza real de ambos pedidos.
+- [ ] Conciliación con liquidación Wix Payments y extracto bancario.
+- [ ] Localizar factura/documento original o acreditar que no fue emitido.
+- [ ] Decisión contable sobre el pedido mixto #10032.
+- [ ] Reconciliar Booking V2 y CitasF2 solo tras evidencia y autorización.
+
+**Bloqueo vigente:** ambos pedidos Wix tienen `demo=false`; #10032 está PAID sin refund y #10033 FULLY_REFUNDED con refund SUCCEEDED. Los bookings están CANCELED/PAID. No se permite ningún writer automático.
