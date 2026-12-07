@@ -141,17 +141,17 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 - [x] Retirar trigger `pull_request` del workflow Runtime publicado.
 - [x] Excluir `npm audit` online del workflow de validación de PR.
 - [x] Añadir contratos de URL y regresión SharePoint.
-- [ ] Ejecutar `npm ci --ignore-scripts --include=dev --no-audit --no-fund`.
-- [ ] Ejecutar `npm run test:layer1`.
-- [ ] Ejecutar `npm run test:layer2`.
-- [ ] Ejecutar `npm test`.
-- [ ] Ejecutar `npm run verify:wix-ecom-cart-v2`.
-- [ ] Ejecutar `npm run verify:wix-ecom-order-transactions`.
-- [ ] Ejecutar `npm run verify:wix-tpv-native-sdk`.
-- [ ] Ejecutar `npm run lint`.
-- [ ] Guardar salida literal y SHA exacto de cada ejecución.
+- [x] Ejecutar `npm ci --ignore-scripts --include=dev --no-audit --no-fund` (run 47812807958).
+- [x] Ejecutar `npm run test:layer1`: 40 suites / 538 PASS / 0 FAIL.
+- [x] Ejecutar `npm run test:layer2`: 18 suites / 295 PASS / 0 FAIL.
+- [x] Ejecutar `npm test`: 120 suites / 1.084 PASS / 0 FAIL.
+- [x] Ejecutar `npm run verify:wix-ecom-cart-v2`: PASS.
+- [x] Ejecutar `npm run verify:wix-ecom-order-transactions`: PASS.
+- [x] Ejecutar `npm run verify:wix-tpv-native-sdk`: PASS.
+- [x] Ejecutar `npm run lint`: PASS.
+- [x] Guardar salida literal y SHA exacto: run 47812807958, SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
 
-**Evidencia base:** en el SHA `a409d2f...`, Layer 1 538/0 y Layer 2 295/0; suite completa 1.096 PASS / 8 FAIL, concentrados en contratos Preview heredados. No trasladar esos resultados al HEAD de #994.
+**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. El job Wix Preview Runtime quedó SKIPPED por diseño.
 
 ### G1 — Integración SharePoint (sin escrituras reales todavía)
 
