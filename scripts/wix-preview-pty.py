@@ -38,6 +38,7 @@ PIPELINE_ERROR_RE = re.compile(
 TIMEOUT_SECONDS = 720
 SELECTION_TIMEOUT_SECONDS = 90
 SELECTION_ACK_TIMEOUT_SECONDS = 45
+SELECTION_SUBMIT_DELAY_SECONDS = 0.75
 TERMINAL_ROWS = 40
 TERMINAL_COLUMNS = 120
 
@@ -271,10 +272,13 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                     raise RuntimeError(
                                         "Wix Preview did not offer the Remote - default branch source."
                                     )
+                                # Ink's interactive selector can render before its input handler is
+                                # ready. Let the prompt settle before submitting Return exactly once.
+                                time.sleep(SELECTION_SUBMIT_DELAY_SECONDS)
                                 os.write(master_fd, b"\r")
                                 selection_sent_at = time.monotonic()
                                 print(
-                                    "\n[preview] Submitted Enter for Remote - default branch; waiting for Wix CLI acknowledgement.",
+                                    "\n[preview] Submitted Return once for Remote - default branch after selector settle; waiting for Wix CLI acknowledgement.",
                                     flush=True,
                                 )
                             elif command == "preview":
