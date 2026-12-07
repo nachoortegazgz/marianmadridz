@@ -9,11 +9,12 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 
 ## Secuencia de cierre
 
-### G0 — Consolidar PR y estabilizar main
-- Revisar #999, #996, #979, #982 y #983 por SHA, diff, checks y solapamientos.
-- Corregir cambios pendientes; integrar solo código único con CI verde en el SHA exacto.
-- Actualizar STATE-NOW después de cada integración.
-- No cerrar PR hasta demostrar que sus cambios están integrados o descartados.
+### G0 — Consolidar main y gates offline
+- [x] Candidatas antiguas revisadas; no quedan PR abiertas en el último listado. Cierres no equivalen a merges.
+- [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
+- [x] CI offline y sintaxis de los tres runners: 120 suites / 1.086 PASS / 0 FAIL en run 47824220570; Gitleaks SUCCESS en 47824220571.
+- [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
+- Mantener la regla: cada cambio de código nuevo debe pasar los gates offline en su SHA exacto.
 
 ### G1 — Smoke web pública
 - Ejecutar solo el crawler público HTTPS read-only en `www.marianmadrid.es` y apex allowlisted.
