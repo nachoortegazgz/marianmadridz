@@ -16,7 +16,7 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 | Bookings V2 | Tests offline ejecutados: Layer 1 40 suites / 538 PASS / 0 FAIL (run 47825861004); Runtime E2E no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación en Wix Runtime |
 | TPV / caja | Tests offline ejecutados: Layer 2 18 suites / 296 PASS / 0 FAIL; suite completa 120 / 1.086 PASS / 0 FAIL (run 47825861004); ciclo Runtime no acreditado | Apertura, venta, pago, movimientos, Ticket X, Cierre Z manual y conciliación por medio en Wix Runtime |
 | Issue #416 | Pendiente | Relectura CMS actual, trazabilidad de origen, resolución auditable y read-back |
-| SharePoint | Contrato parcial en código; escritura real no acreditada | Permiso Graph write, upload, metadatos, read-back y checksum |
+| SharePoint | Tests contractuales y conductuales offline PASS en PR #1012: creación de carpeta, upload, conflicto y read-back SHA-256; escritura real no acreditada | Permiso Graph write efectivo, upload real, metadatos, read-back y checksum contra tenant autorizado |
 | Fiscal / SIF / Veri*Factu | No aceptado como productivo | Contrato legal vigente, configuración del emisor, pruebas oficiales y validación profesional |
 | Hardware | No comprobado | Impresora, cajón y terminal físico probados en el entorno previsto |
 | Aceptación operativa | Pendiente | Aprobación explícita del propietario tras cerrar los gates aplicables |
