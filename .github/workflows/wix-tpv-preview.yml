@@ -441,11 +441,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          test "$CONFIRM_WRITES" = "YES"
-          test "$QA_SITE_CONFIRMED" = "YES"
-          test "$EXTERNAL_EFFECTS_GUARDED" = "YES"
-          test "$AUTOMATIONS_GUARDED" = "YES"
-          test "$FICTITIOUS_TRANSACTIONS_CONFIRMED" = "YES"
+          test "$CONFIRM_WRITES" = "YES" || {
+            echo "::error::CONFIRM_WRITES debe ser YES"
+            exit 1
+          }
+
+          test "$QA_SITE_CONFIRMED" = "YES" || {
+            echo "::error::QA_SITE_CONFIRMED debe ser YES"
+            exit 1
+          }
+
+          test "$EXTERNAL_EFFECTS_GUARDED" = "YES" || {
+            echo "::error::EXTERNAL_EFFECTS_GUARDED debe ser YES"
+            exit 1
+          }
+
+          test "$AUTOMATIONS_GUARDED" = "YES" || {
+            echo "::error::Active Wix Automations have not been confirmed safe for synthetic QA triggers"
+            exit 1
+          }
+
+          test "$FICTITIOUS_TRANSACTIONS_CONFIRMED" = "YES" || {
+            echo "::error::Fictitious transaction confirmation is required"
+            exit 1
+          }
 
           test -n "$OPENING_CASH" || {
             echo "::error::opening_cash es obligatorio"
