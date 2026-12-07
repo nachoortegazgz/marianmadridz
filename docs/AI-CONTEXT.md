@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-run #1009)  
+**Corte:** 2026-12-07 (post-merge #1010; CI push verificado)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código/workflow con CI SUCCESS:** `55c7ca9db8e73d6013b37ff79ea0388ba518d0d8`  
+**Último SHA de código/workflow con CI SUCCESS:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -21,11 +21,11 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 
 ## 2. Estado verificado
 
-- `main` es la referencia viva; HEAD observado `dd80e2fde5cb3142486ed246366ca587cc8dd3f6`. La comparación GitHub confirma que el workflow offline y el código son idénticos al SHA validado `55c7ca9db8e73d6013b37ff79ea0388ba518d0d8`; los cambios restantes son documentales. Confirmar HEAD antes de cada intervención.
+- `main` es la referencia viva; HEAD verificado tras merge #1010: `251d71149d50e06bcf6356c6836f2b8659cafeb3`. El push de ese SHA ejecutó workflow offline y Gitleaks con SUCCESS; el workflow y el código quedan validados en el HEAD observado.
 - Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
 - CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request. The workflow step is now in main.
-- Única PR abierta al corte: [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only; no hay PR de código abiertas. Las candidatas anteriores se cerraron como supersedidas/duplicadas; no se describen como merges. Los cambios útiles se integraron selectivamente en main.
+- No hay PR abiertas en la última consulta. #1010 se fusionó mediante squash en `251d71149d50e06bcf6356c6836f2b8659cafeb3`; las candidatas anteriores se cerraron como supersedidas/duplicadas, sin describirlas como merges.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
