@@ -88,7 +88,7 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     const block = source.slice(start, end);
     const authIndex = block.indexOf("resolveTpvContext(traceId)");
     const expectedSessionIndex = block.indexOf("TPV_SESSION_PREVIEW_STALE");
-    const reconcileIndex = block.indexOf("reconcileUnverifiedCajaActual(traceId)");
+    const reconcileIndex = block.indexOf("reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId })");
     const initializeIndex = block.indexOf("initializeTpvCaja(traceId)");
     assert.ok(authIndex >= 0);
     assert.ok(reconcileIndex > expectedSessionIndex);
