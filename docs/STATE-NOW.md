@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1031; correlación fuente #416 completada en read-only; Runtime autenticado pendiente)  
+**Corte:** 2026-12-07 (post-merge #1033; correlación fuente #416 completada en read-only; Runtime autenticado pendiente)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
 **Último SHA de código/workflow con CI SUCCESS en main:** `0325ce37df66700bef43bb4492a535881a78372d`.    
 **Release:** **NO-GO comercial**.
 
-**HEAD main actual:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
+**HEAD main verificado antes de esta PR documental:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
 
 ## 1. CI verificado
 
