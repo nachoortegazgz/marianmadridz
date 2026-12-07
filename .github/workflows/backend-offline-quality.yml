@@ -69,8 +69,11 @@ jobs:
           console.log("package.json and package-lock.json dependencies match.");
           NODE
 
-      - name: Validate published-site smoke syntax
-        run: node --check scripts/wix-runtime-site-smoke.mjs
+      - name: Validate published-site smoke and authenticated TPV runner syntax
+        run: |
+          node --check scripts/wix-runtime-site-smoke.mjs
+          node --check scripts/wix-published-site-tpv-e2e.mjs
+          node --check scripts/published-site-url-guard.mjs
 
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
