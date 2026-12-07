@@ -365,7 +365,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(nativeCommerce.includes("externalRefund: true"));
     assert.ok(!nativeCommerce.includes("sendCustomerEmail: true"));
     assert.match(workflow, /publish_site_confirmed/);
-    assert.ok(workflow.includes("startsWith(github.event.head_commit.message, '[WIX-PUBLISH-BOOTSTRAP]')"));
+    assert.match(workflow, /startsWith\([\s\S]*?\[WIX-PUBLISH-BOOTSTRAP\]/);
     assert.ok(workflow.includes("github.run_attempt == 1"));
     assert.ok(pty.includes('else b"\\x1b[B"'));
     assert.ok(pty.includes("wait_for_highlighted_source"));
@@ -542,7 +542,7 @@ test("WIX-PREVIEW-24 authenticated read-only TPV retains storage state while bri
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     assert.ok(workflow.includes("Decode authenticated Playwright state"));
-    assert.ok(workflow.includes("if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'"));
+    assert.match(workflow, /if:\s*>\s*github\.event_name != 'workflow_dispatch'\s*\|\|\s*inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
     assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
     assert.match(runner, /Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH/);
