@@ -3,6 +3,7 @@
 **Corte:** 2026-12-07 (post-merge #1028; #416 writer offline verified)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
+**HEAD main actual:** `23a5ccb72668c9ca8e3ea6d4839cbbfb51efbd53` (PR #1031, documentación).  
 **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`  
 **Release:** **NO-GO comercial**.
 
