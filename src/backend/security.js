@@ -64,6 +64,8 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
 // Roles autorizados para operar el TPV: ventas, movimientos, bootstrap,
 // apertura/cierre de sesión, arqueos y tickets X/Z. La identidad y el rol
 // se resuelven siempre en backend mediante el miembro Wix autenticado.
+// NOTE: Esta lista es SOLO para validación de roles TPV; la autorización
+// definitiva la realiza Wix nativamente mediante el Essentials token y MapaStaff.
 const TPV_OPERATOR_ROLES = Object.freeze([
     ROL_WEBSITE.ADMIN,
     ROL_WEBSITE.GESTION,

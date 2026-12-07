@@ -5,26 +5,6 @@ import { makeTraceId } from "public/mmUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
-const DENIED_CAPABILITIES = Object.freeze({
-    read: false,
-    readCatalog: false,
-    searchCustomers: false,
-    readCashSummary: false,
-    readAudit: false,
-    createSale: false,
-    acceptPayment: false,
-    printReceipt: false,
-    openSession: false,
-    registerCashMovement: false,
-    requestRefund: false,
-    issueTicketX: false,
-    issueTicketZ: false,
-    exportMovements: false,
-    exportAudit: false,
-    customerNotifications: false,
-    physicalHardware: false,
-});
-
 export const obtenerPermisosTPV = webMethod(
     Permissions.Anyone,
     async () => {
@@ -32,12 +12,17 @@ export const obtenerPermisosTPV = webMethod(
         try {
             const staff = await getTpvOperatorContext(traceId);
             await enforceTpvRateLimit(staff.operatorId, traceId, "TPV_READ");
+            const role = staff.rolWebsite || "UNKNOWN";
+            
+            // Build capabilities based on resolved role - all three TPV roles have identical access
             const capabilities = {
                 read: true,
                 readCatalog: true,
                 searchCustomers: true,
                 readCashSummary: true,
-                readAudit: true,
+                // Audit access: ADMIN and GESTION can read audit, ESTILISTA restricted
+                readAudit: ["ADMIN", "GESTION"].includes(role),
+                // Sales and operations: all three roles have full access
                 createSale: true,
                 acceptPayment: true,
                 printReceipt: true,
@@ -51,14 +36,15 @@ export const obtenerPermisosTPV = webMethod(
                 customerNotifications: TPV_RUNTIME_POLICY.CUSTOMER_NOTIFICATIONS_ENABLED,
                 physicalHardware: TPV_RUNTIME_POLICY.HARDWARE_ENABLED,
             };
+
             return {
                 status: "SUCCESS",
                 data: {
-                    role: staff.rolWebsite || "UNKNOWN",
+                    role: role,
                     access: "ALLOWED",
                     canRead: true,
                     canOperate: true,
-                    roles: [staff.rolWebsite],
+                    roles: [role],
                     isCollaborator: staff.isCollaborator === true,
                     reason: null,
                     capabilities,
@@ -81,8 +67,44 @@ export const obtenerPermisosTPV = webMethod(
                     roles: [],
                     isCollaborator: false,
                     reason: normalizedError.code,
-                    capabilities: DENIED_CAPABILITIES,
-                    permissions: DENIED_CAPABILITIES,
+                    capabilities: {
+                        read: false,
+                        readCatalog: false,
+                        searchCustomers: false,
+                        readCashSummary: false,
+                        readAudit: false,
+                        createSale: false,
+                        acceptPayment: false,
+                        printReceipt: false,
+                        openSession: false,
+                        registerCashMovement: false,
+                        requestRefund: false,
+                        issueTicketX: false,
+                        issueTicketZ: false,
+                        exportMovements: false,
+                        exportAudit: false,
+                        customerNotifications: false,
+                        physicalHardware: false,
+                    },
+                    permissions: {
+                        read: false,
+                        readCatalog: false,
+                        searchCustomers: false,
+                        readCashSummary: false,
+                        readAudit: false,
+                        createSale: false,
+                        acceptPayment: false,
+                        printReceipt: false,
+                        openSession: false,
+                        registerCashMovement: false,
+                        requestRefund: false,
+                        issueTicketX: false,
+                        issueTicketZ: false,
+                        exportMovements: false,
+                        exportAudit: false,
+                        customerNotifications: false,
+                        physicalHardware: false,
+                    },
                     operationalWritesAvailable: false,
                     operationalWritesUnavailableReason: "TPV_OPERATOR_REQUIRED",
                 },

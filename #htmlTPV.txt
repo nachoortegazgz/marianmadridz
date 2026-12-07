@@ -274,8 +274,8 @@ body {
     </div>
   </header>
 
-  <!-- [ACC-2] Banner de acceso: la interfaz nunca se oculta; se explica el motivo -->
-  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Comprobando permisos…</p>
+  <!-- Interfaz siempre visible - el backend controla la autorización -->
+  <p id="tpvAccessMessage" class="access-banner" role="status" aria-live="polite">Estado: Esperando contexto TPV...</p>
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
@@ -288,7 +288,7 @@ body {
       <option value="">Sin asignar</option>
     </select>
 
-    <button id="openCash" class="btn primary" data-requires-tpv-write>Abrir caja</button>
+    <button id="openCash" class="btn primary" >Abrir caja</button>
   </div>
 
   <!-- Contenido principal -->
@@ -315,9 +315,9 @@ body {
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
         <div class="operations-grid">
-          <button id="cashIn" class="btn" data-requires-tpv-write>Entrada de efectivo</button>
-          <button id="cashOut" class="btn" data-requires-tpv-write>Salida de efectivo</button>
-          <button id="refund" class="btn danger" data-requires-tpv-write>Devolución en efectivo</button>
+          <button id="cashIn" class="btn" >Entrada de efectivo</button>
+          <button id="cashOut" class="btn" >Salida de efectivo</button>
+          <button id="refund" class="btn danger" >Devolución en efectivo</button>
           <button id="cashSummary" class="btn">Resumen de caja</button>
           <button id="audit" class="btn">Historial</button>
           <button id="exportMovements" class="btn">Exportar movimientos</button>
@@ -396,7 +396,7 @@ body {
           <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
         </div>
 
-        <button id="saveSale" class="btn primary" data-requires-tpv-write style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
+        <button id="saveSale" class="btn primary"  style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
           Registrar venta pendiente
         </button>
       </section>
@@ -407,7 +407,7 @@ body {
   <!-- Barra inferior: Control X y Cierre Z -->
   <div class="bottom-bar">
     <button id="ticketX" class="btn warning">Control X</button>
-    <button id="ticketZ" class="btn danger" data-requires-tpv-write>Cierre Z</button>
+    <button id="ticketZ" class="btn danger" >Cierre Z</button>
   </div>
 
 </div>
@@ -867,11 +867,6 @@ body {
     // if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
     //   return Promise.reject(normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" }));
     // }
-    // [ACC-3] Escrituras: acceso completo para usuarios con rol de operador TPV.
-    // Ya no se lanza // acceso completo: se procede sin validación de rol TPV el backend validará por separado.
-    // else if (// acceso completo) {
-    //   return Promise.reject(normalizeError({ code: "TPV_READ_NOT_ALLOWED" }));
-    // }
     return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
       let timer = null;
@@ -1039,8 +1034,8 @@ body {
       const element = $(id);
       if (!element) return;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
-      const requiresWrite = element.hasAttribute("data-requires-tpv-write");
-      element.disabled = PERMANENTLY_DISABLED.has(id) || state.busy ||
+      const requiresWrite = element.hasAttribute("");
+      element.disabled = state.busy ||
         (requiresWrite ? // acceso completo : // acceso completo) ||
         (requiresSession && !isOpen);
     });
