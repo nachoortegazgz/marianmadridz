@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1012; SharePoint offline y CI push verificados)  
+**Corte:** 2026-12-07 (post-merge #1016; CajaActual reconciliation integrada)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código/workflow con CI SUCCESS:** `d62f458288c76d8c22507ea112c025875779ab17`  
+**Último SHA de código/workflow con CI SUCCESS:** `5980539089d58962e21cc5587c078416a9d047cc`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -47,10 +47,12 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
 - La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
 - Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
-- No ejecutar writers #416 ni históricos hasta releer el CMS y reconstruir cada origen.
+- Issue #416: PR #1016 añade reconciliación legacy de CajaActual independiente de SESSION_OPEN, con actorId, auditoría append-only idempotente, lock, ledger gate, bootstrap cerrado y read-back; WebMethod autenticada/rate-limited y UI confirmatoria. No ejecutada en Runtime. Las tres compensaciones fiscales siguen PENDING_RECOVERY; no reintentar ni fabricar ledger, movimiento o rectificativa. La clasificación QA del titular no resuelve la falta de asiento original, canal POS/payload histórico, composición mixta ni discrepancia Bookings/CitasF2.
 - No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
 ## 5. Pruebas y evidencia
+
+- Main `5980539`: Backend offline quality gates [47832101574] SUCCESS, 121 suites / 1.093 PASS / 0 FAIL; Gitleaks [47832101294] SUCCESS.
 
 - `[Verificado en código]`: SHA y archivos inspeccionados.
 - `[Ejecutado en CI/offline]`: run, SHA, suites y salida.
@@ -58,7 +60,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - `[Ejecutado en Wix Runtime]`: ejecución real identificada, request/response y read-back.
 - `[No comprobado]`: sin evidencia suficiente.
 
-No convertir CI offline en Runtime PASS. Smoke público no acredita persistencia ni identidad. La existencia de un runner no significa que se haya ejecutado.
+No convertir CI offline en Runtime PASS. Smoke público no acredita persistencia ni identidad. La existencia de un runner no significa que se haya ejecutado. CI main `5980539`: 121 suites / 1.093 PASS / 0 FAIL; Gitleaks SUCCESS. #416 sigue abierto hasta ejecutar la reconciliación de caja en Runtime y resolver las tres compensaciones con evidencia.
 
 ## 6. Documentos canónicos
 

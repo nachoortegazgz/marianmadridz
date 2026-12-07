@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1012; SharePoint offline y CI push verificados)  
+**Corte:** 2026-12-07 (post-merge #1016; CajaActual legacy reconciliation y QA cleanup integrados)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS en main:** `d62f458288c76d8c22507ea112c025875779ab17`.  
+**Último SHA de código/workflow con CI SUCCESS en main:** `5980539089d58962e21cc5587c078416a9d047cc`.  
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado tras merge #1012:** `d62f458288c76d8c22507ea112c025875779ab17`. El push de este SHA ejecutó workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
+**HEAD main verificado tras merge #1016:** `5980539089d58962e21cc5587c078416a9d047cc`. El push ejecutó workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
 
 ## 1. CI verificado
 
@@ -22,6 +22,8 @@
 | Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
 | CI offline tras merge #1012 | [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) | SUCCESS (main `d62f458`) |
 | Gitleaks tras merge #1012 | [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) | SUCCESS |
+| CI offline tras merge #1016 | [47832101574](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) | SUCCESS · 121 suites / 1.093 PASS / 0 FAIL |
+| Gitleaks tras merge #1016 | [47832101294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) | SUCCESS |
 | CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
@@ -34,7 +36,7 @@
 
 El run anterior [47822718174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47822718174) falló con 1.085 PASS / 1 FAIL por una aserción demasiado amplia que prohibía la mera lectura de `WIX_STORAGE_STATE_PATH`. Se corrigió para comprobar que la variable está vacía y que no se usa `storageState`; el run posterior de main quedó verde.
 
-El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El push posterior al merge #1012 volvió a ejecutar el workflow completo sobre `d62f458`: 40 suites / 538 PASS en Layer 1; 20 / 303 en Layer 2; 121 / 1.089 PASS / 0 FAIL en suite completa; SDK, ESLint, npm audit y Gitleaks SUCCESS.
+El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El push posterior al merge #1012 ejecutó el workflow sobre `d62f458`: 121 suites / 1.089 PASS / 0 FAIL. Tras merge #1016, el run `47832101574` verificó `5980539`: Layer 1 40 suites / 541 PASS / 0 FAIL; Layer 2 20 suites / 275 PASS / 0 FAIL; suite completa 121 suites / 1.093 PASS / 0 FAIL; SDK y ESLint SUCCESS. Gitleaks `47832101294` SUCCESS.
 
 ## 2. Integración de código en main
 
@@ -47,10 +49,11 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 - **Privacidad QA:** nombre/email/teléfono del cliente QA se leen de secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; no están hardcoded ni se incorporan a informes.
 - **Preview retirado:** eliminados `scripts/wix-preview-pty.py`, `scripts/wix-preview-tpv-e2e.mjs`, `src/backend/tests/wix.preview.workflow.contract.test.mjs` y el workflow `wix-tpv-preview.yml`. El workflow offline ya no valida PTY ni el runner Preview. PRs omiten `npm audit` online.
 - **Cierre Z:** tests contractuales cubren el flujo manual y el recuento; no se ha ejecutado Cierre Z en Runtime.
+- **Issue #416 / CajaActual:** PR #1016 integrada. `reconcileUnverifiedCajaActual()` ahora guarda snapshot legacy, actorId y auditoría append-only idempotente en `ControlOperativo`, exige lock/ledger gate/read-back y deja la proyección en bootstrap `CERRADA`. WebMethod `reconciliarCajaLegacy` autenticada/rate-limited y acción UI `SESSION_RECONCILE` con confirmación; no abre sesión ni crea movimientos/ventas/cierre. No se ha invocado en Runtime ni se ha modificado CMS.
 
 ## 3. PRs y ramas
 
-**PR revisadas hasta #1012:** #1010 y #1012 integradas; #1011 cerrada como supersedida y no fusionada. Consultar GitHub para el listado vivo de PR abiertas.
+**PR revisadas:** #1010, #1012 y #1016 integradas; #1011, #1013, #1015, #1017 y #1019 cerradas como supersedidas/no fusionadas. La limpieza final de siete TODOs Preview se tramita en una PR separada; consultar GitHub para el estado vivo.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
@@ -73,12 +76,18 @@ Motivos principales:
 
 ## 5. Issues que requieren relectura antes de actuar
 
-- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): conciliación auditable de compensaciones/proyecciones; no ejecutar writer sin lectura CMS actual.
+- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): P0 sigue abierto. Código de CajaActual integrado en PR #1016 y CI offline SUCCESS, pero no ejecutado en Wix Runtime. Snapshot CMS read-only 2026-12-07: 3 compensaciones `PENDING_RECOVERY`, attempts 0; #10033 refund sin asiento original/rectificativa fuente y pago con canal POS frente a payload histórico ONLINE; #10032 mezcla Stores+Bookings y requiere conciliación manual; Bookings `CANCELED/PAID` frente a CitasF2 `CONFIRMED/PENDING_LEDGER`. CajaActual singleton `PRUEBA/OPEN/ONLINE`, sin sessionId ni actividad TPV real; ledger/cierre presentes son sintéticos y no prueban fondos. No reintentar compensaciones ni crear asientos/movimientos; no cerrar issue hasta resolución trazable y pruebas Runtime controladas.
 - [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge/calendario.
 - [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu.
 - [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972): pedidos POS históricos; no importarlos automáticamente al ledger TPV.
 
-## 6. Decisiones operativas vigentes
+## 6. Limpieza QA pendiente de integrar
+
+- Retirados del árbol activo por PR #1016 los scripts residuales de Preview (`wix-preview-smoke`, `generate-wix-preview-storage-state`, `wix-preview-authenticated`, `generate-storage-state`, `wix-publish-pty`) y `docs/PLAYWRIGHT-EDGE-AUTH.md`.
+- `tpv.caja-reconciliation.core.test.mjs` y contratos de smoke/runner TPV publicado registrados en Layer 2; tres suites duplicadas retiradas de Layer 2.
+- Esta PR elimina siete `test.todo` etiquetados Wix Preview en `tpv.native-reconciliation.contract.test.mjs`; se conserva el TODO de pruebas negativas publicadas para pagos/fiscalidad.
+
+## 7. Decisiones operativas vigentes
 
 1. Sitio QA designado: `https://www.marianmadrid.es`; clasificación QA solo cambia por orden expresa del propietario.
 2. Smoke público anónimo read-only; no login, reservas, ventas, pagos, cancelaciones, escrituras CMS ni notificaciones.
