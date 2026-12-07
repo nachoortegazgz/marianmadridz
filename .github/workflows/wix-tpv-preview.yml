@@ -102,13 +102,13 @@ defaults:
 jobs:
   wix-runtime-e2e:
     name: DISABLED — legacy Wix CLI Preview Runtime
+    # Legacy Wix CLI Preview is intentionally disabled; published-site Runtime is authoritative.
     if: false
     runs-on: ubuntu-latest
     timeout-minutes: 75
 
-    # Never expose Wix credentials or authenticated browser state to PR code.
-    # Pull requests are validated by the offline quality workflow.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Historical condition retained for traceability only; the job-level false guard prevents execution.
+    # if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
 
     env:
       WIX_SITE_ID: "188bed94-177c-4bc9-a9f0-35080d874f3e"
