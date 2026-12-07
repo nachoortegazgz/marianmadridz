@@ -301,6 +301,7 @@ test('CRON-FISCAL-RECOVERY-05 revalidates the native Wix channel and blocks POS 
   assert.match(record.payload.lastError, /Authoritative Wix order channel is POS/);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE) || []).length, 0);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || []).length, 0);
   delete mocks.sdk['@wix/ecom::orders'];
 });
 
