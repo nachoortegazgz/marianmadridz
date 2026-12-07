@@ -480,7 +480,8 @@ test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and i
     const smoke = await readFile(siteSmokeUrl, "utf8");
     assert.ok(workflow.includes('PREVIEW_URL="$(tr -d \'\\r\\n\' < wix-preview-url.txt | xargs)"'));
     assert.ok(workflow.includes('test -n "$PREVIEW_URL"'));
-    assert.ok(workflow.includes('printf \'WIX_PREVIEW_URL=%s\\n\' "$PREVIEW_URL" >> "$GITHUB_ENV"'));
+    assert.ok(workflow.includes('printf \'WIX_PREVIEW_URL=%s\\n\' "$PREVIEW_URL"'));
+    assert.ok(workflow.includes('} >> "$GITHUB_ENV"'));
     assert.ok(workflow.includes('RUNTIME_TARGET="${WIX_RUNTIME_TARGET:-NOT_SET}"'));
     assert.ok(workflow.includes('Runtime target: $RUNTIME_TARGET'));
     assert.ok(!workflow.includes('Runtime target: \${RUNTIME_TARGET'));
