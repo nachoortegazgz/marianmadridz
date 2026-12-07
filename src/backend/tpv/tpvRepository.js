@@ -1880,7 +1880,7 @@ async function ensureLegacyCajaReconciliationAudit(caja, traceId) {
     }
 
     const payload = {
-        source: {
+        legacySnapshot: {
             cashRegisterStatus: legacy.cashRegisterStatus ?? null,
             snapshotSource: legacy.snapshotSource ?? null,
             lastOperationType: legacy.lastOperationType ?? null,
