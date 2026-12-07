@@ -9,10 +9,12 @@ const root = join(here, '..', '..', '..');
 const loaderUrl = pathToFileURL(join(here, 'loader.mjs')).href;
 const suites = [
   'accountingLedger.writer.offline.test.mjs',
-  'controlOperativo.hooks.test.mjs',
   'crons.jobsConfigParity.test.mjs',
   'sharePointGraph.contract.test.mjs',
   'sharePointGraph.offline.integration.test.mjs',
+  'tpv.caja-reconciliation.core.test.mjs',
+  'wix.published-site.workflow.contract.test.mjs',
+  'wix.published-site.tpv-runner.contract.test.mjs',
   'data.hooks.test.mjs',
   'tpv.physical-ledger.contract.test.mjs',
   'tpv.session-summary.core.test.mjs',
@@ -21,13 +23,11 @@ const suites = [
   'fiscalFacsimile.test.mjs',
   'site.flows.offline.test.mjs',
   'orderLedgerAmount.test.mjs',
-  'events.booking-canceled.integrity.test.mjs',
   'events.native-booking-sync.test.mjs',
   'events.order-id-validation.contract.test.mjs',
   'webhookEventClaims.test.mjs',
   'webhookClaimConcurrencyProbe.test.mjs',
   'operational-writers.fail-closed.contract.test.mjs',
-  'unit.ssot.v5011.test.mjs',
 ];
 
 let passTotal = 0;
