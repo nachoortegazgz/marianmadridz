@@ -201,6 +201,62 @@ test("TPV bridge queues a refresh received while context bootstrap is in flight"
     }
 });
 
+test("TPV bridge requires a 256-bit nonce before accepting READY", () => {
+    const harness = createWidgetHarness();
+    const bridgeErrors = [];
+    const bridge = createWidgetBridge(harness.widget, {
+        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT],
+        transport: "wix-html-component",
+        requireNonce: true,
+        onContextReady: async (ready) => ({
+            nonce: ready.payload.nonce,
+            status: "SUCCESS",
+            data: { component: "htmlTPV", protocolVersion: 1 },
+        }),
+        onError: (error) => bridgeErrors.push(error.code),
+    });
+
+    try {
+        harness.emit(readyMessage("a".repeat(32), false, "ready-short-nonce"));
+        assert.equal(bridge.handshakeCompleted, false);
+        assert.ok(bridgeErrors.includes("WIDGET_NONCE_INVALID"));
+
+        harness.emit(readyMessage("a".repeat(64), false, "ready-valid-nonce"));
+        assert.equal(bridge.handshakeCompleted, true);
+    } finally {
+        bridge.destroy();
+    }
+});
+
+test("TPV bridge cancels a pending exponential context retry when destroyed", async () => {
+    const harness = createWidgetHarness();
+    let contextCalls = 0;
+    let retryScheduled = false;
+    const bridge = createWidgetBridge(harness.widget, {
+        allowedTypes: [MESSAGE_TYPES.READY, MESSAGE_TYPES.CONTEXT],
+        transport: "wix-html-component",
+        handshakeTimeoutMs: 1000,
+        contextTimeoutMs: 5000,
+        contextAttemptTimeoutMs: 1000,
+        onContextReady: async () => {
+            contextCalls += 1;
+            throw Object.assign(new Error("TEMPORARY_CONTEXT_FAILURE"), {
+                code: "TEMPORARY_CONTEXT_FAILURE",
+            });
+        },
+        onError: (error) => {
+            if (error.code === "WIDGET_CONTEXT_RETRY") retryScheduled = true;
+        },
+    });
+
+    harness.emit(readyMessage("b".repeat(64), false, "ready-destroy-retry"));
+    await waitFor(() => retryScheduled);
+    bridge.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(contextCalls, 1, "destroy must cancel the scheduled retry before a second bootstrap");
+    assert.equal(harness.posted.length, 0, "destroyed bridge must not publish a late context");
+});
+
 test("TPV bridge reports context failures without inventing custom permission state", async () => {
     const harness = createWidgetHarness();
     const bridgeErrors = [];
@@ -476,6 +532,33 @@ test("TPV HTML component JavaScript parses without syntax errors", async () => {
     }
 });
 
+test("TPV handshake nonce is 256-bit CSPRNG-only and fails closed without crypto", async () => {
+    const html = await source("#htmlTPV.txt");
+    const nonceFactorySource = html.match(/function createSecureNonce\(\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(nonceFactorySource, "secure handshake nonce factory must exist");
+    assert.match(html, /const HANDSHAKE_NONCE = createSecureNonce\(\)/);
+    assert.match(nonceFactorySource, /new Uint8Array\(32\)/);
+    assert.match(nonceFactorySource, /cryptoApi\.getRandomValues\(bytes\)/);
+    assert.doesNotMatch(nonceFactorySource, /Math\.random|randomUUID/);
+
+    const nonceFactory = new Script("(" + nonceFactorySource + ")").runInNewContext({
+        crypto: {
+            getRandomValues(bytes) {
+                for (let index = 0; index < bytes.length; index += 1) bytes[index] = index;
+                return bytes;
+            },
+        },
+        Uint8Array,
+    });
+    const nonce = nonceFactory();
+    assert.equal(nonce.length, 64);
+    assert.match(nonce, /^[a-f0-9]{64}$/);
+
+    const unavailableFactory = new Script("(" + nonceFactorySource + ")").runInNewContext({ Uint8Array });
+    assert.equal(unavailableFactory(), null);
+    assert.match(html, /TPV_SECURE_NONCE_UNAVAILABLE/);
+});
+
 test("TPV invalidates prepared payments after ticket edits and keeps a persistent warning until re-entry", async () => {
     const html = await source("#htmlTPV.txt");
     assert.match(html, /function invalidatePreparedPayments\(\)[\s\S]*?state\.payments = \[\][\s\S]*?state\.paymentInvalidated = true/);
@@ -554,14 +637,25 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(html, /TPV_TICKET_Z_CLOSE_NOT_CONFIRMED/);
     assert.match(html, /TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED/);
     assert.match(html, /refreshed\?\.operationalStatus !== "CERRADA"/);
-    assert.match(html, /const HANDSHAKE_RETRY_MS = 500/);
-    assert.match(html, /const HANDSHAKE_MAX_ATTEMPTS = 120/);
-    const retryIntervalMs = Number(html.match(/const HANDSHAKE_RETRY_MS = (\d+)/)?.[1]);
-    const retryAttempts = Number(html.match(/const HANDSHAKE_MAX_ATTEMPTS = (\d+)/)?.[1]);
+    assert.match(html, /const HANDSHAKE_RETRY_BASE_MS = 250/);
+    assert.match(html, /const HANDSHAKE_RETRY_MAX_MS = 4000/);
+    assert.match(html, /const HANDSHAKE_RETRY_BUDGET_MS = 60000/);
+    assert.match(html, /function handshakeRetryDelayMs\(attempt\)/);
+    const retryDelaySource = html.match(/function handshakeRetryDelayMs\(attempt\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(retryDelaySource, "handshake retry delay function must exist");
+    const retryDelay = new Script("(" + retryDelaySource + ")").runInNewContext({
+        HANDSHAKE_RETRY_BASE_MS: 250,
+        HANDSHAKE_RETRY_MAX_MS: 4000,
+    });
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map(retryDelay), [250, 500, 1000, 2000, 4000, 4000]);
+    const retryBudgetMs = Number(html.match(/const HANDSHAKE_RETRY_BUDGET_MS = (\d+)/)?.[1]);
     const watchdogMs = Number(controller.match(/handshakeTimeoutMs: (\d+)/)?.[1]);
-    assert.ok(retryIntervalMs > 0 && retryAttempts > 0 && watchdogMs > 0);
-    assert.ok(retryIntervalMs * retryAttempts < watchdogMs,
-        "iframe retries must continue until shortly before the Velo watchdog");
+    assert.ok(retryBudgetMs > 0 && watchdogMs > 0);
+    assert.equal(retryBudgetMs + 5000, watchdogMs,
+        "iframe retries must stop five seconds before the Velo watchdog");
+    assert.match(html, /function failHandshake\(\)/);
+    assert.match(html, /const remainingBudgetMs = HANDSHAKE_RETRY_BUDGET_MS/);
+    assert.match(html, /handshakeStartedAt = Date\.now\(\)/);
     assert.match(html, /function sendHandshake\(\)[\s\S]*?type: "MM_READY"/);
     assert.match(html, /data\.type !== "MM_CONTEXT"/);
     assert.match(html, /context\.data\?\.component === "htmlTPV"/);
