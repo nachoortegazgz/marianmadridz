@@ -69,7 +69,7 @@ function normalizeInternalLink(href, currentUrl, previewOrigin) {
 }
 
 async function main() {
-    const baseURLValue = String(process.env.WIX_PREVIEW_URL || "").trim();
+    const baseURLValue = String(process.env.WIX_RUNTIME_URL || process.env.WIX_PREVIEW_URL || "").trim();
     assert.ok(baseURLValue, "WIX_PREVIEW_URL_REQUIRED");
     const baseURL = new URL(baseURLValue);
     assert.equal(baseURL.protocol, "https:", "WIX_RUNTIME_URL_MUST_BE_HTTPS");
