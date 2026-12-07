@@ -1,11 +1,11 @@
 /*
-WIX PREVIEW RUNTIME TEST — Webhook claim concurrency / H3
+PUBLISHED SITE RUNTIME HARNESS — Webhook claim concurrency / H3
 Purpose: invoke the real webhook-claim fencing WebMethods concurrently.
 This harness never invokes production event handlers and uses only synthetic
 event identities through the Admin-gated QA probe.
 
 MANDATORY PRECONDITION:
-- Run only in Wix Preview with an ADMIN-authenticated session.
+- Run only against the published QA site with an ADMIN-authenticated session.
 - Before any write, accredit ControlOperativo isolation in Wix CMS (Sandbox
   enabled) or use a disposable QA site with no real claims. The probe writes
   to the shared ControlOperativo collection and cannot select another one.
@@ -13,7 +13,7 @@ MANDATORY PRECONDITION:
   substitute for environment isolation.
 
 Execution:
-  await runWebhookClaimConcurrencyPreviewTest({
+  await runWebhookClaimConcurrencyRuntimeTest({
     acquire: qaAcquireSyntheticWebhookClaim,
     complete: qaCompleteSyntheticWebhookClaim,
     release: qaReleaseSyntheticWebhookClaim,
@@ -61,7 +61,7 @@ async function releaseOutstanding(release, claims, report) {
     return report;
 }
 
-export async function runWebhookClaimConcurrencyPreviewTest({ acquire, complete, release } = {}) {
+export async function runWebhookClaimConcurrencyRuntimeTest({ acquire, complete, release } = {}) {
     if (typeof acquire !== "function" || typeof complete !== "function" || typeof release !== "function") {
         throw new Error("WEBHOOK_CLAIM_PROBE_DEPS_MISSING");
     }
@@ -71,7 +71,7 @@ export async function runWebhookClaimConcurrencyPreviewTest({ acquire, complete,
     const eventType = SYNTHETIC_EVENT_TYPE;
     const report = {
         result: "FAIL",
-        environment: "WIX_EDITOR_PREVIEW",
+        environment: "PUBLISHED_SITE_RUNTIME",
         harness: "WEBHOOK_CLAIM_CONCURRENCY",
         runId,
         eventId,
