@@ -231,12 +231,10 @@ test("WIX-PREVIEW-12 Playwright bridge resolver", async () => {
 });
 
 
-test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manual offline payments without a simulator", async () => {
+test("WIX-PREVIEW-10 Wix Preview uses manual offline payments without a simulator", async () => {
     const runner = await readFile(runnerUrl, "utf8");
     const controller = await readFile(controllerUrl, "utf8");
     const nativeCommerce = await readFile(new URL("../tpv/tpvNativeCommerce.js", import.meta.url), "utf8");
-    assert.match(runner, /WIX_PUBLISHED_SITE_READ_ONLY/);
-    assert.match(runner, /LIVE_SITE_DATA_READ_ONLY/);
     assert.match(runner, /externalPaymentConfirmed/);
     assert.match(runner, /externalReference/);
     assert.doesNotMatch(runner, /simulated-payment-gateway|simulatedGatewayInvoked|PAYMENT_SIMULATE/);

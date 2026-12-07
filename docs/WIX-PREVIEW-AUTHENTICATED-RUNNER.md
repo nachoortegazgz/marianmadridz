@@ -4,7 +4,7 @@
 
 ## Alcance
 
-`.github/workflows/wix-tpv-preview.yml` ejecuta Wix CLI Preview contra el checkout exacto de GitHub y abre el Preview con Playwright.
+`.github/workflows/wix-tpv-preview.yml` ejecuta Wix CLI Preview desde la rama remota predeterminada `origin/main` y abre el Preview con Playwright. El checkout local y `origin/main` se comparan con el SHA del evento, pero el controlador no verifica el SHA concreto que Wix selecciona para Preview.
 
 - `push` a `main`: Runtime autenticado `read-only`. Las PR ejecutan únicamente controles offline y secret scanning; el job Wix autenticado se omite para no exponer secretos a código de PR.
 - `workflow_dispatch`: `bridge-smoke`, `read-only`, `session-open` o `e2e`.
@@ -21,7 +21,7 @@ El comando `wix preview` crea un Preview remoto y Wix documenta que solo está d
 
 El bootstrap solo se ejecuta si se cumple una de estas autorizaciones explícitas: (A) evento `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o (B) primer intento del evento `push` a `main` cuyo mensaje de commit comienza exactamente por `[WIX-PUBLISH-BOOTSTRAP]`. En ambos casos se exige `GITHUB_REF=refs/heads/main`.
 - El commit despachado pertenece al historial remoto integrado `origin/main`.
-- El CLI presenta `Remote - default branch` y `Local code`. El runner verifica que la ejecución está en `main`, que el SHA pertenece a `origin/main` y selecciona la opción remota; nunca publica el checkout local de un PR.
+- El CLI presenta `Latest commit from origin/main` y `Local code`. El runner verifica que la ejecución está en `main`, que el SHA del checkout coincide con `origin/main` y selecciona la opción remota; nunca publica el checkout local de una PR.
 - El controlador elimina códigos ANSI antes de interpretar el PTY y reconoce las etiquetas de fuente remota documentadas por Wix (`Latest commit from origin/main`; también admite la variante observada `Remote - default branch`), además de `Local code`. Comprueba qué opción aparece resaltada (`❯`); si debe cambiar de opción, espera a que el PTY muestre el nuevo cursor antes de enviar Enter. Después espera el ACK de Wix antes de continuar. El self-test contiene las salidas ANSI reales de los selectores `wix publish` y `wix preview` de `@wix/cli@1.2.22` y cubre el movimiento del cursor.
 - Si `wix preview` devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el controlador termina ese proceso y marca el error como reintentable. El workflow identifica cada intento en el log, permite como máximo 5 intentos, con esperas progresivas de 60, 120, 180 y 240 segundos, y solo reintenta cuando encuentra el marcador exacto `WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR`; los errores de selección, autenticación, timeout u otros fallos no se reintentan. Cada intento conserva su log y se agrega a `wix-preview.log`. No se sustituye Preview por el dominio publicado.
 - El CLI solicita `Continue with publish? (Y/n)` después de generar su preview previo; el controlador confirma solo ese prompt después de que el workflow haya autorizado expresamente el publish. Si Wix devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el controlador declina la solicitud de feedback y detiene el proceso. No repite la publicación ni otros errores.
@@ -29,7 +29,7 @@ El bootstrap solo se ejecuta si se cumple una de estas autorizaciones explícita
 - El CLI presenta la confirmación de publicación y el controlador envía `y` solo en ese paso.
 - El proceso termina correctamente y emite una URL bajo `marianmadrid.es`.
 
-La publicación pone el sitio en producción. No se ejecuta en PR ni en pushes ordinarios. El único push autorizado es el commit de fusión marcado expresamente `[WIX-PUBLISH-BOOTSTRAP]`; los reintentos de Preview no vuelven a publicar. Después de esa publicación inicial, solo `push` a `main` y `workflow_dispatch` autorizado ejecutan Preview; las PR permanecen offline. En `main` se selecciona `Latest commit from origin/main` tras comprobar igualdad entre `HEAD`, `GITHUB_SHA` y `origin/main`. Esta comprobación acredita el checkout GitHub, pero Wix CLI no expone en su salida el SHA concreto del commit remoto seleccionado: el informe registra el origen elegido y deja `previewSourceCommitSha=null`, sin afirmar identidad de SHA.
+La publicación pone el sitio en producción. No se ejecuta en PR ni en pushes ordinarios. El único push autorizado es el commit de fusión marcado expresamente `[WIX-PUBLISH-BOOTSTRAP]`; los reintentos de Preview no vuelven a publicar. Después de esa publicación inicial, solo `push` a `main` y `workflow_dispatch` autorizado ejecutan Preview; las PR permanecen offline. En `main` se selecciona `Latest commit from origin/main` tras comprobar igualdad entre `HEAD`, `GITHUB_SHA` y `origin/main`. Esta comprobación acredita el checkout GitHub, pero el controlador solo registra el ACK de la opción remota; no extrae ni verifica el SHA concreto del commit seleccionado por Wix. El informe deja `previewSourceCommitSha=null`, sin afirmar identidad de SHA.
 
 El contexto Wix consultado el 2026-12-07 devuelve estado `Published`, requisito previo de `wix preview` según la documentación oficial. **Importante:** Wix especifica que este Preview no es un Test Site ni aísla el backend; usa las versiones publicadas de las funciones HTTP del sitio. Los registros sintéticos de QA pueden afectar al CMS/datos del sitio. No se debe etiquetar Preview como sandbox ni asumir aislamiento de datos. La API key se autentica con el permiso **Wix CLI - Git Integration**. El contrato de Preview y los pasos de GitHub Actions están documentados por Wix en [Wix CLI Commands](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/wix-cli-commands), [Set Up GitHub Actions](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/set-up-git-hub-actions) y [About Automated Workflows](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/about-automated-workflows-and-the-wix-cli).
 
@@ -37,7 +37,7 @@ El contexto Wix consultado el 2026-12-07 devuelve estado `Published`, requisito 
 
 Configurar en **Settings → Secrets and variables → Actions**:
 
-- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI for Sites - Git Integration**; `wix whoami` por sí solo no prueba ese permiso. Ese permiso es necesario tanto para `wix publish` como para `wix preview`.
+- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI - Git Integration**; `wix whoami` por sí solo no prueba ese permiso. Ese permiso es necesario tanto para `wix publish` como para `wix preview`.
 - `STORAGE_STATE_B64`: estado Playwright autenticado del miembro QA.
 - `WIX_QA_CUSTOMER_EMAIL`: email privado del contacto QA.
 - `WIX_QA_CUSTOMER_PHONE`: teléfono privado del contacto QA.
