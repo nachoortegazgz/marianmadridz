@@ -26,12 +26,11 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
     assert.match(graphSource, /map\(encodeURIComponent\)/);
 });
 
-test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
+test("C3 SharePoint routing allows only explicitly marked synthetic exports", () => {
     assert.match(graphSource, /TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"/);
-    assert.match(graphSource, /PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral"/);
     assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
-    assert.match(graphSource, /dataClassification === "SYNTHETIC_TEST"/);
-    assert.match(graphSource, /dataClassification === "PRODUCTION_CANDIDATE"/);
+    assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
+    assert.doesNotMatch(graphSource, /PRODUCTION_CANDIDATE|05_Paquetes_Gestoria_Trimestral/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
 });
 

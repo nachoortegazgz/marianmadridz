@@ -6,7 +6,6 @@ import { SECRETS } from "backend/mmSecrets";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
-const PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 
 /** Checks secret presence without returning or logging any secret value. */
@@ -85,11 +84,10 @@ function targetFolderPath(manifest) {
     if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
         throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
     }
-    if (manifest.dataClassification === "SYNTHETIC_TEST") return SYNTHETIC_QA_ROOT;
-    if (manifest.dataClassification === "PRODUCTION_CANDIDATE") {
-        return `${PRODUCTION_PACKAGE_ROOT}/${year}-T${quarter}`;
+    if (manifest.dataClassification !== "SYNTHETIC_TEST") {
+        throw fail("C3_GRAPH_DATA_CLASSIFICATION_INVALID");
     }
-    throw fail("C3_GRAPH_DATA_CLASSIFICATION_INVALID");
+    return SYNTHETIC_QA_ROOT;
 }
 
 async function listFolderChildren(driveId, parentId, token) {

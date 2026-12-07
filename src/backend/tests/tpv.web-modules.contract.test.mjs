@@ -828,7 +828,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         hashCompleto: "a".repeat(64),
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "tx-0001",
-        concepto: "must not be exported",
+        concepto: "PRUEBA-20261204-00A1B2C must not be exported",
         customerName: "must not be exported",
     }];
     const input = {
@@ -856,6 +856,17 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.equal(first.content.records[0].taxRateBasisPoints, 2100);
     assert.equal(first.content.records[0].taxAmountMinor, 2100);
     assert.equal(first.content.records[0].totalAmountMinor, 12100);
+    const withoutMarker = buildQuarterlyRegistryPackage({
+        ...input,
+        rows: [{ ...rows[0], concepto: "operación sin marcador" }],
+    });
+    assert.equal(withoutMarker.manifest.dataClassification, "UNCLASSIFIED");
+    const futureMarked = buildQuarterlyRegistryPackage({
+        ...input,
+        year: 2035,
+        rows: [{ ...rows[0], fechaExpedicion: "2035-10-01" }],
+    });
+    assert.equal(futureMarked.manifest.dataClassification, "SYNTHETIC_TEST");
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
         summary: { ...summary, nifEmisor: null },
@@ -939,6 +950,7 @@ test("Capa 3 export rejects incomplete fiscal source rows", () => {
 
 test("Capa 3 preparation and SharePoint delivery are separate, manager-authorized and verified", async () => {
     const service = await source("exports/exportService.web.js");
+    const core = await source("exports/exportCore.js");
     const outbox = await source("exports/integrationOutbox.js");
     const graph = await source("exports/sharePointGraph.js");
     const aggregator = await source("fiscalAggregator.web.js");
@@ -948,17 +960,17 @@ test("Capa 3 preparation and SharePoint delivery are separate, manager-authorize
     assert.match(service, /prepareExternalRegistryPackage = webMethod/);
     assert.match(service, /deliverExternalRegistryPackage = webMethod/);
     assert.match(service, /await requireMarianManager\(traceId\)/);
-    assert.match(service, /getQuarterlyTaxSummaryInternal/);
-    assert.match(service, /getLibroRegistroFacturasExpedidasInternal/);
-    assert.match(service, /buildQuarterlyRegistryPackage/);
-    assert.match(service, /appendC3PreparedEvent/);
-    assert.match(service, /uploadAndVerifySharePointPackage\(artifact\)/);
-    assert.match(service, /appendC3VerifiedEvent/);
+    assert.match(core, /getQuarterlyTaxSummaryInternal/);
+    assert.match(core, /getLibroRegistroFacturasExpedidasInternal/);
+    assert.match(core, /buildQuarterlyRegistryPackage/);
+    assert.match(core, /appendC3PreparedEvent/);
+    assert.match(core, /uploadAndVerifySharePointPackage\(artifact\)/);
+    assert.match(core, /appendC3VerifiedEvent/);
     assert.match(outbox, /insertItem\(COLLECTION, item\)/);
     assert.match(outbox, /getItem\(COLLECTION, item\._id, CONSISTENCY\.STRONG\)/);
     assert.match(graph, /conflictBehavior=fail/);
     assert.match(graph, /hashSHA256\(readback\)/);
-    assert.doesNotMatch(service + outbox + graph, /sendEmail|Sites\.ReadWrite\.All/);
+    assert.doesNotMatch(service + core + outbox + graph, /sendEmail|Sites\.ReadWrite\.All/);
 });
 
 

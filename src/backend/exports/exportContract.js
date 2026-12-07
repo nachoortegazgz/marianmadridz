@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hasPruebaMarker } from "backend/qaRecordMarker";
 
 export const C3_EXPORT_SCHEMA_VERSION = "1.0.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";
@@ -175,6 +176,9 @@ export function buildQuarterlyRegistryPackage({
         issuer: normalizeSummary(summary),
         records,
     };
+    const dataClassification = rows.length > 0 && rows.every(hasPruebaMarker)
+        ? "SYNTHETIC_TEST"
+        : "UNCLASSIFIED";
     const contentChecksum = sha256(canonicalJson(content));
     const exportId = `MM-C3-ACCOUNTING-${year}-Q${quarter}-V${C3_EXPORT_SCHEMA_VERSION}`;
     const artifactId = sha256(`${exportId}\n${contentChecksum}`);
@@ -191,7 +195,7 @@ export function buildQuarterlyRegistryPackage({
         checksumAlgorithm: "SHA-256",
         contentChecksum,
         deliveryStatus: "PREPARED_NOT_DELIVERED",
-        dataClassification: year < 2027 ? "SYNTHETIC_TEST" : "PRODUCTION_CANDIDATE",
+        dataClassification,
         artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
         legalUseStatus: "INTERNAL_DRAFT_ONLY",
         reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",
