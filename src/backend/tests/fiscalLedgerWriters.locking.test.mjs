@@ -177,3 +177,27 @@ test("FISCAL-CHAIN-08 no active backend path creates the obsolete CAJA_SEQ singl
   assert.match(lock, /allocateFiscalSequence/);
   assert.match(lock, /getCashRegisterSingleton/);
 });
+
+test("FISCAL-CHAIN-11 TPV ledger movements bypass the legacy CajaActual projection", async () => {
+  const [cajas, events, eventLog, config] = await Promise.all([
+    import("../cajas.web.js"),
+    source("events.js"),
+    source("eventLog.js"),
+    import("../internalConfig.js"),
+  ]);
+
+  const result = await cajas.updateCajaActualFromMovement({
+    _id: "tpv-movement-guard",
+    recordSource: config.TPV_LEDGER_SOURCE,
+    channelType: "PRESENCIAL",
+    paymentMethod: "BIZUM",
+    amount: 25,
+  }, "trace-tpv-projection-guard");
+
+  assert.equal(result.status, "SUCCESS");
+  assert.equal(result.skipped, true);
+  assert.equal(result.reason, "TPV_LEDGER_OWNED_BY_TPV_REPOSITORY");
+  assert.match(events, /updateCajaActualFromMovement\(existingLedgerRes\.items\[0\], traceId\)/);
+  assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
+  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
+});
