@@ -23,6 +23,7 @@ import {
     MOVEMENT_HISTORICAL_READ_ALIASES,
     normalizeMovementKeys,
     OPERATIONAL_COLLECTIONS,
+    isValidGuid,
 } from "backend/internalConfig";
 import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
 import { CONSISTENCY, getItem } from "backend/dataAccess";
@@ -238,8 +239,7 @@ export function readBreakdown(item) {
 // CONSTANTES
 // =============================================================================
 
-const GUID_PATTERN =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 
 const LEDGER_SCHEMA_VERSION_AEAT = "LEDGER_V5_FISCAL";
 
@@ -270,9 +270,7 @@ function _safeTrim(value) {
     return String(value).trim();
 }
 
-function _isGuid(value) {
-    return GUID_PATTERN.test(_safeTrim(value));
-}
+
 
 function _isFiniteNonNegative(value) {
     const number = Number(value);
@@ -386,7 +384,7 @@ function _validateFiscalPayload(item) {
     if (!eventType || !VALID_EVENT_TYPES.has(eventType)) _schemaError("eventType obligatorio y valido");
 
     if (eventType !== "CIERRE_Z") {
-        if (item.thirdPartyId != null && item.thirdPartyId !== "" && !_isGuid(item.thirdPartyId)) {
+        if (item.thirdPartyId != null && item.thirdPartyId !== "" && !isValidGuid(item.thirdPartyId)) {
             _schemaError("thirdPartyId debe ser TEXT opaco; no se interpreta como FK");
         }
         // Contraparte/logistica: VENTA_LINEA/COMPRA_LINEA exigen al menos una
@@ -398,11 +396,11 @@ function _validateFiscalPayload(item) {
         // AJUSTE es un movimiento interno sin contraparte externa.
         const sealedLedgerEntry = /^[0-9a-f]{64}$/i.test(readMovementHash(item));
         if (["VENTA_LINEA", "COMPRA_LINEA"].includes(eventType)) {
-            if (!sealedLedgerEntry && !_isGuid(item.catalogId) && !_isGuid(item.thirdPartyId)) {
+            if (!sealedLedgerEntry && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {
                 _schemaError("catalogId obligatorio (FK ServiciosCatalogo)");
             }
         } else if (eventType === "RECTIFICATIVA") {
-            if (!_safeTrim(item.previousInvoiceId) && !_isGuid(item.catalogId) && !_isGuid(item.thirdPartyId)) {
+            if (!_safeTrim(item.previousInvoiceId) && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {
                 _schemaError("RECTIFICATIVA exige previousInvoiceId o contraparte fiscal");
             }
         }
@@ -412,7 +410,7 @@ function _validateFiscalPayload(item) {
         const hasSnapshot =
             (item.fiscalPayload && typeof item.fiscalPayload === "object") ||
             (item.payloadFiscal && typeof item.payloadFiscal === "object");
-        const hasFiscalCounterparty = _isGuid(item.thirdPartyId) || _isGuid(item.catalogId);
+        const hasFiscalCounterparty = isValidGuid(item.thirdPartyId) || isValidGuid(item.catalogId);
         const hasIntegrityHash = /^[0-9a-f]{64}$/i.test(readMovementHash(item));
         if (!hasAeatBreakdown && !hasSnapshot && !hasFiscalCounterparty && !hasIntegrityHash) {
             _schemaError("fiscalPayload obligatorio (snapshot AEAT)");
@@ -862,9 +860,9 @@ function _validateServiciosCatalogoSchema(item = {}) {
     const pricingPlanReference = _safeTrim(item.pricingPlanId);
     let catalogEntryType = _safeTrim(item.catalogEntryType).toUpperCase();
     if (!catalogEntryType) {
-        if (serviceReference && _isGuid(serviceReference) && !pricingPlanReference) {
+        if (serviceReference && isValidGuid(serviceReference) && !pricingPlanReference) {
             catalogEntryType = CATALOG_ENTRY_TYPE.SERVICE;
-        } else if (!serviceReference && pricingPlanReference && _isGuid(pricingPlanReference)) {
+        } else if (!serviceReference && pricingPlanReference && isValidGuid(pricingPlanReference)) {
             catalogEntryType = CATALOG_ENTRY_TYPE.PRICING_PLAN;
         } else {
             _schemaError("catalogEntryType no se puede inferir sin una identidad unica de servicio o plan");
@@ -877,11 +875,11 @@ function _validateServiciosCatalogoSchema(item = {}) {
         _schemaError("catalogEntryType invalido");
     }
     if (catalogEntryType === CATALOG_ENTRY_TYPE.SERVICE &&
-        (!_isGuid(serviceReference) || pricingPlanReference)) {
+        (!isValidGuid(serviceReference) || pricingPlanReference)) {
         _schemaError("SERVICE requiere serviceId GUID y no admite pricingPlanId");
     }
     if (catalogEntryType === CATALOG_ENTRY_TYPE.PRICING_PLAN &&
-        (!_isGuid(pricingPlanReference) || serviceReference)) {
+        (!isValidGuid(pricingPlanReference) || serviceReference)) {
         _schemaError("PRICING_PLAN requiere pricingPlanId GUID y no admite serviceId");
     }
 
@@ -889,9 +887,9 @@ function _validateServiciosCatalogoSchema(item = {}) {
     const linkedPhases = _safeTrim(item.linkedPhases);
     const allowCombine = item.allowCombine === true;
 
-    if (item.serviceId && !_isGuid(item.serviceId)) _schemaError("serviceId debe ser un GUID valido");
+    if (item.serviceId && !isValidGuid(item.serviceId)) _schemaError("serviceId debe ser un GUID valido");
     if (allowCombine && !linkedPhases) _schemaError("Servicio dual requiere linkedPhases");
-    if (linkedPhases && !_isGuid(linkedPhases)) _schemaError("linkedPhases debe ser un GUID valido");
+    if (linkedPhases && !isValidGuid(linkedPhases)) _schemaError("linkedPhases debe ser un GUID valido");
     if (linkedPhases && linkedPhases === serviceId) _schemaError("linkedPhases no puede referenciar al propio servicio");
 
     const itemNature = _safeTrim(item.itemNature).toUpperCase();
