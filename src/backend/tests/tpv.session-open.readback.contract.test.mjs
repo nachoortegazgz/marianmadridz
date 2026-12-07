@@ -112,3 +112,24 @@ test("next SESSION_OPEN preview inherits only a verified fund from the last clos
     assert.match(html, /Fondo heredado automáticamente del último Cierre Z/);
     assert.match(html, /inheritedOpeningCash \? "readonly" : ""/);
 });
+
+test("TPV-416 independent legacy reconciliation is audited and never opens a cash session", async () => {
+    const source = await readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8");
+    const start = source.indexOf("export const reconciliarCajaLegacy = webMethod(");
+    const end = source.indexOf("\n);", start);
+    assert.ok(start >= 0, "independent legacy reconciliation WebMethod must exist");
+    assert.ok(end > start, "independent legacy reconciliation WebMethod must close");
+    const block = source.slice(start, end);
+
+    assert.match(block, /Permissions\\.Anyone/);
+    assert.match(block, /resolveTpvContext\\(traceId\\)/);
+    assert.match(block, /enforceTpvRateLimit\\(operator\\.operatorId, traceId\\)/);
+    assert.match(block, /reconcileUnverifiedCajaActual\\(traceId\\)/);
+    assert.match(block, /result\\.auditPersisted !== true/);
+    assert.match(block, /projectionStatus: result\\.snapshot\\.projectionStatus/);
+    assert.match(block, /cashRegisterStatus: result\\.snapshot\\.cashRegisterStatus/);
+    assert.match(block, /auditPersisted: true/);
+    assert.match(block, /auditId: result\\.auditId/);
+    assert.match(block, /TPV_CASH_REGISTER_RECONCILIATION_FAILED/);
+    assert.doesNotMatch(block, /abrirSesionCaja|initializeTpvCaja|insertTpvEvent|withTpvSessionLock|registrarMovimientoCaja|generarCierreZ/);
+});
