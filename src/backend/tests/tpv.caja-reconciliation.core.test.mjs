@@ -92,6 +92,7 @@ test("unverified CajaActual transitions to a canonical closed bootstrap without 
     const now = new Date("2026-12-04T13:00:00.000Z");
     const updated = buildCanonicalUnverifiedCajaProjection(fixture(), {
         traceId: "tpv-caja-reconcile-123",
+        actorId: "MEMBER:qa-operator",
         now,
     });
     const runtime = getTpvRuntimeState(updated);
@@ -118,6 +119,7 @@ test("unverified CajaActual transitions to a canonical closed bootstrap without 
     assert.equal(runtime.legacyProjection.countedCash, 0);
     assert.equal(runtime.legacyProjection.difference, 0);
     assert.equal(runtime.legacyProjection.salesCount, 0);
+    assert.equal(runtime.legacyProjection.reconciliationActorId, "MEMBER:qa-operator");
     assert.equal(updated.canStartSession, undefined);
     assert.equal(updated.projectionStatus, undefined);
     assert.equal(Object.prototype.hasOwnProperty.call(updated, "recordNature"), false);
