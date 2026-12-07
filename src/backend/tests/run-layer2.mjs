@@ -11,6 +11,8 @@ const suites = [
   'accountingLedger.writer.offline.test.mjs',
   'controlOperativo.hooks.test.mjs',
   'crons.jobsConfigParity.test.mjs',
+  'sharePointGraph.contract.test.mjs',
+  'sharePointGraph.offline.integration.test.mjs',
   'data.hooks.test.mjs',
   'tpv.physical-ledger.contract.test.mjs',
   'tpv.session-summary.core.test.mjs',

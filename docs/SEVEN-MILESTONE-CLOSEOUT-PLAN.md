@@ -10,7 +10,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar main y gates offline
-- [x] Candidatas antiguas revisadas; no quedan PR de código abiertas. Solo permanece #1010, documentación-only. Cierres no equivalen a merges.
+- [x] Candidatas antiguas revisadas; #1010 documentación-only integrada. No quedan PR abiertas.
 - [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
 - [x] CI offline y sintaxis de los tres runners: 120 suites / 1.086 PASS / 0 FAIL en run 47824220570; Gitleaks SUCCESS en 47824220571.
 - [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
@@ -22,13 +22,15 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - Guardar URL, SHA, resultado y errores; no atribuir a este smoke pruebas backend.
 
 ### G2 — Reservas
-- Ejecutar pruebas offline contractuales de reservas simples/duales, gap, idempotencia, compensación y calendario.
-- Runtime autenticado y read-back siguen siendo una evidencia independiente pendiente; no usar Preview como requisito.
+- [x] Cobertura offline contractual ejecutada: writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación.
+- [x] CI Layer 1: 40 suites / 538 PASS / 0 FAIL en run `47825861004`.
+- Runtime autenticado y read-back siguen siendo evidencia independiente pendiente; no usar Preview como requisito.
 
 ### G3 — TPV y caja
-- Ejecutar primero `PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK` en modo `read-only` sobre el sitio publicado, con storage state QA privado.
-- No ejecutar `session-open` ni `e2e` hasta verificar las guardas externas y autorizar explícitamente las escrituras sintéticas.
-- Verificar contratos de venta, pagos parciales, ledger, devoluciones admitidas, Ticket X y Cierre Z manual.
+- [x] Cobertura offline contractual ejecutada: venta, pagos nativos/offline, devoluciones, ledger, apertura/read-back, arqueo por medio, segundo conteo, Cierre Z manual e idempotencia.
+- [x] CI Layer 2: 18 suites / 296 PASS / 0 FAIL; suite completa 120 / 1.086 PASS / 0 FAIL en run `47825861004`.
+- [ ] Runtime autenticado `read-only` y persistencia real siguen pendientes; esta fase no los ejecuta.
+- No ejecutar `session-open` ni `e2e` sin verificar guardas externas y autorización expresa de escrituras sintéticas.
 - Mantener arqueo separado por medio de pago y rectificaciones append-only.
 - No importar ni compensar pedidos históricos directamente; tratar #972 y #416 por su flujo auditable.
 
@@ -38,8 +40,10 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - Diseñar writer canónico idempotente y read-back; ejecutar solo después de comprobar origen y precondiciones.
 
 ### G5 — SharePoint
-- Verificar permiso Graph write efectivo y secretos sin exponer valores.
-- Ejecutar transporte permitido, metadatos, read-back de bytes/metadatos y SHA-256.
+- [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
+- [x] Layer 2: 20 suites / 303 PASS / 0 FAIL; suite completa 121 / 1.089 PASS / 0 FAIL en run `47827517805` (PR #1012 head).
+- [ ] Verificar permiso Graph write efectivo y secretos sin exponer valores.
+- [ ] Ejecutar transporte real, metadatos, read-back de bytes/metadatos y SHA-256 contra SharePoint autorizado.
 - No declarar integrado por tener rutas o código de cliente.
 
 ### G6 — Fiscalidad y hardware
