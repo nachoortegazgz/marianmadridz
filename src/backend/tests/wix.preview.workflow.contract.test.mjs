@@ -46,7 +46,7 @@ test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only th
     assert.match(pty, /Remote - default branch/);
     assert.ok(pty.includes("Latest commit from origin/main"));
     assert.match(pty, /SOURCE_SELECTION_ACK_RE[\s\S]*Latest commit from/);
-    assert.match(pty, /finally:[\\s\\S]*clean_output\\(output\.decode/);
+    assert.ok(pty.includes("final_log = clean_output(output.decode"));
     assert.match(pty, /WIX_PUBLISH_LOG_PATH/);
     assert.ok(pty.includes(String.raw`os.write(master_fd, b"\r")`));
     assert.match(workflow, /inputs\.publish_site_confirmed == 'YES'/);
