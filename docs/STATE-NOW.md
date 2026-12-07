@@ -30,8 +30,8 @@
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
 **Salida literal del run 47823327654:**
-- Layer 1: 40 suites · 541 PASS · 0 FAIL (main tras merge #1016).
-- Layer 2: 20 suites · 275 PASS · 0 FAIL (run histórico anterior a #1028).
+- Layer 1: 40 suites · 538 PASS · 0 FAIL.
+- Layer 2: 18 suites · 296 PASS · 0 FAIL.
 - Suite offline completa: 120 suites · 1.086 PASS · 0 FAIL.
 - Verificadores SDK eCommerce cart, transactions y TPV: SUCCESS.
 - ESLint: SUCCESS.
