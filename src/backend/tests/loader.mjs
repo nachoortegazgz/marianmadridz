@@ -1149,6 +1149,8 @@ export const fetch = async (input, init) => {
   }
   return globalThis.fetch(input, init);
 };
+// Support both Wix SDK call styles used by the repository: wixFetch(url) and wixFetch.fetch(url).
+fetch.fetch = fetch;
 export default fetch;
 `;
     return { format: "module", source, shortCircuit: true };
