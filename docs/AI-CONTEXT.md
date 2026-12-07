@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1010; CI push verificado)  
+**Corte:** 2026-12-07 (post-merge #1012; CI push verificado)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código/workflow con CI SUCCESS:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
+**Último SHA de código/workflow con CI SUCCESS:** `d62f458288c76d8c22507ea112c025875779ab17`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -22,11 +22,11 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 ## 2. Estado verificado
 
 - `main` es la referencia viva; HEAD verificado tras merge #1010: `251d71149d50e06bcf6356c6836f2b8659cafeb3`. El push de ese SHA ejecutó workflow offline y Gitleaks con SUCCESS. PR #1012 añade pruebas offline SharePoint y su HEAD `bbad89f` ya pasó CI, pendiente de integrar.
-- Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
+- Backend offline quality gates en main `d62f458`: [run 47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) SUCCESS. 121 suites / 1.089 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 20 suites / 303 PASS; SDK checks y ESLint SUCCESS. Gitleaks [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
 - CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
 - CI PR #1012 head `bbad89f9d7b23e7864adebc0849847749bf4a072`: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0, SDK y ESLint SUCCESS. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS. Incluye nueva prueba conductual SharePoint Graph offline; PR pendiente de merge al corte. The workflow step is now in main.
-- No hay PR abiertas en la última consulta. #1010 se fusionó mediante squash en `251d71149d50e06bcf6356c6836f2b8659cafeb3`; las candidatas anteriores se cerraron como supersedidas/duplicadas, sin describirlas como merges.
+- Tras merge #1012 no había PR abiertas; la intervención actual crea una nueva PR para #416 y limpieza QA. Consultar estado/checks de esa PR antes de merge.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
@@ -36,7 +36,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Comprobación manual web read-only: homepage devolvió contenido público; `/tpv` devolvió solo shell nav/footer. El crawler Playwright automatizado aún no se ha ejecutado. La homepage muestra un bloque `Members / Invite / Bobby Fitness Studio` que debe revisarse.
 - TPV publicado autenticado: `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Identidad QA (nombre/email/teléfono) solo en secretos `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; nunca hardcoded ni en informes.
-- Wix CLI Preview, workflow Preview, PTY y runner TPV Preview retirados del árbol activo.
+- Wix CLI Preview, workflow Preview, PTY y runner TPV Preview retirados del árbol activo; esta intervención elimina también scripts residuales de autenticación/smoke/publicación y la guía Edge obsoleta. Las pruebas contractuales verifican su ausencia.
 
 ## 4. Invariantes técnicas
 
@@ -46,7 +46,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
 - La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
 - Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
-- No ejecutar writers #416 ni históricos hasta releer el CMS y reconstruir cada origen.
+- Issue #416: se añade en esta rama una WebMethod Velo independiente `reconciliarCajaLegacy`, con auth/rate-limit, lock, elegibilidad estructural, ledger gate, bootstrap cerrado, auditoría append-only y read-back; no abre sesión. Contrato offline específico añadido. No se ha invocado en Wix Runtime. Las tres compensaciones fiscales permanecen `PENDING_RECOVERY`; no reintentar ni fabricar ledger, movimiento o rectificativa. La naturaleza QA confirmada por el titular no resuelve la falta de asiento original, canal POS/payload histórico, composición mixta ni discrepancia Bookings/CitasF2.
 - No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
 ## 5. Pruebas y evidencia
