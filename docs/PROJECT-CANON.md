@@ -1,5 +1,7 @@
 # Canon de arquitectura
 
+> **Addendum vigente 2026-12-07:** para esta fase no se usa Wix CLI Preview ni se permite como fallback. El dominio publicado solo admite smoke público HTTPS read-only, sin login, credenciales, acciones de negocio ni escrituras. La política completa y sus límites están en [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [AI-CONTEXT](AI-CONTEXT.md). Toda mención posterior a Preview en este documento describe una decisión histórica y queda supersedida.
+
 **Vigencia:** 2026-12-06 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
 **Estado:** ACTIVE.  
 
