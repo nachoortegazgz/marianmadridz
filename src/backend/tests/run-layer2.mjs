@@ -13,6 +13,8 @@ const suites = [
   'data.hooks.test.mjs',
   'tpv.physical-ledger.contract.test.mjs',
   'tpv.caja-reconciliation.core.test.mjs',
+  'wix.published-site.workflow.contract.test.mjs',
+  'wix.published-site.tpv-runner.contract.test.mjs',
   'tpv.session-summary.core.test.mjs',
   'dto.whitelist.test.mjs',
   'fiscalAggregator.read.test.mjs',
