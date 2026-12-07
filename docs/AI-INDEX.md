@@ -13,6 +13,7 @@
 | Arquitectura, autoridad e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
 | Contrato TPV | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) |
 | Smoke del sitio publicado | [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) |
+| E2E TPV autenticado publicado | [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) |
 | Auditoría Gemini | [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) y [auditoría original](../AUDITORI%20GEMINI%20H2O.md) |
 | Esquema físico CMS | [ESQUEMA_CMS](ESQUEMA_CMS.md), snapshot fechado |
 | Código backend | [Backend README](../src/backend/README.md) y [TPV README](../src/backend/tpv/README.md) |
