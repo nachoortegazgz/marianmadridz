@@ -240,18 +240,8 @@ jobs:
             exit 1
           }
           rm -f wix-preview-url.txt wix-preview.log
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
-            test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA" || {
-              echo "::error::Remote main has moved; refusing to Preview a different commit than the tested workflow SHA."
-              exit 1
-            }
-            echo "[preview] Selecting Latest commit from the default branch (main)."
-            WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py --remote-preview
-          else
-            echo "[preview] Pull-request run: selecting Local code to preserve the exact tested PR checkout."
-            WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py
-          fi
+          echo "[preview] Selecting Local code from the exact checkout validated by this workflow."
+          WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
           test -n "$PREVIEW_URL" || {
