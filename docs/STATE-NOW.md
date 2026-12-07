@@ -104,8 +104,8 @@ PR [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994), Draft, rama
 Incluye:
 - Smoke crawler del dominio publicado en modo exclusivamente read-only, sin autenticación/storage state, sin escrituras y con allowlist HTTPS.
 - Workflow de Runtime publicado sin trigger `pull_request`.
-- Workflow heredado Wix Preview deshabilitado con `if: false`.
-- Sustitución de contratos Preview obsoletos por contratos del workflow deshabilitado y del smoke publicado.
+- Workflow heredado Wix CLI Preview eliminado de `main` por commit `8806d0e394e42757923159a8f7b64637a8734ed1`; el contrato offline comprueba que no se reintroduzca.
+- Sustitución de contratos Preview obsoletos por contrato de ausencia del workflow y del smoke publicado.
 - Cuatro pruebas unitarias de normalización/seguridad URL.
 - Corrección SharePoint: creación de cada segmento permitido y `conflictBehavior=fail` en query URL.
 - Regresión contractual SharePoint.
@@ -118,7 +118,7 @@ Incluye:
 - Suite completa: 120 suites / 1.084 PASS / 0 FAIL.
 - Wix eCommerce Cart V2, Order Transactions y TPV SDK: SUCCESS.
 - ESLint: SUCCESS.
-- PTY self-test: PASS; el job Wix Preview Runtime permanece SKIPPED por diseño.
+- PTY self-test: PASS en ese run. El workflow Wix CLI Preview fue eliminado posteriormente de `main` por `8806d0e`.
 [Ejecutado en GitHub Actions] Secret scanning SUCCESS en run [47812807905](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905).
 [No ejecutado] No se ejecutó el smoke contra la web publicada, Wix Preview, CMS ni SharePoint real.
 
@@ -129,7 +129,7 @@ PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido
 1. Ejecutar exclusivamente la batería offline de #994: `npm ci`, Layer 1, Layer 2, `npm test`, tres verificadores SDK y ESLint.
 2. Corregir cada fallo real con diff y repetir la suite afectada y la suite completa.
 3. No ejecutar Wix Preview ni Runtime online de PR. El smoke publicado queda fuera de aceptación de PR y no se despacha desde esta fase.
-4. Resolver #416 mediante snapshot CMS actual antes de cualquier writer económico.
+4. Resolver #416 sin writers automáticos: el titular ya clasificó #10032/#10033 como QA sintético; validar canal POS y medio nativo, y definir disposición auditada de las tres compensaciones y reconciliación CitasF2.
 5. Completar Bookings/TPV offline y después preparar pruebas operativas separadas, sin confundirlas con tests offline.
 6. Completar SharePoint con grant efectivo, productor de clasificación, mapeo de metadatos y read-back real cuando se autorice la integración.
 7. Mantener gates fiscal y hardware separados. Release continúa NO-GO.
@@ -138,7 +138,7 @@ PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido
 
 - [Verificado en código] Cambios de #994 y diffs en GitHub.
 - [Ejecutado en GitHub Actions] Solo resultados del HEAD base `a409d2f...` citados arriba.
-- [No ejecutado] Tests de la candidata #994.
+- [Ejecutado en GitHub Actions] Tests completos PASS sobre el código SHA `a0041d8...`; el guard adicional de canal POS y su regresión se añadieron después y siguen pendientes de ejecución.
 - [No comprobado] CMS actual, Bookings Runtime, TPV Runtime, SharePoint write/read-back, fiscalidad y hardware.
 
 
@@ -154,4 +154,4 @@ PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido
 
 **CMS/TPV:** `CajaActual` contiene un único singleton `PRUEBA`/OPEN con apertura y cierre iguales y 0 importes; `MovimientosCaja=0`; `TransaccionesTPV=0`; `LibroAsientosContablesDetalle=3` filas `SIMULATED_ONLY`/NOT_SENT; `HistoricoCierresZ=1` fila SIMULATED/NOT_SIGNED/NOT_SENT. `RegistroIntegracion=2` contiene únicamente eventos TPV-E2E no relacionados con esos pedidos.
 
-**Conclusión:** #416 sigue P0 bloqueante. `demo=false` contradice cualquier clasificación automática como prueba. No reintentar las tres compensaciones; no crear asientos/movimientos/facturas; no cambiar booking/paymentStatus; no cerrar Z. Requiere confirmación documental del titular, conciliación Wix Payments/banco y determinación del documento fiscal original. Evidencia completa en el comentario actualizado de [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
+**Conclusión corregida:** el titular ya confirmó #10032/#10033 como QA sintético en la auditoría de 2026-11-23. Wix `demo=false` solo indica que no se marcaron como Test Purchase Flow; no prueba liquidación externa. Ambos pedidos son POS, métodos `Cash`/`Other Payment Method`, `providerTransactionId=null`. El problema es la discrepancia POS frente a payload histórico ONLINE, más las proyecciones CitasF2 desactualizadas y tres compensaciones sin disposición terminal. No reintentar ni crear ledger productivo. Evidencia en [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
