@@ -81,3 +81,6 @@ No convertir CI offline en Runtime PASS. El smoke público no sustituye pruebas 
 5. Separar explícitamente CI, smoke público, Runtime, integraciones y fiscalidad.
 6. Actualizar STATE-NOW y los documentos afectados en el mismo cambio; no replicar snapshots en múltiples documentos.
 7. No fusionar PR si el SHA exacto no tiene checks requeridos verdes, diff revisado y conflictos resueltos. No cerrar PR sin comprobar que sus cambios están integrados o descartados explícitamente.
+
+
+<!-- CI verification branch only; do not merge this marker into main. -->
