@@ -11,6 +11,8 @@ const qualityWorkflowUrl = new URL("../../../.github/workflows/backend-offline-q
 
 test("WIX-PREVIEW-01 Runtime is main-only; PR validation is offline; manual dispatch supports synthetic writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
+    const runner = await readFile(runnerUrl, "utf8");
+    const smoke = await readFile(siteSmokeUrl, "utf8");
     assert.ok(workflow.includes("push:"));
     assert.ok(workflow.includes("pull_request:"));
     assert.ok(workflow.includes("workflow_dispatch:"));
@@ -598,6 +600,7 @@ test("WIX-PREVIEW-26 the source selector is submitted only once per CLI process"
 });
 
 test("WIX-PREVIEW-27 publish requires explicit main authorization, exact SHA and first run attempt", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
     const publishStart = workflow.indexOf("Publish Wix site");
     const publishEnd = workflow.indexOf("Install pinned Playwright", publishStart);
     assert.notEqual(publishStart, -1, "publish step must exist");
