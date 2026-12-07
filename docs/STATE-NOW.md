@@ -44,7 +44,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**No hay PR abiertas en el repositorio en el corte consultado.** Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges. Los cambios funcionales útiles se integraron selectivamente en main mediante commits revisables. Entre las PR cerradas: #979, #982, #983, #996, #999, #1003, #1004, #1005, #1006, #1007, #1008 y #1009.
+**Única PR abierta al corte:** [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only. No hay PR de código abiertas. Las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
