@@ -3,7 +3,7 @@
 **Corte:** 2026-12-07  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama base:** `main`  
 **HEAD main:** `8806d0e394e42757923159a8f7b64637a8734ed1`  
-**Candidata:** [PR #999](https://github.com/nachoortegazgz/marianmadridz/pull/999) · rama `fix/release-candidate-current-main-20261207` · HEAD `9b08505414a5dbcc0fb2b80d5740b2aa9c3ec841`  
+**Candidata:** [PR #999](https://github.com/nachoortegazgz/marianmadridz/pull/999) · rama `fix/release-candidate-current-main-20261207` · HEAD `25e5cae00d74a48756815b14df0fe3bb5af719cf`  
 **Release:** **NO-GO comercial**.
 
 ## 1. Política vigente
@@ -16,30 +16,28 @@
 
 ## 2. CI y verificación
 
-### Baseline offline verde
+### CI offline verde — candidata actual
 
-[Ejecutado en GitHub Actions] Run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), código SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`:
+[Ejecutado en GitHub Actions] Run [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216), código SHA `25e5cae00d74a48756815b14df0fe3bb5af719cf`:
 - Layer 1: 40 suites / 538 PASS / 0 FAIL.
-- Layer 2: 18 suites / 295 PASS / 0 FAIL.
-- Suite completa: 120 suites / 1.084 PASS / 0 FAIL.
+- Layer 2: 18 suites / 296 PASS / 0 FAIL.
+- Suite completa: 120 suites / 1.085 PASS / 0 FAIL.
 - SDK Cart V2, Order Transactions y TPV: SUCCESS.
 - ESLint: SUCCESS.
-[Ejecutado en GitHub Actions] Secret scanning [run 47812807905](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905): SUCCESS.
+[Ejecutado en GitHub Actions] Secret scanning [run 47818064079](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064079): SUCCESS.
 
-### Candidata actual #999
+### Candidata actual #999 — CI verde
 
-La candidata añade, después del SHA probado:
 - Revalidación de `currentOrder.channelInfo.type` en el cron antes de reproducir una compensación `EVENT_LOG_ORDER`; solo se admite canal nativo `WEB`.
 - Regresión `CRON-FISCAL-RECOVERY-05`: un payload histórico que afirme WEB no puede provocar replay si Wix devuelve POS; no se crean movimientos, asientos ni proyecciones.
 - Eliminación del workflow Wix CLI Preview y del controlador PTY obsoleto; eliminación del self-test PTY de CI.
-- Contrato Z actualizado para verificar que el workflow Preview retirado no existe.
+- Contratos Z y Runtime actualizados para comprobar la ausencia del workflow retirado.
 - Runbook público read-only y alineación de documentación activa.
 
-[Ejecutado en GitHub Actions] El run [47816273385](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47816273385) falló en `tpv.z-close-session.regression.test.mjs`, porque el test aún leía el workflow Preview eliminado. Se corrigió el contrato para comprobar su ausencia. **No hay todavía una ejecución nueva sobre el HEAD actual #999.** No atribuir PASS al guard POS ni al test nuevo hasta obtener salida literal.
-
+[Ejecutado en GitHub Actions] Los dos primeros runs #999 detectaron contratos heredados que leían el workflow Preview eliminado y se corrigieron. La ejecución final [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216) pasó 120 suites / 1.085 PASS / 0 FAIL, incluidos `CRON-FISCAL-RECOVERY-05`, los contratos publicados y SharePoint. Los tres verificadores SDK y ESLint también pasaron.
 ## 3. PRs y ramas
 
-- [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999): candidata actual, 24 archivos; mergeable según metadatos GitHub. No fusionar hasta CI offline verde del código actual y revisión del P0 #416.
+- [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999): candidata actual, 25 archivos; mergeable según metadatos GitHub. No fusionar hasta CI offline verde del código actual y revisión del P0 #416.
 - [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994): candidata antigua basada en main anterior; incluye referencia al workflow Preview retirado. Sustituida por #999.
 - #995 cerrada como duplicada de SharePoint; sus cambios se reconstruyeron en #999.
 - #997 y #998 cerradas como ramas de validación temporales.
