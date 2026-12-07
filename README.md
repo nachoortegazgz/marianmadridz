@@ -18,7 +18,7 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 
 ## Estado
 
-**NO-GO comercial.** CI offline PASS en main no acredita Wix Runtime, sincronización Git↔Wix, conciliación CMS, aceptación fiscal ni hardware. Consultar [STATE-NOW](docs/STATE-NOW.md) para HEAD, runs y bloqueadores vigentes.
+**NO-GO comercial.** La candidata offline anterior pasó 1.084 tests; la candidata actual incorpora una regresión adicional de canal POS pendiente de ejecución. No se usa Wix Preview ni se ejecuta Runtime online en PR. Consultar [STATE-NOW](docs/STATE-NOW.md) para SHA y bloqueadores.
 
 ## Código y pruebas
 
@@ -26,8 +26,7 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 - [Backend TPV](src/backend/tpv/README.md).
 - [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Runbook Wix CLI + Playwright Runtime E2E](docs/WIX-RUNTIME-E2E-RUNBOOK.md).
-- [Diseño del runner autenticado](docs/WIX-PREVIEW-AUTHENTICATED-RUNNER.md).
+- [Smoke del sitio publicado read-only](docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
 ## Invariantes
 
