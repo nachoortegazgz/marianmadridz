@@ -15,12 +15,12 @@ test("published-site Runtime targets the live domain without invoking Wix Previe
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
-test("legacy Preview job is disabled with one valid YAML condition", async () => {
-    const workflow = await readFile(legacyWorkflowUrl, "utf8");
-    const job = workflow.match(/  wix-runtime-e2e:\n([\s\S]*?)\n    env:/);
-    assert.ok(job, "legacy Preview job must remain structurally present");
-    assert.match(job[1], /^    if: false$/m);
-    assert.doesNotMatch(job[1], /^    if: github\./m);
+test("legacy Wix CLI Preview workflow has been removed from the repository", async () => {
+    await assert.rejects(
+        readFile(legacyPreviewWorkflow),
+        (error) => error?.code === "ENOENT",
+        "legacy Preview workflow must not be reintroduced",
+    );
 });
 
 test("published-site smoke permits only the production domain and does not require authenticated storage state", async () => {
