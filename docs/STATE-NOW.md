@@ -16,6 +16,8 @@ La comparación GitHub confirma que los commits posteriores al SHA `bdacee` son 
 |---|---:|---|
 | Backend offline quality gates | [47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) | SUCCESS |
 | Gitleaks full-history scan | [47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) | SUCCESS |
+| CI offline + sintaxis runner/URL guard | [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) | SUCCESS (PR #1009 head) |
+| Gitleaks PR #1009 | [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571) | SUCCESS |
 
 **Salida literal del run 47823327654:**
 - Layer 1: 40 suites · 538 PASS · 0 FAIL.
@@ -26,7 +28,7 @@ La comparación GitHub confirma que los commits posteriores al SHA `bdacee` son 
 
 El run anterior [47822718174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47822718174) falló con 1.085 PASS / 1 FAIL por una aserción demasiado amplia que prohibía la mera lectura de `WIX_STORAGE_STATE_PATH`. Se corrigió para comprobar que la variable está vacía y que no se usa `storageState`; el run posterior de main quedó verde.
 
-Los checks de `bdacee` son los últimos que verifican código. `b4cebe` añade únicamente documentación de archivo histórico.
+El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El SHA `bdacee` sigue siendo el último SHA de lógica de negocio con CI ejecutado en main; los commits posteriores son documentación y endurecimiento del workflow.
 
 ## 2. Integración de código en main
 
@@ -42,7 +44,7 @@ Los checks de `bdacee` son los últimos que verifican código. `b4cebe` añade �
 
 ## 3. PRs y ramas
 
-**No hay PR abiertas en el repositorio en el corte consultado.** Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges. Los cambios funcionales útiles se integraron selectivamente en main mediante commits revisables. Entre las PR cerradas: #979, #982, #983, #996, #999, #1003, #1004, #1005, #1006, #1007 y #1008.
+**No hay PR abiertas en el repositorio en el corte consultado.** Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges. Los cambios funcionales útiles se integraron selectivamente en main mediante commits revisables. Entre las PR cerradas: #979, #982, #983, #996, #999, #1003, #1004, #1005, #1006, #1007, #1008 y #1009.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
