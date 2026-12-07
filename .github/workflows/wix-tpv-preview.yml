@@ -354,23 +354,23 @@ jobs:
               cat "$ATTEMPT_LOG" >> wix-preview.log
               preview_created=true
               break
-            fi
+            else
+              status=$?
+              cat "$ATTEMPT_LOG" >> wix-preview.log
 
-            status=$?
-            cat "$ATTEMPT_LOG" >> wix-preview.log
+              if ! grep -q \
+                "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" \
+                "$ATTEMPT_LOG"; then
 
-            if ! grep -q \
-              "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" \
-              "$ATTEMPT_LOG"; then
+                echo "::error::Error no reintentable de Wix Preview (exit $status)"
+                exit "$status"
+              fi
 
-              echo "::error::Error no reintentable de Wix Preview"
-              exit "$status"
-            fi
-
-            if [ "$attempt" -lt 5 ]; then
-              delay=$((attempt * 60))
-              echo "Esperando ${delay}s antes del siguiente intento"
-              sleep "$delay"
+              if [ "$attempt" -lt 5 ]; then
+                delay=$((attempt * 60))
+                echo "Esperando ${delay}s antes del siguiente intento"
+                sleep "$delay"
+              fi
             fi
           done
 
