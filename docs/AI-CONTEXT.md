@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1028; #416 writer offline verified)  
+**Corte:** 2026-12-07 (post-merge #1033; #416 source correlation completed read-only; Runtime action pending)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**HEAD main actual:** `23a5ccb72668c9ca8e3ea6d4839cbbfb51efbd53` (PR #1031, documentación).  
+**HEAD main verificado antes de esta PR documental:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, documentación).  
 **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`  
 **Release:** **NO-GO comercial**.
 
@@ -36,7 +36,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Comprobación manual web read-only: homepage devolvió contenido público; `/tpv` devolvió solo shell nav/footer. El crawler Playwright automatizado aún no se ha ejecutado. La homepage muestra un bloque `Members / Invite / Bobby Fitness Studio` que debe revisarse.
 - TPV publicado autenticado: `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. No ejecutado en Runtime; sync del SHA main al sitio publicado no acreditado. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Identidad QA (nombre/email/teléfono) solo en secretos `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; nunca hardcoded ni en informes.
-- Wix CLI Preview, workflow Preview, PTY y runner TPV Preview retirados del árbol activo.
+- Wix CLI Preview, workflow Preview, PTY, runner TPV Preview y suite/configuración Playwright de navegación al Editor retirados del árbol activo. `scripts/playwright-auth.mjs` permanece como utilidad opcional externa de storageState; no forma parte de los gates.
 
 ## 4. Invariantes técnicas
 
@@ -46,7 +46,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
 - La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
 - Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
-- #416: `reconciliarCajaLegacy` integrado como operación separada, con auth/rate-limit, lock, ledger gate, bootstrap CERRADA, read-back y auditoría append-only atribuida al operador. Tests offline core/contratos y writer contra CMS mock PASS. La auditoría conserva el snapshot en `payload.legacySource` y el origen técnico en `payload.source`. Snapshot CMS read-only capturado 2026-12-07: 3 compensaciones `PENDING_RECOVERY/attempts=0`, CajaActual legacy `PRUEBA/OPEN/ONLINE` sin sesión, ledgers físicos sin filas no marcadas QA; #10033 tiene canal POS vs payload ONLINE y reembolso sin asiento original, #10032 mixto Stores+Bookings. Antes de ejecutar: refrescar snapshot, correlacionar orígenes y verificar despliegue/sync del SHA main al sitio publicado. Runtime no ejecutado; no reintentar compensaciones.
+- #416: `reconciliarCajaLegacy` integrado como operación separada, con auth/rate-limit, lock, ledger gate, bootstrap CERRADA, read-back y auditoría append-only atribuida al operador. Tests offline core/contratos y writer contra CMS mock PASS; `payload.legacySource` conserva snapshot y `payload.source` el origen técnico. Snapshot CMS y correlación Orders/Bookings V2 completados read-only: #10033 POS/FULLY_REFUNDED y booking CANCELED/PAID vs CitasF2 CONFIRMED/PENDING_LEDGER/0 €; #10032 POS/PAID mixto y booking CANCELED/PAID vs CitasF2 CONFIRMED/PENDING_LEDGER/0 €. Tres compensaciones PENDING_RECOVERY/attempts=0; una refund no contiene IDs de origen. Pendiente verificar en el sitio publicado que `Regularizar caja inicial` aparece solo con `projectionStatus=LEGACY_UNVERIFIED`, ejecutar desde sesión autenticada y comprobar respuesta/read-back. No inferir despliegue desde GitHub main ni reintentar compensaciones.
 - No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
 ## 5. Pruebas y evidencia
