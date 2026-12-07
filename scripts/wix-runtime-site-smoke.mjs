@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
@@ -21,7 +22,7 @@ function redactText(value) {
         .slice(0, 500);
 }
 
-function sameOriginOrMarianAlias(left, right) {
+export function sameOriginOrMarianAlias(left, right) {
     const a = new URL(left);
     const b = new URL(right);
     const allowedHosts = new Set(["marianmadrid.es", "www.marianmadrid.es"]);
@@ -45,13 +46,14 @@ function safeRoute(value) {
     }
 }
 
-function normalizeInternalLink(href, currentUrl, runtimeOrigin) {
+export function normalizeInternalLink(href, currentUrl, runtimeOrigin) {
     let url;
     try {
         url = new URL(href, currentUrl);
     } catch {
         return null;
     }
+    if (url.username || url.password) return null;
     if (!sameOriginOrMarianAlias(url.origin, runtimeOrigin)) return null;
     if (SKIP_PATH.test(url.pathname)) return null;
     for (const key of [...url.searchParams.keys()]) {
@@ -377,7 +379,9 @@ async function main() {
     }
 }
 
-main().catch((error) => {
-    console.error("WIX_SITE_WIDE_RUNTIME_SMOKE_FAILED:", redactText(error?.message || error));
-    process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    main().catch((error) => {
+        console.error("WIX_SITE_WIDE_RUNTIME_SMOKE_FAILED:", redactText(error?.message || error));
+        process.exitCode = 1;
+    });
+}
