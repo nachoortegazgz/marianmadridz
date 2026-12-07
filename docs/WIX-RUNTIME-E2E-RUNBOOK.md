@@ -1,3 +1,23 @@
+# Addendum vigente — 2026-12-07 08:05 Europe/Madrid
+
+Este addendum sustituye el estado histórico del apartado 2 y las referencias de SHA anteriores. El procedimiento técnico restante del runbook sigue vigente en lo que no contradiga este addendum.
+
+**HEAD observado en main:** `699182358488e32badb62b3b9c8fb34a706a44ad`.
+
+- Backend offline quality gates: [run 47762879040](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762879040) FAILURE; 118 suites / 1.097 PASS / 1 FAIL en `wix.preview.workflow.contract.test.mjs`.
+- Wix Runtime: [run 47762878890](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762878890) FAILURE en `Validate runtime runner and PTY controller`. No alcanza Wix CLI login, creación Preview ni Playwright.
+- Secret scanning: [run 47762878994](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762878994) SUCCESS.
+- PR #980 contiene el nuevo control de confirmación/reintento, pero su run [47768130567](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47768130567) falla en `scripts/wix-preview-pty.py::self_test`, aserción `highlighted_source(clean_ansi_publish_selector) == "remote"`. No fusionar hasta corregir y obtener CI verde.
+- El fallo histórico `PUBLISH_PIPELINE_TASK_NOT_FOUND` sigue siendo antecedente relevante, pero no es el punto de fallo del HEAD actual: el workflow actual se detiene antes de contactar con Wix CLI.
+
+**Orden inmediato:** corregir PTY/parser y contrato; pasar CI completo; repetir autenticación CLI; generar Preview real; ejecutar primero bridge-smoke/read-only; solo después autorizar writers QA con sus gates.
+
+No usar el dominio publicado como fallback de Preview. No afirmar que los secretos de sesión QA están validados si el paso de decodificación no se ejecutó. No declarar Playwright ni Runtime PASS mientras sus pasos estén omitidos.
+
+**Checklist activa:** [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md). **Estado:** [STATE-NOW](STATE-NOW.md).
+
+---
+
 # Runbook — Wix CLI Preview + Playwright Runtime E2E
 
 **Corte de evidencia:** 2026-12-06 20:44 Europe/Madrid  
