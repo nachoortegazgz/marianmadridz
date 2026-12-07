@@ -104,15 +104,15 @@ test("all TPV v3 WebMethods leave page access to Wix-native roles and contain no
 
     for (const filename of modules) {
         const moduleSource = await source("tpv/" + filename);
-        assert.match(moduleSource, /Permissions\\.Anyone/, filename + " must not add a page-access gate");
+        assert.match(moduleSource, /Permissions\.Anyone/, filename + " must not add a page-access gate");
         assert.doesNotMatch(
             moduleSource,
-            /Permissions\\.(?:SiteMember|Admin)/,
+            /Permissions\.(?:SiteMember|Admin)/,
             filename + " must not duplicate native page visibility",
         );
         assert.doesNotMatch(
             moduleSource,
-            /\\b(?:requireAdmin|requireCajero|requireTpvOperator|isAdmin|isCajero|isStaffCollaborator)\\s*\\(/,
+            /\b(?:requireAdmin|requireCajero|requireTpvOperator|isAdmin|isCajero|isStaffCollaborator)\s*\(/,
             filename + " must not authorize TPV operations by user or role",
         );
     }
