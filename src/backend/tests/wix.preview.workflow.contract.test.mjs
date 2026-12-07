@@ -357,7 +357,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes('if command == "preview" and process_exit_code is None and preview_success:'));
 });
 
-test("WIX-PREVIEW-16 publish is gated and missing Wix pipeline tasks fail as prerequisites", async () => {
+test("WIX-PREVIEW-16 publish is gated and transient Wix Preview pipeline lookup errors are retried", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.ok(workflow.includes("workflow_dispatch:"));
@@ -449,7 +449,7 @@ test("WIX-PREVIEW-20 Preview retries preserve each attempt and retry only confir
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
     assert.match(pty, /WIX_PREVIEW_RETRYABLE_TIMEOUT/);
-    assert.match(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR/);
+    assert.match(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\\n/);
     assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
     assert.match(workflow, /grep -Eq 'WIX_PREVIEW_RETRYABLE_TIMEOUT\|WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR'/);
     assert.match(workflow, /sleep "\$\(\(attempt \* 30\)\)"/);
@@ -490,6 +490,8 @@ test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and i
     assert.match(runner, /const baseURL = String\(process\.env\.WIX_PREVIEW_URL \|\| ""\)\.trim\(\)/);
     assert.match(runner, /WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW/);
     assert.match(runner, /WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE/);
+    assert.match(runner, /page\.waitForURL\(\(url\) =>/);
+    assert.match(runner, /url\.hostname !== "wix\.to"/);
     assert.match(runner, /request\.isNavigationRequest\(\)/);
     assert.match(smoke, /const baseURLValue = String\(process\.env\.WIX_PREVIEW_URL \|\| ""\)\.trim\(\)/);
     assert.doesNotMatch(smoke, /wix-preview-url\.txt/);
