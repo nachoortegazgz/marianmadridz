@@ -10,9 +10,9 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 
 | Dominio | Estado | Criterio de aceptación |
 |---|---|---|
-| Código / CI offline | Checks SUCCESS en el HEAD observado; ver STATE-NOW | Checks requeridos verdes sobre el SHA exacto que se pretende integrar |
-| Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones |
-| Wix Runtime autenticado | Runner publicado disponible; ejecución no comprobada | Modo read-only autenticado, después operaciones de prueba sintéticas autorizadas, con respuesta y read-back |
+| Código / CI offline | PR #1006: 120 suites / 1.086 PASS / 0 FAIL en SHA `278d232...`; main HEAD no revalidado por separado | Checks requeridos verdes sobre el SHA exacto que se pretende integrar |
+| Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | [Runbook smoke público](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md), HTTPS, allowlist, navegación read-only, sin login/storage state/operaciones |
+| Wix Runtime autenticado | Runner publicado disponible; ejecución no comprobada | [Runbook TPV autenticado](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md), modo read-only y después operaciones sintéticas autorizadas con respuesta/read-back |
 | Bookings V2 | Código existente; E2E Runtime no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación |
 | TPV / caja | Código/contratos existentes; ciclo Runtime no acreditado | Apertura, venta, pago, movimientos, Ticket X, Cierre Z manual y conciliación por medio |
 | Issue #416 | Pendiente | Relectura CMS actual, trazabilidad de origen, resolución auditable y read-back |
