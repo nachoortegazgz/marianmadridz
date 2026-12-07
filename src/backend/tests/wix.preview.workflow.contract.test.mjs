@@ -366,7 +366,7 @@ test("WIX-PREVIEW-16 publish is gated and transient Wix Preview pipeline lookup 
     assert.ok(workflow.includes('node-version: "24.22.1"'));
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
-    assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+    assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
     assert.ok(workflow.includes("Production fallback is deliberately disabled"));
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
     assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
