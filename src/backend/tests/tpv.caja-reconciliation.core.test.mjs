@@ -279,7 +279,8 @@ test("repository writer reconciles the exact legacy singleton, confirms read-bac
     assert.equal(audit.payload.actorId, "MEMBER:qa-reconciliation-operator");
     assert.equal(audit.payload.entityType, "CAJA_ACTUAL");
     assert.equal(audit.payload.entityId, SINGLETONS.CAJA_ACTUAL_ITEM_ID);
-    assert.equal(audit.payload.source.cashRegisterStatus, "OPEN");
+    assert.equal(audit.payload.source, "TPV_WEB_METHOD");
+    assert.equal(audit.payload.legacySnapshot.cashRegisterStatus, "OPEN");
     assert.equal(audit.payload.destination.cashRegisterStatus, "CERRADA");
     assert.deepEqual(audit.payload.ledgerPrecondition, {
         unmarkedMovements: 0,
