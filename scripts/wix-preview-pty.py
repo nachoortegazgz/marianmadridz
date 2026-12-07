@@ -31,7 +31,10 @@ PUBLISHED_SITE_URL_RE = re.compile(
     r"https?://(?:www\.)?marianmadrid\.es(?:/[^\s]*)?",
     re.IGNORECASE,
 )
-PIPELINE_ERROR_RE = re.compile(r"PUBLISH_PIPELINE_TASK_NOT_FOUND", re.IGNORECASE)
+PIPELINE_ERROR_RE = re.compile(
+    r"(?:PUBLISH_PIPELINE_TASK_NOT_FOUND|Failed to get deployment pipeline details)",
+    re.IGNORECASE,
+)
 TIMEOUT_SECONDS = 720
 SELECTION_TIMEOUT_SECONDS = 90
 SELECTION_ACK_TIMEOUT_SECONDS = 45
@@ -160,6 +163,7 @@ def self_test() -> None:
     assert published_site_url(publish_success) == "https://www.marianmadrid.es"
     assert not preview_url("NonInteractiveTerminal https://github.com/example")
     assert PIPELINE_ERROR_RE.search("Code: PUBLISH_PIPELINE_TASK_NOT_FOUND")
+    assert PIPELINE_ERROR_RE.search("Failed to get deployment pipeline details.")
     assert not PREVIEW_SUCCESS_RE.search(
         "Preview failed: PUBLISH_PIPELINE_TASK_NOT_FOUND"
     )

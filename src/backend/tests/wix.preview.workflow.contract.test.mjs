@@ -376,6 +376,7 @@ test("WIX-PREVIEW-16 publish is gated and missing Wix pipeline tasks fail as pre
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(workflow.includes("PUBLISH_PIPELINE_TASK_NOT_FOUND is a prerequisite/configuration failure and is not retried;"));
     assert.ok(pty.includes("continue.{0,100}publish"));
+    assert.match(pty, /Failed to get deployment pipeline details/i);
     assert.ok(workflow.includes("wix-publish.log"));
 });
 
