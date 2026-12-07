@@ -247,10 +247,13 @@ jobs:
           fi
 
           preview_created=false
-          for attempt in 1 2 3; do
+          # Wix can create the deployment before its pipeline task becomes readable.
+          # Back off between requests; never start browser checks until the CLI confirms
+          # that the deployment is ready and returns its Preview URL.
+          for attempt in 1 2 3 4 5; do
             ATTEMPT_LOG="wix-preview-attempt-${attempt}.log"
             rm -f wix-preview-url.txt "$ATTEMPT_LOG"
-            echo "[preview] Attempt ${attempt}/3."
+            echo "[preview] Attempt ${attempt}/5."
             if WIX_PREVIEW_LOG_PATH="$ATTEMPT_LOG" python3 scripts/wix-preview-pty.py "${PREVIEW_SOURCE_ARGS[@]}"; then
               cat "$ATTEMPT_LOG" >> wix-preview.log
               preview_created=true
@@ -262,16 +265,21 @@ jobs:
                 echo "::error::Wix Preview failed with a non-retryable error; inspect $ATTEMPT_LOG."
                 exit "$preview_status"
               fi
-              if [ "$attempt" -lt 3 ]; then
-                delay="$((attempt * 15))"
-                echo "[preview] Wix reported a temporary pipeline lookup error; retrying after ${delay}s."
+              if [ "$attempt" -lt 5 ]; then
+                case "$attempt" in
+                  1) delay=60 ;;
+                  2) delay=120 ;;
+                  3) delay=180 ;;
+                  4) delay=240 ;;
+                esac
+                echo "[preview] Deployment pipeline is not readable yet; waiting ${delay}s before checking Wix again."
                 sleep "$delay"
               fi
             fi
           done
 
           test "$preview_created" = "true" || {
-            echo "::error::Wix Preview failed after 3 bounded attempts; inspect wix-preview.log and attempt logs."
+            echo "::error::Wix Preview did not become ready after 5 attempts and bounded waits; inspect wix-preview.log and attempt logs."
             exit 1
           }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
