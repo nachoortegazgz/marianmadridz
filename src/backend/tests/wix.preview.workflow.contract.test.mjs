@@ -366,7 +366,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(workflow.includes("github.run_attempt == 1"));
     assert.ok(pty.includes('else b"\\x1b[B"'));
     assert.ok(pty.includes("wait_for_highlighted_source"));
-    assert.ok(pty.includes("time.sleep(0.2)"));
+    assert.ok(pty.includes("timeout_seconds: float = 5"));
     assert.ok(pty.includes('os.write(master_fd, b"\\r")'));
     assert.ok(pty.includes('if command == "preview" and process_exit_code is None and preview_success:'));
 });
