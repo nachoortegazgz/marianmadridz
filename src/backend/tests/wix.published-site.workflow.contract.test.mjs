@@ -19,6 +19,21 @@ test("obsolete Wix Preview workflow is absent", async () => {
     await assert.rejects(access(legacyWorkflowUrl), { code: "ENOENT" });
 });
 
+test("retired Wix Preview authentication, smoke and publish tooling stays absent", async () => {
+    const retiredPaths = [
+        "../../../scripts/wix-preview-smoke.mjs",
+        "../../../scripts/generate-wix-preview-storage-state.mjs",
+        "../../../scripts/wix-preview-authenticated.mjs",
+        "../../../scripts/generate-storage-state.js",
+        "../../../scripts/wix-publish-pty.py",
+        "../../../docs/PLAYWRIGHT-EDGE-AUTH.md",
+    ];
+    for (const relativePath of retiredPaths) {
+        const url = new URL(relativePath, import.meta.url);
+        await assert.rejects(access(url), { code: "ENOENT" }, relativePath + " must remain retired");
+    }
+});
+
 test("published-site smoke is HTTPS-only, allowlisted and does not use authenticated state", async () => {
     const smoke = await readFile(smokeUrl, "utf8");
     assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| ""/);
