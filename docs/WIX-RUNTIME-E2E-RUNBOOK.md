@@ -1,3 +1,7 @@
+> **HISTÓRICO / SUPERSEDED — 2026-12-07.** Wix CLI Preview y su workflow han sido retirados de `main`. No ejecutar `wix preview`, `wix publish`, el antiguo controlador PTY ni los pasos operativos descritos debajo. El smoke vigente es público y read-only: [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md). Los PR ejecutan únicamente gates offline; el smoke publicado no se ejecuta en PR. Se conserva el resto del documento exclusivamente como registro histórico.
+
+---
+
 # Addendum vigente — 2026-12-07 08:05 Europe/Madrid
 
 Este addendum sustituye el estado histórico del apartado 2 y las referencias de SHA anteriores. El procedimiento técnico restante del runbook sigue vigente en lo que no contradiga este addendum.
