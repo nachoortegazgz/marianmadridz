@@ -138,11 +138,11 @@ El propietario ha ordenado omitir Wix Preview y la verificación online de PR. E
 - [x] Deshabilitar job heredado Wix Preview.
 - [x] Quitar trigger `pull_request` del workflow de Runtime publicado.
 - [x] Retirar auditoría npm online del evento PR.
-- [ ] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA exacto de #994.
-- [ ] Ejecutar verificadores SDK y ESLint.
+- [x] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA exacto de #994: run 47812807958, 120 suites / 1.084 PASS / 0 FAIL.
+- [x] Ejecutar verificadores SDK (Cart V2, Order Transactions, TPV) y ESLint: SUCCESS.
 - [ ] Corregir fallos con diffs verificables; no aceptar mocks que oculten defectos.
 
-**Evidencia del SHA base `a409d2f...`:** Layer 1 40/538/0; Layer 2 18/295/0; suite completa 119/1.096/8. Los ocho fallos corresponden a contratos Preview heredados. Estos resultados no certifican el SHA candidato.
+**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0; SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS. Secret scanning SUCCESS en run 47812807905. El job Preview Runtime quedó SKIPPED por diseño. G0 offline está cerrado; no acredita Runtime, CMS, SharePoint ni aceptación comercial.
 
 ### G1 — Readiness funcional sin Preview
 
@@ -155,4 +155,4 @@ El propietario ha ordenado omitir Wix Preview y la verificación online de PR. E
 
 Reservas Bookings V2, ciclo TPV/caja, devoluciones/inventario, SharePoint Runtime, fiscalidad y hardware siguen pendientes según sus listas originales. La retirada de Preview no convierte esos hitos en aceptados: Runtime, CMS, proveedores, permisos externos, hardware y conformidad fiscal siguen sin comprobarse.
 
-**Release:** NO-GO comercial. El cierre de G0 solo acredita calidad offline del código candidato.
+**Release:** NO-GO comercial. G0 está cerrado con CI offline verde; Runtime/CMS/SharePoint, reservas, TPV operativo, fiscalidad y hardware siguen pendientes.
