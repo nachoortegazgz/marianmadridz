@@ -144,7 +144,7 @@ El contrato previsto debe bloquear documentos incompletos para su tipo, verifica
 | Vista `All Documents` | Declarada creada por el ADR |
 | Validación automática por tipo | Diseñada; pendiente de validadores |
 | Ingesta automática Wix → SharePoint | Diseñada; no activada |
-| Creación automática de carpetas | No activada |
+| Creación automática de carpetas | Implementada en el adaptador Graph para rutas autorizadas; ejecución Runtime no comprobada |
 | Microsoft Graph App-Only / Sites.Selected | Diseñado; no acreditado como operativo |
 | Power Automate | No activado para esta ingesta |
 | Cadena SHA-256 extremo a extremo | Diseñada; ejecución E2E pendiente |
@@ -154,6 +154,23 @@ El contrato previsto debe bloquear documentos incompletos para su tipo, verifica
 | Certificación/conformidad Veri*Factu | No acreditada por esta arquitectura |
 
 La presencia de código de transporte en el repositorio no demuestra que las credenciales, permisos, automatizaciones o entrega real estén configurados y funcionando.
+
+### 6.1 Creación automática de carpetas — política corregida
+
+**Decisión del propietario (2026-12-07):** la integración sí puede crear carpetas automáticamente. Queda corregida cualquier frase anterior que presentara la creación automática como prohibida o descartada. La autorización se limita a las rutas de integración aprobadas; no autoriza crear bibliotecas paralelas, modificar las ocho raíces funcionales, renombrar o borrar carpetas históricas, ni introducir convenciones alternativas.
+
+[Verificado en código de `main`] `src/backend/exports/sharePointGraph.js` implementa `ensureTargetFolder()` y `ensureChildFolder()`:
+- Comprueba primero si el segmento ya existe; si existe, exige que sea carpeta y tenga ID.
+- Crea el segmento ausente cuando `allowCreate` está habilitado, mediante Microsoft Graph `POST /drives/{driveId}/items/{parentId}/children`.
+- En `SYNTHETIC_TEST`, permite crear la raíz `_QA_SINTETICO`.
+- En `PRODUCTION_CANDIDATE`, permite crear el segmento hijo `{year}-T{quarter}` dentro de `05_Paquetes_Gestoria_Trimestral`; esta carpeta raíz productiva debe existir previamente.
+- Ante conflicto HTTP 409/412 vuelve a consultar el padre y reutiliza la carpeta si ya existe y es válida.
+- El listado de hijos sigue paginación Graph con un máximo de cinco páginas; si quedan más páginas, falla de forma explícita.
+- Valida la ruta y rechaza segmentos vacíos, `.`, `..`, barras invertidas y `:`.
+
+La implementación no crea una raíz productiva desconocida ni rutas arbitrarias. La capacidad está [Verificada en código]; la creación efectiva desde Wix Runtime y los permisos efectivos siguen [No comprobados].
+
+La regla anterior que impedía crear automáticamente carpetas con la convención alternativa `AAAAMM` se mantiene: no usar esa convención ni alterar el árbol funcional sin decisión expresa. La creación automática utiliza las rutas canónicas ya definidas.
 
 ## 7. Salvaguardas fiscales, laborales y de cumplimiento
 
@@ -201,3 +218,12 @@ El estado contrastado del código de `main` en SHA `496bfe0d43f9b4d388a84fce53d1
 Hallazgo pendiente: el constructor de manifest inspeccionado en `src/backend/exports/exportContract.js` devuelve `SYNTHETIC_TEST` para filas marcadas y rechaza conjuntos sin marcador. No genera `PRODUCTION_CANDIDATE`, aunque el adaptador Graph contempla esa ruta. Por tanto, la ruta productiva no tiene productor demostrado en el flujo actual. No resolverlo mediante clasificación por fecha.
 
 **Estado actualizado:** estructura SharePoint identificada; permiso `Sites.Selected` consentido; grant específico `write` pendiente; mapeo de metadatos incompleto; transporte Wix → SharePoint y verificación SHA-256 extremo a extremo no comprobados.
+
+
+## Actualización técnica — 2026-12-07 — creación automática de carpetas
+
+Esta sección corrige el estado anterior: la creación automática de carpetas no está prohibida. El adaptador Graph ya contiene la implementación controlada descrita en §6.1. El dossier operativo completo, incluida la matriz exacta de creación, errores, secretos, crons y pendientes, es [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](../integraciones/CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
+
+No confundir:
+- [Verificado en código] capacidad de crear `_QA_SINTETICO` y la carpeta trimestral hija de la raíz productiva existente.
+- [No comprobado] ejecución efectiva desde Wix Runtime, por falta de prueba de Graph app-only y grant específico `write`.
