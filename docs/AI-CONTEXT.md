@@ -45,7 +45,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
 - La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
 - Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
-- No ejecutar writers #416 ni históricos hasta releer el CMS y reconstruir cada origen.
+- Issue #416: `reconciliarCajaLegacy` es una operación audit-only separada de SESSION_OPEN, con auth/rate-limit, lock, ledger gate, bootstrap cerrado y read-back. No invocarla por CMS REST: requiere ejecutar la WebMethod Velo desde frontend autenticado. No se ha ejecutado en Runtime. Las tres compensaciones fiscales siguen PENDING_RECOVERY; no reintentar ni fabricar ledger, movimiento o rectificativa. La clasificación QA confirmada por el titular no sustituye conciliación bancaria/fiscal ni corrige la discrepancia Bookings/CitasF2.
 - No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
 ## 5. Pruebas y evidencia
