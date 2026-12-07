@@ -111,12 +111,17 @@ test("C3 outbox is append-only at the data access policy boundary", () => {
     });
 });
 
-test("C3 outbox uses deterministic IDs and verifies duplicate payload hashes", () => {
+test("C3 outbox uses deterministic IDs, verifies duplicate hashes and pages oldest-first", () => {
     const source = readFileSync(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
+    const core = readFileSync(new URL("../exports/exportCore.js", import.meta.url), "utf8");
     assert.match(source, /uuidV8FromHash\(eventId\)/);
     assert.match(source, /getItem\(COLLECTION, item\._id, CONSISTENCY\.STRONG\)/);
     assert.match(source, /existing\.payloadHash !== payloadHash/);
     assert.match(source, /insertItem\(COLLECTION, item\)/);
+    assert.match(source, /offset:\s*boundedOffset/);
+    assert.match(source, /order\.asc\("occurredAt"\)/);
+    assert.match(core, /listAllC3IntegrationEvents/);
+    assert.match(core, /C3_OUTBOX_SCAN_LIMIT_EXCEEDED/);
 });
 
 test("C3 export and automatic delivery share an internal core while the outbox remains immutable", () => {

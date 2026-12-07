@@ -151,17 +151,19 @@ export async function appendC3PreparedEvent({ manifest, traceId } = {}) {
     }
 }
 
-export async function listC3IntegrationEvents(limit = 25) {
+export async function listC3IntegrationEvents(limit = 25, offset = 0) {
     const boundedLimit = Number(limit);
-    if (!Number.isSafeInteger(boundedLimit) || boundedLimit < 1 || boundedLimit > 100) {
-        throw Object.assign(new Error("C3_OUTBOX_LIMIT_INVALID"), { code: "C3_OUTBOX_LIMIT_INVALID" });
+    const boundedOffset = Number(offset);
+    if (!Number.isSafeInteger(boundedLimit) || boundedLimit < 1 || boundedLimit > 100 ||
+        !Number.isSafeInteger(boundedOffset) || boundedOffset < 0 || boundedOffset > 5000) {
+        throw Object.assign(new Error("C3_OUTBOX_PAGING_INVALID"), { code: "C3_OUTBOX_PAGING_INVALID" });
     }
     const result = await queryItems({
         dataCollectionId: COLLECTION,
         filter: wql.startsWith("eventType", "C3_"),
-        sort: order.desc("occurredAt"),
+        sort: order.asc("occurredAt"),
         limit: boundedLimit,
-        offset: 0,
+        offset: boundedOffset,
         consistency: CONSISTENCY.STRONG,
     });
     return {

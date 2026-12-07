@@ -18,6 +18,8 @@ import { makeTraceId } from "public/mmUtils";
 
 const MAX_DELIVERIES_PER_RUN = 10;
 const MAX_DELIVERY_ATTEMPTS = 5;
+const MAX_OUTBOX_SCAN = 5000;
+const OUTBOX_PAGE_SIZE = 100;
 const RETRY_BACKOFF_MS = [15, 60, 180, 360].map((minutes) => minutes * 60 * 1000);
 
 function fail(code) {
@@ -45,6 +47,29 @@ function lastClosedQuarter(dateParts) {
 function quarterReadyAt({ year, quarter }) {
     const quarterEndUtc = new Date(Date.UTC(year, quarter * 3, 0));
     return new Date(quarterEndUtc.getTime() + 5 * 24 * 60 * 60 * 1000);
+}
+
+async function listAllC3IntegrationEvents() {
+    const items = [];
+    let offset = 0;
+    let totalCount = 0;
+
+    do {
+        const page = await listC3IntegrationEvents(OUTBOX_PAGE_SIZE, offset);
+        totalCount = Number(page.totalCount);
+        if (!Number.isSafeInteger(totalCount) || totalCount < 0) {
+            throw fail("C3_OUTBOX_TOTAL_COUNT_INVALID");
+        }
+        items.push(...page.items);
+        offset += page.items.length;
+        if (items.length >= MAX_OUTBOX_SCAN && items.length < totalCount) {
+            throw fail("C3_OUTBOX_SCAN_LIMIT_EXCEEDED");
+        }
+        if (page.items.length === 0) break;
+    } while (offset < totalCount);
+
+    if (items.length < totalCount) throw fail("C3_OUTBOX_SCAN_INCOMPLETE");
+    return items;
 }
 
 async function loadQuarterArtifact({ year, quarter, traceId, generatedAt = new Date() }) {
@@ -136,19 +161,15 @@ export async function runC3QuarterlyAutomationInternal({
     const period = lastClosedQuarter(parts);
     result.period = period;
     if (prepareDueQuarter && Number(parts.day) >= 5 && now.getTime() >= quarterReadyAt(period).getTime()) {
-        const existing = await listC3IntegrationEvents(100);
-        const alreadyPrepared = existing.items.some((item) =>
-            item.eventType === "C3_PACKAGE_PREPARED" &&
-            Number(item.payload?.year) === period.year && Number(item.payload?.quarter) === period.quarter
-        );
-        if (!alreadyPrepared) {
-            try {
-                await prepareExternalRegistryPackageInternal({ ...period, traceId: normalizedTraceId });
-                result.prepared = true;
-            } catch (error) {
-                result.status = "PARTIAL";
-                result.errors.push({ phase: "PREPARE", code: error?.code || "C3_PREPARATION_FAILED" });
-            }
+        try {
+            const preparation = await prepareExternalRegistryPackageInternal({
+                ...period,
+                traceId: normalizedTraceId,
+            });
+            result.prepared = preparation.outbox?.created === true;
+        } catch (error) {
+            result.status = "PARTIAL";
+            result.errors.push({ phase: "PREPARE", code: error?.code || "C3_PREPARATION_FAILED" });
         }
     }
 
@@ -161,18 +182,18 @@ export async function runC3QuarterlyAutomationInternal({
         return result;
     }
 
-    const eventPage = await listC3IntegrationEvents(100);
+    const events = await listAllC3IntegrationEvents();
     const preparedByArtifact = new Map();
     const verifiedArtifacts = new Set();
     const latestFailureByArtifact = new Map();
-    for (const event of eventPage.items) {
+    for (const event of events) {
         const artifactId = String(event.payload?.artifactId || "");
         if (!/^[a-f0-9]{64}$/.test(artifactId)) continue;
         if (event.eventType === "C3_PACKAGE_PREPARED" && !preparedByArtifact.has(artifactId)) {
             preparedByArtifact.set(artifactId, event);
         } else if (event.eventType === "C3_PACKAGE_VERIFIED") {
             verifiedArtifacts.add(artifactId);
-        } else if (event.eventType === "C3_PACKAGE_DELIVERY_FAILED" && !latestFailureByArtifact.has(artifactId)) {
+        } else if (event.eventType === "C3_PACKAGE_DELIVERY_FAILED") {
             latestFailureByArtifact.set(artifactId, event);
         }
     }

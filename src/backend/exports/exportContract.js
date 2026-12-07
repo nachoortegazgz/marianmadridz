@@ -90,6 +90,13 @@ function quarterPeriod(year, quarter) {
     };
 }
 
+function classifyExportRows(rows) {
+    if (!Array.isArray(rows) || rows.some((row) => !hasPruebaMarker(row))) {
+        throw new Error("C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE");
+    }
+    return "SYNTHETIC_TEST";
+}
+
 function normalizeRecord(row) {
     const recordHash = requiredString(row.hashCompleto, "C3_EXPORT_RECORD_HASH_MISSING", 64).toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(recordHash)) throw new Error("C3_EXPORT_RECORD_HASH_INVALID");
@@ -176,9 +183,6 @@ export function buildQuarterlyRegistryPackage({
         issuer: normalizeSummary(summary),
         records,
     };
-    const dataClassification = rows.length > 0 && rows.every(hasPruebaMarker)
-        ? "SYNTHETIC_TEST"
-        : "UNCLASSIFIED";
     const contentChecksum = sha256(canonicalJson(content));
     const exportId = `MM-C3-ACCOUNTING-${year}-Q${quarter}-V${C3_EXPORT_SCHEMA_VERSION}`;
     const artifactId = sha256(`${exportId}\n${contentChecksum}`);
@@ -195,7 +199,7 @@ export function buildQuarterlyRegistryPackage({
         checksumAlgorithm: "SHA-256",
         contentChecksum,
         deliveryStatus: "PREPARED_NOT_DELIVERED",
-        dataClassification,
+        dataClassification: classifyExportRows(rows),
         artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
         legalUseStatus: "INTERNAL_DRAFT_ONLY",
         reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",
