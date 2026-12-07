@@ -79,3 +79,79 @@ Detalle ejecutable: [Checklist de despliegue](DEPLOYMENT-PENDING-CHECKLIST.md). 
 - `[No comprobado]`: no existe evidencia suficiente.
 
 CI offline no equivale a Runtime; login CLI no equivale a Preview; Preview no equivale a E2E; Runtime no equivale a conformidad fiscal. No marcar GO comercial por inferencia.
+
+
+---
+
+## Addendum vigente — 2026-12-07 (sustituye el corte histórico 08:05)
+
+**HEAD main observado:** `a409d2f344894af280bebcb556f1458d730cd44f`.  
+**Estado release:** **NO-GO comercial**. Wix Preview queda fuera del procedimiento por decisión del propietario. No se ejecutará smoke online de PR ni Runtime publicado como gate de aceptación de PR.
+
+### Evidencia CI offline del HEAD base
+
+[Ejecutado en GitHub Actions] Run [47807637829](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47807637829):
+- Layer 1: 40 suites / 538 PASS / 0 FAIL.
+- Layer 2: 18 suites / 295 PASS / 0 FAIL.
+- Suite completa: 119 suites / 1.096 PASS / 8 FAIL.
+- Los 8 fallos se concentran en `wix.preview.workflow.contract.test.mjs`: contratos heredados que exigían flujo Preview/PTy, ya incompatible con la retirada de Preview.
+- La auditoría `npm audit` es online y se excluye de la validación de pull requests. La instalación bloqueada de dependencias sigue siendo necesaria; las suites no deben llamar a servicios externos.
+
+### Candidata consolidada
+
+PR [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994), Draft, rama `fix/published-site-runtime-against-main`, HEAD `0e5d23c2c424566f8e25b9c3804c7e13317b5617`.
+
+Incluye:
+- Smoke crawler del dominio publicado en modo exclusivamente read-only, sin autenticación/storage state, sin escrituras y con allowlist HTTPS.
+- Workflow de Runtime publicado sin trigger `pull_request`.
+- Workflow heredado Wix Preview deshabilitado con `if: false`.
+- Sustitución de contratos Preview obsoletos por contratos del workflow deshabilitado y del smoke publicado.
+- Cuatro pruebas unitarias de normalización/seguridad URL.
+- Corrección SharePoint: creación de cada segmento permitido y `conflictBehavior=fail` en query URL.
+- Regresión contractual SharePoint.
+- `backend-offline-quality.yml` omite `npm audit` y su artefacto en eventos `pull_request`; conserva Layer 1, Layer 2, suite completa, SDK checks y ESLint.
+
+[Verificado en GitHub] Diff de #994: 13 archivos, base main `a409d2f...`, mergeable según metadatos GitHub.  
+[Ejecutado en GitHub Actions] Run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`:
+- Layer 1: 40 suites / 538 PASS / 0 FAIL.
+- Layer 2: 18 suites / 295 PASS / 0 FAIL.
+- Suite completa: 120 suites / 1.084 PASS / 0 FAIL.
+- Wix eCommerce Cart V2, Order Transactions y TPV SDK: SUCCESS.
+- ESLint: SUCCESS.
+- PTY self-test: PASS; el job Wix Preview Runtime permanece SKIPPED por diseño.
+[Ejecutado en GitHub Actions] Secret scanning SUCCESS en run [47812807905](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905).
+[No ejecutado] No se ejecutó el smoke contra la web publicada, Wix Preview, CMS ni SharePoint real.
+
+PR #995 se cerró como duplicada/sustituida: su cambio SharePoint está incluido en #994. PR #979 permanece Draft con documentación/handoff antiguo; #983 permanece Draft por diff fiscal/TPV inseguro; #982 requiere reconciliación documental.
+
+### Orden vigente de ejecución
+
+1. Ejecutar exclusivamente la batería offline de #994: `npm ci`, Layer 1, Layer 2, `npm test`, tres verificadores SDK y ESLint.
+2. Corregir cada fallo real con diff y repetir la suite afectada y la suite completa.
+3. No ejecutar Wix Preview ni Runtime online de PR. El smoke publicado queda fuera de aceptación de PR y no se despacha desde esta fase.
+4. Resolver #416 mediante snapshot CMS actual antes de cualquier writer económico.
+5. Completar Bookings/TPV offline y después preparar pruebas operativas separadas, sin confundirlas con tests offline.
+6. Completar SharePoint con grant efectivo, productor de clasificación, mapeo de metadatos y read-back real cuando se autorice la integración.
+7. Mantener gates fiscal y hardware separados. Release continúa NO-GO.
+
+### Certeza
+
+- [Verificado en código] Cambios de #994 y diffs en GitHub.
+- [Ejecutado en GitHub Actions] Solo resultados del HEAD base `a409d2f...` citados arriba.
+- [No ejecutado] Tests de la candidata #994.
+- [No comprobado] CMS actual, Bookings Runtime, TPV Runtime, SharePoint write/read-back, fiscalidad y hardware.
+
+
+### G1 — snapshot Wix real y bloqueo P0 #416 (2026-12-07)
+
+[Ejecutado en Wix Runtime, solo lectura] Se consultaron 13 colecciones nativas, las órdenes eCommerce #10032/#10033, sus transacciones y los dos bookings asociados. No se modificó ningún registro.
+
+**Órdenes:**
+- #10032: `demo=false`, `APPROVED`, `PAID`, 92,45 EUR; dos productos + un servicio Bookings; sin refund. Su recuperación está clasificada `UNSUPPORTED_ORDER_COMPOSITION` / `MANUAL`.
+- #10033: `demo=false`, `APPROVED`, `FULLY_REFUNDED`, 18,15 EUR; refund Wix `SUCCEEDED`, `externalRefund=false`. Su compensación de refund permanece `WAIT_FOR_ORIGINAL_ORDER_LEDGER` / `ORIGINAL_ORDER_LEDGER_MISSING`.
+
+**Bookings V2:** ambos bookings están `CANCELED` pero `paymentStatus=PAID`. Los espejos `CitasF2` siguen `CONFIRMED`, `PENDING_LEDGER`, `totalAmount=0`, `cashMovementId=null`. El booking del pedido #10033 sigue PAID en Bookings aunque el eCommerce order está FULLY_REFUNDED.
+
+**CMS/TPV:** `CajaActual` contiene un único singleton `PRUEBA`/OPEN con apertura y cierre iguales y 0 importes; `MovimientosCaja=0`; `TransaccionesTPV=0`; `LibroAsientosContablesDetalle=3` filas `SIMULATED_ONLY`/NOT_SENT; `HistoricoCierresZ=1` fila SIMULATED/NOT_SIGNED/NOT_SENT. `RegistroIntegracion=2` contiene únicamente eventos TPV-E2E no relacionados con esos pedidos.
+
+**Conclusión:** #416 sigue P0 bloqueante. `demo=false` contradice cualquier clasificación automática como prueba. No reintentar las tres compensaciones; no crear asientos/movimientos/facturas; no cambiar booking/paymentStatus; no cerrar Z. Requiere confirmación documental del titular, conciliación Wix Payments/banco y determinación del documento fiscal original. Evidencia completa en el comentario actualizado de [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
