@@ -66,8 +66,8 @@ def preview_url(text: str) -> str | None:
 def wix_request_id(text: str) -> str | None:
     """Extract a Wix request identifier from CLI diagnostics when Wix exposes one."""
     patterns = (
-        r"(?:Wix\\s+)?Request[\\s_-]*ID\\s*[:=]\\s*([A-Za-z0-9][A-Za-z0-9._:-]{5,})",
-        r"[\"']requestId[\"']\\s*:\\s*[\"']([A-Za-z0-9][A-Za-z0-9._:-]{5,})[\"']",
+        r"(?:Wix\s+)?Request[\s_-]*ID\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9._:-]{5,})",
+        r"[\"']requestId[\"']\s*:\s*[\"']([A-Za-z0-9][A-Za-z0-9._:-]{5,})[\"']",
     )
     for pattern in patterns:
         match = re.search(pattern, text, re.IGNORECASE)
@@ -436,7 +436,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
         }
         with open("wix-preview-diagnostics.json", "w", encoding="utf-8") as report:
             json.dump(diagnostic, report, ensure_ascii=False, indent=2)
-            report.write("\\n")
+            report.write("\n")
         if request_id:
             print(f"[{command}] Wix Request ID: {request_id}", flush=True)
         else:
