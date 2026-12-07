@@ -69,9 +69,9 @@ function normalizeInternalLink(href, currentUrl, previewOrigin) {
 }
 
 async function main() {
-    const baseURL = String(process.env.WIX_PREVIEW_URL || "").trim();
-    assert.ok(baseURL, "WIX_PREVIEW_URL_REQUIRED");
-    const baseURL = new URL(baseURL);
+    const baseURLValue = String(process.env.WIX_PREVIEW_URL || "").trim();
+    assert.ok(baseURLValue, "WIX_PREVIEW_URL_REQUIRED");
+    const baseURL = new URL(baseURLValue);
     assert.equal(baseURL.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
     assert.equal(baseURL.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
     assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
