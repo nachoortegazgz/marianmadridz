@@ -39,7 +39,7 @@ PIPELINE_ERROR_RE = re.compile(
 TIMEOUT_SECONDS = 720
 SELECTION_TIMEOUT_SECONDS = 90
 SELECTION_ACK_TIMEOUT_SECONDS = 45
-PREVIEW_DEPLOYMENT_ACK_TIMEOUT_SECONDS = 120
+SELECTION_SUBMIT_DELAY_SECONDS = 0.75
 TERMINAL_ROWS = 40
 TERMINAL_COLUMNS = 120
 
@@ -297,8 +297,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     confirmation_sent = False
     preview_started = False
     preview_success = False
-    retryable_pipeline_error = False
-    controller_error = None
+    pipeline_task_missing = False
     selection_sent_at = None
     process_exit_code = None
     started = time.monotonic()
@@ -322,18 +321,19 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                     if chunk:
                         transcript.write(chunk)
                         transcript.flush()
-                        sys.stdout.buffer.write(chunk)
-                        sys.stdout.buffer.flush()
+                        # Keep raw PTY redraws in the artifact only. Wix CLI uses
+                        # cursor-addressed updates; forwarding them makes one prompt
+                        # appear as a repeated loop in GitHub Actions logs.
                         output.extend(chunk)
                         text = clean_output(output.decode("utf-8", errors="replace"))
 
                         if PIPELINE_ERROR_RE.search(text) and command == "preview":
-                            retryable_pipeline_error = True
+                            pipeline_task_missing = True
                             raise RuntimeError(
-                                "WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR: Wix could not retrieve the Preview "
-                                "deployment pipeline (PUBLISH_PIPELINE_TASK_NOT_FOUND). Wix identifies "
-                                "this as a temporary system error; retrying Preview is safe because no "
-                                "production publish or business operation is performed."
+                                "WIX_PREVIEW_PIPELINE_TASK_NOT_FOUND: Wix CLI could not retrieve the "
+                                "Preview deployment pipeline (PUBLISH_PIPELINE_TASK_NOT_FOUND). The "
+                                "deployment state and cleanup are unconfirmed; no automatic retry is "
+                                "performed. Inspect the Wix Request ID and deployment status."
                             )
 
                         if PIPELINE_ERROR_RE.search(text) and command == "publish":
@@ -345,16 +345,30 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                 "The CLI reported a temporary deployment-pipeline system error."
                             )
 
-                        if not selection_submitted and selector_ready(text, command):
-                            requested_source = (
-                                "remote"
-                                if command == "publish" or preview_source == "remote"
-                                else "local"
-                            )
-                            current_source = highlighted_source(text)
-                            if current_source not in ("remote", "local"):
-                                raise RuntimeError(
-                                    f"Wix CLI {command} selector was visible but its highlighted option could not be identified."
+                        if not selected_source and selector_ready(text, command):
+                            if command == "preview" and preview_source == "remote":
+                                if not DEFAULT_BRANCH_SOURCE_RE.search(text):
+                                    raise RuntimeError(
+                                        "Wix Preview did not offer the Remote - default branch source."
+                                    )
+                                # Ink's interactive selector can render before its input handler is
+                                # ready. Let the prompt settle before submitting Return exactly once.
+                                time.sleep(SELECTION_SUBMIT_DELAY_SECONDS)
+                                os.write(master_fd, b"\r")
+                                selection_sent_at = time.monotonic()
+                                print(
+                                    "\n[preview] Submitted Return once for Remote - default branch after selector settle; waiting for Wix CLI acknowledgement.",
+                                    flush=True,
+                                )
+                            elif command == "preview":
+                                # The tested PR/commit is checked out locally.
+                                os.write(master_fd, b"\x1b[B")
+                                time.sleep(0.2)
+                                os.write(master_fd, b"\r")
+                                selection_sent_at = time.monotonic()
+                                print(
+                                    "\n[preview] Submitted Enter for Local code; waiting for Wix CLI acknowledgement.",
+                                    flush=True,
                                 )
                             if current_source != requested_source:
                                 arrow = b"\x1b[A" if requested_source == "remote" else b"\x1b[B"
@@ -496,8 +510,8 @@ def run_cli(command: str, preview_source: str = "local") -> None:
             terminate_child(pid)
         with open(log_path, "a", encoding="utf-8") as transcript:
             transcript.write("\n[controller] " + str(error) + "\n")
-            if command == "preview" and retryable_pipeline_error:
-                transcript.write("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\n")
+            if command == "preview" and pipeline_task_missing:
+                transcript.write("WIX_PREVIEW_PIPELINE_TASK_NOT_FOUND\n")
             if (
                 command == "preview"
                 and isinstance(error, TimeoutError)

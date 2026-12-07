@@ -389,7 +389,7 @@ test("WIX-PREVIEW-15 controlled QA writes use a secret-designated customer and f
     assert.ok(pty.includes('if command == "preview" and process_exit_code is None and preview_success:'));
 });
 
-test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the remote default-branch commit", async () => {
+test("WIX-PREVIEW-16 publish remains gated and Preview uses the exact tested local checkout", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.ok(workflow.includes("workflow_dispatch:"));
@@ -399,16 +399,17 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+    assert.match(pty, /WIX_PREVIEW_PIPELINE_TASK_NOT_FOUND/);
+    assert.doesNotMatch(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR|retrying Preview is safe/);
+    assert.ok(workflow.includes("no automatic retry is performed because deployment state is unconfirmed"));
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
-    assert.match(workflow, /REMOTE_MAIN_SHA="\$\(\s+git ls-remote origin refs\/heads\/main \| awk/);
-    assert.ok(workflow.includes('test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA"'));
-    assert.ok(workflow.includes("Create Wix Preview"));
-    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
-    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=()"));
-    assert.ok(workflow.includes('Selecting remote default branch (main).'));
-    assert.ok(workflow.includes('git ls-remote origin refs/heads/main'));
-    assert.ok(workflow.includes('REMOTE_MAIN_SHA" = "$GITHUB_SHA'));
-    assert.ok(!workflow.includes('Pull-request run: selecting Local code'));
+    assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
+    assert.ok(workflow.includes("[preview] Selecting Local code from the exact checkout validated by this workflow."));
+    assert.ok(workflow.includes("WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py"));
+    assert.ok(!workflow.includes("--remote-preview"));
+    assert.ok(!workflow.includes("REMOTE_MAIN_SHA"));
+    assert.ok(!workflow.includes("git ls-remote origin refs/heads/main"));
+    assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(pty.includes("continue.{0,100}publish"));
     assert.match(pty, /Failed to get deployment pipeline details/i);
     assert.ok(workflow.includes("wix-publish.log"));
@@ -446,9 +447,10 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(tpv.includes("report.cleanup = {") && tpv.includes("attempted: true"));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
-    assert.ok(workflow.includes("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR"));
-    assert.ok(workflow.includes("sleep \"$delay\""));
-    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
+    assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
+    assert.ok(!workflow.includes("sleep \"$((attempt * 30))\""));
+    assert.ok(workflow.includes('WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py'));
+    assert.ok(!workflow.includes("--remote-preview"));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.doesNotMatch(tpv, /liveSiteReadOnly|isPublishedSite|WIX_EDITOR_PREVIEW_SANDBOX/);
     assert.ok(smoke.includes("assert.ok(storageStatePath,"));
@@ -480,45 +482,48 @@ test("WIX-PREVIEW-19 bridge-smoke bypasses only the auth-state decode gate and r
     assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
 });
 
-test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview preserves the exact local checkout and retries only transient pipeline lookup errors", async () => {
+test("WIX-PREVIEW-20 main and PR Preview select Local code from the exact tested checkout", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(pty, /TIMEOUT_SECONDS = 720/);
     assert.match(pty, /SELECTION_ACK_TIMEOUT_SECONDS = 45/);
-    assert.match(pty, /PREVIEW_DEPLOYMENT_ACK_TIMEOUT_SECONDS = 120/);
-    assert.match(pty, /SOURCE_SELECTION_ACK_RE[\s\S]*Latest commit from/);
-    assert.match(pty, /selection_submitted/);
-    assert.match(pty, /Wix CLI acknowledged the selected source/);
+    assert.match(pty, /SELECTION_SUBMIT_DELAY_SECONDS = 0\.75/);
+    assert.match(pty, /time\.sleep\(SELECTION_SUBMIT_DELAY_SECONDS\)/);
+    assert.match(pty, /Submitted Enter for Local code/);
+    assert.doesNotMatch(pty, /retrying Preview is safe/);
+    assert.doesNotMatch(pty, /sys\.stdout\.buffer\.write\(chunk\)/);
+    assert.match(pty, /Keep raw PTY redraws in the artifact only/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
-    assert.match(pty, /did not acknowledge the submitted \{command\} source selection/);
-    assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
-    assert.match(pty, /command == "publish" or preview_source == "remote"/);
-    assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
-    assert.match(workflow, /for attempt in 1 2 3 4 5; do/);
-    assert.ok(workflow.includes('grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"'));
-    assert.match(workflow, /sleep "\$delay"/);
-    assert.match(workflow, /wix-preview-run-\$\{attempt\}\.log/);
-    assert.match(workflow, /Preview no disponible tras cinco intentos/);
+    assert.match(pty, /did not acknowledge the submitted Preview source selection/);
+    assert.match(pty, /LOCAL_SOURCE_RE/);
+    assert.ok(workflow.includes('WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py'));
+    assert.ok(!workflow.includes("--remote-preview"));
+    assert.ok(!workflow.includes("REMOTE_MAIN_SHA"));
+    assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
+    assert.ok(!workflow.includes("wix-preview-attempt-"));
 });
 
-test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
+test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries and modules", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH="\$RUNNER_TEMP\/playwright-browsers"/);
     assert.match(workflow, /echo "PLAYWRIGHT_BROWSERS_PATH=\$PLAYWRIGHT_BROWSERS_PATH" >> "\$GITHUB_ENV"/);
     assert.match(workflow, /npm install --prefix "\$RUNNER_TEMP\/playwright" --no-audit --no-fund @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
     assert.match(workflow, /PLAYWRIGHT_CHANNEL: msedge/);
     assert.match(workflow, /node_modules\/\.bin\/playwright" install --with-deps msedge/);
+    assert.match(workflow, /PLAYWRIGHT_MODULE_ROOT="\$RUNNER_TEMP\/playwright\/node_modules"/);
+    assert.match(workflow, /echo "PLAYWRIGHT_MODULE_ROOT=\$PLAYWRIGHT_MODULE_ROOT" >> "\$GITHUB_ENV"/);
+    assert.match(workflow, /test -d "\$PLAYWRIGHT_MODULE_ROOT\/playwright"/);
     assert.match(workflow, /timeout-minutes: 15/);
-    assert.match(workflow, /import \{ createRequire \} from "node:module"/);
+    assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
     assert.match(workflow, /const moduleRoot = process\.env\.PLAYWRIGHT_MODULE_ROOT/);
-    assert.match(workflow, /createRequire\(/);
     assert.match(workflow, /const browserChannel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
     assert.match(workflow, /chromium\.launch\(\{/);
     assert.match(workflow, /channel: browserChannel/);
     assert.match(workflow, /headless: true/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ browserChannel/);
+    assert.doesNotMatch(workflow, /npm root --global/);
     assert.ok(
         workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
         workflow.indexOf("Create Wix Preview"),
@@ -549,14 +554,19 @@ test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and i
     assert.match(smoke, /request\.isNavigationRequest\(\)/);
 });
 
-test("WIX-PREVIEW-23 Playwright packages are pinned explicitly and browser channel is consumed", async () => {
+test("WIX-PREVIEW-23 Playwright packages are installed in the isolated module root and browser channel is consumed", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const smoke = await readFile(siteSmokeUrl, "utf8");
     assert.match(workflow, /npm install --prefix "\$RUNNER_TEMP\/playwright" --no-audit --no-fund @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
-    assert.match(workflow, /process\.env\.PLAYWRIGHT_CHANNEL \\|\\| "msedge"/);
+    assert.match(workflow, /PLAYWRIGHT_MODULE_ROOT="\$RUNNER_TEMP\/playwright\/node_modules"/);
+    assert.match(workflow, /test -d "\$PLAYWRIGHT_MODULE_ROOT\/playwright"/);
+    assert.doesNotMatch(workflow, /npm root --global/);
+    assert.match(workflow, /process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
     assert.match(runner, /process\.env\.PLAYWRIGHT_CHANNEL/);
-    assert.match(smoke, /process\.env\.PLAYWRIGHT_CHANNEL \\|\\| "msedge"/);
+    assert.match(runner, /process\.env\.PLAYWRIGHT_MODULE_ROOT/);
+    assert.match(smoke, /process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
+    assert.match(smoke, /process\.env\.PLAYWRIGHT_MODULE_ROOT/);
 });
 
 test("WIX-PREVIEW-24 authenticated read-only TPV retains storage state while bridge-smoke can bypass it", async () => {

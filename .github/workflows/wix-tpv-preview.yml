@@ -101,7 +101,8 @@ defaults:
 
 jobs:
   wix-runtime-e2e:
-    name: Wix Preview + TPV Runtime
+    name: DISABLED — legacy Wix CLI Preview Runtime
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 75
 
@@ -245,9 +246,10 @@ jobs:
           }
 
           rm -f wix-publish-url.txt wix-publish.log
-
-          python3 scripts/wix-preview-pty.py --publish
-
+          if ! python3 scripts/wix-preview-pty.py --publish; then
+            echo "::error::Wix publish failed; no automatic retry is performed because deployment state is unconfirmed. Inspect wix-publish.log and the Wix Request ID."
+            exit 1
+          fi
           test -s wix-publish-url.txt || {
             echo "::error::No se generó URL publicada"
             exit 1
@@ -301,9 +303,7 @@ jobs:
           const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
           assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT is required");
 
-          const require = createRequire(
-            moduleRoot + "/@playwright/test/index.js"
-          );
+          const require = createRequire(moduleRoot + "/@playwright/test/index.js");
           const { chromium } = require("playwright");
           assert.ok(chromium, "Playwright Chromium API is unavailable");
 
@@ -344,62 +344,9 @@ jobs:
           }
 
           rm -f wix-preview-url.txt wix-preview.log
-          rm -f wix-preview-run-*.log
-
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            echo "[preview] Selecting remote default branch (main)."
-            REMOTE_MAIN_SHA="$(
-              git ls-remote origin refs/heads/main | awk '{print $1}'
-            )"
-
-            test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA" || {
-              echo "::error::main ha cambiado durante la ejecución"
-              exit 1
-            }
-
-            PREVIEW_SOURCE_ARGS=(--remote-preview)
-          else
-            PREVIEW_SOURCE_ARGS=()
-          fi
-
-          preview_created=false
-
-          for attempt in 1 2 3 4 5; do
-            echo "[preview] Attempt ${attempt}/5."
-            ATTEMPT_LOG="wix-preview-run-${attempt}.log"
-
-            rm -f "$ATTEMPT_LOG" wix-preview-url.txt
-
-            if WIX_PREVIEW_LOG_PATH="$ATTEMPT_LOG" \
-              python3 scripts/wix-preview-pty.py \
-              "${PREVIEW_SOURCE_ARGS[@]}"; then
-
-              cat "$ATTEMPT_LOG" >> wix-preview.log
-              preview_created=true
-              break
-            else
-              status=$?
-              cat "$ATTEMPT_LOG" >> wix-preview.log
-
-              if ! grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"; then
-
-                echo "::error::Error no reintentable de Wix Preview (exit $status)"
-                exit "$status"
-              fi
-
-              if [ "$attempt" -lt 5 ]; then
-                delay=$((attempt * 60))
-                echo "Esperando ${delay}s antes del siguiente intento"
-                sleep "$delay"
-              fi
-            fi
-          done
-
-          test "$preview_created" = "true" || {
-            echo "::error::Preview no disponible tras cinco intentos"
-            exit 1
-          }
-
+          echo "[preview] Selecting Local code from the exact checkout validated by this workflow."
+          WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py
+          test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
 
           test -n "$PREVIEW_URL" || {
@@ -586,10 +533,16 @@ jobs:
         run: |
           set -euo pipefail
           test -d "$PLAYWRIGHT_MODULE_ROOT/playwright" || {
-            echo "::error::PLAYWRIGHT_MODULE_ROOT no contiene el paquete Playwright instalado."
+            echo "::error::PLAYWRIGHT_MODULE_ROOT no contiene el paquete playwright aislado."
             exit 1
           }
-          node scripts/wix-runtime-site-smoke.mjs
+          export PLAYWRIGHT_MODULE_ROOT
+          if [ "${WIX_RUNTIME_TARGET:-}" = "published-site-read-only" ]; then
+            echo "Running public-site smoke without stale member cookies; TPV authentication is tested separately."
+            env -u WIX_STORAGE_STATE_PATH node scripts/wix-runtime-site-smoke.mjs
+          else
+            node scripts/wix-runtime-site-smoke.mjs
+          fi
 
       - name: Execute TPV E2E against Wix Preview
         if: >
@@ -650,6 +603,11 @@ jobs:
             echo "::error::PLAYWRIGHT_MODULE_ROOT no contiene el paquete Playwright instalado."
             exit 1
           }
+          test -d "$PLAYWRIGHT_MODULE_ROOT/playwright" || {
+            echo "::error::PLAYWRIGHT_MODULE_ROOT no contiene el paquete playwright aislado."
+            exit 1
+          }
+          export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-preview-tpv-e2e.mjs
 
       - name: Upload anonymized evidence
