@@ -57,6 +57,8 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
+    assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
+    assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
     assert.ok(source.includes("noBusinessWritesInvoked"));
 });
