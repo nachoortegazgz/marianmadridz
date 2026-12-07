@@ -10,6 +10,8 @@
 - [QA-TESTING-POLICY](QA-TESTING-POLICY.md): entorno QA, marcador, trazabilidad y efectos externos.
 - [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): sitio, biblioteca existente, árbol documental, ADR de metadatos y estado real de integración.
+- [CAPA3-SHAREPOINT-IMPLEMENTATION-STATE](integraciones/CAPA3-SHAREPOINT-IMPLEMENTATION-STATE-2026-12-07.md): evidencias externas, permisos, secretos, clasificación y límites de verificación.
+- [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF](integraciones/CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md): contrato técnico, rutas y creación automática, Graph, outbox, cron, errores y secuencia de continuidad.
 - [ADR-2026-10-04-001-Metadatos-Condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md): copia de referencia del ADR alojado en SharePoint.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
 - [RELEASE-READINESS](RELEASE-READINESS.md): matriz de aceptación y decisión GO/NO-GO.
