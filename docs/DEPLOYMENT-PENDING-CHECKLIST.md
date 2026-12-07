@@ -1,10 +1,128 @@
-# Checklist de despliegue — ruta sustituida
+# Checklist operativa de despliegue — Marian Madrid
 
-**Estado:** redirección de compatibilidad; no contiene una checklist operativa.
+**Corte:** 2026-12-07 08:05 Europe/Madrid  
+**HEAD observado en main:** `699182358488e32badb62b3b9c8fb34a706a44ad`  
+**Estado:** **NO-GO comercial**. Esta checklist es el registro operativo de pendientes; marcar una casilla solo con evidencia verificable del SHA/run/entorno correspondiente.
 
-Consultar exclusivamente:
+Fuentes de autoridad:
 - [Estado actual](STATE-NOW.md): HEAD, CI, bloqueadores y certeza.
-- [Release readiness](RELEASE-READINESS.md): gates y decisión GO/NO-GO.
-- [Plan de cierre](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): hitos y secuencia de ejecución.
+- [Release readiness](RELEASE-READINESS.md): gates GO/NO-GO.
+- [Plan de cierre por hitos](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): dependencias y secuencia.
+- [Runbook Wix Runtime](WIX-RUNTIME-E2E-RUNBOOK.md): CLI, Preview, secretos y ejecución.
 
-No reutilizar SHA, métricas, inventarios CMS ni procedimientos de versiones anteriores. El historial Git conserva el contenido previo.
+## A. Recuperación inmediata del pipeline — P0
+
+- [ ] Inspeccionar el fallo individual de `wix.preview.workflow.contract.test.mjs` en HEAD `6991823`; el resumen confirma 24/25, pero no identifica la aserción exacta.
+- [ ] Corregir `scripts/wix-preview-pty.py::highlighted_source` y el self-test de selección; contemplar ANSI, texto real del CLI y diferencias entre PR/local code y main/remote default branch.
+- [ ] Verificar que la selección solo se considera aceptada tras confirmación visible del CLI.
+- [ ] Verificar espera separada para selección aceptada, inicio del despliegue y URL Preview disponible.
+- [ ] Mantener reintentos limitados al error transitorio exacto; otros errores deben fallar rápido.
+- [ ] Ejecutar self-test PTY, tests contractuales y Backend quality gates completos.
+- [ ] Ejecutar Secret scanning.
+- [ ] Repetir workflow Wix Runtime sobre el mismo SHA integrado; comprobar que no se omite ningún paso por un preflight fallido.
+- [ ] No fusionar PR #980 hasta que los checks requeridos estén SUCCESS.
+
+**Criterio de salida:** Backend quality gates y Secret scanning SUCCESS en un mismo SHA; preflight PTY y contrato Wix Preview verdes.
+
+## B. Preview y autenticación — P0
+
+- [ ] Ejecutar Wix CLI login con `CLI_API_KEY` sin imprimir ni registrar el secreto.
+- [ ] Confirmar `wix whoami` correctamente, sin exponer datos de cuenta en logs.
+- [ ] Crear Preview desde el SHA exacto de checkout.
+- [ ] Confirmar URL Wix Preview válida; no sustituir por `www.marianmadrid.es` si Preview falla.
+- [ ] Confirmar que no se ha ejecutado publicación productiva salvo autorización expresa y paso de bootstrap aprobado.
+- [ ] Verificar presencia/validez de `STORAGE_STATE_B64` y secretos privados QA sin exponer sus valores.
+- [ ] Instalar navegador Playwright fijado y verificar lanzamiento real.
+- [ ] Ejecutar autenticación del miembro QA y smoke read-only del sitio.
+- [ ] Registrar SHA, run ID, URL Preview, identidad técnica, resultado y artefactos sin PII innecesaria.
+
+**Criterio de salida:** Preview real + Playwright autenticado + smoke read-only SUCCESS.
+
+## C. Baseline Wix y reconciliación — P0 (#416)
+
+- [ ] Obtener snapshot read-only actual de `CajaActual`, `ControlOperativo`, `CitasF2`, `TransaccionesTPV` y `MovimientosCaja`.
+- [ ] Correlacionar cada `PENDING_RECOVERY` con su operación origen y estado externo.
+- [ ] Correlacionar cada `PENDING_LEDGER` con Booking, Order, refund y proyección.
+- [ ] Confirmar locks activos, expiración y ausencia de operaciones concurrentes.
+- [ ] Ejecutar reconciliación solo mediante writer canónico, con idempotencia, lock/CAS, auditoría y read-back.
+- [ ] Abrir sesión mediante `SESSION_OPEN` si el flujo canónico determina que procede; no reconciliar el singleton mediante edición CMS.
+- [ ] Verificar que no se duplican movimientos, compensaciones ni proyecciones.
+
+**Criterio de salida:** estado coherente demostrado con lectura posterior; ninguna operación huérfana ni pendiente sin causa trazada.
+
+## D. Reservas Bookings V2 — P0/P1 (#211, #164)
+
+- [ ] Reserva simple: disponibilidad, selección, envío, confirmación y read-back nativo.
+- [ ] Reserva dual F1 → gap → F2: mismo profesional/recurso, vínculo de fases y duración correcta.
+- [ ] Validar zona horaria, slots, solapamientos, locks e idempotencia.
+- [ ] Probar fallo entre fases y compensación; no dejar reservas huérfanas.
+- [ ] Cancelar y reprogramar reservas simples y duales; comprobar ambas fases y `CitasF2`.
+- [ ] Validar bridge de calendario: allowlist, `MessageEvent.source`, nonce/correlación y actualización visual.
+- [ ] Adjuntar read-back de Bookings V2 y CMS por `testRunId`.
+
+**Criterio de salida:** cero fases duplicadas, bookings huérfanos o proyecciones inconsistentes.
+
+## E. TPV y caja — P0
+
+- [ ] Apertura de sesión con fondo inicial declarado y movimiento de apertura.
+- [ ] Entradas, salidas, arqueo parcial y Ticket X después de cada operación.
+- [ ] Venta pendiente y read-back de Wix Orders/ledger.
+- [ ] Cobros parciales secuenciales en un único pedido, con medios distintos y saldo pendiente correcto tras cada parcial.
+- [ ] Venta en efectivo con contrato Wix offline/manual; verificar ledger y proyección.
+- [ ] Rechazo, timeout, replay e idempotencia con recuperación trazable.
+- [ ] Cancelación de pedido y read-back de reposición de stock según configuración Wix.
+- [ ] Cierre Z manual: arqueo completo por cada medio habilitado.
+- [ ] Si el primer conteo difiere, solicitar segundo conteo completo de todos los medios; si persiste, registrar como definitivo el segundo conteo y el motivo.
+- [ ] Declarar fondo retenido en cajón y efectivo retirado; comprobar ambos importes.
+- [ ] Read-back de movimiento de cierre, ledger, resumen, secuencias y exportación paginada.
+- [ ] Devoluciones parciales/totales y recuperación de justificantes sin duplicar cobros ni refunds.
+
+**Criterio de salida:** Wix Orders, pagos, stock, ledger, caja, X/Z y exportación conciliados en céntimos.
+
+## F. Pagos e integraciones — P1 (#972)
+
+- [ ] Clasificar los pedidos históricos Wix POS identificados en #972 con evidencia nativa.
+- [ ] Resolver la discrepancia de Order #10001 mediante fuente Wix Payments/Orders; no importar pedidos al ledger TPV por inferencia.
+- [ ] Verificar tarjeta/Bizum solo con proveedor y confirmación real; en QA no realizar cargos bancarios.
+- [ ] Mantener bonos y gift cards fuera del alcance hasta disponer de contrato completo balance/redemption/void/refund.
+- [ ] Registrar expresamente integraciones no conectadas y su alternativa manual/simulada.
+
+## G. Auditoría y SharePoint — P1 (Capa 3)
+
+- [ ] Revisar y, si procede, integrar PR #979 solo después de CI verde y revisión de diff.
+- [ ] Crear/verificar grant Graph `Sites.Selected` con rol `write` sobre el site correcto.
+- [ ] Comprobar configuración de secretos Wix sin revelar valores.
+- [ ] Confirmar destino `MarianMadrid_RegistroFiscal`; no usar la biblioteca `Documentos` ni crear bibliotecas paralelas.
+- [ ] Resolver el productor de `PRODUCTION_CANDIDATE` y el mapeo semántico de `TipoDocumento`; no inferir por fecha ni enviar Choices no admitidas.
+- [ ] Ejecutar entrega controlada: token app-only, carpeta permitida, upload, metadatos, read-back de bytes/metadatos y SHA-256.
+- [ ] Verificar idempotencia, outbox, reintentos, errores estructurados y trazabilidad.
+- [ ] Mantener flujo unidireccional Wix → SharePoint.
+
+**Criterio de salida:** recepción efectiva y checksum verificado; consentimiento Entra o HTTP 2xx aislados no bastan.
+
+## H. Fiscalidad y Veri*Factu — P0 fiscal (#209)
+
+- [ ] Completar modelo fiscal canónico y configuración del titular/asesoría.
+- [ ] Validar series, emisor, identidad fiscal, facturas simplificadas/completas, rectificativas, anticipos y devoluciones.
+- [ ] Contrastar IVA, QR, hash, encadenamiento, XML, remisión y recuperación con BOE/AEAT y documentación oficial vigente.
+- [ ] Ejecutar vectores oficiales y pruebas en entorno de pruebas.
+- [ ] Obtener validación profesional y documentar alcance/fecha de cumplimiento.
+- [ ] Mantener remisión productiva y firma fiscal separadas de QA hasta aceptación.
+
+**Criterio de salida:** aceptación fiscal documentada; no bloquear por ello las pruebas generales del TPV.
+
+## I. Hardware y aceptación final
+
+- [ ] Probar impresora de tickets, formato, corte y reimpresión controlada.
+- [ ] Probar cajón portamonedas y apertura asociada a cobro en efectivo.
+- [ ] Probar terminal de pago compatible y conciliación con el proveedor.
+- [ ] Regresión integral: reserva → agenda → servicio/venta → cobro → devolución/cancelación → caja → X/Z → auditoría/exportación.
+- [ ] Verificar móvil/desktop, permisos nativos Wix, errores visibles y recuperación.
+- [ ] Confirmar fingerprint GitHub↔Wix y versión desplegada.
+- [ ] Obtener evidencias de CI, Preview, Runtime, CMS read-back, integraciones y hardware.
+- [ ] Emitir decisión separada: GO técnico, GO operativo y GO fiscal.
+- [ ] Obtener autorización expresa del propietario para apertura comercial.
+
+## Reglas para marcar tareas
+
+Cada casilla completada debe enlazar o identificar evidencia verificable: SHA completo, workflow/run, entorno, caso, `testRunId`, `traceId`, before/after y read-back. No marcar Runtime por mocks, lint o CI offline. No reutilizar snapshots CMS históricos como lectura actual. No alterar ledgers append-only ni cierres finalizados.
