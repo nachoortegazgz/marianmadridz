@@ -463,9 +463,10 @@ test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser 
     assert.match(workflow, /playwright install --with-deps msedge/);
     assert.match(workflow, /timeout-minutes: 15/);
     assert.match(workflow, /createRequire\(moduleRoot \+ "\/@playwright\/test\/index\.js"\)/);
-    assert.match(workflow, /chromium\.launch\(\{ channel: "msedge", headless: true \}\)/);
+    assert.match(workflow, /const browserChannel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
+    assert.match(workflow, /chromium\.launch\(\{ channel: browserChannel, headless: true \}\)/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
-    assert.match(workflow, /PLAYWRIGHT_BROWSER=msedge/);
+    assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ browserChannel/);
     assert.ok(
         workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
         workflow.indexOf("Create Wix Preview from the exact checkout"),
@@ -477,12 +478,12 @@ test("WIX-PREVIEW-22 Preview URL is normalized once, validated, propagated and i
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const smoke = await readFile(siteSmokeUrl, "utf8");
-    assert.match(workflow, /tr -d '\\\\r\\\\n' < wix-preview-url\.txt \\| xargs/);
-    assert.match(workflow, /test -n "\\$PREVIEW_URL"/);
-    assert.match(workflow, /printf 'WIX_PREVIEW_URL=%s\\\\n' "\\$PREVIEW_URL" >> "\\$GITHUB_ENV"/);
-    assert.match(workflow, /RUNTIME_TARGET="\\$\\{WIX_RUNTIME_TARGET:-NOT_SET\\}"/);
-    assert.match(workflow, /Runtime target: \\$RUNTIME_TARGET/);
-    assert.doesNotMatch(workflow, /Runtime target: \\\\$\\{RUNTIME_TARGET/);
+    assert.ok(workflow.includes('PREVIEW_URL="$(tr -d \'\\r\\n\' < wix-preview-url.txt | xargs)"'));
+    assert.ok(workflow.includes('test -n "$PREVIEW_URL"'));
+    assert.ok(workflow.includes('printf \'WIX_PREVIEW_URL=%s\\n\' "$PREVIEW_URL" >> "$GITHUB_ENV"'));
+    assert.ok(workflow.includes('RUNTIME_TARGET="${WIX_RUNTIME_TARGET:-NOT_SET}"'));
+    assert.ok(workflow.includes('Runtime target: $RUNTIME_TARGET'));
+    assert.ok(!workflow.includes('Runtime target: \${RUNTIME_TARGET'));
     assert.match(runner, /process\.env\.WIX_PREVIEW_URL/);
     assert.match(runner, /WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW/);
     assert.match(runner, /WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE/);
@@ -506,7 +507,8 @@ test("WIX-PREVIEW-23 Playwright packages are pinned explicitly and browser chann
 test("WIX-PREVIEW-24 authenticated read-only TPV retains storage state while bridge-smoke can bypass it", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
-    assert.match(workflow, /Decode authenticated Playwright state[\\s\\S]*?inputs\.mode != 'bridge-smoke'/);
+    assert.ok(workflow.includes("Decode authenticated Playwright state"));
+    assert.ok(workflow.includes("if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'"));
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
     assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
     assert.match(runner, /Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH/);
