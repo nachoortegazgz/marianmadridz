@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1028; writer #416 probado offline y CI main verificado)  
+**Corte:** 2026-12-07 (post-merge #1031; correlación fuente #416 completada en read-only; Runtime autenticado pendiente)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
 **Último SHA de código/workflow con CI SUCCESS en main:** `0325ce37df66700bef43bb4492a535881a78372d`.    
 **Release:** **NO-GO comercial**.
 
-**HEAD main actual:** `23a5ccb72668c9ca8e3ea6d4839cbbfb51efbd53` (PR #1031, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
+**HEAD main actual:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
 
 ## 1. CI verificado
 
@@ -54,7 +54,7 @@ El push posterior al merge #1028 volvió a ejecutar el workflow completo sobre `
 
 ## 3. PRs y ramas
 
-**PR revisadas hasta #1028:** #1028 integrada mediante squash; #1024, #1026 y #1027 cerradas como supersedidas/no fusionadas. #1028 incorpora el test conductual del writer #416. Consultar GitHub para el listado vivo de PR abiertas.
+**PR revisadas hasta #1034:** #1028 y #1031/#1033 integradas; #1024, #1026, #1027 y #1032 cerradas como supersedidas/no fusionadas. #1034 documenta la correlación Wix Orders/Bookings V2 y la acción Runtime pendiente. Consultar GitHub para el estado vivo de PR abiertas.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
