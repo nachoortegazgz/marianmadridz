@@ -232,7 +232,7 @@ jobs:
             echo "::error::Checked-out source does not match the workflow event SHA."
             exit 1
           }
-          rm -f wix-preview-url.txt wix-preview.log
+          rm -f wix-preview-url.txt wix-preview.log wix-preview-attempt-*.log
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
             test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA" || {
@@ -240,11 +240,252 @@ jobs:
               exit 1
             }
             echo "[preview] Selecting Latest commit from the default branch (main)."
-            WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py --remote-preview
+            PREVIEW_SOURCE_ARGS=(--remote-preview)
           else
             echo "[preview] Pull-request run: selecting Local code to preserve the exact tested PR checkout."
-            WIX_PREVIEW_LOG_PATH=wix-preview.log python3 scripts/wix-preview-pty.py
+            PREVIEW_SOURCE_ARGS=()
           fi
+
+          preview_created=false
+          for attempt in 1 2 3; do
+            ATTEMPT_LOG="wix-preview-attempt-${attempt}.log"
+            rm -f wix-preview-url.txt "$ATTEMPT_LOG"
+            echo "[preview] Attempt ${attempt}/3."
+            if WIX_PREVIEW_LOG_PATH="$ATTEMPT_LOG" python3 scripts/wix-preview-pty.py "${PREVIEW_SOURCE_ARGS[@]}"; then
+              cat "$ATTEMPT_LOG" >> wix-preview.log
+              preview_created=true
+              break
+            else
+              preview_status=$?
+              cat "$ATTEMPT_LOG" >> wix-preview.log
+              if ! grep -q '^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR
+          PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
+          test -n "$PREVIEW_URL" || {
+            echo "::error::WIX_PREVIEW_URL is empty after trimming the Wix CLI output."
+            exit 1
+          }
+          node --input-type=module - "$PREVIEW_URL" <<'NODE'
+          const value = process.argv[2] || "";
+          const url = new URL(value);
+          if (url.protocol !== "https:" || url.hostname !== "wix.to" ||
+              !/^\/[A-Za-z0-9]+$/.test(url.pathname) ||
+              url.username || url.password || url.search || url.hash) {
+            throw new Error("Wix CLI Preview must return a clean HTTPS wix.to short URL");
+          }
+          console.log("Wix Preview URL validated:", url.origin + url.pathname);
+          NODE
+          {
+            printf 'WIX_RUNTIME_TARGET=%s\n' "wix-preview"
+            printf 'WIX_PREVIEW_URL=%s\n' "$PREVIEW_URL"
+          } >> "$GITHUB_ENV"
+
+      - name: Require explicit authorization for operational E2E writes
+        if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'e2e' || inputs.mode == 'session-open')
+        env:
+          CONFIRM_WRITES: ${{ inputs.confirm_writes }}
+          QA_SITE_CONFIRMED: ${{ inputs.qa_site_confirmed }}
+          EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
+          AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
+          FICTITIOUS_TRANSACTIONS_CONFIRMED: ${{ inputs.fictitious_transactions_confirmed }}
+          QA_CUSTOMER_EMAIL: ${{ secrets.WIX_QA_CUSTOMER_EMAIL }}
+          QA_CUSTOMER_PHONE: ${{ secrets.WIX_QA_CUSTOMER_PHONE }}
+          TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
+          OPENING_CASH: ${{ inputs.opening_cash }}
+        run: |
+          set -euo pipefail
+          test -n "$OPENING_CASH" || { echo "::error::opening_cash is required for session-open/e2e"; exit 1; }
+          node --input-type=module - "$OPENING_CASH" <<'NODE'
+          const value = String(process.argv[2] || "").trim();
+          if (!/^(0|[1-9][0-9]*)([.,][0-9]{1,2})?$/.test(value)) {
+            throw new Error("opening_cash must be a non-negative amount with at most two decimals and no thousands separator");
+          }
+          NODE
+          test "$CONFIRM_WRITES" = "YES" || { echo "::error::E2E writes were not explicitly authorized"; exit 1; }
+          test "$QA_SITE_CONFIRMED" = "YES" || { echo "::error::Owner-designated QA site and synthetic data have not been confirmed"; exit 1; }
+          test "$EXTERNAL_EFFECTS_GUARDED" = "YES" || { echo "::error::External payment, notification and AEAT effects have not been guarded"; exit 1; }
+          test "$AUTOMATIONS_GUARDED" = "YES" || { echo "::error::Active Wix Automations have not been confirmed safe for synthetic QA triggers"; exit 1; }
+          test "$FICTITIOUS_TRANSACTIONS_CONFIRMED" = "YES" || { echo "::error::Fictitious transaction confirmation is required"; exit 1; }
+          if [ "${{ inputs.mode }}" = "e2e" ]; then
+            test -n "$QA_CUSTOMER_EMAIL" || { echo "::error::Missing Actions secret WIX_QA_CUSTOMER_EMAIL"; exit 1; }
+            test -n "$QA_CUSTOMER_PHONE" || { echo "::error::Missing Actions secret WIX_QA_CUSTOMER_PHONE"; exit 1; }
+            test "$TEST_CUSTOMER_CONFIRMED" = "YES" || { echo "::error::Nacho Ortega has not been confirmed as the designated QA customer"; exit 1; }
+          fi
+
+      - name: Decode authenticated Playwright state
+        id: auth_state
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'bridge-smoke'
+        env:
+          STORAGE_STATE_B64: ${{ secrets.STORAGE_STATE_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$STORAGE_STATE_B64" || { echo "::error::Missing GitHub Actions secret STORAGE_STATE_B64"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/wix-auth"
+          node --input-type=module <<'NODE'
+          import { writeFile } from "node:fs/promises";
+          const raw = process.env.STORAGE_STATE_B64 || "";
+          const trimmed = raw.trim();
+          let decodedText;
+          if (trimmed.startsWith("{")) {
+            decodedText = trimmed;
+          } else {
+            let encoded = trimmed.replace(/^["']|["']$/g, "")
+              .replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+              throw new Error("STORAGE_STATE_B64 is neither JSON nor valid standard/base64url data");
+            }
+            encoded = encoded.replace(/=+$/, "");
+            encoded += "=".repeat((4 - encoded.length % 4) % 4);
+            decodedText = Buffer.from(encoded, "base64").toString("utf8");
+          }
+          let state;
+          try { state = JSON.parse(decodedText); }
+          catch { throw new Error("STORAGE_STATE_B64 does not decode to valid Playwright JSON"); }
+          if (!Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
+            throw new Error("Playwright storage state must contain cookies[] and origins[]");
+          }
+          await writeFile(
+            process.env.RUNNER_TEMP + "/wix-auth/storage-state.json",
+            JSON.stringify(state),
+            { mode: 0o600 }
+          );
+          NODE
+          chmod 600 "$RUNNER_TEMP/wix-auth/storage-state.json"
+
+
+      - name: Run site-wide read-only page smoke
+        if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'
+        env:
+          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
+          if [ "${WIX_RUNTIME_TARGET:-}" = "published-site-read-only" ]; then
+            echo "Running public-site smoke without stale member cookies; TPV authentication is tested separately."
+            env -u WIX_STORAGE_STATE_PATH node scripts/wix-runtime-site-smoke.mjs
+          else
+            node scripts/wix-runtime-site-smoke.mjs
+          fi
+
+      - name: Execute Wix Runtime E2E against generated Preview
+        if: >-
+          always() &&
+          steps.runtime_target.outcome == 'success' &&
+          (steps.auth_state.outcome == 'success' ||
+            (github.event_name == 'workflow_dispatch' && inputs.mode == 'bridge-smoke')) &&
+          steps.playwright.outcome == 'success'
+        env:
+          WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
+          WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/wix-auth/storage-state.json
+          WIX_TPV_E2E_REPORT: ${{ runner.temp }}/wix-tpv-e2e.json
+          WIX_TPV_PAGE_PATH: /tpv
+          WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
+          WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.confirm_writes }}
+          WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.qa_site_confirmed }}
+          WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.external_effects_guarded }}
+          WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.automations_guarded }}
+          WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.fictitious_transactions_confirmed }}
+          WIX_QA_CUSTOMER_EMAIL: ${{ inputs.mode == 'e2e' && secrets.WIX_QA_CUSTOMER_EMAIL || '' }}
+          WIX_QA_CUSTOMER_PHONE: ${{ inputs.mode == 'e2e' && secrets.WIX_QA_CUSTOMER_PHONE || '' }}
+          WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.test_customer_confirmed }}
+        run: |
+          set -euo pipefail
+          test -n "${WIX_PREVIEW_URL:-}" || {
+            echo "::error::WIX_PREVIEW_URL was not propagated from the verified Wix Preview step."
+            exit 1
+          }
+          export PLAYWRIGHT_MODULE_ROOT="$(npm root --global)"
+          node scripts/wix-preview-tpv-e2e.mjs
+
+      - name: Upload anonymized Runtime evidence and Preview locator
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wix-runtime-e2e-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/wix-tpv-e2e.json
+            wix-runtime-site-smoke-report.json
+            wix-preview-url.txt
+            wix-preview.log
+            wix-publish-url.txt
+            wix-publish.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish Runtime result in job summary
+        if: always()
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          RUNTIME_TARGET="${WIX_RUNTIME_TARGET:-NOT_SET}"
+          {
+            printf '%s\n' "## Wix Runtime E2E"
+            printf '%s\n' "- Mode: $MODE"
+            printf '%s\n' "- Tested commit: $COMMIT_SHA"
+            printf '%s\n' "- Runtime target: $RUNTIME_TARGET"
+            printf '%s\n' "- Trigger: PR/push run authenticated read-only; workflow_dispatch enables controlled write modes"
+            printf '%s\n' "- Publish bootstrap: one-time [WIX-PUBLISH-BOOTSTRAP] main merge or confirmed manual dispatch; ordinary pushes remain read-only and do not republish"
+            printf '%s\n' "- Manual writes: require explicit confirmations for QA site, fictitious transactions, safe automation recipients and external effects"
+            if [ -s "wix-publish-url.txt" ]; then
+              printf '%s\n' "- Wix publish: SUCCESS ($(tr -d '\r\n' < wix-publish-url.txt))"
+            else
+              printf '%s\n' "- Wix publish: NOT_REQUESTED"
+            fi
+            if [ -s "wix-runtime-site-smoke-report.json" ]; then
+              node --input-type=module - "wix-runtime-site-smoke-report.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const report = JSON.parse(await readFile(process.argv[2], "utf8"));
+          console.log("- Site-wide smoke: " + String(report.result || "UNKNOWN"));
+          console.log("- Pages checked: " + String(report.pageCount || 0));
+          console.log("- Booking widgets checked / failures: " +
+            String((report.bookingWidgetChecks || []).length) + " / " +
+            String((report.bookingFailures || []).length));
+          console.log("- Page errors / navigation / resource failures: " +
+            String((report.pageErrors || []).length) + " / " +
+            String((report.navigationFailures || []).length) + " / " +
+            String((report.resourceFailures || []).length));
+          console.log("- Console errors logged (non-blocking): " + String((report.consoleErrors || []).length));
+          console.log("- Crawl truncated at page limit: " + String(report.truncated === true));
+          NODE
+            else
+              printf '%s\n' "- Site-wide smoke: NOT_REACHED"
+            fi
+            if [ -s "$RUNNER_TEMP/wix-tpv-e2e.json" ]; then
+              node --input-type=module - "$RUNNER_TEMP/wix-tpv-e2e.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const report = JSON.parse(await readFile(process.argv[2], "utf8"));
+          console.log("- Runtime result: " + String(report.result || "UNKNOWN"));
+          console.log("- Completed/failed phase: " + String(report.completedPhase || report.failedPhase || "NOT_REACHED"));
+          console.log("- Operations recorded: " + String(Array.isArray(report.operations) ? report.operations.length : 0));
+          if (report.cleanup) {
+            console.log("- Safe cleanup: attempted=" + String(report.cleanup.attempted === true) +
+              ", closed=" + String(report.cleanup.closed === true) +
+              ", reason=" + String(report.cleanup.reason || "UNKNOWN"));
+          }
+          console.log("- Test customer resolved: " + String(report.testCustomer?.contactResolved === true));
+          console.log("- External payment gateway invoked: " + String(report.externalPaymentsInvoked === true));
+          NODE
+            else
+              printf '%s\n' "- Runtime result: NOT_REACHED (inspect Wix Preview controller log artifact)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+ "$ATTEMPT_LOG"; then
+                echo "::error::Wix Preview failed with a non-retryable error; inspect $ATTEMPT_LOG."
+                exit "$preview_status"
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                delay="$((attempt * 15))"
+                echo "[preview] Wix reported a temporary pipeline lookup error; retrying once after ${delay}s."
+                sleep "$delay"
+              fi
+            fi
+          done
+
+          test "$preview_created" = "true" || {
+            echo "::error::Wix Preview failed after 3 bounded attempts; inspect wix-preview.log and attempt logs."
+            exit 1
+          }
           test -s wix-preview-url.txt || { echo "::error::Wix CLI did not produce a Preview URL"; exit 1; }
           PREVIEW_URL="$(tr -d '\r\n' < wix-preview-url.txt | xargs)"
           test -n "$PREVIEW_URL" || {
