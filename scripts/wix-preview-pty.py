@@ -186,7 +186,7 @@ def self_test() -> None:
     )
     preview_success = clean_output(
         "Creating preview deployment...\n"
-        "Your preview deployment is now available at https://wix.to/DEMO123"
+        "Your preview deployment is now available at http://wix.to/DEMO123"
     )
     publish_confirmation = clean_output(
         "Preview: https://wix.to/DEMO123\n"
@@ -234,7 +234,8 @@ def self_test() -> None:
     assert SOURCE_SELECTION_ACK_RE.search("✔ Latest commit from origin/main")
     assert PREVIEW_START_RE.search("Creating preview deployment...")
     assert PREVIEW_SUCCESS_RE.search(preview_success)
-    assert preview_url(preview_success) == "https://wix.to/DEMO123"
+    assert preview_url(preview_success) == "http://wix.to/DEMO123"
+    assert preview_url("Your preview deployment is now available at https://wix.to/DEMO123") == "https://wix.to/DEMO123"
     assert PUBLISH_CONFIRM_RE.search(publish_confirmation)
     assert PUBLISH_CONFIRM_RE.search(publish_continue_confirmation)
     assert published_site_url(publish_success) == "https://www.marianmadrid.es"

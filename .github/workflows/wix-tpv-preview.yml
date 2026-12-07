@@ -54,7 +54,7 @@ on:
         default: NO
 
       qa_site_confirmed:
-        description: "Confirma sitio QA y datos sintéticos"
+        description: "Confirma registros sintéticos en el sitio real; Wix Preview no aísla el backend"
         required: true
         type: choice
         options: [NO, YES]
@@ -111,6 +111,7 @@ jobs:
 
     env:
       WIX_SITE_ID: "188bed94-177c-4bc9-a9f0-35080d874f3e"
+      WIX_PREVIEW_SOURCE: remote-default-branch
       WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -410,7 +411,7 @@ jobs:
           const url = new URL(value);
 
           if (
-            url.protocol !== "https:" ||
+            !["https:", "http:"].includes(url.protocol) ||
             url.hostname !== "wix.to" ||
             url.username ||
             url.password ||
@@ -628,7 +629,7 @@ jobs:
           const url = new URL(value);
 
           if (
-            url.protocol !== "https:" ||
+            !["https:", "http:"].includes(url.protocol) ||
             url.hostname !== "wix.to" ||
             url.username ||
             url.password ||

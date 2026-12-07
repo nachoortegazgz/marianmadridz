@@ -72,24 +72,20 @@ async function main() {
     const baseURLValue = String(process.env.WIX_PREVIEW_URL || "").trim();
     assert.ok(baseURLValue, "WIX_PREVIEW_URL_REQUIRED");
     const baseURL = new URL(baseURLValue);
-    assert.equal(baseURL.protocol, "https:", "WIX_PREVIEW_URL_MUST_BE_HTTPS");
+    assert.ok(baseURL.protocol === "https:" || (baseURL.protocol === "http:" && baseURL.hostname === "wix.to"),
+        "WIX_PREVIEW_URL_MUST_BE_HTTPS_OR_DOCUMENTED_HTTP_WIX_TO");
     assert.equal(baseURL.hostname, "wix.to", "WIX_PREVIEW_URL_MUST_BE_WIX_CLI_PREVIEW");
     assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
     assert.ok(!baseURL.username && !baseURL.password && !baseURL.search && !baseURL.hash,
         "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
-    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
-    if (isPublishedSite) {
-        assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
-    }
-
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
-    assert.ok(storageStatePath || isPublishedSite, "WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW");
+    assert.ok(storageStatePath, "WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW");
     const report = {
         result: "RUNNING",
         startedAt: new Date().toISOString(),
         previewHost: baseURL.hostname,
         mode: "READ_ONLY",
-        runtimeTarget: isPublishedSite ? "PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
+        runtimeTarget: "WIX_EDITOR_PREVIEW",
         pageCount: 0,
         routes: [],
         pageErrors: [],
@@ -177,20 +173,10 @@ async function main() {
             let response;
             try {
                 response = await page.goto(target, {
-                    waitUntil: isPublishedSite ? "commit" : "domcontentloaded",
+                    waitUntil: "domcontentloaded",
                     timeout: NAVIGATION_TIMEOUT_MS,
                 });
                 await page.locator("body").waitFor({ state: "visible", timeout: BODY_TIMEOUT_MS });
-                if (isPublishedSite) {
-                    await page.waitForFunction(
-                        () => Boolean(document.body && (
-                            document.body.innerText.trim().length > 0 ||
-                            document.querySelector("#SITE_CONTAINER, #PAGES_CONTAINER")
-                        )),
-                        null,
-                        { timeout: 20000 }
-                    ).catch(() => {});
-                }
                 await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
             } catch (error) {
                 report.navigationFailures.push({
@@ -201,6 +187,10 @@ async function main() {
             }
 
             const finalUrl = new URL(page.url());
+            if (finalUrl.protocol !== "https:") {
+                report.navigationFailures.push({ route: activeRoute, message: "WIX_PREVIEW_DID_NOT_RESOLVE_TO_HTTPS" });
+                continue;
+            }
             if (["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
                 report.navigationFailures.push({
                     route: activeRoute,
