@@ -105,13 +105,15 @@ const require = createRequire(moduleRoot + "/@playwright/test/index.js");
 const { chromium } = require("playwright");
 
 const wixHost = (hostname) =>
-    hostname === "wix.to" ||
-    hostname === "wix.com" ||
-    hostname.endsWith(".wix.com") ||
-    hostname === "wixsite.com" ||
-    hostname.endsWith(".wixsite.com") ||
-    hostname === "marianmadrid.es" ||
-    hostname === "www.marianmadrid.es";
+    !/^(login|accounts|manage)\./i.test(hostname) && (
+        hostname === "wix.to" ||
+        hostname === "wix.com" ||
+        hostname.endsWith(".wix.com") ||
+        hostname === "wixsite.com" ||
+        hostname.endsWith(".wixsite.com") ||
+        hostname === "marianmadrid.es" ||
+        hostname === "www.marianmadrid.es"
+    );
 
 let previewOrigin = null;
 

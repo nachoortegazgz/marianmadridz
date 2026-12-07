@@ -23,7 +23,7 @@ function assertAllowedPreviewUrl(value, label) {
     assert.ok(allowedHost(url.hostname), label + " is not an allowed Wix/Marian Madrid host.");
     const siteId = url.searchParams.get("metaSiteId");
     assert.ok(!siteId || siteId === expectedSiteId, label + " belongs to a different Wix site.");
-    assert.ok(!/^(login|accounts)\./i.test(url.hostname), label + " resolved to a Wix authentication host.");
+    assert.ok(!/^(login|accounts|manage)\./i.test(url.hostname), label + " resolved to a Wix authentication host.");
     assert.ok(!/\/(login|signin)(\/|$)/i.test(url.pathname), label + " resolved to a login route.");
     return url;
 }

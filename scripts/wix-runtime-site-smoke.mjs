@@ -47,15 +47,7 @@ function normalizeInternalLink(href, currentUrl, previewOrigin) {
     }
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     const currentHost = new URL(previewOrigin).hostname;
-    const currentIsMarianDomain = currentHost === "marianmadrid.es" || currentHost === "www.marianmadrid.es";
-    const targetIsMarianDomain = url.hostname === "marianmadrid.es" || url.hostname === "www.marianmadrid.es";
-    if (url.hostname !== currentHost) {
-        if (currentIsMarianDomain && targetIsMarianDomain) {
-            url = new URL(url.pathname + url.search + url.hash, previewOrigin);
-        } else {
-            return null;
-        }
-    }
+    if (url.protocol !== "https:" || url.hostname !== currentHost) return null;
     if (SKIP_PATH.test(url.pathname)) return null;
     for (const key of [...url.searchParams.keys()]) {
         if (SENSITIVE_QUERY_KEY.test(key)) url.searchParams.delete(key);
@@ -194,7 +186,7 @@ async function main() {
                 });
                 continue;
             }
-            if (!isAllowedWixPreviewHost(finalUrl.hostname) || /^(login|accounts)\./i.test(finalUrl.hostname)) {
+            if (!isAllowedWixPreviewHost(finalUrl.hostname) || /^(login|accounts|manage)\./i.test(finalUrl.hostname)) {
                 report.navigationFailures.push({ route: activeRoute, message: "WIX_PREVIEW_RESOLVED_TO_UNTRUSTED_HOST:" + finalUrl.hostname });
                 continue;
             }
@@ -206,15 +198,6 @@ async function main() {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "CROSS_ORIGIN_REDIRECT:" + finalUrl.hostname,
-                });
-                continue;
-            } else {
-                previewOrigin = finalUrl.origin;
-            }
-            if (/^(?:accounts|login|manage)\.wix\.com$/i.test(finalUrl.hostname)) {
-                report.navigationFailures.push({
-                    route: activeRoute,
-                    message: "AUTHENTICATION_REDIRECT",
                 });
                 continue;
             }

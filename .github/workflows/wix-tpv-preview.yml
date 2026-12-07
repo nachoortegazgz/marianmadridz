@@ -671,7 +671,7 @@ jobs:
           {
             echo "## Wix Runtime E2E"
             echo "- Mode: $MODE"
-            echo "- Tested commit: $COMMIT_SHA"
+            echo "- Workflow commit: $COMMIT_SHA"
             echo "- Preview source: $WIX_PREVIEW_SOURCE"
             echo "- Preview source SHA: NOT_VERIFIED_BY_CONTROLLER"
             echo "- Runtime target: $RUNTIME_TARGET"
