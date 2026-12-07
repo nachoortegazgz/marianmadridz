@@ -23,6 +23,7 @@
 - [Verificado en código, rama PR #1035] El backoff de carga de contexto ya existente (500 ms, 1.000 ms; máximo 4.000 ms, tres intentos) ahora cancela y libera la espera si el bridge se destruye o sustituye.
 - [Verificado en código, rama PR #1035] Los timeouts de bootstrap no disparan un segundo intento porque Wix no permite cancelar el WebMethod ya enviado; se evita multiplicar lecturas concurrentes. El backoff queda reservado a fallos recuperables del callback.
 - [Verificado en código, rama PR #1035] Eliminado `pendingRequests`: el Map solo recibía set/delete y no participaba en la búsqueda ni validación de respuestas. La correlación real permanece en el listener temporal de cada petición y en messageId/requestId.
+- [Verificado en código, rama PR #1035] Timeouts explícitos por operación: SESSION_OPEN 60 s; SESSION_RECONCILE, CASH_MOVEMENT y SALE_READBACK 45 s; operaciones de cobro/devolución/cancelación 60 s; TICKET_Z 55 s; 30 s por defecto. Son presupuestos de espera del cliente, no métricas de latencia Runtime.
 - [Verificado en código] El iframe valida parent source/origen HTTPS, nonce, bridgeId, versión y correlación; no usa `postMessage(..., "*")`. El controlador valida allowlist, nonce, versión, bridgeId del peer y correlación. Las operaciones de escritura no se reintentan automáticamente ante timeout incierto.
 - [No comprobado] CI de esta revisión pendiente; Wix Preview/Published Runtime y sincronización manual del HTML Component pendientes. No declarar comunicación E2E PASS hasta probar ambos sentidos en Wix Runtime.
 
