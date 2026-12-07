@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Wix aplica permisos nativos; backend TPV valida el dominio y persiste operaciones. -->
+<!-- Acceso a la página: roles nativos Wix PROPIETARIO MIEMBROS ROL y STAFF MIEMBROS ROL. Sin filtros adicionales por usuario o rol en HTML/backend. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -512,7 +512,6 @@ body {
     </div>
   </header>
 
-  <!-- [ACC-2] Banner de acceso: la interfaz nunca se oculta; se explica el motivo -->
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
