@@ -376,7 +376,6 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.ok(workflow.includes('git ls-remote origin refs/heads/main'));
     assert.ok(workflow.includes('REMOTE_MAIN_SHA" = "$GITHUB_SHA'));
     assert.ok(workflow.includes('Pull-request run: selecting Local code'));
-    assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(pty.includes("continue.{0,100}publish"));
     assert.match(pty, /Failed to get deployment pipeline details/i);
     assert.ok(workflow.includes("wix-publish.log"));
@@ -410,8 +409,8 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(workflow.includes("Safe cleanup: attempted="));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
-    assert.ok(!workflow.includes("for attempt in 1 2 3; do"));
-    assert.ok(!workflow.includes("sleep \"$((attempt * 30))\""));
+    assert.ok(workflow.includes("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR"));
+    assert.ok(workflow.includes("sleep \"$delay\""));
     assert.ok(workflow.includes('python3 scripts/wix-preview-pty.py --remote-preview'));
     assert.ok(!workflow.includes("WIX_RUNTIME_TARGET=published-site-read-only"));
     assert.ok(tpv.includes("LIVE_SITE_E2E_MUST_BE_READ_ONLY"));
@@ -521,11 +520,6 @@ test("WIX-PREVIEW-24 authenticated read-only TPV retains storage state while bri
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
     assert.match(runner, /const authRequired = executionMode !== "bridge-smoke"/);
     assert.match(runner, /Authenticated Preview E2E requires WIX_STORAGE_STATE_PATH/);
-});
-/);
-    assert.match(workflow, /sleep "\$delay"/);
-    assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
-    assert.match(workflow, /Wix Preview failed after 3 bounded attempts/);
 });
 
 test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
