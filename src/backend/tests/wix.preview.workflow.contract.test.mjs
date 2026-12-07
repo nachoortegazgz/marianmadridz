@@ -115,7 +115,7 @@ test("WIX-PREVIEW-06 authenticated read-only is the default; bridge smoke is exp
     assert.ok(workflow.includes("default: read-only"));
     assert.match(workflow, /github\.event_name != 'workflow_dispatch'\s*\|\|\s*inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
-    assert.match(workflow, /qa_site_confirmed:[\s\S]*?Confirma sitio QA y datos sintéticos[\s\S]*?default: NO/);
+    assert.match(workflow, /qa_site_confirmed:[\s\S]*?Wix Preview no aísla el backend[\s\S]*?default: NO/);
     assert.match(workflow, /external_effects_guarded:[\s\S]*?Confirma ausencia de cargos, avisos y envíos AEAT[\s\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "session-open", "e2e"\]/);
