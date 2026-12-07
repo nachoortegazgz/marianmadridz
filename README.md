@@ -18,7 +18,7 @@ Plataforma: Wix Editor clásico + Velo + JavaScript SDK V2.
 
 ## Estado
 
-**NO-GO comercial.** La candidata offline anterior pasó 1.084 tests; la candidata actual incorpora una regresión adicional de canal POS pendiente de ejecución. No se usa Wix Preview ni se ejecuta Runtime online en PR. Consultar [STATE-NOW](docs/STATE-NOW.md) para SHA y bloqueadores.
+**NO-GO comercial.** La candidata #999 pasó 120 suites / 1.085 PASS / 0 FAIL, incluidos guard POS, verificadores SDK y ESLint (run 47818064216). No se usa Wix Preview ni se ejecuta Runtime online en PR. Consultar [STATE-NOW](docs/STATE-NOW.md) para SHA y bloqueadores.
 
 ## Código y pruebas
 
