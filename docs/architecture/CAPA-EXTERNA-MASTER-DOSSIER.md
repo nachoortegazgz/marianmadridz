@@ -13,12 +13,12 @@ La Capa Externa recibe datos de Wix, los valida, reconcilia, prepara paquetes do
 **Arquitectura recomendada:**
 1. Wix Apps + Wix CMS: fuentes autoritativas de hechos operativos, económicos y laborales según el dominio.
 2. Capa 3 backend: lectura, normalización, conciliación, agregación, informes y paquetes versionados. No escribe en capas 1 o 2.
-3. SharePoint: repositorio documental y evidencia secundaria, con bibliotecas, metadatos, permisos y retención.
+3. SharePoint: repositorio documental y evidencia secundaria en la biblioteca existente `MarianMadrid_RegistroFiscal`, con metadatos condicionales por tipo documental.
 4. Gestoría: receptor/revisor de paquetes en formato que su software acepte; las correcciones vuelven como observaciones estructuradas, no como escritura directa en Wix.
 5. AEAT: destino normativo para trámites y servicios concretos (SIF/VERI*FACTU, SII y trámites tributarios aplicables). SharePoint no sustituye a AEAT.
 6. Power Automate: opcional para avisos, aprobaciones y tareas documentales; no es fuente de verdad ni debe duplicar el transporte sin decisión técnica.
 
-Decisiones recomendadas: un sitio SharePoint administrativo con bibliotecas separadas por sensibilidad; un transporte principal; exportación unidireccional Wix → Capa Externa; entregas idempotentes, no destructivas y verificadas mediante lectura posterior/checksum; informes inferidos claramente etiquetados como borrador.
+Decisión documental vigente: preservar el sitio `Marian Madrid - Archivo de Cumplimiento` y la biblioteca existente `MarianMadrid_RegistroFiscal`; no crear bibliotecas paralelas ni migrar el histórico. La exportación será unidireccional Wix → SharePoint, con validación condicional por tipo documental, entregas idempotentes, no destructivas y verificadas mediante lectura posterior/checksum.
 
 ## 2. Estado real y evidencias
 
@@ -122,25 +122,11 @@ IDs de correlación: bookingId; orderId; paymentId/refundId; transactionId; cash
 
 ## 6. Estructura documental SharePoint
 
-**Sitio lógico propuesto:** MarianMadrid-Administracion. No se ha verificado su creación.
+La arquitectura real, el árbol inventariado, la decisión de preservación y el ADR de metadatos condicionales se consolidan en [SHAREPOINT-REAL-ARCHITECTURE](SHAREPOINT-REAL-ARCHITECTURE.md). La biblioteca existente es `MarianMadrid_RegistroFiscal`, en el sitio `Marian Madrid - Archivo de Cumplimiento`. Se descartan como diseños vigentes `MarianMadrid-Administracion`, `MarianMadrid-Evidencias` y las cinco bibliotecas paralelas `01-Fiscal`…`05-Auditoria-Sistema`.
 
-| Biblioteca | Contenido | Acceso propuesto |
-|---|---|---|
-| 01-Fiscal | Facturas expedidas/recibidas, registros SIF, respuestas AEAT, modelos y justificantes | Propietario + asesoría fiscal |
-| 02-Contabilidad | Diario, mayores, balance, cierres contables, exportación gestor, conciliaciones | Propietario + asesoría contable |
-| 03-Caja-TPV | Cierres Z, arqueos, conciliación de pagos, devoluciones y caja | Propietario + responsables autorizados |
-| 04-Laboral-Restringido | Fichajes, ajustes, incidencias, autorizaciones y documentos laborales | Solo propietario/asesoría laboral/autorizados |
-| 05-Auditoria-Sistema | Manifests, informes de calidad, logs redactados, contratos y evidencias técnicas | Administradores técnicos; gestoría solo lo necesario |
+La biblioteca contiene documentos heterogéneos. Las columnas SharePoint son opcionales; el motor de ingesta debe validar los metadatos aplicables según `artifactType`/tipo documental. No aplicar un esquema fiscal universal a documentos laborales, inventario, albaranes o ADRs. El ADR está aplicado provisionalmente y sus validadores automáticos siguen pendientes.
 
-Carpetas: máximo dos niveles bajo biblioteca, por año y periodo. Ejemplos: 01-Fiscal/2027/2027-Q1; 02-Contabilidad/2027/2027-01; 03-Caja-TPV/2027/2027-01; 04-Laboral-Restringido/2027/2027-01; 05-Auditoria-Sistema/2027/2027-Q1. Microsoft recomienda metadatos y tipos de contenido como base de búsqueda; evitar árboles profundos.
-
-Metadatos comunes: ArtifactId (único), ExportId (indexado), ArtifactType, Domain, PeriodStart, PeriodEnd, GeneratedAt, TimeZone, SourceSystem, SourceCollections, SourceRecordCount, SchemaVersion, ContentChecksum, HashAlgorithm, DeliveryStatus, ReviewStatus, Confidentiality, RetentionClass, SupersedesArtifactId, ExternalReference.
-
-Nomenclatura: MM_{DOMINIO}_{TIPO}_{AAAA-MM o AAAA-Qn}_{ID-CORTO}_v{NN}.{ext}. Ejemplos sintéticos: MM_FISCAL_FACTURAS-EXPEDIDAS_2027-Q1_EXP-7F3A_v01.json; MM_CONTABLE_DIARIO_2027-01_ACC-91C2_v01.csv; MM_CAJA_CIERRE-Z_2027-01-31_Z-0042_v01.pdf; MM_LABORAL_JORNADA_2027-01_LAB-3A10_v01.csv.
-
-Reglas: no PII en nombres; fechas ISO; ID opaco; no usar FINAL como control de versión; no sobrescribir artefactos entregados; correcciones como nuevo artefacto con SupersedesArtifactId; extensión acorde al contenido real.
-
-Seguridad: habilitar versionado, auditoría, MFA, DLP y etiquetas de retención según licencia/tenant; retención definida por tipo documental con asesoría/privacidad, no un plazo único; invitados identificados, sin enlaces anónimos; biblioteca laboral segregada; identidad técnica de mínimo privilegio; secretos/certificados fuera de SharePoint/Git/Wix frontend; read-back y checksum después de carga.
+La estructura física debe preservarse. No crear carpetas con la convención alternativa `AAAAMM` ni particionar auditoría por fecha hasta que exista una decisión aprobada. La ingesta Wix → SharePoint no está activada; la dirección inversa SharePoint → Wix está prohibida.
 
 ## 7. PGC español: estructura, códigos y contrato
 
