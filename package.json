@@ -10,6 +10,7 @@
     "wix-preview-tester": "git+https://github.com/hand-dot/wix-preview-tester.git"
   },
   "dependencies": {
+    "@playwright/cli": "^0.1.25",
     "@wix/bookings": "1.0.1704",
     "@wix/crm": "1.0.1686",
     "@wix/data": "1.0.527",

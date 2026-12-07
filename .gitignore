@@ -12,3 +12,5 @@ jsconfig.json
 playwright/.auth/
 test-results/
 playwright-report/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
