@@ -121,7 +121,7 @@ async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
     let response;
     try {
         response = await wixFetch.fetch(
-            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children`,
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?%40microsoft.graph.conflictBehavior=fail`,
             {
                 method: "POST",
                 headers: {
@@ -132,7 +132,6 @@ async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
                 body: JSON.stringify({
                     name,
                     folder: {},
-                    "@microsoft.graph.conflictBehavior": "fail",
                 }),
             }
         );
