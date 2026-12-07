@@ -71,6 +71,10 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
     assert.match(block, /snapshot\.canStartSession !== true/);
     assert.match(block, /!hasPruebaMarker\(item\)/);
+    assert.match(block, /ensureLegacyCajaReconciliationAudit\(caja, normalizedTraceId\)/);
+    assert.match(block, /ensureLegacyCajaReconciliationAudit\(saved, normalizedTraceId\)/);
+    assert.match(block, /auditPersisted: true/);
+    assert.match(block, /TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED/);
 });
 
 
