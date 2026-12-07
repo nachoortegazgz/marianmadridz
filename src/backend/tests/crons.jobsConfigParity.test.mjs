@@ -240,6 +240,71 @@ test('CRON-FISCAL-RECOVERY-04 routes a legacy paid-order queue with root kind to
   assert.match(record.payload.lastError, /Legacy paid-order recovery lacks the original fiscal payload/);
 });
 
+test('CRON-FISCAL-RECOVERY-05 revalidates the native Wix channel and blocks POS orders even when a legacy payload claims WEB', async () => {
+  wixDataMock._reset();
+  const C = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+  const orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const bookingId = '11111111-1111-4111-8111-111111111111';
+  const recordId = 'pos-channel-recovery';
+  const transactionId = 'ORDER-' + orderId;
+
+  wixDataMock._seed(C, [{
+    _id: recordId,
+    controlType: IC.CONTROL_TYPE.COMPENSATION,
+    dedupeKey: 'test:pos-channel-recovery',
+    traceId: 'trace-pos-channel-recovery',
+    kind: 'FISCAL_LEDGER',
+    transactionId,
+    orderId,
+    totalAmount: 18.15,
+    attempts: 0,
+    status: 'PENDING_RECOVERY',
+    payload: {
+      origin: 'WIX_ECOM_PAYMENT_WEBHOOK',
+      recoveryProcessor: 'EVENT_LOG_ORDER',
+      recoveryScope: 'BOOKINGS_ONLY',
+      transactionId,
+      fiscalPayload: {
+        eventType: 'VENTA_LINEA',
+        movementType: 'VENTA_ONLINE',
+        paymentMethod: 'WIX_PAYMENTS',
+        sourceChannelType: 'WEB',
+        tipoFactura: 'F2',
+        totalAmount: 18.15,
+        taxBase: 15,
+        taxAmount: 3.15,
+        tipoImpositivo: 21,
+        fechaExpedicionFactura: '2026-11-14',
+        nifEmisor: 'B12345678',
+        issuerLegalName: 'QA TEST',
+        breakdown: [{ taxBase: 15, taxAmount: 3.15, taxRate: 21 }],
+        transactionId,
+        orderId,
+        linkedBookingIds: [bookingId],
+      },
+    },
+  }]);
+
+  mocks.sdk['@wix/ecom::orders'] = {
+    getOrder: async (id) => ({
+      id,
+      paymentStatus: 'PAID',
+      channelInfo: { type: 'POS' },
+    }),
+  };
+
+  const result = await CR.runPendingCompensationsJob();
+  assert.equal(result.manualRequired, 1);
+  assert.equal(result.failed, 0);
+  const record = (wixDataMock._store.get(C) || []).find(row => row._id === recordId);
+  assert.equal(record.status, 'MANUAL_RECONCILIATION_REQUIRED');
+  assert.match(record.payload.lastError, /Authoritative Wix order channel is POS/);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE) || []).length, 0);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || []).length, 0);
+  delete mocks.sdk['@wix/ecom::orders'];
+});
+
 test('CRON-PAYMENT-RECOVERY-01 repairs CitasF2 from the existing paid ORDER movement without creating another movement', async () => {
   wixDataMock._reset();
   const C = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
