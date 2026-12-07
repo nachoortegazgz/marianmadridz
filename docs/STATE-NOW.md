@@ -47,7 +47,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 - **Smoke público:** workflow `.github/workflows/wix-published-site-runtime.yml`, sin trigger `pull_request`; solo HTTPS, allowlist, navegación anónima read-only. No se ha ejecutado smoke web en este corte.
 - **Runner TPV autenticado:** `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. Los modos de escritura requieren flags explícitos, secretos privados y verificación real de automatizaciones/efectos externos. No ejecutado en Wix Runtime.
 - **Privacidad QA:** nombre/email/teléfono del cliente QA se leen de secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; no están hardcoded ni se incorporan a informes.
-- **Preview retirado:** eliminados `scripts/wix-preview-pty.py`, `scripts/wix-preview-tpv-e2e.mjs`, `src/backend/tests/wix.preview.workflow.contract.test.mjs` y el workflow `wix-tpv-preview.yml`. El workflow offline ya no valida PTY ni el runner Preview. PRs omiten `npm audit` online.
+- **Wix CLI Preview y Playwright Editor retirados:** eliminados runner/PTY/workflow Preview, `playwright.config.js`, setup de autenticación del Editor, spec de navegación y README asociado; retirados dos harnesses manuales Preview sin consumidores. El helper webhook queda como `.harness.js` y no se descubre como spec Playwright. Los gates siguen ejecutando `*.test.mjs` con `run-all.mjs`.
 - **Cierre Z:** tests contractuales cubren el flujo manual y el recuento; no se ha ejecutado Cierre Z en Runtime.
 
 ## 3. PRs y ramas
