@@ -1,12 +1,12 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte verificado:** 2026-12-07 13:18 Europe/Madrid  
+**Corte:** 2026-12-07 13:18 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
-**HEAD:** `cd6088e0ff37f6d0ce47d8bb3c62cb63f5aadfff`  
-**Plataforma:** Wix Editor clásico · Velo · JavaScript SDK V2  
+**HEAD:** `b4cebe81a4857f9fe02e02e753d837e5d5dbe878`  
+**Código verificado:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
 **Release:** **NO-GO comercial**.
 
-Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica qué fuente consultar, qué autoridad prevalece y qué está probado. Si una tarea requiere detalle, abrir solo el documento referenciado.
+Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
 
 ## 1. Orden de autoridad
 
@@ -19,65 +19,69 @@ Este archivo es la entrada compacta para modelos IA. No duplica contratos detall
 
 GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronización en Wix. Wix Apps gobierna sus dominios nativos; Wix CMS las entidades propias; SharePoint custodia evidencias, no transacciones.
 
-## 2. Estado actual verificado
+## 2. Estado verificado
 
-- `main@cd6088e0ff37f6d0ce47d8bb3c62cb63f5aadfff`.
-- Checks del HEAD: Backend quality gates **SUCCESS** (run [47818608276](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818608276)); Gitleaks full-history scan **SUCCESS** (run [47818608270](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818608270)).
-- Candidata de código `25e5cae00d74a48756815b14df0fe3bb5af719cf`: run [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216), 120 suites / 1.085 PASS / 0 FAIL; ESLint y verificadores SDK indicados SUCCESS. Los seis commits posteriores hasta el HEAD actual modifican únicamente documentación (comparación GitHub verificada).
-- PR abiertas observadas: [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999), [#996](https://github.com/nachoortegazgz/marianmadridz/pull/996), [#979](https://github.com/nachoortegazgz/marianmadridz/pull/979), [#982](https://github.com/nachoortegazgz/marianmadridz/pull/982), [#983](https://github.com/nachoortegazgz/marianmadridz/pull/983). No declarar fusionadas por sus descripciones ni por checks de otro SHA.
-- Wix Preview ya no es el método de prueba acordado para esta fase. El smoke web del dominio publicado es exclusivamente público, HTTPS, read-only y sin credenciales/storage state. No ejecutar flujos de negocio, login, reservas, pagos, escrituras CMS ni acciones destructivas en ese smoke.
-- Runner E2E TPV autenticado sobre el sitio publicado añadido en `scripts/wix-published-site-tpv-e2e.mjs`; modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
-- Wix Runtime autenticado, Bookings/TPV E2E con persistencia, SharePoint write/read-back, hardware y aceptación fiscal **no acreditados**.
-- Issues operativas relevantes: #416 (reconciliación auditable de compensaciones/proyecciones); #164 (bridge/calendario); #209 (SIF/Veri*Factu); #972 (pedidos POS históricos). Releer cada issue antes de intervenir.
-- Decisión: **NO-GO comercial**. CI offline verde no equivale a Runtime, conciliación, aceptación fiscal ni hardware.
+- `main` HEAD `b4cebe81a4857f9fe02e02e753d837e5d5dbe878`.
+- El código del HEAD es idéntico al SHA `bdacee124e35aa3040b2a83d052b9198e39ffd87`; el único commit posterior modificó `docs/ARCHIVE-MANIFEST.md`.
+- Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
+- Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
+- No hay PR abiertas en el último listado consultado. Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se describen como merges. Los cambios útiles se integraron selectivamente en main.
+- Release **NO-GO comercial**.
 
-## 3. Reglas técnicas no negociables
+## 3. Implementación relevante
 
-- Una sola lógica de dominio para pruebas y operación real. Fixtures/adaptadores sustituyen dependencias/efectos externos, nunca reglas, validaciones o persistencia.
+- Recuperación fiscal POS: el backend revalida el pedido Wix y su canal nativo; solo `WEB` permite recuperación automática. POS/unknown requiere conciliación manual. Test `CRON-FISCAL-RECOVERY-05`.
+- SharePoint Graph: `ensureTargetFolder()` crea los segmentos de las rutas allowlist; `conflictBehavior=fail` está en la query URL de creación de carpetas. Tests contractuales incorporados.
+- Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Workflow/crawler existen; no se ha ejecutado smoke en este corte.
+- TPV publicado autenticado: `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
+- Identidad QA (nombre/email/teléfono) solo en secretos `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; nunca hardcoded ni en informes.
+- Wix CLI Preview, workflow Preview, PTY y runner TPV Preview retirados del árbol activo.
+
+## 4. Invariantes técnicas
+
+- Una sola lógica de dominio para pruebas y operación. Fixtures/adaptadores sustituyen dependencias/efectos externos, nunca reglas, validaciones o persistencia.
 - Cero APIs, rutas, colecciones, cifras, estados o resultados inventados. Si no se inspeccionó o ejecutó, marcar `[No comprobado]`.
-- Entregar archivos completos o diff aplicable; nada de pseudoparches ni «resto igual».
-- Cero bloqueos silenciosos: error estructurado, código estable, causa accionable y `traceId`; conservar recuperación/idempotencia.
 - Importes en céntimos enteros. Locks liberables en error, idempotencia, correlación y ledgers append-only. No asumir atomicidad multi-documento de Wix Data.
 - Wix Apps gobierna Bookings, catálogo/inventario, Orders y pagos nativos; CMS propio conserva correlaciones y proyecciones reconciliables.
-- TPV: visibilidad de página según permisos nativos Wix; respetar la decisión vigente documentada en PROJECT-CANON y TPV-UNIFIED-FLOW. No reintroducir filtros paralelos por rol/MapaStaff.
-- Cierre Z manual y desglosado por medios de pago; nunca editar/borrar cierres ni ledgers finalizados. Rectificar con eventos trazables.
-- No ejecutar writers sobre #416 ni históricos hasta releer el CMS y reconstruir cada origen; los snapshots anteriores son históricos.
-- No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. Veri*Factu/SIF permanece separado del TPV hasta su integración y aceptación aplicables.
+- La visibilidad de TPV se rige por permisos nativos Wix y las decisiones actuales en PROJECT-CANON/TPV-UNIFIED-FLOW; no reintroducir filtros paralelos por rol/MapaStaff.
+- Cierre Z manual en flujo de negocio; arqueo desglosado por medio de pago; rectificaciones append-only.
+- No ejecutar writers #416 ni históricos hasta releer el CMS y reconstruir cada origen.
+- No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu permanece separado hasta aceptación aplicable.
 
-## 4. Pruebas y etiquetas de evidencia
+## 5. Pruebas y evidencia
 
-- `[Verificado en código]`: inspección directa del SHA y archivos indicados.
-- `[Ejecutado en CI/offline]`: run, SHA, suites y salida verificables.
-- `[Ejecutado en web pública]`: navegación pública read-only; no acredita backend autenticado.
-- `[Ejecutado en Wix Runtime]`: ejecución real identificada, caso, request/response y read-back.
+- `[Verificado en código]`: SHA y archivos inspeccionados.
+- `[Ejecutado en CI/offline]`: run, SHA, suites y salida.
+- `[Ejecutado en web pública]`: smoke HTTPS read-only; no acredita backend autenticado.
+- `[Ejecutado en Wix Runtime]`: ejecución real identificada, request/response y read-back.
 - `[No comprobado]`: sin evidencia suficiente.
 
-No convertir CI offline en Runtime PASS. El smoke público no sustituye pruebas de persistencia ni de identidad.
+No convertir CI offline en Runtime PASS. Smoke público no acredita persistencia ni identidad. La existencia de un runner no significa que se haya ejecutado.
 
-## 5. Documentos canónicos: abrir solo lo necesario
+## 6. Documentos canónicos
 
-| Necesidad | Fuente única |
+| Necesidad | Fuente |
 |---|---|
-| Estado, SHA, CI, PR e issues | [STATE-NOW](STATE-NOW.md) |
-| Autoridad, reglas de ejecución y entrega | [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) |
-| Política de pruebas y efectos externos | [QA-TESTING-POLICY](QA-TESTING-POLICY.md) |
+| Estado, SHA, CI, PR/issues | [STATE-NOW](STATE-NOW.md) |
+| Directrices de ejecución y entrega | [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) |
+| QA, efectos externos y runner | [QA-TESTING-POLICY](QA-TESTING-POLICY.md) |
 | Arquitectura, SSOT e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
 | Flujo TPV, pagos, caja y Cierre Z | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) |
-| Secuencia de hitos pendientes | [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) |
+| GO/NO-GO | [RELEASE-READINESS](RELEASE-READINESS.md) |
+| Secuencia de cierre | [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) |
+| Tareas pendientes | [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) |
 | Smoke público read-only | [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) |
 | TPV publicado autenticado | [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) |
-| Criterios GO/NO-GO | [RELEASE-READINESS](RELEASE-READINESS.md) |
-| Tareas ejecutables | [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) |
-| Integración SharePoint | [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) |
-| Esquema CMS de referencia | [ESQUEMA_CMS](ESQUEMA_CMS.md) |
-| Navegación documental | [INDEX](INDEX.md) · [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) |
+| SharePoint | [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) |
+| Esquema CMS | [ESQUEMA_CMS](ESQUEMA_CMS.md) |
+| Índice y archivo | [INDEX](INDEX.md) · [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) |
 
-## 6. Protocolo para cada intervención
+## 7. Protocolo por intervención
 
 1. Leer este archivo y STATE-NOW; consultar PR/issues/workflows actuales.
 2. Identificar archivo, símbolo, causa raíz y certeza.
-3. Inspeccionar productor, consumidor, persistencia y pruebas del contrato.
-4. Aplicar el cambio mínimo, revisar diff real y ejecutar tests offline disponibles.
-5. Separar explícitamente CI, smoke público, Runtime, integraciones y fiscalidad.
-6. Actualizar STATE-NOW y los documentos afectados en el mismo cambio; no replicar snapshots en múltiples documentos.
-7. No fusionar PR si el SHA exacto no tiene checks requeridos verdes, diff revisado y conflictos resueltos. No cerrar PR sin comprobar que sus cambios están integrados o descartados explícitamente.
+3. Inspeccionar productor, consumidor, persistencia y tests del contrato.
+4. Aplicar cambio mínimo, revisar diff real y ejecutar tests offline disponibles.
+5. Separar CI, smoke público, Runtime, integraciones y fiscalidad.
+6. Actualizar STATE-NOW y documentos afectados en el mismo cambio; no replicar snapshots.
+7. No fusionar PR si el SHA exacto no tiene checks requeridos verdes, diff revisado y conflictos resueltos.
