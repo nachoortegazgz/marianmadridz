@@ -821,10 +821,12 @@ export function _toPublicService(service) {
         locationId: _looksLikeGuid(service.locationId)
             ? _safeTrim(service.locationId)
             : "",
-        price: finiteNonNegative(service.price),
-        currency: /^[A-Z]{3}$/.test(text(service.currency).toUpperCase())
-            ? text(service.currency).toUpperCase()
-            : "EUR",
+        price: service.price == null ? null : finiteNonNegative(service.price),
+        currency: service.currency == null
+            ? null
+            : (/^[A-Z]{3}$/.test(text(service.currency).toUpperCase())
+                ? text(service.currency).toUpperCase()
+                : null),
         mainMedia: service.mainMedia || "",
         recommendations,
         clientHidden: service.clientHidden === true,

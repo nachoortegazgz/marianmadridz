@@ -247,6 +247,20 @@ function basePricingPlanRow(over = {}) {
 // CATALOG MAPPING (_mapServiceImport2ToUX)
 // ---------------------------------------------------------------------------
 
+test('RES-MAP-SSOT-02 variable native pricing never falls back to duplicate CMS price', async () => {
+  resetState();
+  const row = baseServiceRow({ price: 60, currency: 'EUR' });
+  seedService(row, {
+    payment: { rateType: "VARIED", options: { online: true, inPerson: true } },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.price, null);
+  assert.strictEqual(mapped.currency, null);
+  const publicDto = RW._toPublicService(mapped);
+  assert.strictEqual(publicDto.price, null);
+  assert.strictEqual(publicDto.currency, null);
+});
+
 test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {
   resetState();
   const row = baseServiceRow({ price: 60, currency: 'EUR' });
