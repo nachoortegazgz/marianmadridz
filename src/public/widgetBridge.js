@@ -342,7 +342,13 @@ export function createWidgetBridge(widgetElement, options = {}) {
                         return context;
                     } catch (cause) {
                         lastError = cause;
-                        if (attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS || destroyed) {
+                        // Timed-out Wix WebMethods cannot be cancelled. Do not start a
+                        // second bootstrap while the first set of reads may still be running.
+                        if (
+                            attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS ||
+                            destroyed ||
+                            cause?.code === WIDGET_ERROR_CODE.CONTEXT_TIMEOUT
+                        ) {
                             throw cause;
                         }
                         const delayMs = Math.min(
