@@ -89,6 +89,7 @@ test("TPV-416 repository writer persists closed CajaActual bootstrap and operato
     assert.equal(audits.length, 1);
     assert.equal(audits[0]._id, first.auditId);
     assert.equal(audits[0].payload.actorId, "MEMBER:qa-operator");
+    assert.equal(audits[0].payload.source, "TPV_WEB_METHOD");
     assert.equal(audits[0].payload.traceId, "trace-tpv-416-first");
     assert.equal(audits[0].payload.legacySource.cashRegisterStatus, "OPEN");
     assert.equal(audits[0].payload.legacySource.snapshotSource, "ONLINE");
