@@ -11,15 +11,15 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 ## Pendientes prioritarios
 
 - [x] **PRs revisadas hasta #1016:** #1010, #1012, #1014 y #1016 integradas; #1011, #1013, #1018 y #1019 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
-- [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1010; push de main con CI offline y Gitleaks SUCCESS.
+- [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1014; #1016 añade la intervención #416. CI offline y Gitleaks SUCCESS.
 - [ ] **Smoke público (diferido por alcance offline):** no ejecutado en esta intervención. Cuando se autorice, solo crawler HTTPS read-only; sin login, credenciales, acciones de negocio ni escrituras.
-- [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 538 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
+- [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 541 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
 - [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; suite completa 121 / 1.093 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
 - [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
-- [x] **#416 offline:** core de elegibilidad/bootstrap, contrato WebMethod, rate-limit, locks, atribución de operador y auditoría append-only integrados; Layer 1 40 suites / 541 PASS. 
+- [x] **#416 offline:** core de elegibilidad/bootstrap, contrato WebMethod/UI, rate-limit, locks, atribución de operador y auditoría append-only integrados; `tpv.caja-reconciliation.core.test.mjs` 4/4 PASS. El writer de repositorio aún no tiene test conductual con CMS mock.
 - [ ] **#416 Runtime:** releer CMS actual, validar singleton/ledgers/orígenes y read-back antes de autorizar/invocar el writer. Issue permanece abierto.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
-- [x] **SharePoint offline:** mock determinista ejecuta token flow, selección de biblioteca, creación de carpeta, upload, read-back SHA-256, conflicto 409 y fallo por checksum distinto; 3 tests PASS en push main `47828192214`.
+- [x] **SharePoint offline:** mock determinista ejecuta token flow, selección de biblioteca, creación de carpeta, upload, read-back SHA-256, conflicto 409 y fallo por checksum distinto; 3 tests PASS en push main `47832101574`.
 - [ ] **SharePoint Runtime:** comprobar permiso Graph write efectivo, metadatos, read-back real y checksum contra tenant/biblioteca autorizados.
 - [ ] **Fiscalidad:** validar configuración de emisor, facturación y SIF/Veri*Factu con fuentes BOE/AEAT vigentes.
 - [ ] **Hardware:** probar impresora, cajón y terminal físico.
