@@ -26,6 +26,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Candidata de código `25e5cae00d74a48756815b14df0fe3bb5af719cf`: run [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216), 120 suites / 1.085 PASS / 0 FAIL; ESLint y verificadores SDK indicados SUCCESS. Los seis commits posteriores hasta el HEAD actual modifican únicamente documentación (comparación GitHub verificada).
 - PR abiertas observadas: [#999](https://github.com/nachoortegazgz/marianmadridz/pull/999), [#996](https://github.com/nachoortegazgz/marianmadridz/pull/996), [#979](https://github.com/nachoortegazgz/marianmadridz/pull/979), [#982](https://github.com/nachoortegazgz/marianmadridz/pull/982), [#983](https://github.com/nachoortegazgz/marianmadridz/pull/983). No declarar fusionadas por sus descripciones ni por checks de otro SHA.
 - Wix Preview ya no es el método de prueba acordado para esta fase. El smoke web del dominio publicado es exclusivamente público, HTTPS, read-only y sin credenciales/storage state. No ejecutar flujos de negocio, login, reservas, pagos, escrituras CMS ni acciones destructivas en ese smoke.
+- Runner E2E TPV autenticado sobre el sitio publicado añadido en `scripts/wix-published-site-tpv-e2e.mjs`; modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Wix Runtime autenticado, Bookings/TPV E2E con persistencia, SharePoint write/read-back, hardware y aceptación fiscal **no acreditados**.
 - Issues operativas relevantes: #416 (reconciliación auditable de compensaciones/proyecciones); #164 (bridge/calendario); #209 (SIF/Veri*Factu); #972 (pedidos POS históricos). Releer cada issue antes de intervenir.
 - Decisión: **NO-GO comercial**. CI offline verde no equivale a Runtime, conciliación, aceptación fiscal ni hardware.
@@ -63,6 +64,8 @@ No convertir CI offline en Runtime PASS. El smoke público no sustituye pruebas 
 | Arquitectura, SSOT e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
 | Flujo TPV, pagos, caja y Cierre Z | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) |
 | Secuencia de hitos pendientes | [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) |
+| Smoke público read-only | [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) |
+| TPV publicado autenticado | [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) |
 | Criterios GO/NO-GO | [RELEASE-READINESS](RELEASE-READINESS.md) |
 | Tareas ejecutables | [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) |
 | Integración SharePoint | [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) |
