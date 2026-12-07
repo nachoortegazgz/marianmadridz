@@ -1,13 +1,13 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1010; CI push verificado)  
+**Corte:** 2026-12-07 (post-merge #1012; CI push verificado)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS en main:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
-**Último SHA candidato con suite SharePoint ampliada:** `bbad89f9d7b23e7864adebc0849847749bf4a072` (PR #1012; CI SUCCESS, pendiente de merge).  
+**Último SHA de código/workflow con CI SUCCESS en main:** `d62f458288c76d8c22507ea112c025875779ab17`  
+**PR #1012:** integrada en `d62f458288c76d8c22507ea112c025875779ab17`; CI push SUCCESS.  
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado tras merge #1010:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`. El push de este SHA ejecutó de nuevo el workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
+**HEAD main verificado tras merge #1012:** `d62f458288c76d8c22507ea112c025875779ab17`. Backend offline quality gates y Gitleaks del push finalizaron SUCCESS.
 
 ## 1. CI verificado
 
@@ -20,6 +20,8 @@
 | CI offline + sintaxis runner/URL guard | [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) | SUCCESS (PR #1009 head) |
 | Gitleaks PR #1009 | [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571) | SUCCESS |
 | CI offline tras merge #1010 | [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004) | SUCCESS (main `251d711`) |
+| CI offline tras merge #1012 | [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) | SUCCESS (main `d62f458`; 121 suites / 1.089 PASS / 0 FAIL) |
+| Gitleaks tras merge #1012 | [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) | SUCCESS |
 | Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
 | CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
@@ -49,7 +51,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**PR abiertas:** ninguna en la consulta posterior al merge #1010. #1010 se fusionó mediante squash en `251d71149d50e06bcf6356c6836f2b8659cafeb3`; las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables.
+**Corte previo a esta intervención:** PR #1012 integrada mediante squash; no había PR abiertas en la consulta inmediatamente posterior. La rama actual de trabajo se detalla en la PR asociada a esta intervención; no fusionar sin CI del SHA exacto.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
@@ -66,18 +68,24 @@ Motivos principales:
 - **Wix Runtime autenticado / persistencia:** no acreditado.
 - **Bookings simple/dual y gap:** tests offline existentes; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** tests offline existentes; ciclo completo Runtime, conciliación y hardware no acreditados.
-- **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS en `sharePointGraph.offline.integration.test.mjs`. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
+- **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS en run `47828192214`. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
 - **Fiscal / SIF / Veri*Factu:** no aceptado ni habilitado como flujo productivo.
 - **Hardware:** impresora, cajón y terminal físico no comprobados.
 
 ## 5. Issues que requieren relectura antes de actuar
 
-- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): conciliación auditable de compensaciones/proyecciones; no ejecutar writer sin lectura CMS actual.
+- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): P0 abierto. `reconcileUnverifiedCajaActual()` ya exige singleton exacto, estado legacy estructural, lock y ledgers TPV sin filas no marcadas QA, pero en `main` no persistía auditoría ni exponía reconciliación independiente. Esta rama añade `ensureLegacyCajaReconciliationAudit()` append-only y WebMethod `reconciliarCajaLegacy` autenticada/rate-limited que migra a bootstrap cerrado sin abrir sesión, con read-back. Tres compensaciones fiscales siguen `PENDING_RECOVERY/attempts=0`; #10033 requiere ledger original y rectificativa fuente; pago #10033 conserva discrepancia canal POS vs payload histórico ONLINE; #10032 es mixto Stores+Bookings y permanece MANUAL; bookings cancelados y CitasF2 aún discrepantes. No reintentar ni crear ledger/movimientos. Wix Runtime no ejecutado.
 - [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge/calendario.
 - [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu.
 - [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972): pedidos POS históricos; no importarlos automáticamente al ledger TPV.
 
-## 6. Decisiones operativas vigentes
+## 6. Limpieza QA y cobertura de suites
+
+- Retirados del árbol activo los residuos de Wix Preview: `wix-preview-smoke.mjs`, `generate-wix-preview-storage-state.mjs`, `wix-preview-authenticated.mjs`, `generate-storage-state.js`, `wix-publish-pty.py` y `PLAYWRIGHT-EDGE-AUTH.md`.
+- `tpv.caja-reconciliation.core.test.mjs` y los contratos de smoke público/runner TPV publicado se registran en Layer 2. Se eliminan de Layer 2 tres suites duplicadas ya ejecutadas en Layer 1 (`controlOperativo.hooks`, `events.booking-canceled.integrity`, `unit.ssot.v5011`).
+- Test contractual añadido para asegurar que `reconciliarCajaLegacy` no abre sesión ni escribe movimientos/ventas/cierres. La ejecución CI de esta rama está pendiente.
+
+## 7. Decisiones operativas vigentes
 
 1. Sitio QA designado: `https://www.marianmadrid.es`; clasificación QA solo cambia por orden expresa del propietario.
 2. Smoke público anónimo read-only; no login, reservas, ventas, pagos, cancelaciones, escrituras CMS ni notificaciones.
