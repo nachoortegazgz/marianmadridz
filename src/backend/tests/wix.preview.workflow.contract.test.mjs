@@ -367,6 +367,9 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
+    assert.match(pty, /WIX_PREVIEW_PIPELINE_TASK_NOT_FOUND/);
+    assert.doesNotMatch(pty, /WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR|retrying Preview is safe/);
+    assert.ok(workflow.includes("no automatic retry is performed because deployment state is unconfirmed"));
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
     assert.ok(workflow.includes('REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk'));
     assert.ok(workflow.includes('test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA"'));
@@ -450,6 +453,7 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch once; PR Pre
     assert.match(pty, /SELECTION_SUBMIT_DELAY_SECONDS = 0\.75/);
     assert.match(pty, /time\.sleep\(SELECTION_SUBMIT_DELAY_SECONDS\)/);
     assert.match(pty, /Submitted Return once for Remote - default branch after selector settle/);
+    assert.doesNotMatch(pty, /retrying Preview is safe/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
