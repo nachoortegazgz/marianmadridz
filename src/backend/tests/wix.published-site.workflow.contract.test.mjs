@@ -17,7 +17,7 @@ test("published-site Runtime targets the live domain without invoking Wix Previe
 
 test("legacy Wix CLI Preview workflow has been removed from the repository", async () => {
     await assert.rejects(
-        readFile(legacyPreviewWorkflow),
+        readFile(legacyWorkflowUrl),
         (error) => error?.code === "ENOENT",
         "legacy Preview workflow must not be reintroduced",
     );
