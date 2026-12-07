@@ -49,7 +49,7 @@ Archivo: `src/backend/exports/sharePointGraph.js`.
 - Para `PRODUCTION_CANDIDATE`, devuelve `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`.
 - `ensureTargetFolder()` obtiene el ID de la raíz del drive y recorre cada segmento de la ruta.
 - `ensureChildFolder()` consulta los hijos del padre antes de crear nada. Si ya existe el nombre, exige que el elemento sea una carpeta y tenga ID.
-- El recorrido de rutas aprobadas llama a `ensureChildFolder(..., true)` para cada segmento. Por tanto, crea cualquier segmento ausente de esas dos rutas, incluida la raíz productiva y la carpeta de periodo, mediante Graph `POST /drives/{driveId}/items/{parentId}/children`, con `folder: {}` y `@microsoft.graph.conflictBehavior: "fail"`.
+- El recorrido de rutas aprobadas llama a `ensureChildFolder(..., true)` para cada segmento. Por tanto, crea cualquier segmento ausente de esas dos rutas, incluida la raíz productiva y la carpeta de periodo, mediante Graph `POST /drives/{driveId}/items/{parentId}/children`, con `folder: {}` y el parámetro de consulta `?%40microsoft.graph.conflictBehavior=fail` en la URL.
 - Si Graph devuelve conflicto HTTP 409/412, vuelve a consultar el padre y acepta la carpeta si ya existe y es válida. Esto cubre la carrera de dos procesos que intentan crear el mismo segmento.
 - `targetFolderPath()` solo genera dos rutas cerradas: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. No se aceptan rutas libres del usuario ni rutas configuradas en secretos.
 - El listado de hijos sigue `@odata.nextLink` con un límite de cinco páginas; si quedan páginas pendientes, devuelve `C3_GRAPH_TARGET_FOLDER_PAGINATION_LIMIT`.
@@ -298,9 +298,11 @@ La corrección elimina esa excepción y llama a `ensureChildFolder(driveId, pare
 - `_QA_SINTETICO`
 - `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`
 
-Se conserva comprobación previa de existencia, validación de tipo carpeta, conflicto `409/412`, `conflictBehavior=fail`, paginación limitada y validación de ruta. No se crea ninguna biblioteca, ni se alteran/borran carpetas existentes.
+Se conserva comprobación previa de existencia, validación de tipo carpeta, conflicto `409/412`, `conflictBehavior=fail` en la URL (no en el body), paginación limitada y validación de ruta. No se crea ninguna biblioteca, ni se alteran/borran carpetas existentes.
 
-**Prueba de regresión:** `src/backend/tests/sharePointGraph.contract.test.mjs`, dentro del contrato de routing, exige que el recorrido permita crear cada segmento de las rutas allowlist y que se conserve `conflictBehavior`. La prueba no se ha ejecutado en esta intervención.
+**Prueba de regresión:** `src/backend/tests/sharePointGraph.contract.test.mjs`, dentro del contrato de routing, exige que el recorrido permita crear cada segmento de las rutas allowlist, que el parámetro `conflictBehavior=fail` aparezca en la URL del POST de carpetas y que no se envíe en el cuerpo. La prueba no se ha ejecutado en esta intervención.
+
+La ubicación del parámetro se ajusta a la nota de Microsoft Graph sobre `driveItem`: la anotación `@microsoft.graph.conflictBehavior` debe incluirse en la URL y no en el body ([Microsoft Learn — driveItem resource](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0), sección *Instance Attributes*). La API oficial de creación de carpetas documenta el POST a `/drives/{drive-id}/items/{parent-item-id}/children` ([Microsoft Learn — Create a folder](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0)).
 
 | Elemento | Estado actualizado |
 |---|---|
@@ -311,3 +313,8 @@ Se conserva comprobación previa de existencia, validación de tipo carpeta, con
 | Permiso Graph `write` efectivo | [Pendiente] |
 
 **Commits de la rama de continuidad:** código adaptador `a8ec121a13d5ff05e475568e9edfd33e43f33429`; primera prueba `341ce04d8e7246e28754ef03afa93b8507b0c83c`; refuerzo de prueba `432ddc69f1ff23633ad074b025404a1c2149de0c`. La rama `docs/c3-development-handoff-20261207` se presenta en [PR #979](https://github.com/nachoortegazgz/marianmadridz/pull/979), actualmente abierta y sin resultado CI disponible para el HEAD más reciente. No está fusionada en `main`.
+
+
+### Corrección adicional — ubicación de conflictBehavior
+
+La inspección de la documentación oficial Microsoft Graph detectó que `@microsoft.graph.conflictBehavior` debe ir en la URL, no en el cuerpo JSON del `DriveItem`. El POST de creación de carpetas ahora usa `children?%40microsoft.graph.conflictBehavior=fail`; el body contiene únicamente `name` y `folder`. El contrato de regresión comprueba la query y rechaza el antiguo atributo en el body. Referencias oficiales: [driveItem resource — Instance Attributes](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0) y [Create a folder](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0).
