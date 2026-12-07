@@ -12,7 +12,7 @@
 | QA, marcador y efectos externos | [QA-TESTING-POLICY](QA-TESTING-POLICY.md) |
 | Arquitectura, autoridad e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
 | Contrato TPV | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) |
-| Wix Runtime y Playwright | [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md) |
+| Smoke del sitio publicado | [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) |
 | Auditoría Gemini | [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) y [auditoría original](../AUDITORI%20GEMINI%20H2O.md) |
 | Esquema físico CMS | [ESQUEMA_CMS](ESQUEMA_CMS.md), snapshot fechado |
 | Código backend | [Backend README](../src/backend/README.md) y [TPV README](../src/backend/tpv/README.md) |
@@ -28,4 +28,5 @@
 - Un punto de auditoría no se considera bug confirmado hasta contrastarlo con el HEAD actual.
 - Actualizar los documentos rectores solo cuando cambie el estado, decisión o contrato; no duplicar métricas.
 - No marcar Runtime por CI offline, mocks, lint ni login CLI.
+- No ejecutar Wix CLI Preview; el workflow fue retirado. El smoke publicado es read-only y no corre en PR.
 
