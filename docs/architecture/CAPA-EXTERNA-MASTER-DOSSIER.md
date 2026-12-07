@@ -215,7 +215,7 @@ Privacidad: no exportar PAN/CVV, tokens, contraseñas, secretos, cookies ni cred
 | ID | Entrega | Responsable | Evidencia | Estado |
 |---|---|---|---|---|
 | EXT-01 | Identificar tenant M365/dominio | Propietario/IT | Tenant ID y dominio verificados | PENDIENTE |
-| EXT-02 | Identificar y preservar sitio/biblioteca existentes | Admin M365 | Site ID, drive ID y read-back de la biblioteca existente | VERIFICADO EN EXISTENCIA; ACL PENDIENTE |
+| EXT-02 | Identificar y preservar sitio/biblioteca existentes | Admin M365 | Site ID y drive ID identificados; read-back de contenido y ACL aún pendiente | EXISTENCIA VERIFICADA; ACL/READ-BACK PENDIENTES |
 | EXT-03 | Metadatos condicionales y vista documental | Admin M365 | ADR declara 13 columnas opcionales, siete índices y vista All Documents; validar configuración/validadores | APLICADO PROVISIONALMENTE; VALIDADORES PENDIENTES |
 | EXT-04 | Versionado, retención, DLP, auditoría, MFA | Admin M365 + asesoría | Configuración real aprobada | PENDIENTE |
 | EXT-05 | Identidad técnica/permisos mínimos | IT | App/identidad, scopes, vault | PENDIENTE |
