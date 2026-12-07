@@ -14,7 +14,7 @@
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): sitio, biblioteca, árbol documental y estado real de integración.
 - [ADR-2026-10-04-001-Metadatos-Condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md): copia de referencia del ADR alojado en SharePoint.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): contrato funcional TPV.
-- [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md): requisitos y procedimiento para Wix CLI Preview + Playwright Runtime E2E.
+- [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md): smoke público read-only; sin Wix Preview ni verificación Runtime en PR.
 - [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): contraste punto a punto de la auditoría original.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia de esquema; no sustituye una lectura CMS live.
 - [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md): navegación para asistentes.
@@ -26,7 +26,7 @@
 - [Backend TPV](../src/backend/tpv/README.md).
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Runbook Wix CLI + Playwright Runtime E2E](WIX-RUNTIME-E2E-RUNBOOK.md).
+- [Smoke sitio publicado read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
 ## Auditorías y evidencias
 
@@ -38,6 +38,8 @@
 - [Contrato conciliación de sesión TPV](audits/2026-12-03-tpv-session-reconciliation-contract.md).
 
 ## Histórico
+
+- [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md) y [WIX-PREVIEW-AUTHENTICATED-RUNNER](WIX-PREVIEW-AUTHENTICATED-RUNNER.md): procedimientos retirados el 2026-12-07; conservar solo como evidencia histórica.
 
 Los snapshots, handoffs y auditorías fechados se conservan en [archive/](archive/). No son instrucciones operativas ni lecturas CMS actuales. Recuperar solo el documento necesario para la tarea; no cargar el histórico completo por defecto.
 
