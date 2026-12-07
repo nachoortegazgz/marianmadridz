@@ -465,7 +465,7 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview 
     assert.match(pty, /Wix CLI acknowledged the selected source/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
-    assert.match(pty, /did not acknowledge the submitted Preview source selection/);
+    assert.match(pty, /did not acknowledge the submitted \{command\} source selection/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
     assert.match(pty, /if command == "preview" and preview_source == "remote"/);
     assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
