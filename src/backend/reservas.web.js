@@ -65,7 +65,7 @@ import {
     saveItem,
     insertItem as dalInsert,
 } from "backend/dataAccess";
-import { availabilityTimeSlots, extendedBookings } from "@wix/bookings";
+import { availabilityTimeSlots, extendedBookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 import { members } from "@wix/members";
 import {
@@ -117,6 +117,7 @@ const log = logger;
 const SERVICIOS_COL = BUSINESS_COLLECTIONS.SERVICIOS_CATALOGO;
 const CITAS_COL = BUSINESS_COLLECTIONS.CITAS_F2;
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+const getNativeServiceElevated = auth.elevate(services.getService);
 const CONTROL_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const CT_DUAL_CACHE = CONTROL_TYPE.DUAL_CACHE;
 const CT_DAYS_CACHE = CONTROL_TYPE.DAYS_CACHE;
@@ -599,15 +600,31 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const calculatedDuration = allowCombine ? phase1Duration + exposureDuration + phase2Duration : phase1Duration;
     const durationCandidate = Math.max(storedTotalDuration, calculatedDuration);
     const estimatedTotal = durationCandidate > 0 ? durationCandidate : 30;
-    const title = _safeTrim(_readField(service, "title")) || "Servicio";
-    const price = Number(_readField(service, "price")) || 0;
-    const currency = _safeTrim(_readField(service, "currency")) || "EUR";
-    const slug = _safeTrim(_readField(service, "slug")) || null;
-    const mainMedia = _extractMediaUrl(_readField(service, "mainMedia"));
+    const nativeService = await withTimeout(
+        getNativeServiceElevated(serviceId, {}),
+        WATCHDOG_TIMEOUT_MS,
+        "getNativeBookingService"
+    );
+    const nativeId = _safeTrim(nativeService?._id || nativeService?.id);
+    if (!nativeService || nativeId !== serviceId) {
+        throw new Error("NATIVE_BOOKING_SERVICE_NOT_FOUND");
+    }
+    const nativePrice = nativeService?.payment?.fixed?.price?.value;
+    const price = nativeService?.payment?.rateType === "FIXED" &&
+        nativePrice !== undefined && nativePrice !== null && nativePrice !== ""
+        ? Number(nativePrice)
+        : null;
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+        throw new Error("NATIVE_BOOKING_SERVICE_PRICE_INVALID");
+    }
+    const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
+    const title = _safeTrim(nativeService.name) || "Servicio";
+    const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
+    const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
     const location = _safeTrim(_readField(service, "location")) || null;
     const locationId = _extractFirstRelationId(_readField(service, "locationId")) || null;
-    const tagLine = _safeTrim(_readField(service, "tagLine")) || null;
-    const description = _safeTrim(_readField(service, "description")) || null;
+    const tagLine = _safeTrim(nativeService.tagLine || _readField(service, "tagLine")) || null;
+    const description = _safeTrim(nativeService.description || _readField(service, "description")) || null;
     const recommendations = _normalizeRecommendations(_readField(service, "recomendaciones"));
     const nameRef = _readField(service, "name");
     const referencedAddons = Array.isArray(nameRef) ? nameRef : [];
@@ -635,9 +652,9 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         exposureDuration,
         allowCombine,
         linkedPhases: allowCombine ? linkedPhases : null,
-        clientHidden,
-        onlinePayment: _readField(service, "onlinePayment") !== false,
-        inPersonPayment: _readField(service, "inPersonPayment") !== false,
+        clientHidden: clientHidden || nativeService.hidden === true,
+        onlinePayment: nativeService.payment?.options?.online === true,
+        inPersonPayment: nativeService.payment?.options?.inPerson === true,
         addOnOptions,
         recommendations,
     };

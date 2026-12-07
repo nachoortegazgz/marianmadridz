@@ -156,6 +156,10 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
       pagingMetadata: { cursors: {} },
     };
   });
+const nativeServices = new Map();
+mocks.webMethods.register('@wix/bookings', 'services::getService',
+  async (serviceId) => nativeServices.get(String(serviceId)) || null);
+
 
 const RW = await import('backend/reservas.web.js');
 
@@ -168,12 +172,27 @@ function resetState() {
   nativeBookingsState.bookings = [];
   nativeBookingsState.error = null;
   nativeBookingsState.calls.length = 0;
+  nativeServices.clear();
 }
 
-function seedService(row) {
+function seedService(row, nativeOverrides = {}) {
   const rows = wixDataMock._store.get(SVC_COL) || [];
   rows.push({ _id: row.serviceId, ...row });
   wixDataMock._store.set(SVC_COL, rows);
+  nativeServices.set(row.serviceId, {
+    _id: row.serviceId,
+    name: row.title,
+    description: row.description,
+    tagLine: row.tagLine,
+    hidden: false,
+    mainSlug: row.slug ? { name: row.slug } : null,
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: String(row.price), currency: row.currency } },
+      options: { online: row.onlinePayment !== false, inPerson: row.inPersonPayment !== false },
+    },
+    ...nativeOverrides,
+  });
   return row;
 }
 
@@ -227,6 +246,21 @@ function basePricingPlanRow(over = {}) {
 // ---------------------------------------------------------------------------
 // CATALOG MAPPING (_mapServiceImport2ToUX)
 // ---------------------------------------------------------------------------
+
+test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {
+  resetState();
+  const row = baseServiceRow({ price: 60, currency: 'EUR' });
+  seedService(row, {
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: "72.50", currency: "EUR" } },
+      options: { online: true, inPerson: true },
+    },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.price, 72.5);
+  assert.strictEqual(mapped.currency, "EUR");
+});
 
 test('RES-MAP-01 simple service maps canonical keys and durations', async () => {
   resetState();
