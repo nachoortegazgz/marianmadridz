@@ -203,14 +203,16 @@ test("admin C3 widget uses the versioned bridge and exposes only the outbox work
 });
 
 test("cashier DTO is consumed only by the Marian manager panel", () => {
-  assert.match(cashierBackend, /netAmount:/);
-  assert.match(cashierBackend, /totalOperations,/);
+  assert.match(cashierBackend, /totalOperations:/);
   assert.match(cashierBackend, /operationDate:/);
+  assert.match(adminPage, /netAmount:/);
+  assert.match(adminPage, /totalOperations:/);
+  assert.match(adminPage, /operationDate,/);
   assert.match(adminHtml, /money\(state\.netAmount\)/);
   assert.match(adminHtml, /state\.totalOperations/);
   assert.match(adminHtml, /state\.operationDate/);
-  assert.match(cashierBackend, /lastOperation,/);
-  assert.match(cashierBackend, /sessionPayments:/);
+  assert.match(adminPage, /lastOperation:/);
+  assert.match(adminPage, /sessionPayments:/);
   assert.match(adminHtml, /state\.sessionPayments/);
   assert.match(adminHtml, /state\.lastOperation/);
   assert.match(adminHtml, /op\.hash/);

@@ -186,6 +186,21 @@ function _readField(item, field) {
     return item[field] ?? item.data?.[field] ?? item.fields?.[field] ?? null;
 }
 
+function _extractMediaUrl(value) {
+    if (!value) return "";
+    if (typeof value === "string") return _safeTrim(value);
+    if (typeof value === "object") return _safeTrim(value.url || value.src || value.fileUrl || "");
+    return "";
+}
+
+function _extractFirstRelationId(value) {
+    if (!value) return "";
+    if (typeof value === "string") return _safeTrim(value);
+    if (Array.isArray(value)) return _extractFirstRelationId(value[0]);
+    if (typeof value === "object") return _safeTrim(value._id || value.id || value.locationId || "");
+    return "";
+}
+
 function _resolveAddonContext(service, requestedAddonIds) {
     const catalog = Array.isArray(service?.addOnOptions) ? service.addOnOptions : [];
     const catalogIds = new Set(catalog.map((a) => _safeTrim(a?.addonId || "")).filter((id) => _looksLikeGuid(id)));
@@ -646,6 +661,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         clientHidden: clientHidden || nativeService.hidden === true,
         onlinePayment: nativeService.payment?.options?.online === true,
         inPersonPayment: nativeService.payment?.options?.inPerson === true,
+        nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         addOnOptions,
         recommendations,
     };

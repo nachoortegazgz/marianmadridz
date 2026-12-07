@@ -1267,8 +1267,9 @@ test("TPV WebMethods delegate access to native Wix page visibility without backe
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
-    assert.match(identity, /"WIX_UNRESOLVED"/);
-    assert.doesNotMatch(identity, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
+    assert.match(identity, /TPV_AUTHENTICATION_REQUIRED/);
+    assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
+    assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
     assert.match(operatorContext, /wql\.eq\("identityStatus", "VERIFICADO"\)/);
