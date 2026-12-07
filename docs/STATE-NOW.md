@@ -50,7 +50,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**PR abiertas:** ninguna en la consulta posterior al merge #1012. #1010 y #1012 se integraron; las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables. #1011 se cerró como supersedida y no fue fusionada.
+**PR revisadas hasta #1012:** #1010 y #1012 integradas; #1011 cerrada como supersedida y no fusionada. Consultar GitHub para el listado vivo de PR abiertas.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
@@ -61,7 +61,7 @@ Motivos principales:
 ## 4. Entornos y pruebas
 
 - **CI/offline:** verificado en el SHA indicado.
-- **Smoke web pública:** workflow y crawler versionados; ejecución no acreditada.
+- **Smoke web pública:** workflow y crawler versionados; no ejecutado en esta intervención, cuyo alcance fue offline.
 - **TPV publicado autenticado:** runner versionado, modo read-only por defecto; no ejecutado.
 - **Escrituras QA E2E:** no ejecutadas en este corte.
 - **Wix Runtime autenticado / persistencia:** no acreditado.
