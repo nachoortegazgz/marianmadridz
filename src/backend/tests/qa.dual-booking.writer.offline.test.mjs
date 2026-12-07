@@ -231,10 +231,10 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF2.bookedEntity.slot.resource.id || bodyF2.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
   assert.equal(writerCalls[1].options, undefined, 'native availability validation remains enabled for F2');
-  assert.deepEqual(nativeServiceLookups, [F1_SERVICE_ID, F2_SERVICE_ID],
-    'only the public parent service is gated by onlineBooking; hidden linked F2 is an internal phase');
+  assert.deepEqual(nativeServiceLookups, [F2_SERVICE_ID, F1_SERVICE_ID],
+    'native metadata is loaded for linked F2 before the public parent F1');
   assert.equal(nativeServiceLookups.includes(F2_SERVICE_ID), true,
-    'F2 with native onlineBooking.enabled=false must not be rejected by the public booking gate');
+    'F2 native metadata is loaded without treating its disabled onlineBooking flag as the parent booking gate');
 
   const citas = wixDataMock._store.get('CitasF2') || [];
   assert.equal(citas.length, 2, 'two independent native bookings must produce two CitasF2 rows');
