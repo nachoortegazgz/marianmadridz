@@ -402,7 +402,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
         with open(log_path, "a", encoding="utf-8") as transcript:
             transcript.write("\n[controller] " + str(error) + "\n")
             if command == "preview" and retryable_pipeline_error:
-                transcript.write("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\\n")
+                transcript.write("WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR\n")
             if (
                 command == "preview"
                 and isinstance(error, TimeoutError)
