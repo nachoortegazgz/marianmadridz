@@ -506,9 +506,9 @@ test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser 
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /PLAYWRIGHT_BROWSERS_PATH="\$RUNNER_TEMP\/playwright-browsers"/);
     assert.match(workflow, /echo "PLAYWRIGHT_BROWSERS_PATH=\$PLAYWRIGHT_BROWSERS_PATH" >> "\$GITHUB_ENV"/);
-    assert.match(workflow, /npm install --global @playwright\/test@1\.65\.2/);
+    assert.match(workflow, /npm install --prefix "\$RUNNER_TEMP\/playwright" --no-audit --no-fund @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
     assert.match(workflow, /PLAYWRIGHT_CHANNEL: msedge/);
-    assert.match(workflow, /playwright install --with-deps msedge/);
+    assert.match(workflow, /node_modules\/\.bin\/playwright" install --with-deps msedge/);
     assert.match(workflow, /timeout-minutes: 15/);
     assert.match(workflow, /import \{ createRequire \} from "node:module"/);
     assert.match(workflow, /const moduleRoot = process\.env\.PLAYWRIGHT_MODULE_ROOT/);
@@ -553,7 +553,7 @@ test("WIX-PREVIEW-23 Playwright packages are pinned explicitly and browser chann
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
     const smoke = await readFile(siteSmokeUrl, "utf8");
-    assert.match(workflow, /npm install --global @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
+    assert.match(workflow, /npm install --prefix "\$RUNNER_TEMP\/playwright" --no-audit --no-fund @playwright\/test@1\.65\.2 playwright@1\.65\.2/);
     assert.match(workflow, /process\.env\.PLAYWRIGHT_CHANNEL \\|\\| "msedge"/);
     assert.match(runner, /process\.env\.PLAYWRIGHT_CHANNEL/);
     assert.match(smoke, /process\.env\.PLAYWRIGHT_CHANNEL \\|\\| "msedge"/);
