@@ -1034,6 +1034,95 @@ export function TransaccionesTPV_beforeInsert(item) {
     }
 }
 
+const TPV_TRANSACTION_IMMUTABLE_FIELDS = Object.freeze([
+    "_id", "sessionId", "customerContactId", "lineas",
+    "subtotalNeto", "subtotalNetoMinor", "impuestosTotal", "impuestosTotalMinor",
+    "totalVenta", "totalVentaMinor", "operatorId", "operatorResourceId",
+    "createdAt", "sourceType", "recordTimestamp", "requestFingerprint",
+    "currency", "traceId",
+]);
+
+const TPV_TRANSACTION_MUTABLE_FIELDS = new Set([
+    "orderId", "orderPaymentStatus", "paymentSelection", "medioPago",
+    "status", "requiresReconciliation", "draftOrderReason", "cancelledAt",
+    "_updatedDate", "updatedAt",
+]);
+
+function _serializeTpvImmutableValue(value) {
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) return value.map(_serializeTpvImmutableValue);
+    if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((result, key) => {
+            result[key] = _serializeTpvImmutableValue(value[key]);
+            return result;
+        }, {});
+    }
+    return value;
+}
+
+function _assertTpvPaymentSelectionTransition(previous, next) {
+    if (!Array.isArray(previous) || !Array.isArray(next) || previous.length !== next.length) {
+        _schemaError("TPV_PAYMENT_SELECTION_APPEND_ONLY");
+    }
+    const immutableKeys = ["medioPago", "importe", "importeCambio", "importeAplicado", "externalReference", "externalPaymentConfirmed"];
+    const mutableKeys = new Set([
+        "paymentIntentId", "createdDate", "amountMinor", "confirmed", "writeStatus",
+        "paymentId", "paymentStatus", "orderPaymentStatus", "ledgerMovementId",
+    ]);
+    for (let index = 0; index < previous.length; index += 1) {
+        const before = previous[index] || {};
+        const after = next[index] || {};
+        for (const key of immutableKeys) {
+            if (JSON.stringify(_serializeTpvImmutableValue(before[key])) !==
+                JSON.stringify(_serializeTpvImmutableValue(after[key]))) {
+                _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
+            }
+        }
+        for (const key of Object.keys(after)) {
+            if (!Object.prototype.hasOwnProperty.call(before, key) && !mutableKeys.has(key)) {
+                _schemaError("TPV_PAYMENT_SELECTION_FIELD_NOT_ALLOWED");
+            }
+        }
+        for (const key of Object.keys(before)) {
+            if (!Object.prototype.hasOwnProperty.call(after, key) && !mutableKeys.has(key)) {
+                _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
+            }
+            if (mutableKeys.has(key) && Object.prototype.hasOwnProperty.call(after, key) &&
+                key === "paymentIntentId" && before[key] && before[key] !== after[key]) {
+                _schemaError("TPV_PAYMENT_INTENT_ID_IMMUTABLE");
+            }
+        }
+    }
+}
+
+function _assertTpvStatusTransition(previous, next) {
+    const statusTransitions = {
+        PENDING_PAYMENT: new Set(["PENDING_PAYMENT", "CONFIRMADA", "PAID", "CANCELADA"]),
+        CONFIRMADA: new Set(["CONFIRMADA", "PAID"]),
+        PAID: new Set(["PAID"]),
+        CANCELADA: new Set(["CANCELADA"]),
+    };
+    const previousStatus = String(previous || "").trim().toUpperCase();
+    const nextStatus = String(next || "").trim().toUpperCase();
+    if (previousStatus !== nextStatus &&
+        !statusTransitions[previousStatus]?.has(nextStatus)) {
+        _schemaError("TPV_STATUS_TRANSITION_INVALID");
+    }
+}
+
+function _assertTpvOrderPaymentTransition(previous, next) {
+    const transitions = {
+        NOT_PAID: new Set(["NOT_PAID", "PARTIALLY_PAID", "PAID"]),
+        PARTIALLY_PAID: new Set(["PARTIALLY_PAID", "PAID"]),
+        PAID: new Set(["PAID"]),
+    };
+    const before = String(previous || "").trim().toUpperCase();
+    const after = String(next || "").trim().toUpperCase();
+    if (before !== after && !transitions[before]?.has(after)) {
+        _schemaError("TPV_ORDER_PAYMENT_TRANSITION_INVALID");
+    }
+}
+
 export async function TransaccionesTPV_beforeUpdate(item) {
     const id = _safeTrim(item?._id);
     if (!id) _schemaError("TransaccionesTPV update requires _id");
@@ -1044,6 +1133,25 @@ export async function TransaccionesTPV_beforeUpdate(item) {
         CONSISTENCY.STRONG
     );
     if (!original) _schemaError("TransaccionesTPV update target not found");
+
+    for (const field of TPV_TRANSACTION_IMMUTABLE_FIELDS) {
+        if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
+            JSON.stringify(_serializeTpvImmutableValue(item?.[field]))) {
+            _schemaError("TPV_TRANSACTION_IMMUTABLE_FIELD:" + field);
+        }
+    }
+    const fields = new Set([...Object.keys(original), ...Object.keys(item || {})]);
+    for (const field of fields) {
+        if (field === "paymentSelection" || TPV_TRANSACTION_IMMUTABLE_FIELDS.includes(field) ||
+            TPV_TRANSACTION_MUTABLE_FIELDS.has(field)) continue;
+        if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
+            JSON.stringify(_serializeTpvImmutableValue(item?.[field]))) {
+            _schemaError("TPV_TRANSACTION_UPDATE_FIELD_NOT_ALLOWED:" + field);
+        }
+    }
+    _assertTpvStatusTransition(original.status, item.status);
+    _assertTpvOrderPaymentTransition(original.orderPaymentStatus, item.orderPaymentStatus);
+    _assertTpvPaymentSelectionTransition(original.paymentSelection, item.paymentSelection);
 
     try {
         assertTransaccionesTPVRecord(item);
