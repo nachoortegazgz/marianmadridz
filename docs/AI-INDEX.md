@@ -1,31 +1,15 @@
 # AI-INDEX — mapa de recuperación
 
-**Vigencia:** 2026-12-07. Entrada: [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Fuente consultiva única:** [AI-CONTEXT](AI-CONTEXT.md).
 
-| Necesidad | Fuente primaria |
-|---|---|
-| Estado actual, HEAD, CI y bloqueadores | [STATE-NOW](STATE-NOW.md) |
-| Tareas pendientes y gates operativos | [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) |
-| Secuencia y dependencias de cierre | [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) |
-| GO/NO-GO y aceptación | [RELEASE-READINESS](RELEASE-READINESS.md) |
-| Directrices para IA/agentes/desarrollo | [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) |
-| QA, marcador y efectos externos | [QA-TESTING-POLICY](QA-TESTING-POLICY.md) |
-| Arquitectura, autoridad e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
-| Contrato TPV | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) |
-| Wix Runtime y Playwright | [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md) |
-| Auditoría Gemini | [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md) y [auditoría original](../AUDITORI%20GEMINI%20H2O.md) |
-| Esquema físico CMS | [ESQUEMA_CMS](ESQUEMA_CMS.md), snapshot fechado |
-| Código backend | [Backend README](../src/backend/README.md) y [TPV README](../src/backend/tpv/README.md) |
-| Pruebas Wix Runtime | [RUNTIME-TEST-PLAN](../tests/runtime/RUNTIME-TEST-PLAN.md) y [QA-EXECUTION-MATRIX](../tests/runtime/QA-EXECUTION-MATRIX.md) |
-| Integración externa | [Dossier Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md) |
-| Documentación histórica | [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) |
+Este índice se conserva por compatibilidad con referencias antiguas. No mantiene un segundo mapa de documentos ni duplica reglas. Leer AI-CONTEXT primero y abrir solo la fuente específica indicada allí.
 
-## Reglas de recuperación
+- Estado vivo: [STATE-NOW](STATE-NOW.md).
+- Directrices: [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md).
+- QA y efectos externos: [QA-TESTING-POLICY](QA-TESTING-POLICY.md).
+- Arquitectura: [PROJECT-CANON](PROJECT-CANON.md).
+- TPV: [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md).
+- Readiness: [RELEASE-READINESS](RELEASE-READINESS.md).
+- Plan y checklist: [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) · [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md).
 
-- Comenzar por STATE-NOW y DEPLOYMENT-PENDING-CHECKLIST; no usar handoffs fechados como estado actual.
-- Cargar solo el contrato del dominio afectado; no cargar auditorías históricas completas por defecto.
-- Abrir el archivo fuente y el código vigente antes de aceptar un diagnóstico histórico.
-- Un punto de auditoría no se considera bug confirmado hasta contrastarlo con el HEAD actual.
-- Actualizar los documentos rectores solo cuando cambie el estado, decisión o contrato; no duplicar métricas.
-- No marcar Runtime por CI offline, mocks, lint ni login CLI.
-
+Los snapshots y handoffs históricos están en [archive/](archive/) y no deben cargarse por defecto.
