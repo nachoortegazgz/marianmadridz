@@ -10,7 +10,6 @@ const { chromium } = require("playwright");
 const REPORT_FILE = "wix-runtime-site-smoke-report.json";
 const MAX_PAGES = 40;
 const MAX_DEPTH = 3;
-const NAVIGATION_TIMEOUT_MS = 45000;
 const BODY_TIMEOUT_MS = 10000;
 const SKIP_PATH = /\/(?:logout|signout|cancel|delete|remove|refund|checkout|payment|pay|unsubscribe|tpv|cart)(?:\/|$)/i;
 const SENSITIVE_QUERY_KEY = /(?:email|phone|contact.?id|member.?id|order.?id|booking.?id|payment.?id|token|code|state|session.?id|auth|redirect|return.?url)/i;
