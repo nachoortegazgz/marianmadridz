@@ -370,9 +370,7 @@ jobs:
               status=$?
               cat "$ATTEMPT_LOG" >> wix-preview.log
 
-              if ! grep -q \
-                "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" \
-                "$ATTEMPT_LOG"; then
+              if ! grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"; then
 
                 echo "::error::Error no reintentable de Wix Preview (exit $status)"
                 exit "$status"
