@@ -99,7 +99,7 @@ CI offline no equivale a Runtime; login CLI no equivale a Preview; Preview no eq
 
 ### Candidata consolidada
 
-PR [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994), Draft, rama `fix/published-site-runtime-against-main`, HEAD `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
+PR [#994](https://github.com/nachoortegazgz/marianmadridz/pull/994), Draft, rama `fix/published-site-runtime-against-main`, HEAD `0e5d23c2c424566f8e25b9c3804c7e13317b5617`.
 
 Incluye:
 - Smoke crawler del dominio publicado en modo exclusivamente read-only, sin autenticación/storage state, sin escrituras y con allowlist HTTPS.
