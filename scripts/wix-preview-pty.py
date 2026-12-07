@@ -19,6 +19,7 @@ REMOTE_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?[^\s]+|Remot
 DEFAULT_BRANCH_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:(?:origin/)?main\b|the default branch)|Remote\s*-\s*default branch)", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
+PREVIEW_START_RE = re.compile(r"Creating preview deployment", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
     r"Your preview deployment is now available at", re.IGNORECASE
 )
@@ -33,6 +34,7 @@ PUBLISHED_SITE_URL_RE = re.compile(
 PIPELINE_ERROR_RE = re.compile(r"PUBLISH_PIPELINE_TASK_NOT_FOUND", re.IGNORECASE)
 TIMEOUT_SECONDS = 720
 SELECTION_TIMEOUT_SECONDS = 90
+SELECTION_ACK_TIMEOUT_SECONDS = 45
 TERMINAL_ROWS = 40
 TERMINAL_COLUMNS = 120
 
@@ -150,6 +152,7 @@ def self_test() -> None:
     assert DEFAULT_BRANCH_SOURCE_RE.search(publish_selector)
     assert DEFAULT_BRANCH_SOURCE_RE.search(preview_selector)
     assert DEFAULT_BRANCH_SOURCE_RE.search(preview_default_branch_selector)
+    assert PREVIEW_START_RE.search("Creating preview deployment...")
     assert PREVIEW_SUCCESS_RE.search(preview_success)
     assert preview_url(preview_success) == "https://wix.to/DEMO123"
     assert PUBLISH_CONFIRM_RE.search(publish_confirmation)
@@ -209,7 +212,9 @@ def run_cli(command: str, preview_source: str = "local") -> None:
     output = bytearray()
     selected_source = False
     confirmation_sent = False
+    preview_started = False
     preview_success = False
+    selection_sent_at = None
     process_exit_code = None
     started = time.monotonic()
     selection_deadline = started + SELECTION_TIMEOUT_SECONDS
@@ -259,8 +264,9 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                         "Wix Preview did not offer the Remote - default branch source."
                                     )
                                 os.write(master_fd, b"\r")
+                                selection_sent_at = time.monotonic()
                                 print(
-                                    "\n[preview] Selected Remote - default branch after the workflow verified an exact main SHA match.",
+                                    "\n[preview] Submitted Enter for Remote - default branch; waiting for Wix CLI acknowledgement.",
                                     flush=True,
                                 )
                             elif command == "preview":
@@ -268,8 +274,9 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                 os.write(master_fd, b"\x1b[B")
                                 time.sleep(0.2)
                                 os.write(master_fd, b"\r")
+                                selection_sent_at = time.monotonic()
                                 print(
-                                    "\n[preview] Selected Local code from the exact tested checkout.",
+                                    "\n[preview] Submitted Enter for Local code; waiting for Wix CLI acknowledgement.",
                                     flush=True,
                                 )
                             else:
@@ -299,7 +306,12 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                                 flush=True,
                             )
 
+                        if command == "preview" and not preview_started and PREVIEW_START_RE.search(text):
+                            preview_started = True
+                            print("\n[preview] Wix CLI acknowledged the source and started deployment.", flush=True)
+
                         if command == "preview" and PREVIEW_SUCCESS_RE.search(text) and preview_url(text):
+                            preview_started = True
                             preview_success = True
                             print("\n[preview] Wix reported Preview deployment ready.", flush=True)
                             break
@@ -320,6 +332,18 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                     raise TimeoutError(
                         f"Wix CLI did not display the documented {command} source selector "
                         "and both source options within 90 seconds."
+                    )
+
+                if (
+                    command == "preview"
+                    and selected_source
+                    and not preview_started
+                    and selection_sent_at is not None
+                    and time.monotonic() - selection_sent_at >= SELECTION_ACK_TIMEOUT_SECONDS
+                ):
+                    raise TimeoutError(
+                        "Wix CLI did not acknowledge the submitted Preview source selection "
+                        "within 45 seconds; the deployment never reported that it had started."
                     )
 
             if process_exit_code is None:
@@ -373,7 +397,7 @@ def run_cli(command: str, preview_source: str = "local") -> None:
                 command == "preview"
                 and isinstance(error, TimeoutError)
                 and "did not complete within" in str(error)
-                and selected_source
+                and preview_started
             ):
                 transcript.write("WIX_PREVIEW_RETRYABLE_TIMEOUT\n")
         raise
