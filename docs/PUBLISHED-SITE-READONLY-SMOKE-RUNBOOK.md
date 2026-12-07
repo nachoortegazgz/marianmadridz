@@ -1,0 +1,65 @@
+# Published-site read-only smoke — Marian Madrid
+
+**Estado:** procedimiento vigente desde 2026-12-07.  
+**Sitio QA:** `https://www.marianmadrid.es` · Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
+**Workflow:** `.github/workflows/wix-published-site-runtime.yml`.  
+**Runner:** `scripts/wix-runtime-site-smoke.mjs`.
+
+## 1. Política de ejecución
+
+- Wix CLI Preview y su workflow han sido retirados del repositorio. No ejecutar `wix preview`, `wix publish` ni el antiguo controlador PTY.
+- Los pull requests ejecutan exclusivamente gates offline: instalación bloqueada, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint. `npm audit` online se omite en eventos `pull_request`.
+- El smoke del sitio publicado no tiene trigger `pull_request`. Solo se ejecuta tras push a `main` o por despacho manual autorizado.
+- El smoke es público y exclusivamente read-only. No utiliza sesión autenticada ni storage state.
+- Ningún resultado de este smoke acredita reservas, cobros, devoluciones, permisos de WebMethods, escritura CMS, conciliación o cierre Z.
+
+## 2. Contrato del runner
+
+Variables:
+- `WIX_RUNTIME_URL=https://www.marianmadrid.es`
+- `WIX_TPV_E2E_MODE=read-only`
+- `PLAYWRIGHT_MODULE_ROOT`: ruta de módulos Playwright instalada por el workflow.
+
+Validaciones obligatorias:
+- HTTPS y host exacto `marianmadrid.es` o `www.marianmadrid.es`.
+- Puerto estándar, ruta raíz, sin credenciales, query ni fragment.
+- Sin `WIX_PREVIEW_URL`, sin `WIX_STORAGE_STATE_PATH`, sin login y sin cookies.
+- Enlaces internos limitados a los dos hosts permitidos; el alias apex/www se normaliza al origen activo.
+- Se eliminan parámetros sensibles y se excluyen rutas operativas como TPV, checkout, pago, devolución, cancelación y borrado.
+- No se bloquean service workers ni se intercepta globalmente la red; el crawler debe observar el sitio publicado normal.
+- El runner espera `load` y contenido DOM visible. Un fallo de navegación, redirección externa o ausencia de renderizado queda registrado como fallo.
+
+## 3. Ejecución offline en PR
+
+En el checkout del SHA candidato:
+```bash
+npm ci --ignore-scripts --include=dev --no-audit --no-fund
+npm run test:layer1
+npm run test:layer2
+npm test
+npm run verify:wix-ecom-cart-v2
+npm run verify:wix-ecom-order-transactions
+npm run verify:wix-tpv-native-sdk
+npm run lint
+```
+
+La salida debe registrarse con el SHA exacto. No atribuir PASS al Runtime publicado a partir de estas pruebas.
+
+## 4. Ejecución del smoke publicado
+
+El workflow `wix-published-site-runtime.yml` define URL y modo de solo lectura. No añadir triggers `pull_request`, secretos de autenticación, CLI API key, storage state ni pasos de publicación.
+
+Artefacto: `wix-runtime-site-smoke-report.json`. El informe identifica `runtimeTarget=PUBLISHED_SITE_READ_ONLY`, páginas visitadas, fallos de navegación, recursos y resultados de widgets. Revisar errores y rutas; no inferir aceptación de flujos protegidos por autenticación.
+
+## 5. Alcance y límites
+
+Este smoke valida disponibilidad y renderizado de rutas públicas, navegación interna segura y carga del contenido. No valida:
+- montaje autenticado del HTML Component TPV;
+- invocación de WebMethods Velo;
+- permisos de miembros/colaboradores;
+- Bookings V2, reservas duales o gap;
+- órdenes, pagos, reembolsos o PSP;
+- persistencia CMS ni read-back de writers;
+- SharePoint, AEAT/Veri*Factu, hardware o arqueo X/Z.
+
+Estos ámbitos requieren tests offline específicos y, cuando el hito lo autorice, pruebas operativas separadas con sus propios controles y read-back. El smoke publicado no sustituye esos gates.
