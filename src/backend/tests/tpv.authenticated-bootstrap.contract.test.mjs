@@ -75,7 +75,7 @@ test("TPV backend requires an active Wix identity and authorized staff role for 
     assert.match(identity, /if \(subjectType === "MEMBER"\)/);
     assert.match(identity, /getMyStaffContext\(traceId\)/);
     assert.match(identity, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(identity, /throw _createTpvStaffRoleRequiredError\\(traceId\\)/);
+    assert.match(identity, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
     assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
     assert.doesNotMatch(identity, /tokenSiteId|expectedSiteId/);
 });
