@@ -79,7 +79,7 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 | Contratos Preview heredados | Sustituidos en candidata por contratos de job deshabilitado y smoke publicado |
 | SharePoint | Corrección de rutas y conflicto Graph en candidata; tests no ejecutados; permiso/write/read-back pendientes |
 | Runtime publicado | Workflow sin trigger PR; smoke read-only no ejecutado y no requerido para aceptar PR |
-| #416 | Pendiente; snapshot CMS actual obligatorio antes de writers |
+| #416 | Snapshot actual completado; titular confirmó #10032/#10033 QA sintético; quedan disposición de compensaciones y reconciliación CitasF2 |
 | Bookings/TPV | Tests offline por ejecutar en candidata; Runtime y read-back no comprobados |
 | Fiscal/SIF/Veri*Factu | No aceptado |
 | Hardware | No comprobado |
@@ -104,4 +104,4 @@ No trasladar PASS de `a409d2f...` a #994. No fusionar por `mergeable=true`. No d
 - CajaActual: `PRUEBA` / `OPEN`, 0 importes; MovimientosCaja y TransaccionesTPV vacías.
 - Tres compensaciones PENDING_RECOVERY, attempts 0; ledger productivo ausente.
 
-**G1 snapshot: completado. G1 reconciliation: bloqueado por confirmación del titular, conciliación bancaria y documento fiscal original.** No ejecutar writers ni efectos económicos. Issue [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
+**G1 snapshot: completado. G1 reconciliation: bloqueado por tres filas PENDING_RECOVERY sin disposición terminal y divergencia Booking V2/CitasF2.** El titular ya confirmó #10032/#10033 como QA sintético; Wix devuelve channel POS, métodos Cash/Other Payment Method y `providerTransactionId=null`. El cron incorpora revalidación del canal POS antes de replay; test offline pendiente. No ejecutar writers ni efectos económicos. Issue [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
