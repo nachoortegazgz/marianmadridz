@@ -3,7 +3,7 @@
 **Corte:** 2026-12-07  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama base:** `main`  
 **HEAD main:** `8806d0e394e42757923159a8f7b64637a8734ed1`  
-**Candidata:** [PR #999](https://github.com/nachoortegazgz/marianmadridz/pull/999) · rama `fix/release-candidate-current-main-20261207` · HEAD `cd6088e0ff37f6d0ce47d8bb3c62cb63f5aadfff`  
+**Candidata:** [PR #999](https://github.com/nachoortegazgz/marianmadridz/pull/999) · rama `fix/release-candidate-current-main-20261207` · código probado SHA `25e5cae00d74a48756815b14df0fe3bb5af719cf`; commits posteriores solo documentales.  
 **Release:** **NO-GO comercial**.
 
 ## 1. Política vigente
