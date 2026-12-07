@@ -18,7 +18,7 @@ test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and suppor
     assert.ok(workflow.includes('node-version: "24.22.1"'));
     assert.ok(workflow.includes("secrets.CLI_API_KEY"));
     assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
-    assert.ok(workflow.includes("Create remote Wix Preview from the exact checkout"));
+    assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
     assert.ok(workflow.includes("Execute Wix Runtime E2E against generated Preview"));
     assert.ok(!workflow.includes("site_published_once"));
 });
@@ -468,7 +468,7 @@ test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser 
     assert.match(workflow, /PLAYWRIGHT_BROWSER=msedge/);
     assert.ok(
         workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
-        workflow.indexOf("Create remote Wix Preview from the exact checkout"),
+        workflow.indexOf("Create Wix Preview from the exact checkout"),
         "Playwright browser dependencies must be verified before requesting the remote Preview"
     );
 });
