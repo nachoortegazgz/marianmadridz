@@ -398,6 +398,7 @@ jobs:
             wix-runtime-site-smoke-report.json
             wix-preview-url.txt
             wix-preview.log
+            wix-preview-diagnostics.json
             wix-publish-url.txt
             wix-publish.log
           if-no-files-found: warn
