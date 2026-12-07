@@ -17,6 +17,7 @@
 7. [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
 8. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md) — secuencia y criterios de cierre.
 9. [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) — smoke público read-only y límites de aceptación.
+10. [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) — runner TPV autenticado; read-only por defecto y escrituras protegidas.
 10. [INDEX](INDEX.md) — catálogo y archivo histórico.
 
 ## Autoridad
