@@ -34,6 +34,13 @@ test("calendar rejects inbound messages when the parent origin cannot be resolve
   assert.doesNotMatch(validator, /allowedOriginSuffixes\.some/);
 });
 
+test("backend GUID validation is imported from the canonical internalConfig helper", () => {
+  const security = readFileSync(resolve(process.cwd(), "src/backend/security.js"), "utf8");
+  assert.match(security, /import \{[\s\S]*?isValidGuid,[\s\S]*?\} from "backend\/internalConfig";/);
+  assert.match(security, /if \(!isValidGuid\(contactId\)\) return null;/);
+  assert.doesNotMatch(security, /GUID_PATTERN|function _isValidGuid/);
+});
+
 test("bridge allowlist includes the canonical custom domain and member profile response", () => {
   assert.ok(bridge.includes('".marianmadrid.es"'));
   assert.ok(bridge.includes('PROFILE: "MM_PROFILE"'));
