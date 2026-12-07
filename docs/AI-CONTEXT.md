@@ -1,9 +1,9 @@
 # AI-CONTEXT — Fuente consultiva del proyecto Marian Madrid
 
-**Corte:** 2026-12-07 13:18 Europe/Madrid  
+**Corte:** 2026-12-07 (post-merge #1012; SharePoint offline y CI push verificados)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
-**Último SHA de código con CI SUCCESS:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
+**Último SHA de código/workflow con CI SUCCESS:** `d62f458288c76d8c22507ea112c025875779ab17`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -21,17 +21,19 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 
 ## 2. Estado verificado
 
-- `main` es la referencia viva. Los commits posteriores al SHA de código verificado `bdacee124e35aa3040b2a83d052b9198e39ffd87` son solo documentales; comprobarlo de nuevo antes de cualquier intervención.
-- Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
+- `main` es la referencia viva; HEAD verificado tras merge #1012: `d62f458288c76d8c22507ea112c025875779ab17`. El push de ese SHA ejecutó workflow offline y Gitleaks con SUCCESS; código, tests y documentación quedan integrados.
+- Backend offline quality gates en main tras merge #1012: [run 47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) SUCCESS. 121 suites / 1.089 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 20 suites / 303 PASS; SDK checks, ESLint y npm audit SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
-- CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request. The workflow step is now in main.
-- No hay PR abiertas en el último listado consultado. Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se describen como merges. Los cambios útiles se integraron selectivamente en main.
+- CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
+- CI PR #1012: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS.
+- Merge #1012 en `d62f458`; push CI [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) SUCCESS con los mismos recuentos, SDK, ESLint y npm audit SUCCESS. Gitleaks [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) SUCCESS.
+- PR revisadas hasta #1012: #1010 y #1012 integradas en main; #1011 cerrada como supersedida y no fusionada. Consultar GitHub para el estado vivo de PR abiertas.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
 
 - Recuperación fiscal POS: el backend revalida el pedido Wix y su canal nativo; solo `WEB` permite recuperación automática. POS/unknown requiere conciliación manual. Test `CRON-FISCAL-RECOVERY-05`.
-- SharePoint Graph: `ensureTargetFolder()` crea los segmentos de las rutas allowlist; `conflictBehavior=fail` está en la query URL de creación de carpetas. Tests contractuales incorporados.
+- SharePoint Graph: `ensureTargetFolder()` crea los segmentos de las rutas allowlist; `conflictBehavior=fail` está en la query URL de creación de carpetas. Tests contractuales y prueba conductual offline de upload/read-back, conflicto y checksum integradas en main; ejecución real Graph aún no acreditada.
 - Smoke público: workflow sin trigger `pull_request`; HTTPS, allowlist y navegación anónima read-only. Comprobación manual web read-only: homepage devolvió contenido público; `/tpv` devolvió solo shell nav/footer. El crawler Playwright automatizado aún no se ha ejecutado. La homepage muestra un bloque `Members / Invite / Bobby Fitness Studio` que debe revisarse.
 - TPV publicado autenticado: `scripts/wix-published-site-tpv-e2e.mjs`, modo `read-only` por defecto. No ejecutado en Runtime. Modos de escritura requieren flags explícitos, secretos privados y verificación efectiva de automatizaciones/efectos externos.
 - Identidad QA (nombre/email/teléfono) solo en secretos `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`; nunca hardcoded ni en informes.

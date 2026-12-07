@@ -1118,11 +1118,15 @@ export async function load(url, context, nextLoad) {
   // Offline tests execute the same writer code as the deployed runtime.
   // Only infrastructure adapters are replaced by deterministic in-memory doubles.
   if (url === 'mock:wix-fetch') {
-    // The offline signer is the only permitted HTTP destination. The test
-    // suite must install its deterministic mock before this adapter can run.
+    // Offline HTTP destinations are explicit allowlist entries only.
+    // Every destination requires its own test-installed deterministic mock.
     // Never delegate arbitrary URLs to Node's native fetch.
     const source = `
-const ALLOWED_HOST = "signer.mock.local";
+const ALLOWED_HOSTS = new Set([
+  "signer.mock.local",
+  "graph.microsoft.com",
+  "login.microsoftonline.com",
+]);
 export const fetch = async (input, init) => {
   const rawUrl = typeof input === "string" ? input : input?.url;
   let parsed;
@@ -1131,10 +1135,13 @@ export const fetch = async (input, init) => {
   } catch {
     throw new Error("OFFLINE_FETCH_URL_INVALID");
   }
-  if (parsed.protocol !== "https:" || parsed.hostname !== ALLOWED_HOST) {
+  if (parsed.protocol !== "https:" || !ALLOWED_HOSTS.has(parsed.hostname)) {
     throw new Error("OFFLINE_EXTERNAL_FETCH_BLOCKED");
   }
-  if (globalThis.__mmSignerFetchInstalled !== true) {
+  const requiredFlag = parsed.hostname === "signer.mock.local"
+    ? "__mmSignerFetchInstalled"
+    : "__mmGraphFetchInstalled";
+  if (globalThis[requiredFlag] !== true) {
     throw new Error("OFFLINE_FETCH_MOCK_NOT_INSTALLED");
   }
   if (typeof globalThis.fetch !== "function") {
@@ -1142,6 +1149,8 @@ export const fetch = async (input, init) => {
   }
   return globalThis.fetch(input, init);
 };
+// Support both Wix SDK call styles used by the repository: wixFetch(url) and wixFetch.fetch(url).
+fetch.fetch = fetch;
 export default fetch;
 `;
     return { format: "module", source, shortCircuit: true };

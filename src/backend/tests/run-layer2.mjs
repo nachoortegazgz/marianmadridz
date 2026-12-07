@@ -10,6 +10,11 @@ const loaderUrl = pathToFileURL(join(here, 'loader.mjs')).href;
 const suites = [
   'accountingLedger.writer.offline.test.mjs',
   'crons.jobsConfigParity.test.mjs',
+  'sharePointGraph.contract.test.mjs',
+  'sharePointGraph.offline.integration.test.mjs',
+  'tpv.caja-reconciliation.core.test.mjs',
+  'wix.published-site.workflow.contract.test.mjs',
+  'wix.published-site.tpv-runner.contract.test.mjs',
   'data.hooks.test.mjs',
   'tpv.physical-ledger.contract.test.mjs',
   'tpv.caja-reconciliation.core.test.mjs',

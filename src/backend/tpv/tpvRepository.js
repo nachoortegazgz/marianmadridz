@@ -389,7 +389,7 @@ function _virtualRecord(item) {
 }
 
 
-export async function reconcileUnverifiedCajaActual(traceId) {
+export async function reconcileUnverifiedCajaActual(traceId, { actorId } = {}) {
     const normalizedTraceId = String(traceId || "").trim();
     if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
 
@@ -461,6 +461,7 @@ export async function reconcileUnverifiedCajaActual(traceId) {
         const now = new Date();
         const updated = buildCanonicalUnverifiedCajaProjection(caja, {
             traceId: normalizedTraceId,
+            actorId,
             now,
         });
         await assertFiscalLedgerLock(lock);
@@ -1909,6 +1910,58 @@ async function ensureLegacyCajaReconciliationAudit(caja, traceId) {
         idempotencyKey: "TPV_CAJA_LEGACY_RECONCILIATION:" + SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         action: "CAJA_LEGACY_PROJECTION_RECONCILED",
         actorId: "SYSTEM_RECONCILIATION",
+        entityType: "CAJA_ACTUAL",
+        entityId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+        traceId,
+        payload,
+    });
+    return {
+        persisted: Boolean(audit?.item?._id),
+        replayed: audit?.replayed === true,
+        auditId: audit?.item?._id || null,
+    };
+}
+
+
+async function ensureLegacyCajaReconciliationAudit(caja, traceId) {
+    const runtime = getTpvRuntimeState(caja);
+    const legacy = runtime?.legacyProjection;
+    if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) {
+        return { persisted: false, skipped: true };
+    }
+
+    const payload = {
+        source: {
+            cashRegisterStatus: legacy.cashRegisterStatus ?? null,
+            snapshotSource: legacy.snapshotSource ?? null,
+            lastOperationType: legacy.lastOperationType ?? null,
+            lastOperationId: legacy.lastOperationId ?? null,
+            cashMovementId: legacy.cashMovementId ?? null,
+            openingCashAmount: legacy.openingCashAmount ?? null,
+            cashAmount: legacy.cashAmount ?? null,
+            expectedCash: legacy.expectedCash ?? null,
+            countedCash: legacy.countedCash ?? null,
+            difference: legacy.difference ?? null,
+            salesCount: legacy.salesCount ?? null,
+            previousTraceId: legacy.previousTraceId ?? null,
+            sourceUpdatedDate: legacy.sourceUpdatedDate ?? null,
+        },
+        destination: {
+            cashRegisterStatus: "CERRADA",
+            snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
+            projectionStatus: "CANONICAL_BOOTSTRAP",
+            sessionId: null,
+        },
+        ledgerPrecondition: {
+            unmarkedMovements: 0,
+            unmarkedTransactions: 0,
+        },
+    };
+
+    const audit = await appendTpvAudit({
+        idempotencyKey: "TPV_CAJA_LEGACY_RECONCILIATION:" + SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+        action: "CAJA_LEGACY_PROJECTION_RECONCILED",
+        actorId: String(legacy.reconciliationActorId || "SYSTEM_RECONCILIATION").slice(0, 100),
         entityType: "CAJA_ACTUAL",
         entityId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         traceId,

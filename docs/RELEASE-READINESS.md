@@ -10,13 +10,13 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 
 | Dominio | Estado | Criterio de aceptación |
 |---|---|---|
-| Código / CI offline | Checks SUCCESS en el HEAD observado; ver STATE-NOW | Checks requeridos verdes sobre el SHA exacto que se pretende integrar |
+| Código / CI offline | Main tras merge #1012: [run 47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214), 121 suites / 1.089 PASS / 0 FAIL; Layer 1 40/538, Layer 2 20/303; SDK, ESLint y npm audit SUCCESS | Mantener gates offline verdes en cada SHA de código nuevo |
 | Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones |
 | Wix Runtime autenticado | Runner publicado disponible; ejecución no comprobada | Modo read-only autenticado, después operaciones de prueba sintéticas autorizadas, con respuesta y read-back |
-| Bookings V2 | Código existente; E2E Runtime no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación |
-| TPV / caja | Código/contratos existentes; ciclo Runtime no acreditado | Apertura, venta, pago, movimientos, Ticket X, Cierre Z manual y conciliación por medio |
+| Bookings V2 | Tests offline ejecutados: Layer 1 40 suites / 538 PASS / 0 FAIL (run 47828192214); Runtime E2E no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación en Wix Runtime |
+| TPV / caja | Tests offline ejecutados: Layer 2 20 suites / 303 PASS / 0 FAIL; suite completa 121 / 1.089 PASS / 0 FAIL (run 47828192214); ciclo Runtime no acreditado | Apertura, venta, pago, movimientos, Ticket X, Cierre Z manual y conciliación por medio en Wix Runtime |
 | Issue #416 | Pendiente | Relectura CMS actual, trazabilidad de origen, resolución auditable y read-back |
-| SharePoint | Contrato parcial en código; escritura real no acreditada | Permiso Graph write, upload, metadatos, read-back y checksum |
+| SharePoint | Tests contractuales y conductuales offline PASS en main tras merge #1012: creación de carpeta, upload, conflicto y read-back SHA-256; escritura real no acreditada | Permiso Graph write efectivo, upload real, metadatos, read-back y checksum contra tenant autorizado |
 | Fiscal / SIF / Veri*Factu | No aceptado como productivo | Contrato legal vigente, configuración del emisor, pruebas oficiales y validación profesional |
 | Hardware | No comprobado | Impresora, cajón y terminal físico probados en el entorno previsto |
 | Aceptación operativa | Pendiente | Aprobación explícita del propietario tras cerrar los gates aplicables |

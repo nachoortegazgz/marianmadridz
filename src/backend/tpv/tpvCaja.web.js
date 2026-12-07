@@ -219,7 +219,7 @@ export const reconciliarCajaLegacy = webMethod(
         try {
             const operator = await resolveTpvContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
-            const result = await reconcileUnverifiedCajaActual(traceId);
+            const result = await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
             if (result.auditPersisted !== true) {
                 const error = new Error("TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED");
                 error.code = "TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED";
@@ -275,7 +275,7 @@ export const abrirSesionCaja = webMethod(
             }
             // Reconcile the structurally unverified singleton only after operator
             // authorization and request validation, under the canonical projection lock.
-            await reconcileUnverifiedCajaActual(traceId);
+            await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
             // Bootstrap is an explicit side effect of the SESSION_OPEN command,
             // never a side effect of the read-only CASHIER_STATE query.
             await initializeTpvCaja(traceId);
