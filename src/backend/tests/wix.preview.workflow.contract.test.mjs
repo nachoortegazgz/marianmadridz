@@ -6,14 +6,12 @@ const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.ym
 const publishedWorkflowUrl = new URL("../../../.github/workflows/wix-published-site-runtime.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
-test("legacy Wix CLI Preview job remains disabled", async () => {
-    const workflow = await readFile(legacyWorkflowUrl, "utf8");
-    const job = workflow.match(/  wix-runtime-e2e:\n([\s\S]*?)\n    env:/);
-    assert.ok(job, "legacy Preview job must remain present for traceability");
-    assert.match(job[1], /^    if: false$/m);
-    assert.equal((job[1].match(/^    if:/gm) || []).length, 1,
-        "legacy Preview job must have exactly one job-level condition");
-    assert.doesNotMatch(job[1], /^    if: github\./m);
+test("legacy Wix CLI Preview workflow has been removed from the repository", async () => {
+    await assert.rejects(
+        readFile(legacyWorkflowUrl),
+        (error) => error?.code === "ENOENT",
+        "legacy Preview workflow must not be reintroduced",
+    );
 });
 
 test("published-site Runtime workflow targets Marian Madrid and never invokes Wix CLI, Preview or Publish", async () => {
