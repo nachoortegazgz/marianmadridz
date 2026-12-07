@@ -40,8 +40,9 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 - [x] El evento de auditoría conserva el actor autenticado original en `legacyProjection.reconciliationActorId`; replay usa ese actor estable para mantener idempotencia.
 - [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47835656086`.
 - [x] `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales PASS contra CMS mock. Validan bootstrap cerrado, read-back, auditoría append-only, atribución del actor, replay idempotente, liberación del lock y ledger gate (run `47835656086`).
-- [ ] Obtener snapshot CMS actual read-only; correlacionar compensaciones/proyecciones con eventos, pedidos y reservas de origen.
-- [ ] Invocar el writer solo después de verificar origen, singleton, ledgers y precondiciones. No se ha invocado en Runtime ni se han reintentado las tres compensaciones fiscales pendientes.
+- [x] Snapshot CMS read-only capturado 2026-12-07: 3 compensaciones PENDING_RECOVERY/attempts=0; CajaActual legacy PRUEBA/OPEN/ONLINE sin sesión; ledgers físicos sin filas no marcadas QA.
+- [ ] Refrescar snapshot antes del writer; correlacionar compensaciones/proyecciones con eventos, pedidos y reservas de origen.
+- [ ] Invocar el writer solo después de verificar origen, singleton, ledgers y precondiciones, y confirmar que el SHA main está desplegado en el sitio publicado. No se ha invocado en Runtime ni se han reintentado las tres compensaciones fiscales pendientes.
 
 ### G5 — SharePoint
 - [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.

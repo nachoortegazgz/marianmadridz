@@ -17,7 +17,7 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 - [x] **TPV offline:** contratos de venta, pagos nativos/offline, refund reconciliation, ledger físico, sesión, arqueo por medio, segundo conteo y Cierre Z manual; Layer 2 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL. Runtime y hardware siguen pendientes.
 - [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
 - [x] **#416 offline:** core y contratos, más dos pruebas conductuales del writer contra CMS mock PASS en main. Cubren bootstrap CERRADA, read-back, auditoría append-only con actor y snapshot legado, replay idempotente, liberación del lock y ledger gate.
-- [ ] **#416 Runtime:** releer CMS actual, validar singleton/ledgers/orígenes y read-back antes de autorizar/invocar el writer. Issue permanece abierto.
+- [ ] **#416 Runtime:** refrescar snapshot CMS read-only inmediatamente antes, validar singleton/ledgers/orígenes, comprobar despliegue del SHA main al sitio publicado y exigir read-back antes de autorizar/invocar el writer. Issue permanece abierto.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
 - [x] **SharePoint offline:** mock determinista ejecuta token flow, selección de biblioteca, creación de carpeta, upload, read-back SHA-256, conflicto 409 y fallo por checksum distinto; cobertura incluida en Layer 2 del push main `47835656086`.
 - [ ] **SharePoint Runtime:** comprobar permiso Graph write efectivo, metadatos, read-back real y checksum contra tenant/biblioteca autorizados.
