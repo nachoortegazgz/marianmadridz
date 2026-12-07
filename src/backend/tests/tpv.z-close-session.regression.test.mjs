@@ -152,8 +152,11 @@ test("Opening inherits the last new-format Z fund and never adds the opening mov
 
 test("Cierre Z remains manual and does not add a scheduled or automatic close path", async () => {
     const cierres = await source("src/backend/tpv/tpvCierres.web.js");
-    const workflows = await source(".github/workflows/wix-tpv-preview.yml");
     assert.match(cierres, /export const generarCierreZ = webMethod/);
     assert.doesNotMatch(cierres, /setInterval\(|setTimeout\(|cron/i);
-    assert.doesNotMatch(workflows, /schedule:/);
+    await assert.rejects(
+        source(".github/workflows/wix-tpv-preview.yml"),
+        (error) => error?.code === "ENOENT",
+        "legacy Preview workflow must remain removed; no scheduled close path is defined there",
+    );
 });
