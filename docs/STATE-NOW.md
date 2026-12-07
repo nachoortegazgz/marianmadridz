@@ -1,9 +1,9 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1016; conciliación audit-only de caja integrada; limpieza QA en PR)  
+**Corte:** 2026-12-07 (post-merge #1016; CajaActual offline y CI push verificados)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS en main:** `5980539089d58962e21cc5587c078416a9d047cc`.  
+**Último SHA de código/workflow con CI SUCCESS en main:** `5980539089d58962e21cc5587c078416a9d047cc`.   
 **Release:** **NO-GO comercial**.
 
 **HEAD main verificado tras merge #1016:** `5980539089d58962e21cc5587c078416a9d047cc`. El push de este SHA ejecutó workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
@@ -21,20 +21,22 @@
 | CI offline tras merge #1010 | [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004) | SUCCESS (main `251d711`) |
 | Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
 | CI offline tras merge #1012 | [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) | SUCCESS (main `d62f458`) |
-| Gitleaks tras merge #1012 | [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) | SUCCESS |\n| Backend offline quality gates tras merge #1016 | [47832101574](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) | SUCCESS (main `5980539`) |\n| Gitleaks tras merge #1016 | [47832101294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) | SUCCESS |
+| Gitleaks tras merge #1012 | [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) | SUCCESS |
+| CI offline tras merge #1016 | [47832101574](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) | SUCCESS (main `5980539`) |
+| Gitleaks tras merge #1016 | [47832101294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) | SUCCESS |
 | CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
 **Salida literal del run 47823327654:**
-- Layer 1: 40 suites · 538 PASS · 0 FAIL.
-- Layer 2: 18 suites · 296 PASS · 0 FAIL.
+- Layer 1: 40 suites · 541 PASS · 0 FAIL (main tras merge #1016).
+- Layer 2: 20 suites · 275 PASS · 0 FAIL (main tras merge #1016).
 - Suite offline completa: 120 suites · 1.086 PASS · 0 FAIL.
 - Verificadores SDK eCommerce cart, transactions y TPV: SUCCESS.
 - ESLint: SUCCESS.
 
 El run anterior [47822718174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47822718174) falló con 1.085 PASS / 1 FAIL por una aserción demasiado amplia que prohibía la mera lectura de `WIX_STORAGE_STATE_PATH`. Se corrigió para comprobar que la variable está vacía y que no se usa `storageState`; el run posterior de main quedó verde.
 
-El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main.\n\nEl push posterior al merge #1016 ejecutó el workflow completo sobre `5980539`: Layer 1 40 suites / 541 PASS; Layer 2 20 suites / 275 PASS; suite completa 121 suites / 1.093 PASS / 0 FAIL; SDK checks, ESLint y Gitleaks SUCCESS. Runs: [47832101574](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574) y [47832101294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294).
+El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El push posterior al merge #1016 volvió a ejecutar el workflow completo sobre `5980539`: 40 suites / 541 PASS en Layer 1; 20 / 275 en Layer 2; 121 / 1.093 PASS / 0 FAIL en suite completa; SDK, ESLint, npm audit y Gitleaks SUCCESS.
 
 ## 2. Integración de código en main
 
@@ -50,7 +52,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**PR revisadas hasta #1016:** #1010, #1012 y #1016 integradas; #1011 y #1018 cerradas como supersedidas/no fusionadas. La limpieza de tests está en una rama basada en el HEAD actual; consultar GitHub para su PR/checks.
+**PR revisadas hasta #1016:** #1010, #1012, #1014 y #1016 integradas; #1011, #1013, #1018 y #1019 cerradas como supersedidas/no fusionadas. Consultar GitHub para el listado vivo de PR abiertas.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
@@ -67,13 +69,14 @@ Motivos principales:
 - **Wix Runtime autenticado / persistencia:** no acreditado. `reconciliarCajaLegacy` aún no se ha invocado desde el frontend Velo publicado.
 - **Bookings simple/dual y gap:** tests offline existentes; E2E Runtime y read-back no acreditados.
 - **TPV / caja / Cierre Z:** tests offline existentes; ciclo completo Runtime, conciliación y hardware no acreditados.
-- **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS en `sharePointGraph.offline.integration.test.mjs`. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
+- **SharePoint:** contrato y transporte Graph ejercitados offline con mock determinista: creación de carpeta, upload, read-back SHA-256, conflicto 409 y mismatch fail-closed; 3 tests PASS. Permiso Graph write, tenant real, metadatos y read-back real no acreditados.
+- **CajaActual / #416:** `reconciliarCajaLegacy` integrado; contexto autenticado, rate-limit, locks, elegibilidad estructural/ledger, bootstrap cerrado, read-back y auditoría append-only con atribución del operador. Tests offline de core y contratos PASS; el writer no se ha invocado ni se ha leído/escrito CMS en Runtime.
 - **Fiscal / SIF / Veri*Factu:** no aceptado ni habilitado como flujo productivo.
 - **Hardware:** impresora, cajón y terminal físico no comprobados.
 
 ## 5. Issues que requieren relectura antes de actuar
 
-- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): reabierta tras cierre prematuro por #1016. Código audit-only integrado; tres compensaciones FISCAL_LEDGER/PENDING_RECOVERY, discrepancia Bookings/CitasF2 y ejecución Runtime/read-back pendientes. No reintentar ni crear ledger/movimientos/rectificativas.
+- [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416): `reconciliarCajaLegacy` integrado y probado offline en core/contratos. Issue sigue abierto: falta test conductual offline del writer de repositorio y lectura CMS actual; no invocar el writer ni reintentar compensaciones sin verificar origen y autorización.
 - [#164](https://github.com/nachoortegazgz/marianmadridz/issues/164): bridge/calendario.
 - [#209](https://github.com/nachoortegazgz/marianmadridz/issues/209): SIF/Veri*Factu.
 - [#972](https://github.com/nachoortegazgz/marianmadridz/issues/972): pedidos POS históricos; no importarlos automáticamente al ledger TPV.
