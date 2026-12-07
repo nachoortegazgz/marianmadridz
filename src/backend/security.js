@@ -25,6 +25,7 @@ import {
     RATE_LIMITS,
     RECORD_TYPE,
     ROL_WEBSITE,
+    isValidGuid,
 } from "backend/internalConfig";
 
 import {
@@ -73,10 +74,6 @@ const TPV_OPERATOR_ROLES = Object.freeze([
 const RATE_LIMIT_CAS_ATTEMPTS = 12;
 const RATE_LIMIT_COLLECTION = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 
-const GUID_PATTERN =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-
 // =============================================================================
 // BLOQUE 2 - HELPERS INTERNOS
 // =============================================================================
@@ -102,10 +99,6 @@ function _normalizeTpvOperatorRole(value) {
         }
     }
     return "";
-}
-
-function _isValidGuid(value) {
-    return GUID_PATTERN.test(_safeString(value));
 }
 
 function _normalizeRateLimitPart(value, fallback = "unknown") {
@@ -157,7 +150,7 @@ async function _throwIfAllStaffIdentitiesDisconnected(traceId) {
 // and the connected Bookings staff identity. Email alone never grants access.
 async function _resolveStaffByIdentity(memberInfo, traceId) {
     const contactId = _safeString(memberInfo?.contactId);
-    if (!contactId || !_isValidGuid(contactId)) return null;
+    if (!isValidGuid(contactId)) return null;
 
     const currentMemberId = _safeString(memberInfo?.memberId);
     if (!currentMemberId) return null;
