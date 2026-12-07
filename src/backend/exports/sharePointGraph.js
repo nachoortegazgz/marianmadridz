@@ -161,8 +161,7 @@ async function ensureTargetFolder(driveId, folderPath, token) {
     let parentId = String(root.body.id);
     for (const segment of segments) {
         // targetFolderPath() returns only the two approved integration paths.
-        // Every missing segment in those allowlisted paths may be created:
-        // both the synthetic QA root and the production root/period folders.
+        // Every missing segment in those allowlisted paths may be created.
         parentId = await ensureChildFolder(driveId, parentId, segment, token, true);
     }
     return parentId;
