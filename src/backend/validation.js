@@ -586,7 +586,7 @@ export function assertTransaccionesTPVRecord(item) {
         throw new Error("SCHEMA_VIOLATION: TransaccionesTPV state or metadata invalid");
     }
     if (item.orderId !== null && (typeof item.orderId !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.orderId))) {
+        item.orderId !== item.orderId.trim() || !isValidGuid(item.orderId))) {
         throw new Error("SCHEMA_VIOLATION: TransaccionesTPV.orderId must be a Wix order GUID or null");
     }
     if (item.medioPago !== null && typeof item.medioPago !== "string") {
