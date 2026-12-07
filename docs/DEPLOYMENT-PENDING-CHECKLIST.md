@@ -13,6 +13,7 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 - [ ] **Smoke público:** verificar workflow y crawler HTTPS read-only en el dominio publicado; no login, no credenciales, no acciones de negocio ni escrituras.
 - [ ] **Reservas:** completar cobertura offline contractual de reserva simple/dual, gap, cancelación, idempotencia y compensación; Runtime autenticado permanece separado.
 - [ ] **TPV:** completar tests offline de venta, cobro, pagos parciales, devoluciones admitidas, ledger, Ticket X y Cierre Z manual.
+- [ ] Ejecutar runner TPV publicado autenticado en modo `read-only` con sesión QA privada; registrar SHA, informe, traceId y read-back. No activar modos con escrituras sin autorización explícita y comprobación de efectos externos.
 - [ ] **#416:** releer CMS actual y reconstruir orígenes antes de cualquier writer; read-back obligatorio.
 - [ ] **#972:** clasificar pedidos POS históricos con evidencia Wix; no importarlos automáticamente al ledger TPV.
 - [ ] **SharePoint:** comprobar permiso Graph write, transporte, metadatos, read-back y checksum.
