@@ -1,6 +1,6 @@
 # Archivo histórico
 
-La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENTRYPOINT.md), [AI-INDEX](AI-INDEX.md) y [INDEX](INDEX.md). El directorio `docs/archive/2026-11/` conserva decisiones, auditorías, snapshots de CMS, contratos y handoffs fechados que permiten reconstruir por qué se tomaron decisiones y qué se observó en cada momento.
+La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEXT.md), [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [INDEX](INDEX.md). AI-CONTEXT es la única entrada consultiva compacta; AI-ENTRYPOINT/AI-INDEX son punteros de compatibilidad. El directorio `docs/archive/2026-11/` conserva decisiones, auditorías, snapshots de CMS, contratos y handoffs fechados que permiten reconstruir por qué se tomaron decisiones y qué se observó en cada momento.
 
 ## Política
 
@@ -59,3 +59,14 @@ La documentación activa y su jerarquía se encuentran en [AI-ENTRYPOINT](AI-ENT
 - `STATE-NOW` registra PR #963 como abierta y fuera de main; su alcance declarado es Capa 3/outbox, no TPV ni reservas.
 - `STATE-NOW-ADDENDUM-2026-12-01.md` y `NEXT-SESSION-2026-12-01.md` se convirtieron en redirecciones históricas; el contenido previo permanece en el historial Git.
 - Esta intervención es documental. No modifica código, CMS, Wix Runtime, automatizaciones, pedidos, pagos, reservas ni ledgers.
+
+
+## Consolidación — 2026-12-07
+
+- La fuente consultiva IA única es [AI-CONTEXT](AI-CONTEXT.md); [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md) se reducen a punteros. [STATE-NOW](STATE-NOW.md) es el único estado vivo.
+- Se reescribieron README, INDEX, QA-TESTING-POLICY, RELEASE-READINESS, plan de cierre, checklist y plan Runtime para retirar Wix CLI Preview como requisito/fallback y separar CI offline, smoke público read-only y TPV autenticado en sitio publicado.
+- Se retiraron del árbol activo el checklist TPV histórico y los runbooks de Preview; sus contenidos se conservaron en `archive/2026-12/`.
+- Se retiraron los scripts Wix Preview PTY y runner TPV Preview, y se eliminaron sus preflight/tests obsoletos. El smoke público usa el dominio publicado, HTTPS, allowlist y solo lectura.
+- Se añadieron runbooks separados para smoke público y TPV publicado autenticado. La identidad QA (nombre/email/teléfono) se obtiene de secretos privados; no se versiona ni se imprime en informes.
+- Se incorporaron correcciones selectivas de recuperación fiscal POS y SharePoint Graph. CI del SHA actual debe consultarse en STATE-NOW; los checks de otros SHA no se atribuyen a main.
+- Los cierres de PR como supersedidas no equivalen a merges. El código útil se integró mediante commits selectivos en main; no fusionar ramas divergidas completas.
