@@ -315,7 +315,7 @@ test("every TPV WebMethod uses Wix-native page access and best-effort identity a
             const block = getWebMethodSource(source, methodName);
             assert.match(block, /webMethod\(\s*Permissions\.Anyone/, methodName + " must use the Wix-native page boundary");
             assert.doesNotMatch(block, /Permissions\.SiteMember/, methodName + " must not apply a second SiteMember gate");
-            assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve optional attribution before domain access");
+            assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve and authenticate a Wix identity before domain access");
         }
     }
 });
@@ -374,7 +374,7 @@ test("every exported TPV WebMethod has an explicit domain/attribution policy cla
         for (const methodName of policy.guarded || []) {
             const block = getWebMethodSource(source, methodName);
             const attribution = block.search(/await getMyCajeroContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
-            assert.notEqual(attribution, -1, methodName + " must resolve attribution without an access gate");
+            assert.notEqual(attribution, -1, methodName + " must authenticate identity before writes");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
         }

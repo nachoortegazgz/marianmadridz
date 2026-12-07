@@ -598,15 +598,30 @@ export async function requireAdmin(traceId = null) {
  * attribution. Otherwise a neutral actor key is used; it does not authenticate
  * or authorize the caller.
  */
+function _createTpvAuthenticationRequiredError(traceId, cause = null) {
+    const error = new Error("TPV_AUTHENTICATION_REQUIRED");
+    error.code = "TPV_AUTHENTICATION_REQUIRED";
+    error.traceId = traceId || null;
+    if (cause?.code) error.causeCode = String(cause.code);
+    return error;
+}
+
+/**
+ * WebMethods are callable at the Wix transport boundary for both USER
+ * collaborators and MEMBER identities. This mandatory server gate rejects
+ * visitors and unresolved tokens without applying roles, MapaStaff or siteId
+ * filters; native Wix page permissions remain the role/access configuration.
+ */
 export async function getMyCajeroContext(traceId = null) {
-    let tokenInfo = null;
+    let tokenInfo;
     try {
         tokenInfo = await auth.getTokenInfo();
     } catch (cause) {
-        log.warn("TPV identity unavailable; continuing with unresolved attribution", {
+        log.warn("TPV authentication token could not be resolved", {
             traceId: traceId || null,
             errorCode: String(cause?.code || "TOKEN_INFO_UNAVAILABLE"),
         });
+        throw _createTpvAuthenticationRequiredError(traceId, cause);
     }
 
     const subjectType = String(tokenInfo?.subjectType || "").trim().toUpperCase();
@@ -614,10 +629,16 @@ export async function getMyCajeroContext(traceId = null) {
     const identityResolved = tokenInfo?.active === true &&
         ["USER", "MEMBER"].includes(subjectType) &&
         Boolean(subjectId);
-    const operatorId = identityResolved
-        ? "WIX_" + subjectType + ":" + subjectId
-        : "WIX_UNRESOLVED";
+    if (!identityResolved) {
+        log.warn("TPV request rejected without an active Wix USER or MEMBER identity", {
+            traceId: traceId || null,
+            subjectType: subjectType || null,
+            active: tokenInfo?.active === true,
+        });
+        throw _createTpvAuthenticationRequiredError(traceId);
+    }
 
+    const operatorId = "WIX_" + subjectType + ":" + subjectId;
     return Object.freeze({
         actorId: operatorId,
         operatorId,
@@ -626,22 +647,20 @@ export async function getMyCajeroContext(traceId = null) {
         operatorDisplayName: null,
         rolWebsite: null,
         contactId: null,
-        memberId: identityResolved && subjectType === "MEMBER" ? subjectId : null,
+        memberId: subjectType === "MEMBER" ? subjectId : null,
         staffRecordId: null,
         isCollaborator: null,
-        identityKind: identityResolved ? subjectType : "UNKNOWN",
-        subjectType: identityResolved ? subjectType : null,
-        subjectId: identityResolved ? subjectId : null,
-        siteId: _safeString(tokenInfo?.siteId) || null,
-        identityResolved,
+        identityKind: subjectType,
+        subjectType,
+        subjectId,
+        siteId: _safeString(tokenInfo.siteId) || null,
+        identityResolved: true,
     });
 }
 
-/**
- * Compatibility export for older TPV callers. Wix native page visibility is
- * the only TPV access filter; this helper intentionally performs no gate.
- */
-export async function requireTpvOperator() {
+/** Compatibility guard for legacy TPV callers; enforces active USER/MEMBER identity. */
+export async function requireTpvOperator(traceId = null) {
+    await getMyCajeroContext(traceId);
     return true;
 }
 

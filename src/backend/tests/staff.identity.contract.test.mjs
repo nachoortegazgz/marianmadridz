@@ -349,23 +349,25 @@ test('SECURITY-TPV-ATTRIBUTION-01 Wix identity is best-effort attribution and ne
   assert.equal(member.identityKind, 'MEMBER');
   assert.equal(member.identityResolved, true);
 
-  // The backend does not duplicate Wix page visibility or reject token/site variants.
+  // No role/siteId gate: any active Wix USER or MEMBER identity is accepted.
   mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
-  const visitor = await security.getMyCajeroContext('tpv-visitor-attribution');
-  assert.equal(visitor.operatorId, 'WIX_UNRESOLVED');
-  assert.equal(visitor.identityKind, 'UNKNOWN');
-  assert.equal(visitor.identityResolved, false);
+  await assert.rejects(
+    () => security.getMyCajeroContext('tpv-visitor-authentication'),
+    { code: 'TPV_AUTHENTICATION_REQUIRED' }
+  );
 
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
-  const crossSite = await security.getMyCajeroContext('tpv-cross-site-attribution');
+  const crossSite = await security.getMyCajeroContext('tpv-cross-site-identity');
   assert.equal(crossSite.operatorId, 'WIX_MEMBER:' + memberId);
   assert.equal(crossSite.identityResolved, true);
 
   mocks.auth._tokenInfo = null;
-  const unresolved = await security.getMyCajeroContext('tpv-missing-token');
-  assert.equal(unresolved.operatorId, 'WIX_UNRESOLVED');
-  assert.equal(unresolved.identityResolved, false);
+  await assert.rejects(
+    () => security.getMyCajeroContext('tpv-missing-token'),
+    { code: 'TPV_AUTHENTICATION_REQUIRED' }
+  );
 
-  assert.equal(await security.requireTpvOperator('tpv-native-page-access'), true);
+  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId };
+  assert.equal(await security.requireTpvOperator('tpv-active-user'), true);
   mocks.wixData._reset();
 });

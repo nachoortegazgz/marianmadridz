@@ -56,7 +56,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
 });
 
-test("TPV backend identity is optional attribution and never an access gate", async () => {
+test("TPV backend requires an active Wix USER or MEMBER identity without adding role filters", async () => {
     const permissions = await source("tpv/tpvPermisos.web.js");
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
@@ -71,17 +71,17 @@ test("TPV backend identity is optional attribution and never an access gate", as
     assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
-    assert.match(identity, /"WIX_UNRESOLVED"/);
-    assert.doesNotMatch(identity, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
+    assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
+    assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId|findStaffByContactId|dalQuery/);
     assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
 });
 
 
 
 
-test("TPV error catalog does not expose identity authorization gates", async () => {
+test("TPV error catalog exposes the active-identity authentication error", async () => {
     const errors = await source("tpv/tpvError.js");
-    assert.doesNotMatch(errors, /TPV_AUTHENTICATION_REQUIRED|TPV_ACCESS_DENIED/);
+    assert.match(errors, /TPV_AUTHENTICATION_REQUIRED/);
     assert.match(errors, /technicalDetail: code/);
     assert.match(errors, /TPV_PAYMENT_BATCH_UNSUPPORTED/);
     assert.doesNotMatch(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);

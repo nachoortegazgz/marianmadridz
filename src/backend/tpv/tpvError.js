@@ -6,6 +6,10 @@ import {
 const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_]{2,119}$/;
 
 const PUBLIC_ERROR_GUIDANCE = Object.freeze({
+    TPV_AUTHENTICATION_REQUIRED: Object.freeze({
+        userMessage: "Inicia sesión con una cuenta Wix autorizada para acceder a la TPV.",
+        remediation: ["Inicia sesión como miembro del sitio o colaborador Wix y vuelve a abrir la TPV."],
+    }),
     TPV_PAYMENT_BATCH_UNSUPPORTED: Object.freeze({
         userMessage: "Registra un único parcial por operación. Después podrás completar la misma venta con otro medio de pago.",
         remediation: ["No envíes varios medios en una sola petición. Registra el primer parcial y utiliza «Registrar pago restante» para los siguientes."],
