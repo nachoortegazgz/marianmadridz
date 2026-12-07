@@ -41,7 +41,14 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 7. **G6 — Fiscalidad:** aceptación SIF/Veri*Factu y facturación según fuentes oficiales y validación profesional.
 8. **G7 — Operación física y aceptación:** hardware, regresión integral, evidencia y decisión técnica/operativa/fiscal separadas.
 
-## 4. Reglas de decisión
+## 4. Addendum de evidencia — 2026-12-07
+
+- [Backend offline quality gates — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0.
+- SDK Cart V2, Order Transactions y TPV: SUCCESS; ESLint: SUCCESS.
+- [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807905).
+- Wix CLI Preview Runtime: SKIPPED por diseño. No se ejecutó Runtime publicado ni operaciones externas.
+
+## 5. Reglas de decisión
 
 - No fusionar PR #980 ni #979 con checks fallidos.
 - No ejecutar E2E contra el dominio publicado como sustituto de un Preview fallido.
@@ -57,3 +64,44 @@ En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/ac
 **Plan de hitos:** [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
 
 **Decisión vigente: NO-GO comercial.**
+
+
+---
+
+## Addendum vigente — 2026-12-07
+
+**Decisión actual:** NO-GO comercial. Wix Preview queda fuera del plan por instrucción del propietario. La verificación online de PR y el smoke publicado no forman parte del gate de aceptación de cambios.
+
+| Gate | Estado actual |
+|---|---|
+| CI offline candidata #994 | SUCCESS en run 47812807958: Layer 1 538/0; Layer 2 295/0; suite completa 120 suites / 1.084 PASS / 0 FAIL; SDK checks y ESLint SUCCESS |
+| Candidata consolidada #994 | Draft; 9 archivos modificados/añadidos; tests de ese HEAD no ejecutados |
+| Contratos Preview heredados | Sustituidos en candidata por contratos de job deshabilitado y smoke publicado |
+| SharePoint | Corrección de rutas y conflicto Graph en candidata; tests no ejecutados; permiso/write/read-back pendientes |
+| Runtime publicado | Workflow sin trigger PR; smoke read-only no ejecutado y no requerido para aceptar PR |
+| #416 | Pendiente; snapshot CMS actual obligatorio antes de writers |
+| Bookings/TPV | Tests offline por ejecutar en candidata; Runtime y read-back no comprobados |
+| Fiscal/SIF/Veri*Factu | No aceptado |
+| Hardware | No comprobado |
+
+### Secuencia de aceptación
+
+1. [x] Ejecutado en #994: `npm ci`, Layer 1, Layer 2, `npm test`, verificadores SDK y ESLint; salida verde en run 47812807958.
+2. Corregir cada fallo y repetir hasta obtener salida literal sin errores.
+3. Mantener fuera de PR el Runtime publicado, Wix Preview y toda escritura externa.
+4. Releer CMS para #416 antes de cualquier reconciliación.
+5. Completar Bookings/TPV, SharePoint Runtime, fiscalidad y hardware en gates separados.
+
+No trasladar PASS de `a409d2f...` a #994. No fusionar por `mergeable=true`. No declarar GO comercial por CI offline.
+
+
+### G1 — evidencia read-only #416 (2026-12-07)
+
+- Snapshot actual CMS y cross-check Wix Orders/Transactions/Bookings completados sin escrituras.
+- #10032: `demo=false`, `PAID` 92,45 EUR, sin refund, pedido mixto.
+- #10033: `demo=false`, `FULLY_REFUNDED` 18,15 EUR, refund `SUCCEEDED`.
+- Ambos bookings: `CANCELED` / `PAID`; espejo `CitasF2` aún `CONFIRMED` / `PENDING_LEDGER`.
+- CajaActual: `PRUEBA` / `OPEN`, 0 importes; MovimientosCaja y TransaccionesTPV vacías.
+- Tres compensaciones PENDING_RECOVERY, attempts 0; ledger productivo ausente.
+
+**G1 snapshot: completado. G1 reconciliation: bloqueado por confirmación del titular, conciliación bancaria y documento fiscal original.** No ejecutar writers ni efectos económicos. Issue [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
