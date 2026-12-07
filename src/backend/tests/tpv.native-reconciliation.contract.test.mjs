@@ -50,7 +50,7 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
     assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
-test("TPV operator attribution is best-effort and does not gate access", async () => {
+test("TPV display attribution stays best-effort while MEMBER access requires authorized staff identity", async () => {
     const [security, operatorContext, context, catalog, directory, controller, html] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -67,15 +67,17 @@ test("TPV operator attribution is best-effort and does not gate access", async (
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
-    assert.match(attribution, /const operatorId = identityResolved[\s\S]*?"WIX_UNRESOLVED"/);
-    assert.match(attribution, /memberId: identityResolved && subjectType === "MEMBER" \? subjectId : null/);
+    assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
+    assert.match(attribution, /memberId: subjectType === "MEMBER" \? subjectId : null/);
     assert.match(attribution, /rolWebsite: null/);
     assert.match(attribution, /isCollaborator: null/);
     assert.match(attribution, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.match(attribution, /"WIX_UNRESOLVED"/);
-    assert.doesNotMatch(attribution, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
-    assert.doesNotMatch(attribution, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
+    assert.match(attribution, /getMyStaffContext\(traceId\)/);
+    assert.match(attribution, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
+    assert.match(attribution, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(attribution, /TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(attribution, /tokenSiteId|expectedSiteId/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = cleanText\(identity\?\.actorId, 180\) \|\| "WIX_UNRESOLVED"/);
@@ -119,7 +121,7 @@ test("TPV operator attribution is best-effort and does not gate access", async (
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV WebMethods use native Wix page access and preserve session lifecycle invariants", async () => {
+test("TPV WebMethods use server identity authorization and preserve session lifecycle invariants", async () => {
     const [security, permissions, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvPermisos.web.js"),
@@ -131,6 +133,12 @@ test("TPV WebMethods use native Wix page access and preserve session lifecycle i
     ]);
 
     assert.match(security, /export async function requireTpvOperator/);
+    const memberGuardStart = security.indexOf("export async function getMyCajeroContext");
+    const memberGuardEnd = security.indexOf("\\nexport async function requireTpvOperator", memberGuardStart);
+    const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
+    assert.match(memberGuard, /getMyStaffContext\\(traceId\\)/);
+    assert.match(memberGuard, /TPV_OPERATOR_ROLES\\.includes\\(staffContext\\?\\.rolWebsite\\)/);
+    assert.match(memberGuard, /TPV_STAFF_ROLE_REQUIRED/);
     const requireStart = security.indexOf("export async function requireTpvOperator");
     const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
     assert.ok(requireStart >= 0 && requireEnd > requireStart);

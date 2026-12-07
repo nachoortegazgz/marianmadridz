@@ -9,7 +9,7 @@ async function source(path) {
     return readFile(new URL(path, backendRoot), "utf8");
 }
 
-test("TPV authenticated bootstrap delivers operational context without a custom role gate", async () => {
+test("TPV authenticated bootstrap delivers operational context after server identity checks", async () => {
     const [controller, widget, permissions, security] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
@@ -56,7 +56,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
 });
 
-test("TPV backend requires an active Wix USER or MEMBER identity without adding role filters", async () => {
+test("TPV backend requires an active Wix identity and authorized staff role for MEMBER callers", async () => {
     const permissions = await source("tpv/tpvPermisos.web.js");
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
@@ -72,8 +72,11 @@ test("TPV backend requires an active Wix USER or MEMBER identity without adding 
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
-    assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId|findStaffByContactId|dalQuery/);
-    assert.doesNotMatch(identity, /members\.getCurrentMember|findStaffByContactId|dalQuery/);
+    assert.match(identity, /if \(subjectType === "MEMBER"\)/);
+    assert.match(identity, /getMyStaffContext\(traceId\)/);
+    assert.match(identity, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
+    assert.match(identity, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.doesNotMatch(identity, /tokenSiteId|expectedSiteId/);
 });
 
 
@@ -82,13 +85,15 @@ test("TPV backend requires an active Wix USER or MEMBER identity without adding 
 test("TPV error catalog exposes the active-identity authentication error", async () => {
     const errors = await source("tpv/tpvError.js");
     assert.match(errors, /TPV_AUTHENTICATION_REQUIRED/);
+    assert.match(errors, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(errors, /TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(errors, /technicalDetail: code/);
     assert.match(errors, /TPV_PAYMENT_BATCH_UNSUPPORTED/);
     assert.doesNotMatch(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);
 });
 
 
-test("all TPV v3 WebMethods leave role filtering to Wix-native page permissions and contain no user/role-specific authorization guard", async () => {
+test("all TPV v3 WebMethods use the central server identity guard and retain native page permissions", async () => {
     const modules = [
         "tpvAuditoria.web.js",
         "tpvCaja.web.js",
@@ -110,10 +115,15 @@ test("all TPV v3 WebMethods leave role filtering to Wix-native page permissions 
             /Permissions\.(?:SiteMember|Admin)/,
             filename + " must not duplicate native page visibility",
         );
+        if (filename === "tpvCaja.web.js") {
+            assert.match(moduleSource, /resolveTpvContext\(traceId\)/, filename);
+        } else {
+            assert.match(moduleSource, /getMyCajeroContext\(traceId\)/, filename);
+        }
         assert.doesNotMatch(
             moduleSource,
             /\b(?:requireAdmin|requireCajero|requireTpvOperator|isAdmin|isCajero|isStaffCollaborator)\s*\(/,
-            filename + " must not authorize TPV operations by user or role",
+            filename + " must not bypass the central TPV identity guard",
         );
     }
 
