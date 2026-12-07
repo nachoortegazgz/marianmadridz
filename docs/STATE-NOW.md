@@ -1,12 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-run #1009)  
+**Corte:** 2026-12-07 (post-merge #1010; CI push verificado)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS:** `55c7ca9db8e73d6013b37ff79ea0388ba518d0d8`  
+**Último SHA de código/workflow con CI SUCCESS:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
 **Release:** **NO-GO comercial**.
 
-**HEAD main observado:** `dd80e2fde5cb3142486ed246366ca587cc8dd3f6`. La comparación GitHub desde `55c7ca9` confirma que el contenido del workflow offline es idéntico y los cambios restantes son documentales. El SHA `55c7ca9` valida el código y el workflow vigentes; confirmar HEAD antes de cada nueva intervención.
+**HEAD main verificado tras merge #1010:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`. El push de este SHA ejecutó de nuevo el workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
 
 ## 1. CI verificado
 
@@ -18,6 +18,8 @@
 | Gitleaks full-history scan | [47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) | SUCCESS |
 | CI offline + sintaxis runner/URL guard | [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) | SUCCESS (PR #1009 head) |
 | Gitleaks PR #1009 | [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571) | SUCCESS |
+| CI offline tras merge #1010 | [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004) | SUCCESS (main `251d711`) |
+| Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
 
 **Salida literal del run 47823327654:**
 - Layer 1: 40 suites · 538 PASS · 0 FAIL.
@@ -28,7 +30,7 @@
 
 El run anterior [47822718174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47822718174) falló con 1.085 PASS / 1 FAIL por una aserción demasiado amplia que prohibía la mera lectura de `WIX_STORAGE_STATE_PATH`. Se corrigió para comprobar que la variable está vacía y que no se usa `storageState`; el run posterior de main quedó verde.
 
-El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El SHA `55c7ca9` valida el contenido actual del workflow offline y el código de la rama; `main` solo difiere en documentación respecto a ese árbol validado.
+El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El push posterior al merge #1010 volvió a ejecutar el workflow completo sobre `251d711`: 40 suites / 538 PASS en Layer 1; 18 / 296 en Layer 2; 120 / 1.086 PASS / 0 FAIL en suite completa; SDK, ESLint y Gitleaks SUCCESS.
 
 ## 2. Integración de código en main
 
@@ -44,7 +46,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**Única PR abierta al corte:** [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only. No hay PR de código abiertas. Las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables; no se registran como merges.
+**PR abiertas:** ninguna en la consulta posterior al merge #1010. #1010 se fusionó mediante squash en `251d71149d50e06bcf6356c6836f2b8659cafeb3`; las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
