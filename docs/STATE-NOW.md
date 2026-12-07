@@ -8,6 +8,12 @@
 
 **HEAD main verificado antes de esta PR documental:** `92e16030a1a0ac20d132a63980186d59eba82a9a` (PR #1033, solo documentación). **Último SHA de código/workflow con CI SUCCESS:** `0325ce37df66700bef43bb4492a535881a78372d`; push CI `47835656086` y Gitleaks `47835655491` SUCCESS.
 
+## Backlog TPV consolidado — auditoría 2026-12-07
+
+[Verificado en documentación GitHub] Los 22 hallazgos de la auditoría TPV/Wix están incorporados en [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md) y referenciados desde la checklist operativa. Se ordenan por dependencias: baseline (#416/#972 y discrepancias de snapshots), ledger/caja/Cierre Z, Orders/Payments/refunds, Bookings/CitasF2/dual, fiscalidad/privacidad/jornada y Runtime/UI/hardware.
+
+[No comprobado] No se ha implementado código para resolver estos hallazgos ni se han ejecutado nuevas pruebas o Runtime como parte de esta consolidación. Los 22 puntos permanecen pendientes. El estado global sigue NO-GO comercial.
+
 ## 1. CI verificado
 
 <badge color="success">CI offline SUCCESS</badge>
