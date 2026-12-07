@@ -19,7 +19,7 @@ REMOTE_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?[^\s]+|Remot
 DEFAULT_BRANCH_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:(?:origin/)?main\b|the default branch)|Remote\s*-\s*default branch)", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
-SOURCE_SELECTION_ACK_RE = re.compile(r"(?:✔|✓)\\s*(?:Local code|Remote\\s*-\\s*default branch)", re.IGNORECASE)
+SOURCE_SELECTION_ACK_RE = re.compile(r"(?:✔|✓)\s*(?:Local code|Remote\s*-\s*default branch)", re.IGNORECASE)
 PREVIEW_START_RE = re.compile(r"Creating preview deployment", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
     r"Your preview deployment is now available at", re.IGNORECASE
