@@ -559,6 +559,30 @@ test("TPV HTML component JavaScript parses without syntax errors", async () => {
     }
 });
 
+test("TPV request timeouts explicitly cover long write and read-back paths", async () => {
+    const html = await source("#htmlTPV.txt");
+    const start = html.indexOf("const OPERATION_TIMEOUTS_MS");
+    const end = html.indexOf("function operationTimeoutMs", start);
+    assert.ok(start >= 0 && end > start, "operation timeout map must exist");
+    const timeoutMap = html.slice(start, end);
+    const expected = {
+        SESSION_RECONCILE: 45000,
+        SESSION_OPEN: 60000,
+        SALE_REGISTER: 45000,
+        SALE_READBACK: 45000,
+        CASH_MOVEMENT: 45000,
+        SALE_COLLECT_PAYMENT: 60000,
+        SALE_CANCEL_PENDING: 60000,
+        REFUND: 60000,
+        TICKET_Z: 55000,
+    };
+    for (const [operation, timeoutMs] of Object.entries(expected)) {
+        assert.match(timeoutMap, new RegExp(operation + ": " + timeoutMs));
+    }
+    assert.match(html, /code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true/);
+    assert.doesNotMatch(html.slice(start, end), /FRONTEND_API_TIMEOUT_MS/);
+});
+
 test("TPV handshake nonce is 256-bit CSPRNG-only and fails closed without crypto", async () => {
     const html = await source("#htmlTPV.txt");
     const nonceFactorySource = html.match(/function createSecureNonce\(\) \{[\s\S]*?\n  \}/)?.[0];
