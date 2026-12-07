@@ -29,7 +29,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 
 ### G3 — TPV y caja
 - [x] Cobertura offline contractual ejecutada: venta, pagos nativos/offline, devoluciones, ledger, apertura/read-back, arqueo por medio, segundo conteo, Cierre Z manual e idempotencia.
-- [x] CI Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL en run `47832101574`.
+- [x] CI Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL en run `47835656086`.
 - [ ] Runtime autenticado `read-only` y persistencia real siguen pendientes; esta fase no los ejecuta.
 - No ejecutar `session-open` ni `e2e` sin verificar guardas externas y autorización expresa de escrituras sintéticas.
 - Mantener arqueo separado por medio de pago y rectificaciones append-only.
@@ -45,7 +45,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 
 ### G5 — SharePoint
 - [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
-- [x] Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 121 / 1.093 PASS / 0 FAIL en run `47832101574` (main tras merge #1016).
+- [x] Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL en run `47835656086` (main tras merge #1028).
 - [ ] Verificar permiso Graph write efectivo y secretos sin exponer valores.
 - [ ] Ejecutar transporte real, metadatos, read-back de bytes/metadatos y SHA-256 contra SharePoint autorizado.
 - No declarar integrado por tener rutas o código de cliente.
