@@ -10,7 +10,7 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 
 ## Pendientes prioritarios
 
-- [x] **PRs revisadas hasta #1016:** #1010, #1012, #1014 y #1016 integradas; #1011, #1013, #1018 y #1019 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
+- [x] **PRs revisadas hasta #1028:** #1010, #1012, #1014, #1016, #1020, #1021 y #1028 integradas; #1011, #1013, #1015, #1017, #1018, #1019, #1024 y #1026 cerradas como supersedidas/no fusionadas. Consultar GitHub para PRs posteriores.
 - [x] **Documentación rectora:** AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan y checklist sincronizados en #1014; #1016 añade la intervención #416. CI offline y Gitleaks SUCCESS.
 - [ ] **Smoke público (diferido por alcance offline):** no ejecutado en esta intervención. Cuando se autorice, solo crawler HTTPS read-only; sin login, credenciales, acciones de negocio ni escrituras.
 - [x] **Reservas offline:** Layer 1 incluye pruebas de writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación; 40 suites / 541 PASS / 0 FAIL. Runtime autenticado y read-back siguen pendientes.
