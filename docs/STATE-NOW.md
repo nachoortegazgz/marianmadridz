@@ -38,6 +38,16 @@
 - CMS, pedidos, pagos offline, caja, Cierre Z: sin nuevas escrituras derivadas del run Runtime fallido.
 - Fiscal/SIF/Veri*Factu, PSP real, impresión, Graph/SharePoint y hardware: no acreditados.
 
+## SharePoint / Capa Externa
+
+- [Verificado mediante Microsoft Graph, 2026-12-07] Sitio `Marian Madrid - Archivo de Cumplimiento` (`/sites/MarianMadridCumplimiento`) y biblioteca `MarianMadrid_RegistroFiscal` existen. El sitio devuelve además la biblioteca `Documentos`; no es el destino de cumplimiento definido.
+- [Inventario aportado por el propietario] La biblioteca `MarianMadrid_RegistroFiscal` contiene ocho áreas funcionales y el árbol descrito en [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md). Preservar el histórico; no migrar ni duplicar.
+- [ADR alojado en SharePoint] `ADR-2026-10-04-001-Metadatos-Condicionales.md`: 13 columnas opcionales, siete índices y vista `All Documents`; validación de obligatoriedad por tipo documental. Aplicación provisional, validadores pendientes. La existencia/ubicación/autoría del ADR se recuperó mediante el conector; el contenido textual incorporado al repositorio procede de la transcripción facilitada por el propietario.
+- [No activado] Ingesta Wix → SharePoint, creación automática de carpetas, validadores automáticos, Power Automate de ingesta, Purview y DLP.
+- [No comprobado] Ejecución real de Graph App-Only, Sites.Selected, permisos efectivos de escritura, read-back y cadena SHA-256 extremo a extremo.
+- [Regla] Flujo exclusivamente unidireccional Wix → SharePoint. No escribir desde SharePoint hacia Wix.
+- [Esquemas descartados] `MarianMadrid-Administracion`, `MarianMadrid-Evidencias` y las cinco bibliotecas propuestas por dominio no son arquitectura vigente. No crear estructuras paralelas.
+
 ## Documentación operativa
 
 - [Runbook Runtime E2E](WIX-RUNTIME-E2E-RUNBOOK.md): secretos, versiones, dispatch, modos, preflight, artefactos y diagnóstico.
