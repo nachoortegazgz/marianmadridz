@@ -677,9 +677,21 @@ async function run() {
             timeout: 90000,
         });
         assert.ok(redirectResponse, "Wix CLI Preview short link returned no response");
+
+        // A wix.to link may resolve through an HTTP redirect or a client-side
+        // navigation. "commit" avoids waiting for Wix page assets; waitForURL
+        // handles either redirect form without racing page.url().
+        await page.waitForURL((url) =>
+            url.protocol === "https:" &&
+            url.hostname !== "wix.to" &&
+            wixHost(url.hostname) &&
+            !["marianmadrid.es", "www.marianmadrid.es"].includes(url.hostname),
+        { timeout: 90000 });
+
         startUrl = new URL(page.url());
         assert.equal(startUrl.protocol, "https:", "Resolved Wix Preview URL must use HTTPS");
-        assert.ok(wixHost(startUrl.hostname), "Wix CLI Preview redirected outside Wix");
+        assert.ok(wixHost(startUrl.hostname) && startUrl.hostname !== "wix.to",
+            "Wix CLI Preview did not resolve to a Wix site host");
         assert.ok(!["marianmadrid.es", "www.marianmadrid.es"].includes(startUrl.hostname),
             "WIX_PREVIEW_REDIRECTED_TO_PUBLISHED_SITE");
         report.siteHost = startUrl.hostname;
