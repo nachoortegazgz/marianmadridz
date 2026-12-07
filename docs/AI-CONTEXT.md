@@ -25,7 +25,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
 - CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request. The workflow step is now in main.
-- No hay PR abiertas en el último listado consultado. Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se describen como merges. Los cambios útiles se integraron selectivamente en main.
+- Única PR abierta al corte: [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only; no hay PR de código abiertas. Las candidatas anteriores se cerraron como supersedidas/duplicadas; no se describen como merges. Los cambios útiles se integraron selectivamente en main.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
