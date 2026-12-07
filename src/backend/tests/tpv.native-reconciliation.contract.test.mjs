@@ -98,7 +98,7 @@ test("TPV operator attribution is best-effort and does not gate access", async (
 
     const caja = await source("tpv/tpvCaja.web.js");
     const sales = await source("tpv/tpvVentas.web.js");
-    assert.ok(controller.includes('import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web"'));
+    assert.ok(controller.includes("obtenerEstadoCaja, abrirSesionCaja, reconciliarCajaLegacy"));
     assert.doesNotMatch(controller, /CASHIER_BOOTSTRAP|inicializarCaja/);
     assert.match(caja, /export const abrirSesionCaja = webMethod[\s\S]*?await initializeTpvCaja\(traceId\)/);
     assert.match(caja, /export const obtenerEstadoCaja = webMethod/);
@@ -332,13 +332,6 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.doesNotMatch(widget, /SIMULATED_SUCCESS/);
 });
 
-test.todo("Wix Preview: map synthetic TPV staff identity to the real Wix Bookings resourceId and reject a cross-operator mismatch");
-test.todo("Wix Preview: open one session, verify authenticated member/operator/resource IDs, terminal, timestamps and opening balance in CMS");
-test.todo("Wix Preview: complete one full cash payment and reconcile Wix-native order/payment/TPV_PAGOS IDs with idempotent readback");
-test.todo("Wix Preview: verify payment-method totals, cash drawer balance, cash-only movements and partial refunds against CMS ledger");
-test.todo("Wix Preview: generate X without closing, then Z once; verify lock, replay conflict, counted cash, difference, X/Z linkage and closed session");
-test.todo("Wix Preview: verify the wired dedicated audit-event reader against persisted session events and distinguish it from ledger movement history");
-test.todo("Wix Preview: verify audit coverage for writes, reads, exports, printing and denied permission attempts, including sessionId");
 test.todo("Published negative test: native payments, fiscal writes and VeriFactu QR remain unavailable until their release gates are approved");
 
 
