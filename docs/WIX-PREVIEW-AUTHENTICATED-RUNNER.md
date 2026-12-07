@@ -4,9 +4,9 @@
 
 ## Alcance
 
-`.github/workflows/wix-tpv-preview.yml` ejecuta Wix CLI Preview contra el checkout exacto de GitHub y abre el Preview con Playwright.
+`.github/workflows/wix-tpv-preview.yml` ejecuta Wix CLI Preview desde la rama remota predeterminada `origin/main` y abre el Preview con Playwright. El checkout local y `origin/main` se comparan con el SHA del evento, pero el controlador no verifica el SHA concreto que Wix selecciona para Preview.
 
-- `push` y `pull_request` de cambios Velo/TPV: modo autenticado `read-only`.
+- `push` a `main`: Runtime autenticado `read-only`. Las PR ejecutan únicamente controles offline y secret scanning; el job Wix autenticado se omite para no exponer secretos a código de PR.
 - `workflow_dispatch`: `bridge-smoke`, `read-only`, `session-open` o `e2e`.
 - Los modos con escrituras TPV solo se habilitan con confirmaciones manuales independientes.
 - La publicación inicial se limita a dos vías: `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o el commit de fusión único cuyo título empieza por `[WIX-PUBLISH-BOOTSTRAP]`. El segundo mecanismo permite bootstrap controlado sin acceso a la API de dispatch; solo se ejecuta en el primer intento del push a `main`.
@@ -15,27 +15,29 @@
 
 ## Runtime y CLI
 
-Wix CLI for Sites requiere Node.js **24.22.1 o superior**. El workflow fija Node `24.22.1` y CLI `@wix/cli@1.2.22`.
+Wix CLI requiere Node.js **24.22.1 o superior** (mínimo oficial desde el 22-10-2026). El workflow fija Node `24.23.0`, CLI `@wix/cli@1.2.22` y Playwright `1.65.2`.
 
-El comando `wix preview` crea un Preview remoto y Wix documenta que solo está disponible después de haber publicado el sitio al menos una vez. Por eso se incorpora un bootstrap controlado con `wix publish`, ejecutado por `scripts/wix-preview-pty.py --publish` dentro de un PTY real.
+El comando `wix preview` crea un Preview remoto y Wix documenta que solo está disponible después de haber publicado el sitio al menos una vez. Wix muestra como URL de ejemplo `http://wix.to/...`; el workflow acepta HTTP únicamente en el host exacto `wix.to` y exige que la navegación final resuelva a HTTPS. Por eso se incorpora un bootstrap controlado con `wix publish`, ejecutado por `scripts/wix-preview-pty.py --publish` dentro de un PTY real.
 
 El bootstrap solo se ejecuta si se cumple una de estas autorizaciones explícitas: (A) evento `workflow_dispatch` desde `main` con `publish_site_confirmed=YES`, o (B) primer intento del evento `push` a `main` cuyo mensaje de commit comienza exactamente por `[WIX-PUBLISH-BOOTSTRAP]`. En ambos casos se exige `GITHUB_REF=refs/heads/main`.
 - El commit despachado pertenece al historial remoto integrado `origin/main`.
-- El CLI presenta `Remote - default branch` y `Local code`. El runner verifica que la ejecución está en `main`, que el SHA pertenece a `origin/main` y selecciona la opción remota; nunca publica el checkout local de un PR.
-- Si `wix preview` falla con `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el workflow aplica hasta 3 intentos con pausas de 15 y 30 segundos. Cada intento está sujeto al timeout del controlador PTY; un timeout puede terminar el job antes de consumir los tres intentos. En el run `47689709687`, el primer intento devolvió el error y el segundo expiró a los 9 minutos. El workflow falla explícitamente y no sustituye Preview por el dominio publicado.
-- El CLI solicita `Continue with publish? (Y/n)` después de generar su preview previo; el controlador confirma solo ese prompt. Si Wix devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, declina la solicitud de feedback y el workflow reintenta como máximo 3 veces con pausas de 15 y 30 segundos. No repite otros errores.
+- El CLI presenta `Latest commit from origin/main` y `Local code`. El runner verifica que la ejecución está en `main`, que el SHA del checkout coincide con `origin/main` y selecciona la opción remota; nunca publica el checkout local de una PR.
+- El controlador elimina códigos ANSI antes de interpretar el PTY y reconoce las etiquetas de fuente remota documentadas por Wix (`Latest commit from origin/main`; también admite la variante observada `Remote - default branch`), además de `Local code`. Comprueba qué opción aparece resaltada (`❯`); si debe cambiar de opción, espera a que el PTY muestre el nuevo cursor antes de enviar Enter. Después espera el ACK de Wix antes de continuar. El self-test contiene las salidas ANSI reales de los selectores `wix publish` y `wix preview` de `@wix/cli@1.2.22` y cubre el movimiento del cursor.
+- Si `wix preview` devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el controlador termina ese proceso y marca el error como reintentable. El workflow identifica cada intento en el log, permite como máximo 5 intentos, con esperas progresivas de 60, 120, 180 y 240 segundos, y solo reintenta cuando encuentra el marcador exacto `WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR`; los errores de selección, autenticación, timeout u otros fallos no se reintentan. Cada intento conserva su log y se agrega a `wix-preview.log`. No se sustituye Preview por el dominio publicado.
+- El CLI solicita `Continue with publish? (Y/n)` después de generar su preview previo; el controlador confirma solo ese prompt después de que el workflow haya autorizado expresamente el publish. Si Wix devuelve `PUBLISH_PIPELINE_TASK_NOT_FOUND`, el controlador declina la solicitud de feedback y detiene el proceso. No repite la publicación ni otros errores.
+- El log `wix-publish.log` se conserva también cuando el controlador termina por timeout o error, mediante el volcado final del buffer PTY en `finally`.
 - El CLI presenta la confirmación de publicación y el controlador envía `y` solo en ese paso.
 - El proceso termina correctamente y emite una URL bajo `marianmadrid.es`.
 
-La publicación pone el sitio en producción. No se ejecuta en PR ni en pushes ordinarios. El único push autorizado es el commit de fusión marcado expresamente `[WIX-PUBLISH-BOOTSTRAP]`; los reintentos de ese mismo run no vuelven a publicar. Después de esa publicación inicial, PR/push pueden generar Preview sin volver a publicar. En PR el runner selecciona `Local code` del checkout exacto; en push a `main` selecciona `Remote - default branch` tras comprobar igualdad entre `HEAD`, `GITHUB_SHA` y `origin/main`. Conserva `wix-preview.log`; el de publicación conserva `wix-publish.log`.
+La publicación pone el sitio en producción. No se ejecuta en PR ni en pushes ordinarios. La publicación requiere confirmación manual `YES` en `workflow_dispatch` sobre `main` o el marcador explícito `[WIX-PUBLISH-BOOTSTRAP]` en un push a `main`; los reruns del mismo workflow quedan bloqueados. El SHA remoto de GitHub debe coincidir exactamente con `GITHUB_SHA`; si `main` avanzó, se rechaza la publicación. Los reintentos automáticos se limitan a Preview: no se reintenta Publish por su efecto irreversible. Después de esa publicación inicial, solo `push` a `main` y `workflow_dispatch` autorizado ejecutan Preview; las PR permanecen offline. En `main` se selecciona `Latest commit from origin/main` tras comprobar igualdad entre `HEAD`, `GITHUB_SHA` y `origin/main`. Esta comprobación acredita el checkout GitHub, pero el controlador solo registra el ACK de la opción remota; no extrae ni verifica el SHA concreto del commit seleccionado por Wix. El informe deja `previewSourceCommitSha=null`, sin afirmar identidad de SHA.
 
-El contexto Wix consultado el 2026-12-06 devolvió estado `Published` tras completar el bootstrap de publicación con la API oficial de Wix. Sin embargo, Wix CLI siguió devolviendo `PUBLISH_PIPELINE_TASK_NOT_FOUND` al crear Preview. El workflow ahora realiza hasta 3 intentos acotados de Preview y falla sin usar el dominio de producción como sustituto. La API key sigue necesitando el permiso **Wix CLI for Sites - Git Integration**; publicar el sitio no evita ni sustituye los permisos ni repara un fallo del pipeline de Preview de Wix.
+El contexto Wix consultado el 2026-12-07 devuelve estado `Published`, requisito previo de `wix preview` según la documentación oficial. **Importante:** Wix especifica que este Preview no es un Test Site ni aísla el backend; usa las versiones publicadas de las funciones HTTP del sitio. Los registros sintéticos de QA pueden afectar al CMS/datos del sitio. No se debe etiquetar Preview como sandbox ni asumir aislamiento de datos. Además, Preview usa las versiones publicadas de las funciones `wix-http-functions`: este workflow no valida cambios de esas funciones; Wix exige probarlas mediante functional testing en el Editor. La API key se autentica con el permiso **Wix CLI - Git Integration**. El contrato de Preview y los pasos de GitHub Actions están documentados por Wix en [Wix CLI Commands](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/wix-cli-commands), [Set Up GitHub Actions](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/set-up-git-hub-actions) y [About Automated Workflows](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/about-automated-workflows-and-the-wix-cli).
 
 ## Secretos de GitHub Actions
 
 Configurar en **Settings → Secrets and variables → Actions**:
 
-- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI for Sites - Git Integration**; `wix whoami` por sí solo no prueba ese permiso. Ese permiso es necesario tanto para `wix publish` como para `wix preview`.
+- `CLI_API_KEY`: autenticación Wix CLI. Debe generarse con el permiso de sitio **Wix CLI - Git Integration**; `wix whoami` por sí solo no prueba ese permiso. Ese permiso es necesario tanto para `wix publish` como para `wix preview`.
 - `STORAGE_STATE_B64`: estado Playwright autenticado del miembro QA.
 - `WIX_QA_CUSTOMER_EMAIL`: email privado del contacto QA.
 - `WIX_QA_CUSTOMER_PHONE`: teléfono privado del contacto QA.
@@ -59,13 +61,13 @@ Este smoke amplía la cobertura de páginas y widgets; no sustituye la batería 
 | `session-open` | Sí | Apertura de sesión; deja la sesión abierta intencionadamente |
 | `e2e` | Sí | Batería sintética completa y cierre Z |
 
-El modo por defecto en PR/push es `read-only`.
+El modo por defecto en `push` a `main` es `read-only`; las PR no ejecutan el Runtime autenticado.
 
 Si una ejecución `e2e` falla después de abrir su propia sesión, el runner intenta un cierre seguro solo cuando puede demostrar que el `sessionId` pertenece a esa ejecución, la caja sigue ABIERTA y no hay cierre pendiente. Calcula el efectivo esperado desde el ledger y solicita Ticket Z. Si la sesión está en `CIERRE_PENDIENTE`, solo completa el segundo conteo cuando la auditoría confirma que el primer conteo pertenece al mismo operador que abrió la sesión; usa los importes exactos derivados del ledger. Si no puede demostrarlo o el backend rechaza el cierre por ventas/devoluciones pendientes, no fuerza la operación: registra `cleanup.closed=false`. El modo `session-open` nunca ejecuta esta compensación porque deja la sesión abierta intencionadamente.
 
 ## Autorización de escrituras
 
-Para `session-open` o `e2e` deben marcarse explícitamente:
+Para `session-open` o `e2e` deben marcarse explícitamente. Estas confirmaciones autorizan registros sintéticos en el sitio Wix no aislado; no convierten Preview en un sandbox:
 
 - `confirm_writes=YES`
 - `qa_site_confirmed=YES`
@@ -113,7 +115,7 @@ El artefacto `wix-runtime-e2e-report.json` contiene fases, métodos invocados, r
 Un resultado Capa 0 SUCCESS no se presenta como Runtime SUCCESS.
 
 
-Para Preview desde `main`, `scripts/wix-preview-pty.py --remote-preview` selecciona `Remote - default branch` solo después de comprobar que `HEAD`, `GITHUB_SHA` y `origin/main` son idénticos. En PR mantiene `Local code` del checkout exacto.
+Para Preview desde `main`, `scripts/wix-preview-pty.py --remote-preview` selecciona `Latest commit from origin/main` solo después de comprobar que `HEAD`, `GITHUB_SHA` y `origin/main` son idénticos. Las PR no ejecutan Wix Preview autenticado.
 
 ## Revalidación de ejecución — 2026-12-06 20:44 Europe/Madrid
 

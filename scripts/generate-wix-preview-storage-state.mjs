@@ -18,16 +18,17 @@ const allowedHost = (hostname) =>
 
 function assertAllowedPreviewUrl(value, label) {
     const url = new URL(value);
-    assert.equal(url.protocol, "https:", label + " must use HTTPS.");
+    assert.ok(url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "wix.to"),
+        label + " must use HTTPS, except for Wix CLI documented HTTP wix.to short links.");
     assert.ok(allowedHost(url.hostname), label + " is not an allowed Wix/Marian Madrid host.");
     const siteId = url.searchParams.get("metaSiteId");
     assert.ok(!siteId || siteId === expectedSiteId, label + " belongs to a different Wix site.");
-    assert.ok(!/^(login|accounts)\./i.test(url.hostname), label + " resolved to a Wix authentication host.");
+    assert.ok(!/^(login|accounts|manage)\./i.test(url.hostname), label + " resolved to a Wix authentication host.");
     assert.ok(!/\/(login|signin)(\/|$)/i.test(url.pathname), label + " resolved to a login route.");
     return url;
 }
 
-assert.ok(previewUrlValue, "Set WIX_PREVIEW_URL to the HTTPS Wix Preview or Marian Madrid QA URL.");
+assert.ok(previewUrlValue, "Set WIX_PREVIEW_URL to the Wix Preview short URL (HTTP or HTTPS wix.to) or HTTPS Marian Madrid QA URL.");
 assert.ok(moduleRoot, "Set PLAYWRIGHT_MODULE_ROOT to the directory containing the Playwright package.");
 const previewUrl = assertAllowedPreviewUrl(previewUrlValue, "WIX_PREVIEW_URL");
 
@@ -76,11 +77,14 @@ try {
     // Revisit the exact supplied URL after authentication; never capture an arbitrary login page.
     await page.goto(previewUrl.toString(), { waitUntil: "commit", timeout: 120000 });
     const landingUrl = assertAllowedPreviewUrl(page.url(), "Authenticated Preview");
+    assert.equal(landingUrl.protocol, "https:", "Authenticated Preview must resolve to HTTPS.");
     const tpvUrl = new URL("/tpv", landingUrl);
     tpvUrl.search = landingUrl.search;
     assert.equal(tpvUrl.origin, landingUrl.origin, "TPV route must remain on the authenticated Preview origin.");
     await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 120000 });
     const finalUrl = assertAllowedPreviewUrl(page.url(), "Authenticated TPV Preview");
+    assert.equal(finalUrl.protocol, "https:", "Authenticated TPV Preview must resolve to HTTPS.");
+    assert.equal(finalUrl.origin, landingUrl.origin, "Authenticated Preview origin must remain unchanged.");
     assert.equal(finalUrl.origin, landingUrl.origin, "TPV route changed the authenticated Preview origin.");
 
     // Storage-state capture is independent from the TPV bridge. A disconnected widget
