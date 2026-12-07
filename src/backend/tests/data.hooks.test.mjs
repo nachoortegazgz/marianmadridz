@@ -310,6 +310,20 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
   };
   assert.equal(await H.TransaccionesTPV_beforeUpdate(appendedPayment), appendedPayment);
   await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({
+      ...item,
+      paymentSelection: [{ ...appendedPayment.paymentSelection[0], importeAplicado: 1 }],
+    }),
+    /TPV_PAYMENT_SELECTION_IMMUTABLE/
+  );
+  await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({
+      ...appendedPayment,
+      paymentSelection: [],
+    }),
+    /TPV_PAYMENT_SELECTION_APPEND_ONLY/
+  );
+  await assert.rejects(
     () => H.TransaccionesTPV_beforeUpdate({ ...item, totalVenta: 999, totalVentaMinor: 99900 }),
     /TPV_TRANSACTION_IMMUTABLE_FIELD:totalVenta/
   );

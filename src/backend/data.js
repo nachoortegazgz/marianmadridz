@@ -1091,10 +1091,11 @@ function _assertTpvPaymentSelectionTransition(previous, next, saleStatus) {
             }
         }
         for (const key of Object.keys(before)) {
-            if (!Object.prototype.hasOwnProperty.call(after, key) && !mutableKeys.has(key)) {
+            const hasAfter = Object.prototype.hasOwnProperty.call(after, key);
+            if (!hasAfter && (!mutableKeys.has(key) || before[key] != null)) {
                 _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
             }
-            if (mutableKeys.has(key) && Object.prototype.hasOwnProperty.call(after, key)) {
+            if (mutableKeys.has(key) && hasAfter) {
                 if (["paymentIntentId", "paymentId", "ledgerMovementId", "createdDate", "amountMinor"].includes(key) &&
                     before[key] != null && JSON.stringify(_serializeTpvImmutableValue(before[key])) !==
                     JSON.stringify(_serializeTpvImmutableValue(after[key]))) {
@@ -1122,12 +1123,21 @@ function _assertTpvPaymentSelectionTransition(previous, next, saleStatus) {
         const allowedKeys = new Set([
             ...immutableKeys, ...mutableKeys,
         ]);
+        const method = String(appended?.medioPago || "").trim().toUpperCase();
+        const tenderedMinor = Math.round(Number(appended?.importe) * 100);
+        const appliedMinor = Math.round(Number(appended?.importeAplicado) * 100);
         if (!appended || typeof appended !== "object" || Array.isArray(appended) ||
             Object.keys(appended).some((key) => !allowedKeys.has(key)) ||
-            !String(appended.medioPago || "").trim() ||
+            !["EFECTIVO", "TARJETA", "BIZUM"].includes(method) ||
             !Number.isFinite(Number(appended.importe)) || Number(appended.importe) <= 0 ||
+            !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
             !Number.isFinite(Number(appended.importeAplicado)) || Number(appended.importeAplicado) <= 0 ||
-            !Number.isFinite(Number(appended.importeCambio || 0)) || Number(appended.importeCambio || 0) < 0) {
+            !Number.isSafeInteger(appliedMinor) || appliedMinor <= 0 ||
+            Number(appended.amountMinor) !== appliedMinor ||
+            !Number.isFinite(Number(appended.importeCambio || 0)) || Number(appended.importeCambio || 0) < 0 ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(appended.paymentIntentId || "")) ||
+            String(appended.writeStatus || "").toUpperCase() !== "NOT_STARTED" ||
+            appended.confirmed !== false) {
             _schemaError("TPV_PAYMENT_APPEND_INVALID");
         }
     }
@@ -1136,8 +1146,10 @@ function _assertTpvStatusTransition(previous, next) {
     const statusTransitions = {
         PENDING_PAYMENT: new Set(["PENDING_PAYMENT", "CONFIRMADA", "PAID", "CANCELADA"]),
         CONFIRMADA: new Set(["CONFIRMADA", "PAID"]),
+        CONFIRMED: new Set(["CONFIRMED", "CONFIRMADA", "PAID"]),
         PAID: new Set(["PAID"]),
         CANCELADA: new Set(["CANCELADA"]),
+        CANCELLED: new Set(["CANCELLED"]),
     };
     const previousStatus = String(previous || "").trim().toUpperCase();
     const nextStatus = String(next || "").trim().toUpperCase();
