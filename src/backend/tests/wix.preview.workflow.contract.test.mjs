@@ -385,7 +385,7 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.ok(workflow.includes('test -n "$REMOTE_MAIN_SHA" && test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA"'));
     assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
     assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
-    assert.ok(workflow.includes('Latest commit from the default branch (main)'));
+    assert.ok(workflow.includes('Selecting remote default branch (main).'));
     assert.ok(workflow.includes('git ls-remote origin refs/heads/main'));
     assert.ok(workflow.includes('REMOTE_MAIN_SHA" = "$GITHUB_SHA'));
     assert.ok(workflow.includes('Pull-request run: selecting Local code'));
