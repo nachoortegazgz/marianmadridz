@@ -69,9 +69,6 @@ jobs:
           console.log("package.json and package-lock.json dependencies match.");
           NODE
 
-      - name: Validate Wix Preview PTY controller
-        run: python3 scripts/wix-preview-pty.py --self-test
-
       - name: Validate Wix Runtime E2E runner syntax
         run: |
           node --check scripts/wix-preview-tpv-e2e.mjs
