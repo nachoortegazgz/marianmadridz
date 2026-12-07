@@ -2,8 +2,8 @@
 
 **Corte:** 2026-12-07 13:18 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
-**HEAD:** `b4cebe81a4857f9fe02e02e753d837e5d5dbe878`  
-**Código verificado:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
+**Rama viva:** `main` (consultar HEAD en GitHub antes de intervenir).  
+**Último SHA de código con CI SUCCESS:** `bdacee124e35aa3040b2a83d052b9198e39ffd87`  
 **Release:** **NO-GO comercial**.
 
 Este archivo es la entrada compacta para modelos IA. No duplica contratos detallados ni snapshots históricos: indica autoridad, estado verificado, invariantes y qué fuente consultar.
@@ -21,8 +21,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 
 ## 2. Estado verificado
 
-- `main` HEAD `b4cebe81a4857f9fe02e02e753d837e5d5dbe878`.
-- El código del HEAD es idéntico al SHA `bdacee124e35aa3040b2a83d052b9198e39ffd87`; el único commit posterior modificó `docs/ARCHIVE-MANIFEST.md`.
+- `main` es la referencia viva. Los commits posteriores al SHA de código verificado `bdacee124e35aa3040b2a83d052b9198e39ffd87` son solo documentales; comprobarlo de nuevo antes de cualquier intervención.
 - Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
 - No hay PR abiertas en el último listado consultado. Las candidatas revisadas se cerraron como supersedidas, duplicadas o no integrables; no se describen como merges. Los cambios útiles se integraron selectivamente en main.
