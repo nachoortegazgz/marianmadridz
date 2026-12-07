@@ -1094,7 +1094,11 @@ body {
 
   /* ---------- Envío al controlador (postMessage) ---------- */
   const OPERATION_TIMEOUTS_MS = Object.freeze({
+    SESSION_RECONCILE: 45000,
+    SESSION_OPEN: 60000,
     SALE_REGISTER: 45000,
+    SALE_READBACK: 45000,
+    CASH_MOVEMENT: 45000,
     SALE_COLLECT_PAYMENT: 60000,
     SALE_CANCEL_PENDING: 60000,
     REFUND_OPTIONS: 45000,
