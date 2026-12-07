@@ -6,6 +6,7 @@ const workflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", im
 const runnerUrl = new URL("../../../scripts/wix-preview-tpv-e2e.mjs", import.meta.url);
 const siteSmokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 const controllerUrl = new URL("../../public/tpvPageController.js", import.meta.url);
+const wixPreviewPtyUrl = new URL("../../../scripts/wix-preview-pty.py", import.meta.url);
 const qualityWorkflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
 
 test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and supports manual synthetic writes", async () => {
@@ -74,7 +75,8 @@ test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uplo
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
     assert.match(workflow, /if:\s*>\s*github\.event_name != 'workflow_dispatch'\s*\|\|\s*inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /Buffer\s*\.from\(encoded, "base64"\)/);
-    assert.match(workflow, /base64url/);
+    assert.ok(workflow.includes('.replace(/-/g, "+")'));
+    assert.ok(workflow.includes('.replace(/_/g, "/")'));
     assert.match(workflow, /cookies\[\] and origins\[\]/);
     assert.match(workflow, /RUNNER_TEMP/);
     assert.match(workflow, /chmod 600/);
@@ -563,7 +565,7 @@ test("WIX-PREVIEW-25 each bounded Wix Preview retry is identified in the Actions
 
 
 test("WIX-PREVIEW-26 the source selector is submitted only once per CLI process", async () => {
-    const controller = await readFile(controllerUrl, "utf8");
+    const controller = await readFile(wixPreviewPtyUrl, "utf8");
     const selectorGuard = controller.indexOf(
         "if not selection_submitted and selector_ready(text, command):"
     );
