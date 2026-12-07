@@ -766,15 +766,33 @@ body {
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
     return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   }
+  function createSecureNonce() {
+    const cryptoApi = globalThis.crypto;
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") return null;
+    const bytes = new Uint8Array(32);
+    try {
+      cryptoApi.getRandomValues(bytes);
+    } catch (_) {
+      return null;
+    }
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   function createMessageId(prefix = "mm") {
     return prefix + "-" + randomToken();
   }
 
-  // [MSG-1] bridgeId y nonce por carga: se envian en todos los mensajes y se validan en ambos sentidos.
+  // [MSG-1] Nonce de 256 bits generado solo con CSPRNG; no degradar a Math.random.
   const BRIDGE_ID = createMessageId("tpv-bridge");
-  const HANDSHAKE_NONCE = randomToken();
+  const HANDSHAKE_NONCE = createSecureNonce();
 
   function postToParent(message) {
+    if (!/^[a-f0-9]{64}$/i.test(HANDSHAKE_NONCE || "")) {
+      const error = new Error("TPV_SECURE_NONCE_UNAVAILABLE");
+      error.code = "TPV_SECURE_NONCE_UNAVAILABLE";
+      error.userMessage = "El navegador no ha podido generar una conexión segura para la TPV.";
+      throw error;
+    }
     if (!PARENT_ORIGIN) {
       const error = new Error("TPV_PARENT_ORIGIN_UNAVAILABLE");
       error.code = "TPV_PARENT_ORIGIN_UNAVAILABLE";
@@ -882,9 +900,6 @@ body {
     "SESSION_RECONCILE", "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
     "TICKET_Z"
   ]));
-
-  // [MSG-1] Solicitudes pendientes con expiracion (el timeout de call() es la expiracion).
-  const pendingRequests = new Map();
 
   /* ---------- Estado local ---------- */
   const state = {
@@ -1101,7 +1116,7 @@ body {
     return new Promise((resolve, reject) => {
       const id = "req-" + randomToken();
       let timer = null;
-      const cleanup = () => { window.removeEventListener("message", handler); pendingRequests.delete(id); if (timer) clearTimeout(timer); };
+      const cleanup = () => { window.removeEventListener("message", handler); if (timer) clearTimeout(timer); };
       const rejectStructured = (source, fallbackCode) => {
         const normalized = normalizeError(source, fallbackCode);
         const operationError = new Error(normalized.userMessage || normalized.message || publicErrorMessage(normalized));
@@ -1129,7 +1144,6 @@ body {
       };
       window.addEventListener("message", handler);
       const timeoutMs = operationTimeoutMs(type);
-      pendingRequests.set(id, { type, expiresAt: Date.now() + timeoutMs });
       timer = setTimeout(() => { cleanup(); rejectStructured({ code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true }, "TPV_TIMEOUT"); }, timeoutMs);
       try { postToParent({ type, payload, messageId: id, requestId: id, version: BRIDGE_PROTOCOL_VERSION, bridgeId: BRIDGE_ID }); }
       catch (originError) { cleanup(); rejectStructured(originError, "TPV_PARENT_ORIGIN_UNAVAILABLE"); }
@@ -3291,15 +3305,36 @@ body {
   };
 
   /* ---------- Handshake y contexto del controlador Wix ---------- */
-  const HANDSHAKE_RETRY_MS = 500;
-  // Retry for 60 s; keep a 5 s margin before the 65 s Velo watchdog.
-  // Un unico reloj de handshake: 120 intentos x 500 ms = 60 s de presupuesto total.
-  const HANDSHAKE_MAX_ATTEMPTS = 120;
+  const HANDSHAKE_RETRY_BASE_MS = 250;
+  const HANDSHAKE_RETRY_MAX_MS = 4000;
+  const HANDSHAKE_RETRY_BUDGET_MS = 60000;
+  // El controlador Wix corta el handshake a los 65 s: reservamos 5 s de margen.
   const CONTEXT_WAIT_MARGIN_MS = 5000;
   let handshakeAttempts = 0;
+  let handshakeStartedAt = 0;
   let handshakeTimer = null;
   let contextWaitTimer = null;
   let widgetInitialized = false;
+
+  function handshakeRetryDelayMs(attempt) {
+    const exponent = Math.max(0, Number(attempt) - 1);
+    return Math.min(HANDSHAKE_RETRY_BASE_MS * (2 ** exponent), HANDSHAKE_RETRY_MAX_MS);
+  }
+
+  function failHandshake() {
+    if (widgetInitialized) return;
+    if (handshakeTimer) {
+      clearTimeout(handshakeTimer);
+      handshakeTimer = null;
+    }
+    $("connStatus").className = "dot error";
+    $("connLabel").textContent = "Sin conexión con Wix";
+    error({
+      code: "TPV_HANDSHAKE_TIMEOUT",
+      attempts: handshakeAttempts,
+      elapsedMs: Math.max(0, Date.now() - handshakeStartedAt),
+    });
+  }
 
   function applyCatalogBootstrap(bootstrap) {
     const catalogResult = state.catalogKind === "PRODUCTS"
@@ -3339,11 +3374,15 @@ body {
 
   function sendHandshake() {
     if (widgetInitialized) return;
-    if (handshakeAttempts >= HANDSHAKE_MAX_ATTEMPTS) {
-      handshakeTimer = null;
+    if (!/^[a-f0-9]{64}$/i.test(HANDSHAKE_NONCE || "")) {
       $("connStatus").className = "dot error";
-      $("connLabel").textContent = "Sin conexión con Wix";
-      error("No se recibió respuesta del controlador TPV.");
+      $("connLabel").textContent = "Conexión segura no disponible";
+      error({ code: "TPV_SECURE_NONCE_UNAVAILABLE" });
+      return;
+    }
+    const elapsedMs = Math.max(0, Date.now() - handshakeStartedAt);
+    if (elapsedMs >= HANDSHAKE_RETRY_BUDGET_MS) {
+      failHandshake();
       return;
     }
 
@@ -3369,10 +3408,19 @@ body {
       error(originError);
       return;
     }
+    const delayMs = handshakeRetryDelayMs(handshakeAttempts);
+    const remainingBudgetMs = HANDSHAKE_RETRY_BUDGET_MS - Math.max(0, Date.now() - handshakeStartedAt);
+    if (delayMs >= remainingBudgetMs) {
+      handshakeTimer = setTimeout(() => {
+        handshakeTimer = null;
+        failHandshake();
+      }, Math.max(1, remainingBudgetMs));
+      return;
+    }
     handshakeTimer = setTimeout(() => {
       handshakeTimer = null;
       sendHandshake();
-    }, HANDSHAKE_RETRY_MS);
+    }, delayMs);
   }
 
   // El contexto MM_CONTEXT actualiza datos de sesión y catálogo; Wix controla el acceso.
@@ -3487,6 +3535,7 @@ body {
     $("connStatus").className = "dot";
     $("connLabel").textContent = "Conectando…";
     updateControlAvailability();
+    handshakeStartedAt = Date.now();
     sendHandshake();
   }
 
