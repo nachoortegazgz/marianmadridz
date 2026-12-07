@@ -27,7 +27,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 - CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
 - CI PR #1012: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS.
 - Merge #1012 en `d62f458`; push CI [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) SUCCESS con los mismos recuentos, SDK, ESLint y npm audit SUCCESS. Gitleaks [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) SUCCESS.
-- No hay PR abiertas en la última consulta. #1010 y #1012 están integradas en main; #1011 se cerró como supersedida y no fue fusionada.
+- PR revisadas hasta #1012: #1010 y #1012 integradas en main; #1011 cerrada como supersedida y no fusionada. Consultar GitHub para el estado vivo de PR abiertas.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
