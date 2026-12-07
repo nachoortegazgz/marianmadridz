@@ -129,7 +129,7 @@ test("TPV-416 independent legacy reconciliation is audited and never opens a cas
         "Permissions.Anyone",
         "resolveTpvContext(traceId)",
         "enforceTpvRateLimit(operator.operatorId, traceId)",
-        "reconcileUnverifiedCajaActual(traceId)",
+        "reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId })",
         "result.auditPersisted !== true",
         "projectionStatus: result.snapshot.projectionStatus",
         "cashRegisterStatus: result.snapshot.cashRegisterStatus",
@@ -148,5 +148,6 @@ test("TPV-416 independent legacy reconciliation is audited and never opens a cas
     const audit = repository.slice(auditStart, auditEnd);
     assert.match(audit, /appendTpvAudit/);
     assert.match(audit, /CAJA_LEGACY_PROJECTION_RECONCILED/);
+    assert.match(audit, /legacy\.reconciliationActorId \|\| "SYSTEM_RECONCILIATION"/);
     assert.match(audit, /TPV_CAJA_LEGACY_RECONCILIATION:/);
 });
