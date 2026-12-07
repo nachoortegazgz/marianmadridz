@@ -28,6 +28,7 @@ jobs:
     env:
       WIX_RUNTIME_URL: https://www.marianmadrid.es
       PLAYWRIGHT_CHANNEL: msedge
+      WIX_TPV_E2E_MODE: read-only
 
     steps:
       - name: Checkout tested commit
