@@ -18,7 +18,7 @@ test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and suppor
     assert.ok(workflow.includes("actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"));
     assert.ok(workflow.includes("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"));
     assert.ok(workflow.includes("@playwright/test@1.65.2 playwright@1.65.2"));
-    assert.match(workflow, /if: github\.event_name != 'pull_request'/);
+    assert.match(workflow, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
     assert.doesNotMatch(workflow, /pull_request\.head\.repo\.full_name/);
     assert.ok(workflow.includes("default: read-only"));
     assert.ok(workflow.includes('node-version: "24.23.0"'));
@@ -202,7 +202,7 @@ test("WIX-PREVIEW-08 Wix credentials are never exposed to pull-request code", as
     assert.match(workflow, /wix whoami/);
     assert.ok(workflow.includes("workflow_dispatch:"));
     assert.match(workflow, /unset CLI_API_KEY/);
-    assert.match(workflow, /if: github\.event_name != 'pull_request'/);
+    assert.match(workflow, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
     assert.doesNotMatch(workflow, /pull_request\.head\.repo\.full_name/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
