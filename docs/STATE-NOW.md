@@ -19,6 +19,15 @@
 
 Detalle y secuencia pendiente: [Capa 3 — estado de integración Wix → SharePoint](integraciones/CAPA3-SHAREPOINT-IMPLEMENTATION-STATE-2026-12-07.md).
 
+## Actualización Capa 3 — creación automática de carpetas — 2026-12-07
+
+- [Verificado en código de la rama de continuidad] `sharePointGraph.js` ahora crea automáticamente todos los segmentos faltantes de las rutas allowlist: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. Incluye la raíz productiva, que antes debía existir.
+- [Verificado en código] `sharePointGraph.contract.test.mjs` incorpora aserciones de regresión para la creación de todos los segmentos y el mantenimiento de `conflictBehavior=fail`.
+- [No ejecutado] La prueba no se ha ejecutado en esta intervención; no hay resultado CI ni Runtime asociado al cambio.
+- [No comprobado] Grant Graph `write`, secretos Wix correctos, creación real de carpetas, upload y read-back SHA-256.
+- [No fusionado] Los cambios están en `docs/c3-development-handoff-20261207`, pendientes de PR/revisión. No forman parte de `main`.
+- Handoff completo: [CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07](integraciones/CAPA3-SHAREPOINT-TECHNICAL-HANDOFF-2026-12-07.md).
+
 ## Revalidación GitHub / Wix Runtime — 2026-12-06
 
 [Verificado en GitHub] El workflow Wix Runtime E2E se ejecutó sobre `e5b2f5939648cd830437582944948fe08d1b7d46`:
