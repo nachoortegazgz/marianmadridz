@@ -28,7 +28,7 @@ Wix CLI Preview, su workflow y el controlador PTY están retirados para esta fas
 
 - El runtime de negocio se valida en el sitio publicado mediante `scripts/wix-runtime-site-smoke.mjs` (anónimo/read-only) y `scripts/wix-published-site-tpv-e2e.mjs` (autenticado).
 - No existe suite Playwright para Wix Editor ni Wix CLI Preview. Se retiraron su configuración, setup de sesión y prueba de navegación al editor; no instalar `@playwright/test` para ejecutar los gates del repositorio.
-- `tests/runtime/webhook-claim-concurrency.spec.js` es un harness invocable de forma explícita desde el sitio publicado; su lógica auxiliar se prueba offline desde `webhookClaimConcurrencyProbe.test.mjs`. No es un test Playwright ni forma parte del runner automático Runtime.
+- `tests/runtime/webhook-claim-concurrency.harness.js` es un harness invocable de forma explícita desde el sitio publicado; su lógica auxiliar se prueba offline desde `webhookClaimConcurrencyProbe.test.mjs`. No es un test Playwright ni forma parte del runner automático Runtime.
 - `tests/runtime/runtime-all.spec.js` y `tests/runtime/caja-concurrency.spec.js` eran harnesses manuales ligados a Preview y sin consumidores activos; se retiran. Los históricos archivados se conservan como evidencia, no como instrucciones.
 
 ## 4. Evidencia requerida
