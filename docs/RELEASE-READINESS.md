@@ -1,59 +1,33 @@
 # Release readiness — Marian Madrid
 
-**Corte:** 2026-12-07 08:05 Europe/Madrid  
-**HEAD de main observado:** `699182358488e32badb62b3b9c8fb34a706a44ad`  
-**Veredicto:** **NO-GO comercial**.
+**Estado vivo y fuente de evidencia:** [STATE-NOW](STATE-NOW.md).  
+**Guía consultiva:** [AI-CONTEXT](AI-CONTEXT.md).  
+**Veredicto al corte 2026-12-07:** **NO-GO comercial**.
 
-## 1. Matriz de aceptación
+Este documento define únicamente los gates de aceptación. No replica SHA, runs, snapshots CMS ni listas extensas de tareas; esos datos pertenecen a STATE-NOW.
 
-| Dominio | Estado probado | Gate para cerrar |
+## Matriz de aceptación
+
+| Dominio | Estado | Criterio de aceptación |
 |---|---|---|
-| CI offline | FAILURE en HEAD actual: 118 suites / 1.097 PASS / 1 FAIL | Corregir `wix.preview.workflow.contract.test.mjs` y conseguir suite completa verde |
-| Secret scanning | SUCCESS en run 47762878994 | Mantener verde en el SHA de release |
-| Wix CLI | Login SUCCESS en run histórico 47689709687; HEAD actual no llega al login | Recuperar preflight PTY y repetir autenticación sobre SHA integrado |
-| Wix Preview | FAILURE histórico `PUBLISH_PIPELINE_TASK_NOT_FOUND`; HEAD actual bloqueado antes de CLI | Crear Preview real desde SHA exacto y obtener URL Wix Preview |
-| Playwright | No ejecutado en HEAD actual | Storage state autenticado, browser launch, bridge y smoke read-only |
-| GitHub ↔ Wix | Checkout exacto de GitHub verificado en workflow histórico | Fingerprint del código instalado/guardado en Wix Editor y reconciliación con SHA |
-| Bookings V2 | Correcciones integradas en main | E2E simple/dual, gap, cancelación, reprogramación, calendario y read-back |
-| TPV / caja | Contratos de pagos parciales, Cierre Z y recuperación integrados | Apertura, venta, pagos, movimientos, X/Z, devoluciones, conciliación y read-back Runtime |
-| #416 | Pendiente | Relectura CMS, resolución de compensaciones/proyecciones y reconciliación canónica |
-| #972 | Pendiente | Clasificar pedidos históricos y resolver discrepancia Wix Payments/Order #10001 sin contaminar ledger |
-| Capa 3 | Sitio/biblioteca identificados; permiso Graph write y Runtime no acreditados | Grant Sites.Selected específico, secretos correctos, upload, metadatos, read-back y checksum |
-| Fiscal / SIF / Veri*Factu | No aceptado ni habilitado | Contrato fiscal, configuración, vectores BOE/AEAT y validación profesional |
-| Hardware | No comprobado | Impresora, cajón y terminal compatibles probados físicamente |
+| Código / CI offline | Checks SUCCESS en el HEAD observado; ver STATE-NOW | Checks requeridos verdes sobre el SHA exacto que se pretende integrar |
+| Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones |
+| Wix Runtime autenticado | No comprobado | Evidencia real de identidad técnica, operación, respuesta y read-back |
+| Bookings V2 | Código existente; E2E Runtime no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación |
+| TPV / caja | Código/contratos existentes; ciclo Runtime no acreditado | Apertura, venta, pago, movimientos, Ticket X, Cierre Z manual y conciliación por medio |
+| Issue #416 | Pendiente | Relectura CMS actual, trazabilidad de origen, resolución auditable y read-back |
+| SharePoint | Contrato parcial en código; escritura real no acreditada | Permiso Graph write, upload, metadatos, read-back y checksum |
+| Fiscal / SIF / Veri*Factu | No aceptado como productivo | Contrato legal vigente, configuración del emisor, pruebas oficiales y validación profesional |
+| Hardware | No comprobado | Impresora, cajón y terminal físico probados en el entorno previsto |
+| Aceptación operativa | Pendiente | Aprobación explícita del propietario tras cerrar los gates aplicables |
 
-## 2. Runs del HEAD actual
+## Reglas de decisión
 
-- [Backend offline quality gates — FAILURE](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762879040): 118 suites, 1.097 PASS, 1 FAIL; suite `wix.preview.workflow.contract.test.mjs` (25 tests, 24 PASS, 1 FAIL).
-- [Wix Runtime E2E — FAILURE](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762878890): falla en `Validate runtime runner and PTY controller`; no alcanza login CLI, Preview ni Playwright.
-- [Secret scanning — SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47762878994).
-
-En PR #980, run [47768130567](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47768130567), el self-test falla en `highlighted_source(clean_ansi_publish_selector) == "remote"`. Esta PR no está lista para fusionar.
-
-## 3. Secuencia obligatoria de gates
-
-1. **G0 — CI/PTY:** test unitario del parser, self-test PTY y workflow contract pasan; Backend quality gates y secret scan SUCCESS en el mismo SHA.
-2. **G1 — Preview:** autenticación Wix CLI, selección explícita de fuente, confirmación visible del inicio de despliegue y URL Preview verificada. Sin fallback al dominio publicado.
-3. **G2 — Playwright read-only:** sesión privada válida, browser instalado, autenticación, smoke site-wide, bridge y lecturas CMS sin escrituras.
-4. **G3 — Estado y reconciliación:** snapshot CMS actual; resolver #416 por writers canónicos; read-back y evidencia por operación.
-5. **G4 — Bookings/TPV:** pruebas por sublotes, identidad QA, marcador, `testRunId`, `traceId`, SHA, control de automatizaciones y efectos externos, conciliación completa.
-6. **G5 — Capa 3:** grant Graph efectivo, clasificación de exportación, mapeo Choice, carga y read-back/checksum reales.
-7. **G6 — Fiscalidad:** aceptación SIF/Veri*Factu y facturación según fuentes oficiales y validación profesional.
-8. **G7 — Operación física y aceptación:** hardware, regresión integral, evidencia y decisión técnica/operativa/fiscal separadas.
-
-## 4. Reglas de decisión
-
-- No fusionar PR #980 ni #979 con checks fallidos.
-- No ejecutar E2E contra el dominio publicado como sustituto de un Preview fallido.
-- No ejecutar writers antes del read-only y del snapshot actual.
-- No usar escrituras directas CMS para reconciliar caja, reservas o ledger.
-- No confundir pagos Wix offline/manuales con captura PSP real.
-- No declarar SharePoint conectado por consentimiento Entra o por existencia de adaptador.
-- No declarar SIF/Veri*Factu conforme por tener una bandera o un módulo aislado.
-- No declarar GO comercial hasta cerrar los gates técnicos, operativos y fiscales aplicables.
-
-**Runbook:** [WIX-RUNTIME-E2E-RUNBOOK](WIX-RUNTIME-E2E-RUNBOOK.md).  
-**Checklist operativa:** [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md).  
-**Plan de hitos:** [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
+- **CI PASS** acredita únicamente los checks ejecutados en el SHA indicado.
+- El smoke web público no acredita backend, identidad, CMS ni persistencia.
+- La ausencia de Wix Preview no se considera fallo: no es el método acordado para esta fase.
+- No declarar Runtime PASS con mocks, análisis estático, lint o CI offline.
+- No declarar conformidad fiscal por disponer de una bandera, módulo aislado o cálculo interno.
+- No declarar GO comercial hasta cerrar los gates técnicos, operativos, fiscales y de hardware aplicables.
 
 **Decisión vigente: NO-GO comercial.**
