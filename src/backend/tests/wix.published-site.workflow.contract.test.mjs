@@ -34,6 +34,21 @@ test("retired Wix Preview authentication, smoke and publish tooling stays absent
     }
 });
 
+test("retired editor Playwright configuration and Wix Preview runtime harness stay absent", async () => {
+    const retiredPaths = [
+        "../../../playwright.config.js",
+        "../../../tests/README-playwright.md",
+        "../../../tests/auth.setup.js",
+        "../../../tests/wix-editor.spec.js",
+        "../../../tests/runtime/runtime-all.spec.js",
+        "../../../tests/runtime/caja-concurrency.spec.js",
+    ];
+    for (const relativePath of retiredPaths) {
+        const url = new URL(relativePath, import.meta.url);
+        await assert.rejects(access(url), { code: "ENOENT" }, relativePath + " must remain retired");
+    }
+});
+
 test("published-site smoke is HTTPS-only, allowlisted and does not use authenticated state", async () => {
     const smoke = await readFile(smokeUrl, "utf8");
     assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| ""/);
