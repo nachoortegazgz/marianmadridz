@@ -446,17 +446,21 @@ test("WIX-PREVIEW-20 main Preview selects the remote default branch; PR Preview 
     const pty = await readFile(new URL("../../../scripts/wix-preview-pty.py", import.meta.url), "utf8");
     assert.match(pty, /TIMEOUT_SECONDS = 720/);
     assert.match(pty, /SELECTION_ACK_TIMEOUT_SECONDS = 45/);
+    assert.match(pty, /PREVIEW_DEPLOYMENT_ACK_TIMEOUT_SECONDS = 120/);
+    assert.match(pty, /SOURCE_SELECTION_ACK_RE/);
+    assert.match(pty, /selection_submitted/);
+    assert.match(pty, /Wix CLI acknowledged the selected source/);
     assert.match(pty, /PREVIEW_START_RE/);
     assert.match(pty, /and preview_started/);
     assert.match(pty, /did not acknowledge the submitted Preview source selection/);
     assert.match(pty, /DEFAULT_BRANCH_SOURCE_RE/);
     assert.match(pty, /if command == "preview" and preview_source == "remote"/);
     assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
-    assert.match(workflow, /for attempt in 1 2 3; do/);
+    assert.match(workflow, /for attempt in 1 2 3 4 5; do/);
     assert.ok(workflow.includes('grep -q "^WIX_PREVIEW_RETRYABLE_PIPELINE_ERROR$" "$ATTEMPT_LOG"'));
     assert.match(workflow, /sleep "\$delay"/);
     assert.match(workflow, /wix-preview-attempt-\$\{attempt\}\.log/);
-    assert.match(workflow, /Wix Preview failed after 3 bounded attempts/);
+    assert.match(workflow, /Wix Preview did not become ready after 5 attempts and bounded waits/);
 });
 
 test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser launch and isolates browser binaries", async () => {
