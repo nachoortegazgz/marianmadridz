@@ -1,9 +1,3 @@
-function _madridDateKey(value) {
-    const date = value instanceof Date ? value : new Date(value || "");
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
-}
-
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
 import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
@@ -15,6 +9,12 @@ import { fromMinorUnits, makeRequestFingerprint, normalizeClientIdempotencyKey, 
 import { wql } from "backend/dataAccess";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
+
+function _madridDateKey(value) {
+    const date = value instanceof Date ? value : new Date(value || "");
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
+}
 
 async function persistTpvSessionClose({
     sessionId,

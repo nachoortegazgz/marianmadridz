@@ -36,6 +36,7 @@ import {
     EVENT_TYPE,
     MOVEMENT_HISTORICAL_READ_ALIASES,
     TPV_LEDGER_SOURCE,
+    TPV_COLLECTIONS,
     normalizeMovementKeys,
 } from "backend/internalConfig";
 
@@ -51,7 +52,6 @@ import {
     readTaxAmount,
 } from "backend/data";
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
-import { TPV_COLLECTIONS } from "backend/internalConfig";
 import { queryTpvRecords, latestTpvSession } from "backend/tpv/tpvRepository";
 import { buildVerifactuQrUrl } from "backend/aeatQr";
 
