@@ -25,10 +25,14 @@ function redactText(value) {
 function sameOriginOrMarianAlias(left, right) {
     const a = new URL(left);
     const b = new URL(right);
-    if (a.origin === b.origin) return true;
-    const isMarianDomain = (hostname) =>
-        hostname === "marianmadrid.es" || hostname === "www.marianmadrid.es";
-    return isMarianDomain(a.hostname) && isMarianDomain(b.hostname);
+    const allowedHosts = new Set(["marianmadrid.es", "www.marianmadrid.es"]);
+    const trusted = (url) =>
+        url.protocol === "https:" &&
+        !url.username &&
+        !url.password &&
+        url.port === "" &&
+        allowedHosts.has(url.hostname);
+    return trusted(a) && trusted(b);
 }
 
 function safeRoute(value) {
@@ -42,60 +46,48 @@ function safeRoute(value) {
     }
 }
 
-function normalizeInternalLink(href, currentUrl, previewOrigin) {
+function normalizeInternalLink(href, currentUrl, runtimeOrigin) {
     let url;
     try {
         url = new URL(href, currentUrl);
     } catch {
         return null;
     }
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    const currentHost = new URL(previewOrigin).hostname;
-    const currentIsMarianDomain = currentHost === "marianmadrid.es" || currentHost === "www.marianmadrid.es";
-    const targetIsMarianDomain = url.hostname === "marianmadrid.es" || url.hostname === "www.marianmadrid.es";
-    if (url.hostname !== currentHost) {
-        if (currentIsMarianDomain && targetIsMarianDomain) {
-            url = new URL(url.pathname + url.search + url.hash, previewOrigin);
-        } else {
-            return null;
-        }
-    }
+    if (!sameOriginOrMarianAlias(url.origin, runtimeOrigin)) return null;
     if (SKIP_PATH.test(url.pathname)) return null;
     for (const key of [...url.searchParams.keys()]) {
         if (SENSITIVE_QUERY_KEY.test(key)) url.searchParams.delete(key);
     }
     url.hash = "";
+    const runtime = new URL(runtimeOrigin);
+    if (url.hostname !== runtime.hostname) {
+        return new URL(url.pathname + url.search, runtimeOrigin).toString();
+    }
     return url.toString();
 }
 
 async function main() {
-    const baseURLValue = String(process.env.WIX_RUNTIME_URL || process.env.WIX_PREVIEW_URL || "").trim();
-    assert.ok(baseURLValue, "WIX_PREVIEW_URL_REQUIRED");
+    const baseURLValue = String(process.env.WIX_RUNTIME_URL || "").trim();
+    assert.ok(baseURLValue, "WIX_RUNTIME_URL_REQUIRED");
     const baseURL = new URL(baseURLValue);
     assert.equal(baseURL.protocol, "https:", "WIX_RUNTIME_URL_MUST_BE_HTTPS");
-    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
-    assert.ok(isPublishedSite || baseURL.hostname === "wix.to", "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
-    if (!isPublishedSite) {
-        assert.match(baseURL.pathname, /^\/[A-Za-z0-9]+$/, "WIX_PREVIEW_URL_INVALID_SHORT_PATH");
-    } else {
-        assert.equal(baseURL.pathname, "/", "WIX_PUBLISHED_SITE_URL_MUST_BE_ROOT");
-        assert.ok(!baseURL.search && !baseURL.hash && !baseURL.username && !baseURL.password,
-            "WIX_PUBLISHED_SITE_URL_MUST_NOT_CONTAIN_QUERY_OR_CREDENTIALS");
-    }
-    assert.ok(!baseURL.username && !baseURL.password && !baseURL.search && !baseURL.hash,
-        "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
-    if (isPublishedSite) {
-        assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
-    }
+    assert.ok(["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname),
+        "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
+    assert.equal(baseURL.port, "", "WIX_RUNTIME_URL_PORT_NOT_ALLOWED");
+    assert.equal(baseURL.pathname, "/", "WIX_RUNTIME_URL_MUST_BE_ROOT");
+    assert.ok(!baseURL.search && !baseURL.hash && !baseURL.username && !baseURL.password,
+        "WIX_RUNTIME_URL_MUST_NOT_CONTAIN_QUERY_OR_CREDENTIALS");
+    const isPublishedSite = true;
+    assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
 
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
-    assert.ok(storageStatePath || isPublishedSite, "WIX_STORAGE_STATE_PATH_REQUIRED_FOR_PREVIEW");
+    assert.equal(storageStatePath, "", "PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE");
     const report = {
         result: "RUNNING",
         startedAt: new Date().toISOString(),
         previewHost: baseURL.hostname,
         mode: "READ_ONLY",
-        runtimeTarget: isPublishedSite ? "PUBLISHED_SITE_READ_ONLY" : "WIX_EDITOR_PREVIEW",
+        runtimeTarget: "PUBLISHED_SITE_READ_ONLY",
         pageCount: 0,
         routes: [],
         pageErrors: [],
@@ -113,11 +105,9 @@ async function main() {
         headless: true,
     });
     try {
-        const contextOptions = {
+        const context = await browser.newContext({
             viewport: { width: 1440, height: 1000 },
-        };
-        if (storageStatePath) contextOptions.storageState = storageStatePath;
-        const context = await browser.newContext(contextOptions);
+        });
         const page = await context.newPage();
         let activeRoute = "/";
         let previewOrigin = baseURL.origin;
@@ -171,8 +161,8 @@ async function main() {
             let response;
             try {
                 response = await page.goto(target, {
-                    waitUntil: isPublishedSite ? "load" : "commit",
-                    timeout: isPublishedSite ? 60000 : NAVIGATION_TIMEOUT_MS,
+                    waitUntil: "load",
+                    timeout: 60000,
                 });
                 await page.locator("body").waitFor({ state: "visible", timeout: BODY_TIMEOUT_MS });
                 if (isPublishedSite) {
@@ -200,6 +190,13 @@ async function main() {
             }
 
             const finalUrl = new URL(page.url());
+            if (!sameOriginOrMarianAlias(finalUrl.origin, previewOrigin)) {
+                report.navigationFailures.push({
+                    route: activeRoute,
+                    message: "PUBLISHED_SITE_REDIRECTED_TO_UNTRUSTED_ORIGIN",
+                });
+                continue;
+            }
             if (!isPublishedSite && ["marianmadrid.es", "www.marianmadrid.es"].includes(finalUrl.hostname)) {
                 report.navigationFailures.push({
                     route: activeRoute,
@@ -355,7 +352,7 @@ async function main() {
         report.truncated = queue.length > 0;
         report.result = report.pageCount > 0 &&
             report.pageErrors.length === 0 &&
-            (!isPublishedSite || report.bookingWidgetChecks.length > 0) &&
+            report.bookingWidgetChecks.length > 0 &&
             report.bookingFailures.length === 0 &&
             report.navigationFailures.length === 0 &&
             report.resourceFailures.length === 0
