@@ -152,9 +152,9 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 - [x] Ejecutar `npm run verify:wix-tpv-native-sdk`: PASS.
 - [x] Ejecutar `npm run lint`: PASS.
 - [x] Guardar salida literal y SHA exacto: run 47812807958, SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
-- [ ] Repetir `npm ci`, Layer 1, Layer 2, `npm test`, los tres verificadores SDK y ESLint sobre el HEAD actual de #999; registrar nuevo run y SHA.
+- [x] Repetir `npm ci`, Layer 1, Layer 2, `npm test`, los tres verificadores SDK y ESLint sobre el código SHA `25e5cae...`; salida verde en run 47818064216.
 
-**Baseline G0 verificado:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. Ese run es anterior al guard POS y a la retirada del PTY. El run #999 [47816273385](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47816273385) falló porque un test Z aún leía el workflow Preview eliminado; se corrigió. **Pendiente** repetir la batería completa sobre el HEAD actual #999, que incorpora el guard POS, su test y la eliminación del PTY.
+**G0 actual verificado:** run [47818064216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47818064216), SHA `25e5cae00d74a48756815b14df0fe3bb5af719cf`: Layer 1 40/538/0; Layer 2 18/296/0; suite completa 120 suites / 1.085 PASS / 0 FAIL. `CRON-FISCAL-RECOVERY-05`, contratos URL/Runtime/SharePoint y Cierre Z: PASS. Tres verificadores SDK y ESLint: PASS. Secret scanning SUCCESS en run 47818064079. Los dos runs anteriores detectaron contratos heredados que leían el workflow Preview eliminado; quedaron corregidos.
 
 ### G1 — Integración SharePoint (sin escrituras reales todavía)
 
