@@ -10,7 +10,7 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 
 | Dominio | Estado | Criterio de aceptación |
 |---|---|---|
-| Código / CI offline | Checks SUCCESS en el HEAD observado; ver STATE-NOW | Checks requeridos verdes sobre el SHA exacto que se pretende integrar |
+| Código / CI offline | [Run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570): 120 suites / 1.086 PASS / 0 FAIL; syntax check de los tres runners; main comparte el mismo código/workflow | Mantener gates offline verdes en cada SHA de código nuevo |
 | Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones |
 | Wix Runtime autenticado | Runner publicado disponible; ejecución no comprobada | Modo read-only autenticado, después operaciones de prueba sintéticas autorizadas, con respuesta y read-back |
 | Bookings V2 | Código existente; E2E Runtime no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación |

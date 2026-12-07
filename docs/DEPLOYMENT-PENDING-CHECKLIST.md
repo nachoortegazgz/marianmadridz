@@ -6,9 +6,11 @@
 
 Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables. No reutilizar snapshots históricos como lectura actual.
 
+**G0 offline completado:** run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570), SHA `55c7ca9...`: 120 suites / 1.086 PASS / 0 FAIL; Layer 1 538/0; Layer 2 296/0; SDK, ESLint y sintaxis de smoke/TPV runner/URL guard SUCCESS. Gitleaks [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571): SUCCESS.
+
 ## Pendientes prioritarios
 
-- [ ] **PRs:** revisar #999, #996, #979, #982 y #983; comprobar diff completo, SHA de head, checks requeridos y solapamientos antes de fusionar.
+- [x] **PRs de código:** no quedan PR abiertas. Única PR abierta: [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only; candidatas antiguas cerradas como supersedidas/no integrables.
 - [ ] **Documentación:** mantener AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan e índice sincronizados con main; retirar del árbol activo documentos supersedidos.
 - [ ] **Smoke público:** verificar workflow y crawler HTTPS read-only en el dominio publicado; no login, no credenciales, no acciones de negocio ni escrituras.
 - [ ] **Reservas:** completar cobertura offline contractual de reserva simple/dual, gap, cancelación, idempotencia y compensación; Runtime autenticado permanece separado.
