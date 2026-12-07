@@ -321,7 +321,7 @@ test("every TPV WebMethod uses Wix-native page role access and mandatory server-
 });
 
 
-test("every exported TPV WebMethod has an explicit domain/attribution policy classification", async () => {
+test("every exported TPV WebMethod has an explicit domain and identity-authentication policy classification", async () => {
     const policies = {
         "tpvCaja.web.js": {
             guarded: ["obtenerEstadoCaja", "abrirSesionCaja", "reconciliarCajaLegacy"],
