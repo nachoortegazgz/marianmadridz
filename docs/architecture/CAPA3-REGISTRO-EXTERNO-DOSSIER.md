@@ -169,31 +169,24 @@ No marcar `DELIVERED` por el mero hecho de recibir HTTP 2xx. Exigir confirmació
 - Registrar intento, fecha, destino lógico, status HTTP normalizado, código de error seguro, correlación y respuesta mínima; nunca tokens ni payloads sensibles.
 - Separar ledger de entrega del ledger fiscal/contable/laboral.
 
-## 7. SharePoint: diseño documental previsto
+## 7. SharePoint: biblioteca real y metadatos condicionales
 
-**No existe todavía un sitio, tenant ni biblioteca verificados en la evidencia consultada.** La estructura siguiente es propuesta, no una ruta ya creada.
+La identidad del sitio, la biblioteca existente, el árbol documental y el ADR se consolidan en [SHAREPOINT-REAL-ARCHITECTURE](SHAREPOINT-REAL-ARCHITECTURE.md).
 
-Biblioteca recomendada: `MarianMadrid-Evidencias`.
+- Sitio: **Marian Madrid - Archivo de Cumplimiento**.
+- Biblioteca: **`MarianMadrid_RegistroFiscal`**.
+- Naturaleza: archivo documental corporativo histórico y estructurado; preservar sin migración ni duplicación.
+- El inventario del propietario describe ocho áreas funcionales: facturación emitida, facturación recibida/proveedores, cierres Z, libros AEAT, paquetes de gestoría, inventario/stock, laboral y auditoría/trazabilidad.
+- El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` declara 13 columnas opcionales, siete índices y la vista `All Documents`. La obligatoriedad se valida en la ingesta por tipo documental.
+- El ADR está aplicado provisionalmente; los validadores automáticos siguen pendientes.
+- No se debe crear `MarianMadrid-Evidencias`, `MarianMadrid-Administracion` ni bibliotecas paralelas por dominio. Tampoco mover el contenido histórico a `Documentos`.
 
-Estructura lógica:
-- `/Fiscal/AAAA/Trimestre/`
-- `/Contabilidad/AAAA/Periodo/`
-- `/Proveedores/AAAA/`
-- `/CierresZ/AAAA/MM/`
-- `/Jornada/AAAA/MM/`
-- `/Auditoria/AAAA/`
+La secuencia futura es Wix SSOT → `RegistroIntegracion` → motor de validación documental → SharePoint. No hay flujo SharePoint → Wix ni escritura de retorno al CMS.
 
-Metadatos mínimos de documento:
-- `artifactId`, `exportId`, `artifactType`, `schemaVersion`.
-- `periodStart`, `periodEnd`, `generatedAt`, `timeZone`.
-- `sourceSystem`, `sourceRecordCount`, `contentChecksum`, `hashAlgorithm`.
-- `deliveryStatus`, `deliveredAt`, `supersedesArtifactId` cuando proceda.
-- `retentionClass` y clasificación de confidencialidad, definidos con asesoría/privacidad.
+**No activado:** ingesta automática Wix → SharePoint, creación automática de carpetas, Power Automate para esta ingesta, retención Purview y DLP. El diseño no acredita certificación Veri*Factu, remisión AEAT ni cumplimiento legal.
 
-ACL sugerida: cuenta técnica solo escritura/lectura del ámbito de destino; asesoría lectura y descarga; administrador controlado; sin enlaces anónimos. La retención, versionado, auditoría, residencia y DLP deben verificarse en el tenant real antes de cargar datos.
-
-Conservar documentos originales (facturas recibidas, justificantes bancarios y laborales) como archivos separados del asiento/registro estructurado. El vínculo entre documento y asiento debe ser un identificador/hash, no una copia innecesaria de datos personales.
-
+**Estado físico:** el conector Microsoft Graph confirmó el sitio y la existencia de la biblioteca `MarianMadrid_RegistroFiscal`; el árbol de carpetas se basa en el inventario aportado por el propietario y no fue reenumerado íntegramente en esta revisión. La existencia de la biblioteca no acredita que el transporte Graph de la aplicación esté operativo.
+ 
 ## 8. Matriz de correspondencia técnica
 
 | Proceso origen | Fuente/ID | Writer / ledger | Campos de enlace mínimos | Artefacto externo |
@@ -271,9 +264,9 @@ La exportación laboral deberá conservar los datos exigibles, identidad del tra
 | C3-02 | Agregación fiscal y minimización | IMPLEMENTADA parcialmente | Configuración fiscal válida y conciliación demostrada |
 | C3-03 | Mapeo PGC automático | PENDIENTE | Aprobación escrita de asesoría y casos de prueba |
 | C3-04 | ADR de transporte | PENDIENTE | Comparar Graph directo vs Power Automate como transporte; seleccionar uno |
-| C3-05 | Tenant/biblioteca SharePoint | PENDIENTE | Read-back de tenant, site, library, permisos, versionado y retención |
+| C3-05 | Sitio/biblioteca SharePoint | PARCIALMENTE VERIFICADO | Sitio y biblioteca identificados; permisos, versionado, retención y read-back de entrega pendientes |
 | C3-06 | Identidad técnica y permisos | PENDIENTE | Identidad aprobada, mínimo privilegio, secretos en almacén seguro |
-| C3-07 | Adaptador Graph/SharePoint | NO IMPLEMENTADO | Contrato, idempotencia, read-back y tests |
+| C3-07 | Adaptador Graph/SharePoint | IMPLEMENTADO EN CÓDIGO; RUNTIME PENDIENTE | Configurar secretos/permisos y ejecutar upload + metadatos + read-back + checksum contra la biblioteca existente |
 | C3-08 | Registro de intentos/entrega | PARCIAL | Writer técnico independiente, append-only donde corresponda y recuperación |
 | C3-09 | Power Automate PA-01…PA-07 | NO VERIFICADO | Inventario real del tenant, triggers/actions, conexiones, historial y DLP |
 | C3-10 | Automatización programada | NO IMPLEMENTADA para export | Job/cron aprobado y probado en tenant aislado |
