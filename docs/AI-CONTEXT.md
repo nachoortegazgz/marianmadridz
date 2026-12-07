@@ -22,13 +22,12 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue/sincronizac
 ## 2. Estado verificado
 
 - `main` es la referencia viva; HEAD verificado tras merge #1012: `d62f458288c76d8c22507ea112c025875779ab17`. El push de ese SHA ejecutó workflow offline y Gitleaks con SUCCESS; código, tests y documentación quedan integrados.
-- Backend offline quality gates: [run 47823327654](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327654) SUCCESS. 120 suites / 1.086 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 18 suites / 296 PASS; SDK checks y ESLint SUCCESS.
+- Backend offline quality gates en main tras merge #1012: [run 47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) SUCCESS. 121 suites / 1.089 PASS / 0 FAIL; Layer 1: 40 suites / 538 PASS; Layer 2: 20 suites / 303 PASS; SDK checks, ESLint y npm audit SUCCESS.
 - Gitleaks full-history scan: [run 47823327590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47823327590) SUCCESS.
 - CI PR head #1009: [run 47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) SUCCESS; 120 suites / 1.086 PASS / 0 FAIL, syntax checks for public smoke, authenticated TPV runner and URL guard, SDK checks and ESLint SUCCESS. npm audit was skipped on pull_request.
 - CI PR #1012: [run 47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) SUCCESS; Layer 1 40/538/0, Layer 2 20/303/0, suite completa 121/1.089/0. Gitleaks [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) SUCCESS.
 - Merge #1012 en `d62f458`; push CI [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) SUCCESS con los mismos recuentos, SDK, ESLint y npm audit SUCCESS. Gitleaks [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) SUCCESS.
-- No hay PR abiertas en la última consulta; #1011 se cerró como supersedida, no fusionada. The workflow step is now in main.
-- No hay PR abiertas en la última consulta. #1010 se fusionó mediante squash en `251d71149d50e06bcf6356c6836f2b8659cafeb3`; las candidatas anteriores se cerraron como supersedidas/duplicadas, sin describirlas como merges.
+- No hay PR abiertas en la última consulta. #1010 y #1012 están integradas en main; #1011 se cerró como supersedida y no fue fusionada.
 - Release **NO-GO comercial**.
 
 ## 3. Implementación relevante
