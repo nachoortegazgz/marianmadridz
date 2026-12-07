@@ -166,12 +166,13 @@ jobs:
           test -n "$WIX_CLI_API_KEY"
           echo "Authenticate Wix CLI for Sites"
           timeout 120s npx --yes @wix/cli@1.2.22 login --api-key "$WIX_CLI_API_KEY"
-          echo "Install the existing Wix Essentials package through Wix CLI to generate the Velo manifest"
+          echo "Reinstall Wix Essentials through Wix CLI to create the Velo dependency manifest"
+          timeout 120s npx --yes @wix/cli@1.2.22 uninstall @wix/essentials
           timeout 180s npx --yes @wix/cli@1.2.22 install --npm @wix/essentials@1.0.15
+          find src -maxdepth 1 -name "velo.dependencies.json" -type f -print -exec cat {} \\;
           test -s src/velo.dependencies.json
-          cat src/velo.dependencies.json
           git status --short
-          git diff -- package.json package-lock.json
+          git diff -- package.json package-lock.json || true
 
       - name: Restore Node 20 for ESLint
         uses: actions/setup-node@v4
