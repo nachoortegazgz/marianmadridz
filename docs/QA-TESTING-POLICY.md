@@ -105,7 +105,7 @@ La matriz ejecutable por áreas está en [`tests/runtime/QA-EXECUTION-MATRIX.md`
 
 ## 12. Documentos que deben alinearse
 
-Esta política supersede criterios de clasificación por fecha y cualquier instrucción anterior que exija guards de identidad/rol/siteId en los WebMethods TPV. Mantener alineados `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md` y `.github/workflows/wix-tpv-preview.yml`. `DEPLOYMENT-PENDING-CHECKLIST.md` es solo una redirección de compatibilidad; no usarla como checklist. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
+Esta política supersede criterios de clasificación por fecha y cualquier instrucción anterior que exija guards de identidad/rol/siteId en los WebMethods TPV. Mantener alineados `STATE-NOW.md`, `PROJECT-CANON.md`, `AI-ENTRYPOINT.md`, `RELEASE-READINESS.md`, `tests/runtime/RUNTIME-TEST-PLAN.md`, `.github/workflows/backend-offline-quality.yml`, `.github/workflows/wix-published-site-runtime.yml` y `PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md`. El workflow Wix CLI Preview fue retirado de `main` el 2026-12-07; no volver a introducirlo ni a usar el runner PTY asociado. La validación de PR es offline; el smoke publicado no tiene trigger `pull_request`. `DEPLOYMENT-PENDING-CHECKLIST.md` es el registro operativo activo y debe actualizarse con evidencia. La documentación no demuestra por sí sola que código, runner, secretos o automatizaciones estén adaptados.
 
 
 ## 13. Ejecución por lotes y validación de artefactos
@@ -116,7 +116,7 @@ El protocolo detallado está centralizado en el plan maestro, apartados 7–8. E
 - La lógica de dominio es única para datos marcados/no marcados. Adaptadores sustituyen únicamente efectos externos irreversibles.
 - El test de regresión debe demostrar RED/GREEN sin escribir ledger fiscal productivo ni llamar PSP/AEAT reales.
 - Toda escritura QA usa writers canónicos, permisos, locks, idempotencia, auditoría, testRunId, traceId, SHA y read-back.
-- Los scripts embebidos en #html*.txt se extraen y validan con node --check/ESLint tras confirmar sus rutas reales en Git. La validación sintáctica no sustituye Preview.
+- Los scripts embebidos en #html*.txt se extraen y validan con node --check/ESLint tras confirmar sus rutas reales en Git. La validación sintáctica no sustituye el smoke read-only del sitio publicado ni las pruebas operativas de WebMethods.
 - No reutilizar sesiones singleton o datos de otros testRunId; investigar y reconciliar antes de operar.
 - El packet Runtime incorpora SHA desplegado, IDs técnicos, payload/respuesta, error literal y read-back sin PII.
-- Al cerrar un lote, documentar por separado [Ejecutado en CI/offline] y [Ejecutado en Wix Preview/Runtime]. Ninguna casilla Runtime se marca con mocks, test unitario, lint o CI estática.
+- Al cerrar un lote, documentar por separado [Ejecutado en CI/offline] y [Ejecutado en sitio publicado/Runtime]. Ninguna casilla Runtime se marca con mocks, test unitario, lint o CI estática. Wix CLI Preview no forma parte del procedimiento vigente.
