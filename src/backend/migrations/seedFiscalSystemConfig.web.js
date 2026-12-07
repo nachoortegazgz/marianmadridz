@@ -35,6 +35,104 @@ function _actionable(code, userMessage, technicalDetail, traceId) {
     });
 }
 
+const SIF_CONFIG_FIELDS = Object.freeze([
+    "sistemaInformaticoNombre",
+    "idSistemaInformatico",
+    "verifactuVersion",
+    "numeroInstalacion",
+    "tipoUsoPosibleSoloVerifactu",
+    "tipoUsoPosibleMultiOT",
+    "indicadorMultiplesOT",
+    "fechaInicioVerifactu",
+]);
+
+function _normalizeSifConfig(sifConfig, traceId) {
+    if (sifConfig === undefined || sifConfig === null) return null;
+    if (typeof sifConfig !== "object" || Array.isArray(sifConfig)) {
+        throw _actionable(
+            "FISCAL_SIF_CONFIG_INVALID",
+            "La configuración SIF debe ser un objeto con todos los campos obligatorios.",
+            "sifConfig must be an object.",
+            traceId
+        );
+    }
+
+    const unknownFields = Object.keys(sifConfig).filter((field) => !SIF_CONFIG_FIELDS.includes(field));
+    const missingFields = SIF_CONFIG_FIELDS.filter((field) =>
+        !Object.prototype.hasOwnProperty.call(sifConfig, field)
+    );
+    if (unknownFields.length || missingFields.length) {
+        throw _actionable(
+            "FISCAL_SIF_CONFIG_FIELDS_INVALID",
+            "La configuración SIF contiene campos desconocidos o incompletos.",
+            "Unknown fields: " + unknownFields.join(", ") + "; missing fields: " + missingFields.join(", "),
+            traceId
+        );
+    }
+
+    const normalized = {};
+    for (const field of [
+        "sistemaInformaticoNombre",
+        "idSistemaInformatico",
+        "verifactuVersion",
+        "numeroInstalacion",
+    ]) {
+        const value = typeof sifConfig[field] === "string" ? sifConfig[field].trim() : "";
+        if (!value) {
+            throw _actionable(
+                "FISCAL_SIF_CONFIG_FIELD_INVALID",
+                "Todos los campos identificativos SIF son obligatorios.",
+                field + " must be a non-empty string.",
+                traceId
+            );
+        }
+        normalized[field] = value;
+    }
+
+    for (const field of [
+        "tipoUsoPosibleSoloVerifactu",
+        "tipoUsoPosibleMultiOT",
+        "indicadorMultiplesOT",
+    ]) {
+        if (typeof sifConfig[field] !== "boolean") {
+            throw _actionable(
+                "FISCAL_SIF_CONFIG_FIELD_INVALID",
+                "Los indicadores de uso SIF deben ser valores booleanos.",
+                field + " must be boolean.",
+                traceId
+            );
+        }
+        normalized[field] = sifConfig[field];
+    }
+
+    const date = typeof sifConfig.fechaInicioVerifactu === "string"
+        ? sifConfig.fechaInicioVerifactu.trim()
+        : "";
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (!match) {
+        throw _actionable(
+            "FISCAL_SIF_CONFIG_DATE_INVALID",
+            "La fecha de inicio de VeriFactu debe usar el formato AAAA-MM-DD.",
+            "fechaInicioVerifactu must be a real YYYY-MM-DD date.",
+            traceId
+        );
+    }
+    const [year, month, day] = match.slice(1).map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() + 1 !== month ||
+        parsed.getUTCDate() !== day) {
+        throw _actionable(
+            "FISCAL_SIF_CONFIG_DATE_INVALID",
+            "La fecha de inicio de VeriFactu no es una fecha real.",
+            "fechaInicioVerifactu must be a real YYYY-MM-DD date.",
+            traceId
+        );
+    }
+    normalized.fechaInicioVerifactu = date;
+    return normalized;
+}
+
 function _normalizeInput(taxId, legalName, traceId) {
     const normalizedTaxId = typeof taxId === "string" ? taxId.trim().toUpperCase() : "";
     const normalizedLegalName = typeof legalName === "string" ? legalName.trim() : "";
@@ -61,7 +159,7 @@ function _normalizeInput(taxId, legalName, traceId) {
     return { taxId: normalizedTaxId, legalName: normalizedLegalName, traceId: normalizedTraceId };
 }
 
-function _buildConfigSistemaRecord({ taxId, legalName, traceId, productionActivationAt }, existing = null) {
+function _buildConfigSistemaRecord({ taxId, legalName, traceId, productionActivationAt, sifConfig }, existing = null) {
     const now = new Date();
     const record = {
         ...(existing || {}),
@@ -89,6 +187,9 @@ function _buildConfigSistemaRecord({ taxId, legalName, traceId, productionActiva
             );
         }
         record.productionActivationAt = activationDate;
+    }
+    if (sifConfig) {
+        Object.assign(record, sifConfig);
     }
     assertMapaStaffRecord(record);
     return record;
@@ -132,22 +233,38 @@ function _toAdminDto(record) {
         schemaVersion: Number(record.schemaVersion) || 1,
         traceId: record.traceId || "",
         productionActivationAt: record.productionActivationAt || null,
+        sistemaInformaticoNombre: record.sistemaInformaticoNombre || "",
+        idSistemaInformatico: record.idSistemaInformatico || "",
+        verifactuVersion: record.verifactuVersion || "",
+        numeroInstalacion: record.numeroInstalacion || "",
+        tipoUsoPosibleSoloVerifactu: record.tipoUsoPosibleSoloVerifactu ?? null,
+        tipoUsoPosibleMultiOT: record.tipoUsoPosibleMultiOT ?? null,
+        indicadorMultiplesOT: record.indicadorMultiplesOT ?? null,
         fechaInicioVerifactu: record.fechaInicioVerifactu || null,
     };
 }
 
 export const upsertFiscalSystemConfig = webMethod(
     Permissions.Admin,
-    async (taxId, legalName, traceId, productionActivationAt) => {
+    async (taxId, legalName, traceId, productionActivationAt, sifConfig) => {
         const input = _normalizeInput(taxId, legalName, traceId);
         try {
             const existing = await _readConfig(input.traceId);
-            const record = _buildConfigSistemaRecord({ ...input, productionActivationAt }, existing);
+            const normalizedSifConfig = _normalizeSifConfig(sifConfig, input.traceId);
+            const record = _buildConfigSistemaRecord({
+                ...input,
+                productionActivationAt,
+                sifConfig: normalizedSifConfig,
+            }, existing);
+            const sifUnchanged = SIF_CONFIG_FIELDS.every((field) =>
+                (existing?.[field] ?? null) === (record[field] ?? null)
+            );
             const unchanged = existing &&
                 existing.taxId === record.taxId &&
                 existing.legalName === record.legalName &&
                 (existing.productionActivationAt?.getTime?.() || null) ===
-                    (record.productionActivationAt?.getTime?.() || null);
+                    (record.productionActivationAt?.getTime?.() || null) &&
+                sifUnchanged;
 
             if (unchanged) {
                 return { ok: true, created: false, updated: false, data: _toAdminDto(existing), traceId: input.traceId };
