@@ -389,7 +389,7 @@ function _virtualRecord(item) {
 }
 
 
-export async function reconcileUnverifiedCajaActual(traceId) {
+export async function reconcileUnverifiedCajaActual(traceId, { actorId } = {}) {
     const normalizedTraceId = String(traceId || "").trim();
     if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
 
@@ -461,6 +461,7 @@ export async function reconcileUnverifiedCajaActual(traceId) {
         const now = new Date();
         const updated = buildCanonicalUnverifiedCajaProjection(caja, {
             traceId: normalizedTraceId,
+            actorId,
             now,
         });
         await assertFiscalLedgerLock(lock);
@@ -1909,7 +1910,7 @@ async function ensureLegacyCajaReconciliationAudit(caja, traceId) {
     const audit = await appendTpvAudit({
         idempotencyKey: "TPV_CAJA_LEGACY_RECONCILIATION:" + SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         action: "CAJA_LEGACY_PROJECTION_RECONCILED",
-        actorId: "SYSTEM_RECONCILIATION",
+        actorId: String(legacy.reconciliationActorId || "SYSTEM_RECONCILIATION").slice(0, 100),
         entityType: "CAJA_ACTUAL",
         entityId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         traceId,
