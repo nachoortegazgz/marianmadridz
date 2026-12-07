@@ -1,5 +1,8 @@
 # Capa 3 — estado de integración Wix → SharePoint (evidencia 2026-12-07)
 
+> **Nota de vigencia 2026-12-07:** este documento conserva una captura de evidencia externa y código anterior. Para estado actual consultar [STATE-NOW](../STATE-NOW.md) y [arquitectura SharePoint](../architecture/SHAREPOINT-REAL-ARCHITECTURE.md). En main se corrigió `ensureTargetFolder()` para crear todos los segmentos de las rutas allowlist y se movió `@microsoft.graph.conflictBehavior=fail` a la query URL de creación de carpetas. [Ver código](../../src/backend/exports/sharePointGraph.js) y [test contractual](../../src/backend/tests/sharePointGraph.contract.test.mjs). No hay prueba Runtime de escritura ni read-back.
+
+
 **Corte documental:** 2026-12-07  
 **Base Git inspeccionada:** `main` · `496bfe0d43f9b4d388a84fce53d186f752c70434`  
 **Estado:** estructura SharePoint identificada; consentimiento Graph `Sites.Selected` concedido en Entra; grant `write` a la site collection pendiente; transporte Wix → SharePoint no verificado en Runtime.  
