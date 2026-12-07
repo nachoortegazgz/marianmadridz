@@ -84,6 +84,7 @@ Motivos principales:
 
 - Retirados del árbol activo cinco residuos de Wix Preview: `wix-preview-smoke.mjs`, `generate-wix-preview-storage-state.mjs`, `wix-preview-authenticated.mjs`, `generate-storage-state.js`, `wix-publish-pty.py`, además de `docs/PLAYWRIGHT-EDGE-AUTH.md`.
 - `tpv.caja-reconciliation.core.test.mjs` y contratos de smoke público/runner TPV publicado incorporados a Layer 2. Se quitan de Layer 2 tres suites duplicadas ya ejecutadas en Layer 1.
+- Eliminados siete `test.todo` etiquetados Wix Preview en `tpv.native-reconciliation.contract.test.mjs`, que ya no representan el método de prueba vigente; se conserva el TODO de pruebas negativas de pagos/fiscalidad publicadas.
 - Contratos nuevos cubren auditoría append-only, clasificación de WebMethod, bridge `SESSION_RECONCILE`, confirmación UI y ausencia de SESSION_OPEN/movimientos/ventas/Cierre Z. CI de la rama nueva pendiente; PR #1013 falló por clasificación omitida, corregida después. No atribuir PASS al SHA fallido.
 
 ## 7. Decisiones operativas vigentes
