@@ -157,8 +157,13 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
     };
   });
 const nativeServices = new Map();
+const nativeAddOns = new Map();
 mocks.sdk['services::getService'] = async (serviceId) =>
   nativeServices.get(String(serviceId)) || null;
+mocks.sdk['addOns::queryAddOns'] = async (query) => {
+  const ids = query?.filter?._id?.$in || [];
+  return { addOns: ids.map((id) => nativeAddOns.get(String(id))).filter(Boolean) };
+};
 
 
 const RW = await import('backend/reservas.web.js');
@@ -173,12 +178,23 @@ function resetState() {
   nativeBookingsState.error = null;
   nativeBookingsState.calls.length = 0;
   nativeServices.clear();
+  nativeAddOns.clear();
 }
 
 function seedService(row, nativeOverrides = {}) {
   const rows = wixDataMock._store.get(SVC_COL) || [];
   rows.push({ _id: row.serviceId, ...row });
   wixDataMock._store.set(SVC_COL, rows);
+  const nativeAddonDetails = (Array.isArray(row.addOnOptions) ? row.addOnOptions : [])
+    .filter((addon) => addon?.addonId)
+    .map((addon) => {
+      nativeAddOns.set(addon.addonId, {
+        _id: addon.addonId,
+        name: addon.name,
+        price: { value: String(addon.price), currency: row.currency || "EUR" },
+      });
+      return { addOnId: addon.addonId };
+    });
   nativeServices.set(row.serviceId, {
     _id: row.serviceId,
     name: row.title,
@@ -186,6 +202,7 @@ function seedService(row, nativeOverrides = {}) {
     tagLine: row.tagLine,
     hidden: false,
     mainSlug: row.slug ? { name: row.slug } : null,
+    addOnDetails: nativeAddonDetails,
     payment: {
       rateType: "FIXED",
       fixed: { price: { value: String(row.price), currency: row.currency } },
@@ -259,6 +276,16 @@ test('RES-MAP-SSOT-02 variable native pricing never falls back to duplicate CMS 
   const publicDto = RW._toPublicService(mapped);
   assert.strictEqual(publicDto.price, null);
   assert.strictEqual(publicDto.currency, null);
+});
+
+test('RES-MAP-SSOT-03 native Bookings add-on price overrides duplicate CMS price', async () => {
+  resetState();
+  const addonId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const row = baseServiceRow({ addOnOptions: [{ addonId, name: 'Tratamiento extra', price: 10 }] });
+  seedService(row);
+  nativeAddOns.set(addonId, { _id: addonId, name: 'Tratamiento extra', price: { value: '15.50', currency: 'EUR' } });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.deepStrictEqual(mapped.addOnOptions, [{ addonId, name: 'Tratamiento extra', price: 15.5, currency: 'EUR' }]);
 });
 
 test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {
