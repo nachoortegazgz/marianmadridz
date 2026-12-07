@@ -38,14 +38,14 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ### G4 — Reconciliación #416
 - [x] Implementado `reconciliarCajaLegacy` como operación separada de SESSION_OPEN, con auth/rate-limit, locks de proyección/fiscal, singleton exacto, ledger gate, bootstrap `CERRADA`, read-back y auditoría append-only.
 - [x] El evento de auditoría conserva el actor autenticado original en `legacyProjection.reconciliationActorId`; replay usa ese actor estable para mantener idempotencia.
-- [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47832101574`.
+- [x] Tests offline de elegibilidad/bootstrap y contratos de WebMethod/UI/política PASS: `tpv.caja-reconciliation.core.test.mjs` 4/4; Layer 1 40 suites / 541 PASS / 0 FAIL en run `47835656086`.
 - [x] `tpv.caja-reconciliation.repository.test.mjs`: dos pruebas conductuales PASS contra CMS mock. Validan bootstrap cerrado, read-back, auditoría append-only, atribución del actor, replay idempotente, liberación del lock y ledger gate (run `47835656086`).
 - [ ] Obtener snapshot CMS actual read-only; correlacionar compensaciones/proyecciones con eventos, pedidos y reservas de origen.
 - [ ] Invocar el writer solo después de verificar origen, singleton, ledgers y precondiciones. No se ha invocado en Runtime ni se han reintentado las tres compensaciones fiscales pendientes.
 
 ### G5 — SharePoint
 - [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
-- [x] Layer 2: 20 suites / 275 PASS / 0 FAIL; suite completa 121 / 1.093 PASS / 0 FAIL en run `47832101574` (main tras merge #1016).
+- [x] Layer 2: 21 suites / 278 PASS / 0 FAIL; suite completa 122 / 1.096 PASS / 0 FAIL en run `47835656086` (main tras merge #1028).
 - [ ] Verificar permiso Graph write efectivo y secretos sin exponer valores.
 - [ ] Ejecutar transporte real, metadatos, read-back de bytes/metadatos y SHA-256 contra SharePoint autorizado.
 - No declarar integrado por tener rutas o código de cliente.
