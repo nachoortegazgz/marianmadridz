@@ -2385,7 +2385,7 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             return { status: "OK" };
         }
 
-        await queueFiscalRecovery({
+        const fiscalRecovery = await queueFiscalRecovery({
             bookingIds: linkedBookingIds,
             totalAmount: finalLedgerAmount,
             paymentMethod: LEDGER_PAYMENT_METHOD_ONLINE,
@@ -2403,6 +2403,9 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
                 eventResult?.error?.message ||
                 "LEDGER_REGISTRATION_FAILED",
         });
+        if (!fiscalRecovery?.queued) {
+            throw new Error("FISCAL_RECOVERY_QUEUE_FAILED");
+        }
         if (bookingIds.length) {
             await _executeWithRetry(async () => {
                 const sync = await _markCitasPaidByBookingIds(
