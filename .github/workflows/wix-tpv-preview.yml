@@ -174,7 +174,7 @@ jobs:
           }
           rm -f wix-publish-url.txt wix-publish.log
           if ! python3 scripts/wix-preview-pty.py --publish; then
-            echo "::error::Wix publish failed. transient Preview pipeline lookup errors are retried up to three attempts; inspect wix-publish.log."
+            echo "::error::Wix publish failed after the explicitly authorized publish attempt; inspect the preserved wix-publish.log transcript."
             exit 1
           fi
           test -s wix-publish-url.txt || {
@@ -239,7 +239,7 @@ jobs:
               echo "::error::Remote main has moved; refusing to Preview a different commit than the tested workflow SHA."
               exit 1
             }
-            echo "[preview] Selecting Latest commit from the default branch (main)."
+            echo "[preview] Selecting remote default branch (main)."
             PREVIEW_SOURCE_ARGS=(--remote-preview)
           else
             echo "[preview] Pull-request run: selecting Local code to preserve the exact tested PR checkout."
