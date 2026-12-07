@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Utilidad genérica para iniciar sesión manualmente en sitios web mediante Playwright y reutilizar el estado del navegador en pruebas o herramientas locales. No depende de Wix ni de Marian Madrid.
+Utilidad opcional para iniciar sesión manualmente en sitios web mediante Playwright y reutilizar el estado del navegador en herramientas locales. No forma parte de los gates del repositorio ni depende de Wix o Marian Madrid.
 
 ## Requisitos
 
@@ -66,7 +66,7 @@ $env:PLAYWRIGHT_AUTH_DIR = "$HOME\.playwright-auth"
 
 También se puede usar `--auth-dir "RUTA"`.
 
-## Integración en una prueba Playwright
+## Uso externo de storageState (opcional)
 
 ```js
 import { test } from "@playwright/test";
@@ -83,7 +83,7 @@ $env:PLAYWRIGHT_AUTH_STATE = "$HOME\.playwright-auth\github.json"
 npx playwright test
 ```
 
-La prueba debe navegar al dominio correspondiente. El estado puede incluir cookies y almacenamiento de varios dominios que participaron en el inicio de sesión.
+El ejemplo anterior pertenece a un proyecto Playwright externo; este repositorio no incluye `@playwright/test`, `playwright.config.js` ni una suite de navegación del Editor Wix. Para el runner autenticado del sitio publicado, configura `WIX_STORAGE_STATE_PATH` con la ruta privada del JSON y `PLAYWRIGHT_MODULE_ROOT` con una instalación local/global de Playwright. El smoke público no debe recibir storageState. El estado puede incluir cookies y almacenamiento de varios dominios que participaron en el inicio de sesión.
 
 ## Límites y seguridad
 
