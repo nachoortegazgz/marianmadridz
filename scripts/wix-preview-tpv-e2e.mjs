@@ -113,12 +113,7 @@ const wixHost = (hostname) =>
     hostname === "marianmadrid.es" ||
     hostname === "www.marianmadrid.es";
 
-const previewFallbackOrigin = "https://nachoortegazgz-marianmadrid.editor.wix.com";
-const allowedParentOrigins = [
-    "https://www.marianmadrid.es",
-    "https://marianmadrid.es",
-    previewFallbackOrigin,
-];
+let previewOrigin = null;
 
 const report = {
     result: "FAIL",
@@ -148,7 +143,7 @@ const report = {
     commitSha,
     previewSource: process.env.WIX_PREVIEW_SOURCE || "remote-default-branch",
     previewSourceCommitSha: null,
-    previewSourceCommitVerification: "WIX_CLI_ACKNOWLEDGES_SOURCE_SELECTION_BUT_DOES_NOT_EXPOSE_COMMIT_SHA",
+    previewSourceCommitVerification: "SOURCE_OPTION_ACKNOWLEDGED_REMOTE_COMMIT_SHA_NOT_VERIFIED_BY_CONTROLLER",
     recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     previewHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -351,7 +346,8 @@ async function waitForCapturedResponse(targetFrame, responseType, timeoutMs = 30
 
 async function invokeWidget(targetFrame, type, payload = {}, timeoutMs = 30000) {
     const messageId = "e2e-" + randomUUID().replace(/-/g, "");
-    const originResolution = await targetFrame.evaluate(({ origins, fallbackOrigin }) => {
+    assert.ok(previewOrigin, "TPV_PREVIEW_ORIGIN_UNAVAILABLE: Wix Preview origin was not resolved.");
+    const originResolution = await targetFrame.evaluate(({ expectedParentOrigin }) => {
         const rawCandidates = Array.from(window.location.ancestorOrigins || []);
         if (document.referrer) rawCandidates.push(document.referrer);
         const candidates = rawCandidates.flatMap((candidate) => {
@@ -359,24 +355,21 @@ async function invokeWidget(targetFrame, type, payload = {}, timeoutMs = 30000) 
                 const origin = new URL(candidate).origin;
                 return origin && origin !== "null" ? [origin] : [];
             } catch (_) {
-                // Ignore non-URL ancestor values; no wildcard fallback is allowed.
                 return [];
             }
         });
-        const matchedOrigin = candidates.find((origin) => origins.includes(origin)) || null;
-        const resolvedOrigin = matchedOrigin ||
-            (origins.includes(fallbackOrigin) ? fallbackOrigin : null);
+        const resolvedOrigin = candidates.find((origin) => origin === expectedParentOrigin) || null;
         return {
             candidates: [...new Set(candidates)],
+            expectedParentOrigin,
             resolvedOrigin,
-            fallbackOrigin,
-            fallbackUsed: Boolean(resolvedOrigin && !matchedOrigin && resolvedOrigin === fallbackOrigin),
+            fallbackUsed: false,
         };
-    }, { origins: allowedParentOrigins, fallbackOrigin: previewFallbackOrigin });
+    }, { expectedParentOrigin: previewOrigin });
 
     report.parentOriginResolution = originResolution;
     const targetOrigin = originResolution.resolvedOrigin;
-    assert.ok(targetOrigin, "TPV_PARENT_ORIGIN_UNAVAILABLE: no allowed parent origin or exact Preview fallback found");
+    assert.equal(targetOrigin, previewOrigin, "TPV_PARENT_ORIGIN_MISMATCH: parent origin must equal the validated Wix Preview origin.");
 
     const envelope = await targetFrame.evaluate(({ type, payload, messageId, targetOrigin, timeoutMs }) =>
         new Promise((resolve, reject) => {
@@ -692,6 +685,7 @@ async function run() {
 
         startUrl = new URL(page.url());
         assert.equal(startUrl.protocol, "https:", "Resolved Wix Preview URL must use HTTPS");
+        previewOrigin = startUrl.origin;
         assert.ok(wixHost(startUrl.hostname) && startUrl.hostname !== "wix.to",
             "Wix CLI Preview did not resolve to a Wix site host");
         assert.ok(!["marianmadrid.es", "www.marianmadrid.es"].includes(startUrl.hostname),

@@ -22,13 +22,9 @@ function redactText(value) {
         .slice(0, 500);
 }
 
-function sameOriginOrMarianAlias(left, right) {
-    const a = new URL(left);
-    const b = new URL(right);
-    if (a.origin === b.origin) return true;
-    const isMarianDomain = (hostname) =>
-        hostname === "marianmadrid.es" || hostname === "www.marianmadrid.es";
-    return isMarianDomain(a.hostname) && isMarianDomain(b.hostname);
+function isAllowedWixPreviewHost(hostname) {
+    return hostname === "wix.com" || hostname.endsWith(".wix.com") ||
+        hostname === "wixsite.com" || hostname.endsWith(".wixsite.com");
 }
 
 function safeRoute(value) {
@@ -145,7 +141,7 @@ async function main() {
             try {
                 const resourceUrl = new URL(response.url());
                 const currentOrigin = new URL(previewOrigin);
-                if (!sameOriginOrMarianAlias(resourceUrl.origin, currentOrigin.origin)) return;
+                if (resourceUrl.origin !== currentOrigin.origin) return;
                 report.resourceFailures.push({
                     route: activeRoute,
                     resource: safeRoute(resourceUrl.toString()),
@@ -198,11 +194,15 @@ async function main() {
                 });
                 continue;
             }
+            if (!isAllowedWixPreviewHost(finalUrl.hostname) || /^(login|accounts)\./i.test(finalUrl.hostname)) {
+                report.navigationFailures.push({ route: activeRoute, message: "WIX_PREVIEW_RESOLVED_TO_UNTRUSTED_HOST:" + finalUrl.hostname });
+                continue;
+            }
             if (!previewOriginLocked) {
                 previewOrigin = finalUrl.origin;
                 report.previewHost = finalUrl.hostname;
                 previewOriginLocked = true;
-            } else if (!sameOriginOrMarianAlias(finalUrl.origin, previewOrigin)) {
+            } else if (finalUrl.origin !== previewOrigin) {
                 report.navigationFailures.push({
                     route: activeRoute,
                     message: "CROSS_ORIGIN_REDIRECT:" + finalUrl.hostname,

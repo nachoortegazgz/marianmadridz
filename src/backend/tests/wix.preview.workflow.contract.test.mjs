@@ -222,10 +222,10 @@ test("WIX-PREVIEW-11 Playwright resolves the Wix CLI short link before the TPV r
 
 test("WIX-PREVIEW-12 Playwright bridge resolver", async () => {
     const runner = await readFile(runnerUrl, "utf8");
-    assert.match(runner, /const previewFallbackOrigin = "https:\/\/nachoortegazgz-marianmadrid\.editor\.wix\.com"/);
-    assert.match(runner, /origins\.includes\(fallbackOrigin\) \? fallbackOrigin : null/);
-    assert.match(runner, /resolvedOrigin,/);
-    assert.match(runner, /fallbackUsed:/);
+    assert.match(runner, /let previewOrigin = null/);
+    assert.match(runner, /expectedParentOrigin/);
+    assert.match(runner, /assert\.equal\(targetOrigin, previewOrigin/);
+    assert.doesNotMatch(runner, /previewFallbackOrigin|allowedParentOrigins/);
     assert.match(runner, /report\.parentOriginResolution = originResolution/);
     assert.doesNotMatch(runner, /postMessage\([\s\S]{0,300},\s*["']\*["']\s*\)/);
 });
@@ -436,7 +436,7 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("if (storageStatePath) contextOptions.storageState = storageStatePath;"));
     assert.ok(tpv.includes('environment: "WIX_EDITOR_PREVIEW"'));
     assert.ok(tpv.includes("previewSourceCommitSha: null"));
-    assert.ok(tpv.includes("WIX_CLI_ACKNOWLEDGES_SOURCE_SELECTION_BUT_DOES_NOT_EXPOSE_COMMIT_SHA"));
+    assert.ok(tpv.includes("SOURCE_OPTION_ACKNOWLEDGED_REMOTE_COMMIT_SHA_NOT_VERIFIED_BY_CONTROLLER"));
     assert.ok(workflow.includes("wix-runtime-site-smoke-report.json"));
     assert.ok(tpv.includes("report.cleanup = {") && tpv.includes("attempted: true"));
     assert.ok(workflow.includes("if: env.WIX_TPV_E2E_MODE != 'bridge-smoke'"));
@@ -451,6 +451,8 @@ test("WIX-PREVIEW-18 authenticated Runtime crawls internal site pages without bu
     assert.ok(smoke.includes("page.goto(target"));
     assert.ok(smoke.includes('waitUntil: "domcontentloaded"'));
     assert.ok(smoke.includes("WIX_PREVIEW_DID_NOT_RESOLVE_TO_HTTPS"));
+    assert.ok(smoke.includes("WIX_PREVIEW_RESOLVED_TO_UNTRUSTED_HOST"));
+    assert.ok(smoke.includes("isAllowedWixPreviewHost"));
     assert.ok(smoke.includes('page.on("pageerror"'));
     assert.ok(smoke.includes("MAX_PAGES = 40"));
     assert.ok(smoke.includes("MAX_DEPTH = 3"));
