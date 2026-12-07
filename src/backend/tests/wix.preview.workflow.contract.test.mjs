@@ -368,10 +368,11 @@ test("WIX-PREVIEW-16 publish is gated and retries only confirmed transient Wix p
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(workflow, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
     assert.ok(workflow.includes("Production fallback is deliberately disabled"));
-    assert.ok(workflow.includes("git rev-parse refs/remotes/origin/main"));
-    assert.ok(workflow.includes("wix-preview-pty.py --remote-preview"));
-    assert.ok(pty.includes('elif "--remote-preview" in sys.argv'));
-    assert.ok(pty.includes('preview_source == "remote"'));
+    assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
+    assert.ok(workflow.includes("Create Wix Preview from the exact checkout"));
+    assert.ok(workflow.includes("python3 scripts/wix-preview-pty.py; then"));
+    assert.ok(!workflow.includes("--remote-preview"));
+    assert.ok(!workflow.includes("git rev-parse refs/remotes/origin/main"));
     assert.ok(workflow.includes("for attempt in 1 2 3; do"));
     assert.ok(workflow.includes('sleep "$((attempt * 15))"'));
     assert.ok(pty.includes("continue.{0,100}publish"));
