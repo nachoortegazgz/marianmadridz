@@ -227,3 +227,10 @@ La creación automática está autorizada por el propietario y queda implementad
 No confundir:
 - [Verificado en código de la rama de continuidad] creación automática de `_QA_SINTETICO`, `05_Paquetes_Gestoria_Trimestral` y `{year}-T{quarter}`, limitada a las dos rutas codificadas.
 - [No comprobado] ejecución efectiva desde Wix Runtime, por falta de prueba de Graph app-only y grant específico `write`.
+
+
+### Ajuste de contrato Microsoft Graph — conflictBehavior
+
+El POST de creación de carpetas envía `@microsoft.graph.conflictBehavior=fail` como parámetro de consulta (`?%40microsoft.graph.conflictBehavior=fail`) y no dentro del body JSON. Esta ubicación sigue la nota oficial del recurso `driveItem`, que especifica que la anotación debe incluirse en la URL. El body contiene `name` y `folder`.
+
+Fuentes oficiales: [Microsoft Graph — driveItem resource](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0), sección *Instance Attributes*; [Create a folder](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0).
