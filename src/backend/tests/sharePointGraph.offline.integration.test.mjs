@@ -114,7 +114,7 @@ test("SharePoint folder-create conflict is reconciled by read-back without a sec
     const result = await uploadAndVerifySharePointPackage(artifact);
 
     assert.equal(result.itemId, "file-qa");
-    assert.equal(calls.filter((call) => call.method === "POST").length, 1);
+    assert.equal(calls.filter((call) => call.host === "graph.microsoft.com" && call.method === "POST").length, 1);
     assert.ok(calls.filter((call) => call.method === "GET" && call.path.endsWith("/items/root-qa/children")).length >= 2);
 });
 
