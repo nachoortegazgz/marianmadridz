@@ -19,6 +19,7 @@ function extractInlineScripts(html, label) {
 }
 
 const serviceHtml = read("#htmlWidgetCustomService.txt");
+const tpvHtml = read("#htmlTPV.txt");
 const confirmationHtml = read("#html2.txt");
 const calendarHtml = read("#html1.txt");
 const adminHtml = read("#htmlAdmin.txt");
@@ -34,6 +35,7 @@ test("HTML component snapshots contain syntactically valid JavaScript", () => {
     ["booking calendar", calendarHtml],
     ["confirmation widget", confirmationHtml],
     ["admin widget", adminHtml],
+    ["TPV cashier", tpvHtml],
   ]) {
     for (const [index, source] of extractInlineScripts(html, label).entries()) {
       assert.doesNotThrow(
@@ -374,4 +376,23 @@ test("TPV HTML component scripts parse as JavaScript", () => {
       );
     }
   }
+});
+
+test("legacy CajaActual reconciliation is visible only for the unverified projection and requires explicit confirmation", () => {
+  assert.match(tpvHtml, /id="reconcileCash"/);
+  assert.ok(tpvHtml.includes('const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED"'));
+  assert.ok(tpvHtml.includes('$("reconcileCash").hidden = !legacyProjection'));
+  assert.match(tpvHtml, /Regularizar caja inicial/);
+  assert.match(tpvHtml, /Esta acción no abre la caja, no declara fondo inicial y no registra movimientos/);
+  assert.match(tpvHtml, /auditPersisted !== true/);
+  assert.match(tpvHtml, /projectionStatus !== "CANONICAL_BOOTSTRAP"/);
+  assert.match(tpvHtml, /cashRegisterStatus !== "CERRADA"/);
+  assert.match(tpvHtml, /SESSION_RECONCILE/);
+  const writeStart = tpvHtml.indexOf("const WRITE_OPERATIONS");
+  const writeEnd = tpvHtml.indexOf("]);", writeStart);
+  const synchronizedStart = tpvHtml.indexOf("const STATE_SYNCHRONIZED_OPERATIONS");
+  const synchronizedEnd = tpvHtml.indexOf("]);", synchronizedStart);
+  assert.ok(writeStart >= 0 && writeEnd > writeStart);
+  assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("SESSION_RECONCILE"));
+  assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("SESSION_RECONCILE"));
 });

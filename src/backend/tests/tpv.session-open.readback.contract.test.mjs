@@ -71,6 +71,10 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
     assert.match(block, /snapshot\.canStartSession !== true/);
     assert.match(block, /!hasPruebaMarker\(item\)/);
+    assert.match(block, /ensureLegacyCajaReconciliationAudit\(caja, normalizedTraceId\)/);
+    assert.match(block, /ensureLegacyCajaReconciliationAudit\(saved, normalizedTraceId\)/);
+    assert.match(block, /auditPersisted: true/);
+    assert.match(block, /TPV_CASH_REGISTER_RECONCILIATION_AUDIT_NOT_CONFIRMED/);
 });
 
 
@@ -84,7 +88,7 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     const block = source.slice(start, end);
     const authIndex = block.indexOf("resolveTpvContext(traceId)");
     const expectedSessionIndex = block.indexOf("TPV_SESSION_PREVIEW_STALE");
-    const reconcileIndex = block.indexOf("reconcileUnverifiedCajaActual(traceId)");
+    const reconcileIndex = block.indexOf("reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId })");
     const initializeIndex = block.indexOf("initializeTpvCaja(traceId)");
     assert.ok(authIndex >= 0);
     assert.ok(reconcileIndex > expectedSessionIndex);
@@ -111,4 +115,39 @@ test("next SESSION_OPEN preview inherits only a verified fund from the last clos
     assert.match(repository, /closePending: false/);
     assert.match(html, /Fondo heredado automáticamente del último Cierre Z/);
     assert.match(html, /inheritedOpeningCash \? "readonly" : ""/);
+});
+
+test("TPV-416 independent legacy reconciliation is audited and never opens a cash session", async () => {
+    const source = await readFile(new URL("../tpv/tpvCaja.web.js", import.meta.url), "utf8");
+    const start = source.indexOf("export const reconciliarCajaLegacy = webMethod(");
+    const end = source.indexOf("\n);", start);
+    assert.ok(start >= 0, "independent legacy reconciliation WebMethod must exist");
+    assert.ok(end > start, "independent legacy reconciliation WebMethod must close");
+    const block = source.slice(start, end);
+
+    for (const required of [
+        "Permissions.Anyone",
+        "resolveTpvContext(traceId)",
+        "enforceTpvRateLimit(operator.operatorId, traceId)",
+        "reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId })",
+        "result.auditPersisted !== true",
+        "projectionStatus: result.snapshot.projectionStatus",
+        "cashRegisterStatus: result.snapshot.cashRegisterStatus",
+        "auditPersisted: true",
+        "auditId: result.auditId",
+        "TPV_CASH_REGISTER_RECONCILIATION_FAILED",
+    ]) {
+        assert.ok(block.includes(required), "missing reconciliation contract: " + required);
+    }
+    assert.doesNotMatch(block, /abrirSesionCaja|initializeTpvCaja|insertTpvEvent|withTpvSessionLock|registrarMovimientoCaja|generarCierreZ/);
+
+    const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
+    const auditStart = repository.indexOf("async function ensureLegacyCajaReconciliationAudit");
+    const auditEnd = repository.indexOf("export async function latestTpvSession", auditStart);
+    assert.ok(auditStart >= 0 && auditEnd > auditStart, "legacy reconciliation audit helper must exist");
+    const audit = repository.slice(auditStart, auditEnd);
+    assert.match(audit, /appendTpvAudit/);
+    assert.match(audit, /CAJA_LEGACY_PROJECTION_RECONCILED/);
+    assert.match(audit, /legacy\.reconciliationActorId \|\| "SYSTEM_RECONCILIATION"/);
+    assert.match(audit, /TPV_CAJA_LEGACY_RECONCILIATION:/);
 });
