@@ -86,6 +86,15 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 - En reserva dual F1 + exposición + F2 se utiliza el mismo profesional en ambas fases; durante exposición se libera su agenda conforme al contrato de reserva.
 - Capa 3 prepara paquetes minimizados y verificables. El transporte real exige tenant, permisos y aceptación específicos.
 
+## Custodia documental SharePoint
+
+- La biblioteca documental de cumplimiento es `MarianMadrid_RegistroFiscal` en el sitio `Marian Madrid - Archivo de Cumplimiento`; conservar el histórico y no crear bibliotecas paralelas.
+- La referencia de estructura, metadatos condicionales, estados y límites es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` gobierna la validación de metadatos por tipo documental: las columnas SharePoint son opcionales y la obligatoriedad se valida en ingesta.
+- La futura integración es unidireccional Wix SSOT → `RegistroIntegracion` → validador → SharePoint. Prohibido escribir de vuelta en Wix.
+- Ingesta, validadores, creación de carpetas, Purview y DLP no se consideran implementados hasta evidencia de ejecución.
+- SharePoint es custodia documental; no certifica Veri*Factu, no acredita remisión AEAT ni sustituye los sistemas fuente.
+
 ## Evidencia
 
 Separar validación estática, unitaria, integración simulada, Wix Preview, Wix Runtime y producción. No extrapolar PASS entre niveles. Cada evidencia identifica commit, entorno, alcance y resultado. Ver [STATE-NOW](STATE-NOW.md) y [RELEASE-READINESS](RELEASE-READINESS.md).
