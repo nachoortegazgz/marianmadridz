@@ -43,6 +43,7 @@ function response(status, body, textValue) {
 
 function installGraphMock({ readback = serialized, conflictFolder = false } = {}) {
     const calls = [];
+    let folderListCalls = 0;
     globalThis.__mmGraphFetchInstalled = true;
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(typeof input === "string" ? input : input.url);
@@ -62,9 +63,11 @@ function installGraphMock({ readback = serialized, conflictFolder = false } = {}
             return response(200, { id: "root-qa" });
         }
         if (url.pathname === "/v1.0/drives/drive-qa/items/root-qa/children" && method === "GET") {
-            return response(200, {
-                value: conflictFolder ? [{ id: "folder-existing", name: "_QA_SINTETICO", folder: {} }] : [],
-            });
+            folderListCalls += 1;
+            const existing = conflictFolder && folderListCalls > 1
+                ? [{ id: "folder-existing", name: "_QA_SINTETICO", folder: {} }]
+                : [];
+            return response(200, { value: existing });
         }
         if (url.pathname === "/v1.0/drives/drive-qa/items/root-qa/children" && method === "POST") {
             assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
@@ -111,8 +114,8 @@ test("SharePoint folder-create conflict is reconciled by read-back without a sec
     const result = await uploadAndVerifySharePointPackage(artifact);
 
     assert.equal(result.itemId, "file-qa");
-    assert.equal(calls.filter((call) => call.method === "POST").length, 0);
-    assert.ok(calls.filter((call) => call.method === "GET" && call.path.endsWith("/items/root-qa/children")).length >= 1);
+    assert.equal(calls.filter((call) => call.method === "POST").length, 1);
+    assert.ok(calls.filter((call) => call.method === "GET" && call.path.endsWith("/items/root-qa/children")).length >= 2);
 });
 
 test("SharePoint upload fails closed when downloaded bytes do not match the prepared checksum", async () => {
