@@ -135,14 +135,14 @@ El propietario ha ordenado omitir Wix Preview y la verificación online de PR. E
 ### G0 — Calidad offline de la candidata #994
 
 - [x] Consolidar cambios de crawler publicado read-only y SharePoint en una sola PR Draft.
-- [x] Deshabilitar job heredado Wix Preview.
+- [x] Eliminar workflow heredado Wix CLI Preview de `main` (commit `8806d0e`).
 - [x] Quitar trigger `pull_request` del workflow de Runtime publicado.
 - [x] Retirar auditoría npm online del evento PR.
 - [x] Ejecutar Layer 1, Layer 2 y suite completa sobre el SHA exacto de #994: run 47812807958, 120 suites / 1.084 PASS / 0 FAIL.
 - [x] Ejecutar verificadores SDK (Cart V2, Order Transactions, TPV) y ESLint: SUCCESS.
 - [ ] Corregir fallos con diffs verificables; no aceptar mocks que oculten defectos.
 
-**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0; SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS. Secret scanning SUCCESS en run 47812807905. El job Preview Runtime quedó SKIPPED por diseño. G0 offline está cerrado; no acredita Runtime, CMS, SharePoint ni aceptación comercial.
+**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`: Layer 1 40/538/0; Layer 2 18/295/0; suite completa 120/1.084/0; SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS. Secret scanning SUCCESS en run 47812807905. El run fue anterior a la eliminación del workflow Preview; `main` ya no contiene ese workflow desde `8806d0e`. G0 offline está cerrado; no acredita Runtime, CMS, SharePoint ni aceptación comercial.
 
 ### G1 — Readiness funcional sin Preview
 
@@ -164,9 +164,11 @@ Reservas Bookings V2, ciclo TPV/caja, devoluciones/inventario, SharePoint Runtim
 - [x] Cruce de Wix eCommerce Orders + Transactions.
 - [x] Cruce de Wix Bookings Reader V2.
 - [x] Evidencia incorporada al issue #416.
-- [ ] Confirmación del titular y conciliación bancaria de #10032 y #10033.
+- [x] Confirmación del titular: #10032/#10033 son QA sintético (auditoría 2026-11-23); `demo=false` no demuestra settlement externo.
+- [ ] Definir disposición terminal y auditable de las tres filas PENDING_RECOVERY sin generar ledger productivo.
+- [ ] Reconciliar Booking V2 y CitasF2 (CANCELED/PAID vs CONFIRMED/PENDING_LEDGER) mediante writer canónico y read-back.
 - [ ] Resolver discrepancia Bookings `PAID` / eCommerce `FULLY_REFUNDED` para #10033.
 - [ ] Reconciliar espejo `CitasF2` solo con evidencia de origen.
 - [ ] Recuperar documento fiscal original antes de proyectar ventas/refunds.
 
-**P0 sigue abierto:** pedidos `demo=false`; #10032 PAID 92,45 EUR sin refund y composición mixta; #10033 FULLY_REFUNDED 18,15 EUR con refund `SUCCEEDED`; ambos bookings `CANCELED` pero `paymentStatus=PAID`. La caja singleton es PRUEBA/OPEN y no tiene movimientos. No crear movimientos, asientos, rectificativas ni cierre Z.
+**P0 de integridad QA sigue abierto:** el titular confirmó #10032/#10033 como sintéticos; ambos son canal POS, métodos Cash/Other Payment Method, `providerTransactionId=null`. El payload de recuperación los clasifica ONLINE/WIX_PAYMENTS. El cron ahora revalida el canal nativo antes de replay; el test añadido está pendiente de ejecución. Las tres filas siguen PENDING_RECOVERY y CitasF2 está desactualizado. No crear movimientos, asientos, rectificativas ni cierre Z.
