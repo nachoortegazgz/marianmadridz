@@ -84,7 +84,6 @@ async function main() {
     }
     assert.ok(!baseURL.username && !baseURL.password && !baseURL.search && !baseURL.hash,
         "WIX_PREVIEW_URL_MUST_NOT_CONTAIN_CREDENTIALS_OR_QUERY");
-    const isPublishedSite = ["marianmadrid.es", "www.marianmadrid.es"].includes(baseURL.hostname);
     if (isPublishedSite) {
         assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
     }
