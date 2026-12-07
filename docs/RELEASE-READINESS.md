@@ -10,7 +10,7 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 
 | Dominio | Estado | Criterio de aceptación |
 |---|---|---|
-| Código / CI offline | Main tras merge #1016: [run 47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101574), 122 suites / 1.096 PASS / 0 FAIL; Layer 1 40/541, Layer 2 21/278; SDK, ESLint y npm audit SUCCESS; Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47832101294) SUCCESS | Mantener gates offline verdes en cada SHA de código nuevo |
+| Código / CI offline | Main tras merge #1016: [run 47835656086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835656086), 122 suites / 1.096 PASS / 0 FAIL; Layer 1 40/541, Layer 2 21/278; SDK, ESLint y npm audit SUCCESS; Gitleaks [47835655491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47835655491) SUCCESS | Mantener gates offline verdes en cada SHA de código nuevo |
 | Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones |
 | Wix Runtime autenticado | Runner publicado disponible; ejecución no comprobada | Modo read-only autenticado, después operaciones de prueba sintéticas autorizadas, con respuesta y read-back |
 | Bookings V2 | Tests offline ejecutados: Layer 1 40 suites / 541 PASS / 0 FAIL (run 47832101574); Runtime E2E no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación en Wix Runtime |
