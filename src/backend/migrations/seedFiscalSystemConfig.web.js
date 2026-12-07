@@ -1,8 +1,8 @@
 /*
  * MODULE: backend/migrations/seedFiscalSystemConfig.web.js
  * RESPONSIBILITY: Admin-only, idempotent upsert/read of the CONFIG_SISTEMA_FISCAL
- * singleton in MapaStaff. This stores issuer identity only; it does not
- * complete SIF metadata or enable fiscal writers.
+ * singleton in MapaStaff. Optional SIF metadata is validated when supplied;
+ * this seeder never enables fiscal writers.
  */
 import { webMethod, Permissions } from "wix-web-module";
 import {
