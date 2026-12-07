@@ -72,8 +72,8 @@ test("WIX-PREVIEW-03 workflow executes browser Runtime E2E and does not cancel a
 test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uploaded", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /secrets\.STORAGE_STATE_B64/);
-    assert.match(workflow, /if:\s*>\s*github\.event_name != 'workflow_dispatch'\s*\|\|\s*inputs\.mode != 'bridge-smoke'/);
-    assert.match(workflow, /Buffer\.from\(encoded, "base64"\)/);
+    assert.match(workflow, /github\\.event_name != 'workflow_dispatch'\\s*\\|\\|\\s*inputs\\.mode != 'bridge-smoke'/);
+    assert.match(workflow, /Buffer\\s*\\.from\\(encoded, "base64"\\)/);
     assert.match(workflow, /base64url/);
     assert.match(workflow, /cookies\[\] and origins\[\]/);
     assert.match(workflow, /RUNNER_TEMP/);
@@ -105,8 +105,8 @@ test("WIX-PREVIEW-06 authenticated read-only is the default; bridge smoke is exp
     assert.ok(workflow.includes("default: read-only"));
     assert.match(workflow, /github\.event_name != 'workflow_dispatch' \|\| inputs\.mode != 'bridge-smoke'/);
     assert.match(workflow, /confirm_writes:[\s\S]*?default: NO/);
-    assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site[\s\S]*?default: NO/);
-    assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges[\s\S]*?default: NO/);
+    assert.match(workflow, /qa_site_confirmed:[\\s\\S]*?Confirma sitio QA y datos sintéticos[\\s\\S]*?default: NO/);
+    assert.match(workflow, /external_effects_guarded:[\\s\\S]*?Confirma ausencia de cargos, avisos y envíos AEAT[\\s\\S]*?default: NO/);
     assert.match(runner, /WIX_TPV_E2E_MODE \|\| "read-only"/);
     assert.match(runner, /\["bridge-smoke", "read-only", "session-open", "e2e"\]/);
     assert.match(runner, /report\.result = "PASS_BRIDGE_SMOKE"/);
@@ -236,7 +236,7 @@ test("WIX-PREVIEW-10 published QA runtime is classified correctly and uses manua
 test("Wix Runtime uses read-only on PR/push and manual dispatch for writes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'read-only' }}"));
-    assert.match(workflow, /Execute Wix Runtime E2E against generated Preview/);
+    assert.match(workflow, /Execute TPV E2E against Wix Preview/);
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && \(inputs\.mode == 'e2e' \|\| inputs\.mode == 'session-open'\)/);
     assert.match(workflow, /CONFIRM_WRITES: \$\{\{ inputs\.confirm_writes \}\}/);
     assert.match(workflow, /QA_SITE_CONFIRMED: \$\{\{ inputs\.qa_site_confirmed \}\}/);
@@ -270,8 +270,8 @@ test("WIX-PREVIEW-14 session-open mode uses an explicit counted amount and stops
 test("WIX-PREVIEW-13 E2E write gate uses owner QA authorization, not CMS Sandbox selection", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     const runner = await readFile(runnerUrl, "utf8");
-    assert.match(workflow, /qa_site_confirmed:[\s\S]*?owner-designated QA site/);
-    assert.match(workflow, /external_effects_guarded:[\s\S]*?no real charges/);
+    assert.match(workflow, /qa_site_confirmed:[\\s\\S]*?Confirma sitio QA y datos sintéticos/);
+    assert.match(workflow, /external_effects_guarded:[\\s\\S]*?Confirma ausencia de cargos, avisos y envíos AEAT/);
     assert.match(workflow, /QA_SITE_CONFIRMED: \$\{\{ inputs\.qa_site_confirmed \}\}/);
     assert.match(workflow, /EXTERNAL_EFFECTS_GUARDED: \$\{\{ inputs\.external_effects_guarded \}\}/);
     assert.match(runner, /const qaSiteConfirmed = process\.env\.WIX_TPV_QA_SITE_CONFIRMED === "YES"/);
@@ -557,6 +557,6 @@ test("WIX-PREVIEW-25 each bounded Wix Preview retry is identified in the Actions
     assert.notEqual(retryEnd, -1, "bounded retry loop must close");
     const retryBlock = workflow.slice(retryStart, retryEnd);
     assert.ok(retryBlock.includes('echo "[preview] Attempt ${attempt}/5."'));
-    assert.match(retryBlock, /else\\s+status=\\$\\?/);
+    assert.ok(retryBlock.includes("else\\n              status=$?"));
     assert.doesNotMatch(retryBlock, /if ! WIX_PREVIEW_LOG_PATH/);
 });

@@ -203,7 +203,14 @@ jobs:
             > "$RUNNER_TEMP/wix-login.log" 2>&1
 
           wix --version
-          echo "Autenticación de Wix CLI completada"
+
+          if ! wix whoami > "$RUNNER_TEMP/wix-whoami.log" 2>&1; then
+            echo "::error::Wix CLI authentication check failed; account identity output was withheld."
+            exit 1
+          fi
+
+          test -s "$RUNNER_TEMP/wix-whoami.log"
+          echo "Autenticación Wix CLI verificada; identidad omitida."
 
           unset CLI_API_KEY
 
