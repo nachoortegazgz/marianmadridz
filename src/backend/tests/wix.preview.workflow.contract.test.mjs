@@ -385,7 +385,7 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
-    assert.ok(workflow.includes('REMOTE_MAIN_SHA="$(\n              git ls-remote origin refs/heads/main | awk'));
+    assert.match(workflow, /REMOTE_MAIN_SHA="\$\(\s+git ls-remote origin refs\/heads\/main \| awk/);
     assert.ok(workflow.includes('test "$REMOTE_MAIN_SHA" = "$GITHUB_SHA"'));
     assert.ok(workflow.includes("Create Wix Preview"));
     assert.ok(workflow.includes("PREVIEW_SOURCE_ARGS=(--remote-preview)"));
