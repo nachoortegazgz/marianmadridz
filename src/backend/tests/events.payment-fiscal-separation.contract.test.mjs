@@ -120,3 +120,31 @@ test("BOOKING-PAYMENT-05 verified non-WEB orders repair operational payment stat
     assert.match(refundBranch, /webFiscalEligible && refundRecovery/);
     assert.match(refundBranch, /_markCitasRefundedByBookingIds\(/);
 });
+
+test("BOOKING-PAYMENT-06 fiscal recovery never downgrades the operational paid state", () => {
+    const paidProjection = section(
+        events,
+        "async function _markCitasPaidByBookingIds(",
+        "/**\\n * Repairs only the CitasF2 payment projection"
+    );
+    assert.ok(
+        paidProjection.includes("[BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID"),
+        "CitasF2 payment status must remain PAID"
+    );
+
+    const payment = section(
+        events,
+        "async function _handleWixEcom_onOrderPaymentStatusUpdated",
+        "// WIX ECOMMERCE TRANSACTION PROCESSORS"
+    );
+    const fiscalQueueIndex = payment.indexOf("const fiscalRecovery = await queueFiscalRecovery({");
+    const fiscalStatusIndex = payment.indexOf('"PENDING_RECOVERY"', fiscalQueueIndex);
+    assert.ok(fiscalQueueIndex >= 0, "fiscal recovery is queued independently");
+    assert.ok(fiscalStatusIndex > fiscalQueueIndex, "fiscal recovery metadata is written after queue acknowledgement");
+    assert.ok(payment.includes("if (!fiscalRecovery?.queued)"));
+    assert.ok(payment.includes('throw new Error("FISCAL_RECOVERY_QUEUE_FAILED")'));
+    assert.ok(
+        !payment.includes('[BOOKING_FIELDS.PAYMENT_STATUS]: "PENDING_RECOVERY"'),
+        "fiscal recovery state must not replace the Wix paid state"
+    );
+});
