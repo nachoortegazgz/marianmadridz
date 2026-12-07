@@ -210,9 +210,9 @@ def self_test() -> None:
     assert selector_ready(clean_ansi_publish_selector, "publish")
     assert highlighted_source(clean_ansi_publish_selector) == "remote"
     selector_cursor_moved = clean_output(
-        "What would you like to preview?\\n"
-        "❯ Remote - default branch\\n"
-        "  Local code\\n"
+        "What would you like to preview?\n"
+        "❯ Remote - default branch\n"
+        "  Local code\n"
         "❯ Local code"
     )
     assert highlighted_source(selector_cursor_moved) == "local"
