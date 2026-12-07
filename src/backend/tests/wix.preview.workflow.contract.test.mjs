@@ -43,6 +43,8 @@ test("WIX-PREVIEW-02 workflow bootstraps the published-site prerequisite only th
     assert.match(pty, /selector_cursor_moved/);
     assert.match(pty, /wait_for_highlighted_source/);
     assert.match(pty, /ansi_publish_selector/);
+    assert.match(pty, /ansi_preview_selector/);
+    assert.ok(pty.includes("● Latest commit from the default branch"));
     assert.match(pty, /Remote - default branch/);
     assert.ok(pty.includes("Latest commit from origin/main"));
     assert.match(pty, /SOURCE_SELECTION_ACK_RE[\s\S]*Latest commit from/);
