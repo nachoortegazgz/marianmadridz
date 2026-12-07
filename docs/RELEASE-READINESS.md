@@ -12,7 +12,7 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 |---|---|---|
 | Código / CI offline | Checks SUCCESS en el HEAD observado; ver STATE-NOW | Checks requeridos verdes sobre el SHA exacto que se pretende integrar |
 | Smoke web pública | Workflow disponible; ejecución del último corte no acreditada | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones |
-| Wix Runtime autenticado | No comprobado | Evidencia real de identidad técnica, operación, respuesta y read-back |
+| Wix Runtime autenticado | Runner publicado disponible; ejecución no comprobada | Modo read-only autenticado, después operaciones de prueba sintéticas autorizadas, con respuesta y read-back |
 | Bookings V2 | Código existente; E2E Runtime no acreditado | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación |
 | TPV / caja | Código/contratos existentes; ciclo Runtime no acreditado | Apertura, venta, pago, movimientos, Ticket X, Cierre Z manual y conciliación por medio |
 | Issue #416 | Pendiente | Relectura CMS actual, trazabilidad de origen, resolución auditable y read-back |
