@@ -10,25 +10,26 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar main y gates offline
-- [x] Candidatas antiguas revisadas; #1010 documentación-only integrada. No quedan PR abiertas.
+- [x] PR revisadas hasta #1012: #1010 y #1012 integradas; #1011 cerrada como supersedida. Consultar GitHub para PRs documentales posteriores.
 - [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
-- [x] CI offline y sintaxis de los tres runners: 120 suites / 1.086 PASS / 0 FAIL en run 47824220570; Gitleaks SUCCESS en 47824220571.
+- [x] CI offline y sintaxis de runners: 121 suites / 1.089 PASS / 0 FAIL en run `47828192214`; Gitleaks `47828192259` SUCCESS.
 - [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
 - Mantener la regla: cada cambio de código nuevo debe pasar los gates offline en su SHA exacto.
 
 ### G1 — Smoke web pública
+- [ ] Diferido por alcance: esta intervención se limita a CI/tests offline; no se ha ejecutado smoke online.
 - Ejecutar solo el crawler público HTTPS read-only en `www.marianmadrid.es` y apex allowlisted.
 - Sin login, credenciales, storage state, acciones de negocio ni escrituras.
 - Guardar URL, SHA, resultado y errores; no atribuir a este smoke pruebas backend.
 
 ### G2 — Reservas
 - [x] Cobertura offline contractual ejecutada: writers simple/dual, disponibilidad, saga, cancelación, concurrencia, idempotencia y reconciliación.
-- [x] CI Layer 1: 40 suites / 538 PASS / 0 FAIL en run `47825861004`.
+- [x] CI Layer 1: 40 suites / 538 PASS / 0 FAIL en run `47828192214`.
 - Runtime autenticado y read-back siguen siendo evidencia independiente pendiente; no usar Preview como requisito.
 
 ### G3 — TPV y caja
 - [x] Cobertura offline contractual ejecutada: venta, pagos nativos/offline, devoluciones, ledger, apertura/read-back, arqueo por medio, segundo conteo, Cierre Z manual e idempotencia.
-- [x] CI Layer 2: 18 suites / 296 PASS / 0 FAIL; suite completa 120 / 1.086 PASS / 0 FAIL en run `47825861004`.
+- [x] CI Layer 2: 20 suites / 303 PASS / 0 FAIL; suite completa 121 / 1.089 PASS / 0 FAIL en run `47828192214`.
 - [ ] Runtime autenticado `read-only` y persistencia real siguen pendientes; esta fase no los ejecuta.
 - No ejecutar `session-open` ni `e2e` sin verificar guardas externas y autorización expresa de escrituras sintéticas.
 - Mantener arqueo separado por medio de pago y rectificaciones append-only.
@@ -41,12 +42,13 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 
 ### G5 — SharePoint
 - [x] Contrato y transporte ejercitados offline con mock Graph determinista: OAuth token mock, biblioteca allowlist, creación de carpeta, upload, read-back SHA-256, conflicto 409 y checksum mismatch fail-closed.
-- [x] Layer 2: 20 suites / 303 PASS / 0 FAIL; suite completa 121 / 1.089 PASS / 0 FAIL en run `47827517805` (PR #1012 head).
+- [x] Layer 2: 20 suites / 303 PASS / 0 FAIL; suite completa 121 / 1.089 PASS / 0 FAIL en run `47828192214` (main tras merge #1012).
 - [ ] Verificar permiso Graph write efectivo y secretos sin exponer valores.
 - [ ] Ejecutar transporte real, metadatos, read-back de bytes/metadatos y SHA-256 contra SharePoint autorizado.
 - No declarar integrado por tener rutas o código de cliente.
 
 ### G6 — Fiscalidad y hardware
+- [x] Tests offline de agregación/facsimile fiscal ejecutados dentro de la suite completa; esto no acredita conformidad normativa ni habilita SIF/Veri*Factu.
 - Validar emisor, facturación, SIF/Veri*Factu y normativa vigente con fuentes oficiales y asesoría.
 - Probar impresora, cajón y terminal físico.
 - No habilitar producción comercial hasta cerrar los gates aplicables y obtener aceptación del propietario.

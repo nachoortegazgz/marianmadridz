@@ -1,13 +1,12 @@
 # Estado actual — Marian Madrid
 
-**Corte:** 2026-12-07 (post-merge #1010; CI push verificado)  
+**Corte:** 2026-12-07 (post-merge #1012; SharePoint offline y CI push verificados)  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
 **Referencia viva:** rama `main` (consultar HEAD en GitHub antes de cada intervención).  
-**Último SHA de código/workflow con CI SUCCESS en main:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`  
-**Último SHA candidato con suite SharePoint ampliada:** `bbad89f9d7b23e7864adebc0849847749bf4a072` (PR #1012; CI SUCCESS, pendiente de merge).  
+**Último SHA de código/workflow con CI SUCCESS en main:** `d62f458288c76d8c22507ea112c025875779ab17`.  
 **Release:** **NO-GO comercial**.
 
-**HEAD main verificado tras merge #1010:** `251d71149d50e06bcf6356c6836f2b8659cafeb3`. El push de este SHA ejecutó de nuevo el workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
+**HEAD main verificado tras merge #1012:** `d62f458288c76d8c22507ea112c025875779ab17`. El push de este SHA ejecutó workflow offline completo y Gitleaks; ambos finalizaron SUCCESS.
 
 ## 1. CI verificado
 
@@ -21,6 +20,8 @@
 | Gitleaks PR #1009 | [47824220571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220571) | SUCCESS |
 | CI offline tras merge #1010 | [47825861004](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825861004) | SUCCESS (main `251d711`) |
 | Gitleaks tras merge #1010 | [47825860877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47825860877) | SUCCESS |
+| CI offline tras merge #1012 | [47828192214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192214) | SUCCESS (main `d62f458`) |
+| Gitleaks tras merge #1012 | [47828192259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47828192259) | SUCCESS |
 | CI offline ampliado SharePoint | [47827517805](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517805) | SUCCESS (PR #1012 head `bbad89f`) |
 | Gitleaks PR #1012 | [47827517830](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47827517830) | SUCCESS |
 
@@ -33,7 +34,7 @@
 
 El run anterior [47822718174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47822718174) falló con 1.085 PASS / 1 FAIL por una aserción demasiado amplia que prohibía la mera lectura de `WIX_STORAGE_STATE_PATH`. Se corrigió para comprobar que la variable está vacía y que no se usa `storageState`; el run posterior de main quedó verde.
 
-El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El push posterior al merge #1010 volvió a ejecutar el workflow completo sobre `251d711`: 40 suites / 538 PASS en Layer 1; 18 / 296 en Layer 2; 120 / 1.086 PASS / 0 FAIL en suite completa; SDK, ESLint y Gitleaks SUCCESS.
+El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47824220570) verificó también la sintaxis de los tres runners (smoke público, TPV autenticado y URL guard), ejecutó 120 suites / 1.086 PASS / 0 FAIL, y omitió npm audit en `pull_request`. Su cambio de workflow ya está aplicado en main. El push posterior al merge #1012 volvió a ejecutar el workflow completo sobre `d62f458`: 40 suites / 538 PASS en Layer 1; 20 / 303 en Layer 2; 121 / 1.089 PASS / 0 FAIL en suite completa; SDK, ESLint, npm audit y Gitleaks SUCCESS.
 
 ## 2. Integración de código en main
 
@@ -49,7 +50,7 @@ El run [47824220570](https://github.com/nachoortegazgz/marianmadridz/actions/run
 
 ## 3. PRs y ramas
 
-**PR abiertas:** ninguna en la consulta posterior al merge #1010. #1010 se fusionó mediante squash en `251d71149d50e06bcf6356c6836f2b8659cafeb3`; las candidatas anteriores se cerraron como supersedidas, duplicadas o no integrables.
+**PR revisadas hasta #1012:** #1010 y #1012 integradas; #1011 cerrada como supersedida y no fusionada. Consultar GitHub para el listado vivo de PR abiertas.
 
 Motivos principales:
 - Ramas divergidas con conflictos o sin checks en su HEAD.
@@ -60,7 +61,7 @@ Motivos principales:
 ## 4. Entornos y pruebas
 
 - **CI/offline:** verificado en el SHA indicado.
-- **Smoke web pública:** workflow y crawler versionados; ejecución no acreditada.
+- **Smoke web pública:** workflow y crawler versionados; no ejecutado en esta intervención, cuyo alcance fue offline.
 - **TPV publicado autenticado:** runner versionado, modo read-only por defecto; no ejecutado.
 - **Escrituras QA E2E:** no ejecutadas en este corte.
 - **Wix Runtime autenticado / persistencia:** no acreditado.
