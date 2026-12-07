@@ -123,3 +123,38 @@ Motivos principales:
 8. No declarar Runtime PASS, conciliación, conformidad fiscal o GO comercial por CI offline.
 
 **Decisión vigente: NO-GO comercial.**
+
+
+## Consolidación Capa 3 Wix → SharePoint — 2026-12-07
+
+**Estado de misión tras comprobaciones en Entra y SharePoint.** Esta sección prevalece para el estado operativo Capa 3 de este documento y debe leerse junto con [el dossier de implementación](integraciones/CAPA3-SHAREPOINT-IMPLEMENTATION-STATE-2026-12-07.md) y [la arquitectura real](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+
+### Hechos completados y verificados
+
+- [Verificado en GitHub] Existe en `main` el flujo de exportación Capa 3: contrato determinista/manifest/SHA-256, outbox append-only en Wix `RegistroIntegracion`, coordinador PREPARE/DELIVER/VERIFY y adaptador Microsoft Graph. Los tests de Graph/outbox son offline/mock; no son una entrega real.
+- [Verificado en CI documentada] La última ejecución registrada para el cambio funcional de main indicada en este documento fue CI offline y Gitleaks SUCCESS. No equivale a Runtime Wix ni a E2E SharePoint.
+- [Verificado en SharePoint connector, 2026-12-07] El sitio `MarianMadridCumplimiento` existe y su Site ID coincide con el documentado. La biblioteca `MarianMadrid_RegistroFiscal` existe y su Drive ID coincide con el documentado. También existe otra biblioteca `Documentos`; no es el destino de Capa 3.
+- [Verificado en Entra portal mediante sesión administrativa, 2026-12-07] La app `wix-marianmadrid-capa3-sync` existe en el tenant MARIANMADRID.EU. Microsoft Graph `Sites.Selected` tipo Application aparece con admin consent Granted.
+- [Verificado en Entra portal, 2026-12-07] La inspección visual de la ficha de Enterprise Application no mostró un grant específico de sitio. **Límite de evidencia:** esa vista no es una consulta autoritativa del recurso `/sites/{site-id}/permissions`; por ello, registrar el grant como **no verificado**, no como ausencia demostrada. Hay que consultar directamente los permisos del sitio y comprobar principal + rol.
+- [Verificado en código] Los cinco secretos que consume el adaptador son `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID`. `MM_GRAPH_FOLDER_PATH` no es requerido; las rutas se derivan de una allowlist.
+
+### Pendientes y bloqueos
+
+1. [BLOQUEANTE] Consultar el recurso de permisos del sitio `GET /sites/{site-id}/permissions` y comprobar si existe una entrada cuyo `application.id` sea el Client ID de Wix y cuyo rol incluya `write`. Si no existe, aprovisionar únicamente ese grant para el Site ID exacto, con identidad administrativa separada/temporal y privilegios mínimos. No ampliar la app Wix a `Sites.ReadWrite.All` ni `Sites.FullControl.All`.
+2. [BLOQUEANTE] Verificar en Wix Secrets Manager la presencia y correspondencia de los cinco nombres canónicos anteriores, sin leer, imprimir ni copiar valores secretos. Corregir únicamente valores erróneos tras comprobar tenant/site/drive.
+3. [BLOQUEANTE] Confirmar el contrato de clasificación: el constructor actual produce `SYNTHETIC_TEST` para datos marcados como sintéticos y no produce `PRODUCTION_CANDIDATE`. No habilitar paquetes productivos ni inferir clasificación por fecha.
+4. [PENDIENTE] Aprobar semánticamente el mapeo del tipo interno `ACCOUNTING_QUARTERLY` a la Choice `TipoDocumento`; no enviar ese valor, ni asumir que equivale a `Paquete`.
+5. [PENDIENTE] Validar las columnas SharePoint que realmente se escribirán, sus nombres internos, tipos y obligatoriedad. No dar por verificados los 13 campos solo por la declaración del ADR.
+6. [PENDIENTE] Ejecutar una prueba controlada sintética en `_QA_SINTETICO` usando la identidad app-only de Wix: token, lectura del sitio/biblioteca, carga de artefacto no sensible, lectura posterior de bytes/metadatos y SHA-256 coincidente. Correlacionar `traceId`, IDs, eTag/version y eventos Outbox. No tocar el histórico.
+7. [PENDIENTE] Confirmar despliegue/sincronización del código en Wix Runtime y ejecutar E2E desde Wix. Solo después, decidir activación de cron.
+
+### No realizado / salvaguardas
+
+- No se concedió ni modificó ningún permiso Entra/SharePoint en esta intervención.
+- No se configuraron ni revelaron secretos Wix.
+- No se cargaron archivos, crearon carpetas ni modificaron metadatos en SharePoint.
+- No se activaron cron jobs ni Power Automate.
+- No se ejecutó una prueba app-only desde Wix Runtime.
+- No se modificaron datos de origen Wix ni el histórico de SharePoint.
+
+**Estado global Capa 3: código preparado; destino e IDs verificados; consentimiento Graph Sites.Selected verificado; grant site-specific write pendiente de consulta autoritativa; secretos Wix, clasificación productiva y prueba Runtime/E2E pendientes. NO-GO para activación productiva.**
