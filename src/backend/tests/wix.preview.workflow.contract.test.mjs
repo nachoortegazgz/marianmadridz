@@ -487,11 +487,11 @@ test("WIX-PREVIEW-21 Playwright CI pins Microsoft Edge, verifies a real browser 
     assert.match(workflow, /PLAYWRIGHT_CHANNEL: msedge/);
     assert.match(workflow, /playwright install --with-deps msedge/);
     assert.match(workflow, /timeout-minutes: 15/);
-    assert.match(workflow, /import \{ chromium \} from "playwright"/);
-    assert.match(workflow, /const channel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
-    assert.match(workflow, /chromium\.launch\(\{/);\n    assert.match(workflow, /channel,/);\n    assert.match(workflow, /headless: true/);
+    assert.match(workflow, /import \{ createRequire \} from "node:module"/);
+    assert.match(workflow, /const moduleRoot = process\.env\.PLAYWRIGHT_MODULE_ROOT/);\n    assert.match(workflow, /createRequire\(/);\n    assert.match(workflow, /const browserChannel = process\.env\.PLAYWRIGHT_CHANNEL \|\| "msedge"/);
+    assert.match(workflow, /chromium\.launch\(\{/);\n    assert.match(workflow, /channel: browserChannel/);\n    assert.match(workflow, /headless: true/);
     assert.match(workflow, /PLAYWRIGHT_BROWSER_LAUNCH=SUCCESS/);
-    assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ channel/);
+    assert.match(workflow, /PLAYWRIGHT_BROWSER=" \+ browserChannel/);
     assert.ok(
         workflow.indexOf("Install pinned Playwright and Microsoft Edge") <
         workflow.indexOf("Create Wix Preview"),
