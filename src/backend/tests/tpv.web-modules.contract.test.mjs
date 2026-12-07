@@ -1271,7 +1271,8 @@ test("TPV WebMethods require an active Wix identity and authorized staff MEMBER 
     assert.match(identity, /if \(subjectType === "MEMBER"\)/);
     assert.match(identity, /getMyStaffContext\(traceId\)/);
     assert.match(identity, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(identity, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(identity, /throw _createTpvStaffRoleRequiredError\\(traceId\\)/);
+    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
     assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
