@@ -2,18 +2,27 @@
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio QA accesible por el dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Todos los datos operativos son QA/sintéticos. No añadir cautelas por actividad comercial real ni inferirla del dominio o del estado Published. Solo el propietario puede cambiar esta condición.
 
-**Última revisión GitHub:** 2026-12-05  
-**Repositorio:** `nachoortegazgz/marianmadridz`  
-**HEAD main verificado:** `a1faa35bbbaf4a5b74fa9c4016e91dc0e9305014` — consultado el 05-12-2026. La evidencia CI de este SHA no se ha verificado en esta intervención.  
-**CI del HEAD:** backend quality gates SUCCESS (run `47392643190`): `119 suites / 1.062 PASS / 0 FAIL`; ESLint SUCCESS; secret scanning SUCCESS (run `47392643122`).  
+**Última revisión GitHub:** 2026-12-08 (lectura de main y push de rama de trabajo)
+**Repositorio:** `nachoortegazgz/marianmadridz`
+**HEAD main observado en remoto:** `d19e47a7313082f51a29b522287782d73720c47e` — solo lectura el 08-12-2026; no se modificó `main`.
+**CI histórico verificado:** backend quality gates SUCCESS (run `47392643190`): `119 suites / 1.062 PASS / 0 FAIL`; ESLint SUCCESS; secret scanning SUCCESS (run `47392643122`). No se afirma aquí que ese run corresponda al HEAD actual de `main`.
 **Decisión:** **NO-GO comercial**. El código integrado supera CI offline; la aceptación Wix Runtime, la conciliación operativa y la habilitación fiscal no están acreditadas.
+
+## Hito Capa 3 SharePoint — 2026-12-08
+
+- [Verificado en GitHub] La rama autorizada `feat/capa3-sharepoint-auto-sync` incorpora el merge `66562e1297bcaa545b9b64df52e02efa05e5468a`, publicado por fast-forward en `nachoortegazgz/marianmadridz`. El árbol quedó limpio; no se modificó `main`.
+- [Pruebas offline ejecutadas] 62/62 pruebas focalizadas con el loader oficial del repositorio; `node --check` de módulos Capa 3 y `git diff --check` correctos.
+- [Configuración de Microsoft verificada anteriormente; conexión aún no probada] Sitio `d79a8c74-095b-47b0-b8ff-cf7b7160474b`, web `bd23dc90-bba6-4657-a380-0db8d163f1ba`, lista `e5041520-5d71-46fa-9553-cb2c74faaf01`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`; biblioteca real `MarianMadrid_RegistroFiscal`.
+- [Pendiente] Graph Explorer no completa sesión para el endpoint administrativo; no se ha realizado el POST de concesión, configurado client secret ni escrito secretos `MM_GRAPH_*` en Wix. No hay PATCH de metadatos, archivo SharePoint ni ejecución Runtime/E2E.
+- [Implementado en código, no en Runtime] Clasificación fail-closed por marcador canónico; transporte solo a `_QA_SINTETICO`, sin sobrescritura, con read-back SHA-256 y outbox append-only.
+- Documentación actual: [estado corregido y copia del adjunto](integraciones/CAPA3-SHAREPOINT-IMPLEMENTATION-STATE-2026-12-08.md) y [ADR de permisos y transporte](architecture/ADR-2026-12-08-CAPA3-SHAREPOINT-SITE-GRANT.md).
 
 > Este documento es la única fuente de estado resumido. Los informes con fecha, SHA o snapshots anteriores son evidencia histórica, no estado vivo. Revalidar GitHub y Wix antes de cada intervención.
 
 ## 1. Estado verificable de GitHub
 
-- [Verificado en GitHub] `main` apunta a `48edda3a`; CI SUCCESS: 118 suites / 1.057 PASS / 0 FAIL, ESLint SUCCESS y secret scan SUCCESS.
-- [Verificado en GitHub] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) MERGED en `c6fc0fb`; PR [#941](https://github.com/nachoortegazgz/marianmadridz/pull/941) abierta. HEAD `dc09504a`: 118 suites / 1.056 PASS / 0 FAIL, ESLint SUCCESS, contrato TPV estático SUCCESS (14 PASS / 0 FAIL) y Gitleaks SUCCESS. No acredita Wix Runtime.
+- [Histórico — revisión anterior] El 2026-12-05 `main` se observó en `48edda3a`; CI SUCCESS: 118 suites / 1.057 PASS / 0 FAIL, ESLint SUCCESS y secret scan SUCCESS. El HEAD actual observado el 2026-12-08 figura arriba.
+- [Histórico — revisión anterior] PR [#940](https://github.com/nachoortegazgz/marianmadridz/pull/940) estaba MERGED en `c6fc0fb`; PR [#941](https://github.com/nachoortegazgz/marianmadridz/pull/941) estaba abierta. El HEAD `dc09504a` mostró 118 suites / 1.056 PASS / 0 FAIL, ESLint SUCCESS, contrato TPV estático SUCCESS (14 PASS / 0 FAIL) y Gitleaks SUCCESS. No acredita Wix Runtime.
 - [CI ejecutado] Backend quality gates: [run 47392643190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643190) — `completed / success`; log literal: `TOTAL: suites=119 pass=1062 fail=0 failedSuites=0`; `npm run lint` SUCCESS.
 - [CI ejecutado] Secret scanning: [run 47392643122](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47392643122) — `completed / success`.
 - [No comprobado] Ejecución local de `npm test`/ESLint en un checkout local.
