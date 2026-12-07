@@ -324,7 +324,7 @@ test("every TPV WebMethod uses Wix-native page access and best-effort identity a
 test("every exported TPV WebMethod has an explicit domain/attribution policy classification", async () => {
     const policies = {
         "tpvCaja.web.js": {
-            guarded: ["obtenerEstadoCaja", "abrirSesionCaja"],
+            guarded: ["obtenerEstadoCaja", "abrirSesionCaja", "reconciliarCajaLegacy"],
         },
         "tpvMovimientos.web.js": {
             guarded: ["registrarMovimientoCaja"],
