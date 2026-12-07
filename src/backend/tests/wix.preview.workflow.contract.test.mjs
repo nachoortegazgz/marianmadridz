@@ -14,9 +14,14 @@ test("WIX-PREVIEW-01 remote Runtime runs read-only on trusted PR/push and suppor
     assert.ok(workflow.includes("push:"));
     assert.ok(workflow.includes("pull_request:"));
     assert.ok(workflow.includes("workflow_dispatch:"));
-    assert.match(workflow, /if:\s*>\s*github\.event_name != 'pull_request'\s*\|\|\s*github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+    assert.ok(workflow.includes("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"));
+    assert.ok(workflow.includes("actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"));
+    assert.ok(workflow.includes("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"));
+    assert.ok(workflow.includes("@playwright/test@1.65.2 playwright@1.65.2"));
+    assert.match(workflow, /if: github\.event_name != 'pull_request'/);
+    assert.doesNotMatch(workflow, /pull_request\.head\.repo\.full_name/);
     assert.ok(workflow.includes("default: read-only"));
-    assert.ok(workflow.includes('node-version: "24.22.1"'));
+    assert.ok(workflow.includes('node-version: "24.23.0"'));
     assert.ok(workflow.includes("secrets.CLI_API_KEY"));
     assert.ok(workflow.includes("secrets.STORAGE_STATE_B64"));
     assert.ok(workflow.includes("Create Wix Preview"));
@@ -77,7 +82,7 @@ test("WIX-PREVIEW-04 authenticated browser state is secret-backed and never uplo
     assert.match(workflow, /Buffer\s*\.from\(encoded, "base64"\)/);
     assert.ok(workflow.includes('.replace(/-/g, "+")'));
     assert.ok(workflow.includes('.replace(/_/g, "/")'));
-    assert.match(workflow, /cookies\[\] and origins\[\]/);
+    assert.match(workflow, /!Array\.isArray\(state\.cookies\)[\s\S]*?!Array\.isArray\(state\.origins\)/);
     assert.match(workflow, /RUNNER_TEMP/);
     assert.match(workflow, /chmod 600/);
     assert.match(workflow, /Upload anonymized Runtime evidence and Preview locator/);
@@ -189,7 +194,7 @@ test("WIX-PREVIEW-07 local storageState generator is authenticated, local-only a
 });
 
 
-test("WIX-PREVIEW-08 CLI_API_KEY is available only to trusted pushes, same-repository PRs and manual dispatch", async () => {
+test("WIX-PREVIEW-08 Wix credentials are never exposed to pull-request code", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /npm install --global @wix\/cli@1\.2\.22/);
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
@@ -197,6 +202,8 @@ test("WIX-PREVIEW-08 CLI_API_KEY is available only to trusted pushes, same-repos
     assert.match(workflow, /wix whoami/);
     assert.ok(workflow.includes("workflow_dispatch:"));
     assert.match(workflow, /unset CLI_API_KEY/);
+    assert.match(workflow, /if: github\.event_name != 'pull_request'/);
+    assert.doesNotMatch(workflow, /pull_request\.head\.repo\.full_name/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
 });
@@ -382,7 +389,7 @@ test("WIX-PREVIEW-16 publish remains gated and main-branch Preview selects the r
     assert.ok(workflow.includes("workflow_dispatch:"));
     assert.ok(!workflow.includes("site_published_once"));
     assert.ok(!workflow.includes("Verify Wix Preview prerequisite"));
-    assert.ok(workflow.includes('node-version: "24.22.1"'));
+    assert.ok(workflow.includes('node-version: "24.23.0"'));
     assert.match(workflow, /publish_site_confirmed/);
     assert.match(workflow, /python3 scripts\/wix-preview-pty\.py --publish/);
     assert.match(pty, /PUBLISH_PIPELINE_TASK_NOT_FOUND/);

@@ -105,9 +105,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
 
-    if: >
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+    # Never expose Wix credentials or authenticated browser state to PR code.
+    # Pull requests are validated by the offline quality workflow.
+    if: github.event_name != 'pull_request'
 
     env:
       WIX_SITE_ID: "188bed94-177c-4bc9-a9f0-35080d874f3e"
@@ -116,15 +116,15 @@ jobs:
 
     steps:
       - name: Checkout exact tested commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24.22.1"
+          node-version: "24.23.0"
           cache: npm
 
       - name: Verify repository and Wix binding
@@ -285,7 +285,7 @@ jobs:
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
           echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
 
-          npm install --global @playwright/test@1.65.1 playwright@1.65.1
+          npm install --global @playwright/test@1.65.2 playwright@1.65.2
 
           playwright install --with-deps msedge
 
@@ -646,7 +646,7 @@ jobs:
 
       - name: Upload anonymized evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wix-runtime-e2e-${{ github.run_id }}
           path: |
