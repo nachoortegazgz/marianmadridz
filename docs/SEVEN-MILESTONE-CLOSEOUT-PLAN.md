@@ -10,7 +10,7 @@ Este plan sustituye planes y secuencias anteriores que exigían Wix CLI Preview.
 ## Secuencia de cierre
 
 ### G0 — Consolidar main y gates offline
-- [x] Candidatas antiguas revisadas; no quedan PR abiertas en el último listado. Cierres no equivalen a merges.
+- [x] Candidatas antiguas revisadas; no quedan PR de código abiertas. Solo permanece #1010, documentación-only. Cierres no equivalen a merges.
 - [x] Código útil integrado selectivamente en main: guard de canal POS, corrección SharePoint, runner TPV publicado y retirada de Preview.
 - [x] CI offline y sintaxis de los tres runners: 120 suites / 1.086 PASS / 0 FAIL en run 47824220570; Gitleaks SUCCESS en 47824220571.
 - [x] STATE-NOW, AI-CONTEXT, RELEASE-READINESS y checklist actualizados.
