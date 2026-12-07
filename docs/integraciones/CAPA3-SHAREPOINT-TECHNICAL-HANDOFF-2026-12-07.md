@@ -3,7 +3,7 @@
 **Fecha de revisión:** 2026-12-07  
 **Rama base:** `main`  
 **SHA de main confirmado antes de esta actualización documental:** `9e40f355e57713e45557c7be5e2ed80c74b8eeec`  
-**Alcance:** documentación técnica; no se modifica código funcional ni configuración externa.  
+**Alcance:** handoff técnico + corrección acotada del adaptador Graph y su prueba de contrato; no se modifican datos SharePoint, secretos, permisos ni configuración Wix.  
 **Estado de salida:** integración implementada parcialmente en código; permisos y Runtime externo no acreditados; release comercial sigue NO-GO.
 
 Este documento es la guía operativa de continuidad para desarrollar Capa 3. Complementa [estado de implementación](CAPA3-SHAREPOINT-IMPLEMENTATION-STATE-2026-12-07.md), [arquitectura SharePoint](../architecture/SHAREPOINT-REAL-ARCHITECTURE.md) y [STATE-NOW](../STATE-NOW.md). Si hay contradicción sobre capacidades del código, prevalece la lectura del código de `main` citada en esta revisión; si hay contradicción sobre decisiones de negocio, prevalece la instrucción explícita del propietario.
@@ -49,9 +49,9 @@ Archivo: `src/backend/exports/sharePointGraph.js`.
 - Para `PRODUCTION_CANDIDATE`, devuelve `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`.
 - `ensureTargetFolder()` obtiene el ID de la raíz del drive y recorre cada segmento de la ruta.
 - `ensureChildFolder()` consulta los hijos del padre antes de crear nada. Si ya existe el nombre, exige que el elemento sea una carpeta y tenga ID.
-- Si falta un segmento y `allowCreate` es verdadero, crea la carpeta mediante Graph `POST /drives/{driveId}/items/{parentId}/children`, con `folder: {}` y `@microsoft.graph.conflictBehavior: "fail"`.
+- El recorrido de rutas aprobadas llama a `ensureChildFolder(..., true)` para cada segmento. Por tanto, crea cualquier segmento ausente de esas dos rutas, incluida la raíz productiva y la carpeta de periodo, mediante Graph `POST /drives/{driveId}/items/{parentId}/children`, con `folder: {}` y `@microsoft.graph.conflictBehavior: "fail"`.
 - Si Graph devuelve conflicto HTTP 409/412, vuelve a consultar el padre y acepta la carpeta si ya existe y es válida. Esto cubre la carrera de dos procesos que intentan crear el mismo segmento.
-- Si la carpeta no existe y el segmento no está autorizado para creación, devuelve `C3_GRAPH_TARGET_FOLDER_NOT_FOUND`.
+- `targetFolderPath()` solo genera dos rutas cerradas: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. No se aceptan rutas libres del usuario ni rutas configuradas en secretos.
 - El listado de hijos sigue `@odata.nextLink` con un límite de cinco páginas; si quedan páginas pendientes, devuelve `C3_GRAPH_TARGET_FOLDER_PAGINATION_LIMIT`.
 - La ruta se valida antes de operar: no admite segmentos vacíos, `.`, `..`, barras invertidas ni `:`.
 
@@ -59,11 +59,11 @@ Archivo: `src/backend/exports/sharePointGraph.js`.
 
 | Clasificación | Ruta | ¿Qué crea automáticamente? | Requisito previo |
 |---|---|---|---|
-| `SYNTHETIC_TEST` | `_QA_SINTETICO` | Puede crear la carpeta raíz `_QA_SINTETICO` si falta | Existe la raíz de la biblioteca y Graph permite escribir |
-| `PRODUCTION_CANDIDATE` | `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}` | Puede crear la subcarpeta trimestral, por ejemplo `2026-T4` | Debe existir previamente la carpeta raíz `05_Paquetes_Gestoria_Trimestral` |
+| `SYNTHETIC_TEST` | `_QA_SINTETICO` | Crea automáticamente `_QA_SINTETICO` si falta | Existe la raíz del drive/biblioteca y Graph permite escribir |
+| `PRODUCTION_CANDIDATE` | `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}` | Crea automáticamente la raíz `05_Paquetes_Gestoria_Trimestral` y la carpeta trimestral, por ejemplo `2026-T4`, si faltan | Existe la raíz del drive/biblioteca y Graph permite escribir |
 | Cualquier otra ruta/clasificación | No definida | No se crea | Requiere decisión y cambio de contrato |
 
-Por tanto, **la creación automática de carpetas está implementada en el código**, pero su ejecución real contra SharePoint desde Wix no está acreditada. El root productivo `05_Paquetes_Gestoria_Trimestral` no se crea automáticamente con el código actual: debe existir. No ampliar la creación a raíces arbitrarias sin autorización.
+Por tanto, **la creación automática de todos los segmentos de las dos rutas autorizadas está implementada en el código**. La raíz productiva `05_Paquetes_Gestoria_Trimestral` ya no necesita preexistir: el código la crea si falta. Esta facultad no se extiende a otras carpetas raíz, rutas libres o bibliotecas. La ejecución real desde Wix Runtime sigue sin acreditarse.
 
 ## 3. Contrato de exportación
 
@@ -257,7 +257,7 @@ Estas pruebas inspeccionan contratos de código; no simulan una sesión Graph re
 
 1. **Permiso:** conceder y verificar grant `write` de la app correcta sobre el site ID indicado; consultar después la lista de permisos y validar Application ID/rol.
 2. **Secretos:** comprobar presencia y corregir los cinco secretos Wix sin mostrar sus valores; confirmar site ID y drive ID exactos.
-3. **Carpetas:** conservar la política de creación automática documentada. Confirmar que existe `05_Paquetes_Gestoria_Trimestral`; no es necesario precrear cada carpeta trimestral. En una prueba QA, verificar creación de `_QA_SINTETICO` si falta y comprobar la resolución concurrente 409/412.
+3. **Carpetas:** la integración crea automáticamente todos los segmentos faltantes de las rutas permitidas. No es necesario precrear `05_Paquetes_Gestoria_Trimestral` ni cada carpeta trimestral. En prueba QA, verificar creación de `_QA_SINTETICO`, y en prueba aislada autorizada verificar creación de raíz productiva + periodo; comprobar resolución concurrente 409/412.
 4. **Contrato de clasificación:** resolver cómo y cuándo puede producirse `PRODUCTION_CANDIDATE`; no usar la fecha como sustituto del marcador/decisión.
 5. **Libro fiscal:** añadir regresión para propinas/ajustes con importes fiscales nulos y decidir un esquema explícito que no invente datos tributarios.
 6. **Metadatos:** validar columnas internas y aprobar el mapeo de `ACCOUNTING_QUARTERLY`; no mandar Choice inválida ni PATCH no implementado.
@@ -286,3 +286,28 @@ Estas pruebas inspeccionan contratos de código; no simulan una sesión Graph re
 | Runtime E2E Capa 3 | [No ejecutado] |
 
 **Conclusión:** el código sí contempla creación automática controlada de carpetas y carga no destructiva; la autorización Graph, la clasificación productiva y la ejecución Runtime siguen siendo bloqueos distintos. No confundir capacidad implementada con operación externa verificada.
+
+
+## 14. Corrección de código aplicada en la rama de continuidad
+
+**Cambio:** `src/backend/exports/sharePointGraph.js`.
+
+La implementación anterior calculaba `allowCreate = syntheticPath || index > 0`. Esto permitía crear la carpeta QA y las carpetas hijas, pero bloqueaba la creación de la raíz productiva `05_Paquetes_Gestoria_Trimestral`. No cumplía la decisión del propietario de permitir creación automática de carpetas.
+
+La corrección elimina esa excepción y llama a `ensureChildFolder(driveId, parentId, segment, token, true)` en cada segmento. La superficie de creación sigue acotada porque `targetFolderPath()` solo devuelve las dos rutas codificadas y validadas:
+- `_QA_SINTETICO`
+- `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`
+
+Se conserva comprobación previa de existencia, validación de tipo carpeta, conflicto `409/412`, `conflictBehavior=fail`, paginación limitada y validación de ruta. No se crea ninguna biblioteca, ni se alteran/borran carpetas existentes.
+
+**Prueba de regresión:** `src/backend/tests/sharePointGraph.contract.test.mjs`, dentro del contrato de routing, exige que el recorrido permita crear cada segmento de las rutas allowlist y que se conserve `conflictBehavior`. La prueba no se ha ejecutado en esta intervención.
+
+| Elemento | Estado actualizado |
+|---|---|
+| Código de creación automática de raíz QA | [Verificado en código de la rama de continuidad] |
+| Código de creación automática de raíz productiva + periodo | [Verificado en código de la rama de continuidad] |
+| Contrato estático de regresión añadido | [Verificado en código de la rama; ejecución no comprobada] |
+| Creación real de carpetas desde Wix/Graph | [No comprobado] |
+| Permiso Graph `write` efectivo | [Pendiente] |
+
+**Commits de la rama de continuidad:** código adaptador `a8ec121a13d5ff05e475568e9edfd33e43f33429`; prueba de contrato `341ce04d8e7246e28754ef03afa93b8507b0c83c`. Estos commits están en la rama `docs/c3-development-handoff-20261207`, no en `main` hasta que se revise y fusione el PR.
