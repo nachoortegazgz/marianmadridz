@@ -41,7 +41,7 @@
 ## SharePoint / Capa Externa
 
 - [Verificado mediante Microsoft Graph, 2026-12-07] Sitio `Marian Madrid - Archivo de Cumplimiento` (`/sites/MarianMadridCumplimiento`) y biblioteca `MarianMadrid_RegistroFiscal` existen. El sitio devuelve además la biblioteca `Documentos`; no es el destino de cumplimiento definido.
-- [Inventario aportado por el propietario] La biblioteca `MarianMadrid_RegistroFiscal` contiene ocho áreas funcionales y el árbol descrito en [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md). Preservar el histórico; no migrar ni duplicar.
+- [Verificado mediante Microsoft Graph, 2026-12-07] Enumerada la raíz de `MarianMadrid_RegistroFiscal` y recorridas las ocho áreas y sus subcarpetas documentadas en [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md). La estructura coincide con el inventario aportado por el propietario. Preservar el histórico; no migrar ni duplicar.
 - [ADR alojado en SharePoint] `ADR-2026-10-04-001-Metadatos-Condicionales.md`: 13 columnas opcionales, siete índices y vista `All Documents`; validación de obligatoriedad por tipo documental. Aplicación provisional, validadores pendientes. La existencia/ubicación/autoría del ADR se recuperó mediante el conector; el contenido textual incorporado al repositorio procede de la transcripción facilitada por el propietario.
 - [No activado] Ingesta Wix → SharePoint, creación automática de carpetas, validadores automáticos, Power Automate de ingesta, Purview y DLP.
 - [No comprobado] Ejecución real de Graph App-Only, Sites.Selected, permisos efectivos de escritura, read-back y cadena SHA-256 extremo a extremo.
