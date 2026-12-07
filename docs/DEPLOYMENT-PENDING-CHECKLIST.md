@@ -10,7 +10,7 @@ Marcar una tarea solo con SHA, run, entorno, resultado y read-back verificables.
 
 ## Pendientes prioritarios
 
-- [x] **PRs de código:** no quedan PR abiertas. Única PR abierta: [#1010](https://github.com/nachoortegazgz/marianmadridz/pull/1010), documentación-only; candidatas antiguas cerradas como supersedidas/no integrables.
+- [x] **PRs:** no quedan PR abiertas. La PR documental #1010 se integró en main (merge `251d711`); candidatas antiguas cerradas como supersedidas/no integrables.
 - [ ] **Documentación:** mantener AI-CONTEXT, STATE-NOW, RELEASE-READINESS, plan e índice sincronizados con main; retirar del árbol activo documentos supersedidos.
 - [ ] **Smoke público:** verificar workflow y crawler HTTPS read-only en el dominio publicado; no login, no credenciales, no acciones de negocio ni escrituras.
 - [ ] **Reservas:** completar cobertura offline contractual de reserva simple/dual, gap, cancelación, idempotencia y compensación; Runtime autenticado permanece separado.
