@@ -137,7 +137,7 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 ### G0 — Candidata offline #994
 
 - [x] Consolidar Runtime publicado read-only y corrección SharePoint en PR #994.
-- [x] Deshabilitar el job heredado Wix Preview.
+- [x] Eliminar el workflow heredado Wix CLI Preview de `main` (commit `8806d0e`).
 - [x] Retirar trigger `pull_request` del workflow Runtime publicado.
 - [x] Excluir `npm audit` online del workflow de validación de PR.
 - [x] Añadir contratos de URL y regresión SharePoint.
@@ -151,7 +151,7 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 - [x] Ejecutar `npm run lint`: PASS.
 - [x] Guardar salida literal y SHA exacto: run 47812807958, SHA `a0041d892af1f7b6e2b15b76d43998d8d0f1447b`.
 
-**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. El job Wix Preview Runtime quedó SKIPPED por diseño.
+**Evidencia de cierre G0:** run [47812807958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47812807958), SHA `a0041d892...`: Layer 1 538/0, Layer 2 295/0, suite completa 120 suites / 1.084 PASS / 0 FAIL; tres verificadores SDK PASS y ESLint PASS. Secret scanning SUCCESS en run 47812807905. El run fue anterior a la eliminación del workflow Preview; `main` ya no contiene ese workflow desde `8806d0e`.
 
 ### G1 — Integración SharePoint (sin escrituras reales todavía)
 
@@ -165,7 +165,7 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 
 ### G2 — TPV, reservas y caja
 
-- [ ] Mantener #416 bloqueante: snapshot read-only actual antes de reconciliar compensaciones, proyecciones o singleton.
+- [x] Snapshot read-only actual de #416 completado; mantener bloqueados writers hasta definir disposición auditada de las compensaciones y reconciliar las proyecciones con evidencia.
 - [ ] Ejecutar regresión offline de apertura, pagos parciales, idempotencia, devoluciones, Cierre Z y exportación.
 - [ ] Ejecutar regresión offline de reservas simples/duales, gap, cancelación, reprogramación y locks.
 - [ ] Resolver los fallos con diffs completos y evidencia literal.
@@ -187,10 +187,10 @@ Cada casilla completada debe enlazar o identificar evidencia verificable: SHA co
 - [x] Get Order + List Transactions para #10032 y #10033.
 - [x] Query Extended Bookings V2 para los dos bookingId.
 - [x] Documentar discrepancias en [issue #416](https://github.com/nachoortegazgz/marianmadridz/issues/416).
-- [ ] Confirmación documental del titular sobre naturaleza real de ambos pedidos.
-- [ ] Conciliación con liquidación Wix Payments y extracto bancario.
+- [x] Confirmación del titular: #10032 y #10033 son sintéticos de QA, documentado en auditoría 2026-11-23.
+- [x] No clasificar como actividad comercial: ambos pedidos son POS QA sintéticos según el titular; `providerTransactionId=null`, métodos `Cash`/`Other Payment Method`. No existe evidencia de settlement externo en la API consultada.
 - [ ] Localizar factura/documento original o acreditar que no fue emitido.
-- [ ] Decisión contable sobre el pedido mixto #10032.
+- [x] #10032 queda clasificado como QA sintético y `UNSUPPORTED_ORDER_COMPOSITION`; no generar asiento ni replay.
 - [ ] Reconciliar Booking V2 y CitasF2 solo tras evidencia y autorización.
 
-**Bloqueo vigente:** ambos pedidos Wix tienen `demo=false`; #10032 está PAID sin refund y #10033 FULLY_REFUNDED con refund SUCCEEDED. Los bookings están CANCELED/PAID. No se permite ningún writer automático.
+**Bloqueo vigente:** el titular confirmó ambos pedidos como QA sintético. Wix los devuelve POS y `demo=false`, con métodos Cash/Other Payment Method y sin `providerTransactionId`. El payload de recuperación los clasifica ONLINE/WIX_PAYMENTS; no cumple el canal nativo. Añadido guard para revalidar `channelInfo.type` en el cron; su nuevo test offline está pendiente de ejecución. No ejecutar writers automáticos.
