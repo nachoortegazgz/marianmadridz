@@ -1,29 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 
 const workflowUrl = new URL("../../../.github/workflows/wix-published-site-runtime.yml", import.meta.url);
 const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
-test("published-site Runtime targets the live domain without invoking Wix Preview or Publish", async () => {
+test("published-site smoke runs only on main push or explicit dispatch and never invokes Wix Preview", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
-    assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish/);
+    assert.doesNotMatch(workflow, /^  pull_request:/m);
+    assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
-test("legacy Preview workflow is disabled so pushes cannot create Preview deployments", async () => {
-    const workflow = await readFile(legacyWorkflowUrl, "utf8");
-    assert.match(workflow, /wix-runtime-e2e:[\s\S]*?if: false/);
+test("obsolete Wix Preview workflow is absent", async () => {
+    await assert.rejects(access(legacyWorkflowUrl), { code: "ENOENT" });
 });
 
-test("published-site smoke accepts only HTTPS Marian Madrid production origins and remains read-only", async () => {
+test("published-site smoke is HTTPS-only, allowlisted and does not use authenticated state", async () => {
     const smoke = await readFile(smokeUrl, "utf8");
-    assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| process\.env\.WIX_PREVIEW_URL/);
+    assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| ""/);
+    assert.doesNotMatch(smoke, /process\.env\.WIX_PREVIEW_URL/);
     assert.match(smoke, /WIX_RUNTIME_URL_HOST_NOT_ALLOWED/);
     assert.match(smoke, /LIVE_SITE_SMOKE_MUST_BE_READ_ONLY/);
-    assert.match(smoke, /if \(!isPublishedSite && \["marianmadrid\.es", "www\.marianmadrid\.es"\]/);
-    assert.match(smoke, /if \(!isPublishedSite && \["marianmadrid\.es", "www\.marianmadrid\.es"\]/);
+    assert.match(smoke, /PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE/);
+    assert.match(smoke, /runtimeTarget: "PUBLISHED_SITE_READ_ONLY"/);
+    assert.doesNotMatch(smoke, /WIX_STORAGE_STATE_PATH|WIX_EDITOR_PREVIEW|WIX_PREVIEW_URL/);
 });
