@@ -364,6 +364,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     const requirement = resolveAeatSignatureRequirement({
         mode: source.mode,
         recordType: source.recordType,
+        ...(source.aeatEventType ? { aeatEventType: source.aeatEventType } : {}),
         signingRequested: request.signingRequested,
     });
     if (!requirement.shouldSign) {
@@ -379,6 +380,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
         recordType: source.recordType,
+        ...(source.aeatEventType ? { aeatEventType: source.aeatEventType } : {}),
         recordHash: source.recordHash,
         xmlSha256: source.xmlSha256,
         schemaKey: source.schemaKey,
@@ -462,6 +464,7 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
         recordType: source.recordType,
+        ...(source.aeatEventType ? { aeatEventType: source.aeatEventType } : {}),
         recordHash: source.recordHash,
         xmlSha256: source.xmlSha256,
         schemaKey: source.schemaKey,
@@ -540,6 +543,7 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
         recordType: source.recordType,
+        ...(source.aeatEventType ? { aeatEventType: source.aeatEventType } : {}),
         recordHash: source.recordHash,
         xmlSha256: source.xmlSha256,
         schemaKey: source.schemaKey,
@@ -621,6 +625,7 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
         recordType: source.recordType,
+        ...(source.aeatEventType ? { aeatEventType: source.aeatEventType } : {}),
         recordHash: source.recordHash,
         xmlSha256: source.xmlSha256,
         schemaKey: source.schemaKey,
