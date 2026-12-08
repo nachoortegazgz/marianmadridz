@@ -9,6 +9,7 @@ from services.aeat_validator.validator import (
     LocalOnlyResolver,
     _compiled_schema,
     validate_xml,
+    summarize_submission_response,
     verify_pinned_bundle,
 )
 
@@ -23,6 +24,30 @@ class AeatXmlValidatorTests(unittest.TestCase):
     def test_pinned_bundle_integrity(self):
         manifest = verify_pinned_bundle()
         self.assertEqual(manifest["schemaBundleSha256"], AEAT_SCHEMA_BUNDLE_SHA256)
+
+    def test_local_prueba_aeat_response_is_xsd_validated_and_summarized(self):
+        fixture_path = Path(__file__).with_name("fixtures") / "aeat-response-prueba.xml"
+        xml = fixture_path.read_text(encoding="utf-8")
+        result = summarize_submission_response(
+            xml,
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+            expected_record_count=1,
+        )
+        self.assertEqual(result["status"], "ACCEPTED")
+        self.assertEqual(result["overallStatus"], "Correcto")
+        self.assertEqual(result["waitSeconds"], 5)
+        self.assertEqual(result["recordCount"], 1)
+        self.assertEqual(result["records"][0]["status"], "Correcto")
+        self.assertEqual(result["records"][0]["errorCode"], None)
+
+        mismatch = summarize_submission_response(
+            xml,
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+            expected_record_count=2,
+        )
+        self.assertEqual(mismatch["status"], "RESPONSE_RECORD_COUNT_MISMATCH")
 
     def test_local_prueba_remittance_and_embedded_alta_match_pinned_xsd(self):
         fixture_path = Path(__file__).with_name("fixtures") / "aeat-reg-factu-prueba.xml"
