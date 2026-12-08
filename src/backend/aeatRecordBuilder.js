@@ -74,9 +74,15 @@ function _date(value, field) {
 
 function _dateTime(value, field) {
     const text = _text(value, field, 40);
-    if (!DATE_TIME_PATTERN.test(text) || Number.isNaN(Date.parse(text))) {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,3})?(Z|[+-](\\d{2}):(\\d{2}))$/.exec(text);
+    if (!DATE_TIME_PATTERN.test(text) || !match ||
+        Number.isNaN(Date.parse(text)) ||
+        Number(match[4]) > 23 || Number(match[5]) > 59 || Number(match[6]) > 59 ||
+        (match[7] !== "Z" && (Number(match[8]) > 14 || Number(match[9]) > 59 ||
+            (Number(match[8]) === 14 && Number(match[9]) !== 0)))) {
         throw new TypeError("AEAT_RECORD_DATETIME_INVALID:" + field);
     }
+    _date(match[3] + "-" + match[2] + "-" + match[1], field);
     return text;
 }
 
