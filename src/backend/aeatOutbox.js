@@ -8,6 +8,10 @@ import {
     wql,
 } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
+import {
+    AEAT_SCHEMA_BUNDLE_SHA256,
+    AEAT_SCHEMA_SET_VERSION,
+} from "backend/aeatSchemaRegistry";
 
 const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
 const EVENT_SCHEMA_VERSION = "1";
@@ -172,7 +176,10 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         record.schemaKey !== "REGISTRO_ALTA" ||
         !["VERIFACTU", "NO_VERIFACTU"].includes(record.mode) ||
         !["QA", "PRODUCTION"].includes(record.environment) ||
-        !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1) {
+        !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1 ||
+        record.schemaVersion !== AEAT_SCHEMA_SET_VERSION ||
+        String(record.schemaDigestSha256 || "").toLowerCase() !== AEAT_SCHEMA_BUNDLE_SHA256.toLowerCase() ||
+        typeof record.xml !== "string" || !record.xml.trim()) {
         throw Object.assign(new Error("AEAT_OUTBOX_RECORD_METADATA_INVALID"), {
             code: "AEAT_OUTBOX_RECORD_METADATA_INVALID",
         });
@@ -182,6 +189,12 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
     const sourcePayloadSha256 = _hash(record.sourcePayloadSha256, "sourcePayloadSha256");
     const recordHash = _hash(record.recordHash, "recordHash");
     const xmlSha256 = _hash(record.xmlSha256, "xmlSha256");
+    const calculatedXmlSha256 = await hashSHA256(record.xml);
+    if (calculatedXmlSha256.toLowerCase() !== xmlSha256) {
+        throw Object.assign(new Error("AEAT_OUTBOX_XML_DIGEST_MISMATCH"), {
+            code: "AEAT_OUTBOX_XML_DIGEST_MISMATCH",
+        });
+    }
     const schemaDigestSha256 = _hash(record.schemaDigestSha256, "schemaDigestSha256");
     const documentDecisionId = _requiredText(record.documentDecisionId, "documentDecisionId");
     const classificationApprovalId = _requiredText(
@@ -396,7 +409,9 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     if (!signed || signed.eventType !== "AEAT_SIGNED_VALIDATED" ||
         !response ||
         !["ACCEPTED", "REJECTED", "RESPONSE_UNKNOWN"].includes(response.status) ||
-        !["TEST", "PRODUCTION"].includes(response.endpointEnvironment)) {
+        !["TEST", "PRODUCTION"].includes(response.endpointEnvironment) ||
+        (source?.environment === "QA" && response.endpointEnvironment !== "TEST") ||
+        (source?.environment === "PRODUCTION" && response.endpointEnvironment !== "PRODUCTION")) {
         throw Object.assign(new Error("AEAT_OUTBOX_SUBMISSION_RESPONSE_INVALID"), {
             code: "AEAT_OUTBOX_SUBMISSION_RESPONSE_INVALID",
         });
@@ -469,7 +484,9 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
     const nextAttemptAt = failure.nextAttemptAt === null || failure.nextAttemptAt === undefined
         ? null
         : _requiredText(failure.nextAttemptAt, "nextAttemptAt", 40);
-    if (nextAttemptAt && !Number.isFinite(Date.parse(nextAttemptAt))) {
+    if (nextAttemptAt &&
+        (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(nextAttemptAt) ||
+            !Number.isFinite(Date.parse(nextAttemptAt)))) {
         throw Object.assign(new Error("AEAT_OUTBOX_FAILURE_INVALID"), {
             code: "AEAT_OUTBOX_FAILURE_INVALID",
         });
