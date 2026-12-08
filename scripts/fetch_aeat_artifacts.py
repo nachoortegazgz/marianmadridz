@@ -73,8 +73,11 @@ def fetch(name: str, url: str) -> dict:
             raise RuntimeError(f"Artifact exceeds {MAX_BYTES} bytes: {name}")
         if not data.lstrip().startswith(b"<?xml"):
             raise RuntimeError(f"Artifact is not XML: {name}")
-        if b"<!DOCTYPE" in data.upper():
-            raise RuntimeError(f"DOCTYPE is not allowed in official artifact: {name}")
+        # The W3C XMLDSig schema carries a legacy external DOCTYPE declaration.
+        # Preserve its original bytes; the offline validator disables DTD loading,
+        # entity resolution and network access, so the declaration is never fetched.
+        if name != "xmldsig-core-schema.xsd" and b"<!DOCTYPE" in data.upper():
+            raise RuntimeError(f"DOCTYPE is not allowed in AEAT artifact: {name}")
 
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / name).write_bytes(data)
