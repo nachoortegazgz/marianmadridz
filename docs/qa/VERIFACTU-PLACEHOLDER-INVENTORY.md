@@ -37,9 +37,9 @@ Se usa para probar serialización y XSD. Los NIF ficticios tienen nueve caracter
 
 | Campo | Placeholder local |
 |---|---|
-| NIF del obligado | `B00000000` |
+| NIF del obligado | `B00000001` |
 | Razón social del obligado | `PRUEBA - OBLIGADO EMISOR` |
-| NIF del destinatario | `C00000000` |
+| NIF del destinatario | `C00000001` |
 | Nombre del destinatario | `PRUEBA - CLIENTE` |
 | Serie/número | `PRUEBA-SERIE-0001` |
 | Fecha expedición / operación | `08-12-2026` |
@@ -52,7 +52,7 @@ Se usa para probar serialización y XSD. Los NIF ficticios tienen nueve caracter
 | Importe total | `121.00` |
 | Impuesto / régimen / calificación | `01 / 01 / S1` — ejemplo de estructura, no clasificación tributaria aprobada |
 | Productor del SIF | `PRUEBA - PRODUCTOR SIF` |
-| NIF productor | `B00000000` |
+| NIF productor | `B00000001` |
 | Nombre del software | `PRUEBA MM SIF` |
 | ID software | `MM` |
 | Versión | `PRUEBA-0.0.0` |
