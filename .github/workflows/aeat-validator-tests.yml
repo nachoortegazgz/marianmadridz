@@ -1,0 +1,31 @@
+name: AEAT XML validator tests
+
+on:
+  push:
+    branches:
+      - fix/aeat-xsd-validation-20261208
+    paths:
+      - services/aeat_validator/**
+      - scripts/validate_aeat_xsd_bundle.py
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
+      - src/backend/aeatSchemaRegistry.js
+
+permissions:
+  contents: read
+
+jobs:
+  validator-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned validator dependency
+        run: python -m pip install --disable-pip-version-check lxml==5.4.0
+      - name: Verify pinned schema bundle and compile XSDs offline
+        run: python scripts/validate_aeat_xsd_bundle.py
+      - name: Run validator contract tests
+        run: python -m unittest discover -s services/aeat_validator/tests -v
+      - name: Compile Python sources
+        run: python -m compileall -q services/aeat_validator scripts
