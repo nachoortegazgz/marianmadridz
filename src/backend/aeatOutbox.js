@@ -22,7 +22,7 @@ const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
 const ALLOWED_PAYLOAD_KEYS = new Set([
     "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
-    "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
+    "recordType", "aeatEventType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
     "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
     "sequenceNumber", "environment", "validationStatus", "validatorVersion",
@@ -265,6 +265,7 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         classificationApprovalId,
         originalInvoiceMovementId,
         originalInvoiceMovementHash,
+        ...(isEvento ? { aeatEventType: _requiredText(record.eventType, "eventType", 2) } : {}),
         sequenceNumber: record.aeatSequenceNumber,
         environment: record.environment,
     };
@@ -305,6 +306,7 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
         recordType: source.recordType,
+        ...(source.aeatEventType ? { aeatEventType: source.aeatEventType } : {}),
         recordHash: source.recordHash,
         xmlSha256: source.xmlSha256,
         schemaKey: source.schemaKey,
@@ -341,9 +343,9 @@ export async function appendAeatXmlValidatedEvent(preparedEvent, validation, tra
 
 export async function buildAeatSigningRequestedEventItem(validatedEvent, request, traceId) {
     const validated = validatedEvent?.event || validatedEvent;
-    const isPreparedEventRecord = validatedEvent?.eventType === "AEAT_RECORD_PREPARED" &&
-        validatedEvent.payload?.recordType === "RegistroEvento" &&
-        validatedEvent.payload?.mode === "NO_VERIFACTU";
+    const isPreparedEventRecord = validated?.eventType === "AEAT_RECORD_PREPARED" &&
+        validated.payload?.recordType === "RegistroEvento" &&
+        validated.payload?.mode === "NO_VERIFACTU";
     const isValidatedRecord = validated?.eventType === "AEAT_XML_VALIDATED" &&
         validated.payload?.validationStatus === "PASS";
     if ((!isPreparedEventRecord && !isValidatedRecord) ||
@@ -482,6 +484,17 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
         signedNode: signedResult.signedNode,
         inputXmlSha256: source.xmlSha256,
         certificateFingerprintSha256,
+        xmlSchemaValidation: signedResult.evidence.xmlSchemaValidation,
+        signatureValidation: signedResult.evidence.signatureValidation,
+        certificateValidation: signedResult.evidence.certificateValidation,
+        policyValidation: signedResult.evidence.policyValidation,
+        certificateQualified: signedResult.evidence.certificateQualified,
+        certificateValidAtSigning: signedResult.evidence.certificateValidAtSigning,
+        certificateRevocationStatus: signedResult.evidence.certificateRevocationStatus,
+        certificateTrustListStatus: signedResult.evidence.certificateTrustListStatus,
+        certificatePublicKeyAlgorithm: signedResult.evidence.certificatePublicKeyAlgorithm,
+        certificatePublicKeySizeBits: signedResult.evidence.certificatePublicKeySizeBits,
+        certificateHolderRole: signedResult.evidence.certificateHolderRole,
         adapterVersion: _requiredText(signedResult.adapterVersion, "adapterVersion", 80),
         validatorVersion: _requiredText(signedResult.validatorVersion, "validatorVersion", 80),
     };
