@@ -90,6 +90,7 @@ function madridDayKey(date = new Date()) {
     return values.year + values.month + values.day;
 }
 
+
 export const obtenerEstadoCaja = webMethod(
     Permissions.Anyone,
     async () => {

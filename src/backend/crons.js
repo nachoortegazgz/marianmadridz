@@ -84,7 +84,7 @@ import {
 } from "backend/events";
 
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
-import { isOrderEligibleForOriginalSaleRecovery } from "backend/compensation/compensationRecoveryCore";
+import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 import { runC3QuarterlyAutomationInternal } from "backend/exports/exportCore";
 
 const log = logger;
@@ -726,6 +726,7 @@ citasPaymentProjectionsManualRequired: 0,
 processed: 0,
 failed: 0,
 manualRequired: 0,
+qaSyntheticDispositionsSkipped: 0,
 errors: [],
 };
 
@@ -775,7 +776,20 @@ new Date(b?._createdDate || 0).getTime()
 )
 .slice(0, batchSize);
 
-for (const comp of compensationItems) {
+const dispositionQuery = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT)
+.eq("eventType", "QA_SYNTHETIC_DISPOSITION")
+.limit(1000)
+.find({ consistencyMode: "strong" });
+if (typeof dispositionQuery?.hasNext === "function" && dispositionQuery.hasNext()) {
+    throw new Error("QA_SYNTHETIC_DISPOSITION_SCAN_INCOMPLETE");
+}
+const dispositionRows = Array.isArray(dispositionQuery?.items) ? dispositionQuery.items : [];
+const dispositionFilter = filterQaSyntheticDispositions(compensationItems, dispositionRows);
+result.qaSyntheticDispositionsSkipped = dispositionFilter.excluded.length;
+const replayableCompensations = dispositionFilter.eligible;
+
+for (const comp of replayableCompensations) {
 try {
 const payload = readControlPayload(comp);
 const outcome = await _runOneCompensation(comp, traceId);
@@ -862,6 +876,7 @@ paymentStatesManualRequired: result.paymentStatesManualRequired,
 processed: result.processed,
 failed: result.failed,
 manualRequired: result.manualRequired,
+qaSyntheticDispositionsSkipped: result.qaSyntheticDispositionsSkipped,
 traceId,
 });
 } catch (err) {

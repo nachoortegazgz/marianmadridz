@@ -1282,6 +1282,25 @@ export async function ControlOperativo_beforeUpdate(item) {
     );
     if (!original) _schemaError("ControlOperativo update target not found");
 
+    if (original.controlType === "TPV_AUDIT_EVENT") {
+        throw createActionableError({
+            code: "TPV_AUDIT_EVENT_APPEND_ONLY",
+            userMessage: "Los eventos de auditoría TPV son append-only y no se pueden modificar.",
+            technicalDetail: "ControlOperativo/TPV_AUDIT_EVENT updates are forbidden.",
+            remediation: [
+                "Conservar la evidencia original.",
+                "Registrar una nueva disposición o evento compensatorio con una clave trazable.",
+            ],
+            contextSnapshot: {
+                collection: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+                controlType: original.controlType,
+                operation: "UPDATE",
+                recordId: id,
+            },
+            retryable: false,
+        });
+    }
+
     if (original.controlType === "WEBHOOK_EVENT") {
         throw createActionableError({
             code: "WEBHOOK_EVENT_APPEND_ONLY",

@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCanonicalUnverifiedCajaProjection, isLegacyUnverifiedCajaActualReconciliable } from "../tpv/tpvCajaReconciliationCore.js";
+import {
+    buildCanonicalUnverifiedCajaProjection,
+    isLegacyUnverifiedCajaActualReconciliable,
+    buildCanonicalSyntheticLegacyCajaProjection,
+    isSyntheticLegacyCajaActualMigratable,
+} from "../tpv/tpvCajaReconciliationCore.js";
 import { assertTpvCajaIntegrity, getTpvRuntimeState } from "../tpv/tpvUtils.js";
 import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
 
@@ -222,4 +227,46 @@ test("legacy CajaActual CMS placeholders are cleared into the same canonical boo
     assert.deepEqual(updated.conceptOperations.tpvRuntime.legacyProjection.closedAt, legacy.closedAt);
     assert.equal(updated.conceptOperations.tpvRuntime.legacyProjection.ticketMarkersPresent, true);
     assertTpvCajaIntegrity(updated, { allowBootstrap: true });
+});
+
+
+test("synthetic QA opening fund migrates only under the explicit 300 EUR predicate and preserves the full source snapshot", () => {
+    const legacy = {
+        ...fixture(),
+        recordNature: "PRUEBA",
+        openingCashAmount: 300,
+        cashAmount: 300,
+        expectedCash: 300,
+        openedAt: new Date("2026-12-01T10:00:00.000Z"),
+        closedAt: new Date("2026-12-01T10:00:00.000Z"),
+        openedBy: "SISTEMA",
+        closedBy: "SISTEMA",
+    };
+    const scope = {
+        singletonId: legacy._id,
+        singletonKey: legacy.singletonKey,
+        expectedOpeningCash: 300,
+    };
+    assert.equal(isSyntheticLegacyCajaActualMigratable(legacy, scope), true);
+    assert.equal(isSyntheticLegacyCajaActualMigratable(legacy, { ...scope, expectedOpeningCash: 500 }), false);
+    assert.equal(isSyntheticLegacyCajaActualMigratable({ ...legacy, salesCount: 1 }, scope), false);
+    assert.equal(isSyntheticLegacyCajaActualMigratable({ ...legacy, recordNature: "REAL" }, scope), false);
+
+    const migrated = buildCanonicalSyntheticLegacyCajaProjection(legacy, {
+        traceId: "trace-synthetic-caja",
+        actorId: "WIX_USER:admin",
+        expectedOpeningCash: 300,
+        now: new Date("2026-12-08T10:00:00.000Z"),
+    });
+    const runtime = getTpvRuntimeState(migrated);
+    assert.equal(migrated.cashRegisterStatus, "CERRADA");
+    assert.equal(migrated.openingCashAmount, 0);
+    assert.equal(migrated.cashAmount, 0);
+    assert.equal(migrated.expectedCash, 0);
+    assert.equal(runtime.legacyProjection.migrationType, "SYNTHETIC_QA_OPENING_FUND");
+    assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 300);
+    assert.equal(runtime.legacyProjection.legacySource.cashAmount, 300);
+    assert.equal(runtime.legacyProjection.legacySource.expectedCash, 300);
+    assert.equal(new Date(runtime.legacyProjection.legacySource.openedAt).getTime(), legacy.openedAt.getTime());
+    assertTpvCajaIntegrity(migrated, { allowBootstrap: true });
 });
