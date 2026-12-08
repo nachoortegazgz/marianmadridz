@@ -8,7 +8,7 @@ Módulo puro `src/backend/canonicalFiscalSnapshot.js`. Sin dependencias Wix, CMS
 
 | Hecho de origen | Condición explícita | Mapping | Rechazo seguro |
 |---|---|---|---|
-| Ticket mostrador | `COUNTER_SALE`, sin NIF, `simplifiedInvoiceEligible=true` | F2 / RegistroAlta | Sin elegibilidad confirmada |
+| Ticket mostrador | `COUNTER_SALE`, sin NIF, `simplifiedInvoiceEligible=true` y `simplifiedInvoiceEligibilityVerified=true` | F2 / RegistroAlta | Sin elegibilidad confirmada |
 | Venta con cliente identificado | NIF y razón social presentes y `taxIdVerified=true` aportado por validación de servidor | F1 / RegistroAlta | Identidad incompleta |
 | Reserva con cliente identificado | NIF y razón social presentes | F1 / RegistroAlta | Identidad incompleta |
 | Reserva sin NIF | No hay regla automática F2 | Ninguno | F2 no permitido para este origen |
@@ -18,7 +18,7 @@ F1/F2 no se deciden por defecto. La elegibilidad simplificada es una condición 
 
 ## Líneas e impuestos
 
-Cada factura requiere emisor verificado por backend e identidad SIF completa y explícita. Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamiento fiscal explícito: impuesto, régimen, calificación o código de exención y tipo impositivo en puntos básicos. El módulo calcula la base neta en céntimos y exige la cuota de cada línea como dato explícito del cálculo fiscal autorizado; no inventa fórmula de redondeo ni asigna 21 %, régimen 01 o S1. Rechaza claves ausentes o incompatibles.
+Cada factura requiere emisor verificado por backend, NIF de productor SIF verificado, identidad SIF completa y elegibilidad F2 verificada por backend. Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamiento fiscal explícito: impuesto, régimen, calificación o código de exención y tipo impositivo en puntos básicos. El módulo calcula la base neta en céntimos y exige la cuota de cada línea como dato explícito del cálculo fiscal autorizado; no inventa fórmula de redondeo ni asigna 21 %, régimen 01 o S1. Rechaza claves ausentes o incompatibles.
 
 ## Anticipos
 
