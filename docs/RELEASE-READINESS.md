@@ -9,8 +9,8 @@ Este documento define únicamente los gates de aceptación. No replica SHA, runs
 
 | Dominio | Estado comprobado | Gate de aceptación |
 |---|---|---|
-| Código / CI offline | CI de main y PR #1038 documentadas en STATE-NOW. | Todos los checks requeridos verdes en el SHA exacto que se pretende integrar. Revisar también reglas de lint desactivadas y seguridad del diff. |
-| TPV / autorización | Existe discrepancia entre la decisión de acceso nativo Wix y el filtro backend para MEMBER en main. | Cualquier usuario que acceda a la página por el control nativo Wix puede operar; sin segundo filtro por staff, rol o MapaStaff. Mantener atribución/rate limit separados. |
+| Código / CI offline | CI pre-merge de PRs integradas y CI post-merge en seguimiento en STATE-NOW. | Todos los checks requeridos verdes en el SHA exacto que se pretende integrar. Revisar también reglas de lint desactivadas y seguridad del diff. |
+| TPV / autorización | [Verificado en código] PR #1039 integrada en main: identidad TPV v3 acepta token activo USER/MEMBER sin filtro adicional de staff/rol/MapaStaff. La autorización de página sigue siendo nativa Wix. | Confirmar en Wix Runtime que colaboradores USER y miembros MEMBER autorizados por la página pueden operar; comprobar atribución/rate limit y que no existe otro filtro en las rutas legacy que sigan dentro del alcance. |
 | Wix / despliegue | Sitio en Draft; sincronización de main con Wix no acreditada. | Verificar sincronización del código y publicación autorizada. No inferir despliegue desde GitHub. |
 | Smoke público | Runbook disponible; ejecución no acreditada. | Navegación HTTPS read-only; sin login, storage state ni acciones de negocio. |
 | Bookings V2 | Correcciones integradas; E2E Runtime no acreditado. | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación con read-back. |
