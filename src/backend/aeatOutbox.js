@@ -170,6 +170,7 @@ function _prepared(event) {
 export async function buildAeatRecordPreparedEventItem(record, traceId) {
     if (!record || record.recordType !== "RegistroAlta" ||
         record.schemaKey !== "REGISTRO_ALTA" ||
+        !["VERIFACTU", "NO_VERIFACTU"].includes(record.mode) ||
         !["QA", "PRODUCTION"].includes(record.environment) ||
         !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1) {
         throw Object.assign(new Error("AEAT_OUTBOX_RECORD_METADATA_INVALID"), {
@@ -192,6 +193,7 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         sourceMovementId,
         sourceMovementHash,
         sourcePayloadSha256,
+        mode: record.mode,
         recordType: record.recordType,
         recordHash,
         xmlSha256,
@@ -275,6 +277,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     const validated = validatedEvent?.event || validatedEvent;
     if (!validated || validated.eventType !== "AEAT_XML_VALIDATED" ||
         validated.payload?.validationStatus !== "PASS" ||
+        validated.payload?.mode !== "NO_VERIFACTU" ||
         !request || request.signatureProfile !== "XAdES-EPES-Enveloped" ||
         request.policyOid !== AEAT_POLICY_OID) {
         throw Object.assign(new Error("AEAT_OUTBOX_SIGNING_REQUEST_INVALID"), {
