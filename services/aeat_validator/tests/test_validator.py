@@ -41,6 +41,28 @@ class AeatXmlValidatorTests(unittest.TestCase):
         self.assertEqual(result["records"][0]["status"], "Correcto")
         self.assertEqual(result["records"][0]["errorCode"], None)
 
+        partial_xml = (
+            xml.replace(
+                "<sfR:EstadoEnvio>Correcto</sfR:EstadoEnvio>",
+                "<sfR:EstadoEnvio>ParcialmenteCorrecto</sfR:EstadoEnvio>",
+            )
+            .replace(
+                "<sfR:EstadoRegistro>Correcto</sfR:EstadoRegistro>",
+                "<sfR:EstadoRegistro>AceptadoConErrores</sfR:EstadoRegistro>"
+                "<sfR:CodigoErrorRegistro>123</sfR:CodigoErrorRegistro>"
+                "<sfR:DescripcionErrorRegistro>PRUEBA - ERROR SINTETICO</sfR:DescripcionErrorRegistro>",
+            )
+        )
+        partial = summarize_submission_response(
+            partial_xml,
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+            expected_record_count=1,
+        )
+        self.assertEqual(partial["status"], "PARTIAL")
+        self.assertEqual(partial["records"][0]["status"], "AceptadoConErrores")
+        self.assertEqual(partial["records"][0]["errorCode"], 123)
+
         mismatch = summarize_submission_response(
             xml,
             schema_version=self.base["schema_version"],
