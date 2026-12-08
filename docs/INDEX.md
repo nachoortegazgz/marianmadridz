@@ -20,6 +20,7 @@
 12. [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia del esquema; no sustituye lectura CMS actual.
 13. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): trazabilidad de hallazgos de auditoría.
 14. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
+15. [VERIFACTU-VELO-COMPATIBILITY](architecture/VERIFACTU-VELO-COMPATIBILITY.md): evaluación OSS, smoke Node CJS y límites de compatibilidad Wix Velo.
 
 ## Código y pruebas
 
