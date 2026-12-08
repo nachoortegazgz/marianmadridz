@@ -68,11 +68,12 @@ function taxTreatment(input, index) {
     return { kind, taxCode, regimeKey, classification: t.classification, rateBps };
   }
   if (kind === "EXEMPT") {
-    if (!EXEMPT_CODES.has(t.exemptCode) || t.classification !== undefined || rateBps !== 0) fail("EXEMPT_TREATMENT_INCONSISTENT");
-    return { kind, taxCode: t.taxCode, regimeKey: t.regimeKey, exemptCode: t.exemptCode, rateBps: 0 };
+    const exemptCode = text(t.exemptCode, "taxTreatment.exemptCode", 2);
+    if (!EXEMPT_CODES.has(exemptCode) || t.classification !== undefined || rateBps !== 0) fail("EXEMPT_TREATMENT_INCONSISTENT");
+    return { kind, taxCode, regimeKey, exemptCode, rateBps: 0 };
   }
   if (!NON_SUBJECT_CLASSES.has(t.classification) || t.exemptCode !== undefined || rateBps !== 0) fail("NON_SUBJECT_TREATMENT_INCONSISTENT");
-  return { kind, taxCode: t.taxCode, regimeKey: t.regimeKey, classification: t.classification, rateBps: 0 };
+  return { kind, taxCode, regimeKey, classification: t.classification, rateBps: 0 };
 }
 function buildLines(lines) {
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > 100) fail("LINES_CARDINALITY_INVALID");
