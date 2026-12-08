@@ -322,39 +322,12 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-IDENTITY-01 requires an authorized staff record for MEMBER TPV calls', async () => {
+test('SECURITY-TPV-IDENTITY-01 accepts active MEMBER identity independently of staff record', async () => {
   const security = await import('../security.js');
-  const { STAFF } = await import('../internalConfig.js');
   const userId = '66666666-6666-4666-8666-666666666666';
   const memberId = '77777777-7777-4777-8777-777777777777';
-  const contactId = '88888888-8888-4888-8888-888888888888';
-  const staffMemberId = '99999999-9999-4999-8999-999999999999';
   const siteId = '188bed94-177c-4bc9-a9f0-35080d874f3e';
-  const staffResourceId = STAFF.IDS[0];
-
-  const configureStaffDirectory = (resourceId = staffResourceId) => {
-    staff.invalidateStaffCache();
-    mocks.members._current = { _id: memberId, contactId };
-    mocks.sdk['bookings::staffMembers'] = {
-      queryStaffMembers: async (query = {}) => {
-        const requestedResourceId = query?.filter?.resourceId?.$eq || '';
-        const rows = [{
-          _id: staffMemberId,
-          resourceId,
-          name: 'Operador TPV',
-          resource: { workingHoursSchedules: [], eventsSchedule: {} },
-          associatedWixIdentity: {
-            identificationData: { contactId, memberId },
-            connection: { status: 'CONNECTED' },
-          },
-        }];
-        return {
-          staffMembers: requestedResourceId && requestedResourceId !== resourceId ? [] : rows,
-          pagingMetadata: { hasNext: false, cursors: {} },
-        };
-      },
-    };
-  };
+  let staffLookupCount = 0;
 
   try {
     mocks.wixData._reset();
@@ -365,35 +338,29 @@ test('SECURITY-TPV-IDENTITY-01 requires an authorized staff record for MEMBER TP
     assert.equal(collaborator.identityResolved, true);
 
     mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
-    mocks.members._current = { _id: memberId, contactId };
     staff.invalidateStaffCache();
     mocks.sdk['bookings::staffMembers'] = {
-      queryStaffMembers: async () => ({
-        staffMembers: [],
-        pagingMetadata: { hasNext: false, cursors: {} },
-      }),
+      queryStaffMembers: async () => {
+        staffLookupCount += 1;
+        return {
+          staffMembers: [],
+          pagingMetadata: { hasNext: false, cursors: {} },
+        };
+      },
     };
-    await assert.rejects(
-      () => security.getMyCajeroContext('tpv-normal-member-denied'),
-      { code: 'TPV_STAFF_ROLE_REQUIRED' }
-    );
+    const memberWithoutStaffRecord = await security.getMyCajeroContext('tpv-member-without-staff-record');
+    assert.equal(memberWithoutStaffRecord.operatorId, 'WIX_MEMBER:' + memberId);
+    assert.equal(memberWithoutStaffRecord.identityKind, 'MEMBER');
+    assert.equal(memberWithoutStaffRecord.identityResolved, true);
 
-    configureStaffDirectory(staffResourceId);
-    const authorizedMember = await security.getMyCajeroContext('tpv-authorized-member');
-    assert.equal(authorizedMember.operatorId, 'WIX_MEMBER:' + memberId);
-    assert.equal(authorizedMember.identityKind, 'MEMBER');
-    assert.equal(authorizedMember.identityResolved, true);
+    const memberWithoutCanonicalStaffRole = await security.getMyCajeroContext('tpv-member-without-canonical-staff-role');
+    assert.equal(memberWithoutCanonicalStaffRole.operatorId, 'WIX_MEMBER:' + memberId);
+    assert.equal(memberWithoutCanonicalStaffRole.identityResolved, true);
+    assert.equal(staffLookupCount, 0, 'TPV identity attribution must not query the staff directory');
 
-    configureStaffDirectory('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
-    await assert.rejects(
-      () => security.getMyCajeroContext('tpv-member-without-allowed-role'),
-      { code: 'TPV_STAFF_ROLE_REQUIRED' }
-    );
-
-    configureStaffDirectory(staffResourceId);
     mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
-    const crossSiteStaff = await security.getMyCajeroContext('tpv-cross-site-staff');
-    assert.equal(crossSiteStaff.identityResolved, true);
+    const crossSiteMember = await security.getMyCajeroContext('tpv-cross-site-member');
+    assert.equal(crossSiteMember.identityResolved, true);
 
     mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
     await assert.rejects(

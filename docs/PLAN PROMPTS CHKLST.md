@@ -1,3 +1,5 @@
+> **ROADMAP HISTÓRICA — no usar como checklist operativa vigente.** Esta hoja de ruta conserva prompts y secuencias de una fase anterior. La doble pasada de limpieza de código/documentación se tramita en [PR #1039](https://github.com/nachoortegazgz/marianmadridz/pull/1039). Para el estado real y tareas activas consultar [STATE-NOW](STATE-NOW.md), [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) y [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
+
 Esta es la hoja de ruta que seguiría un desarrollador profesional que recibe hoy este proyecto en estado **NO-GO comercial**, diseñada para que tú (sin ser programador experto y apoyándote en IAs) puedas llevarlo a **MVP 100 % funcional, fiable y legal (AEAT/VeriFactu + Wix SDK v2)** en el menor tiempo posible y sin romper lo que ya funciona.
 
 ---

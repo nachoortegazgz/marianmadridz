@@ -1,12 +1,12 @@
 # ESQUEMA CMS — Marian Madrid
 
-**Estado:** baseline histórico con actualización selectiva verificada de MapaStaff.  
-**Inventario general:** corte histórico 27-11-2026; las demás colecciones no se refrescaron en esta intervención.  
-**Actualización MapaStaff:** lectura consistente 08-12-2026, revisión 144, 52 campos y 7 items.  
+**Estado:** diccionario detallado histórico del 27-11-2026; no es un inventario live completo.  
+**Inventario live verificado:** 08-12-2026, 42 colecciones (13 NATIVE y 29 WIX_APP); API de uso de datos: 290 items LIVE en colecciones NATIVE y 7 items SANDBOX.  
+**MapaStaff:** revisión 144, 52 campos, 7 items LIVE y 5 SANDBOX (lecturas separadas).  
 **Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e.  
 **Entorno:** Wix Editor clásico, Velo habilitado, sitio Draft.  
-**Fuente:** Wix Data Collections API, GET consistente (`consistentRead=true`).  
-**Mutaciones:** se añadieron exclusivamente cinco definiciones de campo a MapaStaff; no se modificaron items ni otras colecciones.
+**Fuente live:** Wix Data Collections API y Site Data Usage API, 08-12-2026.  
+**Mutaciones de esquema previas:** se añadieron cinco definiciones de campo a MapaStaff; no se modificaron items en esa operación.
 
 ## 1. Reglas de interpretación
 
@@ -19,9 +19,9 @@
 - Los nombres, tipos y referencias siguientes se copian de la lectura física. No se infieren enums ni reglas de negocio a partir del tipo.
 - Los recuentos son lecturas de items en el corte, no prueba de que los registros sean operaciones económicas reales. Por política del proyecto, todo registro anterior al despliegue oficial de producción de 2027 es sintético.
 
-## 2. Inventario actual
+## 2. Inventario histórico detallado (27-11-2026)
 
-Wix devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE suman 242 items; las WIX_APP, 489. Total: 731 items.
+El snapshot detallado de esta sección devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE sumaban 242 items; las WIX_APP, 489. Total histórico: 731 items. No utilizar estos agregados como recuento actual.
 
 | Colección | Tipo | Revisión | Campos | Items |
 |---|---:|---:|---:|---:|
@@ -31,7 +31,7 @@ Wix devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE 
 | ControlOperativo | NATIVE | 95 | 34 | 81 |
 | HistoricoCierresZ | NATIVE | 44 | 66 | 1 |
 | LibroAsientosContablesDetalle | NATIVE | 9 | 103 | 3 |
-| MapaStaff | NATIVE | 144 | 52 | 7 (lectura consistente 08-12) |
+| MapaStaff | NATIVE | 144 | 52 | 7 LIVE (08-12; 5 SANDBOX adicionales) |
 | MovimientosCaja | NATIVE | 110 | 114 | 5 |
 | RegistroIntegracion | NATIVE | 5 | 21 | 3 |
 | RegistrosHorariosStaff | NATIVE | 2 | 47 | 0 |
@@ -39,7 +39,13 @@ Wix devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE 
 | TransaccionesTPV | NATIVE | 7 | 27 | 0 |
 | **Total NATIVE (agregado histórico 27-11)** | | | **628** | **242** |
 
-> El agregado de la tabla conserva los totales del snapshot del 27-11-2026. La fila MapaStaff se ha refrescado selectivamente el 08-12-2026; por tanto, el total agregado no es una suma actualizada ni debe interpretarse como recuento live de todas las colecciones.
+> El agregado conserva exclusivamente el snapshot del 27-11-2026. No es una suma actualizada ni debe interpretarse como recuento live de todas las colecciones.
+
+### Inventario live posterior — 08-12-2026
+
+La lectura live posterior confirmó 42 colecciones: 13 NATIVE y 29 WIX_APP. El Site Data Usage API informó 290 items LIVE y 7 SANDBOX en las colecciones NATIVE. La colección NATIVE adicional respecto del snapshot detallado es `ConfigRegistroJornada`; no se ha incorporado aquí un esquema físico de esa colección porque no se refrescó su definición campo a campo. MapaStaff se comprobó por separado: revisión 144, 52 campos, 7 items LIVE y 5 SANDBOX.
+
+Los datos de uso agregados y las lecturas por colección pueden representar ámbitos distintos; no sumarlos ni conciliarlos sin una lectura consistente del mismo endpoint, entorno y momento.
 
 ### Colecciones Wix Apps
 

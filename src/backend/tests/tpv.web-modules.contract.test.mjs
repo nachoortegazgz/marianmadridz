@@ -1253,7 +1253,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV WebMethods require an active Wix identity and authorized staff MEMBER identity", async () => {
+test("TPV WebMethods require an active Wix identity without staff-role authorization", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1263,16 +1263,14 @@ test("TPV WebMethods require an active Wix identity and authorized staff MEMBER 
     ]);
     const identity = security.slice(
         security.indexOf("export async function getMyCajeroContext"),
-        security.indexOf("\nexport async function requireTpvOperator"),
+        security.indexOf("\nexport async function requireCajero"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(security, /TPV_AUTHENTICATION_REQUIRED/);
-    assert.match(identity, /if \(subjectType === "MEMBER"\)/);
-    assert.match(identity, /getMyStaffContext\(traceId\)/);
-    assert.match(identity, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(identity, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
-    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
     assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);

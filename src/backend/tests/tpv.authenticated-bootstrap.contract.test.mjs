@@ -56,11 +56,11 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
 });
 
-test("TPV backend requires an active Wix identity and authorized staff role for MEMBER callers", async () => {
+test("TPV backend resolves active Wix USER/MEMBER identity without duplicating native page authorization", async () => {
     const permissions = await source("tpv/tpvPermisos.web.js");
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
-    const end = security.indexOf("\nexport async function requireTpvOperator", start);
+    const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
 
@@ -72,11 +72,9 @@ test("TPV backend requires an active Wix identity and authorized staff role for 
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
-    assert.match(identity, /if \(subjectType === "MEMBER"\)/);
-    assert.match(identity, /getMyStaffContext\(traceId\)/);
-    assert.match(identity, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(identity, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
-    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(identity, /tokenSiteId|expectedSiteId/);
 });
 
@@ -86,8 +84,7 @@ test("TPV backend requires an active Wix identity and authorized staff role for 
 test("TPV error catalog exposes the active-identity authentication error", async () => {
     const errors = await source("tpv/tpvError.js");
     assert.match(errors, /TPV_AUTHENTICATION_REQUIRED/);
-    assert.match(errors, /TPV_STAFF_ROLE_REQUIRED/);
-    assert.match(errors, /TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(errors, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(errors, /technicalDetail: code/);
     assert.match(errors, /TPV_PAYMENT_BATCH_UNSUPPORTED/);
     assert.doesNotMatch(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);

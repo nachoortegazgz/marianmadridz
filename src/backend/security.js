@@ -1,17 +1,12 @@
 /*
 MODULE: backend/security.js
-RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
-enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
-bulk patches. TPV identity is best-effort attribution only; Wix native page visibility is the sole TPV page access filter.
-RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
-using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
-*/
-
-/*
-Legacy website-role helpers remain available to their non-TPV consumers.
-TPV access is not checked here. Wix native page visibility controls access to
-the page; token identity is read only when available for audit/rate-limit
-attribution. No identity, siteId, role, MapaStaff or staff lookup may gate TPV.
+RESPONSIBILITY: legacy site-role helpers plus TPV identity attribution and
+distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
+TPV page access and role visibility are governed exclusively by Wix native
+page permissions. The TPV identity helper accepts active USER/MEMBER tokens
+without a second staff, role, MapaStaff or siteId authorization filter.
+RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
+storage failures fail closed.
 */
 
 import { members } from "@wix/members";
@@ -590,25 +585,15 @@ export async function requireAdmin(traceId = null) {
 }
 
 /**
- * TPV identity is attribution only. Access to the TPV page is configured in
- * Wix native page permissions. This helper must never deny a TPV operation
- * based on token presence, subject type, siteId, MapaStaff or website roles.
- *
- * When Wix exposes an active USER/MEMBER token, its subject is used for
- * attribution. Otherwise a neutral actor key is used; it does not authenticate
- * or authorize the caller.
+ * Wix native page visibility is the sole TPV page-access and role boundary.
+ * This backend helper accepts active Wix USER collaborators and MEMBER
+ * identities so their operations can be attributed and rate-limited. It must
+ * not apply a second gate based on siteId, MapaStaff, staff identity or role.
+ * Anonymous and unresolved identities are rejected at the WebMethod boundary.
  */
 function _createTpvAuthenticationRequiredError(traceId, cause = null) {
     const error = new Error("TPV_AUTHENTICATION_REQUIRED");
     error.code = "TPV_AUTHENTICATION_REQUIRED";
-    error.traceId = traceId || null;
-    if (cause?.code) error.causeCode = String(cause.code);
-    return error;
-}
-
-function _createTpvStaffRoleRequiredError(traceId, cause = null) {
-    const error = new Error("TPV_STAFF_ROLE_REQUIRED");
-    error.code = "TPV_STAFF_ROLE_REQUIRED";
     error.traceId = traceId || null;
     if (cause?.code) error.causeCode = String(cause.code);
     return error;
@@ -646,38 +631,6 @@ export async function getMyCajeroContext(traceId = null) {
         throw _createTpvAuthenticationRequiredError(traceId);
     }
 
-    if (subjectType === "MEMBER") {
-        let staffContext;
-        try {
-            staffContext = await getMyStaffContext(traceId);
-        } catch (cause) {
-            log.error("TPV member staff authorization could not be verified", {
-                traceId: traceId || null,
-                subjectId,
-                errorCode: String(cause?.code || "STAFF_PROVIDER_UNAVAILABLE"),
-            });
-            const error = new Error("TPV_STAFF_AUTHORIZATION_UNAVAILABLE");
-            error.code = "TPV_STAFF_AUTHORIZATION_UNAVAILABLE";
-            error.traceId = traceId || null;
-            error.cause = cause;
-            throw error;
-        }
-
-        const staffIdentityMatches = staffContext?.memberId === subjectId &&
-            Boolean(staffContext?.contactId) &&
-            Boolean(staffContext?.resourceId);
-        if (!staffIdentityMatches ||
-            !TPV_OPERATOR_ROLES.includes(staffContext?.rolWebsite)) {
-            log.warn("TPV member request rejected because no authorized staff identity is linked", {
-                traceId: traceId || null,
-                subjectId,
-                staffIdentityResolved: staffIdentityMatches,
-                role: staffContext?.rolWebsite || null,
-            });
-            throw _createTpvStaffRoleRequiredError(traceId);
-        }
-    }
-
     const operatorId = "WIX_" + subjectType + ":" + subjectId;
     return Object.freeze({
         actorId: operatorId,
@@ -696,12 +649,6 @@ export async function getMyCajeroContext(traceId = null) {
         siteId: _safeString(tokenInfo.siteId) || null,
         identityResolved: true,
     });
-}
-
-/** Compatibility guard for legacy TPV callers; enforces active USER/MEMBER identity. */
-export async function requireTpvOperator(traceId = null) {
-    await getMyCajeroContext(traceId);
-    return true;
 }
 
 export async function requireCajero(traceId = null) {

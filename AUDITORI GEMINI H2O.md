@@ -1,3 +1,5 @@
+> **AUDITORÍA HISTÓRICA — no usar como estado ni especificación vigente.** El informe refleja un análisis anterior del TPV y contiene diagnósticos/propuestas que pueden haber sido supersedidos por cambios posteriores. Su matriz de seguimiento está en [docs/GEMINI-AUDIT-TRACKER.md](docs/GEMINI-AUDIT-TRACKER.md); el estado comprobado actual está en [docs/STATE-NOW.md](docs/STATE-NOW.md). No aplicar sus recomendaciones sin revalidar el código y los contratos actuales.
+
 Aquí tienes la auditoría enfocada exclusivamente a **código único de producción (vida real cotidiana, sin ramas artificiales de test)**, cubriendo `#htmlTPV.txt` completo (`[Verificado en código completo]`) y todos los módulos TPV del repositorio (`[Verificado en código]` vs `[Parcialmente truncado / pendiente]`).
 
 ---

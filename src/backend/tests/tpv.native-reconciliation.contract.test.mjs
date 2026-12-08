@@ -50,7 +50,7 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
     assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
-test("TPV display attribution stays best-effort while MEMBER access requires authorized staff identity", async () => {
+test("TPV display attribution stays best-effort without staff-role authorization", async () => {
     const [security, operatorContext, context, catalog, directory, controller, html] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -62,9 +62,10 @@ test("TPV display attribution stays best-effort while MEMBER access requires aut
     ]);
 
     const start = security.indexOf("export async function getMyCajeroContext");
-    const end = security.indexOf("\nexport async function requireTpvOperator", start);
+    const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
+    assert.doesNotMatch(attribution, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
@@ -73,11 +74,6 @@ test("TPV display attribution stays best-effort while MEMBER access requires aut
     assert.match(attribution, /isCollaborator: null/);
     assert.match(attribution, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.match(attribution, /getMyStaffContext\(traceId\)/);
-    assert.match(attribution, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(attribution, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
-    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
-    assert.match(attribution, /TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(attribution, /tokenSiteId|expectedSiteId/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
@@ -133,21 +129,13 @@ test("TPV WebMethods use server identity authorization and preserve session life
         source("tpv/tpvRepository.js"),
     ]);
 
-    assert.match(security, /export async function requireTpvOperator/);
     const memberGuardStart = security.indexOf("export async function getMyCajeroContext");
-    const memberGuardEnd = security.indexOf("\nexport async function requireTpvOperator", memberGuardStart);
+    const memberGuardEnd = security.indexOf("\nexport async function requireCajero", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
-    assert.match(memberGuard, /getMyStaffContext\(traceId\)/);
-    assert.match(memberGuard, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(memberGuard, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
-    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
-    const requireStart = security.indexOf("export async function requireTpvOperator");
-    const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
-    assert.ok(requireStart >= 0 && requireEnd > requireStart);
-    assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
-    assert.match(security.slice(requireStart, requireEnd), /return true/);
-    assert.doesNotMatch(security.slice(requireStart, requireEnd), /throw new Error|isAdmin|requireCajero/);
-
+    assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
+    assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
+    assert.doesNotMatch(memberGuard, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(permissions, /Permissions\.Anyone/);
     assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(permissions, /createSale: true/);

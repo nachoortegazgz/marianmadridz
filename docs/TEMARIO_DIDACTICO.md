@@ -1,4 +1,6 @@
 # MARIAN MADRID
+> **MATERIAL DIDÁCTICO HISTÓRICO — corte 29-11-2026.** No es especificación vigente ni código para copiar en producción. Los ejemplos y permisos pueden haber quedado obsoletos. Para decisiones actuales prevalecen [PROJECT-CANON](PROJECT-CANON.md), [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md), [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) y [STATE-NOW](STATE-NOW.md). La regla TPV actual usa visibilidad nativa de página Wix y token activo USER/MEMBER para autenticación/atribución; no aplica un segundo filtro de staff/rol/MapaStaff.
+
 # TEMARIO DIDÁCTICO DE INGENIERÍA DE SOFTWARE
 ## Auditoría y aprendizaje práctico sobre Wix Velo, JavaScript, Backend, Frontend y TPV
 
@@ -869,13 +871,13 @@ El frontend nunca debe decidir por sí solo si un usuario puede:
 
 ```javascript
 export const validarVentaBorrador = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
 
-        await requireTpvOperator(traceId);
-
         try {
+            // Autenticación técnica y atribución; no autoriza por rol/staff.
+            await resolveTpvContext(traceId);
             // Preparación y validación de venta
         } catch (error) {
             return preparationFailure(error, traceId);
@@ -884,10 +886,10 @@ export const validarVentaBorrador = webMethod(
 );
 ```
 
-Se utilizan dos niveles de protección:
+En la TPV actual se separan dos responsabilidades:
 
-- Permiso de acceso al WebMethod.
-- Comprobación del rol operativo.
+- Wix nativo controla quién puede abrir la página y qué roles tienen acceso.
+- El WebMethod admite `Permissions.Anyone` para colaboradores `USER` y miembros `MEMBER`; el contexto central exige token activo para autenticar/atribuir, pero no vuelve a filtrar por rol de staff o `MapaStaff`.
 
 ### 10.3. Error típico
 
@@ -897,7 +899,7 @@ Ser miembro del sitio no implica ser administrador.
 
 ### 10.4. Solución profesional
 
-Comprobar el rol y la identidad real en servidor, independientemente de las capacidades que muestra la interfaz.
+Para la TPV, no duplicar los roles de página con un filtro de staff en backend. En otros WebMethods administrativos, aplicar el permiso de servidor específico que corresponda; ser miembro no equivale por sí solo a ser administrador.
 
 ### 10.5. Ejercicio
 
