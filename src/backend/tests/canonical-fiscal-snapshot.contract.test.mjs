@@ -3,17 +3,19 @@ import assert from "node:assert/strict";
 import { buildCanonicalFiscalSnapshot } from "../canonicalFiscalSnapshot.js";
 
 const source = { kind: "COUNTER_SALE", sourceId: "SALE-1", sourceRevision: "rev-1", occurredAt: "2026-12-08T10:00:00+01:00" };
-const invoice = { documentKind: "FISCAL_INVOICE", series: "MM-2026", number: "MM-2026-0001", issueDate: "2026-12-08", currency: "EUR", simplifiedInvoiceEligible: true };
+const invoice = { documentKind: "FISCAL_INVOICE", series: "MM-2026", number: "MM-2026-0001", issueDate: "2026-12-08", currency: "EUR", simplifiedInvoiceEligible: true, simplifiedInvoiceEligibilityVerified: true };
 const lines = [{ lineId: "L1", description: "Corte", grossBaseMinor: 10000, discountMinor: 1000, taxMinor: 1890, taxTreatment: { kind: "TAXABLE", taxCode: "01", regimeKey: "01", classification: "S1", rateBps: 2100 } }];
 
 const issuer = { taxId: "B00000001", legalName: "PRUEBA - EMISOR", taxIdVerified: true };
 const systemInfo = {
-  producerTaxId: "B00000001", producerLegalName: "PRUEBA - PRODUCTOR",
+  producerTaxId: "B00000001", producerTaxIdVerified: true, producerLegalName: "PRUEBA - PRODUCTOR",
   softwareName: "PRUEBA MM SIF", softwareId: "MM", version: "PRUEBA-0.0.0",
   installationNumber: "PRUEBA-INSTALACION-001",
   verifactuOnlyUse: "S", multiTaxpayerUse: "N", multipleTaxpayersIndicator: "N"
 };
-const build = (input) => buildCanonicalFiscalSnapshot({ issuer, systemInfo, ...input });
+const build = (input) => input.invoice?.documentKind === "NON_FISCAL_JUSTIFICATION"
+  ? buildCanonicalFiscalSnapshot(input)
+  : buildCanonicalFiscalSnapshot({ issuer, systemInfo, ...input });
 
 
 test("ticket mostrador sin NIF maps to F2 only with explicit simplified eligibility", () => {
