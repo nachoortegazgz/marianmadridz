@@ -152,3 +152,10 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 6. Revisión asesoría, configuración fiscal, declaración responsable y GO explícito antes de producción.
 
 **Estado AEAT:** avance parcial en código puro; NO-GO fiscal. No afirmar cumplimiento 100 % ni certificación.
+
+
+### Refinamientos del lote AEAT
+- `1b7a9de` / `c0f5ffc`: el QR rechaza importes con más de dos decimales en lugar de redondearlos silenciosamente.
+- `b88737e` / `509486b`: corrección de expresiones regulares para validar el formato decimal del importe.
+- `22e6b0d` / `fb7bde8`: validación de forma alfanumérica y longitud del NIF; no se afirma validar el dígito de control.
+- `f5da691` / `cb01151`: fija URIs de canonicalización, SignatureMethod, DigestMethod, transform Enveloped y namespace XAdES; exige evidencia de certificado cualificado, vigente, no revocado, clave RSA de al menos 1.024 bits y titularidad/representación admitida.
