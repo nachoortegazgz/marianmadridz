@@ -10,10 +10,9 @@ async function source(path) {
 }
 
 test("TPV authenticated bootstrap delivers operational context after server identity checks", async () => {
-    const [controller, widget, security] = await Promise.all([
+    const [controller, widget] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
-        source("security.js"),
     ]);
 
     assert.match(controller, /readContextSource\(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"\)/);
