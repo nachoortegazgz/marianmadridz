@@ -93,13 +93,14 @@ La auditoría TPV/Wix (AUD-TPV-001…022) ya está integrada en el backlog únic
 
 ## Configuración de identidad fiscal y SIF — cierre de fase
 
-**Estado al 08-12-2026:** esquema CMS completado; registro fiscal de sistema y datos definitivos pendientes. El sitio Wix continúa en Draft. No se ha habilitado Veri*Factu, no se han activado escritores fiscales y no se ha publicado el sitio.
+**Estado al 08-12-2026:** esquema CMS completado; registro fiscal de sistema y datos definitivos pendientes. El sitio Wix continúa en Draft. La consulta consistente de MapaStaff devolvió 7 items y ningún `recordType=CONFIG_SISTEMA`. No se ha habilitado Veri*Factu, no se han activado escritores fiscales y no se ha publicado el sitio.
 
 ### Hecho y verificado
 
 - [x] **MapaStaff — cinco campos SIF:** creados mediante Wix Data Collections API, sin reemplazar la colección. Revisión 139 → 144; campos 47 → 52. Read-back consistente confirmó los cinco tipos exactos: `sistemaInformaticoNombre:TEXT`, `idSistemaInformatico:TEXT`, `numeroInstalacion:TEXT`, `tipoUsoPosibleSoloVerifactu:BOOLEAN`, `indicadorMultiplesOT:BOOLEAN`.
 - [x] **Campos preexistentes comprobados:** `taxId`, `legalName`, `verifactuVersion`, `fechaInicioVerifactu` y `tipoUsoPosibleMultiOT`. Este último no equivale a `indicadorMultiplesOT`.
 - [x] **Seeder inspeccionado:** `src/backend/migrations/seedFiscalSystemConfig.web.js`; WebMethods `upsertFiscalSystemConfig` y `getFiscalSystemConfig` requieren `Permissions.Admin`. El seeder no habilita escritores fiscales.
+- [x] **Ausencia de singleton verificada:** consulta consistente de los 7 items de MapaStaff proyectando únicamente `_id`, `recordType` y `schemaVersion`; no existe ningún item con `recordType=CONFIG_SISTEMA`.
 - [x] **Validaciones de contrato verificadas en código:** NIF/NIE/CIF/VAT-UE válido; razón social no vacía; cuatro identificadores SIF no vacíos; tres indicadores booleanos/normalizables; fecha real `YYYY-MM-DD`.
 
 ### Pendiente — placeholders y datos definitivos
