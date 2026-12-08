@@ -374,8 +374,8 @@ function _buildAnulacion(input, declareNamespace) {
         "previousRecord", "previousHash",
     ], "RegistroAnulacion");
     _assertOnlyKeys(input.issuer, ["taxId", "legalName"], "issuer");
-    if (input.mode !== "VERIFACTU") {
-        throw new TypeError("AEAT_XML_BUILDER_SUPPORTS_VERIFACTU_ONLY");
+    if (!["VERIFACTU", "NO_VERIFACTU"].includes(input.mode)) {
+        throw new TypeError("AEAT_XML_MODE_INVALID");
     }
     const issuerTaxId = _nif(input.issuer?.taxId, "issuer.taxId");
     const systemInfo = _systemInfo(input.systemInfo);
