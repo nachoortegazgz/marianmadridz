@@ -243,8 +243,8 @@ function _buildAlta(input, declareNamespace) {
         "previousRecord", "previousHash",
     ], "RegistroAlta");
     _assertOnlyKeys(input.issuer, ["taxId", "legalName"], "issuer");
-    if (input.mode !== "VERIFACTU") {
-        throw new TypeError("AEAT_XML_BUILDER_SUPPORTS_VERIFACTU_ONLY");
+    if (!["VERIFACTU", "NO_VERIFACTU"].includes(input.mode)) {
+        throw new TypeError("AEAT_XML_MODE_INVALID");
     }
     const issuerTaxId = _nif(input.issuer?.taxId, "issuer.taxId");
     const issuerLegalName = _requiredText(input.issuer?.legalName, "issuer.legalName", 120);
