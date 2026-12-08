@@ -149,6 +149,7 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
     assert.equal(denied.data.isMarianManager, false);
     assert.equal(denied.data.authorized, false);
   } finally {
+    mocks.members._current = null;
     staff.invalidateStaffCache();
   }
 });
