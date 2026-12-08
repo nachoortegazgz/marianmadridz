@@ -219,7 +219,14 @@ function _chain(input, issuerTaxId) {
 
 function _recipientXml(recipient) {
     if (!recipient) return "";
-    _assertOnlyKeys(recipient, ["legalName", "nif"], "recipient");
+    _assertOnlyKeys(recipient, ["legalName", "nif", "address"], "recipient");
+    if (recipient.address) {
+        _assertOnlyKeys(
+            recipient.address,
+            ["street", "cp", "city", "province"],
+            "recipient.address",
+        );
+    }
     const legalName = _requiredText(recipient.legalName, "recipient.legalName", 120);
     const nif = _nif(recipient.nif, "recipient.nif");
     return "<sf:Destinatarios><sf:IDDestinatario>" +
@@ -253,6 +260,11 @@ function _buildAlta(input, declareNamespace) {
         "operationDescription",
         500,
     );
+    if (invoiceType === "F1" &&
+        (!input.recipient || !input.recipient.address ||
+            !_requiredText(input.recipient.address.cp, "recipient.address.cp", 5))) {
+        throw new TypeError("AEAT_XML_F1_RECIPIENT_AND_POSTAL_CODE_REQUIRED");
+    }
     const generatedAt = _dateTime(input.generatedAt);
     const chain = _chain(input, issuerTaxId);
 
