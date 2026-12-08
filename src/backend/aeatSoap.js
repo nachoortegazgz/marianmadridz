@@ -9,7 +9,7 @@ response parsing, retries, or business/fiscal decisions.
 */
 import { createHash } from "node:crypto";
 
-export const AEAT_SOAP_WSDL_VERSION = "1.0.3";
+export const AEAT_SOAP_SERVICE_SPEC_VERSION = "1.0.3";
 export const AEAT_SOAP_TEST_ENDPOINT =
     "https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP";
 
@@ -116,7 +116,7 @@ export function buildAeatSoapRequest(input = {}) {
         operation,
         environment,
         endpoint: AEAT_SOAP_TEST_ENDPOINT,
-        wsdlVersion: AEAT_SOAP_WSDL_VERSION,
+        serviceSpecVersion: AEAT_SOAP_SERVICE_SPEC_VERSION,
         soapVersion: "1.1",
         contentType: "text/xml; charset=utf-8",
         soapAction: "",
