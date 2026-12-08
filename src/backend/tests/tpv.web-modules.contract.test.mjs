@@ -1016,7 +1016,6 @@ test("TPV operational ledger assertions and operator resolution are inside WebMe
 test("TPV close summary uses canonical sale states, normalized line totals and session-scoped payments", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const closeCore = await source("tpv/tpvCierresCore.js");
-    const permissions = await source("tpv/tpvPermisos.web.js");
     const movements = await source("tpv/tpvMovimientos.web.js");
 
     assert.match(repository, /item\.status === "CONFIRMADA" \|\| item\.status === "CONFIRMED"/);
