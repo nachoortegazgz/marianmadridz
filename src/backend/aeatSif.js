@@ -190,7 +190,10 @@ export function validateAeatSigningResponse(request, response) {
         throw new TypeError("AEAT_SIGNING_RESPONSE_POLICY_MISMATCH");
     }
 
-    const signedXml = _required(response.signedXml, "signedXml");
+    if (typeof response.signedXml !== "string" || response.signedXml.length === 0) {
+        throw new TypeError("AEAT_SIF_FIELD_REQUIRED:signedXml");
+    }
+    const signedXml = response.signedXml;
     const signedXmlSha256 = _required(
         response.signedXmlSha256,
         "signedXmlSha256",
