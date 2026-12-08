@@ -36,6 +36,14 @@ function _sha256(value) {
 }
 
 function _formatMadridDateTime(value) {
+    if (value === null || value === undefined || value === "") {
+        throw new TypeError("AEAT_SNAPSHOT_GENERATION_TIMESTAMP_INVALID");
+    }
+    if (!(value instanceof Date) &&
+        (typeof value !== "string" ||
+            !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value))) {
+        throw new TypeError("AEAT_SNAPSHOT_GENERATION_TIMESTAMP_INVALID");
+    }
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) {
         throw new TypeError("AEAT_SNAPSHOT_GENERATION_TIMESTAMP_INVALID");
@@ -88,6 +96,9 @@ function _normalizeIssueDate(value) {
 }
 
 function _money(value, field) {
+    if (value === null || value === undefined || value === "") {
+        throw new TypeError("AEAT_SNAPSHOT_AMOUNT_INVALID:" + field);
+    }
     if (typeof value === "string" &&
         !/^(0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/.test(value.trim())) {
         throw new TypeError("AEAT_SNAPSHOT_AMOUNT_FORMAT_INVALID:" + field);
@@ -104,6 +115,9 @@ function _money(value, field) {
 }
 
 function _taxRate(value) {
+    if (value === null || value === undefined || value === "") {
+        throw new TypeError("AEAT_SNAPSHOT_TAX_RATE_INVALID");
+    }
     const number = Number(value);
     if (!Number.isFinite(number) || number < 0 || number > 1) {
         throw new TypeError("AEAT_SNAPSHOT_TAX_RATE_INVALID");
