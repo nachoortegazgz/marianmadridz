@@ -97,18 +97,48 @@ function buildLines(lines) {
     };
   });
 }
+
+function normalizeTaxIdentity(value, field) {
+  const identity = object(value, field);
+  exactKeys(identity, ["taxId", "legalName", "taxIdVerified"], field);
+  if (identity.taxIdVerified !== true) fail(field.toUpperCase() + "_TAX_ID_NOT_VERIFIED");
+  return {
+    taxId: text(identity.taxId, field + ".taxId", 20).toUpperCase(),
+    legalName: text(identity.legalName, field + ".legalName", 120),
+    taxIdVerified: true
+  };
+}
+function normalizeSystemInfo(value) {
+  const system = object(value, "systemInfo");
+  exactKeys(system, [
+    "producerTaxId", "producerLegalName", "softwareName", "softwareId",
+    "version", "installationNumber", "verifactuOnlyUse",
+    "multiTaxpayerUse", "multipleTaxpayersIndicator"
+  ], "systemInfo");
+  const softwareId = text(system.softwareId, "systemInfo.softwareId", 2).toUpperCase();
+  if (!/^[A-Z0-9]{2}$/.test(softwareId)) fail("SYSTEM_INFO_SOFTWARE_ID_INVALID");
+  for (const key of ["verifactuOnlyUse", "multiTaxpayerUse", "multipleTaxpayersIndicator"]) {
+    if (system[key] !== "S" && system[key] !== "N") fail("SYSTEM_INFO_FLAG_REQUIRED_" + key);
+  }
+  return {
+    producerTaxId: text(system.producerTaxId, "systemInfo.producerTaxId", 20).toUpperCase(),
+    producerLegalName: text(system.producerLegalName, "systemInfo.producerLegalName", 120),
+    softwareName: text(system.softwareName, "systemInfo.softwareName", 30),
+    softwareId,
+    version: text(system.version, "systemInfo.version", 50),
+    installationNumber: text(system.installationNumber, "systemInfo.installationNumber", 100),
+    verifactuOnlyUse: system.verifactuOnlyUse,
+    multiTaxpayerUse: system.multiTaxpayerUse,
+    multipleTaxpayersIndicator: system.multipleTaxpayersIndicator
+  };
+}
+
 function customerAndInvoiceType(source, customer, invoice) {
   const hasTaxId = customer && typeof customer.taxId === "string" && customer.taxId.trim().length > 0;
   if (hasTaxId) {
-    exactKeys(customer, ["taxId", "legalName", "taxIdVerified"], "customer");
-    if (customer.taxIdVerified !== true) fail("CUSTOMER_TAX_ID_NOT_VERIFIED");
     return {
       invoiceType: "F1",
-      recipient: {
-        taxId: text(customer.taxId, "customer.taxId", 20).toUpperCase(),
-        taxIdVerified: true,
-        legalName: text(customer.legalName, "customer.legalName", 120)
-      }
+      recipient: normalizeTaxIdentity(customer, "customer")
     };
   }
   if (customer && customer.taxId !== undefined && customer.taxId !== null && customer.taxId !== "") fail("CUSTOMER_TAX_ID_INVALID");
@@ -167,7 +197,7 @@ function buildRefundDisposition(value, originalDocument) {
 export function buildCanonicalFiscalSnapshot(input = {}) {
   object(input, "input");
   exactKeys(input, [
-    "source", "customer", "invoice", "lines", "payments",
+    "source", "issuer", "systemInfo", "customer", "invoice", "lines", "payments",
     "advanceApplication", "refundDisposition", "originalDocument",
       ], "input");
   const source = object(input.source, "source");
@@ -192,6 +222,8 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
     return deepFreeze({ ...snapshot, canonicalJson: canonicalize(snapshot) });
   }
   if (documentKind !== "FISCAL_INVOICE") fail("DOCUMENT_KIND_INVALID");
+  const issuer = normalizeTaxIdentity(input.issuer, "issuer");
+  const systemInfo = normalizeSystemInfo(input.systemInfo);
   const classification = customerAndInvoiceType(source, input.customer, invoice);
   const lines = buildLines(input.lines);
   const taxableBaseMinor = lines.reduce((sum, line) => sum + line.taxableBaseMinor, 0);
@@ -217,6 +249,8 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
   const snapshot = {
     schemaVersion: SNAPSHOT_VERSION, environment: ENVIRONMENT,
     source: { kind: source.kind, sourceId, sourceRevision, occurredAt },
+    issuer,
+    systemInfo,
     document: { kind: documentKind, series, number, issueDate, currency: "EUR", invoiceType: classification.invoiceType },
     recipient: classification.recipient,
     lines,
