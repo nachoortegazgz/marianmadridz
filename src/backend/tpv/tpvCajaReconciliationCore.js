@@ -74,14 +74,14 @@ export function isSyntheticLegacyCajaActualMigratable(caja, {
 } = {}) {
     if (!isRecord(caja) || !singletonId || !singletonKey) return false;
     const expectedMinor = amountToMinor(expectedOpeningCash);
-    if (!Number.isSafeInteger(expectedMinor) || expectedMinor <= 0) return false;
+    if (expectedMinor !== 30000 || Number(expectedOpeningCash) !== 300) return false;
     const runtime = isRecord(caja.conceptOperations) && isRecord(caja.conceptOperations.tpvRuntime)
         ? caja.conceptOperations.tpvRuntime
         : {};
-    const amountFields = [...SYNTHETIC_OPENING_FUND_FIELDS]
-        .filter((field) => !isZeroOrAbsent(caja[field]));
-    if (!amountFields.some((field) => amountToMinor(caja[field]) === expectedMinor)) return false;
-    if (amountFields.some((field) => amountToMinor(caja[field]) !== expectedMinor)) return false;
+    const requiredOpeningFundFields = ["openingCashAmount", "cashAmount", "expectedCash"];
+    if (!requiredOpeningFundFields.every((field) => amountToMinor(caja[field]) === expectedMinor)) return false;
+    const optionalOpeningAmount = amountToMinor(caja.openingAmount);
+    if (optionalOpeningAmount !== null && optionalOpeningAmount !== expectedMinor) return false;
     const noOtherActivity = ZERO_ACTIVITY_FIELDS
         .filter((field) => !SYNTHETIC_OPENING_FUND_FIELDS.has(field))
         .every((field) => isZeroOrAbsent(caja[field]));
