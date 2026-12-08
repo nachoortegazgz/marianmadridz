@@ -1,20 +1,9 @@
 /*
 =============================================================================
 MODULE: backend/security.web.js
-VERSION: v5011-R2-SECURITY
-BASE: v5010.2-SECURITY + delegacion de identidad staff en backend/staff.js
-  (DUP-03). MapaStaff NO existe en CMS KEY FIELDS; cero queries CMS aqui.
-RESPONSIBILITY: Web methods de seguridad para frontend.
-                Delegacion exclusiva en backend/security.js y backend/staff.js.
-STANDARDS: G10 ASCII Strict.
-CORRECCIONES v5011-R2:
-  SECW-R2-01 (P0): _isMarianManagerIdentity reescrito sin query literal a
-    "MapaStaff" ni suppressAuth. Delega en findStaffByResourceId +
-    getStaffDisplayName (backend/staff.js, Bookings Staff API).
-FIXES HEREDADOS v5010.2: MARIAN_RESOURCE_ID como dato de negocio local.
-FIXES HEREDADOS v5010.1: C-02 (checkStaffCollaboratorAccess devuelve
-  {isMarianManager, isAdmin, isCajero} para ZONA MARIAN.gn7mx.js).
-PENDIENTES: ninguno (dataLegacyAdapter ya no se usa en este modulo).
+RESPONSIBILITY: webMethod de consulta de identidad/rol para la zona de
+administración. No implementa ni controla el acceso a la página TPV.
+CONSUMER: src/pages/ADMINISTRACION.gn7mx.js
 =============================================================================
 */
 import { webMethod, Permissions } from "wix-web-module";
@@ -54,16 +43,14 @@ function _handleSecurityError(error, fallbackCode) {
 }
 
 // =============================================================================
-// BLOQUE 5 - CHECK STAFF COLLABORATOR ACCESS (CONTRATO ADMINISTRACION)
+// CHECK STAFF COLLABORATOR ACCESS (CONTRATO ADMINISTRACION)
 // Devuelve { isMarianManager, isAdmin, isCajero }.
 // isMarianManager: miembro autenticado cuyo contactId coincide con la
 // identidad Wix conectada del recurso Marian en Bookings Staff API.
 // Fail-closed: cualquier duda deniega.
 // =============================================================================
 
-/* R2/DUP-03: constante local _MARIAN_RESOURCE_ID eliminada. La identidad
- * Marian vive solo en backend/staff.js (isMarianResource /
- * findStaffByResourceId). */
+/* La identidad de Marian se resuelve en backend/staff.js. */
 async function _isMarianManagerIdentity(traceId) {
     let member;
     try {
