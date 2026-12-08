@@ -18,6 +18,11 @@ import {
     assertAeatSchemaBundle,
 } from "./aeatSchemaRegistry.js";
 
+assertAeatSchemaBundle({
+    schemaVersion: AEAT_SCHEMA_SET_VERSION,
+    schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
+});
+
 const NS_LR =
     "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroLR.xsd";
 const NS_SF =
@@ -445,7 +450,8 @@ export function buildAeatRemittanceXml(input = {}) {
                 "totalAmount", "generatedAt", "isFirstRecord", "previousRecord",
                 "previousHash",
             ], "records[" + index + "]");
-            const { recordType, ...recordFields } = record;
+            const recordFields = { ...record };
+            delete recordFields.recordType;
             return _buildAlta({
                 mode: input.mode,
                 issuer: { taxId: issuerTaxId, legalName: issuerLegalName },
@@ -458,7 +464,8 @@ export function buildAeatRemittanceXml(input = {}) {
                 "recordType", "canceledInvoiceNumber", "canceledIssueDate",
                 "generatedAt", "isFirstRecord", "previousRecord", "previousHash",
             ], "records[" + index + "]");
-            const { recordType, ...recordFields } = record;
+            const recordFields = { ...record };
+            delete recordFields.recordType;
             return _buildAnulacion({
                 mode: input.mode,
                 issuer: { taxId: issuerTaxId, legalName: issuerLegalName },
