@@ -70,3 +70,11 @@ La Orden HAC/1177/2024 exige XML UTF-8 para registros de alta/anulación; define
 - `aeatSchemaRegistry.js` hace SSOT del digest del bundle en código; los contratos XAdES/SOAP fallan cerrados si la versión o digest no coinciden.
 
 Esto acredita la compilación de esquemas y la fijación de artefactos, no la validación de XML de negocio, la remisión AEAT, la aceptación de registros ni la firma criptográfica. Sigue NO-GO fiscal.
+
+
+## Actualización 2026-12-08 — XML fiscal del perfil soportado
+
+- Nuevo `src/backend/aeatXml.js`: construye alta, anulación y lote de remisión VERI*FACTU, con huella AEAT, cadena y namespaces XSD TikeV1.0.
+- El workflow `AEAT XML generation and XSD integration` valida los fixtures sintéticos `PRUEBA-*` de alta, anulación y remisión contra los XSD oficiales: PASS.
+- El perfil actual es limitado: F1/F2, IVA 01, régimen 01, operación S1; importes explícitos, sin cálculo tributario. Otros supuestos se rechazan.
+- No hay lectura/escritura Wix, firma XAdES, transporte mTLS ni envío AEAT. No usar estos fixtures como facturas reales ni activar producción.
