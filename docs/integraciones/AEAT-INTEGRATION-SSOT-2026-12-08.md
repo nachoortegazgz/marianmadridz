@@ -116,3 +116,39 @@ Fuentes:
 10. Completar declaración responsable, revisión profesional y gates de propietario antes de cualquier activación productiva.
 
 **No GO:** ninguna remisión AEAT, firma real, QR de producción ni activación fiscal está habilitada por esta rama. El objetivo de «100 % normativo» solo puede cerrarse cuando cada requisito legal/técnico tenga fuente vigente, artefacto fijado, test oficial/externo y evidencia Runtime, además de aprobación profesional y declaración responsable cuando proceda.
+
+
+## 6. XML de alta, anulación y remisión — lote sintético validado
+
+### Implementación
+- `src/backend/aeatXml.js` construye `RegistroAlta`, `RegistroAnulacion` y `RegFactuSistemaFacturacion` con namespaces y secuencia del XSD TikeV1.0.
+- Usa `computeAeatAltaHash` y `computeAeatAnulacionHash`; la huella se calcula con el contrato AEAT existente y el encadenamiento exige registro previo coherente.
+- La remisión conserva orden, exige 1–1.000 registros, cabecera del obligado y coherencia de hashes entre elementos del mismo lote.
+- Los XML se serializan de forma determinista, con escape XML, SHA-256 de payload y versión/digest del bundle fijado.
+- No se firma el XML en modalidad VERI*FACTU; el builder rechaza explícitamente `NO_VERIFACTU`. La firma XAdES para modalidad NO VERI*FACTU continúa siendo una frontera externa fail-closed.
+
+### Perfil funcional admitido actualmente
+El builder es deliberadamente un subconjunto, no un motor fiscal universal:
+- `TipoFactura`: solo F1 y F2.
+- Impuesto: solo IVA (`01`), régimen general (`ClaveRegimen=01`) y operación sujeta no exenta S1.
+- Desglose: 1–12 líneas; base, cuota y totales deben venir como importes explícitos con dos decimales. Se comprueba la suma; **no se calcula el impuesto ni se decide el tipo impositivo**.
+- NIF: se comprueba forma de nueve caracteres; el dígito de control y la identidad jurídica requieren validación independiente.
+- Sistema informático: nombre, NIF, código, versión, instalación y declaraciones S/N son obligatorios; el builder no inventa esos valores.
+
+Se rechazan otros regímenes, S2/inversión del sujeto pasivo, exenciones, no sujeción, recargo de equivalencia, IGIC/IPSI, facturas rectificativas, IDs extranjeros, múltiples destinatarios y campos fiscales no implementados. No se descartan silenciosamente.
+
+### Evidencia de prueba
+- Fixtures sintéticos inmutables: `docs/integraciones/aeat-artifacts/2026-12-08/fixtures/`.
+- Prefijo de factura: `PRUEBA-`; manifest declara `synthetic=true` y `productionEligible=false`.
+- El workflow `AEAT XML generation and XSD integration` ejecutó el harness backend completo, verificó bundle/WSDL y validó los tres fixtures contra XSD oficiales: **SUCCESS**.
+- Alta, anulación y remisión de dos registros pasan el XSD. No se ha llamado a AEAT ni usado datos de producción.
+
+### Pendiente para ampliar el perfil y conectar Wix
+1. Obtener la matriz fiscal aprobada por gestoría (regímenes, tipos, exenciones, inversión del sujeto pasivo, recargo, rectificativas, destinatarios y supuestos especiales).
+2. Confirmar NIF/razón social del obligado y los datos/declaraciones reales del productor SIF: `IdSistemaInformatico`, instalación, versión y flags.
+3. Identificar el snapshot de factura canónico en Wix y su contrato de datos; hoy el builder recibe un snapshot explícito y no lee ni modifica colecciones.
+4. Implementar los perfiles fiscales adicionales con pruebas XSD positivas/negativas por cada tipo.
+5. Conectar PREPARE/Outbox/idempotencia en Wix; servicio validador HTTP autenticado; SOAP/mTLS y parsing/respuesta/reintentos.
+6. Ejecutar validación externa en entorno de pruebas AEAT con certificado habilitado antes de plantear producción.
+
+**Estado:** generación XML del subconjunto F1/F2 IVA S1 y validación offline XSD implementadas. Integración de negocio, perfiles fiscales restantes y remisión real pendientes. NO-GO productivo.
