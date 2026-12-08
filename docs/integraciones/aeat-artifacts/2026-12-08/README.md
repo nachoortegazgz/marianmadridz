@@ -46,7 +46,7 @@ Los SHA-256 individuales y las URLs fuente están en `official/manifest.json`. L
 - `src/backend/aeatSoap.js`: construcción del envelope SOAP; no es un transporte mTLS.
 - `services/aeat_validator/`: validación XSD local/offline.
 
-La guía de integración y el estado de cobertura del proyecto se mantienen en [AEAT-INTEGRATION-SSOT-2026-12-08.md](../AEAT-INTEGRATION-SSOT-2026-12-08.md). Esa guía gobierna la adaptación interna, pero no sustituye ni modifica la autoridad normativa de AEAT.
+La guía de integración y el estado de cobertura del proyecto se mantienen en [AEAT-INTEGRATION-SSOT-2026-12-08.md](../../AEAT-INTEGRATION-SSOT-2026-12-08.md). Esa guía gobierna la adaptación interna, pero no sustituye ni modifica la autoridad normativa de AEAT.
 
 ## Alcance no certificado
 
