@@ -161,3 +161,43 @@ test("AEAT-SIF-08 preserves the exact XML string including boundary whitespace",
     assert.equal(request.xml, xml);
     assert.equal(request.xmlSha256, sha256(xml));
 });
+
+test("AEAT-SIF-09 preserves exact signed XML bytes including boundary whitespace", () => {
+    const request = buildAeatSignatureContract(validRequest());
+    const signedXml = " \n<RegistroAlta xmlns='urn:test'><Id>QA-1</Id><Signature/></RegistroAlta>\n ";
+    const response = {
+        status: "SIGNED",
+        requestId: request.requestId,
+        traceId: request.traceId,
+        dedupeKey: request.dedupeKey,
+        signedNode: request.signedNode,
+        signedXml,
+        signedXmlSha256: sha256(signedXml),
+        certificateFingerprintSha256: "C".repeat(64),
+        signatureProfile: request.profile,
+        policyOid: request.policyOid,
+        canonicalizationAlgorithm: request.canonicalizationAlgorithm,
+        signatureMethodAlgorithm: request.signatureMethodAlgorithm,
+        digestMethodAlgorithm: request.digestMethodAlgorithm,
+        envelopedTransformAlgorithm: request.envelopedTransformAlgorithm,
+        xadesNamespace: request.xadesNamespace,
+        adapterVersion: "adapter-test-1",
+        validatorVersion: "validator-test-1",
+        evidence: {
+            inputXmlSha256: request.xmlSha256,
+            schemaDigestSha256: request.schemaDigestSha256,
+            xmlSchemaValidation: "PASS",
+            signatureValidation: "PASS",
+            certificateValidation: "PASS",
+            policyValidation: "PASS",
+            certificateQualified: true,
+            certificateValidAtSigning: true,
+            certificateRevocationStatus: "GOOD",
+            certificateTrustListStatus: "QUALIFIED",
+            certificatePublicKeyAlgorithm: "RSA",
+            certificatePublicKeySizeBits: 2048,
+            certificateHolderRole: "ISSUER",
+        },
+    };
+    assert.equal(validateAeatSigningResponse(request, response).signedXml, signedXml);
+});
