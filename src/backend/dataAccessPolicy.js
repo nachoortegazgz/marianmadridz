@@ -158,7 +158,7 @@ export function assertInsertAllowed(collection, item) {
             "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
             "sequenceNumber", "environment", "validationStatus", "validatorVersion",
             "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
-            "signedXmlSha256", "inputXmlSha256", "certificateFingerprintSha256",
+            "signedXmlSha256", "signedNode", "inputXmlSha256", "certificateFingerprintSha256",
             "adapterVersion", "submissionRequestId", "endpointEnvironment",
             "responseCode", "responseStatus", "responseHash", "csvHash",
             "acceptedCount", "rejectedCount", "failureStage", "errorCode",
