@@ -18,6 +18,7 @@ from .schema_registry import (
     AEAT_SCHEMA_BUNDLE_SHA256,
     AEAT_SCHEMA_FILES,
     AEAT_SCHEMA_SET_VERSION,
+    AEAT_WSDL_SHA256,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,6 +95,8 @@ def verify_pinned_bundle() -> dict:
     digest = _sha256("\n".join(bundle_lines).encode("utf-8"))
     if digest != AEAT_SCHEMA_BUNDLE_SHA256 or digest != manifest["schemaBundleSha256"]:
         raise RuntimeError("AEAT_SCHEMA_BUNDLE_INTEGRITY_FAILURE")
+    if files["SistemaFacturacion.wsdl"]["sha256"] != AEAT_WSDL_SHA256:
+        raise RuntimeError("AEAT_WSDL_INTEGRITY_FAILURE")
     if manifest["schemaSet"] != AEAT_SCHEMA_SET_VERSION:
         raise RuntimeError("AEAT_SCHEMA_SET_VERSION_MISMATCH")
     return manifest
