@@ -3,7 +3,7 @@
 **Fecha de corte:** 2026-12-08
 **Repositorio:** `nachoortegazgz/marianmadridz`
 **Rama de trabajo autorizada:** `feat/capa3-sharepoint-auto-sync`
-**Estado:** código de transporte y salvaguardas verificados offline; permiso específico, secretos Wix, Runtime y prueba E2E todavía pendientes.
+**Estado:** código de transporte y salvaguardas verificados offline; consentimiento Graph, permiso específico de sitio, secretos Wix, Runtime y prueba E2E pendientes. La integración no está operativa ni acreditada.
 
 > Esta es una copia corregida del adjunto de estado recibido. El original permanece intacto. Los nombres de colecciones, IDs, permisos y rutas aquí descritos sustituyen las referencias erróneas o no verificadas del adjunto. Este documento no acredita una conexión activa entre Wix y SharePoint.
 
@@ -11,7 +11,7 @@
 
 El repositorio actualizado en esta intervención es `nachoortegazgz/marianmadridz`, rama `feat/capa3-sharepoint-auto-sync`; el merge de la rama remota quedó publicado en el commit `66562e1297bcaa545b9b64df52e02efa05e5468a`. No se publicó ningún cambio en `main`. El `HEAD` remoto de `main` se observó como `d19e47a7313082f51a29b522287782d73720c47e` únicamente mediante lectura; no fue modificado.
 
-La cuenta administradora aparece disponible en el selector de Graph Explorer, pero el endpoint administrativo sigue indicando que es necesario iniciar sesión. Por tanto, no se considera completada la autenticación operativa de Graph Explorer. No se ha consentido todavía `Sites.FullControl.All` para Graph Explorer, no se ha enviado el `POST /sites/{site-id}/permissions` y no se ha comprobado el grant de la aplicación mediante GET.
+La identidad `Admin Marian Madrid` y el tenant `marianmadrid` se hidrataron correctamente en Graph Explorer tras la recarga. Para el GET exacto a `/sites/marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba/permissions`, Modify Permissions mostró únicamente `Sites.FullControl.All` delegado, `Admin consent required: Yes`, estado `Consent`. Un único intento posterior a la recarga limpia falló con `Scope consent failed - interaction_in_progress`; el GET de solo lectura devolvió HTTP 403 `accessDenied` el 2026-12-08T00:09:19, request ID `9048b825-e572-4a33-99d4-3bfa5b039e62`. El consentimiento no está aplicado ni verificado. No se envió el POST ni existe una lectura GET exitosa de permisos del sitio.
 
 La aplicación runtime Wix mantiene el permiso de aplicación `Sites.Selected` con consentimiento administrativo. No se añadirá `Sites.FullControl.All` ni `Sites.ReadWrite.All` a esa aplicación. El grant específico `write` en el sitio objetivo sigue pendiente de comprobar y, si falta, conceder mediante el flujo administrativo autorizado. La autorización temporal para Graph Explorer es distinta de los permisos app-only de Wix.
 
@@ -51,7 +51,7 @@ Los nombres canónicos esperados por Wix Secrets Manager son `MM_GRAPH_TENANT_ID
 
 ## Pendientes para acreditar una conexión real
 
-1. Reanudar sesión administrativa de Graph Explorer; consentir temporalmente el scope delegado aprobado; conceder únicamente el rol `write` a la aplicación indicada en la site collection indicada; verificar el resultado con GET; retirar el consentimiento amplio temporal si puede hacerse sin afectar la app Wix.
+1. Resolver el consentimiento delegado temporal de Graph Explorer para el único scope requerido `Sites.FullControl.All` (consentimiento administrativo). El flujo actual está bloqueado con `interaction_in_progress`; no considerar el permiso concedido ni repetir el mismo intento desde esta sesión. Solo cuando el consentimiento sea verificable, ejecutar GET de `/permissions`; después conceder únicamente `write` a la app indicada en el site indicado y verificar identidad/rol con otro GET. Retirar el permiso temporal amplio si es revocable sin afectar a Wix.
 2. Leer mediante GET todos los campos y tipos reales de la biblioteca antes de implementar el mapeo de metadatos; después realizar PATCH y read-back únicamente con valores permitidos.
 3. Crear y custodiar el client secret y configurar los cinco secretos `MM_GRAPH_*` directamente por canales seguros, sin que sus valores aparezcan en código, CMS, logs, adjuntos o Git.
 4. Verificar qué parte del flujo puede ejecutarse en Wix Runtime autenticado y documentar el resultado sin equipararlo a los tests offline.
