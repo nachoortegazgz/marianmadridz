@@ -129,7 +129,7 @@ test("AEAT-SOAP-05 supports the WSDL query operation with its own XSD namespace"
             schemaDigestSha256,
             rootElement: "ConsultaFactuSistemaFacturacion",
             namespaceUri: "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/ConsultaLR.xsd",
-            schemaVersion: "TikeV1.0",
+            schemaVersion: AEAT_SCHEMA_SET_VERSION,
             validatorVersion: "xsd-validator-test-1",
         },
     });
