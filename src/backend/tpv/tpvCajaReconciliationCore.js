@@ -46,13 +46,6 @@ function hasZeroLegacyActivity(caja) {
     return ZERO_ACTIVITY_FIELDS.every((field) => isZeroOrAbsent(caja[field]));
 }
 
-const SYNTHETIC_OPENING_FUND_FIELDS = new Set([
-    "openingAmount",
-    "openingCashAmount",
-    "cashAmount",
-    "expectedCash",
-]);
-
 function amountToMinor(value) {
     if (value === undefined || value === null || value === "") return null;
     const amount = Number(value);
