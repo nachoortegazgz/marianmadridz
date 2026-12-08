@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getMyCajeroContext } from "backend/security";
+import { getTpvIdentityContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import {
     migrateSyntheticLegacyCajaActual,
@@ -30,7 +30,7 @@ export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
             if (input?.confirmSyntheticQa !== true || Number(input?.expectedOpeningCash) !== 300) {
                 throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_CONFIRMATION_REQUIRED");
             }
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             const result = await migrateSyntheticLegacyCajaActual(traceId, {
                 actorId: operator.actorId,
                 expectedOpeningCash: 300,
@@ -64,7 +64,7 @@ export const registerQaSyntheticCompensationDispositionAdmin = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-admin-qa-compensation-disposition");
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             const result = await appendQaSyntheticCompensationDisposition(traceId, {
                 actorId: operator.actorId,
                 compensationId: input?.compensationId,
