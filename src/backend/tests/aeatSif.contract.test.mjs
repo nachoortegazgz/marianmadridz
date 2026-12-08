@@ -139,3 +139,13 @@ test("AEAT-SIF-07 requires an explicit signer adapter", () => {
     const adapter = { signXml: async () => ({ status: "SIGNED" }) };
     assert.equal(requireAeatSigningAdapter(adapter), adapter);
 });
+
+test("AEAT-SIF-08 preserves the exact XML string including boundary whitespace", () => {
+    const xml = " \n<RegistroAlta xmlns='urn:test'><Id>QA-1</Id></RegistroAlta>\n ";
+    const request = buildAeatSignatureContract(validRequest({
+        xml,
+        xmlSha256: sha256(xml),
+    }));
+    assert.equal(request.xml, xml);
+    assert.equal(request.xmlSha256, sha256(xml));
+});
