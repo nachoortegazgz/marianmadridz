@@ -73,6 +73,15 @@ test("AEAT-SOAP-03 rejects DTD/entity payloads and production environment", () =
         }),
         /AEAT_SOAP_XML_DTD_FORBIDDEN/,
     );
+    const xmlWithDeclaration = "<?xml version='1.0'?><RegFactuSistemaFacturacion />";
+    assert.throws(
+        () => buildAeatSoapRequest({
+            ...input,
+            payloadXml: xmlWithDeclaration,
+            payloadXmlSha256: sha256(xmlWithDeclaration),
+        }),
+        /AEAT_SOAP_NESTED_XML_DECLARATION_FORBIDDEN/,
+    );
     assert.throws(
         () => buildAeatSoapRequest({ ...input, environment: "PRODUCTION" }),
         /AEAT_SOAP_ENVIRONMENT_NOT_ENABLED/,
