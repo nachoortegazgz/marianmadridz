@@ -112,3 +112,22 @@ test("all active TPV v3 WebMethods use the central server identity guard without
     assert.match(widget, /ROL MIEMBROS STAFF/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
+
+test("TPV initial cashier bootstrap preserves traceId and customer picker anchors to the selector", async () => {
+    const [controller, widget] = await Promise.all([
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+
+    assert.match(controller, /traceId: error\?\.traceId \|\| error\?\.details\?\.traceId \|\| null/);
+    assert.match(controller, /cashierState: cashierStateResult/);
+    assert.match(widget, /cashier\?\.traceId \|\| cashier\?\.error\?\.traceId/);
+    assert.match(widget, /renderCashSyncError\(state\.cashStateSyncError\)/);
+    assert.match(widget, /\$\("cashSyncBanner"\)\.hidden = false/);
+    assert.match(widget, /\$\("retryCashState"\)\.onclick/);
+    assert.match(widget, /const selectorRect = \$\("selectClient"\)\.getBoundingClientRect\(\)/);
+    assert.match(widget, /--customer-picker-top/);
+    assert.match(widget, /align-items: flex-start/);
+    assert.match(widget, /max-height: calc\(100dvh - var\(--customer-picker-top, 12px\) - 24px\)/);
+    assert.match(widget, /overflow-y: auto/);
+});

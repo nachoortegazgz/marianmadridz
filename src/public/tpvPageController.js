@@ -1272,7 +1272,9 @@ export function initializeTpvPage(widget) {
                         error: {
                             code: String(error?.code || error?.message || fallbackCode),
                             message: fallbackCode,
+                            traceId: error?.traceId || error?.details?.traceId || null,
                         },
+                        traceId: error?.traceId || error?.details?.traceId || null,
                     };
                 }
             };
