@@ -58,7 +58,7 @@ test("exempt and non-subject VAT treatments require explicit keys and never infe
 test("advance deposit of 20 EUR is applied to final balance without reducing taxable base", () => {
   const result = build({
     source, invoice, lines,
-    advanceApplication: { advanceDocumentId: "ADV-1", advanceDocumentKind: "ADVANCE_INVOICE", appliedMinor: 2000 },
+    advanceApplication: { advanceDocumentId: "ADV-1", advanceDocumentKind: "ADVANCE_INVOICE", appliedMinor: 2000, availableMinor: 2000 },
     payments: [{ paymentId: "PAY-1", kind: "CARD", amountMinor: 8890 }]
   });
   assert.equal(result.totals.taxableBaseMinor, 9000);
@@ -66,7 +66,7 @@ test("advance deposit of 20 EUR is applied to final balance without reducing tax
   assert.equal(result.aeatMapping.advanceTaxReconciliationRequired, true);
   assert.equal(result.totals.paidMinor, 10890);
   assert.equal(result.totals.outstandingMinor, 0);
-  assert.throws(() => build({ source, invoice, lines, advanceApplication: { advanceDocumentId: "ADV-1", advanceDocumentKind: "ADVANCE_INVOICE", appliedMinor: 20000 } }), /ADVANCE_APPLICATION_EXCEEDS_INVOICE/);
+  assert.throws(() => build({ source, invoice, lines, advanceApplication: { advanceDocumentId: "ADV-1", advanceDocumentKind: "ADVANCE_INVOICE", appliedMinor: 20000, availableMinor: 20000 } }), /ADVANCE_APPLICATION_EXCEEDS_INVOICE/);
 });
 test("refund alone never infers annulment or rectification", () => {
   assert.throws(() => build({
@@ -131,4 +131,19 @@ test("refund amount cannot exceed the referenced original document total", () =>
     originalDocument: { documentId: "INV-2", status: "ISSUED", totalMinor: 10890 },
     refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-2", reasonCode: "PRICE_ADJUSTMENT", rectificationType: "R1", refundAmountMinor: 10891 }
   }), /REFUND_EXCEEDS_ORIGINAL_TOTAL/);
+});
+
+test("advance application cannot exceed the remaining amount of its referenced document", () => {
+  assert.throws(() => build({
+    source, invoice, lines,
+    advanceApplication: { advanceDocumentId: "ADV-1", advanceDocumentKind: "SECURITY_DEPOSIT", appliedMinor: 2001, availableMinor: 2000 }
+  }), /ADVANCE_APPLICATION_EXCEEDS_AVAILABLE_BALANCE/);
+});
+test("unknown customer and original-document fields are rejected", () => {
+  assert.throws(() => build({ source, invoice, customer: { note: "untrusted" }, lines }), /customer_FIELD_UNKNOWN_note/);
+  assert.throws(() => build({
+    source, invoice, lines,
+    originalDocument: { documentId: "INV-3", status: "ISSUED", totalMinor: 10890, extra: true },
+    refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-3", reasonCode: "PRICE_ADJUSTMENT", rectificationType: "R1", refundAmountMinor: 1000 }
+  }), /originalDocument_FIELD_UNKNOWN_extra/);
 });
