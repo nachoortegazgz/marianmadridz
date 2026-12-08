@@ -14,7 +14,9 @@ on:
       - src/backend/tests/aeatXml.contract.test.mjs
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
+      - src/backend/tests/aeatOutbox.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
+      - src/backend/tests/aeatOutbox.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
@@ -31,6 +33,7 @@ on:
       - src/backend/tests/aeatXml.contract.test.mjs
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
+      - src/backend/tests/aeatOutbox.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
