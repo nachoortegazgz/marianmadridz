@@ -2,7 +2,7 @@
 
 **Estado:** baseline histórico con actualización selectiva verificada de MapaStaff.  
 **Inventario general:** corte histórico 27-11-2026; las demás colecciones no se refrescaron en esta intervención.  
-**Actualización MapaStaff:** lectura consistente 08-12-2026, revisión 144, 52 campos.  
+**Actualización MapaStaff:** lectura consistente 08-12-2026, revisión 144, 52 campos y 7 items.  
 **Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e.  
 **Entorno:** Wix Editor clásico, Velo habilitado, sitio Draft.  
 **Fuente:** Wix Data Collections API, GET consistente (`consistentRead=true`).  
@@ -31,7 +31,7 @@ Wix devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE 
 | ControlOperativo | NATIVE | 95 | 34 | 81 |
 | HistoricoCierresZ | NATIVE | 44 | 66 | 1 |
 | LibroAsientosContablesDetalle | NATIVE | 9 | 103 | 3 |
-| MapaStaff | NATIVE | 144 | 52 | 5 (último conteo documentado; no recontado el 08-12) |
+| MapaStaff | NATIVE | 144 | 52 | 7 (lectura consistente 08-12) |
 | MovimientosCaja | NATIVE | 110 | 114 | 5 |
 | RegistroIntegracion | NATIVE | 5 | 21 | 3 |
 | RegistrosHorariosStaff | NATIVE | 2 | 47 | 0 |
@@ -124,13 +124,13 @@ resourceId:TEXT, workDate:DATE, memberId:TEXT, laborRecordId:TEXT, fechaEnvioAEA
 ~~~
 
 ### MapaStaff — MAPA_STAFF
-Revisión 144 · 52 campos · 5 items (último conteo documentado; no recontado el 08-12) · permisos CMS ADMIN para read/insert/update/remove · plugin EDITABLE_PAGE_LINK.
+Revisión 144 · 52 campos · 7 items (lectura consistente 08-12) · permisos CMS ADMIN para read/insert/update/remove · plugin EDITABLE_PAGE_LINK.
 
 ~~~text
 displayName:TEXT, productionActivationAt:DATETIME, phoneFiscal:TEXT, phonePersonal:TEXT, emailFiscal:EMAIL, emailPersonal:EMAIL, contactAddress:OBJECT, province:TEXT, postalCode:TEXT, streetNumber:TEXT, businessDescription:TEXT, currency:TEXT, legalName:TEXT, address:TEXT, traceId:TEXT, staffMemberId:TEXT, scheduleId:TEXT, memberId:TEXT, resourceId:TEXT, _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT, verificationSource:TEXT, sourceSystem:TEXT, identityStatus:TEXT, identityType:TEXT, recordType:TEXT, schemaVersion:NUMBER, rolWebsite:TEXT, rolBookings:TEXT, ServiciosCatalogo_staffMembers:MULTI_REFERENCE->ServiciosCatalogo, fiscalIdType:TEXT, fiscalCountry:TEXT, fechaInicioVerifactu:DATE, taxId:TEXT, taxRegime:TEXT, verifactuEnabled:BOOLEAN, verifactuVersion:TEXT, operationalScope:ARRAY_STRING, legalEntityType:TEXT, isPrimaryIdentity:BOOLEAN, thirdPartyType:TEXT, tipoUsoPosibleMultiOT:BOOLEAN, email:EMAIL, resourceTypeId:TEXT, locationId:TEXT, sistemaInformaticoNombre:TEXT, idSistemaInformatico:TEXT, numeroInstalacion:TEXT, tipoUsoPosibleSoloVerifactu:BOOLEAN, indicadorMultiplesOT:BOOLEAN
 ~~~
 
-**Campos añadidos y verificados el 08-12-2026:** `sistemaInformaticoNombre:TEXT`, `idSistemaInformatico:TEXT`, `numeroInstalacion:TEXT`, `tipoUsoPosibleSoloVerifactu:BOOLEAN` e `indicadorMultiplesOT:BOOLEAN`. Los cinco existen físicamente en Wix y son opcionales (`required=false`, `encrypted=false`, `readOnly=false`). `tipoUsoPosibleMultiOT` ya existía y no se sustituye por `indicadorMultiplesOT`. `verifactuVersion`, `taxId`, `legalName` y `fechaInicioVerifactu` también existían. La lectura actual confirmó revisión 144, 52 campos y permisos ADMIN; no volvió a contar los items.
+**Campos añadidos y verificados el 08-12-2026:** `sistemaInformaticoNombre:TEXT`, `idSistemaInformatico:TEXT`, `numeroInstalacion:TEXT`, `tipoUsoPosibleSoloVerifactu:BOOLEAN` e `indicadorMultiplesOT:BOOLEAN`. Los cinco existen físicamente en Wix y son opcionales (`required=false`, `encrypted=false`, `readOnly=false`). `tipoUsoPosibleMultiOT` ya existía y no se sustituye por `indicadorMultiplesOT`. `verifactuVersion`, `taxId`, `legalName` y `fechaInicioVerifactu` también existían. La lectura actual confirmó revisión 144, 52 campos y permisos ADMIN. Una consulta consistente posterior devolvió 7 items y ningún registro con `recordType=CONFIG_SISTEMA`; la consulta solo proyectó `_id`, `recordType` y `schemaVersion`, sin leer datos fiscales personales.
 
 ### MovimientosCaja — MOVIMIENTOS_CAJA
 Revisión 110 · 114 campos · 5 items · permisos CMS ADMIN para read/insert/update/remove.
