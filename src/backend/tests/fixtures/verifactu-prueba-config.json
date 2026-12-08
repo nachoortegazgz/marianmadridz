@@ -12,7 +12,7 @@
   "tipoUsoPosibleSoloVerifactu": true,
   "tipoUsoPosibleMultiOT": false,
   "indicadorMultiplesOT": false,
-  "fechaInicioVerifactu": "2000-01-01",
+  "fechaInicioVerifactu": "PRUEBA-FECHA-INICIO-PENDIENTE",
   "productionActivationAt": null,
   "environment": "TEST_EXTERNAL",
   "mode": "VERIFACTU",
