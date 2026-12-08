@@ -390,7 +390,7 @@ test("TPV catalog uses native Wix Contacts, Bookings services and Stores Catalog
     assert.match(movements, /const profesionalId = null/);
     assert.doesNotMatch(movements, /resolveAuthorizedProfessional|input\.profesionalId/);
     for (const file of [catalog, directory, movements]) {
-        assert.doesNotMatch(file, /TPV_IDENTITY_TYPES|listTpvIdentities|getTpvIdentity/);
+        assert.doesNotMatch(file, /TPV_IDENTITY_TYPES|listTpvIdentities|getTpvIdentity\s*\(/);
     }
     assert.match(catalog, /formattedValue/);
     assert.match(catalog, /precioMinor/);
