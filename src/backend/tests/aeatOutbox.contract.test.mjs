@@ -58,6 +58,7 @@ async function buildLifecycle() {
         requestId: "sign-request-001",
         dedupeKey: "sign-dedupe-001",
         environment: "TEST_EXTERNAL",
+        signingRequested: true,
         signatureProfile: "XAdES-EPES-Enveloped",
         policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
     }, traceId);
@@ -107,7 +108,7 @@ test("AEAT-OUTBOX-01 creates append-only metadata events without raw XML", async
     assert.equal(signed.eventType, "AEAT_SIGNED_VALIDATED");
 });
 
-test("AEAT-OUTBOX-02 refuses signing in VERI*FACTU mode", async () => {
+test("AEAT-OUTBOX-02 permits VERI*FACTU signing only when explicitly requested", async () => {
     const prepared = await buildAeatRecordPreparedEventItem(record("VERIFACTU"), traceId);
     const validated = await buildAeatXmlValidatedEventItem(prepared, validation, traceId);
     await assert.rejects(
@@ -115,10 +116,11 @@ test("AEAT-OUTBOX-02 refuses signing in VERI*FACTU mode", async () => {
             requestId: "sign-request-002",
             dedupeKey: "sign-dedupe-002",
             environment: "TEST_EXTERNAL",
+            signingRequested: false,
             signatureProfile: "XAdES-EPES-Enveloped",
             policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
         }, traceId),
-        /AEAT_OUTBOX_SIGNING_REQUEST_INVALID/,
+        /AEAT_OUTBOX_SIGNING_NOT_REQUIRED/,
     );
 });
 
