@@ -51,8 +51,8 @@ const validation = {
 };
 const traceId = "trace-aeat-qa-001";
 
-async function buildLifecycle() {
-    const prepared = await buildAeatRecordPreparedEventItem(record(), traceId);
+async function buildLifecycle(mode = "NO_VERIFACTU") {
+    const prepared = await buildAeatRecordPreparedEventItem(record(mode), traceId);
     const validated = await buildAeatXmlValidatedEventItem(prepared, validation, traceId);
     const signingRequested = await buildAeatSigningRequestedEventItem(validated, {
         requestId: "sign-request-001",
@@ -161,8 +161,8 @@ test("AEAT-OUTBOX-03 refuses a signed XML digest that does not match the returne
     );
 });
 
-test("AEAT-OUTBOX-04 appends a privacy-safe AEAT submission response event", async () => {
-    const { signed } = await buildLifecycle();
+test("AEAT-OUTBOX-04 appends a privacy-safe VERI*FACTU submission response event", async () => {
+    const { signed } = await buildLifecycle("VERIFACTU");
     const response = await buildAeatSubmissionResponseEventItem(signed, {
         status: "ACCEPTED",
         endpointEnvironment: "TEST",
