@@ -156,6 +156,7 @@ export function assertInsertAllowed(collection, item) {
             "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
             "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
             "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
+            "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
             "sequenceNumber", "environment", "validationStatus", "validatorVersion",
             "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
             "signedXmlSha256", "signedNode", "inputXmlSha256", "certificateFingerprintSha256",
