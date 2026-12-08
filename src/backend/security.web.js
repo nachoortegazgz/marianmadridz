@@ -25,12 +25,7 @@ import {
     isCajero,
     isStaffCollaborator,
 } from "backend/security";
-import {
-    findStaffByResourceId,
-    findMarianStaff,
-    getStaffDisplayName as _resolveDisplayName,
-    isMarianResource,
-} from "backend/staff";
+import { findMarianStaff } from "backend/staff";
 import {
     successResponse,
     errorResponse,
@@ -51,57 +46,12 @@ function _resolveTraceId(options, prefix) {
     return suppliedTraceId || makeTraceId(prefix);
 }
 
-function _createAccessResponse(authorized, role) {
-    return successResponse({
-        authorized: authorized === true,
-        role: authorized === true ? role : null,
-    });
-}
-
 function _handleSecurityError(error, fallbackCode) {
     return errorResponse(
         error?.code || fallbackCode,
         error?.message || "No se pudo verificar el acceso."
     );
 }
-
-// =============================================================================
-// BLOQUE 3 - CHECK ADMIN ACCESS
-// =============================================================================
-
-export const checkAdminAccess = webMethod(
-    Permissions.SiteMember,
-    async (options = {}) => {
-        const traceId = _resolveTraceId(options, "sec-admin");
-
-        try {
-            const authorized = await isAdmin(traceId);
-
-            return _createAccessResponse(authorized, "ADMIN");
-        } catch (error) {
-            return _handleSecurityError(error, "SEC_ADMIN_FAIL");
-        }
-    }
-);
-
-// =============================================================================
-// BLOQUE 4 - CHECK CAJERO ACCESS
-// =============================================================================
-
-export const checkCajeroAccess = webMethod(
-    Permissions.SiteMember,
-    async (options = {}) => {
-        const traceId = _resolveTraceId(options, "sec-cajero");
-
-        try {
-            const authorized = await isCajero(traceId);
-
-            return _createAccessResponse(authorized, "CAJERO");
-        } catch (error) {
-            return _handleSecurityError(error, "SEC_CAJERO_FAIL");
-        }
-    }
-);
 
 // =============================================================================
 // BLOQUE 5 - CHECK STAFF COLLABORATOR ACCESS (CONTRATO ADMINISTRACION)
