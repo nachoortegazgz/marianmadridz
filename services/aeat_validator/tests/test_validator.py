@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from services.aeat_validator.validator import (
     AEAT_SCHEMA_BUNDLE_SHA256,
@@ -17,6 +18,52 @@ class AeatXmlValidatorTests(unittest.TestCase):
             "schema_version": AEAT_SCHEMA_SET_VERSION,
             "schema_digest_sha256": AEAT_SCHEMA_BUNDLE_SHA256,
         }
+
+
+    def test_official_xsd_accepts_synthetic_registro_alta_fixture(self):
+        fixture = (
+            Path(__file__).resolve().parents[3]
+            / "docs" / "integraciones" / "aeat-artifacts" / "2026-12-08"
+            / "fixtures" / "RegistroAlta-PRUEBA-QA.xml"
+        )
+        result = validate_xml(
+            fixture.read_bytes(),
+            "REGISTRO_ALTA",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["rootElement"], "RegistroAlta")
+
+    def test_official_xsd_accepts_synthetic_registro_anulacion_fixture(self):
+        fixture = (
+            Path(__file__).resolve().parents[3]
+            / "docs" / "integraciones" / "aeat-artifacts" / "2026-12-08"
+            / "fixtures" / "RegistroAnulacion-PRUEBA-QA.xml"
+        )
+        result = validate_xml(
+            fixture.read_bytes(),
+            "REGISTRO_ANULACION",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["rootElement"], "RegistroAnulacion")
+
+    def test_official_xsd_accepts_synthetic_remittance_with_two_records(self):
+        fixture = (
+            Path(__file__).resolve().parents[3]
+            / "docs" / "integraciones" / "aeat-artifacts" / "2026-12-08"
+            / "fixtures" / "RegFactuSistemaFacturacion-PRUEBA-QA.xml"
+        )
+        result = validate_xml(
+            fixture.read_bytes(),
+            "REG_FACTU",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["recordCount"], 2)
 
     def test_pinned_bundle_integrity(self):
         manifest = verify_pinned_bundle()
