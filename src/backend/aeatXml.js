@@ -269,7 +269,7 @@ function _buildAlta(input, declareNamespace) {
             "recipient.address.cp",
             5,
         );
-        if (!/^\\d{5}$/.test(recipientPostalCode)) {
+        if (!/^\d{5}$/.test(recipientPostalCode)) {
             throw new TypeError("AEAT_XML_F1_RECIPIENT_POSTAL_CODE_INVALID");
         }
     }
