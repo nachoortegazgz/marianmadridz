@@ -18,3 +18,13 @@ test("Bookings V2 create writer uses one elevated SDK method for F1 and F2", () 
     assert.doesNotMatch(saga, /_createBookingWithSelectiveElevation/);
     assert.doesNotMatch(saga, /bookings\.createBooking\(safeBooking, safeOptions\)/);
 });
+
+test("Dual booking saga forwards the selected slot resource to authoritative staff revalidation", () => {
+    const resolverCall = saga.match(/_resolveStaffForSlotInternal\(\{([\s\S]*?)\}\)/);
+    assert.ok(resolverCall, "staff resolver call must exist");
+    assert.match(
+        resolverCall[1],
+        /requestedResourceId:\s*_isGuidOrNull\(unsafePayload\?\.resourceId\)/,
+        "the selected resourceId must be forwarded as requestedResourceId and revalidated by the backend"
+    );
+});
