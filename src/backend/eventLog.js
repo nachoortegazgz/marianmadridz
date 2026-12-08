@@ -21,9 +21,9 @@ CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
           VAT_ACCRUAL_DEVENGADO / _ANTICIPADO / _APLICACION_ANTICIPO.
   ALN-04: LIBRO_ORIGEN_TIPO / LIBRO_ORIGEN_REGISTRO no existen en v12.0.
           Eliminados (import muerto; el modulo no los usaba).
-  ALN-05: MOVEMENT_TYPE.DEVOLUCION_SERVICIO y .DEVOLUCION_PRODUCTO no
-          existen en v12.0. Sustituidos por MOVEMENT_TYPE.DEVOLUCION /
-          MOVEMENT_TYPE.REEMBOLSO.
+  ALN-05: MOVEMENT_TYPE.DEVOLUCION_SERVICIO sigue definido en v12.0
+          y forma parte de la clasificación de reembolsos. No existe
+          MOVEMENT_TYPE.DEVOLUCION_PRODUCTO; no usarlo como enum.
   ALN-07: La identidad del SIF y los indicadores AEAT se resuelven
           exclusivamente desde MapaStaff CONFIG_SISTEMA. La ausencia,
           duplicidad o incompletitud bloquea el escritor fiscal; no hay
