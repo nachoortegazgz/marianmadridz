@@ -86,9 +86,10 @@ test("AEAT outbox accepts validation/signature/response lifecycle states", () =>
 
 test("AEAT outbox rejects unknown AEAT event types and non-hex event hashes", () => {
     const badType = event();
-    badType.eventType = "AEAT_ANYTHING_UNBOUNDED";
-    // Prefix and grammar are accepted; payload shape remains the enforcement boundary.
-    assert.doesNotThrow(() => assertInsertAllowed(collection, badType));
+    badType.eventType = "AEAT_bad";
+    assert.throws(() => assertInsertAllowed(collection, badType), {
+        code: "CMS_INSERT_INTEGRATION_EVENT_INVALID",
+    });
     const badHash = event();
     badHash.eventId = "z".repeat(64);
     assert.throws(() => assertInsertAllowed(collection, badHash), {
