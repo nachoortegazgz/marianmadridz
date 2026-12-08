@@ -347,6 +347,8 @@ export function buildAeatAltaFromFiscalSnapshot({
         sourceMovementHash: movement.hash,
         sourcePayloadSha256: _sha256(_stable(payload)),
         documentDecisionId: documentDecision.decisionId,
+        decisionId: documentDecision.decisionId,
+        decisionType: "ISSUANCE",
         classificationApprovalId: classificationEvidence.approvalId,
         aeatSequenceNumber: aeatChain.sequenceNumber,
         aeatChainVersion: aeatChain.chainVersion,
