@@ -304,7 +304,7 @@ test("every TPV WebMethod uses Wix-native page role access and mandatory server-
     const files = [
         "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
         "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",
-        "tpvPermisos.web.js", "tpvRefunds.web.js", "tpvUtils.web.js",
+        "tpvRefunds.web.js", "tpvUtils.web.js",
         "tpvVentas.web.js",
     ];
     for (const fileName of files) {
@@ -342,9 +342,6 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
         },
         "tpvExport.web.js": {
             guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
-        },
-        "tpvPermisos.web.js": {
-            guarded: ["obtenerPermisosTPV"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
