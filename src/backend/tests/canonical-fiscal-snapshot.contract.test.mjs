@@ -13,7 +13,7 @@ const systemInfo = {
   installationNumber: "PRUEBA-INSTALACION-001",
   verifactuOnlyUse: "S", multiTaxpayerUse: "N", multipleTaxpayersIndicator: "N"
 };
-const build = (input) => build({ issuer, systemInfo, ...input });
+const build = (input) => buildCanonicalFiscalSnapshot({ issuer, systemInfo, ...input });
 
 
 test("ticket mostrador sin NIF maps to F2 only with explicit simplified eligibility", () => {
