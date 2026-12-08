@@ -2,7 +2,7 @@
 =============================================================================
 MODULE: backend/aeatHash.js
 RESPONSIBILITY: Pure VERI*FACTU invoice-record hash contract (AEAT v0.1.2).
-SCOPE: Hash input construction for RegistroAlta and RegistroAnulacion only.
+SCOPE: Hash input construction for RegistroAlta, RegistroAnulacion and RegistroEvento.
 IMPORTANT: This module is intentionally not wired to ledger writers. Writers
 must be integrated only after their immutable source fields and XML contract
 have been reconciled. Never recalculate historical hashes.
