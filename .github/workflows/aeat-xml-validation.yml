@@ -1,0 +1,50 @@
+name: AEAT XML generation and XSD integration
+
+on:
+  push:
+    branches:
+      - fix/aeat-xml-generation-20261208
+    paths:
+      - src/backend/aeatXml.js
+      - src/backend/aeatHash.js
+      - src/backend/aeatSchemaRegistry.js
+      - src/backend/tests/aeatXml.contract.test.mjs
+      - services/aeat_validator/**
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
+      - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
+      - scripts/validate_aeat_xsd_bundle.py
+  pull_request:
+    branches:
+      - main
+    paths:
+      - src/backend/aeatXml.js
+      - src/backend/aeatHash.js
+      - src/backend/aeatSchemaRegistry.js
+      - src/backend/tests/aeatXml.contract.test.mjs
+      - services/aeat_validator/**
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
+      - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
+      - scripts/validate_aeat_xsd_bundle.py
+
+permissions:
+  contents: read
+
+jobs:
+  xml-and-xsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run backend contract tests
+        run: node --no-warnings --loader ./src/backend/tests/loader.mjs ./src/backend/tests/run-all.mjs
+      - name: Install pinned XSD validator
+        run: python -m pip install --disable-pip-version-check lxml==5.4.0
+      - name: Verify pinned XSD/WSDL bundle
+        run: python scripts/validate_aeat_xsd_bundle.py
+      - name: Validate XML fixtures against official XSDs
+        run: python -m unittest discover -s services/aeat_validator/tests -v
