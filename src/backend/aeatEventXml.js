@@ -553,7 +553,6 @@ export async function buildAeatRegistroEvento({
         isFirstEvent: aeatChain.isFirstEvent === true,
         generatedAt: normalizedGeneratedAt,
     });
-    const dataXml = _eventDataXml(normalizedType, eventData);
     const approvedEventData = eventDecision.eventData;
     const approvedOtherEventData = eventDecision.otherEventData;
     if (eventData !== undefined && _stableJson(eventData) !== _stableJson(approvedEventData)) {
