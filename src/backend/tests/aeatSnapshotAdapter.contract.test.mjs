@@ -25,6 +25,7 @@ const movement = {
         tipoRectificativa: null,
         descripcionOperacion: "PRUEBA SINTETICA NO FISCAL",
         importeTotal: 110,
+        baseImponibleOImporteNoSujeto: 100,
         cuotaTotal: 10,
         tipoImpositivo: 0.1,
         tipoRecargoEquivalencia: 0,
