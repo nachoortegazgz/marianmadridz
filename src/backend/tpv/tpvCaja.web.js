@@ -1,10 +1,9 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { getMyCajeroContext } from "backend/security";
 import { enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
-import { appendTpvAudit, appendQaSyntheticCompensationDisposition, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedCajaActual, migrateSyntheticLegacyCajaActual, repairTpvSessionCloseFromTicketZ, withTpvSessionLock } from "backend/tpv/tpvRepository";
+import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedCajaActual, repairTpvSessionCloseFromTicketZ, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
 import { wql } from "backend/dataAccess";
 import { fromMinorUnits, makeTpvPayload, toMinorUnits } from "backend/tpv/tpvUtils";
@@ -91,78 +90,6 @@ function madridDayKey(date = new Date()) {
     return values.year + values.month + values.day;
 }
 
-
-/**
- * Administrative-only migration for the explicitly confirmed synthetic QA
- * opening-fund singleton. It does not create sales, cash movements or sessions.
- */
-export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
-    Permissions.Admin,
-    async (input = {}) => {
-        const traceId = makeTraceId("tpv-admin-synthetic-caja-migration");
-        try {
-            if (input?.confirmSyntheticQa !== true || Number(input?.expectedOpeningCash) !== 500) {
-                throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_CONFIRMATION_REQUIRED");
-            }
-            const operator = await getMyCajeroContext(traceId);
-            const result = await migrateSyntheticLegacyCajaActual(traceId, {
-                actorId: operator.actorId,
-                expectedOpeningCash: 500,
-            });
-            return {
-                status: "SUCCESS",
-                data: {
-                    created: result.created,
-                    replayed: result.replayed,
-                    auditPersisted: result.auditPersisted,
-                    auditId: result.auditId,
-                    snapshot: result.snapshot,
-                    economicEntriesCreated: 0,
-                },
-                error: null,
-                traceId,
-                persisted: true,
-            };
-        } catch (error) {
-            return errorResult(error, "TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_FAILED", traceId, {
-                persisted: error?.persisted === true,
-                recoverable: error?.requiresReconciliation === true,
-            });
-        }
-    }
-);
-
-/**
- * Appends an immutable QA disposition. The original COMPENSATION row is never
- * updated; the cron consults the resulting event before automatic replay.
- */
-export const registerQaSyntheticCompensationDispositionAdmin = webMethod(
-    Permissions.Admin,
-    async (input = {}) => {
-        const traceId = makeTraceId("tpv-admin-qa-compensation-disposition");
-        try {
-            const operator = await getMyCajeroContext(traceId);
-            const result = await appendQaSyntheticCompensationDisposition(traceId, {
-                actorId: operator.actorId,
-                compensationId: input?.compensationId,
-                expectedOrderId: input?.expectedOrderId,
-                expectedOrderNumber: input?.expectedOrderNumber,
-                expectedAmountMinor: Number(input?.expectedAmountMinor),
-                reason: input?.reason,
-                confirmSyntheticQa: input?.confirmSyntheticQa === true,
-            });
-            if (!result.persisted || !result.auditId) {
-                throw new Error("TPV_QA_SYNTHETIC_DISPOSITION_AUDIT_NOT_CONFIRMED");
-            }
-            return { status: "SUCCESS", data: result, error: null, traceId, persisted: true };
-        } catch (error) {
-            return errorResult(error, "TPV_QA_SYNTHETIC_DISPOSITION_FAILED", traceId, {
-                persisted: error?.persisted === true,
-                recoverable: error?.requiresReconciliation === true,
-            });
-        }
-    }
-);
 
 export const obtenerEstadoCaja = webMethod(
     Permissions.Anyone,
