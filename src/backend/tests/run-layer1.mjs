@@ -19,6 +19,7 @@ const suites = [
   'tpv.z-close-session.regression.test.mjs',
   'tpv.sale-resolution.core.test.mjs',
   'tpv-record-nature.test.mjs',
+  'qa-record-marker.test.mjs',
   'tpv.sale-preparation.core.test.mjs',
   'tpv-ui.qa-source.test.mjs',
   'tpv.cash-state-error-banner.contract.test.mjs',
