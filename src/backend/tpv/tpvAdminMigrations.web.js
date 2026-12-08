@@ -27,13 +27,13 @@ export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-admin-synthetic-caja-migration");
         try {
-            if (input?.confirmSyntheticQa !== true || Number(input?.expectedOpeningCash) !== 500) {
+            if (input?.confirmSyntheticQa !== true || Number(input?.expectedOpeningCash) !== 300) {
                 throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_CONFIRMATION_REQUIRED");
             }
             const operator = await getMyCajeroContext(traceId);
             const result = await migrateSyntheticLegacyCajaActual(traceId, {
                 actorId: operator.actorId,
-                expectedOpeningCash: 500,
+                expectedOpeningCash: 300,
             });
             return {
                 status: "SUCCESS",
