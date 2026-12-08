@@ -130,3 +130,11 @@ Fuentes:
 El inventario completo de valores PRUEBA y de datos reales a recopilar está en `docs/qa/VERIFACTU-PLACEHOLDER-INVENTORY.md`.
 
 **No se ha cambiado** ningún writer de caja, CMS, `CONFIG_SISTEMA_FISCAL`, serie fiscal, ledger histórico, certificado ni endpoint productivo.
+
+
+### V1.2 — validación de respuestas AEAT
+
+- Se amplía `services/aeat_validator/validator.py` para compilar y validar también `RESPUESTA_SUMINISTRO` y `RESPUESTA_CONSULTA` con los XSD oficiales ya fijados.
+- Se añade `summarize_submission_response()`: valida la respuesta antes de extraer estado global, espera, CSV y estados/códigos/descripciones por línea. Si el número de líneas no coincide con el esperado, devuelve `RESPONSE_RECORD_COUNT_MISMATCH`.
+- Se incorpora un fixture sintético de respuesta y test del parser. El estado `ACCEPTED` del fixture es un ejemplo local de contrato, no una respuesta real ni aceptación de AEAT.
+- No se cambia `aeatSoap.js` para enviar HTTP ni se persisten respuestas en Wix. El relay y el ledger de remisión siguen pendientes.
