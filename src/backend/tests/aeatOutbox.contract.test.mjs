@@ -212,3 +212,28 @@ test("AEAT-OUTBOX-06 refuses raw XML, missing validator proof and unsupported re
         /AEAT_OUTBOX_XML_VALIDATION_MISMATCH/,
     );
 });
+
+
+test("AEAT-OUTBOX-07 prepares RegistroAnulacion with original-invoice linkage", async () => {
+    const xml = "<sf:RegistroAnulacion>QA</sf:RegistroAnulacion>";
+    const anulacion = {
+        ...record("VERIFACTU"),
+        recordType: "RegistroAnulacion",
+        schemaKey: "REGISTRO_ANULACION",
+        sourceMovementId: "move-cancel-qa-001",
+        decisionId: "cancel-decision-qa-001",
+        decisionType: "CANCELLATION",
+        originalInvoiceMovementId: "move-original-qa-001",
+        originalInvoiceMovementHash: "e".repeat(64),
+        aeatSequenceNumber: 2,
+        recordHash: "f".repeat(64),
+        xml,
+        xmlSha256: sha(xml),
+    };
+    const prepared = await buildAeatRecordPreparedEventItem(anulacion, traceId);
+    assert.equal(prepared.payload.recordType, "RegistroAnulacion");
+    assert.equal(prepared.payload.decisionType, "CANCELLATION");
+    assert.equal(prepared.payload.classificationApprovalId, null);
+    assert.equal(prepared.payload.originalInvoiceMovementId, "move-original-qa-001");
+    assert.doesNotThrow(() => assertInsertAllowed(BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION, prepared));
+});
