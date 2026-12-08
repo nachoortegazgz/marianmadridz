@@ -130,9 +130,25 @@ test("AEAT-XML-03 builds a two-record remittance with linked chain", () => {
 });
 
 test("AEAT-XML-04 rejects unsupported fiscal profiles and modes", () => {
+    const noVerifactuAlta = buildAeatAltaRecord({
+        ...altaInput,
+        mode: "NO_VERIFACTU",
+    });
+    assert.equal(noVerifactuAlta.mode, "NO_VERIFACTU");
+    const noVerifactuAnulacion = buildAeatAnulacionRecord({
+        mode: "NO_VERIFACTU",
+        issuer: altaInput.issuer,
+        systemInfo: altaInput.systemInfo,
+        canceledInvoiceNumber: "F-2026-001",
+        canceledIssueDate: "08-12-2026",
+        generatedAt: altaInput.generatedAt,
+        isFirstRecord: true,
+        previousRecord: null,
+    });
+    assert.equal(noVerifactuAnulacion.mode, "NO_VERIFACTU");
     assert.throws(
-        () => buildAeatAltaRecord({ ...altaInput, mode: "NO_VERIFACTU" }),
-        /AEAT_XML_BUILDER_SUPPORTS_VERIFACTU_ONLY/,
+        () => buildAeatAltaRecord({ ...altaInput, mode: "UNKNOWN" }),
+        /AEAT_XML_MODE_INVALID/,
     );
     assert.throws(
         () => buildAeatAltaRecord({ ...altaInput, invoiceType: "R1" }),
