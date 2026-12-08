@@ -26,6 +26,7 @@ const suites = [
   'tpv-widget.contract.test.mjs',
   'tpv.initializer.schema.contract.test.mjs',
   'aeatQr.contract.test.mjs',
+  'aeatRecordBuilder.contract.test.mjs',
   'tpv.session-open.readback.contract.test.mjs',
   'tpv.write-rate-limit.contract.test.mjs',
   'tpv.transacciones.schema.contract.test.mjs',
