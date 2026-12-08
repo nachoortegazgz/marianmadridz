@@ -168,8 +168,8 @@ function _prepared(event) {
 }
 
 export async function buildAeatRecordPreparedEventItem(record, traceId) {
-    if (!record || !["RegistroAlta", "RegistroAnulacion"].includes(record.recordType) ||
-        !["REGISTRO_ALTA", "REGISTRO_ANULACION"].includes(record.schemaKey) ||
+    if (!record || record.recordType !== "RegistroAlta" ||
+        record.schemaKey !== "REGISTRO_ALTA" ||
         !["QA", "PRODUCTION"].includes(record.environment) ||
         !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1) {
         throw Object.assign(new Error("AEAT_OUTBOX_RECORD_METADATA_INVALID"), {
@@ -322,15 +322,24 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
     const source = signing?.payload;
     if (!signing || signing.eventType !== "AEAT_SIGNING_REQUESTED" ||
         !signedResult || signedResult.status !== "SIGNED" ||
-        String(signedResult.inputXmlSha256 || "").toLowerCase() !== source?.xmlSha256 ||
+        !signedResult.evidence || signedResult.evidence.validation !== "PASS" ||
+        String(signedResult.evidence.inputXmlSha256 || "").toLowerCase() !== source?.xmlSha256 ||
+        String(signedResult.evidence.schemaDigestSha256 || "").toLowerCase() !== source?.schemaDigestSha256 ||
         String(signedResult.signatureProfile || "") !== source?.signatureProfile ||
         String(signedResult.policyOid || "") !== source?.policyOid ||
-        signedResult.validationStatus !== "PASS") {
+        signedResult.signedNode !== source?.recordType ||
+        typeof signedResult.signedXml !== "string" || !signedResult.signedXml.trim()) {
         throw Object.assign(new Error("AEAT_OUTBOX_SIGNED_RESULT_INVALID"), {
             code: "AEAT_OUTBOX_SIGNED_RESULT_INVALID",
         });
     }
     const signedXmlSha256 = _hash(signedResult.signedXmlSha256, "signedXmlSha256");
+    const calculatedSignedXmlSha256 = await hashSHA256(signedResult.signedXml);
+    if (calculatedSignedXmlSha256.toLowerCase() !== signedXmlSha256) {
+        throw Object.assign(new Error("AEAT_OUTBOX_SIGNED_XML_DIGEST_MISMATCH"), {
+            code: "AEAT_OUTBOX_SIGNED_XML_DIGEST_MISMATCH",
+        });
+    }
     const certificateFingerprintSha256 = _hash(
         signedResult.certificateFingerprintSha256,
         "certificateFingerprintSha256",
@@ -353,6 +362,7 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
         signatureProfile: source.signatureProfile,
         policyOid: source.policyOid,
         signedXmlSha256,
+        signedNode: signedResult.signedNode,
         inputXmlSha256: source.xmlSha256,
         certificateFingerprintSha256,
         adapterVersion: _requiredText(signedResult.adapterVersion, "adapterVersion", 80),
