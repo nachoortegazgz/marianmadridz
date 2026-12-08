@@ -108,7 +108,10 @@ export function buildAeatSignatureContract(input = {}) {
         throw new TypeError("AEAT_SIGNATURE_ENVIRONMENT_NOT_ENABLED");
     }
 
-    const xml = _required(input.xml, "xml");
+    if (typeof input.xml !== "string" || input.xml.length === 0) {
+        throw new TypeError("AEAT_SIF_FIELD_REQUIRED:xml");
+    }
+    const xml = input.xml;
     const xmlSha256 = _required(input.xmlSha256, "xmlSha256").toUpperCase();
     const schemaDigestSha256 = _required(
         input.schemaDigestSha256,
