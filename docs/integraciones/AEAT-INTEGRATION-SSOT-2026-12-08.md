@@ -121,7 +121,7 @@ Fuentes:
 
 Se añade en la rama `feat/fiscal-canonical-snapshot-mapping-20261208` el contrato puro `src/backend/canonicalFiscalSnapshot.js` y su suite offline. Es un DTO de hechos aprobados, no un writer ni un registro AEAT persistido.
 
-- Ticket de mostrador sin NIF: F2 únicamente si el origen es `COUNTER_SALE` y la elegibilidad de factura simplificada se declara explícitamente. No se infiere F2 solo por faltar NIF.
+- Ticket de mostrador sin NIF: F2 únicamente si el origen es `COUNTER_SALE` y la elegibilidad de factura simplificada se declara explícitamente y debe estar verificada por backend (`simplifiedInvoiceEligibilityVerified=true`). No se infiere F2 solo por faltar NIF.
 - Cliente con NIF verificado por backend y razón social: F1. Reserva identificada también se clasifica F1. La validez material/censal del NIF y la obligación jurídica de factura completa requieren validación externa y aprobación fiscal; el contrato no sustituye esa comprobación.
 - Tipos, regímenes, calificaciones, exenciones y tipos impositivos se reciben explícitamente por línea. Se rechazan ausencias, claves desconocidas y combinaciones incompatibles. Los descuentos se asignan por línea antes del total de base; la cuota de cada línea se exige como dato explícito del cálculo fiscal autorizado, sin asumir una regla de redondeo.
 - Anticipos: el contrato conserva el identificador del documento de anticipo, su naturaleza explícita y el importe aplicado al saldo. La aplicación es liquidación de cobro, no descuento de base. Si el anticipo ya tuvo factura fiscal, su desglose y cuotas previas deben reconciliarse antes de construir el XML final; esta rama no automatiza esa compensación fiscal.
