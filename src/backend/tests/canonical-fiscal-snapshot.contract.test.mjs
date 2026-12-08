@@ -4,7 +4,7 @@ import { buildCanonicalFiscalSnapshot } from "../canonicalFiscalSnapshot.js";
 
 const source = { kind: "COUNTER_SALE", sourceId: "SALE-1", sourceRevision: "rev-1", occurredAt: "2026-12-08T10:00:00+01:00" };
 const invoice = { documentKind: "FISCAL_INVOICE", series: "MM-2026", number: "MM-2026-0001", issueDate: "2026-12-08", currency: "EUR", simplifiedInvoiceEligible: true };
-const lines = [{ lineId: "L1", description: "Corte", grossBaseMinor: 10000, discountMinor: 1000, taxTreatment: { kind: "TAXABLE", taxCode: "01", regimeKey: "01", classification: "S1", rateBps: 2100 } }];
+const lines = [{ lineId: "L1", description: "Corte", grossBaseMinor: 10000, discountMinor: 1000, taxMinor: 1890, taxTreatment: { kind: "TAXABLE", taxCode: "01", regimeKey: "01", classification: "S1", rateBps: 2100 } }];
 
 test("ticket mostrador sin NIF maps to F2 only with explicit simplified eligibility", () => {
   const result = buildCanonicalFiscalSnapshot({ source, invoice, lines });
@@ -17,7 +17,7 @@ test("customer tax ID maps to F1 and requires legal name", () => {
   const result = buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L", legalName: "Cliente prueba" }, lines });
   assert.equal(result.document.invoiceType, "F1");
   assert.equal(result.recipient.legalName, "Cliente prueba");
-  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L" }, lines }), /CUSTOMER_LEGALNAME_TEXT_INVALID/);
+  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L" }, lines }), /customer\.legalName_TEXT_INVALID/);
 });
 test("booking with identified customer maps to F1; booking without tax ID cannot silently become F2", () => {
   const booking = { ...source, kind: "BOOKING" };
@@ -28,7 +28,7 @@ test("F2 requires explicit legal eligibility; no F1/21% fallback exists", () => 
   const noEligibility = { ...invoice }; delete noEligibility.simplifiedInvoiceEligible;
   assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice: noEligibility, lines }), /SIMPLIFIED_INVOICE_ELIGIBILITY_NOT_CONFIRMED/);
   const noTreatment = [{ lineId: "L1", description: "Corte", grossBaseMinor: 10000, discountMinor: 0 }];
-  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: noTreatment }), /TAX_TREATMENT_OBJECT_REQUIRED/);
+  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: noTreatment }), /lines_0_taxTreatment_OBJECT_REQUIRED/);
 });
 test("discount is allocated on each line before VAT calculation", () => {
   const result = buildCanonicalFiscalSnapshot({ source, invoice, lines });
@@ -37,7 +37,7 @@ test("discount is allocated on each line before VAT calculation", () => {
   assert.equal(result.totals.totalMinor, 10890);
 });
 test("exempt and non-subject VAT treatments require explicit keys and never infer a rate", () => {
-  const exempt = [{ lineId: "E", description: "Operación exenta", grossBaseMinor: 5000, discountMinor: 0, taxTreatment: { kind: "EXEMPT", taxCode: "01", regimeKey: "01", exemptCode: "E1", rateBps: 0 } }];
+  const exempt = [{ lineId: "E", description: "Operación exenta", grossBaseMinor: 5000, discountMinor: 0, taxMinor: 0, taxTreatment: { kind: "EXEMPT", taxCode: "01", regimeKey: "01", exemptCode: "E1", rateBps: 0 } }];
   assert.equal(buildCanonicalFiscalSnapshot({ source, invoice, lines: exempt }).totals.taxMinor, 0);
   const nonSubject = [{ lineId: "N", description: "No sujeta", grossBaseMinor: 5000, discountMinor: 0, taxTreatment: { kind: "NON_SUBJECT", taxCode: "01", regimeKey: "01", classification: "N1", rateBps: 0 } }];
   assert.equal(buildCanonicalFiscalSnapshot({ source, invoice, lines: nonSubject }).lines[0].taxTreatment.classification, "N1");
@@ -51,6 +51,7 @@ test("advance deposit of 20 EUR is applied to final balance without reducing tax
   });
   assert.equal(result.totals.taxableBaseMinor, 9000);
   assert.equal(result.advanceApplication.appliedMinor, 2000);
+  assert.equal(result.aeatMapping.advanceTaxReconciliationRequired, true);
   assert.equal(result.totals.paidMinor, 10890);
   assert.equal(result.totals.outstandingMinor, 0);
   assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines, advanceApplication: { advanceDocumentId: "ADV-1", advanceDocumentKind: "ADVANCE_INVOICE", appliedMinor: 20000 } }), /ADVANCE_APPLICATION_EXCEEDS_INVOICE/);
