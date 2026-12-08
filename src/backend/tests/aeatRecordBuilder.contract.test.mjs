@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -64,6 +65,12 @@ test("AEAT-XML-01 builds deterministic local-only RegistroAlta F1 XML", () => {
     assert.equal(first.environment, "LOCAL_FIXTURE");
     assert.equal(first.fixtureClass, "PRUEBA_ONLY");
     assert.equal(first.submissionAllowed, false);
+    const remittance = buildAeatLocalRemittanceXml({ issuer, records: [first] });
+    const goldenXml = readFileSync(
+        new URL("./fixtures/aeat-reg-factu-prueba.xml", import.meta.url),
+        "utf8",
+    );
+    assert.equal(remittance.xml, goldenXml);
     assert.match(first.xml, /<sf:TipoFactura>F1<\/sf:TipoFactura>/);
     assert.match(first.xml, /<sf:IDDestinatario>/);
     assert.match(first.xml, /<sf:Huella>[A-F0-9]{64}<\/sf:Huella>/);
