@@ -290,7 +290,6 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
         "tpv/tpvMovimientos.web.js",
         "tpv/tpvCierres.web.js",
         "tpv/tpvAuditoria.web.js",
-        "tpv/tpvPermisos.web.js",
         "tpv/tpvUtils.web.js",
     ];
     const contents = await Promise.all(files.map(source));
@@ -311,7 +310,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     assert.doesNotMatch(sales, /recordNature|SYNTHETIC|REAL/);
     assert.match(sales, /TPV_SALE_NOT_READY/);
     assert.doesNotMatch(sales, /FISCAL_CONFIG_UNVERIFIED/);
-    assert.match(sales, /getMyCajeroContext/);
+    assert.match(sales, /getTpvIdentityContext/);
     assert.match(sales, /prepareTpvSaleCatalog/);
     assert.match(sales, /catalogVerified: true/);
     assert.match(sales, /taxVerified: true/);
@@ -368,7 +367,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
         movements.indexOf("export const obtenerMovimientosCaja")
     );
     assert.match(movementWriter, /resolveTpvContext\(traceId\)/);
-    assert.match(sales, /getMyCajeroContext/);
+    assert.match(sales, /getTpvIdentityContext/);
 });
 
 test("TPV catalog uses native Wix Contacts, Bookings services and Stores Catalog V3 without staff selection", async () => {
@@ -391,7 +390,7 @@ test("TPV catalog uses native Wix Contacts, Bookings services and Stores Catalog
     assert.match(movements, /const profesionalId = null/);
     assert.doesNotMatch(movements, /resolveAuthorizedProfessional|input\.profesionalId/);
     for (const file of [catalog, directory, movements]) {
-        assert.doesNotMatch(file, /TPV_IDENTITY_TYPES|listTpvIdentities|getTpvIdentity/);
+        assert.doesNotMatch(file, /TPV_IDENTITY_TYPES|listTpvIdentities|getTpvIdentity\s*\(/);
     }
     assert.match(catalog, /formattedValue/);
     assert.match(catalog, /precioMinor/);
@@ -732,7 +731,6 @@ test("TPV Z idempotent replay repairs the cash projection from the persisted clo
 
 test("TPV exports expose only the active keyset route; legacy offset export is removed", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
-    const permissions = await source("tpv/tpvPermisos.web.js");
     assert.doesNotMatch(exportModule, /export const exportarMovimientos = webMethod/);
     assert.doesNotMatch(exportModule, /(^|\W)PAGE_SIZE(\W|$)|offset: rawCursor|EXPORT_FIELDS|parseDate\(/);
     assert.match(exportModule, /const ACTIVE_EXPORT_PAGE_SIZE = 250/);
@@ -740,11 +738,9 @@ test("TPV exports expose only the active keyset route; legacy offset export is r
     assert.match(exportModule, /queryTpvExportRecordsPage\(/);
     assert.match(exportModule, /decodeCursor\(input\.cursor, "MOVEMENTS"/);
     assert.match(exportModule, /export const exportarAuditoriaTPV = webMethod/);
-    assert.match(exportModule, /await getMyCajeroContext\(traceId\)/);
+    assert.match(exportModule, /await getTpvIdentityContext\(traceId\)/);
     assert.match(exportModule, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
-    assert.match(permissions, /issueTicketX: true/);
-    assert.match(permissions, /exportMovements: true/);
 });
 
 
@@ -1020,7 +1016,6 @@ test("TPV operational ledger assertions and operator resolution are inside WebMe
 test("TPV close summary uses canonical sale states, normalized line totals and session-scoped payments", async () => {
     const repository = await source("tpv/tpvRepository.js");
     const closeCore = await source("tpv/tpvCierresCore.js");
-    const permissions = await source("tpv/tpvPermisos.web.js");
     const movements = await source("tpv/tpvMovimientos.web.js");
 
     assert.match(repository, /item\.status === "CONFIRMADA" \|\| item\.status === "CONFIRMED"/);
@@ -1034,7 +1029,6 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
     assert.doesNotMatch(closeCore, /queryTpvRecords\(TPV_COLLECTIONS\.VENTA_LINEAS/);
     assert.match(closeCore, /for \(const line of Array\.isArray\(sale\.lineas\) \? sale\.lineas : \[\]\)/);
     assert.match(closeCore, /TPV_SALE_LINE_AMOUNT_INVALID/);
-    assert.match(permissions, /exportAudit: true/);
 });
 
 
@@ -1097,7 +1091,7 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
         assert.ok(start >= 0, method + " exists");
         const next = catalog.indexOf("export const ", start + 1);
         const block = catalog.slice(start, next < 0 ? catalog.length : next);
-        const guard = block.indexOf("await getMyCajeroContext(traceId)");
+        const guard = block.indexOf("await getTpvIdentityContext(traceId)");
         const rateLimit = block.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")');
         const handlerTry = block.indexOf("try {");
         assert.ok(handlerTry >= 0 && guard > handlerTry && rateLimit > guard,
@@ -1108,23 +1102,22 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
     const saleStart = sales.indexOf("export const validarVentaBorrador = webMethod(");
     const saleEnd = sales.indexOf("async function salePendingEnvelope", saleStart);
     const saleBlock = sales.slice(saleStart, saleEnd);
-    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await getMyCajeroContext(traceId)"));
-    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("await getMyCajeroContext(traceId)"));
+    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await getTpvIdentityContext(traceId)"));
+    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("await getTpvIdentityContext(traceId)"));
     assert.match(saleBlock, /preparationFailure\(error, traceId\)/);
 
     const configStart = config.indexOf("export const obtenerConfiguracionTPV = webMethod(");
     const configBlock = config.slice(configStart);
-    assert.ok(configBlock.indexOf("try {") < configBlock.indexOf("await getMyCajeroContext(traceId)"));
-    assert.ok(configBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > configBlock.indexOf("await getMyCajeroContext(traceId)"));
+    assert.ok(configBlock.indexOf("try {") < configBlock.indexOf("await getTpvIdentityContext(traceId)"));
+    assert.ok(configBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > configBlock.indexOf("await getTpvIdentityContext(traceId)"));
     assert.match(configBlock, /normalizeTpvError\(error, "TPV_CONFIG_READ_FAILED"\)/);
 });
 
 
 test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement and audit before completion", async () => {
-    const [refunds, controller, permissions, nativeCommerce, widget, sales] = await Promise.all([
+    const [refunds, controller, nativeCommerce, widget, sales] = await Promise.all([
         source("tpv/tpvRefunds.web.js"),
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
-        source("tpv/tpvPermisos.web.js"),
         source("tpv/tpvNativeCommerce.js"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
         source("tpv/tpvVentas.web.js"),
@@ -1139,7 +1132,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
         assert.ok(start >= 0, method + " is exported");
         const next = refunds.indexOf("export const ", start + 1);
         const block = refunds.slice(start, next < 0 ? refunds.length : next);
-        assert.ok(block.indexOf("try {") < block.indexOf("await getMyCajeroContext(traceId)"),
+        assert.ok(block.indexOf("try {") < block.indexOf("await getTpvIdentityContext(traceId)"),
             method + " authorization is inside its response boundary");
         assert.match(block, /errorResult\(/);
     }
@@ -1163,13 +1156,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND_OPTIONS"/);
     assert.match(controller, /case "REFUND_CALCULATE"/);
     assert.match(controller, /case "REFUND":/);
-    assert.match(permissions, /requestRefund: true/);
-    const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
-    assert.match(permissionMethod, /Permissions\.Anyone/);
-    assert.match(permissionMethod, /canOperate: true/);
-    assert.match(permissionMethod, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.match(permissionMethod, /normalizeTpvError/);
-    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
     assert.match(nativeCommerce, /externalRefund: true/);
     assert.match(sales, /saleId: record\._id/);
     assert.match(sales, /sessionId: record\.sessionId/);
@@ -1262,7 +1249,7 @@ test("TPV WebMethods require an active Wix identity without staff-role authoriza
         readFile(new URL("src/public/tpvPageController.js", repoRoot), "utf8"),
     ]);
     const identity = security.slice(
-        security.indexOf("export async function getMyCajeroContext"),
+        security.indexOf("export async function getTpvIdentityContext"),
         security.indexOf("\nexport async function requireCajero"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
@@ -1285,7 +1272,7 @@ test("TPV WebMethods require an active Wix identity without staff-role authoriza
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
         "tpv/tpvCierres.web.js", "tpv/tpvExport.web.js", "tpv/tpvMovimientos.web.js",
-        "tpv/tpvPermisos.web.js", "tpv/tpvRefunds.web.js", "tpv/tpvUtils.web.js",
+        "tpv/tpvRefunds.web.js", "tpv/tpvUtils.web.js",
         "tpv/tpvVentas.web.js",
     ];
     for (const path of modules) {
@@ -1295,7 +1282,7 @@ test("TPV WebMethods require an active Wix identity without staff-role authoriza
         if (path === "tpv/tpvCaja.web.js") {
             assert.match(content, /resolveTpvContext\(traceId\)/, path);
         } else {
-            assert.match(content, /getMyCajeroContext\(traceId\)/, path);
+            assert.match(content, /getTpvIdentityContext\(traceId\)/, path);
         }
     }
 });

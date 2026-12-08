@@ -57,8 +57,8 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
     ROL_WEBSITE.ESTILISTA,
 ]);
 
-// Roles utilizados por el helper legacy isCajero(); no se consultan desde TPV.
-const TPV_OPERATOR_ROLES = Object.freeze([
+// Legacy cash-role helper for non-v3 cash/fiscal routes; never used by TPV v3.
+const LEGACY_CASHIER_ROLES = Object.freeze([
     ROL_WEBSITE.ADMIN,
     ROL_WEBSITE.GESTION,
     ROL_WEBSITE.ESTILISTA,
@@ -80,15 +80,15 @@ function _safeString(value) {
     return String(value).trim();
 }
 
-const TPV_ROLE_ALIASES = Object.freeze({
+const WEBSITE_ROLE_ALIASES = Object.freeze({
     ADMIN: Object.freeze(["ADMIN", "ROL ADMIN", "ADMIN ROL"]),
     GESTION: Object.freeze(["GESTION", "ROL GESTION", "GESTION ROL"]),
     ESTILISTA: Object.freeze(["ESTILISTA", "ROL ESTILISTA", "ESTILISTA ROL"]),
 });
 
-function _normalizeTpvOperatorRole(value) {
+function _normalizeWebsiteRole(value) {
     const normalized = _safeString(value).toUpperCase().replace(/\s+/g, " ");
-    for (const [canonicalRole, aliases] of Object.entries(TPV_ROLE_ALIASES)) {
+    for (const [canonicalRole, aliases] of Object.entries(WEBSITE_ROLE_ALIASES)) {
         if (aliases.includes(normalized)) {
             return canonicalRole;
         }
@@ -175,7 +175,7 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
 
 function _readStaffRole(staff) {
     if (!staff || typeof staff !== "object") return "";
-    const role = _normalizeTpvOperatorRole(staff.roleWebsite);
+    const role = _normalizeWebsiteRole(staff.roleWebsite);
     return Object.values(ROL_WEBSITE).includes(role) ? role : "";
 }
 
@@ -539,7 +539,7 @@ export async function isCajero(traceId = null) {
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
 
     const role = _readStaffRole(staff);
-    return TPV_OPERATOR_ROLES.includes(role);
+    return LEGACY_CASHIER_ROLES.includes(role);
 }
 
 export async function isEstilista(traceId = null) {
@@ -605,7 +605,7 @@ function _createTpvAuthenticationRequiredError(traceId, cause = null) {
  * visitors and unresolved tokens without applying roles, MapaStaff or siteId
  * filters; native Wix page permissions remain the role/access configuration.
  */
-export async function getMyCajeroContext(traceId = null) {
+export async function getTpvIdentityContext(traceId = null) {
     let tokenInfo;
     try {
         tokenInfo = await auth.getTokenInfo();

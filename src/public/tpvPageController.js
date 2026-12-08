@@ -620,13 +620,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    TPV_PERMISSION_READ_FAILED: Object.freeze({
-        message: "No se han podido determinar los permisos del operador.",
-        solution: "Comprueba la identidad de Wix y el vínculo del perfil de Bookings; no se habilitan escrituras sin una identidad verificable.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_REFUND_SALE_NOT_FOUND: Object.freeze({
         message: "No se encuentra la venta original en el registro TPV.",
         solution: "Comprueba el identificador de venta del ticket; no introduzcas el identificador del pedido Wix.",

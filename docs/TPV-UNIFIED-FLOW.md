@@ -14,7 +14,7 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods usan `Permissions.Anyone`; `auth.getTokenInfo()` exige token activo USER/MEMBER para autenticar y atribuir la llamada. No se aplica filtro por rol, staff, siteId o MapaStaff; un siteId distinto no bloquea la operativa.
+Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods TPV de dominio usan `Permissions.Anyone`; `auth.getTokenInfo()` exige token activo USER/MEMBER para autenticar y atribuir la llamada. No se aplica filtro por rol, staff, siteId o MapaStaff; un siteId distinto no bloquea la operativa.
 
 ## 2. Bloqueos
 
@@ -57,7 +57,7 @@ Identidad transaccional:
 
 ## 5. Errores explícitos
 
-El normalizador común integrado en `main` es `src/backend/tpv/tpvError.js`. Su contrato se mantiene independiente de la validación Runtime.
+El normalizador común integrado en `main` es `src/backend/tpv/tpvError.js`. Su contrato se mantiene independiente de la validación Runtime. No existe un endpoint paralelo `obtenerPermisosTPV`: la interfaz consulta directamente los WebMethods de dominio y sus precondiciones operativas.
 
 Contrato público:
 - `status`, `data`, `error` y `traceId`.
@@ -66,7 +66,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` solo se usa para atribución opcional; no autoriza ni bloquea lectura/escritura.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` exige una identidad Wix activa `USER` o `MEMBER` para autenticar la invocación del WebMethod. No comprueba roles ni sustituye los permisos nativos de página; no se consulta `MapaStaff` para autorizar. La lectura opcional de `MapaStaff` solo aporta nombre visible.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
@@ -114,7 +114,7 @@ Ambos roles tienen acceso a la página y permiso funcional para operar todos los
 **Regla de implementación:** Wix decide quién entra en la página y qué roles tienen acceso. El backend TPV no vuelve a decidir qué ficha de personal o rol puede operar.
 
 - Los diez módulos WebMethod TPV v3 usan `Permissions.Anyone`; no usan `Permissions.SiteMember`/`Permissions.Admin` ni guards de rol.
-- `getMyCajeroContext()` exige únicamente un token Wix activo de tipo `USER` o `MEMBER` para autenticar la llamada y atribuirla. No consulta staff ni exige un rol de `MapaStaff`. Un visitante anónimo o token no resuelto no es una identidad de operador.
+- `getTpvIdentityContext()` exige únicamente un token Wix activo de tipo `USER` o `MEMBER` para autenticar la llamada y atribuirla. No consulta staff ni exige un rol de `MapaStaff`. Un visitante anónimo o token no resuelto no es una identidad de operador.
 - `resolveTpvContext()` añade los datos técnicos comunes del ledger y del rate limit; no autoriza por rol.
 - `MapaStaff` puede aportar un nombre visible opcional; nunca concede ni deniega permisos TPV.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC ni autorización por operador.
@@ -260,7 +260,7 @@ Ambos roles tienen acceso a la página y permiso funcional para operar todos los
 **Regla de implementación:** Wix decide quién entra en la página y qué roles tienen acceso. El backend TPV no vuelve a decidir qué ficha de personal o rol puede operar. No añadir comprobaciones de autorización por usuario, rol, `memberId`, `contactId`, `siteId`, colaborador, `MapaStaff` o `rolWebsite`. La única comprobación técnica de identidad es exigir token Wix activo `USER`/`MEMBER` para autenticar la llamada y atribuirla; no concede ni deniega acceso por rol.
 
 - Los diez módulos WebMethod TPV v3 usan `Permissions.Anyone`; no usan `Permissions.SiteMember`/`Permissions.Admin` ni guards de rol `requireAdmin`, `requireCajero`, `isAdmin` o `isCajero`.
-- `getMyCajeroContext()` exige token Wix activo `USER`/`MEMBER`; si no existe o no se resuelve, devuelve error de autenticación. No consulta ficha de staff ni exige rol. `resolveTpvContext()` añade atribución técnica y rate limit.
+- `getTpvIdentityContext()` exige token Wix activo `USER`/`MEMBER`; si no existe o no se resuelve, devuelve error de autenticación. No consulta ficha de staff ni exige rol. `resolveTpvContext()` añade atribución técnica y rate limit.
 - `MapaStaff` puede aportar un nombre visible opcional; nunca concede, deniega ni modifica permisos TPV.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC ni autorización por operador.
 - Los botones pueden permanecer deshabilitados por precondiciones de negocio (sesión de caja, datos/importe válidos, confirmación externa, función no soportada o estado de conciliación), nunca por identidad o rol.

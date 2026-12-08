@@ -332,7 +332,7 @@ test('SECURITY-TPV-IDENTITY-01 accepts active MEMBER identity independently of s
   try {
     mocks.wixData._reset();
     mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId };
-    const collaborator = await security.getMyCajeroContext('tpv-wix-user');
+    const collaborator = await security.getTpvIdentityContext('tpv-wix-user');
     assert.equal(collaborator.operatorId, 'WIX_USER:' + userId);
     assert.equal(collaborator.identityKind, 'USER');
     assert.equal(collaborator.identityResolved, true);
@@ -348,29 +348,29 @@ test('SECURITY-TPV-IDENTITY-01 accepts active MEMBER identity independently of s
         };
       },
     };
-    const memberWithoutStaffRecord = await security.getMyCajeroContext('tpv-member-without-staff-record');
+    const memberWithoutStaffRecord = await security.getTpvIdentityContext('tpv-member-without-staff-record');
     assert.equal(memberWithoutStaffRecord.operatorId, 'WIX_MEMBER:' + memberId);
     assert.equal(memberWithoutStaffRecord.identityKind, 'MEMBER');
     assert.equal(memberWithoutStaffRecord.identityResolved, true);
 
-    const memberWithoutCanonicalStaffRole = await security.getMyCajeroContext('tpv-member-without-canonical-staff-role');
+    const memberWithoutCanonicalStaffRole = await security.getTpvIdentityContext('tpv-member-without-canonical-staff-role');
     assert.equal(memberWithoutCanonicalStaffRole.operatorId, 'WIX_MEMBER:' + memberId);
     assert.equal(memberWithoutCanonicalStaffRole.identityResolved, true);
     assert.equal(staffLookupCount, 0, 'TPV identity attribution must not query the staff directory');
 
     mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
-    const crossSiteMember = await security.getMyCajeroContext('tpv-cross-site-member');
+    const crossSiteMember = await security.getTpvIdentityContext('tpv-cross-site-member');
     assert.equal(crossSiteMember.identityResolved, true);
 
     mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
     await assert.rejects(
-      () => security.getMyCajeroContext('tpv-visitor-authentication'),
+      () => security.getTpvIdentityContext('tpv-visitor-authentication'),
       { code: 'TPV_AUTHENTICATION_REQUIRED' }
     );
 
     mocks.auth._tokenInfo = null;
     await assert.rejects(
-      () => security.getMyCajeroContext('tpv-missing-token'),
+      () => security.getTpvIdentityContext('tpv-missing-token'),
       { code: 'TPV_AUTHENTICATION_REQUIRED' }
     );
   } finally {

@@ -428,28 +428,13 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
-test("TPV widget exposes authorized physical and commercial capabilities independently of fiscal gates", async () => {
+test("TPV widget actions are not gated by a static role-capability endpoint", async () => {
     const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
-    const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
-    assert.match(permissions, /operationalWritesAvailable: true/);
-    assert.match(permissions, /access: "ALLOWED"/);
-    assert.match(permissions, /canRead: true/);
-    assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite/);
-    assert.match(permissions, /createSale: true/);
-    assert.match(permissions, /acceptPayment: true/);
-    assert.match(permissions, /openSession: true/);
-    assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /requestRefund: true/);
-    assert.match(permissions, /issueTicketZ: true/);
-    assert.match(permissions, /exportAudit: true/);
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
+    assert.doesNotMatch(html, /obtenerPermisosTPV|BUTTON_CAPABILITIES/);
     assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
-    for (const capability of ["issueTicketX", "exportMovements"]) assert.match(permissions, new RegExp(capability + ": true"));
-    assert.doesNotMatch(permissions, /testRuntimeAvailable|testRuntimeMode/);
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
@@ -906,12 +891,11 @@ test("widget bridge publishes MM_CONTEXT after MM_READY when both directions are
 
 
 test("TPV widget buttons are capability-aligned with authenticated backend operations and native collections", async () => {
-    const [html, controller, caja, cierres, permissions, catalog, config, repository] = await Promise.all([
+    const [html, controller, caja, cierres, catalog, config, repository] = await Promise.all([
         source("#htmlTPV.txt"),
         source("src/public/tpvPageController.js"),
         source("src/backend/tpv/tpvCaja.web.js"),
         source("src/backend/tpv/tpvCierres.web.js"),
-        source("src/backend/tpv/tpvPermisos.web.js"),
         source("src/backend/tpv/tpvCatalogo.web.js"),
         source("src/backend/internalConfig.js"),
         source("src/backend/tpv/tpvRepository.js"),
@@ -950,16 +934,11 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /transactionId: null/);
     assert.match(repository, /ticketTotal: null/);
 
-    // The operator is a Wix-authenticated member; permissions are server-owned.
-    assert.match(permissions, /readCatalog: true/);
-    assert.match(permissions, /searchCustomers: true/);
-    assert.match(permissions, /readCashSummary: true/);
-    assert.match(permissions, /readAudit: true/);
-    assert.match(permissions, /acceptPayment: true/);
-    assert.match(permissions, /printReceipt: true/);
+    // The page has no secondary capability/role endpoint; controls depend on session and domain state.
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
+    assert.doesNotMatch(html, /accessState|canOperate|operationalWritesAvailable|BUTTON_CAPABILITIES/);
     assert.match(html, /SESSION_REQUIRED_CONTROLS/);
     assert.match(html, /"printLast"/);
-    assert.match(permissions, /printReceipt: true/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
     assert.match(html, /TICKET DE VENTA · COPIA/);
     assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);

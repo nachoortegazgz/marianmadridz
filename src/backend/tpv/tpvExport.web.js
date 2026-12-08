@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import {
     CONTROL_TYPE,
@@ -220,7 +220,7 @@ export const exportarMovimientosCaja = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvLedgerTypeSupported("physical");
             const sessionId = sessionIdFromInput(input);
@@ -256,7 +256,7 @@ export const exportarAuditoriaTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-audit-export");
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvLedgerTypeSupported("audit");
             const sessionId = sessionIdFromInput(input);

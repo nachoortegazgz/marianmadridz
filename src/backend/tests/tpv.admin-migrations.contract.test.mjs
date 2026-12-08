@@ -6,7 +6,7 @@ test("synthetic CajaActual migration and QA disposition endpoints require Wix Ad
     const source = await readFile(new URL("../tpv/tpvAdminMigrations.web.js", import.meta.url), "utf8");
     assert.match(source, /export const migrateSyntheticLegacyCajaActualAdmin = webMethod\(\s*Permissions\.Admin/);
     assert.match(source, /export const registerQaSyntheticCompensationDispositionAdmin = webMethod\(\s*Permissions\.Admin/);
-    assert.equal((source.match(/await getMyCajeroContext\(traceId\)/g) || []).length, 2);
+    assert.equal((source.match(/await getTpvIdentityContext\(traceId\)/g) || []).length, 2);
     assert.match(source, /migrateSyntheticLegacyCajaActual\(traceId/);
     assert.match(source, /appendQaSyntheticCompensationDisposition\(traceId/);
     assert.match(source, /economicEntriesCreated: 0/);

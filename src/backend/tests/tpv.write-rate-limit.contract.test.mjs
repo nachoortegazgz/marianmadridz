@@ -41,10 +41,10 @@ test("TPV GCRA policies and helper fail closed for unknown surfaces", async () =
 test("TPV financial write methods apply the distributed per-operator write limiter", async () => {
     const contracts = [
         ["../tpv/tpvCaja.web.js", "abrirSesionCaja", "resolveTpvContext"],
-        ["../tpv/tpvVentas.web.js", "registrarVenta", "getMyCajeroContext"],
+        ["../tpv/tpvVentas.web.js", "registrarVenta", "getTpvIdentityContext"],
         ["../tpv/tpvMovimientos.web.js", "registrarMovimientoCaja", "resolveTpvContext"],
         ["../tpv/tpvCierres.web.js", "generarCierreZ", "resolveTpvContext"],
-        ["../tpv/tpvRefunds.web.js", "solicitarDevolucionTPV", "getMyCajeroContext"],
+        ["../tpv/tpvRefunds.web.js", "solicitarDevolucionTPV", "getTpvIdentityContext"],
     ];
     for (const [path, method, identity] of contracts) {
         await assertRateLimited({
@@ -57,30 +57,24 @@ test("TPV financial write methods apply the distributed per-operator write limit
 test("TPV reads, catalog, audit and exports apply the distributed per-operator read limiter", async () => {
     const contracts = [
         ["../tpv/tpvCaja.web.js", "obtenerEstadoCaja", "resolveTpvContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvVentas.web.js", "validarVentaBorrador", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvVentas.web.js", "obtenerEstadoVentaTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvMovimientos.web.js", "obtenerMovimientosCaja", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvExport.web.js", "exportarMovimientosCaja", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvExport.web.js", "exportarAuditoriaTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCierres.web.js", "obtenerResumenCaja", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvVentas.web.js", "validarVentaBorrador", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvVentas.web.js", "obtenerEstadoVentaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvMovimientos.web.js", "obtenerMovimientosCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvExport.web.js", "exportarMovimientosCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvExport.web.js", "exportarAuditoriaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCierres.web.js", "obtenerResumenCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvCierres.web.js", "generarTicketX", "resolveTpvContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "buscarClientesTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "obtenerServicios", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "obtenerProductos", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "obtenerVariantesProducto", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvRefunds.web.js", "obtenerOpcionesDevolucionTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvRefunds.web.js", "calcularDevolucionTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvAuditoria.web.js", "obtenerAuditoriaTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvUtils.web.js", "obtenerConfiguracionTPV", "getMyCajeroContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "buscarClientesTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "obtenerServicios", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "obtenerProductos", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "obtenerVariantesProducto", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvRefunds.web.js", "obtenerOpcionesDevolucionTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvRefunds.web.js", "calcularDevolucionTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvAuditoria.web.js", "obtenerAuditoriaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvUtils.web.js", "obtenerConfiguracionTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
     ];
     for (const [path, method, identity, limiter] of contracts) {
         await assertRateLimited({ path, method, identity, limiter });
     }
 
-    const permissions = await methodBlock("../tpv/tpvPermisos.web.js", "obtenerPermisosTPV");
-    assert.match(permissions, /webMethod\(\s*Permissions\.Anyone/);
-    assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.match(permissions, /getMyCajeroContext/);
-    assert.match(permissions, /enforceTpvRateLimit/);
 });

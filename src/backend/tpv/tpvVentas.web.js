@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { validateSaleDraft } from "backend/tpv/tpvValidation";
 import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/tpv/tpvEnvelope";
@@ -122,7 +122,7 @@ export const validarVentaBorrador = webMethod(
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvPaymentMethodsSupported(venta?.pagos);
             const prepared = await prepareTpvSaleCatalog(venta?.lineas);
@@ -787,7 +787,7 @@ export const registrarVenta = webMethod(
         let customerContactId = null;
         let operatorResourceId = null;
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
@@ -1127,7 +1127,7 @@ export const registrarCobroVentaPendiente = webMethod(
         let paymentIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             await enforceTpvRateLimit(operator.operatorId, traceId);
             const saleId = String(input.saleId || "").trim();
@@ -1351,7 +1351,7 @@ export const cancelarVentaPendienteTPV = webMethod(
         let cancellationIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
             const saleId = String(input.saleId || "").trim();
             const sessionId = String(input.sessionId || "").trim();
@@ -1517,7 +1517,7 @@ export const obtenerEstadoVentaTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
