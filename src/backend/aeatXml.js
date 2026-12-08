@@ -1,7 +1,7 @@
 /*
 =============================================================================
 MODULE: backend/aeatXml.js
-RESPONSIBILITY: Deterministic XML builders for the explicitly supported
+RESPONSIBILITY: Deterministic XML builders (schema-validated by the isolated AEAT validator) for the explicitly supported
 VERI*FACTU invoice profile, using pinned AEAT TikeV1.0 schema contracts.
 SCOPE: No tax calculation, fiscal classification, source-of-truth writes,
 XSD validation, signature, SOAP transport, or AEAT submission.
