@@ -134,6 +134,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Verify VeriFactu package CommonJS compatibility in Node
+        run: |
+          npm install --prefix "$RUNNER_TEMP/verifactu-a" --ignore-scripts --no-audit --no-fund --no-save \
+            @verifactu-js/core@0.2.1 @verifactu-js/validation@0.1.1 \
+            @verifactu-js/qr@0.1.2 @verifactu-js/xml@0.1.1 qrcode@1.5.4
+          npm install --prefix "$RUNNER_TEMP/verifactu-b" --ignore-scripts --no-audit --no-fund --no-save \
+            @doscientos/verifactu@0.1.26
+          VERIFACTU_A_ROOT="$RUNNER_TEMP/verifactu-a" \
+          VERIFACTU_B_ROOT="$RUNNER_TEMP/verifactu-b" \
+            node scripts/verify-verifactu-package-compat.cjs
+
       - name: Run Layer 1
         run: npm run test:layer1
 
