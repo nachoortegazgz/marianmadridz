@@ -1,5 +1,13 @@
-const VERIFACTU_QR_BASE_URL =
-    "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR";
+const QR_ENDPOINTS = Object.freeze({
+    VERIFACTU: Object.freeze({
+        TEST_EXTERNAL: "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR",
+        PRODUCTION: "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR",
+    }),
+    NO_VERIFACTU: Object.freeze({
+        TEST_EXTERNAL: "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu",
+        PRODUCTION: "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu",
+    }),
+});
 
 function _requiredAscii(value, maxLength) {
     if (typeof value !== "string") return null;
@@ -28,28 +36,53 @@ function _formatIssueDate(value) {
     return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
-export function buildVerifactuQrUrl(input = {}) {
+/**
+ * Builds the AEAT QR URL for a final issued invoice.
+ * The QA project defaults to the AEAT external test endpoint. Production URL
+ * generation is deliberately disabled until a separate fiscal release gate.
+ */
+export function buildAeatQrUrl(input = {}) {
     const data = input && typeof input === "object" && !Array.isArray(input)
         ? input
         : {};
-    const { issuerTaxId, invoiceNumber, issueDate, totalAmount } = data;
-    const nif = _requiredAscii(issuerTaxId, 20)?.toUpperCase();
+    const {
+        issuerTaxId,
+        invoiceNumber,
+        issueDate,
+        totalAmount,
+        mode = "VERIFACTU",
+        environment = "TEST_EXTERNAL",
+    } = data;
+
+    if (!Object.prototype.hasOwnProperty.call(QR_ENDPOINTS, mode)) {
+        throw new Error("FISCAL_QR_MODE_INVALID");
+    }
+    if (environment !== "TEST_EXTERNAL") {
+        throw new Error("FISCAL_QR_PRODUCTION_DISABLED");
+    }
+
+    const nif = _requiredAscii(issuerTaxId, 9)?.toUpperCase();
     const seriesNumber = _requiredAscii(invoiceNumber, 60);
     const formattedDate = _formatIssueDate(issueDate);
-    const cents = typeof totalAmount === "number"
-        ? Math.round(totalAmount * 100)
-        : Number.NaN;
-
-    if (!nif || !seriesNumber || !formattedDate ||
-        !Number.isSafeInteger(cents) || cents < 0) {
+    const amountText = typeof totalAmount === "number" && Number.isFinite(totalAmount)
+        ? String(totalAmount)
+        : "";
+    const amountMatch = /^(0|[1-9]\d{0,11})(?:\.(\d{1,2}))?$/.exec(amountText);
+    if (!nif || !/^[A-Z0-9]{9}$/.test(nif) || !seriesNumber || !formattedDate || !amountMatch) {
         throw new Error("FISCAL_QR_INPUT_INVALID");
     }
+    const amount = amountMatch[1] + "." + (amountMatch[2] || "").padEnd(2, "0");
 
     const params = [
         `nif=${encodeURIComponent(nif)}`,
         `numserie=${encodeURIComponent(seriesNumber)}`,
         `fecha=${encodeURIComponent(formattedDate)}`,
-        `importe=${encodeURIComponent((cents / 100).toFixed(2))}`,
+        `importe=${encodeURIComponent(amount)}`,
     ];
-    return `${VERIFACTU_QR_BASE_URL}?${params.join("&")}`;
+    return `${QR_ENDPOINTS[mode][environment]}?${params.join("&")}`;
+}
+
+/** Backward-compatible wrapper for the selected VERI*FACTU product mode. */
+export function buildVerifactuQrUrl(input = {}) {
+    return buildAeatQrUrl({ ...input, mode: "VERIFACTU" });
 }

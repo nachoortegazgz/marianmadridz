@@ -2,7 +2,7 @@
 =============================================================================
 MODULE: backend/aeatHash.js
 RESPONSIBILITY: Pure VERI*FACTU invoice-record hash contract (AEAT v0.1.2).
-SCOPE: Hash input construction for RegistroAlta and RegistroAnulacion only.
+SCOPE: Hash input construction for RegistroAlta, RegistroAnulacion and RegistroEvento.
 IMPORTANT: This module is intentionally not wired to ledger writers. Writers
 must be integrated only after their immutable source fields and XML contract
 have been reconciled. Never recalculate historical hashes.
@@ -124,4 +124,52 @@ export function buildAeatAnulacionHashInput({
 
 export function computeAeatAnulacionHash(fields) {
     return _hash(buildAeatAnulacionHashInput(fields));
+}
+
+
+/**
+ * Builds the AEAT v0.1.2 input string for RegistroEvento.
+ * Field order follows the official hash specification. The official v0.1.2
+ * hash document publishes invoice vectors but no event golden vector; callers
+ * must still validate event XML against the pinned EventosSIF.xsd.
+ */
+export function buildAeatEventoHashInput({
+    systemInfoNif,
+    systemInfoOtherId,
+    softwareId,
+    softwareVersion,
+    installationNumber,
+    issuerTaxId,
+    eventType,
+    previousEventHash,
+    isFirstEvent,
+    generatedAt,
+} = {}) {
+    const nif = systemInfoNif === null || systemInfoNif === undefined
+        ? ""
+        : String(systemInfoNif).trim();
+    const otherId = systemInfoOtherId === null || systemInfoOtherId === undefined
+        ? ""
+        : String(systemInfoOtherId).trim();
+
+    if (Boolean(nif) === Boolean(otherId)) {
+        throw new TypeError("AEAT_HASH_EVENT_SYSTEM_ID_EXCLUSIVE");
+    }
+
+    const huellaEvento = _normalizePreviousHash(previousEventHash, isFirstEvent);
+    return [
+        "NIF=" + nif,
+        "ID=" + otherId,
+        "IdSistemaInformatico=" + _requiredText(softwareId, "softwareId"),
+        "Version=" + _requiredText(softwareVersion, "softwareVersion"),
+        "NumeroInstalacion=" + _requiredText(installationNumber, "installationNumber"),
+        "NIF=" + _requiredText(issuerTaxId, "issuerTaxId"),
+        "TipoEvento=" + _requiredText(eventType, "eventType"),
+        "HuellaEvento=" + huellaEvento,
+        "FechaHoraHusoGenEvento=" + _requiredText(generatedAt, "generatedAt"),
+    ].join("&");
+}
+
+export function computeAeatEventoHash(fields) {
+    return _hash(buildAeatEventoHashInput(fields));
 }

@@ -1,0 +1,114 @@
+# AEAT / VERI*FACTU — Registro SSOT de especificaciones e integración
+
+**Corte:** 2026-12-08  
+**Rama de trabajo:** `fix/mvp-hardening-aeat-20261208`  
+**Estado:** implementación parcial de contratos puros; NO-GO fiscal / no desplegado / no remitido.  
+**Fuentes:** BOE, sede electrónica AEAT y especificaciones oficiales enlazadas abajo. El ADR XAdES aportado por el propietario se ha usado como propuesta de arquitectura, no como prueba de implementación ni como autoridad normativa.
+
+> Este documento fija qué fuente es SSOT para cada elemento, qué está implementado y qué evidencia falta. No declara certificación ni cumplimiento normativo del 100 %.
+
+## 1. Jerarquía SSOT
+
+1. **Normativa legal SSOT:** texto consolidado publicado en BOE. La Orden HAC/1177/2024 y el RD 1007/2023 gobiernan obligaciones, contenido, conservación, modalidades y representación. La asesoría debe confirmar aplicabilidad, territorio, régimen y emisor.
+2. **Especificación técnica SSOT por elemento:** para cada artefacto técnico AEAT, la versión publicada por AEAT en su sede/desarrolladores es la única fuente de verdad de su ámbito (XSD/WSDL, hash, firma, QR, validaciones y respuestas). Los contratos del proyecto adaptan estas reglas; nunca las sustituyen.
+3. **SSOT del hecho económico:** Wix Apps gobierna sus entidades nativas; Wix CMS/DAL y los writers canónicos del proyecto gobiernan las entidades propias. El registro fiscal debe derivarse de un snapshot inmutable de los hechos aprobados, no de datos del navegador ni de proyecciones.
+4. **SSOT del código y del mapping de integración:** GitHub `main` gobierna el código integrado. Este documento y los contratos `src/backend/aeat*.js` gobiernan el mapping técnico del proyecto, versionado y trazabilidad, subordinados a BOE/AEAT.
+5. **Capa 3 SharePoint:** custodia evidencias minimizadas después de su validación. Nunca genera, firma, remite ni modifica registros AEAT.
+
+## 2. Modalidad fiscal decidida y efecto sobre la firma
+
+El dossier de producto `docs/architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md` documenta la decisión de producto: **SIF propio en Wix Velo, modalidad VERI*FACTU**, condicionada a la confirmación de aplicabilidad y al cumplimiento de los gates.
+
+La AEAT distingue:
+- **VERI*FACTU:** remisión inmediata de los registros de facturación; no exige firma XAdES individual de cada registro ni obliga a generar registros de evento adicionales.
+- **NO VERI*FACTU:** conservación sin remisión ordinaria, con obligaciones adicionales; debe firmar todos los registros que genere (alta, anulación y evento) mediante XAdES Enveloped y conservar el registro de eventos.
+
+Por tanto, el adaptador XAdES del ADR aportado queda como capacidad aislada para NO VERI*FACTU o firma voluntaria expresa. No se convierte en requisito de la modalidad VERI*FACTU elegida. No se custodiarán claves privadas en Wix CMS, frontend, repositorio, fixtures ni logs.
+
+Fuentes:
+- [AEAT FAQ — Firma](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/firma.html)
+- [AEAT — Modalidades de cumplimiento](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html)
+- [Orden HAC/1177/2024, art. 14](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138)
+
+## 3. Registro de especificaciones oficiales por elemento
+
+| Elemento | Fuente técnica AEAT SSOT | Versión / identificación comprobada | Estado local |
+|---|---|---|---|
+| XML de remisión y operaciones | [Descripción de servicios de remisión](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_Descripcion_SWeb.pdf) | 1.0.3 · 28-07-2025 | Leído; no implementado |
+| WSDL | [SistemaFacturacion.wsdl](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/SistemaFacturacion.wsdl) | Namespace TikeV1.0 | Descubierto; no fijado localmente |
+| XSD envío | [SuministroLR.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/SuministroLR.xsd) | Namespace TikeV1.0; hasta 1.000 registros por lote | Descubierto; no vendorizado |
+| XSD tipos comunes | [SuministroInformacion.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/SuministroInformacion.xsd) | Namespace TikeV1.0; importa XMLDSig | Descubierto; no vendorizado |
+| XSD respuesta | [RespuestaSuministro.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/RespuestaSuministro.xsd) | Namespace TikeV1.0 | Descubierto; no vendorizado |
+| XSD consulta | [ConsultaLR.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/ConsultaLR.xsd) | Namespace TikeV1.0 | Descubierto; no vendorizado |
+| XSD respuesta consulta | [RespuestaConsultaLR.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/RespuestaConsultaLR.xsd) | Namespace TikeV1.0 | Descubierto; no vendorizado |
+| XSD eventos SIF | [EventosSIF.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/EventosSIF.xsd) | Namespace TikeV1.0; NO VERI*FACTU | Descubierto; no vendorizado |
+| XSD validación de registro no verificable | [RespuestaValRegistNoVeriFactu.xsd](https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/RespuestaValRegistNoVeriFactu.xsd) | Namespace TikeV1.0 | Descubierto; no vendorizado |
+| Hash de facturación y eventos | [Especificación hash AEAT](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_especificaciones_huella_hash_registros.pdf) | 0.1.2 · 27-08-2024 · SHA-256 | Alta/anulación con vectores oficiales; evento implementado con test contractual propio |
+| Firma XAdES | [Especificación de firma AEAT](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Espec-Tecnicas/EspecTecGenerFirmaElectRfact.pdf) | 0.1.5 · 06-03-2025 | Contrato de hand-off; no firma real |
+| QR y URL | [Especificación QR AEAT](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/DetalleEspecificacTecnCodigoQRfactura.pdf) | 0.5.0 · 10-12-2025 | URL modo/entorno; QR gráfico/impresión pendientes |
+| Validaciones y errores | [Documento de validaciones y errores](https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Sistemas_Informaticos_de_Facturacion_y_Sistemas_VERI_FACTU/Validaciones_y_errores/Validaciones_y_errores.html) | 1.2.2 (enlace AEAT consultado) | Pendiente incorporar catálogo y mapping |
+| Normativa | [RD 1007/2023 consolidado](https://www.boe.es/eli/es/rd/2023/12/05/1007/con) · [Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) | Texto BOE vigente | SSOT legal |
+
+**Control de integridad pendiente:** los artefactos se han localizado en los dominios oficiales y se han inspeccionado sus metadatos/contratos relevantes. Todavía no se han descargado, congelado en el repositorio ni calculado sus SHA-256. No se permite marcar un esquema como fijado, ni ejecutar validación XSD productiva, hasta incorporar copias oficiales con hash, fecha de consulta, URL de origen y resolución local de imports (incluido XMLDSig); el parser no podrá resolver DTD ni imports externos en tiempo de ejecución.
+
+## 4. Contratos técnicos que deben cumplirse
+
+### 4.1 Hash
+- SHA-256 sobre UTF-8 de la cadena exacta de campos, nombres y orden publicados por AEAT.
+- Salida hexadecimal mayúscula de 64 caracteres.
+- Alta, anulación y evento usan subconjuntos distintos.
+- El hash AEAT no es el hash interno de `securityEngine`; no recalcular ni migrar históricos.
+- Para un primer registro, la cadena incluye `Huella=` / `HuellaEvento=` vacío, según el caso.
+
+### 4.2 XML / SOAP
+- Usar los namespaces, secuencias, tipos, enumeraciones y límites de los XSD fijados.
+- El WSDL 1.0.3 publica SOAP 1.1 document/literal; el endpoint de pruebas VERI*FACTU es `https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`. La operación usa `SOAPAction` vacío y `Content-Type: text/xml; charset=utf-8`.
+- El contrato del proyecto admite como máximo 1.000 registros de remisión por solicitud, conforme a `SuministroLR.xsd`.
+- El WSDL define SOAP 1.1 document/literal y operaciones `RegFactuSistemaFacturacion` y `ConsultaFactuSistemaFacturacion` para el servicio VERI*FACTU.
+- Límite del esquema de envío: máximo 1.000 registros por mensaje.
+- Procesar respuesta global y respuesta por registro; estados globales `Correcto`, `ParcialmenteCorrecto`, `Incorrecto`; estados por registro `Correcto`, `AceptadoConErrores`, `Incorrecto`.
+- El servicio de remisión requiere certificado/autenticación y transporte HTTPS según los contratos AEAT. La autenticación mTLS debe quedar en un adaptador aislado si Wix Runtime no puede demostrar soporte suficiente.
+- El intervalo/control de flujo se toma de la respuesta y de la especificación vigente; no fijar un cron independiente que ignore `TiempoEsperaEnvio`.
+
+### 4.3 Firma
+- XAdES Enveloped, clase básica con política EPES AGE según especificación AEAT 0.1.5.
+- OID `urn:oid:2.16.724.1.3.1.1.2.1.9`; RSA/SHA-256 preferente; SHA-256 para digest del registro. El SHA-1 documentado se aplica al digest de la política AGE, no al registro.
+- Firmar solo el nodo `RegistroAlta`, `RegistroAnulacion` o `RegistroEvento`, nunca los contenedores superiores.
+- Canonicalización C14N 1.0: `http://www.w3.org/TR/2001/REC-xml-c14n-20010315`.
+- `SignatureMethod`: `http://www.w3.org/2001/04/xmldsig-more#rsa-sha256`.
+- `DigestMethod`: `http://www.w3.org/2001/04/xmlenc#sha256`; transform Enveloped: `http://www.w3.org/2000/09/xmldsig#enveloped-signature`.
+- Namespace XAdES del ejemplo AEAT: `http://uri.etsi.org/01903/v1.3.2#`.
+- Certificado cualificado de prestador de confianza admitido, vigente y no revocado en la fecha del registro; titular obligado emisor o representante autorizado. La especificación AEAT indica RSA con clave mínima de 1.024 bits; el proyecto puede fijar una política de seguridad más estricta, pero nunca inferior.
+- La respuesta del firmador debe aportar evidencia verificable de validación XSD, firma, política, cadena/TSL, vigencia/revocación, titularidad y tamaño de clave. La aserción del proveedor no sustituye un validador independiente.
+- Clave no exportable en HSM/KMS/TSP; Wix no recibe clave privada ni PFX.
+- La firma no equivale a remisión ni a aceptación AEAT.
+
+### 4.4 QR
+- URL con exactamente cuatro parámetros obligatorios: `nif`, `numserie`, `fecha`, `importe`; UTF-8 URL encoding.
+- VERI*FACTU y NO VERI*FACTU usan endpoints distintos.
+- Símbolo ISO/IEC 18004:2015, nivel M, 30–40 mm; quiet zone mínimo 2 mm (recomendado 6 mm), texto «QR tributario:» y leyenda VERI*FACTU solo en la modalidad verificable.
+- El parámetro opcional `formato=json` nunca se incluye en el QR impreso.
+
+## 5. Implementación presente en la rama de trabajo
+
+- `aeatHash.js`: mantiene los builders Alta/Anulación con vectores oficiales AEAT v0.1.2 y añade la cadena/hash de RegistroEvento siguiendo los campos/orden oficiales. No se ha conectado a writers ni recalculado históricos. El documento hash AEAT no publica un vector golden de evento; su test actual es contractual propio, no vector oficial.
+- `aeatSif.js`: contrato de selección de modalidad y hand-off XAdES fail-closed. No genera XML, no valida XSD, no custodia certificado y no firma.
+- `aeatSoap.js`: construye el sobre SOAP 1.1 document/literal para el endpoint externo de pruebas, exige una atestación XSD que corresponda al digest exacto del payload y limita la remisión a 1.000 registros. No envía HTTP, no usa mTLS, no interpreta respuestas y no contiene XSD local.
+- `aeatQr.js`: selecciona endpoint VERI*FACTU/NO VERI*FACTU y entorno de pruebas; el entorno predeterminado es `TEST_EXTERNAL`. La generación de URLs de producción permanece deshabilitada. El builder comprueba longitud y forma alfanumérica del NIF, pero aún no calcula su dígito/control ni sustituye la validación AEAT del NIF.
+- Tests: contratos para hash de evento, modalidad de firma, correlación/digest de hand-off y URL QR por modalidad/entorno.
+- La rama se ha creado desde el HEAD actual de `main`, sin arrastrar commits ajenos de ramas divergentes.
+
+## 6. Pendientes para completar el objetivo
+
+1. Descargar y congelar los XSD/WSDL oficiales; calcular SHA-256; resolver todos los imports localmente y crear un registry versionado.
+2. Implementar generación XML desde snapshots fiscales aprobados, respetando secuencia XSD y sin defaults fiscales inventados.
+3. Añadir validador XML/XSD externo aislado, parser seguro y tests negativos (XXE/DTD, namespace, orden, cardinalidad, wrapping y límites).
+4. Implementar adaptador SOAP/mTLS VERI*FACTU separado de Wix, con certificado cualificado en custodia adecuada, consulta, control de flujo, respuestas y recuperación idempotente.
+5. Incorporar el catálogo oficial de validaciones/errores y mapping estable con códigos originales preservados.
+6. Completar outbox/ledger fiscal append-only, dedupe, timeout incierto, reintentos ordenados e integración con writers tras mapear los campos fuente reales.
+7. Generar QR gráfico ISO/IEC 18004 nivel M y probar tamaño/quiet zone/lectura/impresión en la Epson física.
+8. Para NO VERI*FACTU o firma voluntaria: seleccionar proveedor/HSM, desplegar adaptador XAdES, validar certificados/política/nodo y superar vectores oficiales de firma.
+9. Ejecutar Portal de Pruebas Externas AEAT y E2E controlado; validar configuración real y modalidad con asesoría.
+10. Completar declaración responsable, revisión profesional y gates de propietario antes de cualquier activación productiva.
+
+**No GO:** ninguna remisión AEAT, firma real, QR de producción ni activación fiscal está habilitada por esta rama. El objetivo de «100 % normativo» solo puede cerrarse cuando cada requisito legal/técnico tenga fuente vigente, artefacto fijado, test oficial/externo y evidencia Runtime, además de aprobación profesional y declaración responsable cuando proceda.

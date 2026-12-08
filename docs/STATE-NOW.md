@@ -118,3 +118,50 @@ Después, ejecutar la campaña E2E de #211 únicamente con sandbox/aislamiento d
 - No se hicieron cambios de Wix, CMS, Secrets Manager, pagos, reservas ni publicación durante este cierre.
 
 **Inicio recomendado de la próxima sesión:** leer este documento desde `main` y continuar por el orden P0/runtime ya definido en la sección 8. No repetir auditorías offline ya acreditadas salvo que cambie el código; priorizar la validación Wix Draft/Preview y el análisis read-only de #416. Mantener **NO-GO comercial** hasta cerrar los gates de Runtime, E2E, CMS, hardware y aceptación operativa.
+
+
+## 11. Nuevo objetivo prioritario — completar integración AEAT / VERI*FACTU (2026-12-08)
+
+**Objetivo definido por el propietario:** completar los elementos AEAT desde el estado existente, usando las especificaciones oficiales por elemento como SSOT técnico y el BOE como SSOT legal. La modalidad de producto documentada es SIF propio en Wix Velo + VERI*FACTU, pendiente de confirmación de aplicabilidad fiscal. Seguimiento detallado: [AEAT-INTEGRATION-SSOT](integraciones/AEAT-INTEGRATION-SSOT-2026-12-08.md).
+
+### Lote inicial implementado en rama separada
+Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `552cac99dc7179c6c7bf15f471182c0e98a64315`. Commits de implementación:
+- `b468ebb` — añade cálculo contractual de hash RegistroEvento a `aeatHash.js`, conservando los vectores oficiales de alta/anulación.
+- `e3a5f49` — pruebas del hash RegistroEvento; test propio de cadena/cálculo, no golden vector oficial AEAT.
+- `988afb4` — añade `aeatSif.js`, contrato de modalidad y hand-off XAdES fail-closed.
+- `7c33db1` — pruebas del contrato SIF/XAdES.
+- `adda7f7` — actualiza alcance documental del módulo de hash.
+- `c6a0666` — compatibilidad de validación de propiedad para runtime.
+- `78f9bc5` — QR por modalidad y entorno; TEST_EXTERNAL por defecto y producción deshabilitada.
+- `38990a4` — pruebas de QR VERI*FACTU/NO VERI*FACTU y entorno de pruebas.
+
+**Límites:** no se ha ejecutado CI sobre esta rama todavía. El lote no genera XML, no valida XSD, no firma criptográficamente, no custodia certificados, no conecta writers, no crea configuración fiscal CMS y no remite a AEAT. No hay despliegue Wix.
+
+### Hallazgos normativos relevantes
+- VERI*FACTU no requiere firma XAdES individual ni registros de evento adicionales. NO VERI*FACTU sí requiere XAdES Enveloped en cada registro generado (alta, anulación y evento).
+- Hash AEAT v0.1.2 usa SHA-256 y define campos/orden específicos para alta, anulación y evento. El hash interno de proyecto no se reutiliza.
+- QR AEAT v0.5.0: 30–40 mm, ISO/IEC 18004:2015, nivel M, URL con cuatro parámetros; el endpoint depende de modalidad y entorno.
+- WSDL/XSD y documentos de remisión/validación se han localizado en AEAT. Aún no están vendorizados, fijados por digest ni validados localmente.
+
+### Próximos gates
+1. Abrir PR de la rama y esperar CI; corregir cualquier regresión.
+2. Fijar en repo los XSD/WSDL oficiales y sus SHA-256, con imports locales cerrados.
+3. Implementar XML/validación XSD y contrato SOAP/mTLS aislado.
+4. Outbox/ledger fiscal y conexión de writers solo después de reconciliar campos fuente y contrato.
+5. QR gráfico/impresión física; pruebas externas AEAT.
+6. Revisión asesoría, configuración fiscal, declaración responsable y GO explícito antes de producción.
+
+**Estado AEAT:** avance parcial en código puro; NO-GO fiscal. No afirmar cumplimiento 100 % ni certificación.
+
+
+### Refinamientos del lote AEAT
+- `1b7a9de` / `c0f5ffc`: el QR rechaza importes con más de dos decimales en lugar de redondearlos silenciosamente.
+- `b88737e` / `509486b`: corrección de expresiones regulares para validar el formato decimal del importe.
+- `22e6b0d` / `fb7bde8`: validación de forma alfanumérica y longitud del NIF; no se afirma validar el dígito de control.
+- `f5da691` / `cb01151`: fija URIs de canonicalización, SignatureMethod, DigestMethod, transform Enveloped y namespace XAdES; exige evidencia de certificado cualificado, vigente, no revocado, clave RSA de al menos 1.024 bits y titularidad/representación admitida.
+
+
+### Lote AEAT — contrato SOAP
+- `f8d9d44`: añade `aeatSoap.js`, builder SOAP 1.1 document/literal para el endpoint VERI*FACTU de pruebas del WSDL AEAT 1.0.3.
+- `16189b8`: pruebas de digest, atestación XSD, namespaces, DTD/XXE, límite de 1.000 registros y transporte mTLS separado.
+- El builder no envía solicitudes ni parsea respuestas. Sigue pendiente incorporar y fijar XSD/WSDL, desplegar validador real y transporte SOAP/mTLS con certificado cualificado.
