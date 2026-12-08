@@ -10,10 +10,9 @@ async function source(path) {
 }
 
 test("TPV authenticated bootstrap delivers operational context after server identity checks", async () => {
-    const [controller, widget, permissions, security] = await Promise.all([
+    const [controller, widget, security] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
-        source("tpv/tpvPermisos.web.js"),
         source("security.js"),
     ]);
 
@@ -23,14 +22,8 @@ test("TPV authenticated bootstrap delivers operational context after server iden
 
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
-    assert.match(permissions, /webMethod\(\s*Permissions\.Anyone/);
-    assert.match(permissions, /access: "ALLOWED"/);
-    assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /identityKind: identity\.identityResolved \? \(isWixUser \? "WIX_USER" : "WIX_SITE_MEMBER"\) : "WIX_CONTEXT_UNRESOLVED"/);
-    assert.match(permissions, /isCollaborator: null/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.doesNotMatch(permissions, /getTpvOperatorContext/);
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
+    assert.doesNotMatch(widget, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED|accessState|canOperate/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
@@ -56,30 +49,21 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
 });
 
-test("TPV backend resolves active Wix USER/MEMBER identity without duplicating native page authorization", async () => {
-    const permissions = await source("tpv/tpvPermisos.web.js");
+test("TPV server identity authentication is independent of page-role authorization", async () => {
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
-    const end = security.indexOf("\nexport async function requireCajero", start);
+    const end = security.indexOf("\\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
 
-    assert.match(permissions, /Permissions\.Anyone/);
-    assert.match(permissions, /getMyCajeroContext\(traceId\)/);
-    assert.match(permissions, /access: "ALLOWED"/);
-    assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.match(identity, /auth\.getTokenInfo\(\)/);
-    assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
+    assert.match(identity, /auth\\.getTokenInfo\\(\\)/);
+    assert.match(identity, /identityResolved = tokenInfo\\?\\.active === true/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
-    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.match(identity, /\\["USER", "MEMBER"\\]\\.includes\\(subjectType\\)/);
     assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(identity, /tokenSiteId|expectedSiteId/);
 });
-
-
-
 
 test("TPV error catalog exposes the active-identity authentication error", async () => {
     const errors = await source("tpv/tpvError.js");
@@ -91,7 +75,7 @@ test("TPV error catalog exposes the active-identity authentication error", async
 });
 
 
-test("all TPV v3 WebMethods use the central server identity guard and retain native page permissions", async () => {
+test("all active TPV v3 WebMethods use the central server identity guard without a role guard", async () => {
     const modules = [
         "tpvAuditoria.web.js",
         "tpvCaja.web.js",
@@ -99,7 +83,6 @@ test("all TPV v3 WebMethods use the central server identity guard and retain nat
         "tpvCierres.web.js",
         "tpvExport.web.js",
         "tpvMovimientos.web.js",
-        "tpvPermisos.web.js",
         "tpvRefunds.web.js",
         "tpvUtils.web.js",
         "tpvVentas.web.js",
@@ -126,7 +109,7 @@ test("all TPV v3 WebMethods use the central server identity guard and retain nat
     }
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
-    assert.match(widget, /PROPIETARIO MIEMBROS ROL/);
-    assert.match(widget, /STAFF MIEMBROS ROL/);
+    assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
+    assert.match(widget, /ROL MIEMBROS STAFF/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
