@@ -22,7 +22,7 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Ap
 
 - PR #1036 integrada en `main`; merge commit `4f418209eccb9a5e4bcea549b1a16ad6bfba3705`.
 - CI del HEAD fusionado previo al merge: Backend quality gates y Gitleaks SUCCESS.
-- CI del merge commit: Secret scanning SUCCESS; Backend quality gates estaba IN_PROGRESS en la última consulta. Consultar [STATE-NOW](STATE-NOW.md) y el run actual antes de afirmar PASS.
+- CI del merge commit: Backend quality gates SUCCESS (123 suites / 1.101 PASS / 0 FAIL; tres verificadores SDK y ESLint SUCCESS) y Gitleaks full-history SUCCESS. Ver [STATE-NOW](STATE-NOW.md) para runs.
 - Release NO-GO comercial.
 - Wix Runtime, despliegue/sincronización, E2E autenticado, persistencia, hardware, aceptación fiscal y SharePoint real no acreditados en esta intervención.
 
