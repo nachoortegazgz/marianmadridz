@@ -1263,7 +1263,7 @@ test("TPV WebMethods require an active Wix identity and authorized staff MEMBER 
     ]);
     const identity = security.slice(
         security.indexOf("export async function getMyCajeroContext"),
-        security.indexOf("\nexport async function requireTpvOperator"),
+        security.indexOf("\nexport async function requireCajero"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
