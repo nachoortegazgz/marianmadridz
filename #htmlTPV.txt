@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso a la página: roles nativos Wix PROPIETARIO MIEMBROS ROL y STAFF MIEMBROS ROL. Sin filtros adicionales por usuario o rol en HTML/backend. -->
+<!-- Acceso a la página y visibilidad del menú: roles nativos Wix Members ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. Sin filtros adicionales por usuario o rol en HTML/backend TPV. -->
 <style>
 :root {
   --bg: #fafafa;
