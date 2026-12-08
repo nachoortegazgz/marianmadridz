@@ -7,10 +7,12 @@ on:
     paths:
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
+      - src/backend/dataAccessPolicy.js
       - src/backend/aeatHash.js
       - src/backend/aeatSchemaRegistry.js
       - src/backend/tests/aeatXml.contract.test.mjs
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
+      - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
