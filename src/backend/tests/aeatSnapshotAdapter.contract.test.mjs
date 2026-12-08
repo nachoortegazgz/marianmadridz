@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildAeatAltaFromFiscalSnapshot } from "../aeatSnapshotAdapter.js";
+import {
+    buildAeatAltaFromFiscalSnapshot,
+    buildAeatAnulacionFromCancellationDecision,
+} from "../aeatSnapshotAdapter.js";
 
 const movement = {
     _id: "move-qa-001",
@@ -210,5 +213,114 @@ test("AEAT-SNAPSHOT-05 blocks synthetic records in production environment", () =
             aeatChain,
         }),
         /AEAT_SNAPSHOT_SYNTHETIC_RECORD_BLOCKED/,
+    );
+});
+
+
+const cancellationMovement = {
+    _id: "move-cancel-qa-001",
+    transactionId: "tx-cancel-qa-001",
+    hash: "D".repeat(64),
+    payloadFiscal: {
+        fechaHoraHusoGenRegistro: new Date("2026-12-08T02:05:00.000Z"),
+    },
+};
+const originalInvoiceMovement = {
+    _id: "move-original-qa-001",
+    hash: "A".repeat(64),
+    payloadFiscal: {
+        idEmisorFactura: "89890001K",
+        nombreRazonEmisor: "MARIANMADRID QA",
+        numSerieFactura: "PRUEBA-20261208-0000001",
+        fechaExpedicionFactura: "2026-12-08",
+        tipoFactura: "F1",
+        tipoRectificativa: null,
+        sistemaInformatico: movement.payloadFiscal.sistemaInformatico,
+    },
+};
+const cancellationDecision = {
+    decisionId: "cancel-decision-qa-001",
+    status: "APPROVED",
+    source: "INVOICE_CANCELLATION",
+    recordType: "RegistroAnulacion",
+    environment: "QA",
+    emitterRole: "EMISOR",
+    cancellationMovementId: cancellationMovement._id,
+    cancellationMovementHash: cancellationMovement.hash,
+    originalInvoiceMovementId: originalInvoiceMovement._id,
+    originalInvoiceMovementHash: originalInvoiceMovement.hash,
+    cancellationReason: "PRUEBA SINTETICA: anulación autorizada",
+    approvedBy: "QA-APPROVER",
+    approvedAt: "2026-12-08T03:05:00+01:00",
+};
+const cancellationChain = {
+    environment: "QA",
+    chainVersion: "AEAT-CHAIN-1.0",
+    algorithm: "AEAT-VERIFACTU-HUELLA-SHA256",
+    sequenceNumber: 2,
+    sourceMovementId: cancellationMovement._id,
+    sourceMovementHash: cancellationMovement.hash,
+    isFirstRecord: false,
+    previousRecord: {
+        issuerTaxId: "89890001K",
+        invoiceNumber: "PREVIOUS-2026-001",
+        issueDate: "07-12-2026",
+        hash: "E".repeat(64),
+    },
+};
+
+test("AEAT-SNAPSHOT-06 builds RegistroAnulacion only from an approved cancellation decision", () => {
+    const result = buildAeatAnulacionFromCancellationDecision({
+        mode: "VERIFACTU",
+        environment: "QA",
+        cancellationMovement,
+        originalInvoiceMovement,
+        cancellationDecision,
+        aeatChain: cancellationChain,
+    });
+    assert.equal(result.recordType, "RegistroAnulacion");
+    assert.equal(result.decisionId, cancellationDecision.decisionId);
+    assert.equal(result.decisionType, "CANCELLATION");
+    assert.equal(result.originalInvoiceMovementId, originalInvoiceMovement._id);
+    assert.equal(result.sourceMovementHash, cancellationMovement.hash);
+    assert.match(result.xml, /<sf:RegistroAnulacion/);
+    assert.match(result.xml, /PRUEBA-20261208-0000001/);
+});
+
+test("AEAT-SNAPSHOT-07 rejects cancellation source mismatch and synthetic production", () => {
+    assert.throws(
+        () => buildAeatAnulacionFromCancellationDecision({
+            mode: "VERIFACTU",
+            environment: "QA",
+            cancellationMovement,
+            originalInvoiceMovement,
+            cancellationDecision: {
+                ...cancellationDecision,
+                originalInvoiceMovementHash: "F".repeat(64),
+            },
+            aeatChain: cancellationChain,
+        }),
+        /AEAT_CANCELLATION_DECISION_INVALID/,
+    );
+    assert.throws(
+        () => buildAeatAnulacionFromCancellationDecision({
+            mode: "VERIFACTU",
+            environment: "PRODUCTION",
+            cancellationMovement: {
+                ...cancellationMovement,
+                transactionId: "PRUEBA-20261208-0001",
+            },
+            originalInvoiceMovement,
+            cancellationDecision: {
+                ...cancellationDecision,
+                environment: "PRODUCTION",
+                cancellationMovementHash: cancellationMovement.hash,
+            },
+            aeatChain: {
+                ...cancellationChain,
+                environment: "PRODUCTION",
+            },
+        }),
+        /AEAT_CANCELLATION_SYNTHETIC_RECORD_BLOCKED/,
     );
 });
