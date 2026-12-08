@@ -22,7 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable } from "backend/tpv/tpvCajaReconciliationCore";
+import { buildCanonicalSyntheticLegacyCajaProjection, buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable, isSyntheticLegacyCajaActualMigratable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
