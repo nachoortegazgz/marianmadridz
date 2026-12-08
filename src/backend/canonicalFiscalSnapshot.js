@@ -135,6 +135,10 @@ function normalizeSystemInfo(value) {
 }
 
 function customerAndInvoiceType(source, customer, invoice) {
+  if (customer !== undefined && customer !== null) {
+    object(customer, "customer");
+    exactKeys(customer, ["taxId", "legalName", "taxIdVerified"], "customer");
+  }
   const hasTaxId = customer && typeof customer.taxId === "string" && customer.taxId.trim().length > 0;
   if (hasTaxId) {
     return {
@@ -151,15 +155,18 @@ function customerAndInvoiceType(source, customer, invoice) {
 function buildAdvanceApplication(value, invoiceTotalMinor) {
   if (value === undefined || value === null) return null;
   const a = object(value, "advanceApplication");
-  exactKeys(a, ["advanceDocumentId", "advanceDocumentKind", "appliedMinor"], "advanceApplication");
+  exactKeys(a, ["advanceDocumentId", "advanceDocumentKind", "appliedMinor", "availableMinor"], "advanceApplication");
   const kind = text(a.advanceDocumentKind, "advanceDocumentKind", 32);
   if (!["ADVANCE_INVOICE", "SECURITY_DEPOSIT"].includes(kind)) fail("ADVANCE_KIND_INVALID");
   const appliedMinor = integer(a.appliedMinor, "advanceAppliedMinor", 1);
+  const availableMinor = integer(a.availableMinor, "advanceAvailableMinor", 1);
+  if (appliedMinor > availableMinor) fail("ADVANCE_APPLICATION_EXCEEDS_AVAILABLE_BALANCE");
   if (appliedMinor > invoiceTotalMinor) fail("ADVANCE_APPLICATION_EXCEEDS_INVOICE");
   return {
     advanceDocumentId: text(a.advanceDocumentId, "advanceDocumentId", 100),
     advanceDocumentKind: kind,
-    appliedMinor
+    appliedMinor,
+    availableMinor
   };
 }
 function buildRefundDisposition(value, originalDocument) {
@@ -169,6 +176,8 @@ function buildRefundDisposition(value, originalDocument) {
   const action = text(r.action, "refundAction", 40);
   if (!["REGISTRO_ANULACION", "RECTIFICATIVA", "NO_FISCAL"].includes(action)) fail("REFUND_ACTION_INVALID");
   if (!originalDocument || typeof originalDocument !== "object") fail("REFUND_ORIGINAL_DOCUMENT_REQUIRED");
+  exactKeys(originalDocument, ["documentId", "status", "totalMinor"], "originalDocument");
+  if (!["ISSUED", "NOT_ISSUED"].includes(originalDocument.status)) fail("ORIGINAL_DOCUMENT_STATUS_INVALID");
   const originalDocumentId = text(r.originalDocumentId, "originalDocumentId", 100);
   if (originalDocumentId !== text(originalDocument.documentId, "originalDocument.documentId", 100)) fail("REFUND_ORIGINAL_DOCUMENT_MISMATCH");
   const reasonCode = text(r.reasonCode, "refundReasonCode", 60);
@@ -186,7 +195,7 @@ function buildRefundDisposition(value, originalDocument) {
     if (!RECTIFICATION_TYPES.has(r.rectificationType)) fail("RECTIFICATION_TYPE_R1_R5_REQUIRED");
     return { action, originalDocumentId, reasonCode, refundAmountMinor, rectificationType: r.rectificationType, aeatRecord: "RegistroAltaRectificativa" };
   }
-  if (originalDocument.status === "ISSUED") fail("ISSUED_DOCUMENT_REFUND_REQUIRES_FISCAL_ACTION");
+  if (originalDocument.status !== "NOT_ISSUED") fail("NON_FISCAL_REFUND_REQUIRES_NOT_ISSUED_DOCUMENT");
   if (r.rectificationType !== undefined) fail("NON_FISCAL_REFUND_CANNOT_HAVE_RECTIFICATION_TYPE");
   return { action, originalDocumentId, reasonCode, refundAmountMinor, aeatRecord: null };
 }
