@@ -267,6 +267,6 @@ test("synthetic QA opening fund migrates only under the explicit 500 EUR predica
     assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 500);
     assert.equal(runtime.legacyProjection.legacySource.cashAmount, 500);
     assert.equal(runtime.legacyProjection.legacySource.expectedCash, 500);
-    assert.equal(runtime.legacyProjection.legacySource.openedAt.getTime(), legacy.openedAt.getTime());
+    assert.equal(new Date(runtime.legacyProjection.legacySource.openedAt).getTime(), legacy.openedAt.getTime());
     assertTpvCajaIntegrity(migrated, { allowBootstrap: true });
 });
