@@ -41,7 +41,7 @@ function _formatMadridDateTime(value) {
     }
     if (!(value instanceof Date) &&
         (typeof value !== "string" ||
-            !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value))) {
+            !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value))) {
         throw new TypeError("AEAT_SNAPSHOT_GENERATION_TIMESTAMP_INVALID");
     }
     const date = value instanceof Date ? value : new Date(value);
@@ -100,7 +100,7 @@ function _money(value, field) {
         throw new TypeError("AEAT_SNAPSHOT_AMOUNT_INVALID:" + field);
     }
     if (typeof value === "string" &&
-        !/^(0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/.test(value.trim())) {
+        !/^(0|[1-9]\d{0,11})(?:\.\d{1,2})?$/.test(value.trim())) {
         throw new TypeError("AEAT_SNAPSHOT_AMOUNT_FORMAT_INVALID:" + field);
     }
     const number = typeof value === "number" ? value : Number(value);
