@@ -154,12 +154,16 @@ export function assertInsertAllowed(collection, item) {
         ]);
         const aeatPayloadKeys = new Set([
             "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
-            "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
+            "recordType", "aeatEventType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
             "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
             "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
             "sequenceNumber", "environment", "validationStatus", "validatorVersion",
             "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
             "signedXmlSha256", "signedNode", "inputXmlSha256", "certificateFingerprintSha256",
+            "xmlSchemaValidation", "signatureValidation", "certificateValidation", "policyValidation",
+            "certificateQualified", "certificateValidAtSigning", "certificateRevocationStatus",
+            "certificateTrustListStatus", "certificatePublicKeyAlgorithm", "certificatePublicKeySizeBits",
+            "certificateHolderRole",
             "adapterVersion", "submissionRequestId", "endpointEnvironment",
             "responseCode", "responseStatus", "responseHash", "csvHash",
             "acceptedCount", "rejectedCount", "failureStage", "errorCode",
