@@ -322,7 +322,9 @@ function _eventDataXml(eventType, data) {
         name = "DeteccionAnomaliasRegFacturacion";
         required(data, ["tipoAnomalia"], eventType);
         body = _tag("TipoAnomalia", _anomalyType(data.tipoAnomalia)) +
-            _optionalTag("OtrosDatosAnomalia", data.otrosDatosAnomalia) +
+            _optionalTag("OtrosDatosAnomalia", data.otrosDatosAnomalia
+                ? _text(data.otrosDatosAnomalia, "otrosDatosAnomalia", 100)
+                : null) +
             (data.registroFacturacionAnomalo
                 ? [
                     "<sf:RegistroFacturacionAnomalo>",
@@ -368,7 +370,9 @@ function _eventDataXml(eventType, data) {
         name = "DeteccionAnomaliasRegEvento";
         required(data, ["tipoAnomalia"], eventType);
         body = _tag("TipoAnomalia", _anomalyType(data.tipoAnomalia)) +
-            _optionalTag("OtrosDatosAnomalia", data.otrosDatosAnomalia) +
+            _optionalTag("OtrosDatosAnomalia", data.otrosDatosAnomalia
+                ? _text(data.otrosDatosAnomalia, "otrosDatosAnomalia", 100)
+                : null) +
             (data.regEventoAnomalo
                 ? [
                     "<sf:RegEventoAnomalo>",
@@ -494,14 +498,16 @@ export async function buildAeatRegistroEvento({
     if (!["QA", "PRODUCTION"].includes(environment)) {
         throw new TypeError("AEAT_EVENT_ENVIRONMENT_INVALID");
     }
-    if (!sourceEvent?._id || !sourceEvent?.hash || !sourceEvent?.payload ||
-        typeof sourceEvent.payload !== "object") {
+    if (!sourceEvent?._id || !sourceEvent?.hash ||
+        !/^[A-F0-9]{64}$/i.test(String(sourceEvent.hash)) ||
+        !sourceEvent?.payload || typeof sourceEvent.payload !== "object") {
         throw new TypeError("AEAT_EVENT_SOURCE_REQUIRED");
     }
     if (!eventDecision || eventDecision.status !== "APPROVED" ||
         eventDecision.sourceEventId !== sourceEvent._id ||
         String(eventDecision.sourceEventHash || "").toUpperCase() !== String(sourceEvent.hash).toUpperCase() ||
         eventDecision.environment !== environment ||
+        eventDecision.mode !== mode ||
         eventDecision.decisionType !== "EVENT") {
         throw new TypeError("AEAT_EVENT_DECISION_INVALID");
     }
@@ -525,7 +531,11 @@ export async function buildAeatRegistroEvento({
         throw new TypeError("AEAT_EVENT_CHAIN_INVALID");
     }
 
-    const normalizedGeneratedAt = _dateTime(generatedAt || eventDecision.generatedAt, "generatedAt");
+    const normalizedGeneratedAt = _dateTime(eventDecision.generatedAt, "eventDecision.generatedAt");
+    if (generatedAt !== undefined &&
+        _dateTime(generatedAt, "generatedAt") !== normalizedGeneratedAt) {
+        throw new TypeError("AEAT_EVENT_GENERATION_TIMESTAMP_NOT_APPROVED");
+    }
     const normalizedSystemInfo = {
         legalName: _text(systemInfo?.legalName, "systemInfo.legalName", 120),
         taxId: _text(systemInfo?.taxId, "systemInfo.taxId", 20),
@@ -537,6 +547,11 @@ export async function buildAeatRegistroEvento({
         multiOT: systemInfo.multiOT,
         multipleOT: systemInfo.multipleOT,
     };
+    if (normalizedSystemInfo.soloVerifactu !== undefined &&
+        normalizedSystemInfo.soloVerifactu !== null &&
+        normalizedSystemInfo.soloVerifactu !== "N") {
+        throw new TypeError("AEAT_EVENT_NO_VERIFACTU_SYSTEM_FLAG_INVALID");
+    }
     const normalizedIssuer = {
         legalName: _text(issuer?.legalName, "issuer.legalName", 120),
         taxId: _text(issuer?.taxId, "issuer.taxId", 20),
