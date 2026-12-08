@@ -12,14 +12,20 @@ import {
 } from "../aeatOutbox.js";
 import { assertInsertAllowed } from "../dataAccessPolicy.js";
 import { BUSINESS_COLLECTIONS } from "../internalConfig.js";
+import {
+    AEAT_SCHEMA_BUNDLE_SHA256,
+    AEAT_SCHEMA_SET_VERSION,
+} from "../aeatSchemaRegistry.js";
 
 const sha = (value) => createHash("sha256").update(value, "utf8").digest("hex");
-const record = (mode = "NO_VERIFACTU") => ({
+const record = (mode = "NO_VERIFACTU") => {
+    const xml = "<sf:RegistroAlta>PRIVATE</sf:RegistroAlta>";
+    return {
     mode,
     recordType: "RegistroAlta",
     schemaKey: "REGISTRO_ALTA",
-    schemaVersion: "AEAT-TikeV1.0",
-    schemaDigestSha256: "f".repeat(64),
+    schemaVersion: AEAT_SCHEMA_SET_VERSION,
+    schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
     environment: "QA",
     sourceMovementId: "move-qa-001",
     sourceMovementHash: "a".repeat(64),
@@ -28,16 +34,17 @@ const record = (mode = "NO_VERIFACTU") => ({
     classificationApprovalId: "tax-matrix-qa-001",
     aeatSequenceNumber: 1,
     recordHash: "c".repeat(64),
-    xmlSha256: "d".repeat(64),
+    xmlSha256: sha(xml),
     // Deliberately present in memory; the outbox must never persist it.
-    xml: "<sf:RegistroAlta>PRIVATE</sf:RegistroAlta>",
-});
+    xml,
+    };
+};
 const validation = {
     status: "PASS",
     schemaKey: "REGISTRO_ALTA",
-    schemaVersion: "AEAT-TikeV1.0",
-    schemaDigestSha256: "f".repeat(64),
-    payloadXmlSha256: "d".repeat(64),
+    schemaVersion: AEAT_SCHEMA_SET_VERSION,
+    schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
+    payloadXmlSha256: sha(record().xml),
     validatorVersion: "marianmadrid-aeat-validator/0.1.0+lxml-5.4.0",
     rootElement: "RegistroAlta",
     recordCount: 1,
@@ -65,8 +72,8 @@ async function buildLifecycle() {
         validatorVersion: "xades-validator-qa/0.1.0",
         evidence: {
             validation: "PASS",
-            inputXmlSha256: "d".repeat(64),
-            schemaDigestSha256: "f".repeat(64),
+            inputXmlSha256: sha(record().xml),
+            schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
         },
     }, traceId);
     return { prepared, validated, signingRequested, signed };
@@ -114,8 +121,8 @@ test("AEAT-OUTBOX-03 refuses a signed XML digest that does not match the returne
             validatorVersion: "xades-validator-qa/0.1.0",
             evidence: {
                 validation: "PASS",
-                inputXmlSha256: "d".repeat(64),
-                schemaDigestSha256: "f".repeat(64),
+                inputXmlSha256: sha(record().xml),
+                schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
             },
         }, traceId),
         /AEAT_OUTBOX_SIGNED_XML_DIGEST_MISMATCH/,
