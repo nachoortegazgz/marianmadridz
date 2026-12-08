@@ -14,7 +14,7 @@ const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
 const AEAT_POLICY_OID = "urn:oid:2.16.724.1.3.1.1.2.1.9";
 const ALLOWED_PAYLOAD_KEYS = new Set([
-    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256",
+    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode",
     "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
     "sequenceNumber", "environment", "validationStatus", "validatorVersion",
