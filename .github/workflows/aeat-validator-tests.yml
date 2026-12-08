@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/aeat-xsd-validation-20261208
+      - feat/fiscal-canonical-snapshot-mapping-20261208
     paths:
       - services/aeat_validator/**
       - scripts/validate_aeat_xsd_bundle.py
