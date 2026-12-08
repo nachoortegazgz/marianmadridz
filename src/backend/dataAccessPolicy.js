@@ -134,20 +134,39 @@ export function assertInsertAllowed(collection, item) {
         }
         if (!/^[a-f0-9]{64}$/.test(item.eventId) ||
             !/^[a-f0-9]{64}$/.test(item.payloadHash) ||
-            !/^C3_[A-Z0-9_]{3,80}$/.test(item.eventType) ||
+            !/^(?:C3|AEAT)_[A-Z0-9_]{3,80}$/.test(item.eventType) ||
             typeof item.schemaVersion !== "string" || !/^[1-9]\d*$/.test(item.schemaVersion) ||
             !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime()) ||
             !Number.isSafeInteger(item.deliveryAttempts) || item.deliveryAttempts < 0 ||
-            !["PREPARED", "PENDING", "DELIVERED", "VERIFIED", "RETRYABLE_ERROR", "TERMINAL_ERROR"].includes(item.deliveryStatus)) {
+            ![
+                "PREPARED", "PENDING", "DELIVERED", "VERIFIED", "VALIDATED",
+                "SIGNING_REQUESTED", "SIGNED", "SUBMITTED", "ACCEPTED", "REJECTED",
+                "RESPONSE_UNKNOWN", "RETRYABLE_ERROR", "TERMINAL_ERROR",
+            ].includes(item.deliveryStatus)) {
             throw _policyError("CMS_INSERT_INTEGRATION_EVENT_INVALID");
         }
         const payload = item.payload;
-        const allowedPayloadKeys = new Set([
+        const c3PayloadKeys = new Set([
             "exportId", "artifactId", "fileName", "sharePointItemId", "webUrl",
             "contentChecksum", "responseStatus", "errorCode", "attemptNumber",
             "nextAttemptAt", "year", "quarter", "recordCount", "dataClassification",
             "artifactPurpose", "legalUseStatus", "reconciliationStatus",
         ]);
+        const aeatPayloadKeys = new Set([
+            "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256",
+            "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
+            "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
+            "sequenceNumber", "environment", "validationStatus", "validatorVersion",
+            "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
+            "signedXmlSha256", "inputXmlSha256", "certificateFingerprintSha256",
+            "adapterVersion", "submissionRequestId", "endpointEnvironment",
+            "responseCode", "responseStatus", "responseHash", "csvHash",
+            "acceptedCount", "rejectedCount", "failureStage", "errorCode",
+            "attemptNumber", "nextAttemptAt", "terminal", "retryable",
+        ]);
+        const allowedPayloadKeys = item.eventType.startsWith("C3_")
+            ? c3PayloadKeys
+            : aeatPayloadKeys;
         if (!_isRecord(payload)) {
             throw _policyError("CMS_INSERT_INTEGRATION_EVENT_PAYLOAD_INVALID");
         }
