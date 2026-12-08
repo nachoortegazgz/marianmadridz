@@ -180,8 +180,11 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         record.schemaKey === "REGISTRO_ALTA";
     const isAnulacion = record?.recordType === "RegistroAnulacion" &&
         record.schemaKey === "REGISTRO_ANULACION";
-    if (!record || (!isAlta && !isAnulacion) ||
+    const isEvento = record?.recordType === "RegistroEvento" &&
+        record.schemaKey === "REGISTRO_EVENTO";
+    if (!record || (!isAlta && !isAnulacion && !isEvento) ||
         !["VERIFACTU", "NO_VERIFACTU"].includes(record.mode) ||
+        (isEvento && record.mode !== "NO_VERIFACTU") ||
         !["QA", "PRODUCTION"].includes(record.environment) ||
         !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1 ||
         record.schemaVersion !== AEAT_SCHEMA_SET_VERSION ||
@@ -226,7 +229,7 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
                 code: "AEAT_OUTBOX_DECISION_TYPE_MISMATCH",
             });
         }
-    } else {
+    } else if (isAnulacion) {
         originalInvoiceMovementId = _requiredText(
             record.originalInvoiceMovementId,
             "originalInvoiceMovementId",
@@ -241,6 +244,10 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
                 code: "AEAT_OUTBOX_DECISION_TYPE_MISMATCH",
             });
         }
+    } else if (decisionType !== "EVENT") {
+        throw Object.assign(new Error("AEAT_OUTBOX_DECISION_TYPE_MISMATCH"), {
+            code: "AEAT_OUTBOX_DECISION_TYPE_MISMATCH",
+        });
     }
     const payload = {
         sourceMovementId,
@@ -334,9 +341,14 @@ export async function appendAeatXmlValidatedEvent(preparedEvent, validation, tra
 
 export async function buildAeatSigningRequestedEventItem(validatedEvent, request, traceId) {
     const validated = validatedEvent?.event || validatedEvent;
-    if (!validated || validated.eventType !== "AEAT_XML_VALIDATED" ||
-        validated.payload?.validationStatus !== "PASS" ||
-        validated.payload?.environment !== "QA" ||
+    const isPreparedEventRecord = validatedEvent?.eventType === "AEAT_RECORD_PREPARED" &&
+        validatedEvent.payload?.recordType === "RegistroEvento" &&
+        validatedEvent.payload?.mode === "NO_VERIFACTU";
+    const isValidatedRecord = validated?.eventType === "AEAT_XML_VALIDATED" &&
+        validated.payload?.validationStatus === "PASS";
+    if ((!isPreparedEventRecord && !isValidatedRecord) ||
+        (isValidatedRecord && validated.payload?.environment !== "QA") ||
+        (isPreparedEventRecord && validated.payload?.environment !== "QA") ||
         !request ||
         typeof request.signingRequested !== "boolean" ||
         request.environment !== "TEST_EXTERNAL" ||
