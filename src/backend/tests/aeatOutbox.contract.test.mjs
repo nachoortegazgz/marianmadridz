@@ -237,3 +237,86 @@ test("AEAT-OUTBOX-07 prepares RegistroAnulacion with original-invoice linkage", 
     assert.equal(prepared.payload.originalInvoiceMovementId, "move-original-qa-001");
     assert.doesNotThrow(() => assertInsertAllowed(BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION, prepared));
 });
+
+
+test("AEAT-OUTBOX-08 prepares and requests XAdES for RegistroEvento without pre-signature XSD pass", async () => {
+    const xml = "<sf:RegistroEvento>UNSIGNED-QA</sf:RegistroEvento>";
+    const eventRecord = {
+        mode: "NO_VERIFACTU",
+        environment: "QA",
+        recordType: "RegistroEvento",
+        schemaKey: "REGISTRO_EVENTO",
+        schemaVersion: AEAT_SCHEMA_SET_VERSION,
+        schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
+        sourceItemId: "control-event-qa-001",
+        sourceItemHash: "a".repeat(64),
+        sourcePayloadSha256: "b".repeat(64),
+        decisionId: "event-decision-qa-001",
+        decisionType: "EVENT",
+        eventType: "01",
+        aeatSequenceNumber: 1,
+        recordHash: "c".repeat(64),
+        xml,
+        xmlSha256: sha(xml),
+    };
+    const prepared = await buildAeatRecordPreparedEventItem(eventRecord, traceId);
+    assert.equal(prepared.payload.aeatEventType, "01");
+    assert.equal(prepared.payload.sourceItemId, "control-event-qa-001");
+    assert.equal(prepared.payload.sourceMovementId, null);
+    const signingRequested = await buildAeatSigningRequestedEventItem(prepared, {
+        requestId: "event-sign-request-001",
+        dedupeKey: "event-sign-dedupe-001",
+        environment: "TEST_EXTERNAL",
+        signingRequested: true,
+        signatureProfile: "XAdES-EPES-Enveloped",
+        policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
+    }, traceId);
+    const signedXml = "<sf:RegistroEvento><ds:Signature>QA</ds:Signature></sf:RegistroEvento>";
+    const signed = await buildAeatSignedValidatedEventItem(signingRequested, {
+        status: "SIGNED_VALIDATED",
+        requestId: "event-sign-request-001",
+        traceId,
+        dedupeKey: "event-sign-dedupe-001",
+        signedXml,
+        signedXmlSha256: sha(signedXml),
+        signedNode: "RegistroEvento",
+        signatureProfile: "XAdES-EPES-Enveloped",
+        policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
+        certificateFingerprintSha256: "e".repeat(64),
+        adapterVersion: "xades-adapter-qa/0.1.0",
+        validatorVersion: "xades-validator-qa/0.1.0",
+        evidence: {
+            inputXmlSha256: sha(xml),
+            schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
+            xmlSchemaValidation: "PASS",
+            signatureValidation: "PASS",
+            certificateValidation: "PASS",
+            policyValidation: "PASS",
+            certificateQualified: true,
+            certificateValidAtSigning: true,
+            certificateRevocationStatus: "GOOD",
+            certificateTrustListStatus: "QUALIFIED",
+            certificatePublicKeyAlgorithm: "RSA",
+            certificatePublicKeySizeBits: 2048,
+            certificateHolderRole: "ISSUER",
+        },
+    }, traceId);
+    assert.equal(signed.eventType, "AEAT_SIGNED_VALIDATED");
+    assert.equal(signed.payload.aeatEventType, "01");
+    assert.equal(signed.payload.xmlSchemaValidation, "PASS");
+    assert.equal(signed.payload.sourceItemId, "control-event-qa-001");
+    assert.doesNotThrow(() => assertInsertAllowed(BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION, signed));
+    await assert.rejects(
+        () => buildAeatSubmissionResponseEventItem(signed, {
+            status: "ACCEPTED",
+            endpointEnvironment: "TEST",
+            submissionRequestId: "event-submission-001",
+            responseCode: "2000",
+            responseHash: "9".repeat(64),
+            csvHash: "8".repeat(64),
+            acceptedCount: 1,
+            rejectedCount: 0,
+        }, traceId),
+        /AEAT_OUTBOX_SUBMISSION_RESPONSE_INVALID/,
+    );
+});
