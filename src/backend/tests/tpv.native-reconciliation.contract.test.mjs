@@ -50,7 +50,7 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
     assert.match(html, /while \(true\) \{[\s\S]*?operationType,[\s\S]*?nextCursor/);
 });
 
-test("TPV display attribution stays best-effort while MEMBER access requires authorized staff identity", async () => {
+test("TPV display attribution stays best-effort without staff-role authorization", async () => {
     const [security, operatorContext, context, catalog, directory, controller, html] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
