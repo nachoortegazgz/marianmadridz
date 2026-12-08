@@ -126,7 +126,7 @@ test("all TPV v3 WebMethods use the central server identity guard and retain nat
     }
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
-    assert.match(widget, /PROPIETARIO MIEMBROS ROL/);
-    assert.match(widget, /STAFF MIEMBROS ROL/);
+    assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
+    assert.match(widget, /ROL MIEMBROS STAFF/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
