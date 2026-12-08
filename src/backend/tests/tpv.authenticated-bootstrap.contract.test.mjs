@@ -60,7 +60,7 @@ test("TPV backend resolves active Wix USER/MEMBER identity without duplicating n
     const permissions = await source("tpv/tpvPermisos.web.js");
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
-    const end = security.indexOf("\nexport async function requireTpvOperator", start);
+    const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
 
