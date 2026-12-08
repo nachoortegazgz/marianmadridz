@@ -72,10 +72,10 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 }
 
 /**
- * Resolves audit/rate-limit attribution and optional display name.
- * The shared security context rejects anonymous visitors and requires an
- * authorized staff identity for MEMBER callers. MapaStaff supplies only an
- * optional display name; it is not an authorization source.
+ * Resolves audit/rate-limit attribution and an optional display name.
+ * The shared security context accepts active Wix USER/MEMBER identities;
+ * native Wix page visibility is the sole TPV access boundary. MapaStaff
+ * supplies only optional display metadata and never authorizes an operation.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getMyCajeroContext(traceId);
