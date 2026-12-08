@@ -1,13 +1,17 @@
 # Política de pruebas y persistencia QA — Marian Madrid
 
-**Vigencia:** 2026-12-07 · **Autoridad:** instrucción más reciente del propietario.  
+**Vigencia:** 2026-12-08 · **Autoridad:** instrucción más reciente del propietario.  
 **Sitio QA:** `https://www.marianmadrid.es` · la clasificación QA solo cambia por orden expresa del propietario.  
 **Entrada IA:** [AI-CONTEXT](AI-CONTEXT.md) · **Estado vivo:** [STATE-NOW](STATE-NOW.md).
 
 ## 1. Clasificación y lógica única
 
 - Todo dato operativo del proyecto es QA/sintético conforme a la designación del propietario.
-- El marcador canónico es `PRUEBA-AAAAMMDD-0000XXX`. No clasificar por fecha, URL, estado Published, entorno ni por inferencia.
+- **La fecha nunca clasifica datos.** No usar año, fecha de operación, fecha de creación, fecha de emisión, timestamp, dominio, estado Published, entorno ni flags del cliente para decidir si un registro es QA o real.
+- Los registros de prueba se identifican mediante un prefijo explícito en sus conceptos y códigos de referencia: `PRUEBA-` o `QA-`. El marcador canónico completo generado por el helper es `PRUEBA-AAAAMMDD-XXXXXXX` o `QA-AAAAMMDD-XXXXXXX`; la fecha incluida en ese identificador es solo parte de su unicidad/trazabilidad, nunca una frontera temporal.
+- El helper compartido `src/backend/qaRecordMarker.js` es la única autoridad de reconocimiento y aplicación del marcador. Los lectores deben reconocer ambos prefijos en conceptos, descripciones y referencias; los escritores de operaciones de prueba deben propagar el mismo marcador a todos los conceptos y referencias correlacionados.
+- Los identificadores QA derivados deben conservar el prefijo, por ejemplo `QA-...-REF-...`, `PRUEBA-...-PAY-...`; no crear referencias de prueba indistinguibles de las reales.
+- Un registro sin marcador no se convierte automáticamente en QA por su fecha. Un registro real no debe llevar los prefijos reservados. Ante clasificación ambigua o conflicto de marcadores, fallar de forma estructurada y trazable; no inferir ni reescribir históricos.
 - Pruebas y operativa ejecutan la misma lógica de dominio. Prohibidas ramas paralelas que cambien reglas, validaciones, estados, persistencia, permisos, idempotencia o auditoría.
 - Fixtures/adaptadores sustituyen únicamente dependencias externas no disponibles o efectos externos irreversibles; no simulan el resultado de la lógica que se está probando.
 - No usar datos de clientas reales ni identidades alternativas para suplir la identidad QA autorizada.
