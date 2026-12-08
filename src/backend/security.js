@@ -605,7 +605,7 @@ function _createTpvAuthenticationRequiredError(traceId, cause = null) {
  * visitors and unresolved tokens without applying roles, MapaStaff or siteId
  * filters; native Wix page permissions remain the role/access configuration.
  */
-export async function getMyCajeroContext(traceId = null) {
+export async function getTpvIdentityContext(traceId = null) {
     let tokenInfo;
     try {
         tokenInfo = await auth.getTokenInfo();
