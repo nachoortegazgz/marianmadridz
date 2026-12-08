@@ -207,6 +207,22 @@ body {
   margin-top: 20px;
 }
 .modal .actions .btn { min-width: 100px; }
+.cash-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px solid #e8b4ad;
+  border-radius: 12px;
+  background: #fff0ee;
+  color: #842b24;
+  font-size: 13px;
+}
+.cash-sync-banner[hidden] { display: none; }
+.cash-sync-banner .btn { min-height: 40px; padding: 8px 12px; }
 /* Selector de cliente: el único modal que adapta su scroll al viewport del iframe. */
 .modal-backdrop.customer-picker {
   box-sizing: border-box;
@@ -539,6 +555,10 @@ body {
     </div>
   </header>
 
+  <div id="cashSyncBanner" class="cash-sync-banner" hidden role="alert" aria-live="assertive">
+    <span id="cashSyncMessage">No se ha podido consultar la caja.</span>
+    <button id="retryCashState" class="btn" type="button">Reintentar consulta</button>
+  </div>
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
@@ -1075,10 +1095,11 @@ body {
         requiresReconciliation: sourceError.requiresReconciliation === true,
         outcomeUnknown: sourceError.outcomeUnknown === true,
         operationMayContinue: sourceError.operationMayContinue === true,
-        status: sourceError.status || null
+        status: sourceError.status || null,
+        traceId: String(sourceError.traceId || sourceError.error?.traceId || "").slice(0, 120)
       };
     }
-    return { code: String(sourceError || fallbackCode), message: null, userMessage: null, technicalDetail: null, remediation: [], retryable: false, recoverable: false, requiresReconciliation: false, outcomeUnknown: false, operationMayContinue: false, status: null };
+    return { code: String(sourceError || fallbackCode), message: null, userMessage: null, technicalDetail: null, remediation: [], retryable: false, recoverable: false, requiresReconciliation: false, outcomeUnknown: false, operationMayContinue: false, status: null, traceId: "" };
   }
   function error(sourceError) {
     const e = normalizeError(sourceError);
@@ -1088,6 +1109,27 @@ body {
     if (requiresAttention) message += " El resultado puede estar pendiente. Consulta el estado antes de repetirla.";
     if (e.remediation.length) message += " " + e.remediation.join(" ");
     toast(message, { persistent: requiresAttention });
+  }
+
+  function renderCashSyncError(sourceError) {
+    const detail = normalizeError(sourceError, "TPV_CASHIER_STATE_UNAVAILABLE");
+    const safeCode = /^[A-Za-z0-9_.:-]{1,80}$/.test(detail.code)
+      ? detail.code
+      : "TPV_CASHIER_STATE_UNAVAILABLE";
+    const safeTraceId = /^[A-Za-z0-9_.:-]{1,120}$/.test(detail.traceId)
+      ? detail.traceId
+      : "no recibido";
+    $("cashStatus").className = "dot error";
+    $("cashLabel").textContent = "ERROR DE CONSULTA DE CAJA";
+    $("cashSyncMessage").textContent =
+      "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId +
+      ". No se habilitan cobros ni operaciones de sesión.";
+    $("cashSyncBanner").hidden = false;
+  }
+
+  function clearCashSyncError() {
+    $("cashSyncBanner").hidden = true;
+    $("cashSyncMessage").textContent = "";
   }
 
   /* ---------- Modales ---------- */
@@ -1162,8 +1204,12 @@ body {
         if (data.type !== responseType || (data.messageId !== id && data.requestId !== id)) return;
         cleanup();
         const response = data.payload || {};
-        if (data.error || response.error || response.status === "ERROR") {
-          rejectStructured(response.error || data.error || response, "TPV_OPERATION_FAILED");
+        if (data.error || response.error || response.status === "ERROR" || response.status === "STALE") {
+          const sourceError = response.error || data.error || response;
+          rejectStructured({
+            ...(sourceError && typeof sourceError === "object" ? sourceError : { code: sourceError }),
+            traceId: response.traceId || sourceError?.traceId || data.traceId || ""
+          }, "TPV_OPERATION_FAILED");
         } else if (response.status === "PENDING") {
           // [DIFF 2] PENDING resuelve con la envoltura completa, no rechaza.
           resolve({
@@ -1293,8 +1339,12 @@ body {
     const canOpenSession = state.session?.canOpenSession === true;
     $("openCash").disabled = state.busy || isOpen || !canOpenSession;
     const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
+    const canReconcile = state.session?.cajaActual?.canReconcile === true;
     $("reconcileCash").hidden = !legacyProjection;
-    $("reconcileCash").disabled = state.busy || !legacyProjection || isOpen;
+    $("reconcileCash").disabled = state.busy || !legacyProjection || !canReconcile || isOpen;
+    $("reconcileCash").title = legacyProjection && !canReconcile
+      ? "Esta proyección contiene saldo heredado no conciliable por el flujo genérico. Requiere migración administrativa auditada."
+      : "Regularizar una proyección antigua que cumpla el predicado de conciliación segura.";
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
@@ -1327,15 +1377,22 @@ body {
       ? "Hora: " + new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium", timeZone }).format(parsedTimestamp)
       : "Hora: —";
     $("cashStatus").className = "dot " + (isOpen ? "ok" : "error");
+    clearCashSyncError();
     const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
+    const canReconcile = state.session?.cajaActual?.canReconcile === true;
     $("reconcileCash").hidden = !legacyProjection;
-    $("reconcileCash").disabled = state.busy || !legacyProjection || isOpen;
+    $("reconcileCash").disabled = state.busy || !legacyProjection || !canReconcile || isOpen;
+    $("reconcileCash").title = legacyProjection && !canReconcile
+      ? "Esta proyección contiene saldo heredado no conciliable por el flujo genérico. Requiere migración administrativa auditada."
+      : "Regularizar una proyección antigua que cumpla el predicado de conciliación segura.";
     $("cashLabel").textContent = isClosePending
       ? "CIERRE PENDIENTE · SEGUNDO CONTEO OBLIGATORIO"
       : (isOpen
         ? "SESIÓN ABIERTA"
         : (isClosed ? "SESIÓN CERRADA" : (legacyProjection
-          ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
+          ? (canReconcile
+            ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
+            : "SIN SESIÓN · LEGADO REQUIERE MIGRACIÓN ADMINISTRATIVA")
           : "SIN SESIÓN")));
     updateControlAvailability();
   }
@@ -1362,16 +1419,31 @@ body {
   async function refreshCashState() {
     try {
       const session = await callRaw("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      if (session?.status === "STALE" || session?.status === "ERROR") {
+        throw Object.assign(new Error(session?.error?.message || session?.status), {
+          code: session?.error?.code || session?.code || "TPV_CASHIER_STATE_STALE",
+          traceId: session?.traceId || session?.error?.traceId || ""
+        });
+      }
       renderSession(session);
       state.cashStateSyncStatus = "SYNCED";
       state.cashStateSyncError = null;
+      clearCashSyncError();
       return session;
     } catch (syncError) {
       state.cashStateSyncStatus = "STALE";
-      state.cashStateSyncError = normalizeError(syncError);
+      state.cashStateSyncError = normalizeError(syncError, "TPV_CASHIER_STATE_STALE");
+      renderCashSyncError(state.cashStateSyncError);
       throw syncError;
     }
   }
+
+  $("retryCashState").onclick = () => {
+    $("retryCashState").disabled = true;
+    refreshCashState()
+      .catch((retryError) => error(retryError))
+      .finally(() => { $("retryCashState").disabled = false; });
+  };
 
   async function executeSynchronizedCall(type, payload, responseType) {
     // A write is never sent using a stale local cash/session snapshot.
@@ -3400,6 +3472,12 @@ body {
     if (cashier?.status === "SUCCESS" && cashier.data) {
       renderSession(cashier.data);
     } else {
+      state.cashStateSyncStatus = "STALE";
+      state.cashStateSyncError = normalizeError({
+        ...(cashier?.error || {}),
+        traceId: cashier?.traceId || cashier?.error?.traceId || ""
+      }, "TPV_CASHIER_STATE_BOOTSTRAP_FAILED");
+      renderCashSyncError(state.cashStateSyncError);
       refreshCashState().catch((e) => error(e));
     }
 
