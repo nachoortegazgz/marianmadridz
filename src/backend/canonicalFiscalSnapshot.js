@@ -111,10 +111,11 @@ function normalizeTaxIdentity(value, field) {
 function normalizeSystemInfo(value) {
   const system = object(value, "systemInfo");
   exactKeys(system, [
-    "producerTaxId", "producerLegalName", "softwareName", "softwareId",
+    "producerTaxId", "producerTaxIdVerified", "producerLegalName", "softwareName", "softwareId",
     "version", "installationNumber", "verifactuOnlyUse",
     "multiTaxpayerUse", "multipleTaxpayersIndicator"
   ], "systemInfo");
+  if (system.producerTaxIdVerified !== true) fail("SYSTEM_INFO_PRODUCER_TAX_ID_NOT_VERIFIED");
   const softwareId = text(system.softwareId, "systemInfo.softwareId", 2).toUpperCase();
   if (!/^[A-Z0-9]{2}$/.test(softwareId)) fail("SYSTEM_INFO_SOFTWARE_ID_INVALID");
   for (const key of ["verifactuOnlyUse", "multiTaxpayerUse", "multipleTaxpayersIndicator"]) {
@@ -142,7 +143,7 @@ function customerAndInvoiceType(source, customer, invoice) {
     };
   }
   if (customer && customer.taxId !== undefined && customer.taxId !== null && customer.taxId !== "") fail("CUSTOMER_TAX_ID_INVALID");
-  if (invoice.simplifiedInvoiceEligible !== true) fail("SIMPLIFIED_INVOICE_ELIGIBILITY_NOT_CONFIRMED");
+  if (invoice.simplifiedInvoiceEligible !== true || invoice.simplifiedInvoiceEligibilityVerified !== true) fail("SIMPLIFIED_INVOICE_ELIGIBILITY_NOT_CONFIRMED");
   if (source.kind !== "COUNTER_SALE") fail("F2_NOT_ALLOWED_FOR_THIS_SOURCE");
   if (customer && customer.legalName) fail("CUSTOMER_IDENTITY_INCOMPLETE");
   return { invoiceType: "F2", recipient: null };
@@ -207,7 +208,7 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
   const sourceRevision = text(source.sourceRevision, "sourceRevision", 80);
   const occurredAt = timestamp(source.occurredAt);
   const invoice = object(input.invoice, "invoice");
-  exactKeys(invoice, ["documentKind", "series", "number", "issueDate", "currency", "simplifiedInvoiceEligible"], "invoice");
+  exactKeys(invoice, ["documentKind", "series", "number", "issueDate", "currency", "simplifiedInvoiceEligible", "simplifiedInvoiceEligibilityVerified"], "invoice");
   const documentKind = text(invoice.documentKind, "documentKind", 32);
   if (documentKind === "NON_FISCAL_JUSTIFICATION") {
     if (input.lines !== undefined || input.payments !== undefined || input.advanceApplication || input.refundDisposition) fail("NON_FISCAL_JUSTIFICATION_HAS_FISCAL_DATA");
