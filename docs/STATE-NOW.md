@@ -193,3 +193,14 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Verifica cada artefacto y el digest de bundle/WSDL, compila esquemas locales y bloquea DTD, entidades, imports externos y red. Errores sanitizados sin valores XML.
 - La salida contiene SHA-256 exacto del payload, versión/digest de esquema, raíz/namespace, número de registros (remisión) y versión del validador; es compatible con el contrato SOAP de Wix.
 - Tests Python y compilación XSD ejecutados por GitHub Actions; sin servicio HTTP ni despliegue. No se ha remitido ni firmado ningún registro.
+
+
+### AEAT — XSD oficiales y validador aislado fusionados en main (2026-12-08)
+- PR [#1041](https://github.com/nachoortegazgz/marianmadridz/pull/1041) fusionada por squash.
+- Commit integrado: `b0bd055412e3173a10dbdbd5f1222251e85500b6`.
+- Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, SDK Wix y ESLint); Gitleaks SUCCESS.
+- Workflow `AEAT XML validator tests` SUCCESS: integridad de artefactos, compilación offline de XSD, pruebas de seguridad/errores/root/namespace e imports remotos.
+- Se incorporaron los XSD/WSDL oficiales sin modificar, manifiesto SHA-256, registry JS/Python y `services/aeat_validator/validator.py`.
+- Digest XSD: `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
+
+**Siguiente objetivo técnico:** implementar XML de alta/anulación y remisión desde snapshots fiscales canónicos, validar con los XSD fijados y probar el flujo completo de respuesta/recuperación. Aún no se ha conectado a writers ni a AEAT. No GO productivo.
