@@ -152,3 +152,38 @@ Se rechazan otros regímenes, S2/inversión del sujeto pasivo, exenciones, no su
 6. Ejecutar validación externa en entorno de pruebas AEAT con certificado habilitado antes de plantear producción.
 
 **Estado:** generación XML del subconjunto F1/F2 IVA S1 y validación offline XSD implementadas. Integración de negocio, perfiles fiscales restantes y remisión real pendientes. NO-GO productivo.
+
+## 7. SSOT del ecosistema y separación de huellas
+
+### Autoridad de las especificaciones
+- **SSOT normativa externa:** el bundle oficial fijado en `docs/integraciones/aeat-artifacts/2026-12-08/official/`, con `manifest.json`, XSD y WSDL. `aeatSchemaRegistry.js` fija versión y digest. Un cambio oficial exige nueva versión del bundle, revisión de diferencias y actualización de fixtures; nunca se editan los XSD para hacer pasar un XML.
+- **SSOT de hechos económicos:** los registros originales Wix `MovimientosCaja` y sus snapshots inmutables. `payloadFiscal` es un snapshot de dominio; no equivale por sí solo a una factura legal emitida ni autoriza un RegistroAlta.
+- **SSOT de decisiones AEAT derivadas:** eventos append-only en `RegistroIntegracion` para decisión de emisión, aprobación de clasificación fiscal, asignación de cadena AEAT, preparación, validación, firma y remisión. No se crea una segunda cola ni se altera el ledger.
+- **SSOT de custodia externa:** SharePoint solo recibe evidencia aprobada y minimizada después de validación; nunca decide clasificación, firma ni aceptación AEAT.
+
+### Adaptador al ledger existente
+- `aeatSnapshotAdapter.js` adapta `MovimientosCaja.payloadFiscal` de la ruta `eventLog` al XML. Consume las líneas `desgloseDetallado[{base,tipo,cuota,...}]`, convierte el tipo fraccional a porcentaje y exige conciliación de base, cuota e importe total.
+- Requiere tres evidencias separadas y vinculadas al `_id` y hash interno del movimiento: `documentDecision` (decisión explícita de emitir factura), `classificationEvidence` (matriz fiscal aprobada) y `aeatChain` (cadena/hash AEAT asignados). Sin ellas, no genera XML.
+- No infiere que una venta, pago, devolución o movimiento de caja sea una factura. No convierte una rectificativa o reembolso en `RegistroAnulacion`.
+- **Separación crítica:** `payloadFiscal.huella`, `payloadFiscal.huellaAnterior` y `MovimientosCaja.hash` son huellas internas del ledger. No son la huella AEAT. El adaptador solo toma el registro anterior del objeto `aeatChain`; rechaza el hash interno como huella anterior AEAT.
+- `F1` exige NIF, razón social y CP del destinatario según las reglas internas del proyecto. El CP se usa como gate de elegibilidad; el XSD de registro no lo serializa en `Destinatarios`.
+- La ruta antigua `cajas.web.js::registerManualTransaction` firma el hash interno del movimiento y construye `fiscalChainPayload`; no genera XML AEAT ni XAdES. Su `aeatPayload` no es el contrato estructurado `payloadFiscal` del adaptador. No reutilizar su `digitalSignature` como firma fiscal.
+
+### Outbox AEAT
+- `aeatOutbox.js` escribe eventos append-only en `RegistroIntegracion`: `AEAT_RECORD_PREPARED`, `AEAT_XML_VALIDATED`, `AEAT_SIGNING_REQUESTED`, `AEAT_SIGNED_VALIDATED`, respuesta de remisión y fallos/reintentos.
+- El payload solo contiene IDs opacos, hashes, versiones, códigos y estados. No guarda XML, XML firmado, NIF, direcciones, importes, certificados ni respuestas completas.
+- `dataAccessPolicy.js` permite eventos `AEAT_*` con allowlist separada de Capa 3 y rechaza campos no permitidos/PII. La política append-only se mantiene.
+- El registro preparado exige el digest XSD fijado y vuelve a calcular SHA-256 del XML en memoria; el XML no se persiste en la cola.
+- La firma XAdES se solicita solo si el modo la exige o existe petición voluntaria explícita. VERI*FACTU no requiere firma por registro; NO VERI*FACTU sí.
+
+### Firma XAdES y transporte
+- `aeatSif.js` fija XAdES-EPES Enveloped, RSA-SHA256, política AGE y valida correlación, digest, nodo, perfil, certificado, revocación y evidencias del validador.
+- `aeatXadesClient.js` llama por HTTPS a un servicio aislado usando `AEAT_XADES_ADAPTER_ENDPOINT` y `AEAT_XADES_ADAPTER_BEARER`. Solo está habilitado `TEST_EXTERNAL`; las claves privadas/certificados no entran en Wix. Las credenciales aún no están configuradas y no se ha realizado una firma real.
+- Los secretos `FISCAL_SIGNER_ENDPOINT` y `FISCAL_SIGNER_BEARER` pertenecen al firmador legacy de la huella interna; **no** son las credenciales del adaptador XAdES.
+- `aeatSoap.js` construye un envelope SOAP 1.1 tras una atestación XSD PASS, pero no implementa transporte mTLS, parsing de respuesta, recuperación ni envío. No se ha llamado a AEAT.
+- `services/aeat_validator` es actualmente una librería local/offline, no un servicio HTTP desplegado.
+
+### Cobertura real y NO-GO
+- Implementado y validado: XML de Alta, Anulación y lote VERI*FACTU en el subconjunto F1/F2 + IVA 01 + régimen 01 + S1; hash AEAT de Alta/Anulación; XSD oficial; adaptador de snapshot con gates; outbox AEAT privacy-safe; cliente XAdES TEST_EXTERNAL y contratos.
+- Pendiente: evento/servicio que emita las decisiones aprobadas, asignador serializado de cadena AEAT, adaptación de la ruta legacy de TPV, builder de `RegistroEvento`, perfiles fiscales restantes, XMLDSig/XAdES real contrastado con vectores, servicio validador desplegado, transporte mTLS SOAP, parser/consulta/respuesta AEAT, certificados y pruebas oficiales externas.
+- **NO-GO productivo.** No se afirma 100 % de cobertura normativa hasta validar cada perfil, algoritmo, firma, respuesta y caso de negocio contra la especificación vigente y pruebas oficiales.
