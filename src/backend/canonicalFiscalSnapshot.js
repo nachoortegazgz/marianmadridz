@@ -198,8 +198,8 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
   object(input, "input");
   exactKeys(input, [
     "source", "issuer", "systemInfo", "customer", "invoice", "lines", "payments",
-    "advanceApplication", "refundDisposition", "originalDocument",
-      ], "input");
+    "advanceApplication", "refundDisposition", "originalDocument"
+  ], "input");
   const source = object(input.source, "source");
   exactKeys(source, ["kind", "sourceId", "sourceRevision", "occurredAt"], "source");
   if (!["COUNTER_SALE", "BOOKING"].includes(source.kind)) fail("SOURCE_KIND_INVALID");
