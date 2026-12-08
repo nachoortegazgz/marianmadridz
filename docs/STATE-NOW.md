@@ -204,3 +204,14 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Digest XSD: `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
 
 **Siguiente objetivo técnico:** implementar XML de alta/anulación y remisión desde snapshots fiscales canónicos, validar con los XSD fijados y probar el flujo completo de respuesta/recuperación. Aún no se ha conectado a writers ni a AEAT. No GO productivo.
+
+
+### AEAT — generación XML y validación oficial offline (2026-12-08)
+- `src/backend/aeatXml.js` genera `RegistroAlta`, `RegistroAnulacion` y `RegFactuSistemaFacturacion` en el perfil VERI*FACTU.
+- Integra las huellas AEAT existentes, cadena de registros, control de importes/totales, serialización determinista, cabecera y límite de 1.000 registros.
+- Fixtures sintéticos `PRUEBA-*` generados desde el builder y guardados con manifest; no son elegibles para producción.
+- Workflow `AEAT XML generation and XSD integration`: Backend contract tests SUCCESS, bundle/WSDL SUCCESS y XSD validation SUCCESS para alta, anulación y remisión de dos registros.
+- El builder solo soporta F1/F2 + IVA 01 + régimen 01 + operación S1. Rechaza explícitamente perfiles no implementados; no calcula impuestos ni decide clasificación fiscal.
+- No lee ni escribe colecciones Wix, no firma, no envía SOAP y no llama a AEAT.
+
+**Siguiente dependencia de negocio:** localizar el snapshot canónico de factura en Wix y aprobar la matriz fiscal con gestoría; después ampliar los perfiles y conectar el builder al Outbox sin alterar los hechos originales.
