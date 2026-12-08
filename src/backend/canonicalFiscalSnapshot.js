@@ -8,11 +8,6 @@ const TAXABLE_CLASSES = new Set(["S1", "S2"]);
 const NON_SUBJECT_CLASSES = new Set(["N1", "N2"]);
 const EXEMPT_CODES = new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]);
 const RECTIFICATION_TYPES = new Set(["R1", "R2", "R3", "R4", "R5"]);
-const TAX_CODES = new Set(["01", "02", "03", "05"]);
-const REGIME_KEYS = new Set([
-  "01", "02", "03", "04", "05", "06", "07", "08", "09", "10",
-  "11", "14", "15", "17", "18", "19", "20", "21"
-]);
 
 function fail(code) { throw new TypeError("FISCAL_SNAPSHOT:" + code); }
 function object(value, field) {
@@ -62,13 +57,15 @@ function taxTreatment(input, index) {
   exactKeys(t, ["kind", "taxCode", "regimeKey", "classification", "exemptCode", "rateBps"], "taxTreatment");
   const kind = text(t.kind, "taxTreatment.kind", 20);
   if (!["TAXABLE", "EXEMPT", "NON_SUBJECT"].includes(kind)) fail("TAX_TREATMENT_KIND_INVALID");
-  if (!TAX_CODES.has(t.taxCode)) fail("TAX_CODE_REQUIRED_OR_INVALID");
-  if (!REGIME_KEYS.has(t.regimeKey)) fail("REGIME_KEY_REQUIRED_OR_INVALID");
+  const taxCode = text(t.taxCode, "taxTreatment.taxCode", 2);
+  const regimeKey = text(t.regimeKey, "taxTreatment.regimeKey", 2);
+  if (!/^\\d{2}$/.test(taxCode)) fail("TAX_CODE_REQUIRED_OR_INVALID");
+  if (!/^\\d{2}$/.test(regimeKey)) fail("REGIME_KEY_REQUIRED_OR_INVALID");
   const rateBps = integer(t.rateBps, "taxTreatment.rateBps");
   if (rateBps > 10000) fail("TAX_RATE_OUT_OF_RANGE");
   if (kind === "TAXABLE") {
     if (!TAXABLE_CLASSES.has(t.classification) || t.exemptCode !== undefined || rateBps === 0) fail("TAXABLE_TREATMENT_INCONSISTENT");
-    return { kind, taxCode: t.taxCode, regimeKey: t.regimeKey, classification: t.classification, rateBps };
+    return { kind, taxCode, regimeKey, classification: t.classification, rateBps };
   }
   if (kind === "EXEMPT") {
     if (!EXEMPT_CODES.has(t.exemptCode) || t.classification !== undefined || rateBps !== 0) fail("EXEMPT_TREATMENT_INCONSISTENT");
