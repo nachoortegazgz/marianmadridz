@@ -229,10 +229,13 @@ body {
   width: 100%;
   height: 100dvh;
   min-height: 100dvh;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-  align-items: center;
+  padding:
+    max(var(--customer-picker-top, 12px), env(safe-area-inset-top))
+    12px
+    max(12px, env(safe-area-inset-bottom));
+  align-items: flex-start;
   justify-items: center;
 }
 .modal-backdrop.customer-picker .modal {
@@ -240,12 +243,14 @@ body {
   display: flex;
   flex-direction: column;
   width: min(560px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - var(--customer-picker-top, 12px) - 24px);
   min-height: 0;
   overflow: hidden;
 }
 .modal-backdrop.customer-picker .modal .body {
+  flex: 1 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -1303,6 +1308,12 @@ body {
   }
 
   $("selectClient").onclick = () => {
+    const selectorRect = $("selectClient").getBoundingClientRect();
+    const pickerTop = Math.max(
+      12,
+      Math.round(selectorRect.top)
+    );
+    $("modalBackdrop").style.setProperty("--customer-picker-top", pickerTop + "px");
     $("modalBackdrop").classList.add("customer-picker");
     openModal("Seleccionar cliente", `
       <input id="customerSearch" class="field" maxlength="100" placeholder="Nombre o correo del cliente">
