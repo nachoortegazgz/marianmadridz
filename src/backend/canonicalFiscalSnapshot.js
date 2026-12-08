@@ -58,7 +58,7 @@ function taxTreatment(input, index) {
   if (!["TAXABLE", "EXEMPT", "NON_SUBJECT"].includes(kind)) fail("TAX_TREATMENT_KIND_INVALID");
   const taxCode = text(t.taxCode, "taxTreatment.taxCode", 2);
   const regimeKey = text(t.regimeKey, "taxTreatment.regimeKey", 2);
-  if (!/^\\d{2}$/.test(taxCode)) fail("TAX_CODE_REQUIRED_OR_INVALID");
+  if (!/^[0-9]{2}$/.test(taxCode)) fail("TAX_CODE_REQUIRED_OR_INVALID");
   if (!/^\\d{2}$/.test(regimeKey)) fail("REGIME_KEY_REQUIRED_OR_INVALID");
   const rateBps = integer(t.rateBps, "taxTreatment.rateBps");
   if (rateBps > 10000) fail("TAX_RATE_OUT_OF_RANGE");
