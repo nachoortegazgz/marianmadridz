@@ -428,25 +428,12 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /!Number\.isSafeInteger\(minor\)/);
 });
 
-test("TPV widget exposes authorized physical and commercial capabilities independently of fiscal gates", async () => {
+test("TPV widget actions are not gated by a static role-capability endpoint", async () => {
     const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
-    const permissions = await source("src/backend/tpv/tpvPermisos.web.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
-    assert.match(permissions, /operationalWritesAvailable: true/);
-    assert.match(permissions, /access: "ALLOWED"/);
-    assert.match(permissions, /canRead: true/);
-    assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /roles: \[\]/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.doesNotMatch(permissions, /getTpvOperatorContext|MapaStaff|rolWebsite/);
-    assert.match(permissions, /createSale: true/);
-    assert.match(permissions, /acceptPayment: true/);
-    assert.match(permissions, /openSession: true/);
-    assert.match(permissions, /registerCashMovement: true/);
-    assert.match(permissions, /requestRefund: true/);
-    assert.match(permissions, /issueTicketZ: true/);
-    assert.match(permissions, /exportAudit: true/);
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
+    assert.doesNotMatch(html, /obtenerPermisosTPV|state\\.capabilities|BUTTON_CAPABILITIES/);
     assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
