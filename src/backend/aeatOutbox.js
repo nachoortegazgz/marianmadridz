@@ -294,9 +294,9 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     const validated = validatedEvent?.event || validatedEvent;
     if (!validated || validated.eventType !== "AEAT_XML_VALIDATED" ||
         validated.payload?.validationStatus !== "PASS" ||
-        validated.payload?.mode !== "NO_VERIFACTU" ||
         validated.payload?.environment !== "QA" ||
         !request ||
+        typeof request.signingRequested !== "boolean" ||
         request.environment !== "TEST_EXTERNAL" ||
         request.signatureProfile !== AEAT_SIGNATURE_SPEC.profile ||
         request.policyOid !== AEAT_SIGNATURE_SPEC.policyOid) {
