@@ -86,13 +86,13 @@ La consulta de Secrets Manager fue de metadatos; no se leyeron ni mostraron valo
 - [#972 P1 — conciliación de pedidos Wix POS/Payments](https://github.com/nachoortegazgz/marianmadridz/issues/972): clasificar operaciones históricas y resolver discrepancia del pedido #10001 sin modificar pagos ni crear ledger por inferencia.
 
 ### Secuencia recomendada de reanudación
-1. Cerrar la verificación CI post-merge exacta de #1038 y #1039; registrar SHA, run y salida literal. No asumir que una reejecución solicitada terminó.
-2. Comprobar qué código está sincronizado con Wix Draft/Preview. Validar TPV v3 con colaborador `USER` y miembro `MEMBER`, atribución, operaciones de solo lectura y contratos; después ejecutar la campaña E2E solo con aislamiento y autorización confirmados.
-3. Mantener Veri*Factu como fase separada: probar carga CJS del candidato A en Wix Preview/CLI aislado, sin writers; no instalar librerías ni activar configuración fiscal/firmador/remisión real sin validación y autorización.
+1. **Wix Draft/Preview:** confirmar qué código está sincronizado con el sitio (GitHub no acredita sincronización). Validar el cambio TPV v3 con colaborador `USER` y miembro `MEMBER`, atribución y operaciones read-only. No publicar sin autorización expresa.
+2. **Operación/caja:** abordar #416 con consultas read-only y correlación de las compensaciones y el singleton. No reintentar writers, crear movimientos, reconstruir ledgers ni cerrar caja sin evidencia y autorización.
+3. **Veri*Factu:** abordar #209 y F0.2 con fuentes BOE/AEAT vigentes; probar carga CJS del candidato A en Wix Preview/CLI aislado, sin writers. No activar configuración fiscal, firmador ni remisión real sin identidad SIF, pruebas y autorización.
+
+Después, ejecutar la campaña E2E de #211 únicamente con sandbox/aislamiento de efectos externos confirmado. Resolver #164 con navegador real y #972 con clasificación documentada del propietario.
 
 **Estado de salida:** código de limpieza y compatibilidad preliminar integrados en GitHub; Wix Runtime, E2E, CMS write/read-back, hardware y aceptación comercial no acreditados. NO-GO comercial.
-
-**Decisión vigente: NO-GO comercial.**
 
 ## 9. Documentación rectora
 
