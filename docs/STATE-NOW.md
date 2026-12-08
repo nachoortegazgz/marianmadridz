@@ -159,3 +159,9 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - `b88737e` / `509486b`: corrección de expresiones regulares para validar el formato decimal del importe.
 - `22e6b0d` / `fb7bde8`: validación de forma alfanumérica y longitud del NIF; no se afirma validar el dígito de control.
 - `f5da691` / `cb01151`: fija URIs de canonicalización, SignatureMethod, DigestMethod, transform Enveloped y namespace XAdES; exige evidencia de certificado cualificado, vigente, no revocado, clave RSA de al menos 1.024 bits y titularidad/representación admitida.
+
+
+### Lote AEAT — contrato SOAP
+- `f8d9d44`: añade `aeatSoap.js`, builder SOAP 1.1 document/literal para el endpoint VERI*FACTU de pruebas del WSDL AEAT 1.0.3.
+- `16189b8`: pruebas de digest, atestación XSD, namespaces, DTD/XXE, límite de 1.000 registros y transporte mTLS separado.
+- El builder no envía solicitudes ni parsea respuestas. Sigue pendiente incorporar y fijar XSD/WSDL, desplegar validador real y transporte SOAP/mTLS con certificado cualificado.
