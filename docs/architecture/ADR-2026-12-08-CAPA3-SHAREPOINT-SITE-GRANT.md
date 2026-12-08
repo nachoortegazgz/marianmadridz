@@ -20,8 +20,19 @@ Los recursos objetivo comprobados son tenant `f1524d4e-8509-4e25-b280-dc69d338c1
 3. **Ámbito temporal de administración:** `Sites.FullControl.All` delegado se usó únicamente en Graph Explorer para crear/verificar la concesión. Revisar y revocar su consentimiento desde el service principal de Graph Explorer si ello no altera permisos de la app Wix. El grant de Wix es independiente y debe permanecer intacto.
 4. **Contención:** el código de la rama permite únicamente el destino `_QA_SINTETICO`, rechaza filas que no porten el marcador de prueba y crea archivos nuevos sin sobrescribir. No habilitar una ruta productiva en este cambio.
 5. **Integridad:** considerar entrega verificada solo tras lectura de vuelta de bytes y SHA-256 coincidente. La escritura de archivo no sustituye el PATCH/read-back de metadatos; este se implementará tras consultar el esquema real completo.
-6. **Credenciales:** emplear únicamente Wix Secrets Manager con nombres canónicos `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID`. Los secretos aún no existen en Runtime; sus valores no se guardarán en el repositorio, CMS ni logs.
+6. **Credenciales:** emplear únicamente Wix Secrets Manager con nombres canónicos `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID`. Los cinco nombres canónicos aparecen actualmente en el inventario de Wix Secrets Manager. Una comprobación previa documentó que sus valores eran no vacíos, pero la lectura de inventario actual solo confirmó los nombres. No se ha demostrado que el client secret permita adquirir un token OAuth; ningún valor se guarda en el repositorio, CMS ni logs. `TOTAL_TOKEN` es una API key Wix separada, destinada en este proyecto a comprobar `SITE_LIST.READ` y `SITE_SETTINGS.VIEW`; no sustituye credenciales Graph.
 7. **Estado de salida:** `TipoDocumento` es Choice, con `FillInChoice=false`; `ACCOUNTING_QUARTERLY` no es una opción. No usar `EstadoEnvioAEAT` como sustituto para un paquete interno. Antes de implementar metadatos, leer todos los campos y tipos por GET y mapear solo valores permitidos.
+
+## Verificación independiente de identificadores — 2026-12-09
+
+La lectura actual del sitio y de sus bibliotecas mediante Microsoft SharePoint connector confirma:
+- Sitio: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Drive `MarianMadrid_RegistroFiscal`: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- Drive `Documentos`: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`.
+
+Por tanto, el valor de `MM_GRAPH_DRIVE_ID` debe coincidir con el ID del drive RegistroFiscal que termina en `q8B`, nunca con el drive Documentos que termina en `M4F0S`. El inventario Wix confirmó que el nombre del secreto está presente, pero no se leyó su valor en esta revalidación. La prueba OAuth app-only desde Wix Runtime sigue pendiente.
+
+La documentación oficial de Wix indica que la lectura del valor debe ocurrir solo en backend mediante Secrets API/Get Secret Value y no debe exponerse en respuestas. Referencia: https://dev.wix.com/docs/api-reference/business-management/secrets/get-secret-value.
 
 ## Consecuencias
 
