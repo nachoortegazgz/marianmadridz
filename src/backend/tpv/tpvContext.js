@@ -2,7 +2,7 @@ import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
- * Builds TPV ledger attribution after getMyCajeroContext has resolved an
+ * Builds TPV ledger attribution after getTpvIdentityContext has resolved an
  * active Wix USER/MEMBER identity. Wix native page visibility is the sole
  * page-access and role boundary; no staff or MapaStaff authorization is added.
  */
