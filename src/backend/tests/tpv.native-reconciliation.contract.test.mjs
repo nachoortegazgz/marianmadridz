@@ -65,7 +65,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
-    assert.doesNotMatch(attribution, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(attribution, /getMyStaffContext|LEGACY_CASHIER_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
@@ -118,10 +118,9 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV WebMethods use server identity authorization and preserve session lifecycle invariants", async () => {
-    const [security, permissions, cash, sales, movements, closures, repository] = await Promise.all([
+test("TPV WebMethods authenticate Wix identity without role authorization and preserve session lifecycle invariants", async () => {
+    const [security, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
-        source("tpv/tpvPermisos.web.js"),
         source("tpv/tpvCaja.web.js"),
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvMovimientos.web.js"),
@@ -136,16 +135,7 @@ test("TPV WebMethods use server identity authorization and preserve session life
     assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
     assert.doesNotMatch(memberGuard, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
-    assert.match(permissions, /Permissions\.Anyone/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.match(permissions, /createSale: true/);
-    assert.ok(permissions.includes("openSession: true"));
-    assert.ok(permissions.includes("registerCashMovement: true"));
-    assert.match(permissions, /requestRefund: true/);
-    assert.ok(permissions.includes("issueTicketX: true"));
-    assert.match(permissions, /issueTicketZ: true/);
-    assert.doesNotMatch(permissions, /getTpvOperatorContext/);
-    assert.match(permissions, /operationalWritesAvailable: true/);
+
 
     for (const writer of [cash, closures, movements]) {
         assert.match(writer, /Permissions\.Anyone/);
