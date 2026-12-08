@@ -15,15 +15,19 @@ import {
     validateAeatSigningResponse,
 } from "./aeatSif.js";
 
+function _clientError(code) {
+    return Object.assign(new TypeError(code), { code });
+}
+
 function _endpoint(value) {
     if (typeof value !== "string" || !value.trim()) {
-        throw new TypeError("AEAT_XADES_ADAPTER_NOT_CONFIGURED");
+        throw _clientError("AEAT_XADES_ADAPTER_NOT_CONFIGURED");
     }
     let parsed;
     try {
         parsed = new URL(value.trim());
     } catch {
-        throw new TypeError("AEAT_XADES_ADAPTER_ENDPOINT_INVALID");
+        throw _clientError("AEAT_XADES_ADAPTER_ENDPOINT_INVALID");
     }
     if (parsed.protocol !== "https:" ||
         parsed.username ||
@@ -37,7 +41,7 @@ function _endpoint(value) {
 
 function _bearer(value) {
     if (typeof value !== "string" || value.trim().length < 24) {
-        throw new TypeError("AEAT_XADES_ADAPTER_NOT_CONFIGURED");
+        throw _clientError("AEAT_XADES_ADAPTER_NOT_CONFIGURED");
     }
     return value.trim();
 }
@@ -47,7 +51,7 @@ export function createAeatXadesClient({
     fetchImpl = fetch,
 } = {}) {
     if (typeof getSecretValueImpl !== "function" || typeof fetchImpl !== "function") {
-        throw new TypeError("AEAT_XADES_ADAPTER_CLIENT_DEPENDENCY_INVALID");
+        throw _clientError("AEAT_XADES_ADAPTER_CLIENT_DEPENDENCY_INVALID");
     }
 
     return Object.freeze({
