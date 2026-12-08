@@ -24,6 +24,7 @@ const ALLOWED_PAYLOAD_KEYS = new Set([
     "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
     "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
+    "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
     "sequenceNumber", "environment", "validationStatus", "validatorVersion",
     "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
     "signedXmlSha256", "signedNode", "inputXmlSha256", "certificateFingerprintSha256",
@@ -175,8 +176,11 @@ function _prepared(event) {
 }
 
 export async function buildAeatRecordPreparedEventItem(record, traceId) {
-    if (!record || record.recordType !== "RegistroAlta" ||
-        record.schemaKey !== "REGISTRO_ALTA" ||
+    const isAlta = record?.recordType === "RegistroAlta" &&
+        record.schemaKey === "REGISTRO_ALTA";
+    const isAnulacion = record?.recordType === "RegistroAnulacion" &&
+        record.schemaKey === "REGISTRO_ANULACION";
+    if (!record || (!isAlta && !isAnulacion) ||
         !["VERIFACTU", "NO_VERIFACTU"].includes(record.mode) ||
         !["QA", "PRODUCTION"].includes(record.environment) ||
         !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1 ||
@@ -199,12 +203,45 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         });
     }
     const schemaDigestSha256 = _hash(record.schemaDigestSha256, "schemaDigestSha256");
-    const documentDecisionId = _requiredText(record.documentDecisionId, "documentDecisionId");
-    const classificationApprovalId = _requiredText(
-        record.classificationApprovalId,
-        "classificationApprovalId",
-    );
     const schemaVersion = _requiredText(record.schemaVersion, "schemaVersion", 64);
+    const decisionId = _requiredText(
+        record.decisionId || record.documentDecisionId || record.cancellationDecisionId,
+        "decisionId",
+    );
+    const decisionType = _requiredText(
+        record.decisionType || (isAlta ? "ISSUANCE" : "CANCELLATION"),
+        "decisionType",
+        40,
+    );
+    let classificationApprovalId = null;
+    let originalInvoiceMovementId = null;
+    let originalInvoiceMovementHash = null;
+    if (isAlta) {
+        classificationApprovalId = _requiredText(
+            record.classificationApprovalId,
+            "classificationApprovalId",
+        );
+        if (decisionType !== "ISSUANCE") {
+            throw Object.assign(new Error("AEAT_OUTBOX_DECISION_TYPE_MISMATCH"), {
+                code: "AEAT_OUTBOX_DECISION_TYPE_MISMATCH",
+            });
+        }
+    } else {
+        originalInvoiceMovementId = _requiredText(
+            record.originalInvoiceMovementId,
+            "originalInvoiceMovementId",
+            128,
+        );
+        originalInvoiceMovementHash = _hash(
+            record.originalInvoiceMovementHash,
+            "originalInvoiceMovementHash",
+        );
+        if (decisionType !== "CANCELLATION") {
+            throw Object.assign(new Error("AEAT_OUTBOX_DECISION_TYPE_MISMATCH"), {
+                code: "AEAT_OUTBOX_DECISION_TYPE_MISMATCH",
+            });
+        }
+    }
     const payload = {
         sourceMovementId,
         sourceMovementHash,
@@ -216,8 +253,11 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         schemaKey: record.schemaKey,
         schemaVersion,
         schemaDigestSha256,
-        documentDecisionId,
+        decisionId,
+        decisionType,
         classificationApprovalId,
+        originalInvoiceMovementId,
+        originalInvoiceMovementHash,
         sequenceNumber: record.aeatSequenceNumber,
         environment: record.environment,
     };
@@ -234,7 +274,6 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         deliveryStatus: "PREPARED",
     });
 }
-
 export async function appendAeatRecordPreparedEvent(record, traceId) {
     return _append(await buildAeatRecordPreparedEventItem(record, traceId));
 }
@@ -264,8 +303,11 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
         schemaKey: source.schemaKey,
         schemaVersion: source.schemaVersion,
         schemaDigestSha256: source.schemaDigestSha256,
-        documentDecisionId: source.documentDecisionId,
+        decisionId: source.decisionId,
+        decisionType: source.decisionType,
         classificationApprovalId: source.classificationApprovalId,
+        originalInvoiceMovementId: source.originalInvoiceMovementId,
+        originalInvoiceMovementHash: source.originalInvoiceMovementHash,
         sequenceNumber: source.sequenceNumber,
         environment: source.environment,
         validationStatus: "PASS",
