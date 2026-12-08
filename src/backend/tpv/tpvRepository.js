@@ -470,7 +470,7 @@ export async function migrateSyntheticLegacyCajaActual(traceId, {
         let audit;
         try {
             audit = await appendTpvAudit({
-                idempotencyKey: "TPV_CAJA_SYNTHETIC_MIGRATION:" + SINGLETONS.CAJA_ACTUAL_ITEM_ID + ":" + legacyFingerprint,
+                idempotencyKey: "CAJA_SYNTH_MIG:" + legacyFingerprint,
                 action: "CAJA_SYNTHETIC_LEGACY_MIGRATED",
                 actorId: auditActorId,
                 entityType: "CAJA_ACTUAL",
