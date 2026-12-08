@@ -116,3 +116,17 @@ Fuentes:
 10. Completar declaración responsable, revisión profesional y gates de propietario antes de cualquier activación productiva.
 
 **No GO:** ninguna remisión AEAT, firma real, QR de producción ni activación fiscal está habilitada por esta rama. El objetivo de «100 % normativo» solo puede cerrarse cuando cada requisito legal/técnico tenga fuente vigente, artefacto fijado, test oficial/externo y evidencia Runtime, además de aprobación profesional y declaración responsable cuando proceda.
+
+## 8. Snapshot fiscal canónico y mapping TPV/Reservas (rama aislada, 2026-12-08)
+
+Se añade en la rama `feat/fiscal-canonical-snapshot-mapping-20261208` el contrato puro `src/backend/canonicalFiscalSnapshot.js` y su suite offline. Es un DTO de hechos aprobados, no un writer ni un registro AEAT persistido.
+
+- Ticket de mostrador sin NIF: F2 únicamente si el origen es `COUNTER_SALE` y la elegibilidad de factura simplificada se declara explícitamente. No se infiere F2 solo por faltar NIF.
+- Cliente con NIF y razón social: F1. Reserva identificada también se clasifica F1. La validez material/censal del NIF y la obligación jurídica de factura completa requieren validación externa y aprobación fiscal; el contrato no sustituye esa comprobación.
+- Tipos, regímenes, calificaciones, exenciones y tipos impositivos se reciben explícitamente por línea. Se rechazan ausencias, claves desconocidas y combinaciones incompatibles. Los descuentos se asignan por línea antes del cálculo de cuota, en céntimos enteros.
+- Anticipos: el contrato conserva el identificador del documento de anticipo, su naturaleza explícita y el importe aplicado al saldo. La aplicación es liquidación de cobro, no descuento de base. Si el anticipo ya tuvo factura fiscal, su desglose y cuotas previas deben reconciliarse antes de construir el XML final; esta rama no automatiza esa compensación fiscal.
+- Reembolso: un movimiento de devolución no determina el registro AEAT. `REGISTRO_ANULACION` requiere documento emitido y motivo de anulación explícito; `RECTIFICATIVA` requiere R1–R5 explícito y referencia al original; si no existió factura emitida, `NO_FISCAL` no genera registro AEAT.
+- Justificante no fiscal: mapping AEAT nulo y sin importes/desgloses fiscales.
+- Todos los snapshots se fijan en `TEST_EXTERNAL`, `submissionAllowed=false`, sin persistencia ni conexión a writers.
+
+**Límite deliberado:** el mapping es contractual y conservador. No resuelve por sí solo si un anticipo concreto devenga IVA, ni decide qué R1–R5 corresponde a cada causa jurídica. Esos datos deben venir de una clasificación aprobada; si faltan, se rechaza la generación fiscal.
