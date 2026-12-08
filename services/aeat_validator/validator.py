@@ -89,10 +89,7 @@ def verify_pinned_bundle() -> dict:
 
     bundle_lines = [
         f"{filename}:{files[filename]['sha256']}"
-        for filename in sorted(
-            filename for filename, metadata in files.items()
-            if metadata["isXsd"]
-        )
+        for filename in sorted(AEAT_SCHEMA_FILES)
     ]
     digest = _sha256("\n".join(bundle_lines).encode("utf-8"))
     if digest != AEAT_SCHEMA_BUNDLE_SHA256 or digest != manifest["schemaBundleSha256"]:
