@@ -1410,6 +1410,7 @@ export async function executeBookingSaga(unsafePayload) {
                 f2Start: isDual ? f2LocalStart : null,
                 f2End: isDual ? f2LocalEnd : null,
                 addOnIds: detectedAddonIds,
+                requestedResourceId: _isGuidOrNull(unsafePayload?.resourceId),
                 traceId: traceId,
             });
         } catch (error) {
