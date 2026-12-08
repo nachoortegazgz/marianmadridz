@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getMyCajeroContext } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { queryTpvRecords } from "backend/tpv/tpvRepository";
@@ -12,7 +12,7 @@ export const obtenerAuditoriaTPV = webMethod(
         const traceId = makeTraceId("tpv-audit-read");
 
         try {
-            const operator = await getMyCajeroContext(traceId);
+            const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const limit = Number(input.limit ?? 50);
             if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
