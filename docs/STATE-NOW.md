@@ -3,7 +3,7 @@
 **Corte:** 2026-12-08.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
 **Rama de referencia:** `main`.  
-**HEAD main verificado:** `4f418209eccb9a5e4bcea549b1a16ad6bfba3705` (merge PR #1036).  
+**Merge commit de código PR #1036:** `4f418209eccb9a5e4bcea549b1a16ad6bfba3705`. Después se añadieron commits documentales a `main`; consultar el HEAD vivo en GitHub.  
 **Release:** **NO-GO comercial**.
 
 Este documento es la única fuente del estado vivo. Las métricas, SHA, ejecuciones y estados de PR anteriores quedan obsoletos salvo que se citen expresamente como evidencia histórica.
