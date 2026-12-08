@@ -135,6 +135,7 @@ test("AEAT-SNAPSHOT-02 rejects missing document decision or tax matrix approval"
     assert.throws(
         () => buildAeatAltaFromFiscalSnapshot({
             mode: "VERIFACTU",
+            environment: "QA",
             movement,
             documentDecision,
             aeatChain,
@@ -147,6 +148,7 @@ test("AEAT-SNAPSHOT-03 rejects internal hash as AEAT previous hash", () => {
     assert.throws(
         () => buildAeatAltaFromFiscalSnapshot({
             mode: "VERIFACTU",
+            environment: "QA",
             movement,
             documentDecision,
             classificationEvidence,
@@ -169,6 +171,7 @@ test("AEAT-SNAPSHOT-04 rejects unsupported fiscal conditions and missing breakdo
     assert.throws(
         () => buildAeatAltaFromFiscalSnapshot({
             mode: "VERIFACTU",
+            environment: "QA",
             movement: {
                 ...movement,
                 payloadFiscal: { ...movement.payloadFiscal, inversionSujetoPasivo: true },
@@ -182,6 +185,7 @@ test("AEAT-SNAPSHOT-04 rejects unsupported fiscal conditions and missing breakdo
     assert.throws(
         () => buildAeatAltaFromFiscalSnapshot({
             mode: "VERIFACTU",
+            environment: "QA",
             movement: {
                 ...movement,
                 payloadFiscal: { ...movement.payloadFiscal, desgloseDetallado: [] },
