@@ -9,7 +9,7 @@ Módulo puro `src/backend/canonicalFiscalSnapshot.js`. Sin dependencias Wix, CMS
 | Hecho de origen | Condición explícita | Mapping | Rechazo seguro |
 |---|---|---|---|
 | Ticket mostrador | `COUNTER_SALE`, sin NIF, `simplifiedInvoiceEligible=true` | F2 / RegistroAlta | Sin elegibilidad confirmada |
-| Venta con cliente identificado | NIF y razón social presentes | F1 / RegistroAlta | Identidad incompleta |
+| Venta con cliente identificado | NIF y razón social presentes y `taxIdVerified=true` aportado por validación de servidor | F1 / RegistroAlta | Identidad incompleta |
 | Reserva con cliente identificado | NIF y razón social presentes | F1 / RegistroAlta | Identidad incompleta |
 | Reserva sin NIF | No hay regla automática F2 | Ninguno | F2 no permitido para este origen |
 | Justificante no fiscal | `NON_FISCAL_JUSTIFICATION` | Ningún registro AEAT | Rechaza líneas/pagos fiscales |
@@ -26,8 +26,8 @@ Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamien
 
 ## Devoluciones
 
-- `REGISTRO_ANULACION`: solo documento ya emitido, motivo explícito de error/duplicidad o cancelación legal; mapping a `RegistroAnulacion`.
-- `RECTIFICATIVA`: documento emitido, referencia original y tipo R1–R5 explícito; mapping a alta rectificativa.
+- `REGISTRO_ANULACION`: solo documento ya emitido, motivo explícito de error/duplicidad o cancelación legal, importe de reembolso y total original; mapping a `RegistroAnulacion`.
+- `RECTIFICATIVA`: documento emitido, referencia original con total original, importe del reembolso y tipo R1–R5 explícitos; mapping a alta rectificativa.
 - `NO_FISCAL`: solo si el documento original no se emitió; no produce registro AEAT.
 - Un reembolso monetario no se convierte automáticamente en anulación.
 
