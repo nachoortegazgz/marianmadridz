@@ -142,7 +142,8 @@ function buildRefundDisposition(value, originalDocument) {
   if (originalDocumentId !== text(originalDocument.documentId, "originalDocument.documentId", 100)) fail("REFUND_ORIGINAL_DOCUMENT_MISMATCH");
   const reasonCode = text(r.reasonCode, "refundReasonCode", 60);
   const refundAmountMinor = integer(r.refundAmountMinor, "refundAmountMinor", 1);
-  if (originalDocument.totalMinor !== undefined && refundAmountMinor > integer(originalDocument.totalMinor, "originalDocument.totalMinor")) fail("REFUND_EXCEEDS_ORIGINAL_TOTAL");
+  const originalTotalMinor = integer(originalDocument.totalMinor, "originalDocument.totalMinor", 1);
+  if (refundAmountMinor > originalTotalMinor) fail("REFUND_EXCEEDS_ORIGINAL_TOTAL");
   if (action === "REGISTRO_ANULACION") {
     if (originalDocument.status !== "ISSUED") fail("ANNULMENT_REQUIRES_ISSUED_DOCUMENT");
     if (!["ERRONEOUS_OR_DUPLICATE", "OTHER_LEGAL_CANCELLATION"].includes(reasonCode)) fail("ANNULMENT_REASON_NOT_CONFIRMED");
