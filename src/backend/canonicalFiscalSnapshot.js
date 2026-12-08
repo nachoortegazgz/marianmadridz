@@ -6,7 +6,6 @@ const SNAPSHOT_VERSION = "1.0.0";
 const ENVIRONMENT = "TEST_EXTERNAL";
 const TAXABLE_CLASSES = new Set(["S1", "S2"]);
 const NON_SUBJECT_CLASSES = new Set(["N1", "N2"]);
-const EXEMPT_CODES = new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]);
 const RECTIFICATION_TYPES = new Set(["R1", "R2", "R3", "R4", "R5"]);
 
 function fail(code) { throw new TypeError("FISCAL_SNAPSHOT:" + code); }
@@ -69,7 +68,7 @@ function taxTreatment(input, index) {
   }
   if (kind === "EXEMPT") {
     const exemptCode = text(t.exemptCode, "taxTreatment.exemptCode", 2);
-    if (!EXEMPT_CODES.has(exemptCode) || t.classification !== undefined || rateBps !== 0) fail("EXEMPT_TREATMENT_INCONSISTENT");
+    if (!/^E[A-Z0-9]{1,2}$/.test(exemptCode) || t.classification !== undefined || rateBps !== 0) fail("EXEMPT_TREATMENT_INCONSISTENT");
     return { kind, taxCode, regimeKey, exemptCode, rateBps: 0 };
   }
   if (!NON_SUBJECT_CLASSES.has(t.classification) || t.exemptCode !== undefined || rateBps !== 0) fail("NON_SUBJECT_TREATMENT_INCONSISTENT");
