@@ -95,7 +95,9 @@ Fuentes:
 - `aeatSchemaRegistry.js`: fija versión `AEAT-TikeV1.0`, digest de bundle XSD `56D33F...` y hashes por fichero; el código rechaza versiones/digests no fijados.
 - `aeatSif.js`: contrato de selección de modalidad y hand-off XAdES fail-closed; exige el bundle fijado. No genera XML, no valida XSD, no custodia certificado y no firma.
 - `aeatSoap.js`: construye el sobre SOAP 1.1 document/literal para el endpoint externo de pruebas, exige atestación XSD y digest del bundle fijado, y limita la remisión a 1.000 registros. No envía HTTP, no usa mTLS ni interpreta respuestas.
-- `scripts/validate_aeat_xsd_bundle.py`: recompila localmente los XSD y comprueba hashes/WSDL sin red. La validación CI actual compila esquemas, no valida aún registros fiscales de ejemplo.
+- `services/aeat_validator/validator.py`: biblioteca aislada que valida XML exacto contra `REG_FACTU`, `CONSULTA`, `REGISTRO_ALTA`, `REGISTRO_ANULACION` y `REGISTRO_EVENTO`, devolviendo atestación compatible con `aeatSoap.js`. Verifica hashes del bundle y WSDL, bloquea DTD/entidades/red, resuelve XMLDSig local y sanitiza errores.
+- `scripts/validate_aeat_xsd_bundle.py`: recompila localmente los XSD y comprueba hashes/WSDL sin red.
+- CI: compilación de los seis XSD y pruebas de integridad, errores XML, raíz/namespace, DTD y ausencia de fuga de valores. Aún no hay fixture fiscal positivo real ni servicio HTTP desplegado; no se ha validado ningún XML fiscal de producción.
 - `aeatQr.js`: selecciona endpoint VERI*FACTU/NO VERI*FACTU y entorno de pruebas; el entorno predeterminado es `TEST_EXTERNAL`. La generación de URLs de producción permanece deshabilitada. El builder comprueba longitud y forma alfanumérica del NIF, pero aún no calcula su dígito/control ni sustituye la validación AEAT del NIF.
 - Tests: contratos para hash de evento, modalidad de firma, correlación/digest de hand-off y URL QR por modalidad/entorno.
 - La rama se ha creado desde el HEAD actual de `main`, sin arrastrar commits ajenos de ramas divergentes.
