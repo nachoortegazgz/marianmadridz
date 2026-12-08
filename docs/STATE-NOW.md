@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-08.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**Rama principal:** `main` · **HEAD observado:** `924c5d6ff2b01275e5f6bd2fb1e9b58a655448d0`.  
+**Rama principal:** `main` · **HEAD observado:** `f413ca91cc5db7e75a67571dabcadd30f6af820e`. Compare `f413ca91...` vs `main`: identical.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -11,12 +11,13 @@ Este archivo registra el último estado comprobado de GitHub y Wix. No deducir d
 ## 1. GitHub y CI
 
 - PR #1036: MERGED en `main`; merge commit `4f418209eccb9a5e4bcea549b1a16ad6bfba3705`.
-- PR #1037: MERGED en `main`; commit `924c5d6ff2b01275e5f6bd2fb1e9b58a655448d0`.
-- Backend offline quality gates, run [47955595087](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47955595087): SUCCESS. Salida observada: 123 suites, 1.101 PASS, 0 FAIL; Layer 1: 40 suites / 548 PASS / 0 FAIL; Layer 2: 21 suites / 271 PASS / 0 FAIL; verificadores SDK, ESLint y npm audit SUCCESS.
-- Secret scanning / Gitleaks full-history, run [47955595297](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47955595297): SUCCESS.
-- PR #1038 `feat/verifactu-oss`: abierta en Draft, base `main`, HEAD `6435e8016b1998ea8963db9035ea9f86bf8c3eac`. Tres archivos, 166 adiciones, 0 eliminaciones. CI offline run [47957517612](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47957517612) SUCCESS; Gitleaks [47957517571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47957517571) SUCCESS. Compatibilidad CJS Node comprobada para `@verifactu-js/core`, `validation`, `qr` y `xml`; no acredita compatibilidad con Wix Velo Runtime. `npm audit` y carga del informe constan como SKIPPED en esa ejecución.
-- PR #1039 [`chore: doble pasada de limpieza de TPV y documentación`](https://github.com/nachoortegazgz/marianmadridz/pull/1039): abierta en Draft contra `main`, sin fusionar. Propone retirar el filtro backend duplicado de staff/rol para MEMBER, eliminar el wrapper `requireTpvOperator` sin consumidores, retirar sus errores públicos y consolidar documentación. No modifica Wix/CMS. Verificar los checks en el HEAD vivo de la PR antes de integrar; no asumir que esta rama está desplegada.
-
+- PR #1037: MERGED en `main`; merge commit `924c5d6ff2b01275e5f6bd2fb1e9b58a655448d0`.
+- PR #1039 [doble pasada de limpieza TPV/documentación](https://github.com/nachoortegazgz/marianmadridz/pull/1039): MERGED por squash; commit `bddfbbea906bd914f7785668d64b97c91120b4e2`. El diff integrado: 23 archivos, 279 adiciones y 495 eliminaciones. Elimina el filtro duplicado de staff/rol para `MEMBER` en la identidad TPV v3, conserva token activo `USER`/`MEMBER`, elimina `requireTpvOperator` y los dos errores exclusivos de ese filtro, alinea tests y documentación. No modifica Wix/CMS.
+- PR #1038 [Veri*Factu OSS / compatibilidad previa Velo](https://github.com/nachoortegazgz/marianmadridz/pull/1038): MERGED por squash; commit `f413ca91cc5db7e75a67571dabcadd30f6af820e`. Añade el verificador Node CommonJS y el dossier de compatibilidad; no integra librerías en Velo ni conecta writers fiscales.
+- CI pre-merge de #1039, SHA `aabc1470d5eaf1359382683cd20aca182cfe35d7`: Backend offline quality gates [47963041383](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963041383) SUCCESS: 123 suites / 1.101 PASS / 0 FAIL; Layer 1 40/548/0, Layer 2 21/271/0; tres verificadores SDK y ESLint SUCCESS. Gitleaks [47963041600](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963041600) SUCCESS. En la ejecución, `npm audit` y carga del informe SKIPPED.
+- CI pre-merge de #1038, SHA `6435e8016b1998ea8963db9035ea9f86bf8c3eac`: Backend offline quality gates [47957517612](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47957517612) SUCCESS; Gitleaks [47957517571](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47957517571) SUCCESS. Candidato `@verifactu-js/*` carga en Node CJS; candidato `@doscientos/verifactu` se rechaza por dependencia nativa `libxmljs2`. Esto no demuestra Wix Velo Runtime.
+- CI post-merge: Gitleaks main para #1039 [47963457192](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963457192) SUCCESS; el workflow backend de ese commit [47963457256](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963457256) fue CANCELLED al entrar el siguiente commit. Para #1038, Gitleaks [47963507847](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963507847) SUCCESS; backend [47963507991](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963507991) estaba QUEUED en el último sondeo. No declarar CI post-merge completo hasta que termine.
+- El compare GitHub de `f413ca91...` contra `main` devolvió `identical`; el HEAD observado de main es el commit de squash de #1038.
 ## 2. Wix y CMS — lectura real
 
 - [Verificado en Wix] Sitio en estado **Draft**, Editor Clásico y Velo habilitado. Wix Bookings, Wix Payments, Wix Stores Catalog V3 y Wix Invoices V1 instalados.
