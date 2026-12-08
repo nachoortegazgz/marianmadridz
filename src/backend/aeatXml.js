@@ -260,10 +260,18 @@ function _buildAlta(input, declareNamespace) {
         "operationDescription",
         500,
     );
-    if (invoiceType === "F1" &&
-        (!input.recipient || !input.recipient.address ||
-            !_requiredText(input.recipient.address.cp, "recipient.address.cp", 5))) {
-        throw new TypeError("AEAT_XML_F1_RECIPIENT_AND_POSTAL_CODE_REQUIRED");
+    if (invoiceType === "F1") {
+        if (!input.recipient || !input.recipient.address) {
+            throw new TypeError("AEAT_XML_F1_RECIPIENT_AND_POSTAL_CODE_REQUIRED");
+        }
+        const recipientPostalCode = _requiredText(
+            input.recipient.address.cp,
+            "recipient.address.cp",
+            5,
+        );
+        if (!/^\\d{5}$/.test(recipientPostalCode)) {
+            throw new TypeError("AEAT_XML_F1_RECIPIENT_POSTAL_CODE_INVALID");
+        }
     }
     const generatedAt = _dateTime(input.generatedAt);
     const chain = _chain(input, issuerTaxId);
