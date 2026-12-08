@@ -42,6 +42,7 @@ test("VERIFACTU-QR-02 rejects invalid dates, NIF length, missing identifiers and
         { ...valid, issueDate: "2026-02-29" },
         { ...valid, issuerTaxId: " " },
         { ...valid, issuerTaxId: "B1234567" },
+        { ...valid, issuerTaxId: "B1234!674" },
         { ...valid, invoiceNumber: "" },
         { ...valid, invoiceNumber: "F".repeat(61) },
         { ...valid, invoiceNumber: "FACTURA-" + String.fromCharCode(241) },
