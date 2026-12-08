@@ -8,7 +8,7 @@ Esta checklist contiene solo gates operativos. Los 22 hallazgos AUD-TPV, sus IDs
 
 ## 1. Código y control de cambios
 
-- [ ] Corregir la discrepancia entre acceso TPV nativo Wix y filtro adicional de staff/rol para MEMBER en `main`.
+- [ ] Integrar, tras revisión y autorización, la corrección propuesta en [PR #1039](https://github.com/nachoortegazgz/marianmadridz/pull/1039): quitar el filtro adicional de staff/rol para MEMBER y mantener autenticación técnica USER/MEMBER. Hasta fusionarla, `main` conserva la discrepancia.
 - [ ] Revisar el diff completo y los contratos/tests del cambio antes de integrar.
 - [ ] Mantener CI offline y secret scanning verdes en el SHA exacto que se integre.
 - [ ] Revisar la regla ESLint `@wix/cli/no-invalid-backend-import`, actualmente desactivada, y habilitarla solo tras resolver cualquier incompatibilidad real.
