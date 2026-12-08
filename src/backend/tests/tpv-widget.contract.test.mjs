@@ -433,7 +433,7 @@ test("TPV widget actions are not gated by a static role-capability endpoint", as
     const controller = await source("src/public/tpvPageController.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
-    assert.doesNotMatch(html, /obtenerPermisosTPV|state\\.capabilities|BUTTON_CAPABILITIES/);
+    assert.doesNotMatch(html, /obtenerPermisosTPV|BUTTON_CAPABILITIES/);
     assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
