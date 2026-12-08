@@ -186,3 +186,10 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Se añadió `aeatSchemaRegistry.js` y pruebas; `aeatSif.js` y `aeatSoap.js` ahora rechazan cualquier versión/digest que no coincida con el bundle fijado.
 
 **Límites:** la compilación XSD no equivale a validar registros fiscales reales. Sigue pendiente el servicio validador runtime, generación XML desde snapshots fiscales aprobados, mTLS SOAP, respuesta AEAT, firma XAdES real para NO VERI*FACTU, integración writers/ledgers y pruebas Portal AEAT.
+
+
+### AEAT — validador XML/XSD aislado
+- Añadida biblioteca `services/aeat_validator/validator.py` para cinco clases de payload: remisión, consulta, RegistroAlta, RegistroAnulacion y RegistroEvento.
+- Verifica cada artefacto y el digest de bundle/WSDL, compila esquemas locales y bloquea DTD, entidades, imports externos y red. Errores sanitizados sin valores XML.
+- La salida contiene SHA-256 exacto del payload, versión/digest de esquema, raíz/namespace, número de registros (remisión) y versión del validador; es compatible con el contrato SOAP de Wix.
+- Tests Python y compilación XSD ejecutados por GitHub Actions; sin servicio HTTP ni despliegue. No se ha remitido ni firmado ningún registro.
