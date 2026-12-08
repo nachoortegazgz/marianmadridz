@@ -243,12 +243,6 @@ function _environment(input) {
     }
 }
 
-function _requiredHash(hash) {
-    const normalized = _text(hash, "recordHash", 64).toUpperCase();
-    if (!HASH_PATTERN.test(normalized)) throw new TypeError("AEAT_RECORD_HASH_INVALID");
-    return normalized;
-}
-
 /**
  * Builds a local-only RegistroAlta XML fragment for F1/F2.
  * This intentionally cannot create a TEST_EXTERNAL-submittable artifact.
@@ -317,6 +311,7 @@ export function buildAeatAltaRecordXml(input = {}) {
         environment: "LOCAL_FIXTURE",
         fixtureClass: "PRUEBA_ONLY",
         submissionAllowed: false,
+        issuerTaxId,
         recordHash,
         xml: _rootRecord("RegistroAlta", inner),
     });
@@ -332,6 +327,7 @@ export function buildAeatAnulacionRecordXml(input = {}) {
     const issuer = _object(input.issuer, "issuer");
     _keys(issuer, ["taxId", "legalName"], "issuer");
     const issuerTaxId = _nif(issuer.taxId, "issuer.taxId");
+    _text(issuer.legalName, "issuer.legalName", 120);
     const canceled = _object(input.canceledInvoice, "canceledInvoice");
     _keys(canceled, ["number", "issueDate"], "canceledInvoice");
     const invoiceNumber = _text(canceled.number, "canceledInvoice.number", 60);
@@ -363,6 +359,7 @@ export function buildAeatAnulacionRecordXml(input = {}) {
         environment: "LOCAL_FIXTURE",
         fixtureClass: "PRUEBA_ONLY",
         submissionAllowed: false,
+        issuerTaxId,
         recordHash,
         xml: _rootRecord("RegistroAnulacion", inner),
     });
@@ -383,6 +380,7 @@ export function buildAeatLocalRemittanceXml({ issuer, records } = {}) {
     for (const record of records) {
         if (!record || record.environment !== "LOCAL_FIXTURE" ||
             record.fixtureClass !== "PRUEBA_ONLY" || record.submissionAllowed !== false ||
+            record.issuerTaxId !== taxId ||
             !["RegistroAlta", "RegistroAnulacion"].includes(record.recordType) ||
             typeof record.xml !== "string" ||
             !record.xml.startsWith("<sf:" + record.recordType + " ")) {
