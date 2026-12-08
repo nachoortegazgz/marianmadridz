@@ -8,6 +8,7 @@ import {
     wql,
 } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
+import { AEAT_SIGNATURE_SPEC } from "backend/aeatSif";
 import {
     AEAT_SCHEMA_BUNDLE_SHA256,
     AEAT_SCHEMA_SET_VERSION,
@@ -16,7 +17,6 @@ import {
 const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
 const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
-import { AEAT_SIGNATURE_SPEC } from "backend/aeatSif";
 const ALLOWED_PAYLOAD_KEYS = new Set([
     "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment",
     "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
