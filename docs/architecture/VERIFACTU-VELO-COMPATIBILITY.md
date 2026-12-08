@@ -46,3 +46,16 @@ Fuentes: manifiestos oficiales publicados en los repositorios de los proyectos:
 ## Fuente normativa primaria
 
 La Orden HAC/1177/2024 exige XML UTF-8 para registros de alta/anulación; define los subconjuntos de campos de hash en el artículo 13 y QR de 30–40 mm, ISO/IEC 18004, nivel M en el artículo 21. El dossier y los tests deben fijarse a las versiones vigentes de las especificaciones AEAT, no a README de paquetes.
+
+
+## Actualización 2026-12-08 — avance AEAT y límites de evidencia
+
+- La modalidad de producto documentada continúa siendo SIF propio en Wix Velo + VERI*FACTU, sujeta a confirmación de aplicabilidad por asesoría. La firma XAdES no es obligatoria para VERI*FACTU; es obligatoria para los registros generados por sistemas NO VERI*FACTU. VERI*FACTU tampoco exige generar registros de evento adicionales. Fuentes: AEAT FAQ Firma y Orden HAC/1177/2024 art. 14.
+- La AEAT publica hash v0.1.2 (SHA-256), XAdES v0.1.5, QR v0.5.0, remisión/WSDL 1.0.3 y catálogo de validaciones v1.2.2. El registro de especificaciones y su estado local están en [AEAT-INTEGRATION-SSOT](../integraciones/AEAT-INTEGRATION-SSOT-2026-12-08.md).
+- Se ha añadido cálculo contractual de huella RegistroEvento a `aeatHash.js`; no se conecta a writers. Los vectores oficiales disponibles en el PDF hash son de alta/anulación; el test de evento no se etiqueta como vector oficial.
+- Se ha añadido `aeatSif.js` como frontera de contrato XAdES fail-closed para NO VERI*FACTU/firma voluntaria. No implementa firma real, XSD ni custodia de claves.
+- `aeatQr.js` ahora construye URL de pruebas externa por defecto y separa los endpoints VERI*FACTU / NO VERI*FACTU. Producción permanece deshabilitada; la imagen QR e impresión física siguen pendientes.
+- Los XSD/WSDL se han localizado en los dominios oficiales pero todavía no están vendorizados, congelados por SHA-256 ni validados offline. No se declara F1/F2 cerrada ni conformidad AEAT.
+- No se ha conectado el hash a writers, no se ha creado/alterado configuración fiscal CMS, no se ha invocado AEAT, no se ha firmado ni se han cargado datos fiscales.
+
+**Estado:** primer lote de contratos puros y tests; pendiente validación CI del PR. No GO fiscal.
