@@ -21,6 +21,7 @@ const suites = [
   'tpv-record-nature.test.mjs',
   'tpv.sale-preparation.core.test.mjs',
   'tpv-ui.qa-source.test.mjs',
+  'tpv.cash-state-error-banner.contract.test.mjs',
   'tpv.qa.persistence.policy.test.mjs',
   'tpv-widget.contract.test.mjs',
   'tpv.initializer.schema.contract.test.mjs',
