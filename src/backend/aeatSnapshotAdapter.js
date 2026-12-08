@@ -7,7 +7,10 @@ official AEAT registration hash chain.
 =============================================================================
 */
 import { createHash } from "node:crypto";
-import { buildAeatAltaRecord } from "./aeatXml.js";
+import {
+    buildAeatAltaRecord,
+    buildAeatAnulacionRecord,
+} from "./aeatXml.js";
 
 const AEAT_CHAIN_VERSION = "AEAT-CHAIN-1.0";
 const AEAT_CHAIN_ALGORITHM = "AEAT-VERIFACTU-HUELLA-SHA256";
@@ -345,6 +348,93 @@ export function buildAeatAltaFromFiscalSnapshot({
         sourcePayloadSha256: _sha256(_stable(payload)),
         documentDecisionId: documentDecision.decisionId,
         classificationApprovalId: classificationEvidence.approvalId,
+        aeatSequenceNumber: aeatChain.sequenceNumber,
+        aeatChainVersion: aeatChain.chainVersion,
+        environment,
+    });
+}
+
+
+export function buildAeatAnulacionFromCancellationDecision({
+    mode,
+    environment,
+    cancellationMovement,
+    originalInvoiceMovement,
+    cancellationDecision,
+    aeatChain,
+} = {}) {
+    if (!["QA", "PRODUCTION"].includes(environment) ||
+        !["VERIFACTU", "NO_VERIFACTU"].includes(mode)) {
+        throw new TypeError("AEAT_CANCELLATION_ENVIRONMENT_OR_MODE_INVALID");
+    }
+    const cancellationPayload = cancellationMovement?.payloadFiscal;
+    const originalPayload = originalInvoiceMovement?.payloadFiscal;
+    if (!cancellationMovement?._id || !cancellationMovement?.transactionId ||
+        !cancellationMovement?.hash || !cancellationPayload ||
+        typeof cancellationPayload !== "object" ||
+        !originalInvoiceMovement?._id || !originalInvoiceMovement?.hash ||
+        !originalPayload || typeof originalPayload !== "object") {
+        throw new TypeError("AEAT_CANCELLATION_SOURCE_MOVEMENTS_REQUIRED");
+    }
+    if (!cancellationDecision ||
+        cancellationDecision.status !== "APPROVED" ||
+        cancellationDecision.source !== "INVOICE_CANCELLATION" ||
+        cancellationDecision.recordType !== "RegistroAnulacion" ||
+        cancellationDecision.environment !== environment ||
+        cancellationDecision.emitterRole !== "EMISOR" ||
+        cancellationDecision.cancellationMovementId !== cancellationMovement._id ||
+        cancellationDecision.cancellationMovementHash?.toUpperCase() !== cancellationMovement.hash.toUpperCase() ||
+        cancellationDecision.originalInvoiceMovementId !== originalInvoiceMovement._id ||
+        cancellationDecision.originalInvoiceMovementHash?.toUpperCase() !== originalInvoiceMovement.hash.toUpperCase()) {
+        throw new TypeError("AEAT_CANCELLATION_DECISION_INVALID");
+    }
+    _required(cancellationDecision.decisionId, "cancellationDecision.decisionId");
+    _required(cancellationDecision.cancellationReason, "cancellationDecision.cancellationReason", 500);
+    _required(cancellationDecision.approvedBy, "cancellationDecision.approvedBy");
+    _formatMadridDateTime(cancellationDecision.approvedAt);
+
+    if (environment === "PRODUCTION" &&
+        (cancellationMovement.isPruebaRecord === true ||
+            originalInvoiceMovement.isPruebaRecord === true ||
+            String(cancellationMovement.transactionId).startsWith("PRUEBA-") ||
+            String(originalPayload.numSerieFactura || "").startsWith("PRUEBA-") ||
+            cancellationMovement.recordSource === "SYNTHETIC_TEST")) {
+        throw new TypeError("AEAT_CANCELLATION_SYNTHETIC_RECORD_BLOCKED");
+    }
+    if (!["F1", "F2"].includes(originalPayload.tipoFactura) ||
+        originalPayload.tipoRectificativa ||
+        !originalPayload.sistemaInformatico) {
+        throw new TypeError("AEAT_CANCELLATION_ORIGINAL_INVOICE_UNSUPPORTED");
+    }
+
+    _assertAeatChain(aeatChain, cancellationMovement, environment);
+    const systemInfo = _mapSystemInfo(originalPayload);
+    const generatedAt = _formatMadridDateTime(cancellationPayload.fechaHoraHusoGenRegistro);
+    const canceledIssueDate = _normalizeIssueDate(originalPayload.fechaExpedicionFactura);
+    const record = buildAeatAnulacionRecord({
+        mode,
+        issuer: {
+            taxId: originalPayload.idEmisorFactura,
+            legalName: originalPayload.nombreRazonEmisor,
+        },
+        systemInfo,
+        canceledInvoiceNumber: originalPayload.numSerieFactura,
+        canceledIssueDate,
+        generatedAt,
+        isFirstRecord: aeatChain.isFirstRecord,
+        previousRecord: aeatChain.previousRecord || null,
+    });
+
+    return Object.freeze({
+        ...record,
+        sourceMovementId: cancellationMovement._id,
+        sourceTransactionId: cancellationMovement.transactionId,
+        sourceMovementHash: cancellationMovement.hash,
+        sourcePayloadSha256: _sha256(_stable(cancellationPayload)),
+        decisionId: cancellationDecision.decisionId,
+        decisionType: "CANCELLATION",
+        originalInvoiceMovementId: originalInvoiceMovement._id,
+        originalInvoiceMovementHash: originalInvoiceMovement.hash,
         aeatSequenceNumber: aeatChain.sequenceNumber,
         aeatChainVersion: aeatChain.chainVersion,
         environment,
