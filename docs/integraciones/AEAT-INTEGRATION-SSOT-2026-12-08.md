@@ -1,8 +1,8 @@
 # AEAT / VERI*FACTU — Registro SSOT de especificaciones e integración
 
 **Corte:** 2026-12-08  
-**Rama de trabajo:** `fix/mvp-hardening-aeat-20261208`  
-**Estado:** implementación parcial de contratos puros; NO-GO fiscal / no desplegado / no remitido.  
+**Integrado en `main`:** commit `ecc36ba46c3df4493e2de3eab4a0f4b1f4ff27b7` (PR #1040)  
+**Estado:** contratos puros integrados y CI offline SUCCESS; NO-GO fiscal / no desplegado / no remitido.  
 **Fuentes:** BOE, sede electrónica AEAT y especificaciones oficiales enlazadas abajo. El ADR XAdES aportado por el propietario se ha usado como propuesta de arquitectura, no como prueba de implementación ni como autoridad normativa.
 
 > Este documento fija qué fuente es SSOT para cada elemento, qué está implementado y qué evidencia falta. No declara certificación ni cumplimiento normativo del 100 %.
