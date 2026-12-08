@@ -57,16 +57,25 @@ test("VERIFACTU-QR-02 rejects invalid dates, NIF length, missing identifiers and
     }
 });
 
-test("VERIFACTU-QR-03 supports leap-day dates and rounded euro cents", () => {
+test("VERIFACTU-QR-03 supports leap-day dates and exact euro cents", () => {
     const url = new URL(buildVerifactuQrUrl({
         issuerTaxId: "B12345674",
         invoiceNumber: "FAC-2024-1",
         issueDate: "2024-02-29",
-        totalAmount: 18.155,
+        totalAmount: 18.15,
     }));
 
     assert.equal(url.searchParams.get("fecha"), "29-02-2024");
-    assert.equal(url.searchParams.get("importe"), "18.16");
+    assert.equal(url.searchParams.get("importe"), "18.15");
+    assert.throws(
+        () => buildVerifactuQrUrl({
+            issuerTaxId: "B12345674",
+            invoiceNumber: "FAC-ROUNDING-1",
+            issueDate: "2024-02-29",
+            totalAmount: 18.155,
+        }),
+        /FISCAL_QR_INPUT_INVALID/,
+    );
 });
 
 test("VERIFACTU-QR-04 selects the NO_VERIFACTU endpoint only when explicitly requested", () => {
