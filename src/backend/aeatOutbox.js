@@ -341,6 +341,8 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
     return _buildEventItem({
         eventType: "AEAT_XML_VALIDATED",
         sourceModule: "AEAT_VALIDATOR",
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
@@ -389,6 +391,8 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     const requestId = _requiredText(request.requestId, "requestId", 180);
     const dedupeKey = _requiredText(request.dedupeKey, "dedupeKey", 256);
     const payload = {
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
@@ -417,6 +421,8 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     return _buildEventItem({
         eventType: "AEAT_SIGNING_REQUESTED",
         sourceModule: "AEAT_SIF",
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
@@ -473,6 +479,8 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
         "certificateFingerprintSha256",
     );
     const payload = {
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
@@ -518,6 +526,8 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
     return _buildEventItem({
         eventType: "AEAT_SIGNED_VALIDATED",
         sourceModule: "AEAT_XADES_ADAPTER",
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
@@ -552,6 +562,8 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     );
     const responseHash = _hash(response.responseHash, "responseHash");
     const payload = {
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
@@ -592,6 +604,8 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     return _buildEventItem({
         eventType,
         sourceModule: "AEAT_TRANSPORT",
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
@@ -634,6 +648,8 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
         });
     }
     const payload = {
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
@@ -667,6 +683,8 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
     return _buildEventItem({
         eventType,
         sourceModule: "AEAT_SIF",
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
