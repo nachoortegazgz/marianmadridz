@@ -20,6 +20,7 @@ function _required(value, field, max = 256) {
 }
 
 function _stable(value) {
+    if (value === undefined) return "null";
     if (value instanceof Date) return JSON.stringify(value.toISOString());
     if (Array.isArray(value)) return "[" + value.map(_stable).join(",") + "]";
     if (value && typeof value === "object") {
@@ -87,6 +88,10 @@ function _normalizeIssueDate(value) {
 }
 
 function _money(value, field) {
+    if (typeof value === "string" &&
+        !/^(0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/.test(value.trim())) {
+        throw new TypeError("AEAT_SNAPSHOT_AMOUNT_FORMAT_INVALID:" + field);
+    }
     const number = typeof value === "number" ? value : Number(value);
     if (!Number.isFinite(number) || number < 0) {
         throw new TypeError("AEAT_SNAPSHOT_AMOUNT_INVALID:" + field);
@@ -284,6 +289,16 @@ export function buildAeatAltaFromFiscalSnapshot({
     _assertSupportedFiscalSnapshot(payload);
 
     const taxBreakdown = _mapTaxBreakdown(payload, classificationEvidence);
+    const detailedBaseCents = taxBreakdown.reduce(
+        (sum, line) => sum + Math.round(Number(line.baseAmount) * 100),
+        0,
+    );
+    const declaredBaseCents = Math.round(
+        Number(_money(payload.baseImponibleOImporteNoSujeto, "baseImponibleOImporteNoSujeto")) * 100,
+    );
+    if (detailedBaseCents !== declaredBaseCents) {
+        throw new TypeError("AEAT_SNAPSHOT_DETAILED_BASE_DOES_NOT_MATCH_AGGREGATE");
+    }
     const systemInfo = _mapSystemInfo(payload);
     const issueDate = _normalizeIssueDate(payload.fechaExpedicionFactura);
     const generatedAt = _formatMadridDateTime(payload.fechaHoraHusoGenRegistro);
