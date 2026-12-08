@@ -1,7 +1,7 @@
 # Veri*Factu OSS — compatibilidad previa con Wix Velo
 
-**Rama:** `feat/verifactu-oss`  
-**Estado:** FASE 0 — auditoría de manifiestos; prueba Node CJS incorporada al CI.  
+**Integración:** PR #1038 MERGED en `main` por squash; commit `f413ca91cc5db7e75a67571dabcadd30f6af820e`.  
+**Estado:** FASE 0 — auditoría de manifiestos y smoke Node CJS en CI.  
 **No equivale a compatibilidad certificada con Wix Velo.**
 
 ## Resultado de inspección de manifiestos
@@ -25,7 +25,7 @@ Fuentes: manifiestos oficiales publicados en los repositorios de los proyectos:
 ## Fases de implementación — bloqueadas por contrato
 
 - [x] F0. Inspección de manifests y decisión preliminar de dependencias.
-- [ ] F0.1. Ejecutar el smoke CJS Node en GitHub Actions y guardar la salida.
+- [x] F0.1. Smoke CJS Node ejecutado en GitHub Actions; PR #1038 run [47957517612](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47957517612) SUCCESS. La compatibilidad comprobada es Node CommonJS, no Wix Velo.
 - [ ] F0.2. Prueba real de carga en Wix Preview/CLI aislado, sin writers.
 - [ ] F1. Contrato AEAT/XML actualizado contra XSD y documentación técnica oficial vigente.
 - [ ] F2. Adaptador de hash/encadenamiento y tests vectoriales AEAT; no recalcular históricos.
