@@ -39,7 +39,7 @@ test("discount is allocated on each line before VAT calculation", () => {
 test("exempt and non-subject VAT treatments require explicit keys and never infer a rate", () => {
   const exempt = [{ lineId: "E", description: "Operación exenta", grossBaseMinor: 5000, discountMinor: 0, taxMinor: 0, taxTreatment: { kind: "EXEMPT", taxCode: "01", regimeKey: "01", exemptCode: "E1", rateBps: 0 } }];
   assert.equal(buildCanonicalFiscalSnapshot({ source, invoice, lines: exempt }).totals.taxMinor, 0);
-  const nonSubject = [{ lineId: "N", description: "No sujeta", grossBaseMinor: 5000, discountMinor: 0, taxTreatment: { kind: "NON_SUBJECT", taxCode: "01", regimeKey: "01", classification: "N1", rateBps: 0 } }];
+  const nonSubject = [{ lineId: "N", description: "No sujeta", grossBaseMinor: 5000, discountMinor: 0, taxMinor: 0, taxTreatment: { kind: "NON_SUBJECT", taxCode: "01", regimeKey: "01", classification: "N1", rateBps: 0 } }];
   assert.equal(buildCanonicalFiscalSnapshot({ source, invoice, lines: nonSubject }).lines[0].taxTreatment.classification, "N1");
   assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: [{ ...exempt[0], taxTreatment: { kind: "EXEMPT", taxCode: "01", regimeKey: "01", exemptCode: "E1" } }] }), /taxTreatment.rateBps_INTEGER_INVALID/);
 });
