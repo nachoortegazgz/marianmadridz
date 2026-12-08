@@ -1,4 +1,4 @@
-const QA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\\d{8}-[A-Z0-9]{7}$/;
+const QA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
 
 export function isPruebaMarker(value) {
@@ -7,7 +7,7 @@ export function isPruebaMarker(value) {
 
 export function getPruebaMarker(value) {
     if (typeof value !== "string") return "";
-    const match = value.trim().match(/^((?:PRUEBA|QA)-\\d{8}-[A-Z0-9]{7})(?=$|\\s|[-_/])/i);
+    const match = value.trim().match(/^((?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7})(?=$|\\s|[-_/])/i);
     return match ? match[1].toUpperCase() : "";
 }
 
