@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { AEAT_SCHEMA_BUNDLE_SHA256, AEAT_SCHEMA_SET_VERSION } from "../aeatSchemaRegistry.js";
 
 import {
     AEAT_SIF_MODE,
@@ -20,8 +21,8 @@ function validRequest(overrides = {}) {
         requestId: "req-qa-1",
         traceId: "trace-qa-1",
         dedupeKey: "dedupe-qa-1",
-        schemaVersion: "AEAT-TIKE-1.0-pinned",
-        schemaDigestSha256: "A".repeat(64),
+        schemaVersion: AEAT_SCHEMA_SET_VERSION,
+        schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
         xml,
         xmlSha256: sha256(xml),
         environment: "TEST_EXTERNAL",
