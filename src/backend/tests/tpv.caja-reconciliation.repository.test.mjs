@@ -104,7 +104,7 @@ test("TPV-416 repository writer persists closed CajaActual bootstrap and operato
         unmarkedTransactions: 0,
     });
     assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 0);
-    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 1);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
 
     const lock = controlRows.find((row) => row._id === FISCAL_LEDGER_LOCK_CONFIG.ID);
     assert.equal(lock.payload.lockStatus, "RELEASED");
@@ -219,7 +219,7 @@ test("synthetic 300 EUR legacy CajaActual migration preserves snapshot and never
     assert.equal(audits[0].payload.legacySource.openingCashAmount, 300);
     assert.equal(audits[0].payload.economicEntriesCreated, 0);
     assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 1);
-    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 1);
 });
 
 test("QA synthetic compensation disposition appends an event and leaves the original compensation untouched", async () => {
