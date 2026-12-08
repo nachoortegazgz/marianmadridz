@@ -12,12 +12,13 @@ async function read(name) {
 }
 
 test("P0-FISCAL-01 writers use domain validation instead of a global disable switch", async () => {
-  const [config, cajas, eventLog, accounting, crons] = await Promise.all([
+  const [config, cajas, eventLog, accounting, crons, tpvCierres] = await Promise.all([
     read("internalConfig.js"),
     read("cajas.web.js"),
     read("eventLog.js"),
     read("accountingLedger.js"),
     read("crons.js"),
+    read("tpv/tpvCierres.web.js"),
   ]);
 
   for (const [name, source] of Object.entries({ config, cajas, eventLog, accounting, crons })) {
@@ -29,7 +30,10 @@ test("P0-FISCAL-01 writers use domain validation instead of a global disable swi
   assert.match(cajas, /await validateFiscalConfig\(traceId\)/);
   assert.match(cajas, /acquireFiscalLedgerLock\(traceId\)/);
   assert.match(cajas, /dalInsert\(MOVIMIENTOS_CAJA_COL/);
-  assert.match(cajas, /dalInsert\(HISTORICO_CIERRES_Z_COL/);
+  assert.match(cajas, /dalGet\(HISTORICO_CIERRES_Z_COL/);
+  assert.doesNotMatch(cajas, /dal(?:Insert|Update|Remove|Save)\(HISTORICO_CIERRES_Z_COL/);
+  assert.match(tpvCierres, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
+  assert.match(tpvCierres, /generatedAt: closedAt/);
 
   assert.match(eventLog, /assertFiscalMovementInputEnums\(input\)/);
   assert.match(eventLog, /_getFiscalSystemConfig\(traceId\)/);
@@ -110,7 +114,7 @@ test("P0-FISCAL-TX-04 transaction and recovery writers enforce the canonical ide
   assert.doesNotMatch(cajas, /transactionId: transactionId \|\| `TX_\${seq\.sequenceNumber\}`/);
 
   const recoveryStart = cajas.indexOf('export async function queueFiscalRecovery');
-  const recoveryEnd = cajas.indexOf('// GET CASHIER STATE', recoveryStart);
+  const recoveryEnd = cajas.indexOf('export async function verifyFiscalHashChainIntegrity', recoveryStart);
   const recovery = cajas.slice(recoveryStart, recoveryEnd);
   assert.match(recovery, /const transactionId = _safeTrim\(recoveryData\.transactionId\)/);
   assert.match(recovery, /error: "TRANSACTION_ID_REQUIRED"/);

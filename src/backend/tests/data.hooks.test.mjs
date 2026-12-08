@@ -294,6 +294,50 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [item]);
   const updatedIntent = { ...item, draftOrderReason: "QA_RESETTABLE" };
   assert.equal(await H.TransaccionesTPV_beforeUpdate(updatedIntent), updatedIntent);
+  const appendedPayment = {
+    ...item,
+    paymentSelection: [{
+      medioPago: "EFECTIVO",
+      importe: 10,
+      importeCambio: 0,
+      importeAplicado: 10,
+      externalReference: null,
+      externalPaymentConfirmed: false,
+      paymentIntentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      amountMinor: 1000,
+      confirmed: false,
+      writeStatus: "NOT_STARTED",
+    }],
+  };
+  assert.equal(await H.TransaccionesTPV_beforeUpdate(appendedPayment), appendedPayment);
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [appendedPayment]);
+  await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({
+      ...appendedPayment,
+      paymentSelection: [{ ...appendedPayment.paymentSelection[0], importeAplicado: 1 }],
+    }),
+    /TPV_PAYMENT_SELECTION_IMMUTABLE/
+  );
+  await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({ ...appendedPayment, paymentSelection: [] }),
+    /TPV_PAYMENT_SELECTION_APPEND_ONLY/
+  );
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [item]);
+  await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({ ...item, totalVenta: 999, totalVentaMinor: 99900 }),
+    /TPV_TRANSACTION_IMMUTABLE_FIELD:totalVenta/
+  );
+  await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({
+      ...item,
+      lineas: [{ ...item.lineas[0], precioUnitario: 999, totalLinea: 999 }],
+    }),
+    /TPV_TRANSACTION_IMMUTABLE_FIELD:lineas/
+  );
+  await assert.rejects(
+    () => H.TransaccionesTPV_beforeUpdate({ ...item, status: "ELIMINADA" }),
+    /TPV_STATUS_TRANSITION_INVALID/
+  );
   const paidIntent = await H.TransaccionesTPV_beforeUpdate({ ...item, status: "PAID" });
   assert.equal(paidIntent.status, "PAID");
   const cancelledIntent = {

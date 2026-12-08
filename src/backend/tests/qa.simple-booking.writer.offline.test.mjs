@@ -84,7 +84,14 @@ mocks.sdk['@wix/bookings::bookings'] = {
   },
 };
 
-mocks.sdk['@wix/bookings::services'] = { getService: async () => ({ onlineBooking: { enabled: true } }) };
+mocks.sdk['@wix/bookings::services'] = {
+  getService: async (serviceId) => ({
+    _id: serviceId,
+    name: "QA Corte Simple",
+    payment: { rateType: "FIXED", fixed: { price: { value: "50", currency: "EUR" } }, options: { online: true, inPerson: true } },
+    onlineBooking: { enabled: true },
+  }),
+};
 
 const { executeBookingSaga } = await import('backend/booking/bookingSaga.js');
 

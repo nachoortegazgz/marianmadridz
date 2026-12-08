@@ -1253,7 +1253,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV WebMethods delegate access to native Wix page visibility without backend identity or role gates", async () => {
+test("TPV WebMethods require an active Wix identity and authorized staff MEMBER identity", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1267,8 +1267,14 @@ test("TPV WebMethods delegate access to native Wix page visibility without backe
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
-    assert.match(identity, /"WIX_UNRESOLVED"/);
-    assert.doesNotMatch(identity, /TPV_ACCESS_DENIED|TPV_AUTHENTICATION_REQUIRED|tokenSiteId|expectedSiteId|throw new Error/);
+    assert.match(security, /TPV_AUTHENTICATION_REQUIRED/);
+    assert.match(identity, /if \(subjectType === "MEMBER"\)/);
+    assert.match(identity, /getMyStaffContext\(traceId\)/);
+    assert.match(identity, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
+    assert.match(identity, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
+    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
+    assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
     assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
     assert.match(operatorContext, /wql\.eq\("identityStatus", "VERIFICADO"\)/);
@@ -1288,6 +1294,11 @@ test("TPV WebMethods delegate access to native Wix page visibility without backe
         const content = await source(path);
         assert.match(content, /webMethod\(\s*Permissions\.Anyone/, path);
         assert.doesNotMatch(content, /webMethod\(\s*Permissions\.SiteMember/, path);
+        if (path === "tpv/tpvCaja.web.js") {
+            assert.match(content, /resolveTpvContext\(traceId\)/, path);
+        } else {
+            assert.match(content, /getMyCajeroContext\(traceId\)/, path);
+        }
     }
 });
 

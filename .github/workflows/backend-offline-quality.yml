@@ -152,6 +152,11 @@ jobs:
       - name: Verify Wix TPV SDK
         run: npm run verify:wix-tpv-native-sdk
 
+      - name: Set up Node 20 for ESLint
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.19.0"
+
       - name: Run ESLint
         run: npm run lint
 

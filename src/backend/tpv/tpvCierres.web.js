@@ -10,6 +10,12 @@ import { wql } from "backend/dataAccess";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
+function _madridDateKey(value) {
+    const date = value instanceof Date ? value : new Date(value || "");
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
+}
+
 async function persistTpvSessionClose({
     sessionId,
     countedByPaymentMethodMinor,
@@ -342,6 +348,10 @@ async function finalizeTpvZClose({
     const { item, replayed } = await insertTpvEvent(TPV_COLLECTIONS.TICKET_Z, idempotencyKey, {
         sessionId: session.sessionId,
         reportId,
+        operationDate: String(session.operationDate || _madridDateKey(session.openedAt) || _madridDateKey(closedAt)),
+        openedAt: session.openedAt instanceof Date
+            ? session.openedAt.toISOString()
+            : new Date(session.openedAt).toISOString(),
         generatedAt: closedAt,
         status: "CERRADO",
         sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,

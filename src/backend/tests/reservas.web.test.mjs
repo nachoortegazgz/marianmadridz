@@ -156,6 +156,15 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
       pagingMetadata: { cursors: {} },
     };
   });
+const nativeServices = new Map();
+const nativeAddOns = new Map();
+mocks.sdk['services::getService'] = async (serviceId) =>
+  nativeServices.get(String(serviceId)) || null;
+mocks.sdk['addOns::queryAddOns'] = async (query) => {
+  const ids = query?.filter?._id?.$in || [];
+  return { addOns: ids.map((id) => nativeAddOns.get(String(id))).filter(Boolean) };
+};
+
 
 const RW = await import('backend/reservas.web.js');
 
@@ -168,12 +177,40 @@ function resetState() {
   nativeBookingsState.bookings = [];
   nativeBookingsState.error = null;
   nativeBookingsState.calls.length = 0;
+  nativeServices.clear();
+  nativeAddOns.clear();
 }
 
-function seedService(row) {
+function seedService(row, nativeOverrides = {}) {
   const rows = wixDataMock._store.get(SVC_COL) || [];
   rows.push({ _id: row.serviceId, ...row });
   wixDataMock._store.set(SVC_COL, rows);
+  const nativeAddonDetails = (Array.isArray(row.addOnOptions) ? row.addOnOptions : [])
+    .filter((addon) => addon?.addonId)
+    .map((addon) => {
+      nativeAddOns.set(addon.addonId, {
+        _id: addon.addonId,
+        name: addon.name,
+        price: { value: String(addon.price), currency: row.currency || "EUR" },
+      });
+      return { addOnId: addon.addonId };
+    });
+  nativeServices.set(row.serviceId, {
+    _id: row.serviceId,
+    name: row.title,
+    description: row.description,
+    tagLine: row.tagLine,
+    hidden: false,
+    mainSlug: row.slug ? { name: row.slug } : null,
+    addOnDetails: nativeAddonDetails,
+    onlineBooking: { enabled: row.onlineBooking !== false },
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: String(row.price), currency: row.currency } },
+      options: { online: row.onlinePayment !== false, inPerson: row.inPersonPayment !== false },
+    },
+    ...nativeOverrides,
+  });
   return row;
 }
 
@@ -227,6 +264,45 @@ function basePricingPlanRow(over = {}) {
 // ---------------------------------------------------------------------------
 // CATALOG MAPPING (_mapServiceImport2ToUX)
 // ---------------------------------------------------------------------------
+
+test('RES-MAP-SSOT-02 variable native pricing never falls back to duplicate CMS price', async () => {
+  resetState();
+  const row = baseServiceRow({ price: 60, currency: 'EUR' });
+  seedService(row, {
+    payment: { rateType: "VARIED", options: { online: true, inPerson: true } },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.price, null);
+  assert.strictEqual(mapped.currency, null);
+  const publicDto = RW._toPublicService(mapped);
+  assert.strictEqual(publicDto.price, null);
+  assert.strictEqual(publicDto.currency, null);
+});
+
+test('RES-MAP-SSOT-03 native Bookings add-on price overrides duplicate CMS price', async () => {
+  resetState();
+  const addonId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const row = baseServiceRow({ addOnOptions: [{ addonId, name: 'Tratamiento extra', price: 10 }] });
+  seedService(row);
+  nativeAddOns.set(addonId, { _id: addonId, name: 'Tratamiento extra', price: { value: '15.50', currency: 'EUR' } });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.deepStrictEqual(mapped.addOnOptions, [{ addonId, name: 'Tratamiento extra', price: 15.5, currency: 'EUR' }]);
+});
+
+test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {
+  resetState();
+  const row = baseServiceRow({ price: 60, currency: 'EUR' });
+  seedService(row, {
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: "72.50", currency: "EUR" } },
+      options: { online: true, inPerson: true },
+    },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.price, 72.5);
+  assert.strictEqual(mapped.currency, "EUR");
+});
 
 test('RES-MAP-01 simple service maps canonical keys and durations', async () => {
   resetState();
@@ -381,9 +457,11 @@ test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', asy
   resetState();
   await invalidateStaffCache();
   const s1 = baseServiceRow({ mainMedia: 'https://cdn.example/img.jpg' });
+  seedService(s1);
   const m1 = await RW._mapServiceImport2ToUX(s1);
   assert.match(String(m1.mainMedia), /img\.jpg/);
   const s2 = baseServiceRow({ mainMedia: { url: 'https://cdn.example/obj.png' } });
+  seedService(s2);
   const m2 = await RW._mapServiceImport2ToUX(s2);
   assert.match(String(m2.mainMedia), /obj\.png/);
 });
@@ -730,7 +808,7 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   assert.strictEqual(pub.serviceId, GID);
   assert.strictEqual(pub.onlinePayment, true);
   assert.strictEqual(pub.inPersonPayment, true);
-  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5 }]);
+  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5, currency: 'EUR' }]);
   assert.deepStrictEqual(pub.recommendations, ['Public tip']);
   for (const key of ['margin', 'precioCosteBase', 'internalNotes', 'ownerEmail', 'arbitraryPrivateField', 'availableStaff', 'staffOptions', 'status']) {
     assert.ok(!(key in pub), key + ' must never be exposed');

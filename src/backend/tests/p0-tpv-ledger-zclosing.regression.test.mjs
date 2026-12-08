@@ -28,8 +28,6 @@ test("P0-LEDGER-01 fiscal readers exclude the independent TPV movement chain", a
 
     const fiscalReaders = [
         section(cajas, "async function _getLastMovement()", "async function _assertPeriodNotClosed"),
-        section(cajas, "async function _countMovementsOfDay(diaKey)", "async function _registerZClosing"),
-        section(cajas, "async function _registerZClosing", "export const registerZClosing"),
         section(cajas, "export async function verifyFiscalHashChainIntegrity", "\nexport "),
         section(eventLog, "async function _getLastCashEvent()", "// ============================================================================\n// SECCION 3"),
         section(eventLog, "const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)", "for (const evento of (pending.items || []))"),
@@ -71,10 +69,13 @@ test("P0-Z-01 nightly Z job is observational and never fabricates a system close
     assert.match(nightly, /recordDomain/);
 });
 
-test("P0-Z-02 public Z close does not trust recordDomain supplied by the browser", async () => {
-    const cajas = await source("cajas.web.js");
-    const zClose = section(cajas, "async function _registerZClosing", "export const registerZClosing");
+test("P0-Z-02 legacy cashier close writers are absent and Ticket Z remains the canonical close", async () => {
+    const [cajas, cierres] = await Promise.all([
+        source("cajas.web.js"),
+        source("tpv/tpvCierres.web.js"),
+    ]);
 
-    assert.match(zClose, /const recordDomain = authorizeCashier \? "" : _safeTrim\(options\?\.recordDomain\)/);
-    assert.match(zClose, /Z_CLOSING_REQUIRED_FIELDS_UNRESOLVED/);
+    assert.doesNotMatch(cajas, /getCashierState|registerZClosingInternal|registerZClosing|_registerZClosing/);
+    assert.match(cierres, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
+    assert.match(cierres, /generatedAt: closedAt/);
 });

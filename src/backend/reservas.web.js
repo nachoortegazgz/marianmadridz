@@ -65,7 +65,7 @@ import {
     saveItem,
     insertItem as dalInsert,
 } from "backend/dataAccess";
-import { availabilityTimeSlots, extendedBookings } from "@wix/bookings";
+import { addOns, availabilityTimeSlots, extendedBookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 import { members } from "@wix/members";
 import {
@@ -117,6 +117,8 @@ const log = logger;
 const SERVICIOS_COL = BUSINESS_COLLECTIONS.SERVICIOS_CATALOGO;
 const CITAS_COL = BUSINESS_COLLECTIONS.CITAS_F2;
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+const getNativeServiceElevated = auth.elevate(services.getService);
+const queryNativeAddOnsElevated = auth.elevate(addOns.queryAddOns);
 const CONTROL_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const CT_DUAL_CACHE = CONTROL_TYPE.DUAL_CACHE;
 const CT_DAYS_CACHE = CONTROL_TYPE.DAYS_CACHE;
@@ -184,17 +186,6 @@ function _readField(item, field) {
     return item[field] ?? item.data?.[field] ?? item.fields?.[field] ?? null;
 }
 
-function _parseAddons(value) {
-    if (Array.isArray(value)) return value;
-    if (typeof value !== "string") return [];
-    try {
-        const parsed = JSON.parse(value);
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-        return [];
-    }
-}
-
 function _extractMediaUrl(value) {
     if (!value) return "";
     if (typeof value === "string") return _safeTrim(value);
@@ -208,19 +199,6 @@ function _extractFirstRelationId(value) {
     if (Array.isArray(value)) return _extractFirstRelationId(value[0]);
     if (typeof value === "object") return _safeTrim(value._id || value.id || value.locationId || "");
     return "";
-}
-
-function _normalizeAddon(addon) {
-    if (!addon || typeof addon !== "object") return null;
-    const addonId = _safeTrim(addon.addonId || "");
-    if (!_looksLikeGuid(addonId)) return null;
-    const rawPrice = Number(addon.price ?? 0);
-    const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
-    return {
-        addonId,
-        name: _safeTrim(addon.name || addon.nombreComplemento) || "Complemento",
-        price,
-    };
 }
 
 function _resolveAddonContext(service, requestedAddonIds) {
@@ -554,6 +532,33 @@ export async function _resolveServiceIdInternal(serviceIdReq) {
     return null;
 }
 
+async function _queryNativeBookingAddOns(addonIds, serviceCurrency) {
+    const response = await withTimeout(
+        queryNativeAddOnsElevated({
+            filter: { _id: { $in: addonIds } },
+            cursorPaging: { limit: 100 },
+        }),
+        WATCHDOG_TIMEOUT_MS,
+        "queryNativeBookingAddOns"
+    );
+    if (!Array.isArray(response?.addOns)) throw new Error("NATIVE_BOOKING_ADDONS_RESPONSE_INVALID");
+    const requested = new Set(addonIds);
+    return response.addOns
+        .filter((addon) => requested.has(_safeTrim(addon?._id)))
+        .map((addon) => {
+            const addonId = _safeTrim(addon?._id);
+            const name = _safeTrim(addon?.name);
+            const price = Number(addon?.price?.value);
+            const currency = _safeTrim(addon?.price?.currency).toUpperCase();
+            if (!addonId || !name || !Number.isFinite(price) || price < 0 ||
+                !/^[A-Z]{3}$/.test(currency)) throw new Error("NATIVE_BOOKING_ADDON_INVALID");
+            if (serviceCurrency && currency !== serviceCurrency) {
+                throw new Error("NATIVE_BOOKING_ADDON_CURRENCY_MISMATCH");
+            }
+            return { addonId, name, price, currency };
+        });
+}
+
 export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const serviceId = _safeTrim(_readField(service, "serviceId"));
     if (!_looksLikeGuid(serviceId)) {
@@ -599,22 +604,40 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const calculatedDuration = allowCombine ? phase1Duration + exposureDuration + phase2Duration : phase1Duration;
     const durationCandidate = Math.max(storedTotalDuration, calculatedDuration);
     const estimatedTotal = durationCandidate > 0 ? durationCandidate : 30;
-    const title = _safeTrim(_readField(service, "title")) || "Servicio";
-    const price = Number(_readField(service, "price")) || 0;
-    const currency = _safeTrim(_readField(service, "currency")) || "EUR";
-    const slug = _safeTrim(_readField(service, "slug")) || null;
-    const mainMedia = _extractMediaUrl(_readField(service, "mainMedia"));
+    const nativeService = await withTimeout(
+        getNativeServiceElevated(serviceId, {}),
+        WATCHDOG_TIMEOUT_MS,
+        "getNativeBookingService"
+    );
+    const nativeId = _safeTrim(nativeService?._id || nativeService?.id);
+    if (!nativeService || nativeId !== serviceId) {
+        throw new Error("NATIVE_BOOKING_SERVICE_NOT_FOUND");
+    }
+    const nativePrice = nativeService?.payment?.fixed?.price?.value;
+    const price = nativeService?.payment?.rateType === "FIXED" &&
+        nativePrice !== undefined && nativePrice !== null && nativePrice !== ""
+        ? Number(nativePrice)
+        : null;
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+        throw new Error("NATIVE_BOOKING_SERVICE_PRICE_INVALID");
+    }
+    const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
+    const title = _safeTrim(nativeService.name) || "Servicio";
+    const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
+    const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
     const location = _safeTrim(_readField(service, "location")) || null;
     const locationId = _extractFirstRelationId(_readField(service, "locationId")) || null;
-    const tagLine = _safeTrim(_readField(service, "tagLine")) || null;
-    const description = _safeTrim(_readField(service, "description")) || null;
+    const tagLine = _safeTrim(nativeService.tagLine || _readField(service, "tagLine")) || null;
+    const description = _safeTrim(nativeService.description || _readField(service, "description")) || null;
     const recommendations = _normalizeRecommendations(_readField(service, "recomendaciones"));
-    const nameRef = _readField(service, "name");
-    const referencedAddons = Array.isArray(nameRef) ? nameRef : [];
-    const rawAddons = referencedAddons.length > 0
-        ? referencedAddons
-        : (_readField(service, "addOnOptions") ?? _readField(service, "addons"));
-    const addOnOptions = _parseAddons(rawAddons).map((addon) => _normalizeAddon(addon)).filter(Boolean);
+    const nativeAddonIds = Array.from(new Set(
+        (Array.isArray(nativeService.addOnDetails) ? nativeService.addOnDetails : [])
+            .map((detail) => _safeTrim(detail?.addOnId))
+            .filter(_looksLikeGuid)
+    ));
+    const addOnOptions = nativeAddonIds.length
+        ? await _queryNativeBookingAddOns(nativeAddonIds, currency)
+        : [];
 
     return {
         catalogEntryType: "SERVICE",
@@ -635,9 +658,10 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         exposureDuration,
         allowCombine,
         linkedPhases: allowCombine ? linkedPhases : null,
-        clientHidden,
-        onlinePayment: _readField(service, "onlinePayment") !== false,
-        inPersonPayment: _readField(service, "inPersonPayment") !== false,
+        clientHidden: clientHidden || nativeService.hidden === true,
+        onlinePayment: nativeService.payment?.options?.online === true,
+        inPersonPayment: nativeService.payment?.options?.inPerson === true,
+        nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         addOnOptions,
         recommendations,
     };
@@ -787,6 +811,7 @@ export function _toPublicService(service) {
                 addonId: _looksLikeGuid(item.addonId) ? _safeTrim(item.addonId) : "",
                 name: text(item.name),
                 price: finiteNonNegative(item.price),
+                currency: _safeTrim(item.currency || service.currency).toUpperCase() || null,
             }))
             .filter((item) => item.addonId && item.name)
         : [];
@@ -804,10 +829,12 @@ export function _toPublicService(service) {
         locationId: _looksLikeGuid(service.locationId)
             ? _safeTrim(service.locationId)
             : "",
-        price: finiteNonNegative(service.price),
-        currency: /^[A-Z]{3}$/.test(text(service.currency).toUpperCase())
-            ? text(service.currency).toUpperCase()
-            : "EUR",
+        price: service.price == null ? null : finiteNonNegative(service.price),
+        currency: service.currency == null
+            ? null
+            : (/^[A-Z]{3}$/.test(text(service.currency).toUpperCase())
+                ? text(service.currency).toUpperCase()
+                : null),
         mainMedia: service.mainMedia || "",
         recommendations,
         clientHidden: service.clientHidden === true,

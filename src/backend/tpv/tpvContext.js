@@ -2,10 +2,9 @@ import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 
 /**
- * Builds attribution metadata for the TPV ledger.
- * Wix native page visibility is the only TPV access filter. WebMethods use
- * Permissions.Anyone and this context adds best-effort attribution only;
- * token/siteId/role/MapaStaff state never grants or denies TPV operations.
+ * Builds TPV ledger attribution after getMyCajeroContext has enforced an
+ * active Wix identity and, for MEMBER callers, a verified staff identity
+ * with an authorized operational role. Wix page visibility remains native.
  */
 export async function resolveTpvContext(traceId = null) {
     const operator = await getTpvOperatorContext(traceId);

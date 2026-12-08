@@ -1034,6 +1034,144 @@ export function TransaccionesTPV_beforeInsert(item) {
     }
 }
 
+const TPV_TRANSACTION_IMMUTABLE_FIELDS = Object.freeze([
+    "_id", "sessionId", "customerContactId", "lineas",
+    "subtotalNeto", "subtotalNetoMinor", "impuestosTotal", "impuestosTotalMinor",
+    "totalVenta", "totalVentaMinor", "operatorId", "operatorResourceId",
+    "createdAt", "sourceType", "recordTimestamp", "requestFingerprint",
+    "currency", "traceId",
+]);
+
+const TPV_TRANSACTION_MUTABLE_FIELDS = new Set([
+    "orderId", "orderPaymentStatus", "paymentSelection", "medioPago",
+    "status", "requiresReconciliation", "draftOrderReason", "cancelledAt",
+    "_updatedDate", "updatedAt",
+]);
+
+function _serializeTpvImmutableValue(value) {
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) return value.map(_serializeTpvImmutableValue);
+    if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((result, key) => {
+            result[key] = _serializeTpvImmutableValue(value[key]);
+            return result;
+        }, {});
+    }
+    return value;
+}
+
+function _assertTpvPaymentSelectionTransition(previous, next, saleStatus) {
+    if (!Array.isArray(previous) || !Array.isArray(next) ||
+        next.length < previous.length || next.length > previous.length + 1) {
+        _schemaError("TPV_PAYMENT_SELECTION_APPEND_ONLY");
+    }
+    const immutableKeys = ["medioPago", "importe", "importeCambio", "importeAplicado", "externalReference", "externalPaymentConfirmed"];
+    const mutableKeys = new Set([
+        "paymentIntentId", "createdDate", "amountMinor", "confirmed", "writeStatus",
+        "paymentId", "paymentStatus", "orderPaymentStatus", "ledgerMovementId",
+    ]);
+    const writeTransitions = {
+        NOT_STARTED: new Set(["NOT_STARTED", "STARTED", "UNKNOWN"]),
+        STARTED: new Set(["STARTED", "CONFIRMED", "UNKNOWN"]),
+        UNKNOWN: new Set(["UNKNOWN", "STARTED", "CONFIRMED"]),
+        CONFIRMED: new Set(["CONFIRMED"]),
+    };
+    for (let index = 0; index < previous.length; index += 1) {
+        const before = previous[index] || {};
+        const after = next[index] || {};
+        for (const key of immutableKeys) {
+            if (JSON.stringify(_serializeTpvImmutableValue(before[key])) !==
+                JSON.stringify(_serializeTpvImmutableValue(after[key]))) {
+                _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
+            }
+        }
+        for (const key of Object.keys(after)) {
+            if (!Object.prototype.hasOwnProperty.call(before, key) && !mutableKeys.has(key)) {
+                _schemaError("TPV_PAYMENT_SELECTION_FIELD_NOT_ALLOWED");
+            }
+        }
+        for (const key of Object.keys(before)) {
+            const hasAfter = Object.prototype.hasOwnProperty.call(after, key);
+            if (!hasAfter && (!mutableKeys.has(key) || before[key] != null)) {
+                _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
+            }
+            if (mutableKeys.has(key) && hasAfter) {
+                if (["paymentIntentId", "paymentId", "ledgerMovementId", "createdDate", "amountMinor"].includes(key) &&
+                    before[key] != null && JSON.stringify(_serializeTpvImmutableValue(before[key])) !==
+                    JSON.stringify(_serializeTpvImmutableValue(after[key]))) {
+                    _schemaError("TPV_PAYMENT_" + key.toUpperCase() + "_IMMUTABLE");
+                }
+                if (key === "confirmed" && before[key] === true && after[key] !== true) {
+                    _schemaError("TPV_PAYMENT_CONFIRMATION_CANNOT_REVERT");
+                }
+                if (key === "writeStatus") {
+                    const beforeStatus = String(before[key] || "NOT_STARTED").toUpperCase();
+                    const afterStatus = String(after[key] || "NOT_STARTED").toUpperCase();
+                    if (!writeTransitions[beforeStatus]?.has(afterStatus)) {
+                        _schemaError("TPV_PAYMENT_WRITE_TRANSITION_INVALID");
+                    }
+                }
+            }
+        }
+    }
+
+    if (next.length > previous.length) {
+        if (String(saleStatus || "").toUpperCase() !== "PENDING_PAYMENT") {
+            _schemaError("TPV_PAYMENT_APPEND_REQUIRES_PENDING_SALE");
+        }
+        const appended = next[next.length - 1];
+        const allowedKeys = new Set([
+            ...immutableKeys, ...mutableKeys,
+        ]);
+        const method = String(appended?.medioPago || "").trim().toUpperCase();
+        const tenderedMinor = Math.round(Number(appended?.importe) * 100);
+        const appliedMinor = Math.round(Number(appended?.importeAplicado) * 100);
+        if (!appended || typeof appended !== "object" || Array.isArray(appended) ||
+            Object.keys(appended).some((key) => !allowedKeys.has(key)) ||
+            !["EFECTIVO", "TARJETA", "BIZUM"].includes(method) ||
+            !Number.isFinite(Number(appended.importe)) || Number(appended.importe) <= 0 ||
+            !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
+            !Number.isFinite(Number(appended.importeAplicado)) || Number(appended.importeAplicado) <= 0 ||
+            !Number.isSafeInteger(appliedMinor) || appliedMinor <= 0 ||
+            Number(appended.amountMinor) !== appliedMinor ||
+            !Number.isFinite(Number(appended.importeCambio || 0)) || Number(appended.importeCambio || 0) < 0 ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(appended.paymentIntentId || "")) ||
+            String(appended.writeStatus || "").toUpperCase() !== "NOT_STARTED" ||
+            appended.confirmed !== false) {
+            _schemaError("TPV_PAYMENT_APPEND_INVALID");
+        }
+    }
+}
+function _assertTpvStatusTransition(previous, next) {
+    const statusTransitions = {
+        PENDING_PAYMENT: new Set(["PENDING_PAYMENT", "CONFIRMADA", "PAID", "CANCELADA"]),
+        CONFIRMADA: new Set(["CONFIRMADA", "PAID"]),
+        CONFIRMED: new Set(["CONFIRMED", "CONFIRMADA", "PAID"]),
+        PAID: new Set(["PAID"]),
+        CANCELADA: new Set(["CANCELADA"]),
+        CANCELLED: new Set(["CANCELLED"]),
+    };
+    const previousStatus = String(previous || "").trim().toUpperCase();
+    const nextStatus = String(next || "").trim().toUpperCase();
+    if (previousStatus !== nextStatus &&
+        !statusTransitions[previousStatus]?.has(nextStatus)) {
+        _schemaError("TPV_STATUS_TRANSITION_INVALID");
+    }
+}
+
+function _assertTpvOrderPaymentTransition(previous, next) {
+    const transitions = {
+        NOT_PAID: new Set(["NOT_PAID", "PARTIALLY_PAID", "PAID"]),
+        PARTIALLY_PAID: new Set(["PARTIALLY_PAID", "PAID"]),
+        PAID: new Set(["PAID"]),
+    };
+    const before = String(previous || "").trim().toUpperCase();
+    const after = String(next || "").trim().toUpperCase();
+    if (before !== after && !transitions[before]?.has(after)) {
+        _schemaError("TPV_ORDER_PAYMENT_TRANSITION_INVALID");
+    }
+}
+
 export async function TransaccionesTPV_beforeUpdate(item) {
     const id = _safeTrim(item?._id);
     if (!id) _schemaError("TransaccionesTPV update requires _id");
@@ -1044,6 +1182,38 @@ export async function TransaccionesTPV_beforeUpdate(item) {
         CONSISTENCY.STRONG
     );
     if (!original) _schemaError("TransaccionesTPV update target not found");
+
+    for (const field of TPV_TRANSACTION_IMMUTABLE_FIELDS) {
+        if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
+            JSON.stringify(_serializeTpvImmutableValue(item?.[field]))) {
+            _schemaError("TPV_TRANSACTION_IMMUTABLE_FIELD:" + field);
+        }
+    }
+    const fields = new Set([...Object.keys(original), ...Object.keys(item || {})]);
+    for (const field of fields) {
+        if (field === "paymentSelection" || TPV_TRANSACTION_IMMUTABLE_FIELDS.includes(field) ||
+            TPV_TRANSACTION_MUTABLE_FIELDS.has(field)) continue;
+        if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
+            JSON.stringify(_serializeTpvImmutableValue(item?.[field]))) {
+            _schemaError("TPV_TRANSACTION_UPDATE_FIELD_NOT_ALLOWED:" + field);
+        }
+    }
+    if (original.orderId != null && original.orderId !== item.orderId) {
+        _schemaError("TPV_ORDER_ID_IMMUTABLE");
+    }
+    if (original.cancelledAt != null &&
+        JSON.stringify(_serializeTpvImmutableValue(original.cancelledAt)) !==
+        JSON.stringify(_serializeTpvImmutableValue(item.cancelledAt))) {
+        _schemaError("TPV_CANCELLED_AT_IMMUTABLE");
+    }
+    const previousMethod = String(original.medioPago || "").trim().toUpperCase();
+    const nextMethod = String(item.medioPago || "").trim().toUpperCase();
+    if (previousMethod && nextMethod !== previousMethod && nextMethod !== "MIXTO") {
+        _schemaError("TPV_PAYMENT_METHOD_TRANSITION_INVALID");
+    }
+    _assertTpvStatusTransition(original.status, item.status);
+    _assertTpvOrderPaymentTransition(original.orderPaymentStatus, item.orderPaymentStatus);
+    _assertTpvPaymentSelectionTransition(original.paymentSelection, item.paymentSelection, original.status);
 
     try {
         assertTransaccionesTPVRecord(item);

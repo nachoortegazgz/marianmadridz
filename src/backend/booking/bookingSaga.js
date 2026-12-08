@@ -1157,26 +1157,30 @@ export async function executeBookingSaga(unsafePayload) {
         // method setting and is not an equivalent booking-availability gate.
         // Check only the parent service: a linked F2 phase may be intentionally
         // hidden and is still created internally as part of the parent booking.
-        let nativeService;
-        try {
-            nativeService = await withTimeout(
-                () => getNativeServiceElevated(serviceId),
-                API_TIMEOUT_MS,
-                "getNativeBookingService"
-            );
-        } catch (nativeServiceError) {
-            log.error("Native booking availability could not be verified", {
-                traceId,
-                serviceId,
-                error: nativeServiceError?.message || String(nativeServiceError),
-            });
-            throw createBookingError(
-                ERROR_CODES.INVALID_PAYLOAD,
-                "Native booking availability could not be verified; booking is blocked.",
-                { traceId, serviceId }
-            );
+        let onlineBookingEnabled = serviceConfig.nativeOnlineBookingEnabled;
+        if (typeof onlineBookingEnabled !== "boolean") {
+            let nativeService;
+            try {
+                nativeService = await withTimeout(
+                    () => getNativeServiceElevated(serviceId),
+                    API_TIMEOUT_MS,
+                    "getNativeBookingService"
+                );
+            } catch (nativeServiceError) {
+                log.error("Native booking availability could not be verified", {
+                    traceId,
+                    serviceId,
+                    error: nativeServiceError?.message || String(nativeServiceError),
+                });
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Native booking availability could not be verified; booking is blocked.",
+                    { traceId, serviceId }
+                );
+            }
+            onlineBookingEnabled = nativeService?.onlineBooking?.enabled === true;
         }
-        if (nativeService?.onlineBooking?.enabled !== true) {
+        if (onlineBookingEnabled !== true) {
             throw createBookingError(
                 ERROR_CODES.INVALID_PAYLOAD,
                 "Online booking is disabled for this service.",

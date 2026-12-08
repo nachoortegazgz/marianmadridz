@@ -579,6 +579,22 @@ for (const _name of ['getService']) {
   });
 }
 export const services = _servicesRoot;
+const _currentAddOnsMock = (name) => {
+  const direct = MODULE_KEY + '::addOns::' + name;
+  if (direct in sdkNamespaceState && typeof sdkNamespaceState[direct] === 'function') return sdkNamespaceState[direct];
+  const short = 'addOns::' + name;
+  if (short in sdkNamespaceState && typeof sdkNamespaceState[short] === 'function') return sdkNamespaceState[short];
+  return null;
+};
+export const addOns = {
+  queryAddOns: async (...args) => {
+    const method = _currentAddOnsMock('queryAddOns');
+    if (method) return method(...args);
+    const error = new Error('Missing @wix/bookings addOns mock: queryAddOns');
+    error.code = 'MISSING_SDK_MOCK';
+    throw error;
+  },
+};
 // Official @wix/bookings Staff Members API. Methods resolve the current mock
 // lazily because test fixtures are installed after ESM module evaluation.
 const _staffMembersMethods = new Map();
