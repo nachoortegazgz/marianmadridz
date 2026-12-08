@@ -1,0 +1,532 @@
+import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import {
+    CONSISTENCY,
+    getItem,
+    insertItem,
+    order,
+    queryItems,
+    wql,
+} from "backend/dataAccess";
+import { hashSHA256 } from "backend/securityEngine";
+
+const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
+const EVENT_SCHEMA_VERSION = "1";
+const HASH_PATTERN = /^[a-f0-9]{64}$/i;
+const AEAT_POLICY_OID = "urn:oid:2.16.724.1.3.1.1.2.1.9";
+const ALLOWED_PAYLOAD_KEYS = new Set([
+    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256",
+    "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
+    "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
+    "sequenceNumber", "environment", "validationStatus", "validatorVersion",
+    "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
+    "signedXmlSha256", "inputXmlSha256", "certificateFingerprintSha256",
+    "adapterVersion", "submissionRequestId", "endpointEnvironment",
+    "responseCode", "responseStatus", "responseHash", "csvHash",
+    "acceptedCount", "rejectedCount", "failureStage", "errorCode",
+    "attemptNumber", "nextAttemptAt", "terminal", "retryable",
+]);
+
+function _requiredText(value, field, max = 256) {
+    if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
+        throw Object.assign(new Error("AEAT_OUTBOX_FIELD_INVALID:" + field), {
+            code: "AEAT_OUTBOX_FIELD_INVALID",
+        });
+    }
+    return value.trim();
+}
+
+function _hash(value, field) {
+    const normalized = _requiredText(value, field, 64).toLowerCase();
+    if (!HASH_PATTERN.test(normalized)) {
+        throw Object.assign(new Error("AEAT_OUTBOX_HASH_INVALID:" + field), {
+            code: "AEAT_OUTBOX_HASH_INVALID",
+        });
+    }
+    return normalized;
+}
+
+function _stableJson(value) {
+    if (value === undefined) return "null";
+    if (value instanceof Date) return JSON.stringify(value.toISOString());
+    if (value === null || typeof value !== "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return "[" + value.map(_stableJson).join(",") + "]";
+    return "{" + Object.keys(value).sort().map((key) =>
+        JSON.stringify(key) + ":" + _stableJson(value[key])
+    ).join(",") + "}";
+}
+
+function _uuidV8FromHash(hash) {
+    const value = _hash(hash, "eventId");
+    const variant = ((parseInt(value[16], 16) & 0x03) | 0x08).toString(16);
+    return value.slice(0, 8) + "-" + value.slice(8, 12) + "-8" +
+        value.slice(13, 16) + "-" + variant + value.slice(17, 20) + "-" + value.slice(20, 32);
+}
+
+function _safeEvent(item) {
+    return {
+        eventId: item.eventId,
+        eventType: item.eventType,
+        occurredAt: item.occurredAt,
+        traceId: item.traceId,
+        correlationId: item.correlationId,
+        deliveryStatus: item.deliveryStatus,
+        deliveryAttempts: item.deliveryAttempts,
+        payload: item.payload,
+        payloadHash: item.payloadHash,
+    };
+}
+
+async function _buildEventItem({
+    eventType,
+    sourceModule,
+    sourceMovementId,
+    traceId,
+    correlationId,
+    idempotencyKey,
+    payload,
+    deliveryStatus,
+    deliveryAttempts = 0,
+}) {
+    const allowedTypes = new Set([
+        "AEAT_RECORD_PREPARED",
+        "AEAT_XML_VALIDATED",
+        "AEAT_SIGNING_REQUESTED",
+        "AEAT_SIGNED_VALIDATED",
+        "AEAT_SUBMISSION_RESPONSE_RECEIVED",
+        "AEAT_SUBMISSION_RESPONSE_UNKNOWN",
+        "AEAT_XML_VALIDATION_FAILED",
+        "AEAT_SIGNING_FAILED",
+        "AEAT_SUBMISSION_FAILED",
+    ]);
+    if (!allowedTypes.has(eventType)) {
+        throw Object.assign(new Error("AEAT_OUTBOX_EVENT_TYPE_INVALID"), {
+            code: "AEAT_OUTBOX_EVENT_TYPE_INVALID",
+        });
+    }
+    const normalizedTraceId = _requiredText(traceId, "traceId", 180);
+    const normalizedSourceId = _requiredText(sourceMovementId, "sourceMovementId", 128);
+    const normalizedCorrelationId = _requiredText(correlationId, "correlationId", 128);
+    const normalizedIdempotencyKey = _requiredText(idempotencyKey, "idempotencyKey", 512);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).some((key) => !ALLOWED_PAYLOAD_KEYS.has(key))) {
+        throw Object.assign(new Error("AEAT_OUTBOX_PAYLOAD_INVALID"), {
+            code: "AEAT_OUTBOX_PAYLOAD_INVALID",
+        });
+    }
+    if (!Number.isSafeInteger(deliveryAttempts) || deliveryAttempts < 0) {
+        throw Object.assign(new Error("AEAT_OUTBOX_ATTEMPTS_INVALID"), {
+            code: "AEAT_OUTBOX_ATTEMPTS_INVALID",
+        });
+    }
+    const payloadHash = await hashSHA256(_stableJson(payload));
+    const eventId = await hashSHA256(normalizedIdempotencyKey);
+    return {
+        _id: _uuidV8FromHash(eventId),
+        eventId,
+        eventType,
+        sourceModule,
+        sourceCollection: "WIX_CMS",
+        sourceItemId: normalizedSourceId,
+        occurredAt: new Date(),
+        traceId: normalizedTraceId,
+        correlationId: normalizedCorrelationId,
+        idempotencyKey: normalizedIdempotencyKey,
+        schemaVersion: EVENT_SCHEMA_VERSION,
+        payload,
+        payloadHash,
+        deliveryStatus,
+        deliveryAttempts,
+    };
+}
+
+async function _append(item) {
+    try {
+        const inserted = await insertItem(COLLECTION, item);
+        return { created: true, event: _safeEvent(inserted || item) };
+    } catch (insertError) {
+        const existing = await getItem(COLLECTION, item._id, CONSISTENCY.STRONG);
+        if (!existing) throw insertError;
+        if (existing.eventId !== item.eventId ||
+            existing.idempotencyKey !== item.idempotencyKey ||
+            existing.payloadHash !== item.payloadHash) {
+            throw Object.assign(new Error("AEAT_OUTBOX_IDEMPOTENCY_CONFLICT"), {
+                code: "AEAT_OUTBOX_IDEMPOTENCY_CONFLICT",
+            });
+        }
+        return { created: false, duplicate: true, event: _safeEvent(existing) };
+    }
+}
+
+function _prepared(event) {
+    const normalized = event?.event || event;
+    if (!normalized || normalized.eventType !== "AEAT_RECORD_PREPARED" || !normalized.payload) {
+        throw Object.assign(new Error("AEAT_OUTBOX_PREPARED_EVENT_REQUIRED"), {
+            code: "AEAT_OUTBOX_PREPARED_EVENT_REQUIRED",
+        });
+    }
+    return normalized;
+}
+
+export async function buildAeatRecordPreparedEventItem(record, traceId) {
+    if (!record || !["RegistroAlta", "RegistroAnulacion"].includes(record.recordType) ||
+        !["REGISTRO_ALTA", "REGISTRO_ANULACION"].includes(record.schemaKey) ||
+        !["QA", "PRODUCTION"].includes(record.environment) ||
+        !Number.isSafeInteger(record.aeatSequenceNumber) || record.aeatSequenceNumber < 1) {
+        throw Object.assign(new Error("AEAT_OUTBOX_RECORD_METADATA_INVALID"), {
+            code: "AEAT_OUTBOX_RECORD_METADATA_INVALID",
+        });
+    }
+    const sourceMovementId = _requiredText(record.sourceMovementId, "sourceMovementId", 128);
+    const sourceMovementHash = _hash(record.sourceMovementHash, "sourceMovementHash");
+    const sourcePayloadSha256 = _hash(record.sourcePayloadSha256, "sourcePayloadSha256");
+    const recordHash = _hash(record.recordHash, "recordHash");
+    const xmlSha256 = _hash(record.xmlSha256, "xmlSha256");
+    const schemaDigestSha256 = _hash(record.schemaDigestSha256, "schemaDigestSha256");
+    const documentDecisionId = _requiredText(record.documentDecisionId, "documentDecisionId");
+    const classificationApprovalId = _requiredText(
+        record.classificationApprovalId,
+        "classificationApprovalId",
+    );
+    const schemaVersion = _requiredText(record.schemaVersion, "schemaVersion", 64);
+    const payload = {
+        sourceMovementId,
+        sourceMovementHash,
+        sourcePayloadSha256,
+        recordType: record.recordType,
+        recordHash,
+        xmlSha256,
+        schemaKey: record.schemaKey,
+        schemaVersion,
+        schemaDigestSha256,
+        documentDecisionId,
+        classificationApprovalId,
+        sequenceNumber: record.aeatSequenceNumber,
+        environment: record.environment,
+    };
+    const idempotencyKey = "AEAT_RECORD_PREPARED:" +
+        sourceMovementId + ":" + record.aeatSequenceNumber + ":" + recordHash;
+    return _buildEventItem({
+        eventType: "AEAT_RECORD_PREPARED",
+        sourceModule: "AEAT_SIF",
+        sourceMovementId,
+        traceId,
+        correlationId: recordHash,
+        idempotencyKey,
+        payload,
+        deliveryStatus: "PREPARED",
+    });
+}
+
+export async function appendAeatRecordPreparedEvent(record, traceId) {
+    return _append(await buildAeatRecordPreparedEventItem(record, traceId));
+}
+
+export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, traceId) {
+    const prepared = _prepared(preparedEvent);
+    const source = prepared.payload;
+    if (!validation || validation.status !== "PASS" ||
+        validation.schemaKey !== source.schemaKey ||
+        validation.schemaVersion !== source.schemaVersion ||
+        String(validation.schemaDigestSha256 || "").toLowerCase() !== source.schemaDigestSha256 ||
+        String(validation.payloadXmlSha256 || "").toLowerCase() !== source.xmlSha256 ||
+        !validation.validatorVersion ||
+        validation.rootElement !== source.recordType) {
+        throw Object.assign(new Error("AEAT_OUTBOX_XML_VALIDATION_MISMATCH"), {
+            code: "AEAT_OUTBOX_XML_VALIDATION_MISMATCH",
+        });
+    }
+    const payload = {
+        sourceMovementId: source.sourceMovementId,
+        sourceMovementHash: source.sourceMovementHash,
+        sourcePayloadSha256: source.sourcePayloadSha256,
+        recordType: source.recordType,
+        recordHash: source.recordHash,
+        xmlSha256: source.xmlSha256,
+        schemaKey: source.schemaKey,
+        schemaVersion: source.schemaVersion,
+        schemaDigestSha256: source.schemaDigestSha256,
+        documentDecisionId: source.documentDecisionId,
+        classificationApprovalId: source.classificationApprovalId,
+        sequenceNumber: source.sequenceNumber,
+        environment: source.environment,
+        validationStatus: "PASS",
+        validatorVersion: _requiredText(validation.validatorVersion, "validatorVersion", 80),
+        rootElement: validation.rootElement,
+        recordCount: Number.isSafeInteger(validation.recordCount) ? validation.recordCount : 1,
+    };
+    return _buildEventItem({
+        eventType: "AEAT_XML_VALIDATED",
+        sourceModule: "AEAT_VALIDATOR",
+        sourceMovementId: source.sourceMovementId,
+        traceId,
+        correlationId: source.recordHash,
+        idempotencyKey: "AEAT_XML_VALIDATED:" + source.recordHash + ":" +
+            source.xmlSha256 + ":" + payload.validatorVersion,
+        payload,
+        deliveryStatus: "VALIDATED",
+    });
+}
+
+export async function appendAeatXmlValidatedEvent(preparedEvent, validation, traceId) {
+    return _append(await buildAeatXmlValidatedEventItem(preparedEvent, validation, traceId));
+}
+
+export async function buildAeatSigningRequestedEventItem(validatedEvent, request, traceId) {
+    const validated = validatedEvent?.event || validatedEvent;
+    if (!validated || validated.eventType !== "AEAT_XML_VALIDATED" ||
+        validated.payload?.validationStatus !== "PASS" ||
+        !request || request.signatureProfile !== "XAdES-EPES-Enveloped" ||
+        request.policyOid !== AEAT_POLICY_OID) {
+        throw Object.assign(new Error("AEAT_OUTBOX_SIGNING_REQUEST_INVALID"), {
+            code: "AEAT_OUTBOX_SIGNING_REQUEST_INVALID",
+        });
+    }
+    const source = validated.payload;
+    const requestId = _requiredText(request.requestId, "requestId", 180);
+    const payload = {
+        sourceMovementId: source.sourceMovementId,
+        sourceMovementHash: source.sourceMovementHash,
+        sourcePayloadSha256: source.sourcePayloadSha256,
+        recordType: source.recordType,
+        recordHash: source.recordHash,
+        xmlSha256: source.xmlSha256,
+        schemaKey: source.schemaKey,
+        schemaVersion: source.schemaVersion,
+        schemaDigestSha256: source.schemaDigestSha256,
+        documentDecisionId: source.documentDecisionId,
+        classificationApprovalId: source.classificationApprovalId,
+        sequenceNumber: source.sequenceNumber,
+        environment: source.environment,
+        requestId,
+        signatureProfile: request.signatureProfile,
+        policyOid: request.policyOid,
+    };
+    return _buildEventItem({
+        eventType: "AEAT_SIGNING_REQUESTED",
+        sourceModule: "AEAT_SIF",
+        sourceMovementId: source.sourceMovementId,
+        traceId,
+        correlationId: source.recordHash,
+        idempotencyKey: "AEAT_SIGNING_REQUESTED:" + source.recordHash + ":" + requestId,
+        payload,
+        deliveryStatus: "SIGNING_REQUESTED",
+    });
+}
+
+export async function appendAeatSigningRequestedEvent(validatedEvent, request, traceId) {
+    return _append(await buildAeatSigningRequestedEventItem(validatedEvent, request, traceId));
+}
+
+export async function buildAeatSignedValidatedEventItem(signingEvent, signedResult, traceId) {
+    const signing = signingEvent?.event || signingEvent;
+    const source = signing?.payload;
+    if (!signing || signing.eventType !== "AEAT_SIGNING_REQUESTED" ||
+        !signedResult || signedResult.status !== "SIGNED" ||
+        String(signedResult.inputXmlSha256 || "").toLowerCase() !== source?.xmlSha256 ||
+        String(signedResult.signatureProfile || "") !== source?.signatureProfile ||
+        String(signedResult.policyOid || "") !== source?.policyOid ||
+        signedResult.validationStatus !== "PASS") {
+        throw Object.assign(new Error("AEAT_OUTBOX_SIGNED_RESULT_INVALID"), {
+            code: "AEAT_OUTBOX_SIGNED_RESULT_INVALID",
+        });
+    }
+    const signedXmlSha256 = _hash(signedResult.signedXmlSha256, "signedXmlSha256");
+    const certificateFingerprintSha256 = _hash(
+        signedResult.certificateFingerprintSha256,
+        "certificateFingerprintSha256",
+    );
+    const payload = {
+        sourceMovementId: source.sourceMovementId,
+        sourceMovementHash: source.sourceMovementHash,
+        sourcePayloadSha256: source.sourcePayloadSha256,
+        recordType: source.recordType,
+        recordHash: source.recordHash,
+        xmlSha256: source.xmlSha256,
+        schemaKey: source.schemaKey,
+        schemaVersion: source.schemaVersion,
+        schemaDigestSha256: source.schemaDigestSha256,
+        documentDecisionId: source.documentDecisionId,
+        classificationApprovalId: source.classificationApprovalId,
+        sequenceNumber: source.sequenceNumber,
+        environment: source.environment,
+        requestId: source.requestId,
+        signatureProfile: source.signatureProfile,
+        policyOid: source.policyOid,
+        signedXmlSha256,
+        inputXmlSha256: source.xmlSha256,
+        certificateFingerprintSha256,
+        adapterVersion: _requiredText(signedResult.adapterVersion, "adapterVersion", 80),
+        validatorVersion: _requiredText(signedResult.validatorVersion, "validatorVersion", 80),
+    };
+    return _buildEventItem({
+        eventType: "AEAT_SIGNED_VALIDATED",
+        sourceModule: "AEAT_XADES_ADAPTER",
+        sourceMovementId: source.sourceMovementId,
+        traceId,
+        correlationId: source.recordHash,
+        idempotencyKey: "AEAT_SIGNED_VALIDATED:" + source.recordHash + ":" + signedXmlSha256,
+        payload,
+        deliveryStatus: "SIGNED",
+    });
+}
+
+export async function appendAeatSignedValidatedEvent(signingEvent, signedResult, traceId) {
+    return _append(await buildAeatSignedValidatedEventItem(signingEvent, signedResult, traceId));
+}
+
+export async function buildAeatSubmissionResponseEventItem(signedEvent, response, traceId) {
+    const signed = signedEvent?.event || signedEvent;
+    const source = signed?.payload;
+    if (!signed || signed.eventType !== "AEAT_SIGNED_VALIDATED" ||
+        !response ||
+        !["ACCEPTED", "REJECTED", "RESPONSE_UNKNOWN"].includes(response.status) ||
+        !["TEST", "PRODUCTION"].includes(response.endpointEnvironment)) {
+        throw Object.assign(new Error("AEAT_OUTBOX_SUBMISSION_RESPONSE_INVALID"), {
+            code: "AEAT_OUTBOX_SUBMISSION_RESPONSE_INVALID",
+        });
+    }
+    const submissionRequestId = _requiredText(
+        response.submissionRequestId,
+        "submissionRequestId",
+        180,
+    );
+    const responseHash = _hash(response.responseHash, "responseHash");
+    const payload = {
+        sourceMovementId: source.sourceMovementId,
+        sourceMovementHash: source.sourceMovementHash,
+        sourcePayloadSha256: source.sourcePayloadSha256,
+        recordType: source.recordType,
+        recordHash: source.recordHash,
+        xmlSha256: source.xmlSha256,
+        schemaKey: source.schemaKey,
+        schemaVersion: source.schemaVersion,
+        schemaDigestSha256: source.schemaDigestSha256,
+        sequenceNumber: source.sequenceNumber,
+        environment: source.environment,
+        submissionRequestId,
+        endpointEnvironment: response.endpointEnvironment,
+        responseCode: _requiredText(response.responseCode, "responseCode", 80),
+        responseStatus: response.status,
+        responseHash,
+        ...(response.csvHash ? { csvHash: _hash(response.csvHash, "csvHash") } : {}),
+        ...(Number.isSafeInteger(response.acceptedCount) ? { acceptedCount: response.acceptedCount } : {}),
+        ...(Number.isSafeInteger(response.rejectedCount) ? { rejectedCount: response.rejectedCount } : {}),
+    };
+    const eventType = response.status === "RESPONSE_UNKNOWN"
+        ? "AEAT_SUBMISSION_RESPONSE_UNKNOWN"
+        : "AEAT_SUBMISSION_RESPONSE_RECEIVED";
+    return _buildEventItem({
+        eventType,
+        sourceModule: "AEAT_TRANSPORT",
+        sourceMovementId: source.sourceMovementId,
+        traceId,
+        correlationId: source.recordHash,
+        idempotencyKey: "AEAT_SUBMISSION_RESPONSE:" + source.recordHash + ":" +
+            submissionRequestId + ":" + responseHash,
+        payload,
+        deliveryStatus: response.status,
+    });
+}
+
+export async function appendAeatSubmissionResponseEvent(signedEvent, response, traceId) {
+    return _append(await buildAeatSubmissionResponseEventItem(signedEvent, response, traceId));
+}
+
+export async function buildAeatFailureEventItem(preparedEvent, failure, traceId) {
+    const prepared = _prepared(preparedEvent);
+    const source = prepared.payload;
+    if (!failure ||
+        !["XML_VALIDATION", "SIGNING", "SUBMISSION"].includes(failure.stage) ||
+        typeof failure.terminal !== "boolean") {
+        throw Object.assign(new Error("AEAT_OUTBOX_FAILURE_INVALID"), {
+            code: "AEAT_OUTBOX_FAILURE_INVALID",
+        });
+    }
+    const errorCode = _requiredText(failure.errorCode, "errorCode", 80);
+    if (!/^[A-Z0-9_]{3,80}$/.test(errorCode) ||
+        !Number.isSafeInteger(failure.attemptNumber) || failure.attemptNumber < 1) {
+        throw Object.assign(new Error("AEAT_OUTBOX_FAILURE_INVALID"), {
+            code: "AEAT_OUTBOX_FAILURE_INVALID",
+        });
+    }
+    const nextAttemptAt = failure.nextAttemptAt === null || failure.nextAttemptAt === undefined
+        ? null
+        : _requiredText(failure.nextAttemptAt, "nextAttemptAt", 40);
+    if (nextAttemptAt && !Number.isFinite(Date.parse(nextAttemptAt))) {
+        throw Object.assign(new Error("AEAT_OUTBOX_FAILURE_INVALID"), {
+            code: "AEAT_OUTBOX_FAILURE_INVALID",
+        });
+    }
+    const payload = {
+        sourceMovementId: source.sourceMovementId,
+        sourceMovementHash: source.sourceMovementHash,
+        sourcePayloadSha256: source.sourcePayloadSha256,
+        recordType: source.recordType,
+        recordHash: source.recordHash,
+        xmlSha256: source.xmlSha256,
+        schemaKey: source.schemaKey,
+        schemaVersion: source.schemaVersion,
+        schemaDigestSha256: source.schemaDigestSha256,
+        sequenceNumber: source.sequenceNumber,
+        environment: source.environment,
+        failureStage: failure.stage,
+        errorCode,
+        attemptNumber: failure.attemptNumber,
+        nextAttemptAt,
+        terminal: failure.terminal,
+        retryable: !failure.terminal,
+    };
+    const eventType = failure.stage === "XML_VALIDATION"
+        ? "AEAT_XML_VALIDATION_FAILED"
+        : failure.stage === "SIGNING"
+            ? "AEAT_SIGNING_FAILED"
+            : "AEAT_SUBMISSION_FAILED";
+    return _buildEventItem({
+        eventType,
+        sourceModule: "AEAT_SIF",
+        sourceMovementId: source.sourceMovementId,
+        traceId,
+        correlationId: source.recordHash,
+        idempotencyKey: eventType + ":" + source.recordHash + ":" + failure.attemptNumber,
+        payload,
+        deliveryStatus: failure.terminal ? "TERMINAL_ERROR" : "RETRYABLE_ERROR",
+        deliveryAttempts: failure.attemptNumber,
+    });
+}
+
+export async function appendAeatFailureEvent(preparedEvent, failure, traceId) {
+    return _append(await buildAeatFailureEventItem(preparedEvent, failure, traceId));
+}
+
+export async function listAeatIntegrationEvents(limit = 25, offset = 0) {
+    const boundedLimit = Number(limit);
+    const boundedOffset = Number(offset);
+    if (!Number.isSafeInteger(boundedLimit) || boundedLimit < 1 || boundedLimit > 100 ||
+        !Number.isSafeInteger(boundedOffset) || boundedOffset < 0 || boundedOffset > 5000) {
+        throw Object.assign(new Error("AEAT_OUTBOX_PAGING_INVALID"), {
+            code: "AEAT_OUTBOX_PAGING_INVALID",
+        });
+    }
+    const result = await queryItems({
+        dataCollectionId: COLLECTION,
+        filter: wql.startsWith("eventType", "AEAT_"),
+        sort: order.asc("occurredAt"),
+        limit: boundedLimit,
+        offset: boundedOffset,
+        consistency: CONSISTENCY.STRONG,
+    });
+    return { items: result.items.map(_safeEvent), totalCount: result.totalCount };
+}
+
+export async function getAeatRecordEvents(recordHash) {
+    const normalized = _hash(recordHash, "recordHash");
+    const result = await queryItems({
+        dataCollectionId: COLLECTION,
+        filter: wql.eq("correlationId", normalized),
+        sort: order.asc("occurredAt"),
+        limit: 100,
+        offset: 0,
+        consistency: CONSISTENCY.STRONG,
+    });
+    return { items: result.items.filter((item) => item.eventType.startsWith("AEAT_")).map(_safeEvent) };
+}
