@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-08.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**Rama principal:** `main` · **HEAD observado:** `f413ca91cc5db7e75a67571dabcadd30f6af820e`. Compare `f413ca91...` vs `main`: identical.  
+**Código funcional baseline tras integrar PR #1038:** `f413ca91cc5db7e75a67571dabcadd30f6af820e`. La documentación rectora se consolidó en commits posteriores de `main`; consultar el HEAD vivo de GitHub para la última revisión documental.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
