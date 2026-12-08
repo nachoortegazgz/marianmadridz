@@ -322,7 +322,7 @@ test('TIME-CLOCK-IDENTITY-01 horario uses centralized identity and preserves sta
 });
 
 
-test('SECURITY-TPV-IDENTITY-01 requires an authorized staff record for MEMBER TPV calls', async () => {
+test('SECURITY-TPV-IDENTITY-01 accepts active MEMBER identity independently of staff record', async () => {
   const security = await import('../security.js');
   const { STAFF } = await import('../internalConfig.js');
   const userId = '66666666-6666-4666-8666-666666666666';
