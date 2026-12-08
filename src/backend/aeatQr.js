@@ -68,7 +68,7 @@ export function buildAeatQrUrl(input = {}) {
         ? String(totalAmount)
         : "";
     const amountMatch = /^(0|[1-9]\d{0,11})(?:\.(\d{1,2}))?$/.exec(amountText);
-    if (!nif || nif.length !== 9 || !seriesNumber || !formattedDate || !amountMatch) {
+    if (!nif || !/^[A-Z0-9]{9}$/.test(nif) || !seriesNumber || !formattedDate || !amountMatch) {
         throw new Error("FISCAL_QR_INPUT_INVALID");
     }
     const amount = amountMatch[1] + "." + (amountMatch[2] || "").padEnd(2, "0");
