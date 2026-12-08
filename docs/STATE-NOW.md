@@ -37,7 +37,7 @@ La consulta de Secrets Manager fue de metadatos; no se leyeron ni mostraron valo
 
 ## 4. Hallazgos de código pendientes en main
 
-1. **TPV y autorización:** los WebMethods TPV v3 usan `Permissions.Anyone` y delegan la visibilidad de la página en Wix. Sin embargo, `security.js::getMyCajeroContext()` exige token USER/MEMBER activo y, en el caso MEMBER, consulta `getMyStaffContext()` y exige rol de staff. Ese filtro adicional contradice la decisión vigente del propietario: Wix nativo es el único control de página/rol; no se debe exigir ficha MapaStaff ni rol adicional para operar. La atribución de identidad y el rate limit deben permanecer separados de la autorización.
+1. **TPV v3 y autorización:** corregido en PR #1039, ya integrada en `main`. `security.js::getMyCajeroContext()` exige token Wix activo `USER`/`MEMBER` para autenticación y atribución, sin consultar ficha staff ni exigir rol/MapaStaff. Los WebMethods siguen usando `Permissions.Anyone`; la visibilidad/rol de la página es nativa Wix. [Verificado en código] La ejecución Runtime para colaboradores USER y miembros MEMBER todavía no está acreditada.
 2. **Ruta legacy de caja/fiscal:** `cajas.web.js::registerManualTransaction()` conserva `requireCajero()` y una consulta de staff para operaciones presenciales. No confundirla con los WebMethods TPV v3; debe revisarse su uso y su contrato antes de retirarla.
 3. **Writers fiscales:** `eventLog.js::registrarEventoEconomico()` requiere `CONFIG_SISTEMA_FISCAL` y falla de forma cerrada si falta. `cajas.web.js::registerManualTransaction()` mantiene otra ruta fiscal que valida clave/NIF y depende de un firmador externo. Al faltar los dos secretos de firmador, la ruta no completa la firma y deriva a recuperación.
 4. **Hash/QR:** la cadena SHA-256 interna se utiliza en writers; `aeatHash.js` (especificación AEAT 0.1.2) no está conectada a esos writers. `aeatQr.js` construye URL QR y lo llama la ruta legacy; la impresión física/lectura del QR no está verificada. XML AEAT, outbox completo y mTLS no están acreditados.
@@ -63,6 +63,31 @@ La consulta de Secrets Manager fue de metadatos; no se leyeron ni mostraron valo
 - Cierre Z manual, arqueo desglosado por medio y segundo conteo cuando corresponda.
 - No borrar ni sobrescribir movimientos, asientos o cierres finalizados.
 - No activar firmador, cargos externos ni remisiones AEAT sin configuración y autorización reales.
+
+## 8. Punto de partida para la próxima sesión
+
+**Baseline de código:** `main` contiene los merges de PR #1039 y #1038; commit funcional final `f413ca91cc5db7e75a67571dabcadd30f6af820e`. La última consolidación documental se hizo después; HEAD documental confirmado al cierre de esta actualización: `386bc67455ac49a7a115e3183c2bbbcddbfd38b0`.
+
+### Pendiente inmediato de verificación
+- PR #1039: CI pre-merge SUCCESS en SHA `aabc1470...` (123 suites / 1.101 PASS / 0 FAIL, tres verificadores SDK, ESLint y Gitleaks). El workflow backend post-merge quedó CANCELLED; se solicitó reejecución del job, pero no se ha obtenido un run final verificable para ese commit.
+- PR #1038: CI pre-merge SUCCESS en SHA `6435e801...`. En el último sondeo, el backend post-merge [47963507991](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963507991) había completado instalación, auditoría de dependencias, smoke Node CJS, Layer 1 y Layer 2; la suite completa seguía IN_PROGRESS y los verificadores SDK/ESLint pendientes. No declarar PASS global hasta terminar.
+- Secret scanning post-merge de ambos commits: SUCCESS.
+- La regla `@wix/cli/no-invalid-backend-import` continúa desactivada en ESLint.
+- `npm audit`/upload fueron SKIPPED en CI pre-merge #1039; en la reejecución #1038, los pasos Audit dependencies y Upload npm audit report terminaron SUCCESS.
+
+### Incidencias abiertas conocidas
+- [#416 P0 — compensaciones fiscales y singleton de caja](https://github.com/nachoortegazgz/marianmadridz/issues/416): tres compensaciones `PENDING_RECOVERY`; no reintentar, completar, borrar ni crear ledgers/cierres sin correlación de origen y autorización.
+- [#209 P0 — SIF propio / Veri*Factu](https://github.com/nachoortegazgz/marianmadridz/issues/209): identidad del SIF, ámbito, declaración responsable, contratos XML/hash, remisión y pruebas AEAT pendientes. La fecha límite indicada en el issue debe revalidarse con BOE/AEAT antes de usarla como decisión legal.
+- [#211 P1 — campaña E2E Bookings/Payments](https://github.com/nachoortegazgz/marianmadridz/issues/211): no ejecutar cobros/refunds reales ni escribir ledger QA en CMS LIVE; confirmar aislamiento y sandbox primero.
+- [#164 P1 — bridge calendario](https://github.com/nachoortegazgz/marianmadridz/issues/164): validación de `MessageEvent.source` está en código; falta prueba navegador real/Wix Preview.
+- [#972 P1 — conciliación de pedidos Wix POS/Payments](https://github.com/nachoortegazgz/marianmadridz/issues/972): clasificar operaciones históricas y resolver discrepancia del pedido #10001 sin modificar pagos ni crear ledger por inferencia.
+
+### Secuencia recomendada de reanudación
+1. Cerrar la verificación CI post-merge exacta de #1038 y #1039; registrar SHA, run y salida literal. No asumir que una reejecución solicitada terminó.
+2. Comprobar qué código está sincronizado con Wix Draft/Preview. Validar TPV v3 con colaborador `USER` y miembro `MEMBER`, atribución, operaciones de solo lectura y contratos; después ejecutar la campaña E2E solo con aislamiento y autorización confirmados.
+3. Mantener Veri*Factu como fase separada: probar carga CJS del candidato A en Wix Preview/CLI aislado, sin writers; no instalar librerías ni activar configuración fiscal/firmador/remisión real sin validación y autorización.
+
+**Estado de salida:** código de limpieza y compatibilidad preliminar integrados en GitHub; Wix Runtime, E2E, CMS write/read-back, hardware y aceptación comercial no acreditados. NO-GO comercial.
 
 **Decisión vigente: NO-GO comercial.**
 
