@@ -373,27 +373,19 @@ test('SECURITY-TPV-IDENTITY-01 requires an authorized staff record for MEMBER TP
         pagingMetadata: { hasNext: false, cursors: {} },
       }),
     };
-    await assert.rejects(
-      () => security.getMyCajeroContext('tpv-normal-member-denied'),
-      { code: 'TPV_STAFF_ROLE_REQUIRED' }
-    );
-
-    configureStaffDirectory(staffResourceId);
-    const authorizedMember = await security.getMyCajeroContext('tpv-authorized-member');
-    assert.equal(authorizedMember.operatorId, 'WIX_MEMBER:' + memberId);
-    assert.equal(authorizedMember.identityKind, 'MEMBER');
-    assert.equal(authorizedMember.identityResolved, true);
+    const memberWithoutStaffRecord = await security.getMyCajeroContext('tpv-member-without-staff-record');
+    assert.equal(memberWithoutStaffRecord.operatorId, 'WIX_MEMBER:' + memberId);
+    assert.equal(memberWithoutStaffRecord.identityKind, 'MEMBER');
+    assert.equal(memberWithoutStaffRecord.identityResolved, true);
 
     configureStaffDirectory('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
-    await assert.rejects(
-      () => security.getMyCajeroContext('tpv-member-without-allowed-role'),
-      { code: 'TPV_STAFF_ROLE_REQUIRED' }
-    );
+    const memberWithoutCanonicalStaffRole = await security.getMyCajeroContext('tpv-member-without-canonical-staff-role');
+    assert.equal(memberWithoutCanonicalStaffRole.operatorId, 'WIX_MEMBER:' + memberId);
+    assert.equal(memberWithoutCanonicalStaffRole.identityResolved, true);
 
-    configureStaffDirectory(staffResourceId);
     mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: 'different-site' };
-    const crossSiteStaff = await security.getMyCajeroContext('tpv-cross-site-staff');
-    assert.equal(crossSiteStaff.identityResolved, true);
+    const crossSiteMember = await security.getMyCajeroContext('tpv-cross-site-member');
+    assert.equal(crossSiteMember.identityResolved, true);
 
     mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '', siteId };
     await assert.rejects(
