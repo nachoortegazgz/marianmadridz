@@ -88,3 +88,21 @@ La secuencia y criterios de aceptación están centralizados en [SEVEN-MILESTONE
 La lectura Wix de 2026-12-05 enumeró 42 colecciones, leyó los esquemas de cinco colecciones y completó lectura de los 119 registros `ControlOperativo` y las 17 proyecciones `CitasF2`; fue estrictamente read-only. La web pública respondió y mostró su contenido. `GetSiteContext` reportó `Draft`; no se infiere que el dominio y el código servido estén sincronizados.
 
 La intervención elimina seis símbolos muertos y ajusta un contrato offline; actualiza el estado GitHub/CI y registra un snapshot Wix read-only. No modifica CMS, reservas, pedidos, pagos ni ledgers; no ejecuta el cron global ni Wix Runtime.
+
+
+## Revalidación Capa 3 — 2026-12-09 (continuación)
+
+**Resultado:** implementación en rama y controles offline documentados; conexión Wix→SharePoint todavía no acreditada en Runtime. No se han realizado escrituras en CMS, SharePoint, Entra ni publicación Wix en esta revisión.
+
+- Wix `GetSiteContext`: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`, Editor/Classic, Velo habilitado, estado `Draft`, región ES, idioma es, zona `Europe/Madrid`, EUR. Aplicaciones observadas: Bookings, Forms & Payments, Gift Cards, Invoices V1, Payments, Stores V3 y otras.
+- SharePoint `get_site`: sitio `Marian Madrid - Archivo de Cumplimiento`, URL `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- SharePoint `list_site_drives`: biblioteca `MarianMadrid_RegistroFiscal` = `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`; biblioteca `Documentos` = `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. La primera, y solo la primera, es el destino de Capa 3.
+- Wix Secrets Manager inventory HTTP 200: presentes los nombres `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID`, `MM_GRAPH_DRIVE_ID` y `TOTAL_TOKEN`. La consulta devolvió nombres solamente; no leyó valores.
+- `TOTAL_TOKEN` es una API key Wix separada. El script `scripts/validate-wix-total-token.mjs` solo prueba los permisos Wix `SITE_LIST.READ` y `SITE_SETTINGS.VIEW`; no autentica Microsoft Graph y no se usa en `sharePointGraph.js`.
+- El código Capa 3 lee los cinco secretos Graph mediante `src/backend/secretAccess.js` y `@wix/secrets` con `auth.elevate`. La presencia de nombres no prueba que el client secret sea válido ni que Wix Runtime pueda obtener un token app-only.
+- SharePoint connector confirma acceso delegado a la biblioteca, no la identidad app-only de Wix. El grant específico `Sites.Selected`/ `write` está documentado como verificado anteriormente en Graph Explorer; no se ha repetido esa comprobación desde el conector en esta sesión.
+- Sin evidencia actual de token app-only, llamada Graph desde Wix Runtime, carga nueva QA, read-back de bytes/hash, PATCH/read-back de metadatos ni evento `C3_PACKAGE_VERIFIED`. No activar cron ni exportación productiva.
+- GitHub: rama `feat/capa3-sharepoint-auto-sync` = HEAD `ca266cf7a63d928a43449ef709b908661b4187ae`; comparación con `main`: diverged, 15 commits ahead / 434 behind. No se modifica `main`; no se debe fusionar la rama sin reconciliar divergencia. No hay workflow run asociado a ese HEAD.
+- La documentación Capa 3 se corrigió para distinguir el drive de RegistroFiscal del drive Documentos y para reflejar el estado real de los secretos y runtime.
+
+**Siguiente criterio de cierre:** reconciliar la rama con el HEAD vigente de `main`; ejecutar gates offline en esa base; comprobar desde el backend Wix instalado (no desde el conector delegado) la adquisición de token app-only; después ejecutar una única prueba sintética no sobrescribible en `_QA_SINTETICO` y comprobar read-back SHA-256 + outbox. Mantener el sitio y los datos en QA hasta aceptación explícita.
