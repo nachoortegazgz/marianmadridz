@@ -78,3 +78,11 @@ Esto acredita la compilación de esquemas y la fijación de artefactos, no la va
 - El workflow `AEAT XML generation and XSD integration` valida los fixtures sintéticos `PRUEBA-*` de alta, anulación y remisión contra los XSD oficiales: PASS.
 - El perfil actual es limitado: F1/F2, IVA 01, régimen 01, operación S1; importes explícitos, sin cálculo tributario. Otros supuestos se rechazan.
 - No hay lectura/escritura Wix, firma XAdES, transporte mTLS ni envío AEAT. No usar estos fixtures como facturas reales ni activar producción.
+
+## Actualización 2026-12-08 — snapshot, outbox y firma aislada
+
+- `MovimientosCaja.payloadFiscal` es el snapshot de dominio del escritor `eventLog`; sus campos `huella` y `huellaAnterior` y el `hash` del movimiento pertenecen a la cadena interna. Nunca se reutilizan como huella AEAT.
+- `aeatSnapshotAdapter.js` requiere decisión de emisión, matriz fiscal aprobada y cadena AEAT separada antes de adaptar el snapshot a `RegistroAlta`. La ruta legacy de `cajas.web.js` no proporciona ese contrato completo.
+- `aeatOutbox.js` añade ciclo append-only AEAT en `RegistroIntegracion` sin guardar XML ni datos personales. La política de escritura permite eventos AEAT con allowlist específica.
+- `aeatXadesClient.js` usa un adaptador externo HTTPS en `TEST_EXTERNAL`; no custodia claves. El firmador legacy del hash interno no sustituye XAdES.
+- El transporte SOAP/mTLS y la respuesta AEAT siguen sin implementación productiva.
