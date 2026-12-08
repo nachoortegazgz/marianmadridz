@@ -1,0 +1,53 @@
+name: Pin official AEAT schemas
+
+on:
+  push:
+    branches:
+      - fix/aeat-xsd-validation-20261208
+    paths:
+      - docs/integraciones/aeat-artifacts/2026-12-08/FETCH_AEAT_XSD.trigger
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pin-aeat-schemas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fetch-validate-pin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned offline validator
+        run: python -m pip install --disable-pip-version-check lxml==5.4.0
+
+      - name: Fetch official AEAT artifacts and compute SHA-256
+        run: python scripts/fetch_aeat_artifacts.py
+
+      - name: Compile XSD bundle with network disabled
+        run: python scripts/validate_aeat_xsd_bundle.py
+
+      - name: Commit immutable source artifacts
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/integraciones/aeat-artifacts/2026-12-08/official
+          if git diff --cached --quiet; then
+            echo "No artifact changes to commit."
+            exit 0
+          fi
+          git commit -m "build(aeat): pin official TikeV1.0 XSD and WSDL artifacts"
+          git push origin "HEAD:refs/heads/$BRANCH_NAME"
