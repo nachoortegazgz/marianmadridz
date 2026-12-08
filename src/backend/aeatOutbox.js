@@ -16,9 +16,9 @@ import {
 const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
 const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
-const AEAT_POLICY_OID = "urn:oid:2.16.724.1.3.1.1.2.1.9";
+import { AEAT_SIGNATURE_SPEC } from "backend/aeatSif";
 const ALLOWED_PAYLOAD_KEYS = new Set([
-    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode",
+    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment",
     "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
     "sequenceNumber", "environment", "validationStatus", "validatorVersion",
@@ -292,14 +292,18 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     if (!validated || validated.eventType !== "AEAT_XML_VALIDATED" ||
         validated.payload?.validationStatus !== "PASS" ||
         validated.payload?.mode !== "NO_VERIFACTU" ||
-        !request || request.signatureProfile !== "XAdES-EPES-Enveloped" ||
-        request.policyOid !== AEAT_POLICY_OID) {
+        validated.payload?.environment !== "QA" ||
+        !request ||
+        request.environment !== "TEST_EXTERNAL" ||
+        request.signatureProfile !== AEAT_SIGNATURE_SPEC.profile ||
+        request.policyOid !== AEAT_SIGNATURE_SPEC.policyOid) {
         throw Object.assign(new Error("AEAT_OUTBOX_SIGNING_REQUEST_INVALID"), {
             code: "AEAT_OUTBOX_SIGNING_REQUEST_INVALID",
         });
     }
     const source = validated.payload;
     const requestId = _requiredText(request.requestId, "requestId", 180);
+    const dedupeKey = _requiredText(request.dedupeKey, "dedupeKey", 256);
     const payload = {
         sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
@@ -316,6 +320,8 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
         sequenceNumber: source.sequenceNumber,
         environment: source.environment,
         requestId,
+        dedupeKey,
+        signingEnvironment: request.environment,
         signatureProfile: request.signatureProfile,
         policyOid: request.policyOid,
     };
@@ -339,10 +345,25 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
     const signing = signingEvent?.event || signingEvent;
     const source = signing?.payload;
     if (!signing || signing.eventType !== "AEAT_SIGNING_REQUESTED" ||
-        !signedResult || signedResult.status !== "SIGNED" ||
-        !signedResult.evidence || signedResult.evidence.validation !== "PASS" ||
+        !signedResult || signedResult.status !== "SIGNED_VALIDATED" ||
+        signedResult.requestId !== source?.requestId ||
+        signedResult.traceId !== signing.traceId ||
+        signedResult.dedupeKey !== source?.dedupeKey ||
+        !signedResult.evidence ||
         String(signedResult.evidence.inputXmlSha256 || "").toLowerCase() !== source?.xmlSha256 ||
         String(signedResult.evidence.schemaDigestSha256 || "").toLowerCase() !== source?.schemaDigestSha256 ||
+        signedResult.evidence.xmlSchemaValidation !== "PASS" ||
+        signedResult.evidence.signatureValidation !== "PASS" ||
+        signedResult.evidence.certificateValidation !== "PASS" ||
+        signedResult.evidence.policyValidation !== "PASS" ||
+        signedResult.evidence.certificateQualified !== true ||
+        signedResult.evidence.certificateValidAtSigning !== true ||
+        signedResult.evidence.certificateRevocationStatus !== "GOOD" ||
+        signedResult.evidence.certificateTrustListStatus !== "QUALIFIED" ||
+        signedResult.evidence.certificatePublicKeyAlgorithm !== "RSA" ||
+        !Number.isInteger(signedResult.evidence.certificatePublicKeySizeBits) ||
+        signedResult.evidence.certificatePublicKeySizeBits < 1024 ||
+        !["ISSUER", "AUTHORIZED_REPRESENTATIVE"].includes(signedResult.evidence.certificateHolderRole) ||
         String(signedResult.signatureProfile || "") !== source?.signatureProfile ||
         String(signedResult.policyOid || "") !== source?.policyOid ||
         signedResult.signedNode !== source?.recordType ||
@@ -378,6 +399,8 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
         sequenceNumber: source.sequenceNumber,
         environment: source.environment,
         requestId: source.requestId,
+        dedupeKey: source.dedupeKey,
+        signingEnvironment: source.signingEnvironment,
         signatureProfile: source.signatureProfile,
         policyOid: source.policyOid,
         signedXmlSha256,
@@ -435,6 +458,12 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
         schemaDigestSha256: source.schemaDigestSha256,
         sequenceNumber: source.sequenceNumber,
         environment: source.environment,
+        dedupeKey: source.dedupeKey,
+        signingEnvironment: source.signingEnvironment,
+        signatureProfile: source.signatureProfile,
+        policyOid: source.policyOid,
+        signedXmlSha256: source.signedXmlSha256,
+        certificateFingerprintSha256: source.certificateFingerprintSha256,
         submissionRequestId,
         endpointEnvironment: response.endpointEnvironment,
         responseCode: _requiredText(response.responseCode, "responseCode", 80),
