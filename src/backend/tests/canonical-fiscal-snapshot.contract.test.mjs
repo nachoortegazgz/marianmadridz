@@ -41,7 +41,7 @@ test("exempt and non-subject VAT treatments require explicit keys and never infe
   assert.equal(buildCanonicalFiscalSnapshot({ source, invoice, lines: exempt }).totals.taxMinor, 0);
   const nonSubject = [{ lineId: "N", description: "No sujeta", grossBaseMinor: 5000, discountMinor: 0, taxTreatment: { kind: "NON_SUBJECT", taxCode: "01", regimeKey: "01", classification: "N1", rateBps: 0 } }];
   assert.equal(buildCanonicalFiscalSnapshot({ source, invoice, lines: nonSubject }).lines[0].taxTreatment.classification, "N1");
-  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: [{ ...exempt[0], taxTreatment: { kind: "EXEMPT", taxCode: "01", regimeKey: "01", exemptCode: "E1" } }] }), /TAXRATEBPS_INTEGER_INVALID/);
+  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: [{ ...exempt[0], taxTreatment: { kind: "EXEMPT", taxCode: "01", regimeKey: "01", exemptCode: "E1" } }] }), /taxTreatment.rateBps_INTEGER_INVALID/);
 });
 test("advance deposit of 20 EUR is applied to final balance without reducing taxable base", () => {
   const result = buildCanonicalFiscalSnapshot({
@@ -95,4 +95,14 @@ test("unknown fields, invalid money and inconsistent tax classification fail clo
   assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines, extra: true }), /FIELD_UNKNOWN_extra/);
   assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: [{ ...lines[0], discountMinor: -1 }] }), /discountMinor_INTEGER_INVALID/);
   assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines: [{ ...lines[0], taxTreatment: { kind: "TAXABLE", taxCode: "01", regimeKey: "01", classification: "N1", rateBps: 2100 } }] }), /TAXABLE_TREATMENT_INCONSISTENT/);
+});
+
+test("non-fiscal refund disposition stays outside AEAT record generation", () => {
+  const result = buildCanonicalFiscalSnapshot({
+    source, invoice, lines,
+    originalDocument: { documentId: "DRAFT-1", status: "NOT_ISSUED" },
+    refundDisposition: { action: "NO_FISCAL", originalDocumentId: "DRAFT-1", reasonCode: "NO_INVOICE_ISSUED" }
+  });
+  assert.equal(result.aeatMapping.recordKind, null);
+  assert.equal(result.aeatMapping.submissionAllowed, false);
 });
