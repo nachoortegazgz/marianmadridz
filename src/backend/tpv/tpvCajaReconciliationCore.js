@@ -127,7 +127,7 @@ export function buildCanonicalSyntheticLegacyCajaProjection(caja, {
         migratedAt: timestamp,
         migrationTraceId: String(traceId),
         migrationActorId: String(actorId),
-        legacySource: { ...caja },
+        legacySource: JSON.parse(JSON.stringify(caja)),
     };
     return buildCanonicalTpvCajaBootstrap({
         _id: caja._id,
