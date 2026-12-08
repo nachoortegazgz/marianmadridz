@@ -27,7 +27,7 @@ class AeatXmlValidatorTests(unittest.TestCase):
     def test_local_prueba_remittance_and_embedded_alta_match_pinned_xsd(self):
         fixture_path = Path(__file__).with_name("fixtures") / "aeat-reg-factu-prueba.xml"
         xml = fixture_path.read_text(encoding="utf-8")
-        self.assertIn("PRUEBA_ONLY", fixture_path.name.upper().replace("-", "_") + "_PRUEBA_ONLY")
+        self.assertIn("prueba", fixture_path.name.lower())
         self.assertIn("B00000000", xml)
         self.assertIn("PRUEBA-INSTALACION-001", xml)
 
