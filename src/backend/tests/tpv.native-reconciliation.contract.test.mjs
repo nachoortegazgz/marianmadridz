@@ -35,7 +35,7 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
         const start = exportModule.indexOf("export const " + method + " = webMethod(");
         assert.notEqual(start, -1, method + " must be exposed");
         const block = exportModule.slice(start);
-        assert.match(block, /await getMyCajeroContext\(traceId\)/);
+        assert.match(block, /await getTpvIdentityContext\(traceId\)/);
         assert.match(block, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     }
     assert.match(exportModule, /queryTpvExportRecordsPage\(/);
@@ -61,7 +61,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
     ]);
 
-    const start = security.indexOf("export async function getMyCajeroContext");
+    const start = security.indexOf("export async function getTpvIdentityContext");
     const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
@@ -76,7 +76,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
     assert.doesNotMatch(attribution, /tokenSiteId|expectedSiteId/);
 
-    assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
+    assert.match(operatorContext, /const identity = await getTpvIdentityContext\(traceId\)/);
     assert.match(operatorContext, /const actorId = cleanText\(identity\?\.actorId, 180\) \|\| "WIX_UNRESOLVED"/);
     assert.match(operatorContext, /const operatorId = cleanText\(identity\?\.operatorId, 180\) \|\| actorId/);
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
@@ -129,7 +129,7 @@ test("TPV WebMethods use server identity authorization and preserve session life
         source("tpv/tpvRepository.js"),
     ]);
 
-    const memberGuardStart = security.indexOf("export async function getMyCajeroContext");
+    const memberGuardStart = security.indexOf("export async function getTpvIdentityContext");
     const memberGuardEnd = security.indexOf("\nexport async function requireCajero", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
     assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
@@ -237,7 +237,7 @@ test("TPV X/Z reports, immutable audit records and native/fiscal side-effect bou
     assert.match(repository, /controlType: CONTROL_TYPE.TPV_AUDIT_EVENT/);
     assert.match(repository, /action: String\(action \|\| "UNKNOWN"\)/);
     assert.match(repository, /actorId: String\(actorId \|\| "UNKNOWN"\)/);
-    assert.match(audit, /await getMyCajeroContext\(traceId\)/);
+    assert.match(audit, /await getTpvIdentityContext\(traceId\)/);
     assert.match(audit, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.match(audit, /export const obtenerAuditoriaTPV = webMethod/);
     assert.match(audit, /TPV_COLLECTIONS\.AUDITORIA/);
