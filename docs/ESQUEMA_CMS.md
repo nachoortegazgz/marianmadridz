@@ -216,7 +216,7 @@ Los recuentos y resúmenes se obtuvieron leyendo items de cada colección NATIVE
 
 Se releen las 41 colecciones con paginación completa y consistentRead=true: 12 NATIVE (242 items) y 29 WIX_APP (489 items). En las colecciones propias, tras las dos correcciones descritas en el informe enlazado, no quedan discrepancias de tipo en los campos declarados. Persisten anomalías históricas en ledgers append-only y propiedades raíz no declaradas en tres colecciones; no se han reescrito. La colección WIX_APP StoreCatalog/Products omite variantsInfo en 24 items, pero el API oficial Catalog V3 confirma 24 productos y 30 variantes con correspondencia de los 24 IDs; no se parchea una colección administrada por Wix. Informe completo: [auditoría integral CMS 27-11-2026](audits/2026-11-27-full-cms-collections-audit.md).
 
-Los datos actuales son anteriores al despliegue oficial de producción de 2027 y, por la política del proyecto, son sintéticos. Los marcadores explícitos no son uniformes: por ejemplo, solo tres de los cinco movimientos indican recordSource=TPV_QA_DEVELOPMENT. No inferir naturaleza real a partir de la ausencia de marcador.
+Los datos actuales pertenecen al sitio designado por el propietario como entorno QA. No se consideran sintéticos por ser anteriores a una fecha de despliegue. Los registros nuevos de prueba deben llevar `PRUEBA-` o `QA-` en conceptos y referencias; la ausencia de marcador no convierte por sí sola un registro histórico en real ni autoriza a reclasificarlo.
 
 **Acción de seguridad:** no modificar, completar, borrar ni reconciliar estos items desde esta auditoría. Los defectos de conformidad deben resolverse mediante los writers y procedimientos de recuperación autorizados, preservando append-only donde corresponda.
 
