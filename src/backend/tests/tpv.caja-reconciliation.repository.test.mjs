@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wixDataMock } from "./loader.mjs";
-import { reconcileUnverifiedCajaActual } from "../tpv/tpvRepository.js";
+import {
+    reconcileUnverifiedCajaActual,
+    migrateSyntheticLegacyCajaActual,
+    appendQaSyntheticCompensationDisposition,
+} from "../tpv/tpvRepository.js";
 import {
     BUSINESS_COLLECTIONS,
     CONTROL_TYPE,
@@ -160,4 +164,87 @@ test("TPV-416 repository writer fails closed when either physical ledger contain
             "RELEASED"
         );
     }
+});
+
+
+test("synthetic 500 EUR legacy CajaActual migration preserves snapshot and never writes an economic movement", async () => {
+    seedEmptyLedgers();
+    const caja = {
+        ...legacyCajaFixture(),
+        openingCashAmount: 500,
+        cashAmount: 500,
+        expectedCash: 500,
+        openedAt: new Date("2026-12-01T10:00:00.000Z"),
+        closedAt: new Date("2026-12-01T10:00:00.000Z"),
+        openedBy: "SISTEMA",
+        closedBy: "SISTEMA",
+    };
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, [caja]);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
+        _id: "SIMULACRO-MOV-99",
+        recordNature: "SIMULACRO",
+        schemaVersion: "SIMULACRO-1",
+        amount: 99,
+    }]);
+
+    const result = await migrateSyntheticLegacyCajaActual("trace-synthetic-migration", {
+        actorId: "WIX_USER:admin",
+        expectedOpeningCash: 500,
+    });
+    assert.equal(result.created, true);
+    assert.equal(result.auditPersisted, true);
+    assert.equal(result.snapshot.projectionStatus, "CANONICAL_BOOTSTRAP");
+    assert.equal(result.snapshot.cashRegisterStatus, "CERRADA");
+    assert.equal(result.snapshot.canStartSession, true);
+    const saved = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0];
+    const runtime = getTpvRuntimeState(saved);
+    assert.equal(saved.cashAmount, 0);
+    assert.equal(saved.openingCashAmount, 0);
+    assert.equal(runtime.legacyProjection.legacySource.cashAmount, 500);
+    assert.equal(runtime.legacyProjection.legacySource.expectedCash, 500);
+    assert.equal(runtime.legacyProjection.migrationType, "SYNTHETIC_QA_OPENING_FUND");
+    const audits = (wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) || [])
+        .filter((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT &&
+            row.payload?.action === "CAJA_SYNTHETIC_LEGACY_MIGRATED");
+    assert.equal(audits.length, 1);
+    assert.equal(audits[0].payload.legacySource.openingCashAmount, 500);
+    assert.equal(audits[0].payload.economicEntriesCreated, 0);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 1);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
+});
+
+test("QA synthetic compensation disposition appends an event and leaves the original compensation untouched", async () => {
+    wixDataMock._reset();
+    const original = {
+        _id: "REC_QA_SYNTHETIC_10033",
+        controlType: CONTROL_TYPE.COMPENSATION,
+        dedupeKey: "COMPENSATION:REC_QA_SYNTHETIC_10033",
+        traceId: "trace-original-comp",
+        status: "PENDING_RECOVERY",
+        attempts: 0,
+        orderId: "order-10033-guid",
+        totalAmount: 18.15,
+        payload: { compensationKind: "FISCAL_LEDGER", orderId: "order-10033-guid", attempts: 0 },
+    };
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO, [original]);
+    const result = await appendQaSyntheticCompensationDisposition("trace-qa-disposition", {
+        actorId: "WIX_USER:admin",
+        compensationId: original._id,
+        expectedOrderId: "order-10033-guid",
+        expectedOrderNumber: "#10033",
+        expectedAmountMinor: 1815,
+        reason: "Pedido sintético QA confirmado por administración",
+        confirmSyntheticQa: true,
+    });
+    assert.equal(result.persisted, true);
+    assert.ok(result.auditId);
+    const rows = wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO);
+    const unchanged = rows.find((row) => row._id === original._id);
+    assert.equal(unchanged.status, "PENDING_RECOVERY");
+    assert.equal(unchanged.attempts, 0);
+    const disposition = rows.find((row) => row._id === result.auditId);
+    assert.equal(disposition.eventType, "QA_SYNTHETIC_DISPOSITION");
+    assert.equal(disposition.payload.action, "QA_SYNTHETIC_DISPOSITION");
+    assert.equal(disposition.payload.compensationId, original._id);
+    assert.equal(disposition.payload.disposition, "EXCLUDE_FROM_AUTOMATIC_REPLAY");
 });
