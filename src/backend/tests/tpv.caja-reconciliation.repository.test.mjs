@@ -104,7 +104,7 @@ test("TPV-416 repository writer persists closed CajaActual bootstrap and operato
         unmarkedTransactions: 0,
     });
     assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 0);
-    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 1);
 
     const lock = controlRows.find((row) => row._id === FISCAL_LEDGER_LOCK_CONFIG.ID);
     assert.equal(lock.payload.lockStatus, "RELEASED");
@@ -167,13 +167,13 @@ test("TPV-416 repository writer fails closed when either physical ledger contain
 });
 
 
-test("synthetic 500 EUR legacy CajaActual migration preserves snapshot and never writes an economic movement", async () => {
+test("synthetic 300 EUR legacy CajaActual migration preserves snapshot and never writes an economic movement", async () => {
     seedEmptyLedgers();
     const caja = {
         ...legacyCajaFixture(),
-        openingCashAmount: 500,
-        cashAmount: 500,
-        expectedCash: 500,
+        openingCashAmount: 300,
+        cashAmount: 300,
+        expectedCash: 300,
         openedAt: new Date("2026-12-01T10:00:00.000Z"),
         closedAt: new Date("2026-12-01T10:00:00.000Z"),
         openedBy: "SISTEMA",
@@ -185,11 +185,19 @@ test("synthetic 500 EUR legacy CajaActual migration preserves snapshot and never
         recordNature: "SIMULACRO",
         schemaVersion: "SIMULACRO-1",
         amount: 99,
+        traceId: "SIM-20261208-NACHO-001",
+    }]);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [{
+        _id: "SIMULACRO-TX-99",
+        recordNature: "SIMULACRO",
+        schemaVersion: "SIMULACRO-1",
+        totalVenta: 99,
+        traceId: "SIM-20261208-NACHO-001",
     }]);
 
     const result = await migrateSyntheticLegacyCajaActual("trace-synthetic-migration", {
         actorId: "WIX_USER:admin",
-        expectedOpeningCash: 500,
+        expectedOpeningCash: 300,
     });
     assert.equal(result.created, true);
     assert.equal(result.auditPersisted, true);
@@ -200,15 +208,15 @@ test("synthetic 500 EUR legacy CajaActual migration preserves snapshot and never
     const runtime = getTpvRuntimeState(saved);
     assert.equal(saved.cashAmount, 0);
     assert.equal(saved.openingCashAmount, 0);
-    assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 500);
-    assert.equal(runtime.legacyProjection.legacySource.cashAmount, 500);
-    assert.equal(runtime.legacyProjection.legacySource.expectedCash, 500);
+    assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 300);
+    assert.equal(runtime.legacyProjection.legacySource.cashAmount, 300);
+    assert.equal(runtime.legacyProjection.legacySource.expectedCash, 300);
     assert.equal(runtime.legacyProjection.migrationType, "SYNTHETIC_QA_OPENING_FUND");
     const audits = (wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) || [])
         .filter((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT &&
             row.payload?.action === "CAJA_SYNTHETIC_LEGACY_MIGRATED");
     assert.equal(audits.length, 1);
-    assert.equal(audits[0].payload.legacySource.openingCashAmount, 500);
+    assert.equal(audits[0].payload.legacySource.openingCashAmount, 300);
     assert.equal(audits[0].payload.economicEntriesCreated, 0);
     assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 1);
     assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
