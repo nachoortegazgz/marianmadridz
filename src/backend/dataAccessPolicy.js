@@ -153,7 +153,7 @@ export function assertInsertAllowed(collection, item) {
             "artifactPurpose", "legalUseStatus", "reconciliationStatus",
         ]);
         const aeatPayloadKeys = new Set([
-            "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment",
+            "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
             "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
             "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
             "sequenceNumber", "environment", "validationStatus", "validatorVersion",
