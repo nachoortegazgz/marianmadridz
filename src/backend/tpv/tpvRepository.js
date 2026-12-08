@@ -529,11 +529,9 @@ async function _hasNonSyntheticLedgerRows(collection) {
     });
     while (page) {
         if (page.items.some((item) => {
-            const nature = String(item?.recordNature || "").trim().toUpperCase();
             const schemaVersion = String(item?.schemaVersion || "").trim().toUpperCase();
             const recordType = String(item?.recordType || "").trim().toUpperCase();
             return !hasPruebaMarker(item) &&
-                !["PRUEBA", "SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(nature) &&
                 !schemaVersion.startsWith("SIMULACRO") &&
                 !["SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(recordType);
         })) return true;
