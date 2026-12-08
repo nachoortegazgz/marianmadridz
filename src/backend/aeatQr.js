@@ -54,7 +54,7 @@ export function buildAeatQrUrl(input = {}) {
         environment = "TEST_EXTERNAL",
     } = data;
 
-    if (!Object.hasOwn(QR_ENDPOINTS, mode)) {
+    if (!Object.prototype.hasOwnProperty.call(QR_ENDPOINTS, mode)) {
         throw new Error("FISCAL_QR_MODE_INVALID");
     }
     if (environment !== "TEST_EXTERNAL") {
