@@ -439,7 +439,7 @@ export async function migrateSyntheticLegacyCajaActual(traceId, {
             if (hasRealTransactions || hasRealMovements) {
                 throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_REAL_LEDGER_PRESENT");
             }
-            legacySource = { ...caja };
+            legacySource = JSON.parse(JSON.stringify(caja));
             const updated = buildCanonicalSyntheticLegacyCajaProjection(caja, {
                 traceId: normalizedTraceId,
                 actorId: normalizedActorId,
