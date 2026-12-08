@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   fetch-validate-pin:
+    if: hashFiles('docs/integraciones/aeat-artifacts/2026-12-08/FETCH_AEAT_XSD.trigger') != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout branch
