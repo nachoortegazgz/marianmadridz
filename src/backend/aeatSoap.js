@@ -65,6 +65,9 @@ export function buildAeatSoapRequest(input = {}) {
     if (/<!DOCTYPE|<!ENTITY/i.test(payloadXml)) {
         throw new TypeError("AEAT_SOAP_XML_DTD_FORBIDDEN");
     }
+    if (/^\\s*<\\?xml/i.test(payloadXml)) {
+        throw new TypeError("AEAT_SOAP_NESTED_XML_DECLARATION_FORBIDDEN");
+    }
 
     const payloadXmlSha256 = _requiredText(
         input.payloadXmlSha256,
@@ -96,11 +99,15 @@ export function buildAeatSoapRequest(input = {}) {
         throw new TypeError("AEAT_SOAP_XSD_VALIDATION_ATTESTATION_INVALID");
     }
 
-    if (operation === "RegFactuSistemaFacturacion" &&
-        (!Number.isInteger(input.recordCount) ||
+    if (operation === "RegFactuSistemaFacturacion") {
+        if (!Number.isInteger(input.recordCount) ||
             input.recordCount < 1 ||
-            input.recordCount > 1000)) {
-        throw new TypeError("AEAT_SOAP_RECORD_COUNT_INVALID");
+            input.recordCount > 1000) {
+            throw new TypeError("AEAT_SOAP_RECORD_COUNT_INVALID");
+        }
+        if (validation.recordCount !== input.recordCount) {
+            throw new TypeError("AEAT_SOAP_VALIDATED_RECORD_COUNT_MISMATCH");
+        }
     }
 
     const envelopeXml =
