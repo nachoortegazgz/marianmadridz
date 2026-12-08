@@ -21,7 +21,7 @@ const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
 const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
 const ALLOWED_PAYLOAD_KEYS = new Set([
-    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
+    "sourceItemId", "sourceItemHash", "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
     "recordType", "aeatEventType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
     "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
@@ -198,8 +198,14 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
             code: "AEAT_OUTBOX_RECORD_METADATA_INVALID",
         });
     }
-    const sourceMovementId = _requiredText(record.sourceMovementId, "sourceMovementId", 128);
-    const sourceMovementHash = _hash(record.sourceMovementHash, "sourceMovementHash");
+    const sourceItemId = _requiredText(record.sourceItemId || record.sourceMovementId, "sourceItemId", 128);
+    const sourceItemHash = _hash(record.sourceItemHash || record.sourceMovementHash, "sourceItemHash");
+    const sourceMovementId = record.sourceMovementId
+        ? _requiredText(record.sourceMovementId, "sourceMovementId", 128)
+        : null;
+    const sourceMovementHash = record.sourceMovementHash
+        ? _hash(record.sourceMovementHash, "sourceMovementHash")
+        : null;
     const sourcePayloadSha256 = _hash(record.sourcePayloadSha256, "sourcePayloadSha256");
     const recordHash = _hash(record.recordHash, "recordHash");
     const xmlSha256 = _hash(record.xmlSha256, "xmlSha256");
@@ -254,6 +260,8 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
         });
     }
     const payload = {
+        sourceItemId,
+        sourceItemHash,
         sourceMovementId,
         sourceMovementHash,
         sourcePayloadSha256,
@@ -278,7 +286,7 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
     return _buildEventItem({
         eventType: "AEAT_RECORD_PREPARED",
         sourceModule: "AEAT_SIF",
-        sourceMovementId,
+        sourceMovementId: sourceItemId,
         traceId,
         correlationId: recordHash,
         idempotencyKey,
@@ -305,6 +313,8 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
         });
     }
     const payload = {
+        sourceItemId: source.sourceItemId,
+        sourceItemHash: source.sourceItemHash,
         sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
