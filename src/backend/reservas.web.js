@@ -662,6 +662,13 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         onlinePayment: nativeService.payment?.options?.online === true,
         inPersonPayment: nativeService.payment?.options?.inPerson === true,
         nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
+        // Wix Bookings service.staffMemberIds are RESOURCE IDs, not staffMember IDs.
+        // Keep this internal-only field for resource fallback and revalidation.
+        staffResourceIds: Array.from(new Set(
+            (Array.isArray(nativeService.staffMemberIds) ? nativeService.staffMemberIds : [])
+                .map((id) => _safeTrim(id))
+                .filter(_looksLikeGuid)
+        )).sort(),
         addOnOptions,
         recommendations,
     };
@@ -927,7 +934,7 @@ export async function revalidateExactAvailabilitySlot({
             (Array.isArray(nativeAddonIds) ? nativeAddonIds : []).map((id) => _safeTrim(id)).filter((id) => _looksLikeGuid(id))
         )).sort();
         let rawSlot = null;
-        if (normalizedNativeAddonIds.length > 0 || internalPhase === true) {
+        if (normalizedNativeAddonIds.length > 0) {
             const listPayload = {
                 serviceId: String(resolvedServiceId),
                 fromLocalDate: start,
@@ -987,9 +994,23 @@ export async function revalidateExactAvailabilitySlot({
             rawSlot = result?.timeSlot || null;
         }
         const normalized = _attachServiceId(rawSlot, resolvedServiceId, activeTraceId, "revalidateExactAvailabilitySlot");
-        const availableResourceIds = _getResourceIdsFromSlot(normalized);
+        let availableResourceIds = _getResourceIdsFromSlot(normalized);
         if (!normalized || !_isUsableAvailabilitySlotForContext(normalized, internalPhase)) {
             return { status: "ERROR", data: null, error: { code: "SLOT_UNAVAILABLE", message: "Selected slot is no longer available." } };
+        }
+        if (availableResourceIds.length === 0) {
+            const fallbackMap = await _resolveSlotResourceIdsForBatch({
+                serviceId: resolvedServiceId,
+                service,
+                slots: [normalized],
+                fromLocalDate: start,
+                toLocalDate: end,
+                nativeAddonIds: normalizedNativeAddonIds,
+                internalPhase,
+                requestedResourceId: requiredResourceId || null,
+                traceId: activeTraceId,
+            });
+            availableResourceIds = fallbackMap.get(_slotResourceKey(normalized)) || [];
         }
         if (requiredResourceId && !availableResourceIds.includes(requiredResourceId)) {
             return {
@@ -1139,6 +1160,88 @@ async function _listTimeSlotsV2({ serviceId, fromLocalDate, toLocalDate, resourc
     })();
 
     return await p;
+}
+
+function _slotResourceKey(slot) {
+    const start = _normalizeLocalIsoStr(slot?.localStartDate || slot?.startDate);
+    const end = _normalizeLocalIsoStr(slot?.localEndDate || slot?.endDate);
+    return start && end ? `${start}|${end}` : "";
+}
+
+function _getAssignedStaffResourceIds(service) {
+    return Array.from(new Set(
+        (Array.isArray(service?.staffResourceIds) ? service.staffResourceIds : [])
+            .map((id) => _safeTrim(id))
+            .filter(_looksLikeGuid)
+    )).sort();
+}
+
+/**
+ * Wix's list response can contain a valid, bookable slot with no
+ * availableResources. In that case, use the service's native staff resource
+ * IDs as candidates, then ask Wix again with resourceTypes.resourceIds.
+ * A returned exact slot from that filtered query is the availability proof;
+ * assignment alone is never treated as availability.
+ */
+async function _resolveSlotResourceIdsForBatch({
+    serviceId,
+    service,
+    slots,
+    fromLocalDate,
+    toLocalDate,
+    nativeAddonIds = [],
+    internalPhase = false,
+    requestedResourceId = null,
+    traceId,
+}) {
+    const resourceMap = new Map();
+    const unresolved = [];
+    for (const slot of Array.isArray(slots) ? slots : []) {
+        const key = _slotResourceKey(slot);
+        if (!key) continue;
+        const directIds = _getResourceIdsFromSlot(slot);
+        resourceMap.set(key, directIds);
+        if (directIds.length === 0) unresolved.push({ key, slot });
+    }
+    if (unresolved.length === 0) return resourceMap;
+
+    let assignedIds = _getAssignedStaffResourceIds(service);
+    const requested = _safeTrim(requestedResourceId || "");
+    if (requested) assignedIds = assignedIds.filter((id) => id === requested);
+    if (assignedIds.length === 0) return resourceMap;
+
+    const checks = await Promise.all(assignedIds.map(async (resourceId) => {
+        const availableSlots = await _listTimeSlotsV2({
+            serviceId,
+            fromLocalDate,
+            toLocalDate,
+            resourceIds: [resourceId],
+            nativeAddonIds,
+        }, { internalPhase: internalPhase === true });
+        const availableKeys = new Set(
+            (availableSlots || [])
+                .map(_slotResourceKey)
+                .filter(Boolean)
+        );
+        return { resourceId, availableKeys };
+    }));
+
+    for (const entry of unresolved) {
+        const availableIds = checks
+            .filter((check) => check.availableKeys.has(entry.key))
+            .map((check) => check.resourceId);
+        resourceMap.set(entry.key, availableIds);
+    }
+
+    log.info("BOOKING-RESOURCE-FALLBACK", {
+        traceId: traceId || null,
+        serviceId,
+        internalPhase: internalPhase === true,
+        unresolvedSlots: unresolved.length,
+        assignedResourceCount: assignedIds.length,
+        resolvedSlots: unresolved.filter((entry) => (resourceMap.get(entry.key) || []).length > 0).length,
+    });
+    return resourceMap;
 }
 
 /* =============================================================================
@@ -1497,11 +1600,26 @@ export async function _resolveStaffForSlotInternal(params) {
                 },
             };
         }
-        const slotF1 = _attachServiceId(slotF1Raw, resolvedServiceId, traceId, "staffInternal:F1");
+        let slotF1 = _attachServiceId(slotF1Raw, resolvedServiceId, traceId, "staffInternal:F1");
         if (!slotF1) {
             return { status: "ERROR", data: null, error: { code: "SLOT_UNAVAILABLE", message: "F1 slot could not be normalized." } };
         }
         let candidateResourceIds = _getResourceIdsFromSlot(slotF1);
+        if (candidateResourceIds.length === 0) {
+            const exactF1 = await revalidateExactAvailabilitySlot({
+                serviceId: resolvedServiceId,
+                localStartDate: f1Start,
+                localEndDate: _normalizeLocalIsoStr(slotF1.localEndDate),
+                resourceId: requestedResourceId || null,
+                nativeAddonIds: addonContext.nativeAddonIds,
+                traceId,
+            });
+            if (exactF1.status !== "SUCCESS") {
+                return { status: "ERROR", data: null, error: exactF1.error || { code: "SLOT_UNAVAILABLE" } };
+            }
+            slotF1 = exactF1.data.slot;
+            candidateResourceIds = exactF1.data.candidateResourceIds || [];
+        }
         const f1CandidateResourceIds = candidateResourceIds.slice();
         let f2CandidateResourceIds = [];
         let slotF2 = null;
@@ -1554,9 +1672,26 @@ export async function _resolveStaffForSlotInternal(params) {
                     },
                 };
             }
-            const attachedF2 = _attachServiceId(slotF2Raw, linkedServiceId, traceId, "staffInternal:F2");
+            let attachedF2 = _attachServiceId(slotF2Raw, linkedServiceId, traceId, "staffInternal:F2");
             if (!attachedF2) {
                 return { status: "ERROR", data: null, error: { code: "F2_UNAVAILABLE", message: "F2 slot could not be normalized." } };
+            }
+            let candidatesF2 = _getResourceIdsFromSlot(attachedF2);
+            if (candidatesF2.length === 0) {
+                const exactF2 = await revalidateExactAvailabilitySlot({
+                    serviceId: linkedServiceId,
+                    localStartDate: f2Start,
+                    localEndDate: _normalizeLocalIsoStr(attachedF2.localEndDate),
+                    resourceId: requestedResourceId || null,
+                    nativeAddonIds: [],
+                    traceId,
+                    internalPhase: true,
+                });
+                if (exactF2.status !== "SUCCESS") {
+                    return { status: "ERROR", data: null, error: exactF2.error || { code: "F2_UNAVAILABLE" } };
+                }
+                attachedF2 = exactF2.data.slot;
+                candidatesF2 = exactF2.data.candidateResourceIds || [];
             }
             const f1EndLocal = _normalizeLocalIsoStr(slotF1.localEndDate);
             const f1EndUtc = getUtcDateFromMadridLocal(f1EndLocal);
@@ -1589,7 +1724,6 @@ export async function _resolveStaffForSlotInternal(params) {
                     },
                 };
             }
-            const candidatesF2 = _getResourceIdsFromSlot(attachedF2);
             f2CandidateResourceIds = candidatesF2.slice();
             candidateResourceIds = candidateResourceIds.filter((id) => candidatesF2.includes(id));
             slotF2 = attachedF2;
@@ -1768,6 +1902,35 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
         : Promise.resolve([]);
 
     const [slotsF1, slotsF2] = await Promise.all([f1Promise, f2Promise]);
+    const linkedServiceRes = isDual
+        ? await _getServiceBySlugOrIdInternal(linkedServiceId, traceId)
+        : null;
+    if (isDual && (!linkedServiceRes || linkedServiceRes.status !== "SUCCESS" || !linkedServiceRes.data)) {
+        return { status: "ERROR", data: null, error: { code: "LINKED_SERVICE_NOT_FOUND", message: "Linked F2 service could not be loaded." } };
+    }
+    const f1ResourceMap = await _resolveSlotResourceIdsForBatch({
+        serviceId: resolvedServiceId,
+        service,
+        slots: slotsF1,
+        fromLocalDate,
+        toLocalDate,
+        nativeAddonIds: addonContext.nativeAddonIds,
+        requestedResourceId: selectedResourceId,
+        traceId,
+    });
+    const f2ResourceMap = isDual
+        ? await _resolveSlotResourceIdsForBatch({
+            serviceId: linkedServiceId,
+            service: linkedServiceRes.data,
+            slots: slotsF2,
+            fromLocalDate,
+            toLocalDate,
+            nativeAddonIds: [],
+            internalPhase: true,
+            requestedResourceId: selectedResourceId,
+            traceId,
+        })
+        : new Map();
     log.info("[dual] disponibilidad F1/F2 consultada", {
         traceId,
         serviceId: resolvedServiceId,
@@ -1798,7 +1961,7 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
     if (!isDual) {
         const out = [];
         for (const s1 of slotsF1 || []) {
-            const candidateResourceIds = _getResourceIdsFromSlot(s1);
+            const candidateResourceIds = f1ResourceMap.get(_slotResourceKey(s1)) || _getResourceIdsFromSlot(s1);
             if (selectedResourceId && !candidateResourceIds.includes(selectedResourceId)) continue;
             const rankedCandidates = await _rankCandidates(candidateResourceIds);
             const chosen = selectedResourceId || rankedCandidates[0] || null;
@@ -1850,7 +2013,7 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
             getMadridLocalStringNoZ(targetF2Utc)
         );
 
-        const candidateResourceIds = _getResourceIdsFromSlot(s1);
+        const candidateResourceIds = f1ResourceMap.get(_slotResourceKey(s1)) || _getResourceIdsFromSlot(s1);
         if (!candidateResourceIds.length) {
             discardedForNoResources++;
             continue;
@@ -1873,7 +2036,7 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
                usando la consulta F2 agrupada de la jornada (sin nuevas llamadas
                de disponibilidad dentro del bucle F1×staff). */
             const candidateF2 = exactF2Candidates.find((slot) =>
-                _getResourceIdsFromSlot(slot).includes(String(candidateResourceId))
+                (f2ResourceMap.get(_slotResourceKey(slot)) || _getResourceIdsFromSlot(slot)).includes(String(candidateResourceId))
             );
             if (!candidateF2) continue;
             hadSameStaffF2Candidate = true;
@@ -1885,7 +2048,7 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
             const gapMinutes = (s2StartUtc.getTime() - s1EndUtc.getTime()) / 60000;
             const minimumGapMinutes = Math.max(0, exposureMinutes);
             if (gapMinutes !== minimumGapMinutes) continue;
-            const s2Staff = _getResourceIdsFromSlot(candidateF2);
+            const s2Staff = f2ResourceMap.get(_slotResourceKey(candidateF2)) || _getResourceIdsFromSlot(candidateF2);
             if (s2Staff.length === 0 || !s2Staff.includes(String(candidateResourceId))) continue;
             chosenResourceId = candidateResourceId;
             s2 = candidateF2;
