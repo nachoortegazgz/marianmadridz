@@ -107,3 +107,16 @@ test("non-fiscal refund disposition stays outside AEAT record generation", () =>
   assert.equal(result.aeatMapping.recordKind, null);
   assert.equal(result.aeatMapping.submissionAllowed, false);
 });
+
+test("customer NIF is rejected unless backend verification is explicitly attested", () => {
+  assert.throws(() => buildCanonicalFiscalSnapshot({
+    source, invoice, customer: { taxId: "X1234567L", legalName: "Cliente sin verificar" }, lines
+  }), /CUSTOMER_TAX_ID_NOT_VERIFIED/);
+});
+test("refund amount cannot exceed the referenced original document total", () => {
+  assert.throws(() => buildCanonicalFiscalSnapshot({
+    source, invoice, lines,
+    originalDocument: { documentId: "INV-2", status: "ISSUED", totalMinor: 10890 },
+    refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-2", reasonCode: "PRICE_ADJUSTMENT", rectificationType: "R1", refundAmountMinor: 10891 }
+  }), /REFUND_EXCEEDS_ORIGINAL_TOTAL/);
+});
