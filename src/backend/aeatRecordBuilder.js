@@ -292,11 +292,11 @@ export function buildAeatAltaRecordXml(input = {}) {
         _tag("FechaExpedicionFactura", issueDate) +
         "</sf:IDFactura>" +
         _tag("NombreRazonEmisor", issuerName) +
-        _tag("TipoFactura", invoiceType) +
-        _tag("DescripcionOperacion", description);
+        _tag("TipoFactura", invoiceType);
     if (invoice.operationDate !== undefined && invoice.operationDate !== null) {
         inner += _tag("FechaOperacion", _date(invoice.operationDate, "invoice.operationDate"));
     }
+    inner += _tag("DescripcionOperacion", description);
     if (input.recipient !== undefined && input.recipient !== null) {
         const recipient = _object(input.recipient, "recipient");
         _keys(recipient, ["legalName", "taxId"], "recipient");
