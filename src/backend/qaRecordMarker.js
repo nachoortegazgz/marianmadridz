@@ -1,4 +1,4 @@
-const QA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
+const PRUEBA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
 
 export function isPruebaMarker(value) {
