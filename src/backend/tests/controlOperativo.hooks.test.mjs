@@ -290,6 +290,24 @@ describe("ControlOperativo hooks", () => {
     }
   });
 
+  it("keeps TPV audit events append-only", async () => {
+    const original = {
+      _id: "tpv-audit-event-1",
+      ...base(CONTROL_TYPE.TPV_AUDIT_EVENT),
+      eventId: "tpv-audit-event-1",
+      eventType: "QA_SYNTHETIC_DISPOSITION",
+      payload: { action: "QA_SYNTHETIC_DISPOSITION" },
+    };
+    seed(original);
+    await assert.rejects(
+      ControlOperativo_beforeUpdate({
+        _id: original._id,
+        status: CONTROL_STATUS.CLOSED,
+      }),
+      (error) => error?.code === "TPV_AUDIT_EVENT_APPEND_ONLY"
+    );
+  });
+
   it("keeps webhook-event evidence immutable", async () => {
     const original = {
       _id: "event-1",
