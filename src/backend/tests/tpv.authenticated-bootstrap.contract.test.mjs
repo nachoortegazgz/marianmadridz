@@ -57,7 +57,7 @@ test("TPV server identity authentication is independent of page-role authorizati
     const identity = security.slice(start, end);
 
     assert.match(identity, /auth\.getTokenInfo\(\)/);
-    assert.match(identity, /identityResolved = tokenInfo\\?\\.active === true/);
+    assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
     assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
     assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
