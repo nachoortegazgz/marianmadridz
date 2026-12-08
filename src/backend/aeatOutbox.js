@@ -8,7 +8,10 @@ import {
     wql,
 } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
-import { AEAT_SIGNATURE_SPEC } from "backend/aeatSif";
+import {
+    AEAT_SIGNATURE_SPEC,
+    resolveAeatSignatureRequirement,
+} from "backend/aeatSif";
 import {
     AEAT_SCHEMA_BUNDLE_SHA256,
     AEAT_SCHEMA_SET_VERSION,
@@ -18,7 +21,7 @@ const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
 const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
 const ALLOWED_PAYLOAD_KEYS = new Set([
-    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment",
+    "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
     "recordType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
     "sequenceNumber", "environment", "validationStatus", "validatorVersion",
@@ -302,6 +305,16 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
         });
     }
     const source = validated.payload;
+    const requirement = resolveAeatSignatureRequirement({
+        mode: source.mode,
+        recordType: source.recordType,
+        signingRequested: request.signingRequested,
+    });
+    if (!requirement.shouldSign) {
+        throw Object.assign(new Error("AEAT_OUTBOX_SIGNING_NOT_REQUIRED"), {
+            code: "AEAT_OUTBOX_SIGNING_NOT_REQUIRED",
+        });
+    }
     const requestId = _requiredText(request.requestId, "requestId", 180);
     const dedupeKey = _requiredText(request.dedupeKey, "dedupeKey", 256);
     const payload = {
@@ -322,6 +335,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
         requestId,
         dedupeKey,
         signingEnvironment: request.environment,
+        signingRequested: request.signingRequested,
         signatureProfile: request.signatureProfile,
         policyOid: request.policyOid,
     };
