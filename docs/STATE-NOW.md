@@ -45,7 +45,8 @@ Checks previos sobre el HEAD exacto de la rama fusionada `c620cbdba888afeafacb11
 - [No comprobado] No se acredita que el código de `main` esté sincronizado/desplegado en el sitio publicado.
 - [No comprobado] No se ha ejecutado E2E autenticado TPV, reserva simple/dual, ciclo de caja/Cierre Z ni read-back de persistencia en Wix Runtime.
 - [Verificado en Wix CMS, 2026-12-08] MapaStaff revision 144 contiene 52 campos; los cinco campos SIF ausentes se añadieron y se confirmaron mediante read-back consistente.
-- [No comprobado / pendiente] No existe evidencia de alta/lectura Runtime del singleton CONFIG_SISTEMA_FISCAL con datos definitivos; no se han persistido placeholders, no se han habilitado writers fiscales ni Veri*Factu.
+- [Verificado en Wix CMS, 2026-12-08] Consulta consistente de MapaStaff: 7 items, ninguno con `recordType=CONFIG_SISTEMA` (proyección limitada a IDs, recordType y schemaVersion; sin leer datos fiscales personales).
+- [No comprobado / pendiente] No se ha creado CONFIG_SISTEMA_FISCAL; no se han persistido placeholders, no se han habilitado writers fiscales ni Veri*Factu.
 - [No comprobado] No se ha completado el permiso site-specific Graph, configuración de secretos ni upload/read-back real de SharePoint.
 - [No comprobado] Hardware TPV y aceptación operativa no verificados.
 
