@@ -651,12 +651,6 @@ export async function getMyCajeroContext(traceId = null) {
     });
 }
 
-/** Compatibility guard for legacy TPV callers; enforces active USER/MEMBER identity. */
-export async function requireTpvOperator(traceId = null) {
-    await getMyCajeroContext(traceId);
-    return true;
-}
-
 export async function requireCajero(traceId = null) {
     const authorized = await isCajero(traceId);
 
