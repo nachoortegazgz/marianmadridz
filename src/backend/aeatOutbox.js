@@ -122,8 +122,8 @@ async function _buildEventItem({
             code: "AEAT_OUTBOX_ATTEMPTS_INVALID",
         });
     }
-    const payloadHash = await hashSHA256(_stableJson(payload));
-    const eventId = await hashSHA256(normalizedIdempotencyKey);
+    const payloadHash = (await hashSHA256(_stableJson(payload))).toLowerCase();
+    const eventId = (await hashSHA256(normalizedIdempotencyKey)).toLowerCase();
     return {
         _id: _uuidV8FromHash(eventId),
         eventId,
@@ -485,7 +485,7 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
         ? null
         : _requiredText(failure.nextAttemptAt, "nextAttemptAt", 40);
     if (nextAttemptAt &&
-        (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(nextAttemptAt) ||
+        (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(nextAttemptAt) ||
             !Number.isFinite(Date.parse(nextAttemptAt)))) {
         throw Object.assign(new Error("AEAT_OUTBOX_FAILURE_INVALID"), {
             code: "AEAT_OUTBOX_FAILURE_INVALID",
