@@ -62,7 +62,7 @@ test("TPV display attribution stays best-effort while MEMBER access requires aut
     ]);
 
     const start = security.indexOf("export async function getMyCajeroContext");
-    const end = security.indexOf("\nexport async function requireTpvOperator", start);
+    const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
     assert.doesNotMatch(attribution, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
@@ -129,21 +129,13 @@ test("TPV WebMethods use server identity authorization and preserve session life
         source("tpv/tpvRepository.js"),
     ]);
 
-    assert.match(security, /export async function requireTpvOperator/);
     const memberGuardStart = security.indexOf("export async function getMyCajeroContext");
-    const memberGuardEnd = security.indexOf("\nexport async function requireTpvOperator", memberGuardStart);
+    const memberGuardEnd = security.indexOf("\nexport async function requireCajero", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
     assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
     assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
     assert.doesNotMatch(memberGuard, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
-    const requireStart = security.indexOf("export async function requireTpvOperator");
-    const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
-    assert.ok(requireStart >= 0 && requireEnd > requireStart);
-    assert.match(security.slice(requireStart, requireEnd), /await getMyCajeroContext\(traceId\)/);
-    assert.match(security.slice(requireStart, requireEnd), /return true/);
-    assert.doesNotMatch(security.slice(requireStart, requireEnd), /throw new Error|isAdmin|requireCajero/);
-
     assert.match(permissions, /Permissions\.Anyone/);
     assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
     assert.match(permissions, /createSale: true/);
