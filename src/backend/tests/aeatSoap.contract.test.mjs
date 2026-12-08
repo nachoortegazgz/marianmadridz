@@ -30,6 +30,7 @@ function validInput(overrides = {}) {
             namespaceUri: "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroLR.xsd",
             schemaVersion: "TikeV1.0",
             validatorVersion: "xsd-validator-test-1",
+            recordCount: 1,
         },
         ...overrides,
     };
@@ -80,7 +81,19 @@ test("AEAT-SOAP-03 rejects DTD/entity payloads and production environment", () =
 
 test("AEAT-SOAP-04 enforces the AEAT maximum of 1,000 records per remittance", () => {
     const input = validInput();
-    assert.doesNotThrow(() => buildAeatSoapRequest({ ...input, recordCount: 1000 }));
+    assert.doesNotThrow(() => buildAeatSoapRequest({
+        ...input,
+        recordCount: 1000,
+        validation: { ...input.validation, recordCount: 1000 },
+    }));
+    assert.throws(
+        () => buildAeatSoapRequest({
+            ...input,
+            recordCount: 2,
+            validation: { ...input.validation, recordCount: 1 },
+        }),
+        /AEAT_SOAP_VALIDATED_RECORD_COUNT_MISMATCH/,
+    );
     for (const recordCount of [0, 1001, 1.5, "1"]) {
         assert.throws(
             () => buildAeatSoapRequest({ ...input, recordCount }),
