@@ -355,6 +355,7 @@ function _buildAlta(input, declareNamespace) {
         "</sf:RegistroAlta>";
 
     return Object.freeze({
+        mode: input.mode,
         recordType: "RegistroAlta",
         xml: recordXml,
         xmlSha256: createHash("sha256").update(recordXml, "utf8").digest("hex").toUpperCase(),
@@ -414,6 +415,7 @@ function _buildAnulacion(input, declareNamespace) {
         "</sf:RegistroAnulacion>";
 
     return Object.freeze({
+        mode: input.mode,
         recordType: "RegistroAnulacion",
         xml: recordXml,
         xmlSha256: createHash("sha256").update(recordXml, "utf8").digest("hex").toUpperCase(),
@@ -546,6 +548,7 @@ export function buildAeatRemittanceXml(input = {}) {
     });
 
     return Object.freeze({
+        mode: input.mode,
         xml,
         payloadXmlSha256: createHash("sha256").update(xml, "utf8").digest("hex").toUpperCase(),
         recordCount: builtRecords.length,
