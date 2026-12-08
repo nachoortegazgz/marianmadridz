@@ -86,7 +86,15 @@ function _normalizeSifConfig(sifConfig, traceId) {
                 traceId
             );
         }
-        normalized[field] = value;
+        if (field === "idSistemaInformatico" && !/^[A-Z0-9]{2}$/.test(value.toUpperCase())) {
+            throw _actionable(
+                "FISCAL_SIF_SOFTWARE_ID_INVALID",
+                "El identificador del sistema informático debe contener exactamente dos caracteres alfanuméricos.",
+                "idSistemaInformatico must match /^[A-Z0-9]{2}$/.",
+                traceId
+            );
+        }
+        normalized[field] = field === "idSistemaInformatico" ? value.toUpperCase() : value;
     }
 
     for (const field of [
