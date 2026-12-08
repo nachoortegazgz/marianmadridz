@@ -221,7 +221,7 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
     advanceApplication,
     refundDisposition,
     aeatMapping: {
-      recordKind: refundDisposition?.aeatRecord || "RegistroAlta",
+      recordKind: refundDisposition ? refundDisposition.aeatRecord : "RegistroAlta",
       invoiceType: classification.invoiceType,
       submissionAllowed: false,
       environment: ENVIRONMENT
