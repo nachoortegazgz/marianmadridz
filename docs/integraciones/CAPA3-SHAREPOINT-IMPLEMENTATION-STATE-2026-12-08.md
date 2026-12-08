@@ -30,7 +30,7 @@ Graph Explorer devolvió HTTP 200 para el GET del drive de la lista y confirmó 
 | Web ID | `bd23dc90-bba6-4657-a380-0db8d163f1ba` |
 | Biblioteca/lista de SharePoint | `MarianMadrid_RegistroFiscal` |
 | List ID | `e5041520-5d71-46fa-9553-cb2c74faaf01` |
-| Drive ID | `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S` |
+| Drive ID | `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B` |
 | Aplicación Entra | `wix-marianmadrid-capa3-sync` |
 | Client ID de la aplicación | `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef` |
 | Object ID de la aplicación | `a6180cde-379f-408b-9bd1-da4c1b38d9a8` |
@@ -73,6 +73,19 @@ Hasta completar esas comprobaciones, el estado es **NO-GO para declarar la conex
 - [Navegador cloud] Graph Explorer abrió sin sesión Microsoft autenticada; no se ejecutaron nuevas peticiones Graph ni escrituras durante esta continuación.
 - [GET de esquema ejecutado] Columnas de RegistroFiscal, respuesta 200. Lectura segmentada aún parcial; evidencia temporal: `/tmp/capa3-graph-columns-evidence.txt`.
 - [No comprobado] Token app-only válido, llamada desde Wix Runtime, PATCH, carga, read-back remoto y E2E.
+
+## Revalidación independiente de recursos — 2026-12-09 (sesión actual)
+
+- [Verificado en vivo mediante Microsoft SharePoint connector] El sitio resuelve a `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- [Verificado en vivo] `MarianMadrid_RegistroFiscal` tiene Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- [Verificado en vivo] `Documentos` tiene otro Drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. No es destino de Capa 3.
+- [Corrección documental] La tabla de recursos de esta página queda corregida: el identificador de RegistroFiscal es el que termina en `q8B`; el que termina en `M4F0S` corresponde a Documentos.
+- [Verificado en vivo mediante Wix Secrets Manager inventory] Los cinco nombres `MM_GRAPH_*` aparecen en el inventario de secretos del sitio. La consulta devolvió solo nombres; no solicitó valores ni confirmó que el client secret permita OAuth.
+- [Verificado en vivo] También aparece `TOTAL_TOKEN`. Su documentación en el repositorio lo define como API key Wix para dos comprobaciones de permisos Wix (`SITE_LIST.READ` y `SITE_SETTINGS.VIEW`); no es un secreto de Microsoft Graph ni sustituye las cinco credenciales `MM_GRAPH_*`. No se leyó su valor ni se utilizó.
+- [Verificado en vivo mediante Wix GetSiteContext] El sitio `www.marianmadrid.es` es Wix Editor/Classic, Velo habilitado, estado `Draft`, zona `Europe/Madrid`, moneda EUR. El contexto muestra Bookings, Payments, Stores V3 e Invoices V1, entre otras aplicaciones.
+- [No comprobado] Adquisición OAuth app-only desde Wix Runtime, acceso de la app a Graph, creación de carpeta QA, carga, read-back SHA-256, PATCH/read-back de metadatos y evento `C3_PACKAGE_VERIFIED`.
+- [No comprobado] Sincronización del código de esta rama con el sitio Wix; no se ha desplegado ni publicado código.
+- [Control Git] La rama de trabajo está 15 commits por delante y 434 por detrás de `main` (comparación GitHub consultada el 2026-12-09). No fusionar ni hacer fast-forward sin reconciliar primero los 434 commits de divergencia. No se encontró un workflow run asociado al HEAD actual de la rama.
 
 ## Referencias técnicas
 
