@@ -56,12 +56,17 @@ async function buildLifecycle() {
     const validated = await buildAeatXmlValidatedEventItem(prepared, validation, traceId);
     const signingRequested = await buildAeatSigningRequestedEventItem(validated, {
         requestId: "sign-request-001",
+        dedupeKey: "sign-dedupe-001",
+        environment: "TEST_EXTERNAL",
         signatureProfile: "XAdES-EPES-Enveloped",
         policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
     }, traceId);
     const signedXml = "<sf:RegistroAlta><ds:Signature>QA</ds:Signature></sf:RegistroAlta>";
     const signed = await buildAeatSignedValidatedEventItem(signingRequested, {
-        status: "SIGNED",
+        status: "SIGNED_VALIDATED",
+        requestId: "sign-request-001",
+        traceId,
+        dedupeKey: "sign-dedupe-001",
         signedXml,
         signedXmlSha256: sha(signedXml),
         signedNode: "RegistroAlta",
@@ -71,7 +76,17 @@ async function buildLifecycle() {
         adapterVersion: "xades-adapter-qa/0.1.0",
         validatorVersion: "xades-validator-qa/0.1.0",
         evidence: {
-            validation: "PASS",
+            xmlSchemaValidation: "PASS",
+            signatureValidation: "PASS",
+            certificateValidation: "PASS",
+            policyValidation: "PASS",
+            certificateQualified: true,
+            certificateValidAtSigning: true,
+            certificateRevocationStatus: "GOOD",
+            certificateTrustListStatus: "QUALIFIED",
+            certificatePublicKeyAlgorithm: "RSA",
+            certificatePublicKeySizeBits: 2048,
+            certificateHolderRole: "ISSUER",
             inputXmlSha256: sha(record().xml),
             schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
         },
@@ -98,6 +113,8 @@ test("AEAT-OUTBOX-02 refuses signing in VERI*FACTU mode", async () => {
     await assert.rejects(
         () => buildAeatSigningRequestedEventItem(validated, {
             requestId: "sign-request-002",
+            dedupeKey: "sign-dedupe-002",
+            environment: "TEST_EXTERNAL",
             signatureProfile: "XAdES-EPES-Enveloped",
             policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
         }, traceId),
@@ -110,7 +127,10 @@ test("AEAT-OUTBOX-03 refuses a signed XML digest that does not match the returne
     const signedXml = "<sf:RegistroAlta>CHANGED</sf:RegistroAlta>";
     await assert.rejects(
         () => buildAeatSignedValidatedEventItem(signingRequested, {
-            status: "SIGNED",
+            status: "SIGNED_VALIDATED",
+            requestId: "sign-request-001",
+            traceId,
+            dedupeKey: "sign-dedupe-001",
             signedXml,
             signedXmlSha256: "a".repeat(64),
             signedNode: "RegistroAlta",
@@ -120,7 +140,17 @@ test("AEAT-OUTBOX-03 refuses a signed XML digest that does not match the returne
             adapterVersion: "xades-adapter-qa/0.1.0",
             validatorVersion: "xades-validator-qa/0.1.0",
             evidence: {
-                validation: "PASS",
+                xmlSchemaValidation: "PASS",
+                signatureValidation: "PASS",
+                certificateValidation: "PASS",
+                policyValidation: "PASS",
+                certificateQualified: true,
+                certificateValidAtSigning: true,
+                certificateRevocationStatus: "GOOD",
+                certificateTrustListStatus: "QUALIFIED",
+                certificatePublicKeyAlgorithm: "RSA",
+                certificatePublicKeySizeBits: 2048,
+                certificateHolderRole: "ISSUER",
                 inputXmlSha256: sha(record().xml),
                 schemaDigestSha256: AEAT_SCHEMA_BUNDLE_SHA256,
             },
