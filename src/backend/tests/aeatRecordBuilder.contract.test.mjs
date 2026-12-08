@@ -9,12 +9,12 @@ import {
 } from "../aeatRecordBuilder.js";
 
 const issuer = {
-    taxId: "B00000000",
+    taxId: "B00000001",
     legalName: "PRUEBA - OBLIGADO EMISOR",
 };
 const systemInfo = {
     producerLegalName: "PRUEBA - PRODUCTOR SIF",
-    producerTaxId: "B00000000",
+    producerTaxId: "B00000001",
     softwareName: "PRUEBA MM SIF",
     softwareId: "MM",
     version: "PRUEBA-0.0.0",
@@ -41,7 +41,7 @@ function altaInput(type = "F1") {
             operationDate: "08-12-2026",
         },
         recipient: type === "F1"
-            ? { legalName: "PRUEBA - CLIENTE", taxId: "C00000000" }
+            ? { legalName: "PRUEBA - CLIENTE", taxId: "C00000001" }
             : null,
         systemInfo,
         chain: chainFirst,
@@ -108,7 +108,7 @@ test("AEAT-XML-03 builds an append-chain RegistroAnulacion using AEAT hash", () 
     });
     assert.match(anulacion.xml, /<sf:RegistroAnterior>/);
     assert.match(anulacion.xml, new RegExp(alta.recordHash));
-    assert.match(anulacion.xml, /<sf:IDEmisorFacturaAnulada>B00000000/);
+    assert.match(anulacion.xml, /<sf:IDEmisorFacturaAnulada>B00000001/);
     assert.equal(anulacion.submissionAllowed, false);
 });
 
