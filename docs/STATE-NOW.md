@@ -215,3 +215,13 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - No lee ni escribe colecciones Wix, no firma, no envía SOAP y no llama a AEAT.
 
 **Siguiente dependencia de negocio:** localizar el snapshot canónico de factura en Wix y aprobar la matriz fiscal con gestoría; después ampliar los perfiles y conectar el builder al Outbox sin alterar los hechos originales.
+
+### AEAT — adaptación al SSOT Wix y outbox (2026-12-08)
+- Añadido `aeatSnapshotAdapter.js`: consume `MovimientosCaja.payloadFiscal` y exige decisión de emisión, aprobación de matriz fiscal y cadena AEAT separada. No infiere facturas desde pagos/ventas ni usa las huellas internas como hash AEAT.
+- Añadido `aeatOutbox.js`: ciclo append-only en `RegistroIntegracion` para preparación, validación XSD, solicitud/resultado XAdES, respuesta y fallos. Solo guarda metadatos y hashes; XML y XML firmado no se persisten en la cola.
+- Ampliada `dataAccessPolicy.js` con eventos `AEAT_*`, allowlist independiente y estados de firma/remisión, manteniendo prohibición de PII y escritura/borrado append-only.
+- Añadido `aeatXadesClient.js` para invocar un firmador externo HTTPS con `AEAT_XADES_ADAPTER_ENDPOINT` y `AEAT_XADES_ADAPTER_BEARER`; solo TEST_EXTERNAL. No hay claves privadas en Wix.
+- La firma legacy de `cajas.web.js` opera sobre el hash interno del ledger y no es XAdES. No reutilizar sus secretos ni su `digitalSignature` como firma AEAT.
+- `aeatSoap.js` solo construye el envelope; no hay transporte mTLS ni envío. El validador Python es offline, no un servicio HTTP.
+- Pendiente producir y persistir las evidencias de decisión, clasificación y cadena AEAT, y conectar el worker/servicios. Sin esas evidencias, el adaptador falla cerrado.
+- **NO-GO productivo** hasta completar perfiles fiscales, RegistroEvento, firma real, remisión/consulta y pruebas externas AEAT.
