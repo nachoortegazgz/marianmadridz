@@ -51,7 +51,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
 
 test("TPV server identity authentication is independent of page-role authorization", async () => {
     const security = await source("security.js");
-    const start = security.indexOf("export async function getMyCajeroContext");
+    const start = security.indexOf("export async function getTpvIdentityContext");
     const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
@@ -99,7 +99,7 @@ test("all active TPV v3 WebMethods use the central server identity guard without
         if (filename === "tpvCaja.web.js") {
             assert.match(moduleSource, /resolveTpvContext\(traceId\)/, filename);
         } else {
-            assert.match(moduleSource, /getMyCajeroContext\(traceId\)/, filename);
+            assert.match(moduleSource, /getTpvIdentityContext\(traceId\)/, filename);
         }
         assert.doesNotMatch(
             moduleSource,
