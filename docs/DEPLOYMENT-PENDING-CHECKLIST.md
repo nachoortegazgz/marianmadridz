@@ -89,4 +89,51 @@ La auditoría TPV/Wix (AUD-TPV-001…022) ya está integrada en el backlog únic
 - [ ] Runner TPV autenticado y pruebas de escritura solo con aislamiento y autorización explícita; verificar read-back de CMS/Orders/Payments. El modo Test de Wix no demuestra aislamiento de writers manuales createOrder/addPayments.
 - [ ] Release fiscal y laboral validado con titular/asesoría y normativa oficial vigente; no declarar cumplimiento Veri*Factu ni de facturación a partir del Cierre Z.
 
-**Estado de esta revisión:** 22 revisiones añadidas como pendientes; ninguna marcada resuelta. No se ha modificado código, CMS, Bookings, Stores, pagos ni caja.
+**Estado de esta revisión:** 22 revisiones añadidas como pendientes; ninguna marcada resuelta. En esta intervención posterior se modificó exclusivamente el esquema de campos de MapaStaff; no se modificaron items CMS, código, Bookings, Stores, pagos ni caja.
+
+## Configuración de identidad fiscal y SIF — cierre de fase
+
+**Estado al 08-12-2026:** esquema CMS completado; registro fiscal de sistema y datos definitivos pendientes. El sitio Wix continúa en Draft. No se ha habilitado Veri*Factu, no se han activado escritores fiscales y no se ha publicado el sitio.
+
+### Hecho y verificado
+
+- [x] **MapaStaff — cinco campos SIF:** creados mediante Wix Data Collections API, sin reemplazar la colección. Revisión 139 → 144; campos 47 → 52. Read-back consistente confirmó los cinco tipos exactos: `sistemaInformaticoNombre:TEXT`, `idSistemaInformatico:TEXT`, `numeroInstalacion:TEXT`, `tipoUsoPosibleSoloVerifactu:BOOLEAN`, `indicadorMultiplesOT:BOOLEAN`.
+- [x] **Campos preexistentes comprobados:** `taxId`, `legalName`, `verifactuVersion`, `fechaInicioVerifactu` y `tipoUsoPosibleMultiOT`. Este último no equivale a `indicadorMultiplesOT`.
+- [x] **Seeder inspeccionado:** `src/backend/migrations/seedFiscalSystemConfig.web.js`; WebMethods `upsertFiscalSystemConfig` y `getFiscalSystemConfig` requieren `Permissions.Admin`. El seeder no habilita escritores fiscales.
+- [x] **Validaciones de contrato verificadas en código:** NIF/NIE/CIF/VAT-UE válido; razón social no vacía; cuatro identificadores SIF no vacíos; tres indicadores booleanos/normalizables; fecha real `YYYY-MM-DD`.
+
+### Pendiente — placeholders y datos definitivos
+
+Los placeholders se mantienen como plantilla documental, no como valores persistidos en el registro operativo. No se introducen NIF ficticios ni fechas inventadas en Wix CMS.
+
+| Campo | Placeholder documental temporal | Fuente que debe aportar el dato definitivo |
+|---|---|---|
+| `taxId` | `<NIF_EMISOR_PENDIENTE>` | Titular/asesoría; validar con el secreto `FISCAL_NIF_EMISOR` |
+| `legalName` | `<RAZON_SOCIAL_LEGAL_PENDIENTE>` | Titular/asesoría y documentación censal |
+| `sistemaInformaticoNombre` | `<NOMBRE_OFICIAL_SIF_PENDIENTE>` | Productor del SIF / declaración responsable |
+| `idSistemaInformatico` | `<ID_OFICIAL_SIF_PENDIENTE>` | Productor del SIF / declaración responsable |
+| `verifactuVersion` | `<VERSION_REAL_SIF_PENDIENTE>` | Versión comercial/técnica acreditada del SIF; no usar `AEAT_HASH_SPEC_VERSION` |
+| `numeroInstalacion` | `<NUMERO_INSTALACION_PENDIENTE>` | Productor del SIF / documentación de instalación |
+| `tipoUsoPosibleSoloVerifactu` | `<BOOLEANO_PENDIENTE>` | Declaración responsable del productor; no inferir |
+| `tipoUsoPosibleMultiOT` | `<BOOLEANO_PENDIENTE>` | Declaración responsable del productor; no inferir |
+| `indicadorMultiplesOT` | `<BOOLEANO_PENDIENTE>` | Declaración responsable del productor; no inferir |
+| `fechaInicioVerifactu` | `<AAAA-MM-DD_REAL_PENDIENTE>` | Fecha efectiva aprobada por titular/asesoría; no usar fecha ficticia |
+| `productionActivationAt` | `<DATETIME_ACTIVACION_APROBADA_PENDIENTE>` | Solo cuando exista autorización expresa de activación; no confundir con fecha de inicio |
+
+### Secuencia de cierre obligatoria
+
+- [ ] Obtener y validar NIF y razón social legal del emisor. Confirmar coincidencia exacta del NIF con el secreto Wix `FISCAL_NIF_EMISOR`; no registrar el secreto en GitHub ni en logs.
+- [ ] Determinar con asesoría la identidad fiscal, régimen, territorio, aplicabilidad del RRSIF y modalidad de funcionamiento. Registrar fuente normativa/criterio y responsable que lo aprueba.
+- [ ] Obtener del productor del SIF la declaración responsable y los valores literales de nombre, identificador, versión, número de instalación y los tres indicadores de uso.
+- [ ] Confirmar la fecha efectiva `fechaInicioVerifactu` en formato ISO `YYYY-MM-DD`; documentar separadamente `productionActivationAt` cuando exista autorización.
+- [ ] Revisar el contrato del seeder y el esquema físico MapaStaff en Runtime. Confirmar que no hay duplicados de `recordType=CONFIG_SISTEMA` y que el ID singleton es `CONFIG_SISTEMA_FISCAL`.
+- [ ] Ejecutar `upsertFiscalSystemConfig` con los datos definitivos únicamente desde sesión Admin autorizada y con código desplegado que contenga el seeder vigente. No sustituir validaciones ni escribir directamente por fuera del seeder.
+- [ ] Ejecutar `getFiscalSystemConfig` y hacer read-back consistente de `CONFIG_SISTEMA_FISCAL`; comparar todos los campos, tipos, fecha, `traceId` y secreto de NIF sin exponer su valor.
+- [ ] Añadir/ejecutar pruebas contractuales para campos requeridos, NIF inválido, fecha inválida, indicadores inválidos, idempotencia, actualización sin pérdida de campos y lectura del singleton. Registrar salida literal y SHA.
+- [ ] Verificar que la presencia del registro no activa `verifactuEnabled`, writers, remisión AEAT, facturación ni QR. Mantener estas capacidades apagadas hasta cierre de VQ-01…VQ-10 y autorización expresa.
+- [ ] Revisar el dossier Veri*Factu con BOE/AEAT vigentes, declaración responsable del productor, certificados/credenciales de pruebas y aprobación de asesoría antes de cualquier prueba externa.
+- [ ] Tras completar lo anterior, actualizar `STATE-NOW.md`, `RELEASE-READINESS.md` y esta checklist con evidencia de Runtime, read-back, CI y aprobación. No declarar GO comercial por el mero alta del registro.
+
+**Bloqueo técnico explícito para placeholders:** el seeder rechaza un `taxId` que no supere `isValidNifOrEuVat()` y exige una fecha real `YYYY-MM-DD`. Por ello no se ha insertado un `CONFIG_SISTEMA_FISCAL` con valores ficticios ni se ha debilitado la validación para admitirlos. Los placeholders anteriores sirven para preparar la captura de datos sin falsear el registro operativo.
+
+**Criterio de salida de esta fase:** esquema CMS físico completo + identidad del emisor validada + declaración responsable SIF verificada + singleton creado/actualizado con datos reales + read-back Admin consistente + pruebas contractuales + confirmación expresa del titular/asesoría. La activación productiva permanece como gate separado.
