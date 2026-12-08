@@ -6,7 +6,8 @@ signing service. Private keys and certificates remain outside Wix.
 ENVIRONMENT: TEST_EXTERNAL only, as enforced by aeatSif.js.
 =============================================================================
 */
-import { getSecretValue } from "wix-secrets-backend";
+import { getSecretValue } from "backend/secretAccess";
+import { fetch } from "wix-fetch";
 import { SECRETS } from "./mmSecrets.js";
 import {
     buildAeatSignatureContract,
