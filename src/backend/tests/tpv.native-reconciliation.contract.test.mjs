@@ -65,6 +65,7 @@ test("TPV display attribution stays best-effort while MEMBER access requires aut
     const end = security.indexOf("\nexport async function requireTpvOperator", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
+    assert.doesNotMatch(attribution, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(attribution, /auth\.getTokenInfo\(\)/);
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
@@ -73,11 +74,6 @@ test("TPV display attribution stays best-effort while MEMBER access requires aut
     assert.match(attribution, /isCollaborator: null/);
     assert.match(attribution, /identityResolved = tokenInfo\?\.active === true/);
     assert.match(attribution, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.match(attribution, /getMyStaffContext\(traceId\)/);
-    assert.match(attribution, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(attribution, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
-    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
-    assert.match(attribution, /TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(attribution, /tokenSiteId|expectedSiteId/);
 
     assert.match(operatorContext, /const identity = await getMyCajeroContext\(traceId\)/);
@@ -137,10 +133,10 @@ test("TPV WebMethods use server identity authorization and preserve session life
     const memberGuardStart = security.indexOf("export async function getMyCajeroContext");
     const memberGuardEnd = security.indexOf("\nexport async function requireTpvOperator", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
-    assert.match(memberGuard, /getMyStaffContext\(traceId\)/);
-    assert.match(memberGuard, /TPV_OPERATOR_ROLES\.includes\(staffContext\?\.rolWebsite\)/);
-    assert.match(memberGuard, /throw _createTpvStaffRoleRequiredError\(traceId\)/);
-    assert.match(security, /TPV_STAFF_ROLE_REQUIRED/);
+    assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
+    assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
+    assert.doesNotMatch(memberGuard, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     const requireStart = security.indexOf("export async function requireTpvOperator");
     const requireEnd = security.indexOf("\nexport async function requireCajero", requireStart);
     assert.ok(requireStart >= 0 && requireEnd > requireStart);
