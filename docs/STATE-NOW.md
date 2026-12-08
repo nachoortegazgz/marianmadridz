@@ -105,3 +105,16 @@ Después, ejecutar la campaña E2E de #211 únicamente con sandbox/aislamiento d
 - [RELEASE-READINESS](RELEASE-READINESS.md): gates GO/NO-GO.
 - [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md): ejecución de gates pendientes.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md): esquema histórico con alcance explícito.
+
+
+## 10. Cierre de sesión — 2026-12-08 03:38 CET
+
+**Comprobación adicional del cierre:**
+- HEAD de `main`: `86a66011cd3004fa641c44777421904a0079881b` (commit `docs(state): prioritize next-session runtime and P0 work`). El compare `main...86a66011` devolvió `identical` (0 ahead / 0 behind).
+- PRs abiertas: búsqueda GitHub `is:open` en este repositorio devolvió cero resultados. No quedan PRs abiertas detectadas que fusionar. Las PR #1038 y #1039 siguen integradas.
+- CI ejecutada sobre el HEAD documental actual mediante evento `push`: Backend offline quality gates run [47964050066](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47964050066) SUCCESS; Secret scanning/Gitleaks run [47964050083](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47964050083) SUCCESS.
+- Log del backend: suites completas `123`, tests `1101 pass`, `0 fail`; Layer 1, Layer 2 y suite completa completadas; verificadores SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS; auditoría de dependencias, subida del informe y smoke de compatibilidad CommonJS ejecutados con éxito según los pasos del workflow.
+- Alcance de esa evidencia: CI offline de GitHub Actions. No equivale a Wix Preview/Runtime, E2E real, escritura/read-back CMS, publicación ni validación de hardware. Sigue pendiente revisar la regla ESLint `@wix/cli/no-invalid-backend-import`, desactivada según el estado anterior.
+- No se hicieron cambios de Wix, CMS, Secrets Manager, pagos, reservas ni publicación durante este cierre.
+
+**Inicio recomendado de la próxima sesión:** leer este documento desde `main` y continuar por el orden P0/runtime ya definido en la sección 8. No repetir auditorías offline ya acreditadas salvo que cambie el código; priorizar la validación Wix Draft/Preview y el análisis read-only de #416. Mantener **NO-GO comercial** hasta cerrar los gates de Runtime, E2E, CMS, hardware y aceptación operativa.
