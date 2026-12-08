@@ -1,17 +1,12 @@
 /*
 MODULE: backend/security.js
-RESPONSIBILITY: provide legacy site-role helpers and TPV audit/rate-limit attribution;
-enforce a distributed GCRA rate limiter backed by atomic Wix Data conditional
-bulk patches. TPV identity is best-effort attribution only; Wix native page visibility is the sole TPV page access filter.
-RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT),
-using atomic conditional bulkPatch compare-and-set. Fail closed on storage errors.
-*/
-
-/*
-Legacy website-role helpers remain available to their non-TPV consumers.
-TPV access is not checked here. Wix native page visibility controls access to
-the page; token identity is read only when available for audit/rate-limit
-attribution. No identity, siteId, role, MapaStaff or staff lookup may gate TPV.
+RESPONSIBILITY: legacy site-role helpers plus TPV identity attribution and
+distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
+TPV page access and role visibility are governed exclusively by Wix native
+page permissions. The TPV identity helper accepts active USER/MEMBER tokens
+without a second staff, role, MapaStaff or siteId authorization filter.
+RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
+storage failures fail closed.
 */
 
 import { members } from "@wix/members";
