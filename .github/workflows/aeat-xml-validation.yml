@@ -8,6 +8,9 @@ on:
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
       - src/backend/aeatOutbox.js
+      - src/backend/aeatSif.js
+      - src/backend/aeatXadesClient.js
+      - src/backend/mmSecrets.js
       - src/backend/dataAccessPolicy.js
       - src/backend/aeatHash.js
       - src/backend/aeatSchemaRegistry.js
@@ -15,8 +18,10 @@ on:
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - src/backend/tests/aeatOutbox.contract.test.mjs
+      - src/backend/tests/aeatXadesClient.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - src/backend/tests/aeatOutbox.contract.test.mjs
+      - src/backend/tests/aeatXadesClient.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
@@ -28,12 +33,16 @@ on:
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
       - src/backend/aeatOutbox.js
+      - src/backend/aeatSif.js
+      - src/backend/aeatXadesClient.js
+      - src/backend/mmSecrets.js
       - src/backend/aeatHash.js
       - src/backend/aeatSchemaRegistry.js
       - src/backend/tests/aeatXml.contract.test.mjs
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - src/backend/tests/aeatOutbox.contract.test.mjs
+      - src/backend/tests/aeatXadesClient.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - docs/integraciones/aeat-artifacts/2026-12-08/fixtures/**
