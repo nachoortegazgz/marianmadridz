@@ -46,6 +46,102 @@ function hasZeroLegacyActivity(caja) {
     return ZERO_ACTIVITY_FIELDS.every((field) => isZeroOrAbsent(caja[field]));
 }
 
+const SYNTHETIC_OPENING_FUND_FIELDS = new Set([
+    "openingAmount",
+    "openingCashAmount",
+    "cashAmount",
+    "expectedCash",
+]);
+
+function amountToMinor(value) {
+    if (value === undefined || value === null || value === "") return null;
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) return Number.NaN;
+    const minor = Math.round((amount + Number.EPSILON) * 100);
+    return Number.isSafeInteger(minor) && Math.abs(amount * 100 - minor) < 1e-7
+        ? minor
+        : Number.NaN;
+}
+
+/**
+ * Narrow eligibility for the explicitly confirmed synthetic QA opening-fund
+ * snapshot. The generic zero-activity reconciliation predicate is unchanged.
+ */
+export function isSyntheticLegacyCajaActualMigratable(caja, {
+    singletonId,
+    singletonKey,
+    expectedOpeningCash,
+} = {}) {
+    if (!isRecord(caja) || !singletonId || !singletonKey) return false;
+    const expectedMinor = amountToMinor(expectedOpeningCash);
+    if (!Number.isSafeInteger(expectedMinor) || expectedMinor <= 0) return false;
+    const runtime = isRecord(caja.conceptOperations) && isRecord(caja.conceptOperations.tpvRuntime)
+        ? caja.conceptOperations.tpvRuntime
+        : {};
+    const amountFields = [...SYNTHETIC_OPENING_FUND_FIELDS]
+        .filter((field) => !isZeroOrAbsent(caja[field]));
+    if (!amountFields.some((field) => amountToMinor(caja[field]) === expectedMinor)) return false;
+    if (amountFields.some((field) => amountToMinor(caja[field]) !== expectedMinor)) return false;
+    const noOtherActivity = ZERO_ACTIVITY_FIELDS
+        .filter((field) => !SYNTHETIC_OPENING_FUND_FIELDS.has(field))
+        .every((field) => isZeroOrAbsent(caja[field]));
+    const noRealReferences = ["orderId", "checkoutId", "paymentId", "transactionId", "bookingId"]
+        .every((field) => {
+            const value = String(caja[field] ?? "").trim().toUpperCase();
+            return !value || ["NONE", "PENDIENTE", "SIN_OPERACION"].includes(value) || value.startsWith("PRUEBA-");
+        });
+    return String(caja._id || "") === String(singletonId) &&
+        String(caja.singletonKey || "") === String(singletonKey) &&
+        String(caja.recordNature || "").toUpperCase() === "PRUEBA" &&
+        caja.cashRegisterStatus === "OPEN" &&
+        caja.snapshotSource === "ONLINE" &&
+        caja.lastOperationType === "INITIAL_STATE" &&
+        !String(caja.sessionId || "").trim() &&
+        !String(runtime.sessionId || "").trim() &&
+        (caja.lastOperationId == null || ["SIN_OPERACION", "INITIAL_STATE"].includes(caja.lastOperationId)) &&
+        (caja.cashMovementId == null || ["SIN_MOVIMIENTOS", "INITIAL_STATE"].includes(caja.cashMovementId)) &&
+        noOtherActivity &&
+        noRealReferences &&
+        (caja.sequenceCounters == null || isRecord(caja.sequenceCounters));
+}
+
+export function buildCanonicalSyntheticLegacyCajaProjection(caja, {
+    traceId,
+    actorId,
+    expectedOpeningCash,
+    now = new Date(),
+} = {}) {
+    const timestamp = now instanceof Date ? now : new Date(now);
+    if (!isSyntheticLegacyCajaActualMigratable(caja, {
+        singletonId: caja?._id,
+        singletonKey: caja?.singletonKey,
+        expectedOpeningCash,
+    }) || !String(traceId || "").trim() || !String(actorId || "").trim() ||
+        Number.isNaN(timestamp.getTime())) {
+        throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_SCOPE_MISMATCH");
+    }
+    const legacyProjection = {
+        migrationType: "SYNTHETIC_QA_OPENING_FUND",
+        recordNature: "PRUEBA",
+        expectedOpeningCash: Number(expectedOpeningCash),
+        migratedAt: timestamp,
+        migrationTraceId: String(traceId),
+        migrationActorId: String(actorId),
+        legacySource: { ...caja },
+    };
+    return buildCanonicalTpvCajaBootstrap({
+        _id: caja._id,
+        singletonKey: caja.singletonKey,
+        _owner: caja._owner,
+        _createdDate: caja._createdDate,
+        traceId,
+        now: timestamp,
+        sequenceCounters: caja.sequenceCounters || {},
+        legacyProjection,
+    });
+}
+
+
 /**
  * Read-only eligibility predicate for the exact unverified legacy CajaActual
  * singleton that SESSION_OPEN may reconcile. The writer rechecks this scope
