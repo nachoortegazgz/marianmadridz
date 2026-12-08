@@ -65,7 +65,7 @@ export function buildAeatSoapRequest(input = {}) {
     if (/<!DOCTYPE|<!ENTITY/i.test(payloadXml)) {
         throw new TypeError("AEAT_SOAP_XML_DTD_FORBIDDEN");
     }
-    if (/^\\s*<\\?xml/i.test(payloadXml)) {
+    if (/^\s*<\?xml/i.test(payloadXml)) {
         throw new TypeError("AEAT_SOAP_NESTED_XML_DECLARATION_FORBIDDEN");
     }
 
