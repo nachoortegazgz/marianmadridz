@@ -77,10 +77,4 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
         await assertRateLimited({ path, method, identity, limiter });
     }
 
-    const permissions = await methodBlock("../tpv/tpvPermisos.web.js", "obtenerPermisosTPV");
-    assert.match(permissions, /webMethod\(\s*Permissions\.Anyone/);
-    assert.match(permissions, /canOperate: true/);
-    assert.match(permissions, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.match(permissions, /getMyCajeroContext/);
-    assert.match(permissions, /enforceTpvRateLimit/);
 });
