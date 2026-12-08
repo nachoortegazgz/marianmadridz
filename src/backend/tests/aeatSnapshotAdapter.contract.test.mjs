@@ -62,6 +62,7 @@ const movement = {
     },
 };
 const documentDecision = {
+    environment: "QA",
     decisionId: "decision-qa-001",
     status: "APPROVED",
     recordType: "RegistroAlta",
@@ -75,6 +76,7 @@ const documentDecision = {
     decidedAt: "2026-12-08T03:00:00+01:00",
 };
 const classificationEvidence = {
+    environment: "QA",
     approvalId: "tax-matrix-qa-001",
     status: "APPROVED",
     source: "APPROVED_TAX_MATRIX",
@@ -90,6 +92,7 @@ const classificationEvidence = {
     approvedAt: "2026-12-08T03:00:00+01:00",
 };
 const aeatChain = {
+    environment: "QA",
     chainVersion: "AEAT-CHAIN-1.0",
     algorithm: "AEAT-VERIFACTU-HUELLA-SHA256",
     sequenceNumber: 1,
@@ -102,6 +105,7 @@ const aeatChain = {
 test("AEAT-SNAPSHOT-01 adapts a fiscal snapshot only with separate approvals and AEAT chain", () => {
     const result = buildAeatAltaFromFiscalSnapshot({
         mode: "VERIFACTU",
+        environment: "QA",
         movement,
         documentDecision,
         classificationEvidence,
@@ -121,6 +125,7 @@ test("AEAT-SNAPSHOT-02 rejects missing document decision or tax matrix approval"
     assert.throws(
         () => buildAeatAltaFromFiscalSnapshot({
             mode: "VERIFACTU",
+            environment: "QA",
             movement,
             classificationEvidence,
             aeatChain,
@@ -186,5 +191,19 @@ test("AEAT-SNAPSHOT-04 rejects unsupported fiscal conditions and missing breakdo
             aeatChain,
         }),
         /AEAT_SNAPSHOT_DETAILED_BREAKDOWN_REQUIRED/,
+    );
+});
+
+test("AEAT-SNAPSHOT-05 blocks synthetic records in production environment", () => {
+    assert.throws(
+        () => buildAeatAltaFromFiscalSnapshot({
+            mode: "VERIFACTU",
+            environment: "PRODUCTION",
+            movement,
+            documentDecision,
+            classificationEvidence,
+            aeatChain,
+        }),
+        /AEAT_SNAPSHOT_SYNTHETIC_RECORD_BLOCKED/,
     );
 });
