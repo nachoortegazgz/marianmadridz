@@ -165,3 +165,13 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - `f8d9d44`: añade `aeatSoap.js`, builder SOAP 1.1 document/literal para el endpoint VERI*FACTU de pruebas del WSDL AEAT 1.0.3.
 - `16189b8`: pruebas de digest, atestación XSD, namespaces, DTD/XXE, límite de 1.000 registros y transporte mTLS separado.
 - El builder no envía solicitudes ni parsea respuestas. Sigue pendiente incorporar y fijar XSD/WSDL, desplegar validador real y transporte SOAP/mTLS con certificado cualificado.
+
+
+### Integración AEAT — primer lote fusionado en main (2026-12-08)
+- PR [#1040](https://github.com/nachoortegazgz/marianmadridz/pull/1040) fusionada por squash.
+- Commit integrado: `ecc36ba46c3df4493e2de3eab4a0f4b1f4ff27b7`.
+- Verificación GitHub Actions sobre el HEAD final del PR: Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite offline completa, ESLint y verificaciones SDK Wix); Gitleaks full-history scan SUCCESS.
+- El lote integrado contiene hash RegistroEvento, contrato XAdES fail-closed, URL QR por modalidad/entorno, builder SOAP 1.1 para endpoint de pruebas, tests y registro SSOT de especificaciones AEAT.
+- **No** contiene todavía XSD/WSDL vendorizados, validador XSD real, generación XML fiscal, transporte SOAP/mTLS, firma criptográfica, parsing de respuestas AEAT, integración con writers/ledgers ni pruebas externas AEAT. El estado continúa NO-GO fiscal.
+
+**Siguiente micro-lote:** congelar artefactos XSD/WSDL oficiales con SHA-256, imports locales cerrados y validador XSD seguro aislado. No habilitar producción.
