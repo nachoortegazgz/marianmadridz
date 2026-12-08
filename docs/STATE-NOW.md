@@ -110,7 +110,7 @@ Después, ejecutar la campaña E2E de #211 únicamente con sandbox/aislamiento d
 ## 10. Cierre de sesión — 2026-12-08 03:38 CET
 
 **Comprobación adicional del cierre:**
-- HEAD de `main` tras este cierre: `5411e46031707d3976d2f469a670ba133b05f2eb` (commit `docs(state): correct final handoff commit reference`). El commit anterior `86a66011cd3004fa641c44777421904a0079881b` es el HEAD sobre el que se ejecutaron los dos workflows SUCCESS citados abajo; el commit final solo añade esta actualización documental. No se ha observado una ejecución CI asociada al commit documental final.
+- El HEAD de `main` se ha verificado al cerrar esta consolidación. Los workflows SUCCESS citados corresponden al commit `86a66011cd3004fa641c44777421904a0079881b`, anterior a los commits de esta actualización documental; no se ha observado CI asociada a los commits documentales finales.
 - PRs abiertas: búsqueda GitHub `is:open` en este repositorio devolvió cero resultados. No quedan PRs abiertas detectadas que fusionar. Las PR #1038 y #1039 siguen integradas.
 - CI ejecutada sobre el HEAD documental actual mediante evento `push`: Backend offline quality gates run [47964050066](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47964050066) SUCCESS; Secret scanning/Gitleaks run [47964050083](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47964050083) SUCCESS.
 - Log del backend: suites completas `123`, tests `1101 pass`, `0 fail`; Layer 1, Layer 2 y suite completa completadas; verificadores SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS; auditoría de dependencias, subida del informe y smoke de compatibilidad CommonJS ejecutados con éxito según los pasos del workflow.
