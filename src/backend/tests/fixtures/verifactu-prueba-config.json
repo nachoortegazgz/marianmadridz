@@ -1,0 +1,22 @@
+{
+  "_classification": "PRUEBA_ONLY",
+  "_doNotSeedCms": true,
+  "_doNotUseForInvoices": true,
+  "_doNotTransmitToAeat": true,
+  "taxId": "PRUEBA-NIF-NO-VALIDO",
+  "legalName": "PRUEBA - RAZON SOCIAL PENDIENTE",
+  "sistemaInformaticoNombre": "PRUEBA - MARIAN MADRID SIF",
+  "idSistemaInformatico": "MM",
+  "verifactuVersion": "PRUEBA-0.0.0",
+  "numeroInstalacion": "PRUEBA-INSTALACION-001",
+  "tipoUsoPosibleSoloVerifactu": true,
+  "tipoUsoPosibleMultiOT": false,
+  "indicadorMultiplesOT": false,
+  "fechaInicioVerifactu": "2000-01-01",
+  "productionActivationAt": null,
+  "environment": "TEST_EXTERNAL",
+  "mode": "VERIFACTU",
+  "fiscalWritersEnabled": false,
+  "aeatSubmissionEnabled": false,
+  "productionEnabled": false
+}
