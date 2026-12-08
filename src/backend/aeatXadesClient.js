@@ -34,7 +34,7 @@ function _endpoint(value) {
         parsed.password ||
         parsed.search ||
         parsed.hash) {
-        throw new TypeError("AEAT_XADES_ADAPTER_ENDPOINT_INVALID");
+        throw _clientError("AEAT_XADES_ADAPTER_ENDPOINT_INVALID");
     }
     return parsed.toString();
 }
