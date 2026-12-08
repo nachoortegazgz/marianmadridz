@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/verifactu-v1-2-canonical-xml-builder-main
   pull_request:
     branches:
       - main
