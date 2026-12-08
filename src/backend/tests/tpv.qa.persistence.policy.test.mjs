@@ -315,7 +315,7 @@ test("every TPV WebMethod uses Wix-native page role access and mandatory server-
             const block = getWebMethodSource(source, methodName);
             assert.match(block, /webMethod\(\s*Permissions\.Anyone/, methodName + " must use the Wix-native page boundary");
             assert.doesNotMatch(block, /Permissions\.SiteMember/, methodName + " must not apply a second SiteMember gate");
-            assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve and authenticate a Wix identity before domain access");
+            assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve and authenticate a Wix identity before domain access");
         }
     }
 });
@@ -370,7 +370,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
 
         for (const methodName of policy.guarded || []) {
             const block = getWebMethodSource(source, methodName);
-            const attribution = block.search(/await getMyCajeroContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
+            const attribution = block.search(/await getTpvIdentityContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
             assert.notEqual(attribution, -1, methodName + " must authenticate identity before writes");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
@@ -379,13 +379,13 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
             assert.match(block, /webMethod\(\s*Permissions\.Anyone/);
-            assert.match(block, /getMyCajeroContext|resolveTpvContext/);
+            assert.match(block, /getTpvIdentityContext|resolveTpvContext/);
             assert.doesNotMatch(block, /Permissions\.SiteMember|MapaStaff/);
         }
 
         for (const methodName of policy.readOnly || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /getMyCajeroContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve attribution before reading");
+            assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve attribution before reading");
             assert.doesNotMatch(block, writeOperations, methodName + " is classified read-only and must not write");
         }
 
