@@ -14,8 +14,9 @@ from urllib.parse import urlparse
 
 from lxml import etree
 
-from src.backend.aeat_schema_registry import (
+from .schema_registry import (
     AEAT_SCHEMA_BUNDLE_SHA256,
+    AEAT_SCHEMA_FILES,
     AEAT_SCHEMA_SET_VERSION,
 )
 
