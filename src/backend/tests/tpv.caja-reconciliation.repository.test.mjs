@@ -200,6 +200,7 @@ test("synthetic 500 EUR legacy CajaActual migration preserves snapshot and never
     const runtime = getTpvRuntimeState(saved);
     assert.equal(saved.cashAmount, 0);
     assert.equal(saved.openingCashAmount, 0);
+    assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 500);
     assert.equal(runtime.legacyProjection.legacySource.cashAmount, 500);
     assert.equal(runtime.legacyProjection.legacySource.expectedCash, 500);
     assert.equal(runtime.legacyProjection.migrationType, "SYNTHETIC_QA_OPENING_FUND");
