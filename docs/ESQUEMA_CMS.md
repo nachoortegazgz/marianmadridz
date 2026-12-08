@@ -1,11 +1,12 @@
 # ESQUEMA CMS — Marian Madrid
 
-**Estado:** baseline físico consolidado, solo lectura.  
-**Corte Wix:** 27-11-2026.  
+**Estado:** baseline histórico con actualización selectiva verificada de MapaStaff.  
+**Inventario general:** corte histórico 27-11-2026; las demás colecciones no se refrescaron en esta intervención.  
+**Actualización MapaStaff:** lectura consistente 08-12-2026, revisión 144, 52 campos y 7 items.  
 **Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e.  
 **Entorno:** Wix Editor clásico, Velo habilitado, sitio Draft.  
-**Fuente:** Wix Data Collections API y Data Items API con consistentRead=true.  
-**Mutaciones durante la auditoría:** ninguna.
+**Fuente:** Wix Data Collections API, GET consistente (`consistentRead=true`).  
+**Mutaciones:** se añadieron exclusivamente cinco definiciones de campo a MapaStaff; no se modificaron items ni otras colecciones.
 
 ## 1. Reglas de interpretación
 
@@ -30,13 +31,15 @@ Wix devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE 
 | ControlOperativo | NATIVE | 95 | 34 | 81 |
 | HistoricoCierresZ | NATIVE | 44 | 66 | 1 |
 | LibroAsientosContablesDetalle | NATIVE | 9 | 103 | 3 |
-| MapaStaff | NATIVE | 136 | 44 | 5 |
+| MapaStaff | NATIVE | 144 | 52 | 7 (lectura consistente 08-12) |
 | MovimientosCaja | NATIVE | 110 | 114 | 5 |
 | RegistroIntegracion | NATIVE | 5 | 21 | 3 |
 | RegistrosHorariosStaff | NATIVE | 2 | 47 | 0 |
 | ServiciosCatalogo | NATIVE | 206 | 43 | 95 |
 | TransaccionesTPV | NATIVE | 7 | 27 | 0 |
-| **Total NATIVE** | | | **628** | **242** |
+| **Total NATIVE (agregado histórico 27-11)** | | | **628** | **242** |
+
+> El agregado de la tabla conserva los totales del snapshot del 27-11-2026. La fila MapaStaff se ha refrescado selectivamente el 08-12-2026; por tanto, el total agregado no es una suma actualizada ni debe interpretarse como recuento live de todas las colecciones.
 
 ### Colecciones Wix Apps
 
@@ -123,11 +126,13 @@ resourceId:TEXT, workDate:DATE, memberId:TEXT, laborRecordId:TEXT, fechaEnvioAEA
 ~~~
 
 ### MapaStaff — MAPA_STAFF
-Revisión 137 · 45 campos · 5 items · permisos CMS PRIVILEGED para read/insert/update/remove (consulta Wix consistente del 06-12-2026).
+Revisión 144 · 52 campos · 7 items (lectura consistente 08-12) · permisos CMS ADMIN para read/insert/update/remove · plugin EDITABLE_PAGE_LINK.
 
 ~~~text
-displayName:TEXT, productionActivationAt:DATETIME, phoneFiscal:TEXT, phonePersonal:TEXT, emailFiscal:EMAIL, emailPersonal:EMAIL, contactAddress:OBJECT, province:TEXT, postalCode:TEXT, streetNumber:TEXT, businessDescription:TEXT, currency:TEXT, legalName:TEXT, address:TEXT, traceId:TEXT, staffMemberId:TEXT, scheduleId:TEXT, memberId:TEXT, resourceId:TEXT, _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT, verificationSource:TEXT, sourceSystem:TEXT, identityStatus:TEXT, identityType:TEXT, recordType:TEXT, schemaVersion:NUMBER, rolWebsite:TEXT, rolBookings:TEXT, ServiciosCatalogo_staffMembers:MULTI_REFERENCE->ServiciosCatalogo, fiscalIdType:TEXT, fiscalCountry:TEXT, fechaInicioVerifactu:DATE, taxId:TEXT, taxRegime:TEXT, verifactuEnabled:BOOLEAN, verifactuVersion:TEXT, operationalScope:ARRAY_STRING, legalEntityType:TEXT, isPrimaryIdentity:BOOLEAN, thirdPartyType:TEXT, tipoUsoPosibleMultiOT:BOOLEAN, email:EMAIL
+displayName:TEXT, productionActivationAt:DATETIME, phoneFiscal:TEXT, phonePersonal:TEXT, emailFiscal:EMAIL, emailPersonal:EMAIL, contactAddress:OBJECT, province:TEXT, postalCode:TEXT, streetNumber:TEXT, businessDescription:TEXT, currency:TEXT, legalName:TEXT, address:TEXT, traceId:TEXT, staffMemberId:TEXT, scheduleId:TEXT, memberId:TEXT, resourceId:TEXT, _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT, verificationSource:TEXT, sourceSystem:TEXT, identityStatus:TEXT, identityType:TEXT, recordType:TEXT, schemaVersion:NUMBER, rolWebsite:TEXT, rolBookings:TEXT, ServiciosCatalogo_staffMembers:MULTI_REFERENCE->ServiciosCatalogo, fiscalIdType:TEXT, fiscalCountry:TEXT, fechaInicioVerifactu:DATE, taxId:TEXT, taxRegime:TEXT, verifactuEnabled:BOOLEAN, verifactuVersion:TEXT, operationalScope:ARRAY_STRING, legalEntityType:TEXT, isPrimaryIdentity:BOOLEAN, thirdPartyType:TEXT, tipoUsoPosibleMultiOT:BOOLEAN, email:EMAIL, resourceTypeId:TEXT, locationId:TEXT, sistemaInformaticoNombre:TEXT, idSistemaInformatico:TEXT, numeroInstalacion:TEXT, tipoUsoPosibleSoloVerifactu:BOOLEAN, indicadorMultiplesOT:BOOLEAN
 ~~~
+
+**Campos añadidos y verificados el 08-12-2026:** `sistemaInformaticoNombre:TEXT`, `idSistemaInformatico:TEXT`, `numeroInstalacion:TEXT`, `tipoUsoPosibleSoloVerifactu:BOOLEAN` e `indicadorMultiplesOT:BOOLEAN`. Los cinco existen físicamente en Wix y son opcionales (`required=false`, `encrypted=false`, `readOnly=false`). `tipoUsoPosibleMultiOT` ya existía y no se sustituye por `indicadorMultiplesOT`. `verifactuVersion`, `taxId`, `legalName` y `fechaInicioVerifactu` también existían. La lectura actual confirmó revisión 144, 52 campos y permisos ADMIN. Una consulta consistente posterior devolvió 7 items y ningún registro con `recordType=CONFIG_SISTEMA`; la consulta solo proyectó `_id`, `recordType` y `schemaVersion`, sin leer datos fiscales personales.
 
 ### MovimientosCaja — MOVIMIENTOS_CAJA
 Revisión 110 · 114 campos · 5 items · permisos CMS ADMIN para read/insert/update/remove.
