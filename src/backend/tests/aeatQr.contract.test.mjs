@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildVerifactuQrUrl } from "../aeatQr.js";
+import { buildAeatQrUrl, buildVerifactuQrUrl } from "../aeatQr.js";
 
-test("VERIFACTU-QR-01 builds the official verification URL from canonical invoice data", () => {
+test("VERIFACTU-QR-01 builds the AEAT external-test URL from canonical invoice data", () => {
     const url = new URL(buildVerifactuQrUrl({
         issuerTaxId: " b12345674 ",
         invoiceNumber: "FAC/2026&001",
@@ -11,7 +11,7 @@ test("VERIFACTU-QR-01 builds the official verification URL from canonical invoic
         totalAmount: 21,
     }));
 
-    assert.equal(url.origin, "https://www2.agenciatributaria.gob.es");
+    assert.equal(url.origin, "https://prewww2.aeat.es");
     assert.equal(url.pathname, "/wlpl/TIKE-CONT/ValidarQR");
     assert.deepEqual([...url.searchParams.entries()], [
         ["nif", "B12345674"],
@@ -30,7 +30,7 @@ test("VERIFACTU-QR-01 builds the official verification URL from canonical invoic
     assert.equal(maxLengthUrl.searchParams.get("numserie"), maximumLengthInvoiceNumber);
 });
 
-test("VERIFACTU-QR-02 rejects invalid dates, missing identifiers and non-ASCII or oversized invoice numbers", () => {
+test("VERIFACTU-QR-02 rejects invalid dates, NIF length, missing identifiers and invalid amounts", () => {
     const valid = {
         issuerTaxId: "B12345674",
         invoiceNumber: "FAC-1",
@@ -41,6 +41,7 @@ test("VERIFACTU-QR-02 rejects invalid dates, missing identifiers and non-ASCII o
     for (const invalid of [
         { ...valid, issueDate: "2026-02-29" },
         { ...valid, issuerTaxId: " " },
+        { ...valid, issuerTaxId: "B1234567" },
         { ...valid, invoiceNumber: "" },
         { ...valid, invoiceNumber: "F".repeat(61) },
         { ...valid, invoiceNumber: "FACTURA-" + String.fromCharCode(241) },
@@ -56,7 +57,7 @@ test("VERIFACTU-QR-02 rejects invalid dates, missing identifiers and non-ASCII o
     }
 });
 
-test("VERIFACTU-QR-03 accepts leap-day dates and formats rounded euro cents", () => {
+test("VERIFACTU-QR-03 supports leap-day dates and rounded euro cents", () => {
     const url = new URL(buildVerifactuQrUrl({
         issuerTaxId: "B12345674",
         invoiceNumber: "FAC-2024-1",
@@ -66,4 +67,29 @@ test("VERIFACTU-QR-03 accepts leap-day dates and formats rounded euro cents", ()
 
     assert.equal(url.searchParams.get("fecha"), "29-02-2024");
     assert.equal(url.searchParams.get("importe"), "18.16");
+});
+
+test("VERIFACTU-QR-04 selects the NO_VERIFACTU endpoint only when explicitly requested", () => {
+    const url = new URL(buildAeatQrUrl({
+        mode: "NO_VERIFACTU",
+        issuerTaxId: "B12345674",
+        invoiceNumber: "FAC-1",
+        issueDate: "2026-12-02",
+        totalAmount: 21,
+    }));
+    assert.equal(url.origin, "https://prewww2.aeat.es");
+    assert.equal(url.pathname, "/wlpl/TIKE-CONT/ValidarQRNoVerifactu");
+});
+
+test("VERIFACTU-QR-05 production URL generation remains disabled", () => {
+    assert.throws(
+        () => buildAeatQrUrl({
+            environment: "PRODUCTION",
+            issuerTaxId: "B12345674",
+            invoiceNumber: "FAC-1",
+            issueDate: "2026-12-02",
+            totalAmount: 21,
+        }),
+        /FISCAL_QR_PRODUCTION_DISABLED/,
+    );
 });
