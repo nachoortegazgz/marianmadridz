@@ -230,13 +230,13 @@ test("legacy CajaActual CMS placeholders are cleared into the same canonical boo
 });
 
 
-test("synthetic QA opening fund migrates only under the explicit 500 EUR predicate and preserves the full source snapshot", () => {
+test("synthetic QA opening fund migrates only under the explicit 300 EUR predicate and preserves the full source snapshot", () => {
     const legacy = {
         ...fixture(),
         recordNature: "PRUEBA",
-        openingCashAmount: 500,
-        cashAmount: 500,
-        expectedCash: 500,
+        openingCashAmount: 300,
+        cashAmount: 300,
+        expectedCash: 300,
         openedAt: new Date("2026-12-01T10:00:00.000Z"),
         closedAt: new Date("2026-12-01T10:00:00.000Z"),
         openedBy: "SISTEMA",
@@ -245,10 +245,10 @@ test("synthetic QA opening fund migrates only under the explicit 500 EUR predica
     const scope = {
         singletonId: legacy._id,
         singletonKey: legacy.singletonKey,
-        expectedOpeningCash: 500,
+        expectedOpeningCash: 300,
     };
     assert.equal(isSyntheticLegacyCajaActualMigratable(legacy, scope), true);
-    assert.equal(isSyntheticLegacyCajaActualMigratable(legacy, { ...scope, expectedOpeningCash: 300 }), false);
+    assert.equal(isSyntheticLegacyCajaActualMigratable(legacy, { ...scope, expectedOpeningCash: 500 }), false);
     assert.equal(isSyntheticLegacyCajaActualMigratable({ ...legacy, salesCount: 1 }, scope), false);
     assert.equal(isSyntheticLegacyCajaActualMigratable({ ...legacy, recordNature: "REAL" }, scope), false);
 
@@ -264,9 +264,9 @@ test("synthetic QA opening fund migrates only under the explicit 500 EUR predica
     assert.equal(migrated.cashAmount, 0);
     assert.equal(migrated.expectedCash, 0);
     assert.equal(runtime.legacyProjection.migrationType, "SYNTHETIC_QA_OPENING_FUND");
-    assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 500);
-    assert.equal(runtime.legacyProjection.legacySource.cashAmount, 500);
-    assert.equal(runtime.legacyProjection.legacySource.expectedCash, 500);
+    assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 300);
+    assert.equal(runtime.legacyProjection.legacySource.cashAmount, 300);
+    assert.equal(runtime.legacyProjection.legacySource.expectedCash, 300);
     assert.equal(new Date(runtime.legacyProjection.legacySource.openedAt).getTime(), legacy.openedAt.getTime());
     assertTpvCajaIntegrity(migrated, { allowBootstrap: true });
 });
