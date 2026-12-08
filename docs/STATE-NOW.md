@@ -28,14 +28,14 @@ Ejecuciones asociadas al push de merge commit:
 
 | Control | Run | Estado observado |
 |---|---:|---|
-| Backend offline quality gates | [47951407518](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47951407518) | IN_PROGRESS en la última consulta |
-| Secret scanning | [47951407556](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47951407556) | SUCCESS |
+| Backend offline quality gates | [47951407518](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47951407518) | SUCCESS |
+| Secret scanning / Gitleaks full-history | [47951407556](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47951407556) | SUCCESS |
 
 Checks previos sobre el HEAD exacto de la rama fusionada `c620cbdba888afeafacb1108d1e8a0049e74c194`:
 - Backend quality gates [47950468270](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47950468270): SUCCESS.
 - Gitleaks full-history scan [47950468289](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47950468289): SUCCESS.
 
-**Importante:** los checks verdes del HEAD de la rama no sustituyen el resultado de la nueva ejecución sobre el merge commit. El run 47951407518 queda pendiente de resultado final. No atribuirle PASS hasta consultar GitHub Actions.
+**Salida literal del run 47951407518:** suite offline completa = 123 suites / 1.101 PASS / 0 FAIL; los tres verificadores SDK (eCommerce cart, eCommerce order transactions y TPV native SDK) finalizaron SUCCESS; ESLint finalizó SUCCESS. El job Backend quality gates y Gitleaks full-history del merge commit finalizaron SUCCESS.
 
 ## 3. Estado técnico y límites
 
