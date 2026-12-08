@@ -67,7 +67,7 @@ test("AEAT-XML-01 builds deterministic local-only RegistroAlta F1 XML", () => {
     assert.equal(first.submissionAllowed, false);
     const remittance = buildAeatLocalRemittanceXml({ issuer, records: [first] });
     const goldenXml = readFileSync(
-        new URL("./fixtures/aeat-reg-factu-prueba.xml", import.meta.url),
+        new URL("../../../services/aeat_validator/tests/fixtures/aeat-reg-factu-prueba.xml", import.meta.url),
         "utf8",
     );
     assert.equal(remittance.xml, goldenXml);
