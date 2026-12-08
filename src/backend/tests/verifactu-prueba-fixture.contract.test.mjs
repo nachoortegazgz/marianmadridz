@@ -30,7 +30,7 @@ test("VERIFACTU-PRUEBA-02 software identifier is two alphanumeric characters", (
 });
 
 test("VERIFACTU-PRUEBA-03 placeholder values are explicit and not legal identity assertions", () => {
-    for (const field of ["taxId", "legalName", "sistemaInformaticoNombre", "verifactuVersion", "numeroInstalacion"]) {
+    for (const field of ["taxId", "legalName", "sistemaInformaticoNombre", "verifactuVersion", "numeroInstalacion", "fechaInicioVerifactu"]) {
         assert.match(String(fixture[field]), /PRUEBA/);
     }
     assert.equal(fixture.productionActivationAt, null);
