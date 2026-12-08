@@ -389,6 +389,237 @@ function _virtualRecord(item) {
 }
 
 
+export async function migrateSyntheticLegacyCajaActual(traceId, {
+    actorId,
+    expectedOpeningCash,
+} = {}) {
+    const normalizedTraceId = String(traceId || "").trim();
+    const normalizedActorId = String(actorId || "").trim();
+    if (!normalizedTraceId || !normalizedActorId) {
+        throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_IDENTITY_REQUIRED");
+    }
+    return withCajaActualProjectionLock(normalizedTraceId, async (lock) => {
+        await assertFiscalLedgerLock(lock);
+        const caja = await _getCajaActual();
+        if (!caja) throw new Error("TPV_CASH_REGISTER_NOT_PRESEEDED");
+        if (
+            String(caja._id || "") !== SINGLETONS.CAJA_ACTUAL_ITEM_ID ||
+            caja.singletonKey !== SINGLETONS.CAJA_PRINCIPAL
+        ) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
+
+        let legacySource;
+        let saved;
+        let replayed = false;
+        const runtime = getTpvRuntimeState(caja);
+        const existingMigration = runtime?.legacyProjection;
+        if (
+            caja.cashRegisterStatus === "CERRADA" &&
+            caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&
+            existingMigration?.migrationType === "SYNTHETIC_QA_OPENING_FUND" &&
+            existingMigration?.legacySource
+        ) {
+            if (Number(existingMigration.expectedOpeningCash) !== Number(expectedOpeningCash)) {
+                throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_REPLAY_CONFLICT");
+            }
+            saved = caja;
+            legacySource = existingMigration.legacySource;
+            replayed = true;
+        } else {
+            if (!isSyntheticLegacyCajaActualMigratable(caja, {
+                singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+                singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+                expectedOpeningCash,
+            })) {
+                throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_SCOPE_MISMATCH");
+            }
+            const [hasRealTransactions, hasRealMovements] = await Promise.all([
+                _hasNonSyntheticLedgerRows(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV),
+                _hasNonSyntheticLedgerRows(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA),
+            ]);
+            if (hasRealTransactions || hasRealMovements) {
+                throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_REAL_LEDGER_PRESENT");
+            }
+            legacySource = { ...caja };
+            const updated = buildCanonicalSyntheticLegacyCajaProjection(caja, {
+                traceId: normalizedTraceId,
+                actorId: normalizedActorId,
+                expectedOpeningCash,
+                now: new Date(),
+            });
+            await assertFiscalLedgerLock(lock);
+            await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+            saved = await _getCajaActual();
+            if (!saved) throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_READBACK_MISSING");
+            assertTpvCajaIntegrity(saved, { allowBootstrap: true });
+            const runtimeAfterWrite = getTpvRuntimeState(saved);
+            if (
+                saved.cashRegisterStatus !== "CERRADA" ||
+                saved.snapshotSource !== TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE ||
+                runtimeAfterWrite?.legacyProjection?.migrationType !== "SYNTHETIC_QA_OPENING_FUND" ||
+                runtimeAfterWrite?.legacyProjection?.legacySource?.cashAmount !== caja.cashAmount
+            ) {
+                throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_READBACK_INVALID");
+            }
+        }
+
+        const storedMigration = getTpvRuntimeState(saved)?.legacyProjection || {};
+        const auditActorId = String(storedMigration.migrationActorId || normalizedActorId);
+        const legacyFingerprint = createHash("sha256")
+            .update(stableSerialize(legacySource))
+            .digest("hex");
+        let audit;
+        try {
+            audit = await appendTpvAudit({
+                idempotencyKey: "TPV_CAJA_SYNTHETIC_MIGRATION:" + SINGLETONS.CAJA_ACTUAL_ITEM_ID + ":" + legacyFingerprint,
+                action: "CAJA_SYNTHETIC_LEGACY_MIGRATED",
+                actorId: auditActorId,
+                entityType: "CAJA_ACTUAL",
+                entityId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+                traceId: normalizedTraceId,
+                payload: {
+                    classification: "SYNTHETIC_QA_OPENING_FUND",
+                    expectedOpeningCash: Number(expectedOpeningCash),
+                    legacySource,
+                    destination: {
+                        cashRegisterStatus: "CERRADA",
+                        projectionStatus: "CANONICAL_BOOTSTRAP",
+                        snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,
+                        sessionId: null,
+                    },
+                    economicEntriesCreated: 0,
+                    originalSnapshotPreserved: true,
+                },
+            });
+        } catch (error) {
+            error.persisted = !replayed;
+            error.requiresReconciliation = true;
+            error.code = error.code || "TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_AUDIT_PENDING";
+            throw error;
+        }
+        if (!audit?.item?._id) {
+            const error = new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_AUDIT_NOT_CONFIRMED");
+            error.code = "TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_AUDIT_NOT_CONFIRMED";
+            error.persisted = true;
+            error.requiresReconciliation = true;
+            throw error;
+        }
+        const snapshot = await readTpvCajaSnapshot();
+        if (
+            snapshot.projectionStatus !== "CANONICAL_BOOTSTRAP" ||
+            snapshot.cashRegisterStatus !== "CERRADA" ||
+            snapshot.canStartSession !== true
+        ) throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_FINAL_STATE_INVALID");
+        return {
+            created: !replayed,
+            replayed,
+            auditPersisted: true,
+            auditId: audit.item._id,
+            snapshot,
+            legacySource,
+        };
+    });
+}
+
+async function _hasNonSyntheticLedgerRows(collection) {
+    let page = await queryItems({
+        dataCollectionId: collection,
+        limit: 100,
+        offset: 0,
+        consistency: CONSISTENCY.STRONG,
+    });
+    while (page) {
+        if (page.items.some((item) => {
+            const nature = String(item?.recordNature || "").trim().toUpperCase();
+            const schemaVersion = String(item?.schemaVersion || "").trim().toUpperCase();
+            const recordType = String(item?.recordType || "").trim().toUpperCase();
+            return !hasPruebaMarker(item) &&
+                !["PRUEBA", "SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(nature) &&
+                !schemaVersion.startsWith("SIMULACRO") &&
+                !["SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(recordType);
+        })) return true;
+        page = page.hasNext ? await page.next() : null;
+    }
+    return false;
+}
+
+export async function appendQaSyntheticCompensationDisposition(traceId, {
+    actorId,
+    compensationId,
+    expectedOrderId,
+    expectedOrderNumber,
+    expectedAmountMinor,
+    reason,
+    confirmSyntheticQa,
+} = {}) {
+    const normalizedTraceId = String(traceId || "").trim();
+    const normalizedActorId = String(actorId || "").trim();
+    const id = String(compensationId || "").trim();
+    const orderId = String(expectedOrderId || "").trim();
+    const orderNumber = String(expectedOrderNumber || "").trim();
+    const normalizedReason = String(reason || "").trim().slice(0, 500);
+    if (!normalizedTraceId || !normalizedActorId || !id || !orderId ||
+        !["#10032", "#10033"].includes(orderNumber) ||
+        !Number.isSafeInteger(expectedAmountMinor) || expectedAmountMinor === 0 ||
+        !normalizedReason || confirmSyntheticQa !== true) {
+        throw new Error("TPV_QA_SYNTHETIC_DISPOSITION_INPUT_INVALID");
+    }
+    const compensation = await getItem(
+        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        id,
+        CONSISTENCY.STRONG
+    );
+    if (!compensation || compensation.controlType !== CONTROL_TYPE.COMPENSATION ||
+        compensation.status !== "PENDING_RECOVERY") {
+        throw new Error("TPV_QA_SYNTHETIC_DISPOSITION_COMPENSATION_NOT_PENDING");
+    }
+    const sourcePayload = compensation.payload && typeof compensation.payload === "object"
+        ? compensation.payload
+        : {};
+    const actualOrderId = String(compensation.orderId || sourcePayload.orderId || sourcePayload.data?.orderId || "").trim();
+    if (!actualOrderId || actualOrderId !== orderId) {
+        throw new Error("TPV_QA_SYNTHETIC_DISPOSITION_ORDER_ID_MISMATCH");
+    }
+    const rawAmount = compensation.totalAmount ?? sourcePayload.totalAmount ??
+        sourcePayload.amount ?? sourcePayload.data?.amount;
+    const amount = Number(rawAmount);
+    const actualAmountMinor = Number.isFinite(amount)
+        ? Math.round((amount + Math.sign(amount || 1) * Number.EPSILON) * 100)
+        : Number.NaN;
+    if (!Number.isSafeInteger(actualAmountMinor) || actualAmountMinor !== expectedAmountMinor) {
+        throw new Error("TPV_QA_SYNTHETIC_DISPOSITION_AMOUNT_MISMATCH");
+    }
+    const audit = await appendTpvAudit({
+        idempotencyKey: "QA_SYNTHETIC_DISPOSITION:" + id,
+        action: "QA_SYNTHETIC_DISPOSITION",
+        eventType: "QA_SYNTHETIC_DISPOSITION",
+        actorId: normalizedActorId,
+        entityType: "COMPENSATION",
+        entityId: id,
+        traceId: normalizedTraceId,
+        payload: {
+            compensationId: id,
+            orderId,
+            orderNumber,
+            amountMinor: actualAmountMinor,
+            sourceStatus: compensation.status,
+            sourceAttempts: Number(compensation.attempts || sourcePayload.attempts || 0),
+            classification: "SYNTHETIC_QA_CONFIRMED_BY_ADMIN",
+            disposition: "EXCLUDE_FROM_AUTOMATIC_REPLAY",
+            reason: normalizedReason,
+            originalRecordPreserved: true,
+            sourcePayloadFingerprint: createHash("sha256").update(stableSerialize(sourcePayload)).digest("hex"),
+        },
+    });
+    return {
+        persisted: Boolean(audit?.item?._id),
+        replayed: audit?.replayed === true,
+        auditId: audit?.item?._id || null,
+        compensationId: id,
+        originalStatus: compensation.status,
+        originalAttempts: Number(compensation.attempts || sourcePayload.attempts || 0),
+    };
+}
+
 export async function reconcileUnverifiedCajaActual(traceId, { actorId } = {}) {
     const normalizedTraceId = String(traceId || "").trim();
     if (!normalizedTraceId) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_TRACE_REQUIRED");
@@ -581,6 +812,8 @@ export async function readTpvCajaSnapshot() {
     return {
         projectionStatus: session ? "CANONICAL" : (canonicalBootstrap ? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"),
         canStartSession: !session?.closePending && (canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate),
+        canReconcile: legacyUnverifiedCandidate,
+        requiresAdministrativeMigration: !session && !canonicalBootstrap && !legacyUnverifiedCandidate,
         closePending: session?.closePending === true,
         cashRegisterStatus: caja.cashRegisterStatus || "DESCONOCIDO",
         snapshotSource: caja.snapshotSource || null,
@@ -1825,6 +2058,7 @@ export async function appendTpvAudit({
     entityId,
     traceId,
     payload = {},
+    eventType = "TPV_AUDIT",
 }) {
     const key = normalizeIdempotencyKey(idempotencyKey);
     const eventId = "TPVAUDIT-" + createHash("sha256").update(key).digest("hex").slice(0, 32);
@@ -1844,7 +2078,7 @@ export async function appendTpvAudit({
         dedupeKey: key,
         traceId: String(traceId || "TPV_AUDIT"),
         eventId,
-        eventType: "TPV_AUDIT",
+        eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
         operationDescription: String(action || "UNKNOWN").slice(0, 180),
