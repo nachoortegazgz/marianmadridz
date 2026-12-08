@@ -884,6 +884,7 @@ export const validarVentaBorrador = webMethod(
         }
     }
 );
+```
 
 En la TPV actual se separan dos responsabilidades:
 
