@@ -207,6 +207,33 @@ body {
   margin-top: 20px;
 }
 .modal .actions .btn { min-width: 100px; }
+/* Selector de cliente: el único modal que adapta su scroll al viewport del iframe. */
+.modal-backdrop.customer-picker {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  align-items: center;
+  justify-items: center;
+}
+.modal-backdrop.customer-picker .modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  min-height: 0;
+  overflow: hidden;
+}
+.modal-backdrop.customer-picker .modal .body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
 .hidden { display: none; }
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -1088,6 +1115,7 @@ body {
   }
   function closeModal() {
     $("modalBackdrop").classList.add("hidden");
+    $("modalBackdrop").classList.remove("customer-picker");
   }
   $("modalClose").onclick = closeModal;
   $("modalCancel").onclick = closeModal;
@@ -1229,6 +1257,7 @@ body {
   }
 
   $("selectClient").onclick = () => {
+    $("modalBackdrop").classList.add("customer-picker");
     openModal("Seleccionar cliente", `
       <input id="customerSearch" class="field" maxlength="100" placeholder="Nombre o correo del cliente">
       <button id="searchCustomers" type="button" class="btn">Buscar</button>
