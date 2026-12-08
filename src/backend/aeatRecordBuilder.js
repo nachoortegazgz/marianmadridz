@@ -74,7 +74,7 @@ function _date(value, field) {
 
 function _dateTime(value, field) {
     const text = _text(value, field, 40);
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,3})?(Z|[+-](\\d{2}):(\\d{2}))$/.exec(text);
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-](\d{2}):(\d{2}))$/.exec(text);
     if (!DATE_TIME_PATTERN.test(text) || !match ||
         Number.isNaN(Date.parse(text)) ||
         Number(match[4]) > 23 || Number(match[5]) > 59 || Number(match[6]) > 59 ||
