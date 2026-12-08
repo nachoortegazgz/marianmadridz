@@ -4,7 +4,6 @@
  */
 const SNAPSHOT_VERSION = "1.0.0";
 const ENVIRONMENT = "TEST_EXTERNAL";
-const ALLOWED_INVOICE_TYPES = new Set(["F1", "F2"]);
 const TAXABLE_CLASSES = new Set(["S1", "S2"]);
 const NON_SUBJECT_CLASSES = new Set(["N1", "N2"]);
 const EXEMPT_CODES = new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]);
@@ -82,7 +81,7 @@ function buildLines(lines) {
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > 100) fail("LINES_CARDINALITY_INVALID");
   return lines.map((raw, index) => {
     const line = object(raw, "line_" + index);
-    exactKeys(line, ["lineId", "description", "grossBaseMinor", "discountMinor", "taxTreatment"], "line");
+    exactKeys(line, ["lineId", "description", "grossBaseMinor", "discountMinor", "taxMinor", "taxTreatment"], "line");
     const lineId = text(line.lineId, "lineId", 80);
     const description = text(line.description, "line.description", 250);
     const grossBaseMinor = integer(line.grossBaseMinor, "grossBaseMinor");
@@ -90,7 +89,8 @@ function buildLines(lines) {
     if (discountMinor > grossBaseMinor) fail("DISCOUNT_EXCEEDS_LINE_BASE");
     const taxableBaseMinor = grossBaseMinor - discountMinor;
     const treatment = taxTreatment(line.taxTreatment, index);
-    const taxMinor = treatment.rateBps === 0 ? 0 : Math.floor((taxableBaseMinor * treatment.rateBps + 5000) / 10000);
+    const taxMinor = integer(line.taxMinor, "line.taxMinor");
+    if (treatment.rateBps === 0 && taxMinor !== 0) fail("ZERO_RATE_TREATMENT_HAS_TAX");
     return {
       lineId, description, grossBaseMinor, discountMinor, taxableBaseMinor,
       taxTreatment: treatment, taxMinor, totalMinor: taxableBaseMinor + taxMinor
@@ -164,8 +164,7 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
   exactKeys(input, [
     "source", "customer", "invoice", "lines", "payments",
     "advanceApplication", "refundDisposition", "originalDocument",
-    "nonFiscalJustification"
-  ], "input");
+      ], "input");
   const source = object(input.source, "source");
   exactKeys(source, ["kind", "sourceId", "sourceRevision", "occurredAt"], "source");
   if (!["COUNTER_SALE", "BOOKING"].includes(source.kind)) fail("SOURCE_KIND_INVALID");
@@ -224,6 +223,7 @@ export function buildCanonicalFiscalSnapshot(input = {}) {
       recordKind: refundDisposition ? refundDisposition.aeatRecord : "RegistroAlta",
       invoiceType: classification.invoiceType,
       submissionAllowed: false,
+      advanceTaxReconciliationRequired: Boolean(advanceApplication),
       environment: ENVIRONMENT
     }
   };
@@ -234,6 +234,5 @@ export const FISCAL_SNAPSHOT_CONTRACT = Object.freeze({
   version: SNAPSHOT_VERSION,
   environment: ENVIRONMENT,
   submissionAllowed: false,
-  invoiceTypes: Object.freeze([...ALLOWED_INVOICE_TYPES]),
   rectificationTypes: Object.freeze([...RECTIFICATION_TYPES])
 });
