@@ -8,6 +8,7 @@ response parsing, retries, or business/fiscal decisions.
 =============================================================================
 */
 import { createHash } from "node:crypto";
+import { assertAeatSchemaBundle } from "./aeatSchemaRegistry.js";
 
 export const AEAT_SOAP_SERVICE_SPEC_VERSION = "1.0.3";
 export const AEAT_SOAP_TEST_ENDPOINT =
@@ -98,6 +99,10 @@ export function buildAeatSoapRequest(input = {}) {
         !validation.validatorVersion.trim()) {
         throw new TypeError("AEAT_SOAP_XSD_VALIDATION_ATTESTATION_INVALID");
     }
+    assertAeatSchemaBundle({
+        schemaVersion: validation.schemaVersion,
+        schemaDigestSha256,
+    });
 
     if (operation === "RegFactuSistemaFacturacion") {
         if (!Number.isInteger(input.recordCount) ||

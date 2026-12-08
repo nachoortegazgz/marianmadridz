@@ -175,3 +175,21 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - **No** contiene todavía XSD/WSDL vendorizados, validador XSD real, generación XML fiscal, transporte SOAP/mTLS, firma criptográfica, parsing de respuestas AEAT, integración con writers/ledgers ni pruebas externas AEAT. El estado continúa NO-GO fiscal.
 
 **Siguiente micro-lote:** congelar artefactos XSD/WSDL oficiales con SHA-256, imports locales cerrados y validador XSD seguro aislado. No habilitar producción.
+
+
+### AEAT — XSD/WSDL oficiales fijados y compilados (2026-12-08)
+- Rama: `fix/aeat-xsd-validation-20261208`.
+- El workflow de pinning descargó de AEAT los seis XSD TikeV1.0 y el WSDL; además fijó el XSD XMLDSig de W3C importado por AEAT.
+- Manifiesto y SHA-256: `docs/integraciones/aeat-artifacts/2026-12-08/official/manifest.json` y `SHA256SUMS`.
+- Digest determinista del bundle XSD: `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
+- El validador CI compiló los seis XSD AEAT con lxml 5.4.0 en modo offline y resolvió el import XMLDSig localmente; verificó operaciones WSDL y endpoint de pruebas. Workflow SUCCESS.
+- Se añadió `aeatSchemaRegistry.js` y pruebas; `aeatSif.js` y `aeatSoap.js` ahora rechazan cualquier versión/digest que no coincida con el bundle fijado.
+
+**Límites:** la compilación XSD no equivale a validar registros fiscales reales. Sigue pendiente el servicio validador runtime, generación XML desde snapshots fiscales aprobados, mTLS SOAP, respuesta AEAT, firma XAdES real para NO VERI*FACTU, integración writers/ledgers y pruebas Portal AEAT.
+
+
+### AEAT — validador XML/XSD aislado
+- Añadida biblioteca `services/aeat_validator/validator.py` para cinco clases de payload: remisión, consulta, RegistroAlta, RegistroAnulacion y RegistroEvento.
+- Verifica cada artefacto y el digest de bundle/WSDL, compila esquemas locales y bloquea DTD, entidades, imports externos y red. Errores sanitizados sin valores XML.
+- La salida contiene SHA-256 exacto del payload, versión/digest de esquema, raíz/namespace, número de registros (remisión) y versión del validador; es compatible con el contrato SOAP de Wix.
+- Tests Python y compilación XSD ejecutados por GitHub Actions; sin servicio HTTP ni despliegue. No se ha remitido ni firmado ningún registro.

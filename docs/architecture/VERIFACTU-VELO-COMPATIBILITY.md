@@ -59,3 +59,14 @@ La Orden HAC/1177/2024 exige XML UTF-8 para registros de alta/anulación; define
 - No se ha conectado el hash a writers, no se ha creado/alterado configuración fiscal CMS, no se ha invocado AEAT, no se ha firmado ni se han cargado datos fiscales.
 
 **Estado:** primer lote de contratos puros y tests; pendiente validación CI del PR. No GO fiscal.
+
+
+## Actualización 2026-12-08 — XSD/WSDL AEAT fijados
+
+- Se descargaron sin modificar seis XSD oficiales TikeV1.0 y `SistemaFacturacion.wsdl`; se añadió el XSD XMLDSig W3C requerido por imports de AEAT.
+- Inventario, URLs, fechas Last-Modified, tamaños y SHA-256: `docs/integraciones/aeat-artifacts/2026-12-08/official/manifest.json`.
+- Digest de bundle XSD: `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
+- Compilación offline de todos los XSD con lxml 5.4.0: PASS. Resolución de import XMLDSig local, sin red, sin DTD ni entidades externas. El WSDL se parseó y se verificaron las operaciones de remisión/consulta y el endpoint de pruebas.
+- `aeatSchemaRegistry.js` hace SSOT del digest del bundle en código; los contratos XAdES/SOAP fallan cerrados si la versión o digest no coinciden.
+
+Esto acredita la compilación de esquemas y la fijación de artefactos, no la validación de XML de negocio, la remisión AEAT, la aceptación de registros ni la firma criptográfica. Sigue NO-GO fiscal.

@@ -7,6 +7,7 @@ signing, AEAT transport, or Wix CMS writes are performed by this module.
 =============================================================================
 */
 import { createHash } from "node:crypto";
+import { assertAeatSchemaBundle } from "./aeatSchemaRegistry.js";
 
 export const AEAT_SIF_MODE = Object.freeze({
     VERIFACTU: "VERIFACTU",
@@ -129,6 +130,10 @@ export function buildAeatSignatureContract(input = {}) {
     if (!SHA256_HEX.test(schemaDigestSha256)) {
         throw new TypeError("AEAT_SIGNATURE_SCHEMA_DIGEST_INVALID");
     }
+    assertAeatSchemaBundle({
+        schemaVersion: input.schemaVersion,
+        schemaDigestSha256,
+    });
 
     return Object.freeze({
         contractVersion: "xades-adapter-contract-0.1",
