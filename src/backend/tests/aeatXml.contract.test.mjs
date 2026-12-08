@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
     buildAeatAltaRecord,
@@ -193,5 +194,73 @@ test("AEAT-XML-07 rejects batches over AEAT's 1,000 record limit", () => {
             })),
         }),
         /AEAT_XML_REMITTANCE_RECORD_COUNT_INVALID/,
+    );
+});
+
+test("AEAT-XML-08 builder output matches immutable synthetic fixtures", () => {
+    const alta = buildAeatAltaRecord(altaInput);
+    const anulacion = buildAeatAnulacionRecord({
+        mode: "VERIFACTU",
+        issuer,
+        systemInfo,
+        canceledInvoiceNumber: altaInput.invoiceNumber,
+        canceledIssueDate: altaInput.issueDate,
+        generatedAt: "2026-12-08T03:01:00+01:00",
+        isFirstRecord: false,
+        previousRecord: {
+            issuerTaxId: issuer.taxId,
+            invoiceNumber: altaInput.invoiceNumber,
+            issueDate: altaInput.issueDate,
+            hash: alta.recordHash,
+        },
+    });
+    const remittance = buildAeatRemittanceXml({
+        mode: "VERIFACTU",
+        issuer,
+        systemInfo,
+        records: [
+            {
+                recordType: "RegistroAlta",
+                invoiceNumber: altaInput.invoiceNumber,
+                issueDate: altaInput.issueDate,
+                invoiceType: altaInput.invoiceType,
+                operationDescription: altaInput.operationDescription,
+                taxBreakdown: altaInput.taxBreakdown,
+                totalTax: altaInput.totalTax,
+                totalAmount: altaInput.totalAmount,
+                generatedAt: altaInput.generatedAt,
+                isFirstRecord: true,
+                previousRecord: null,
+            },
+            {
+                recordType: "RegistroAnulacion",
+                canceledInvoiceNumber: altaInput.invoiceNumber,
+                canceledIssueDate: altaInput.issueDate,
+                generatedAt: "2026-12-08T03:01:00+01:00",
+                isFirstRecord: false,
+                previousRecord: {
+                    issuerTaxId: issuer.taxId,
+                    invoiceNumber: altaInput.invoiceNumber,
+                    issueDate: altaInput.issueDate,
+                    hash: alta.recordHash,
+                },
+            },
+        ],
+    });
+    const fixtureBase = new URL(
+        "../../../docs/integraciones/aeat-artifacts/2026-12-08/fixtures/",
+        import.meta.url,
+    );
+    assert.equal(
+        alta.xml + "\n",
+        readFileSync(new URL("RegistroAlta-PRUEBA-QA.xml", fixtureBase), "utf8"),
+    );
+    assert.equal(
+        anulacion.xml + "\n",
+        readFileSync(new URL("RegistroAnulacion-PRUEBA-QA.xml", fixtureBase), "utf8"),
+    );
+    assert.equal(
+        remittance.xml + "\n",
+        readFileSync(new URL("RegFactuSistemaFacturacion-PRUEBA-QA.xml", fixtureBase), "utf8"),
     );
 });
