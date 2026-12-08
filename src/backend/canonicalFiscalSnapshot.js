@@ -100,11 +100,13 @@ function buildLines(lines) {
 function customerAndInvoiceType(source, customer, invoice) {
   const hasTaxId = customer && typeof customer.taxId === "string" && customer.taxId.trim().length > 0;
   if (hasTaxId) {
-    exactKeys(customer, ["taxId", "legalName"], "customer");
+    exactKeys(customer, ["taxId", "legalName", "taxIdVerified"], "customer");
+    if (customer.taxIdVerified !== true) fail("CUSTOMER_TAX_ID_NOT_VERIFIED");
     return {
       invoiceType: "F1",
       recipient: {
         taxId: text(customer.taxId, "customer.taxId", 20).toUpperCase(),
+        taxIdVerified: true,
         legalName: text(customer.legalName, "customer.legalName", 120)
       }
     };
@@ -132,27 +134,29 @@ function buildAdvanceApplication(value, invoiceTotalMinor) {
 function buildRefundDisposition(value, originalDocument) {
   if (value === undefined || value === null) return null;
   const r = object(value, "refundDisposition");
-  exactKeys(r, ["action", "originalDocumentId", "reasonCode", "rectificationType"], "refundDisposition");
+  exactKeys(r, ["action", "originalDocumentId", "reasonCode", "rectificationType", "refundAmountMinor"], "refundDisposition");
   const action = text(r.action, "refundAction", 40);
   if (!["REGISTRO_ANULACION", "RECTIFICATIVA", "NO_FISCAL"].includes(action)) fail("REFUND_ACTION_INVALID");
   if (!originalDocument || typeof originalDocument !== "object") fail("REFUND_ORIGINAL_DOCUMENT_REQUIRED");
   const originalDocumentId = text(r.originalDocumentId, "originalDocumentId", 100);
   if (originalDocumentId !== text(originalDocument.documentId, "originalDocument.documentId", 100)) fail("REFUND_ORIGINAL_DOCUMENT_MISMATCH");
   const reasonCode = text(r.reasonCode, "refundReasonCode", 60);
+  const refundAmountMinor = integer(r.refundAmountMinor, "refundAmountMinor", 1);
+  if (originalDocument.totalMinor !== undefined && refundAmountMinor > integer(originalDocument.totalMinor, "originalDocument.totalMinor")) fail("REFUND_EXCEEDS_ORIGINAL_TOTAL");
   if (action === "REGISTRO_ANULACION") {
     if (originalDocument.status !== "ISSUED") fail("ANNULMENT_REQUIRES_ISSUED_DOCUMENT");
     if (!["ERRONEOUS_OR_DUPLICATE", "OTHER_LEGAL_CANCELLATION"].includes(reasonCode)) fail("ANNULMENT_REASON_NOT_CONFIRMED");
     if (r.rectificationType !== undefined) fail("ANNULMENT_CANNOT_HAVE_RECTIFICATION_TYPE");
-    return { action, originalDocumentId, reasonCode, aeatRecord: "RegistroAnulacion" };
+    return { action, originalDocumentId, reasonCode, refundAmountMinor, aeatRecord: "RegistroAnulacion" };
   }
   if (action === "RECTIFICATIVA") {
     if (originalDocument.status !== "ISSUED") fail("RECTIFICATION_REQUIRES_ISSUED_DOCUMENT");
     if (!RECTIFICATION_TYPES.has(r.rectificationType)) fail("RECTIFICATION_TYPE_R1_R5_REQUIRED");
-    return { action, originalDocumentId, reasonCode, rectificationType: r.rectificationType, aeatRecord: "RegistroAltaRectificativa" };
+    return { action, originalDocumentId, reasonCode, refundAmountMinor, rectificationType: r.rectificationType, aeatRecord: "RegistroAltaRectificativa" };
   }
   if (originalDocument.status === "ISSUED") fail("ISSUED_DOCUMENT_REFUND_REQUIRES_FISCAL_ACTION");
   if (r.rectificationType !== undefined) fail("NON_FISCAL_REFUND_CANNOT_HAVE_RECTIFICATION_TYPE");
-  return { action, originalDocumentId, reasonCode, aeatRecord: null };
+  return { action, originalDocumentId, reasonCode, refundAmountMinor, aeatRecord: null };
 }
 
 /**
