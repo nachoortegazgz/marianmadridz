@@ -290,7 +290,6 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
         "tpv/tpvMovimientos.web.js",
         "tpv/tpvCierres.web.js",
         "tpv/tpvAuditoria.web.js",
-        "tpv/tpvPermisos.web.js",
         "tpv/tpvUtils.web.js",
     ];
     const contents = await Promise.all(files.map(source));
@@ -732,7 +731,6 @@ test("TPV Z idempotent replay repairs the cash projection from the persisted clo
 
 test("TPV exports expose only the active keyset route; legacy offset export is removed", async () => {
     const exportModule = await source("tpv/tpvExport.web.js");
-    const permissions = await source("tpv/tpvPermisos.web.js");
     assert.doesNotMatch(exportModule, /export const exportarMovimientos = webMethod/);
     assert.doesNotMatch(exportModule, /(^|\W)PAGE_SIZE(\W|$)|offset: rawCursor|EXPORT_FIELDS|parseDate\(/);
     assert.match(exportModule, /const ACTIVE_EXPORT_PAGE_SIZE = 250/);
@@ -743,8 +741,6 @@ test("TPV exports expose only the active keyset route; legacy offset export is r
     assert.match(exportModule, /await getMyCajeroContext\(traceId\)/);
     assert.match(exportModule, /await enforceTpvRateLimit\(operator\.operatorId, traceId, "TPV_READ"\)/);
     assert.doesNotMatch(exportModule, /payloadFiscal:|taxAmount|taxBase|invoice/);
-    assert.match(permissions, /issueTicketX: true/);
-    assert.match(permissions, /exportMovements: true/);
 });
 
 
@@ -1034,7 +1030,6 @@ test("TPV close summary uses canonical sale states, normalized line totals and s
     assert.doesNotMatch(closeCore, /queryTpvRecords\(TPV_COLLECTIONS\.VENTA_LINEAS/);
     assert.match(closeCore, /for \(const line of Array\.isArray\(sale\.lineas\) \? sale\.lineas : \[\]\)/);
     assert.match(closeCore, /TPV_SALE_LINE_AMOUNT_INVALID/);
-    assert.match(permissions, /exportAudit: true/);
 });
 
 
@@ -1121,10 +1116,9 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
 
 
 test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement and audit before completion", async () => {
-    const [refunds, controller, permissions, nativeCommerce, widget, sales] = await Promise.all([
+    const [refunds, controller, nativeCommerce, widget, sales] = await Promise.all([
         source("tpv/tpvRefunds.web.js"),
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
-        source("tpv/tpvPermisos.web.js"),
         source("tpv/tpvNativeCommerce.js"),
         readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
         source("tpv/tpvVentas.web.js"),
@@ -1163,13 +1157,7 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
     assert.match(controller, /case "REFUND_OPTIONS"/);
     assert.match(controller, /case "REFUND_CALCULATE"/);
     assert.match(controller, /case "REFUND":/);
-    assert.match(permissions, /requestRefund: true/);
-    const permissionMethod = permissions.slice(permissions.indexOf("export const obtenerPermisosTPV"));
-    assert.match(permissionMethod, /Permissions\.Anyone/);
-    assert.match(permissionMethod, /canOperate: true/);
-    assert.match(permissionMethod, /accessControlSource: "WIX_NATIVE_PAGE_VISIBILITY"/);
-    assert.match(permissionMethod, /normalizeTpvError/);
-    assert.doesNotMatch(permissionMethod, /getTpvOperatorContext|MapaStaff/);
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
     assert.match(nativeCommerce, /externalRefund: true/);
     assert.match(sales, /saleId: record\._id/);
     assert.match(sales, /sessionId: record\.sessionId/);
@@ -1285,7 +1273,7 @@ test("TPV WebMethods require an active Wix identity without staff-role authoriza
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
         "tpv/tpvCierres.web.js", "tpv/tpvExport.web.js", "tpv/tpvMovimientos.web.js",
-        "tpv/tpvPermisos.web.js", "tpv/tpvRefunds.web.js", "tpv/tpvUtils.web.js",
+        "tpv/tpvRefunds.web.js", "tpv/tpvUtils.web.js",
         "tpv/tpvVentas.web.js",
     ];
     for (const path of modules) {
