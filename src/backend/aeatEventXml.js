@@ -21,6 +21,23 @@ const ANOMALY_TYPES = new Set([
     "10", "11", "12", "13", "14", "15", "90",
 ]);
 
+function _stableJson(value) {
+    if (value === undefined) return "null";
+    if (value instanceof Date) return JSON.stringify(value.toISOString());
+    if (value === null || typeof value !== "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return "[" + value.map(_stableJson).join(",") + "]";
+    return "{" + Object.keys(value).sort().map((key) =>
+        JSON.stringify(key) + ":" + _stableJson(value[key])
+    ).join(",") + "}";
+}
+
+function _assertKeys(value, allowed, field) {
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        Object.keys(value).some((key) => !allowed.includes(key))) {
+        throw new TypeError("AEAT_EVENT_DATA_KEYS_INVALID:" + field);
+    }
+}
+
 function _text(value, field, max = 120) {
     if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
         throw new TypeError("AEAT_EVENT_FIELD_INVALID:" + field);
@@ -115,7 +132,7 @@ function _dateTime(value, field) {
         hourCycle: "h23",
     }).formatToParts(date);
     const get = (type) => parts.find((part) => part.type === type)?.value;
-    const local = new Date(
+    const localAsUtc = Date.UTC(
         Number(get("year")),
         Number(get("month")) - 1,
         Number(get("day")),
@@ -123,7 +140,7 @@ function _dateTime(value, field) {
         Number(get("minute")),
         Number(get("second")),
     );
-    const offsetMinutes = Math.round((local.getTime() - date.getTime()) / 60000);
+    const offsetMinutes = Math.round((localAsUtc - date.getTime()) / 60000);
     const sign = offsetMinutes >= 0 ? "+" : "-";
     const absolute = Math.abs(offsetMinutes);
     const offset = sign + String(Math.floor(absolute / 60)).padStart(2, "0") +
@@ -138,6 +155,16 @@ function _systemInfoXml(systemInfo) {
     }
     const taxId = _text(systemInfo.taxId, "systemInfo.taxId", 20);
     const legalName = _text(systemInfo.legalName, "systemInfo.legalName", 120);
+    const softwareName = systemInfo.softwareName
+        ? _text(systemInfo.softwareName, "systemInfo.softwareName", 30)
+        : null;
+    for (const [key, value] of [
+        ["soloVerifactu", systemInfo.soloVerifactu],
+        ["multiOT", systemInfo.multiOT],
+        ["multipleOT", systemInfo.multipleOT],
+    ]) {
+        if (value !== undefined && value !== null) _siNo(value, key);
+    }
     const softwareId = _text(systemInfo.softwareId, "systemInfo.softwareId", 2);
     const version = _text(systemInfo.version, "systemInfo.version", 50);
     const installationNumber = _text(systemInfo.installationNumber, "systemInfo.installationNumber", 100);
@@ -145,7 +172,7 @@ function _systemInfoXml(systemInfo) {
         "<sf:SistemaInformatico>",
         _tag("NombreRazon", legalName),
         _tag("NIF", taxId),
-        _optionalTag("NombreSistemaInformatico", systemInfo.softwareName),
+        _optionalTag("NombreSistemaInformatico", softwareName),
         _tag("IdSistemaInformatico", softwareId),
         _tag("Version", version),
         _tag("NumeroInstalacion", installationNumber),
@@ -169,6 +196,7 @@ function _invoiceIdXml(value, withHash = false) {
     if (!value || typeof value !== "object") {
         throw new TypeError("AEAT_EVENT_INVOICE_REFERENCE_REQUIRED");
     }
+    _assertKeys(value, ["issuerTaxId", "invoiceNumber", "issueDate", "hash"], "invoiceReference");
     return [
         "<sf:" + (withHash ? "RegistroFacturacionInicialPeriodo" : "RegistroFacturacionAnomalo") + ">",
         _tag("IDEmisorFactura", _text(value.issuerTaxId, "invoice.issuerTaxId", 20)),
@@ -183,6 +211,7 @@ function _invoicePeriodXml(name, value) {
     if (!value || typeof value !== "object") {
         throw new TypeError("AEAT_EVENT_INVOICE_REFERENCE_REQUIRED:" + name);
     }
+    _assertKeys(value, ["issuerTaxId", "invoiceNumber", "issueDate", "hash"], name);
     return [
         "<sf:" + name + ">",
         _tag("IDEmisorFactura", _text(value.issuerTaxId, name + ".issuerTaxId", 20)),
@@ -197,6 +226,7 @@ function _eventReferenceXml(name, value) {
     if (!value || typeof value !== "object") {
         throw new TypeError("AEAT_EVENT_REFERENCE_REQUIRED:" + name);
     }
+    _assertKeys(value, ["eventType", "generatedAt", "eventHash"], name);
     return [
         "<sf:" + name + ">",
         _tag("TipoEvento", _eventType(value.eventType)),
@@ -257,6 +287,16 @@ function _eventDataXml(eventType, data) {
     let name;
     let body;
     if (eventType === "03") {
+        _assertKeys(data, [
+            "realizadoProcesoSobreIntegridadHuellasRegFacturacion",
+            "numeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas",
+            "realizadoProcesoSobreIntegridadFirmasRegFacturacion",
+            "numeroDeRegistrosFacturacionProcesadosSobreIntegridadFirmas",
+            "realizadoProcesoSobreTrazabilidadCadenaRegFacturacion",
+            "numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadCadena",
+            "realizadoProcesoSobreTrazabilidadFechasRegFacturacion",
+            "numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadFechas",
+        ], eventType);
         name = "LanzamientoProcesoDeteccionAnomaliasRegFacturacion";
         required(data, [
             "realizadoProcesoSobreIntegridadHuellasRegFacturacion",
@@ -275,6 +315,10 @@ function _eventDataXml(eventType, data) {
             count("numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadFechas", 7),
         ].join("");
     } else if (eventType === "04") {
+        _assertKeys(data, ["tipoAnomalia", "otrosDatosAnomalia", "registroFacturacionAnomalo"], eventType);
+        if (data.registroFacturacionAnomalo) {
+            _assertKeys(data.registroFacturacionAnomalo, ["issuerTaxId", "invoiceNumber", "issueDate"], "registroFacturacionAnomalo");
+        }
         name = "DeteccionAnomaliasRegFacturacion";
         required(data, ["tipoAnomalia"], eventType);
         body = _tag("TipoAnomalia", _anomalyType(data.tipoAnomalia)) +
@@ -289,6 +333,16 @@ function _eventDataXml(eventType, data) {
                 ].join("")
                 : "");
     } else if (eventType === "05") {
+        _assertKeys(data, [
+            "realizadoProcesoSobreIntegridadHuellasRegEvento",
+            "numeroDeRegistrosEventoProcesadosSobreIntegridadHuellas",
+            "realizadoProcesoSobreIntegridadFirmasRegEvento",
+            "numeroDeRegistrosEventoProcesadosSobreIntegridadFirmas",
+            "realizadoProcesoSobreTrazabilidadCadenaRegEvento",
+            "numeroDeRegistrosEventoProcesadosSobreTrazabilidadCadena",
+            "realizadoProcesoSobreTrazabilidadFechasRegEvento",
+            "numeroDeRegistrosEventoProcesadosSobreTrazabilidadFechas",
+        ], eventType);
         name = "LanzamientoProcesoDeteccionAnomaliasRegEvento";
         required(data, [
             "realizadoProcesoSobreIntegridadHuellasRegEvento",
@@ -307,6 +361,10 @@ function _eventDataXml(eventType, data) {
             count("numeroDeRegistrosEventoProcesadosSobreTrazabilidadFechas", 5),
         ].join("");
     } else if (eventType === "06") {
+        _assertKeys(data, ["tipoAnomalia", "otrosDatosAnomalia", "regEventoAnomalo"], eventType);
+        if (data.regEventoAnomalo) {
+            _assertKeys(data.regEventoAnomalo, ["eventType", "generatedAt", "eventHash"], "regEventoAnomalo");
+        }
         name = "DeteccionAnomaliasRegEvento";
         required(data, ["tipoAnomalia"], eventType);
         body = _tag("TipoAnomalia", _anomalyType(data.tipoAnomalia)) +
@@ -321,6 +379,11 @@ function _eventDataXml(eventType, data) {
                 ].join("")
                 : "");
     } else if (eventType === "08") {
+        _assertKeys(data, [
+            "startAt", "endAt", "initialInvoice", "finalInvoice",
+            "numberOfAltaRecords", "sumTaxQuota", "sumTotalAmount",
+            "numberOfAnulacionRecords", "recordsNoLongerRetained",
+        ], eventType);
         name = "ExportacionRegFacturacionPeriodo";
         required(data, [
             "startAt", "endAt", "initialInvoice", "finalInvoice",
@@ -339,6 +402,10 @@ function _eventDataXml(eventType, data) {
             _tag("RegistrosFacturacionExportadosDejanDeConservarse", _siNo(data.recordsNoLongerRetained, "recordsNoLongerRetained")),
         ].join("");
     } else if (eventType === "09") {
+        _assertKeys(data, [
+            "startAt", "endAt", "initialEvent", "finalEvent",
+            "numberOfEvents", "eventsNoLongerRetained",
+        ], eventType);
         name = "ExportacionRegEventoPeriodo";
         required(data, [
             "startAt", "endAt", "initialEvent", "finalEvent",
@@ -353,6 +420,11 @@ function _eventDataXml(eventType, data) {
             _tag("RegEventoExportadosDejanDeConservarse", _siNo(data.eventsNoLongerRetained, "eventsNoLongerRetained")),
         ].join("");
     } else if (eventType === "10") {
+        _assertKeys(data, [
+            "eventTypeSummary", "initialInvoice", "finalInvoice",
+            "numberOfAltaRecords", "sumTaxQuota", "sumTotalAmount",
+            "numberOfAnulacionRecords",
+        ], eventType);
         name = "ResumenEventos";
         required(data, [
             "eventTypeSummary", "numberOfAltaRecords",
@@ -482,7 +554,19 @@ export async function buildAeatRegistroEvento({
         generatedAt: normalizedGeneratedAt,
     });
     const dataXml = _eventDataXml(normalizedType, eventData);
-    const otherXml = _optionalTag("OtrosDatosEvento", otherEventData);
+    const approvedEventData = eventDecision.eventData;
+    const approvedOtherEventData = eventDecision.otherEventData;
+    if (eventData !== undefined && _stableJson(eventData) !== _stableJson(approvedEventData)) {
+        throw new TypeError("AEAT_EVENT_DATA_NOT_APPROVED");
+    }
+    if (otherEventData !== undefined && otherEventData !== approvedOtherEventData) {
+        throw new TypeError("AEAT_EVENT_OTHER_DATA_NOT_APPROVED");
+    }
+    const dataXml = _eventDataXml(normalizedType, approvedEventData);
+    const normalizedOtherEventData = approvedOtherEventData
+        ? _text(approvedOtherEventData, "otherEventData", 100)
+        : null;
+    const otherXml = _optionalTag("OtrosDatosEvento", normalizedOtherEventData);
     if (["07", "90"].includes(normalizedType) && !otherXml) {
         throw new TypeError("AEAT_EVENT_OTHER_DATA_REQUIRED");
     }
@@ -505,7 +589,7 @@ export async function buildAeatRegistroEvento({
     ].join("");
     const [xmlSha256, sourcePayloadSha256] = await Promise.all([
         hashSHA256(xml),
-        hashSHA256(JSON.stringify(sourceEvent.payload)),
+        hashSHA256(_stableJson(sourceEvent.payload)),
     ]);
     return Object.freeze({
         mode,
@@ -518,6 +602,7 @@ export async function buildAeatRegistroEvento({
         xmlSha256,
         recordHash: eventHash,
         eventHash,
+        eventType: normalizedType,
         sourceMovementId: sourceEvent._id,
         sourceMovementHash: sourceEvent.hash,
         sourcePayloadSha256,
