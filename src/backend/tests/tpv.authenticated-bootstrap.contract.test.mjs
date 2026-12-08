@@ -52,7 +52,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
 test("TPV server identity authentication is independent of page-role authorization", async () => {
     const security = await source("security.js");
     const start = security.indexOf("export async function getMyCajeroContext");
-    const end = security.indexOf("\\nexport async function requireCajero", start);
+    const end = security.indexOf("\nexport async function requireCajero", start);
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
 
