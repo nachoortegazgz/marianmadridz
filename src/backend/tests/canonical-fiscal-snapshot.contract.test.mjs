@@ -73,7 +73,7 @@ test("refund alone never infers annulment or rectification", () => {
     source, invoice, lines,
     originalDocument: { documentId: "INV-1", status: "ISSUED", totalMinor: 10890 },
     refundDisposition: { action: "NO_FISCAL", originalDocumentId: "INV-1", reasonCode: "CUSTOMER_RETURN", refundAmountMinor: 2000 }
-  }), /ISSUED_DOCUMENT_REFUND_REQUIRES_FISCAL_ACTION/);
+  }), /NON_FISCAL_REFUND_REQUIRES_NOT_ISSUED_DOCUMENT/);
 });
 test("annulment and R1-R5 rectification are distinct explicit AEAT actions", () => {
   const originalDocument = { documentId: "INV-1", status: "ISSUED", totalMinor: 10890 };
