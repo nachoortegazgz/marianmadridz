@@ -109,6 +109,11 @@ test("AEAT-SIF-06 validates signed response correlation, digest and validator ev
         certificateFingerprintSha256: "C".repeat(64),
         signatureProfile: request.profile,
         policyOid: request.policyOid,
+        canonicalizationAlgorithm: request.canonicalizationAlgorithm,
+        signatureMethodAlgorithm: request.signatureMethodAlgorithm,
+        digestMethodAlgorithm: request.digestMethodAlgorithm,
+        envelopedTransformAlgorithm: request.envelopedTransformAlgorithm,
+        xadesNamespace: request.xadesNamespace,
         adapterVersion: "adapter-test-1",
         validatorVersion: "validator-test-1",
         evidence: {
@@ -118,6 +123,13 @@ test("AEAT-SIF-06 validates signed response correlation, digest and validator ev
             signatureValidation: "PASS",
             certificateValidation: "PASS",
             policyValidation: "PASS",
+            certificateQualified: true,
+            certificateValidAtSigning: true,
+            certificateRevocationStatus: "GOOD",
+            certificateTrustListStatus: "QUALIFIED",
+            certificatePublicKeyAlgorithm: "RSA",
+            certificatePublicKeySizeBits: 2048,
+            certificateHolderRole: "ISSUER",
         },
     };
     assert.equal(validateAeatSigningResponse(request, response).status, "SIGNED_VALIDATED");
