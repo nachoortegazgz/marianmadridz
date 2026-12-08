@@ -1,4 +1,4 @@
-import { getMyCajeroContext } from "backend/security";
+import { getTpvIdentityContext } from "backend/security";
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
 import { logger } from "backend/logger";
@@ -78,7 +78,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
  * supplies only optional display metadata and never authorizes an operation.
  */
 export async function getTpvOperatorContext(traceId = null) {
-    const identity = await getMyCajeroContext(traceId);
+    const identity = await getTpvIdentityContext(traceId);
     const actorId = cleanText(identity?.actorId, 180) || "WIX_UNRESOLVED";
     const operatorId = cleanText(identity?.operatorId, 180) || actorId;
     const display = await resolveOperatorDisplayMapping(identity, traceId);
