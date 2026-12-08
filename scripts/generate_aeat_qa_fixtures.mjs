@@ -1,3 +1,4 @@
+// Reproducible, synthetic-only fixtures for offline AEAT XSD validation.
 import { mkdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
