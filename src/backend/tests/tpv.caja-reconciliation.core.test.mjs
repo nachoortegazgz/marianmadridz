@@ -255,7 +255,7 @@ test("synthetic QA opening fund migrates only under the explicit 300 EUR predica
     const migrated = buildCanonicalSyntheticLegacyCajaProjection(legacy, {
         traceId: "trace-synthetic-caja",
         actorId: "WIX_USER:admin",
-        expectedOpeningCash: 500,
+        expectedOpeningCash: 300,
         now: new Date("2026-12-08T10:00:00.000Z"),
     });
     const runtime = getTpvRuntimeState(migrated);
