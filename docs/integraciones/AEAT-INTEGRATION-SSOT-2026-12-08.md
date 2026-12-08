@@ -116,3 +116,17 @@ Fuentes:
 10. Completar declaración responsable, revisión profesional y gates de propietario antes de cualquier activación productiva.
 
 **No GO:** ninguna remisión AEAT, firma real, QR de producción ni activación fiscal está habilitada por esta rama. El objetivo de «100 % normativo» solo puede cerrarse cuando cada requisito legal/técnico tenga fuente vigente, artefacto fijado, test oficial/externo y evidencia Runtime, además de aprobación profesional y declaración responsable cuando proceda.
+
+
+## 7. Actualización V1.2 — generador XML aislado (2026-12-08)
+
+- Se añade `src/backend/aeatRecordBuilder.js` como serializador puro y determinista de `RegistroAlta` F1/F2 y `RegistroAnulacion`, con hash AEAT calculado desde los campos explícitos del DTO.
+- El módulo genera únicamente artefactos `LOCAL_FIXTURE` marcados `PRUEBA_ONLY` y `submissionAllowed=false`. No accede a CMS, no persiste, no firma y no transmite.
+- Se añade una factura sintética de remisión en `services/aeat_validator/tests/fixtures/aeat-reg-factu-prueba.xml`. La prueba Node compara el XML generado con el fixture golden; la suite Python valida el documento completo y el `RegistroAlta` anidado contra los XSD fijados.
+- El test Node se incorpora a Layer 1. El workflow Python del validador se amplía para ejecutarse en pull requests hacia `main` y ante cambios del generador/fixtures.
+- El generador no admite `TEST_EXTERNAL` ni `PRODUCTION`, no acepta tipos rectificativos R1–R5 y no sustituye validaciones de negocio AEAT. El fixture contiene NIF sintácticos de nueve caracteres que no se declaran válidos; no deben enviarse al portal externo.
+- **Pendiente:** ejecución CI de esta rama, integración del DTO con snapshots reales, encadenamiento AEAT persistente independiente, clasificación de rectificaciones, relay HTTP/mTLS, pruebas externas autenticadas y QR físico.
+
+El inventario completo de valores PRUEBA y de datos reales a recopilar está en `docs/qa/VERIFACTU-PLACEHOLDER-INVENTORY.md`.
+
+**No se ha cambiado** ningún writer de caja, CMS, `CONFIG_SISTEMA_FISCAL`, serie fiscal, ledger histórico, certificado ni endpoint productivo.
