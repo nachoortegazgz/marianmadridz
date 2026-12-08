@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { AEAT_SCHEMA_BUNDLE_SHA256, AEAT_SCHEMA_SET_VERSION } from "../aeatSchemaRegistry.js";
 
 import {
     AEAT_SOAP_TEST_ENDPOINT,
@@ -14,7 +15,7 @@ function validInput(overrides = {}) {
     const payloadXml =
         "<sfLR:RegFactuSistemaFacturacion xmlns:sfLR='https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroLR.xsd' />";
     const payloadXmlSha256 = sha256(payloadXml);
-    const schemaDigestSha256 = "A".repeat(64);
+    const schemaDigestSha256 = AEAT_SCHEMA_BUNDLE_SHA256;
     return {
         operation: "RegFactuSistemaFacturacion",
         environment: "TEST_EXTERNAL",
@@ -28,7 +29,7 @@ function validInput(overrides = {}) {
             schemaDigestSha256,
             rootElement: "RegFactuSistemaFacturacion",
             namespaceUri: "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroLR.xsd",
-            schemaVersion: "TikeV1.0",
+            schemaVersion: AEAT_SCHEMA_SET_VERSION,
             validatorVersion: "xsd-validator-test-1",
             recordCount: 1,
         },
@@ -115,7 +116,7 @@ test("AEAT-SOAP-05 supports the WSDL query operation with its own XSD namespace"
     const payloadXml =
         "<sfLRC:ConsultaFactuSistemaFacturacion xmlns:sfLRC='https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/ConsultaLR.xsd' />";
     const payloadXmlSha256 = sha256(payloadXml);
-    const schemaDigestSha256 = "B".repeat(64);
+    const schemaDigestSha256 = AEAT_SCHEMA_BUNDLE_SHA256;
     const request = buildAeatSoapRequest({
         operation: "ConsultaFactuSistemaFacturacion",
         environment: "TEST_EXTERNAL",
