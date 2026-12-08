@@ -31,6 +31,11 @@ const altaInput = {
     issueDate: "08-12-2026",
     invoiceType: "F1",
     operationDescription: "PRUEBA SINTETICA NO FISCAL",
+    recipient: {
+        legalName: "CLIENTE QA",
+        nif: "B12345678",
+        address: { street: "CALLE QA 1", cp: "28001", city: "MADRID", province: "MADRID" },
+    },
     taxBreakdown: [{
         impuesto: "01",
         taxRegimeKey: "01",
@@ -73,6 +78,7 @@ const remittance = buildAeatRemittanceXml({
             issueDate: altaInput.issueDate,
             invoiceType: altaInput.invoiceType,
             operationDescription: altaInput.operationDescription,
+            recipient: altaInput.recipient,
             taxBreakdown: altaInput.taxBreakdown,
             totalTax: altaInput.totalTax,
             totalAmount: altaInput.totalAmount,
