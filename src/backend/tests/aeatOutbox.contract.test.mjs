@@ -204,7 +204,7 @@ test("AEAT-OUTBOX-06 refuses raw XML, missing validator proof and unsupported re
     const invalid = { ...record(), recordType: "RegistroEvento", schemaKey: "REGISTRO_EVENTO" };
     await assert.rejects(
         () => buildAeatRecordPreparedEventItem(invalid, traceId),
-        /AEAT_OUTBOX_RECORD_METADATA_INVALID/,
+        /AEAT_OUTBOX_DECISION_TYPE_MISMATCH/,
     );
     const prepared = await buildAeatRecordPreparedEventItem(record(), traceId);
     await assert.rejects(
