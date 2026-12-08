@@ -72,7 +72,12 @@ Fuentes:
 - XAdES Enveloped, clase básica con política EPES AGE según especificación AEAT 0.1.5.
 - OID `urn:oid:2.16.724.1.3.1.1.2.1.9`; RSA/SHA-256 preferente; SHA-256 para digest del registro. El SHA-1 documentado se aplica al digest de la política AGE, no al registro.
 - Firmar solo el nodo `RegistroAlta`, `RegistroAnulacion` o `RegistroEvento`, nunca los contenedores superiores.
-- Certificado cualificado vigente, no revocado y con titularidad/representación admitida.
+- Canonicalización C14N 1.0: `http://www.w3.org/TR/2001/REC-xml-c14n-20010315`.
+- `SignatureMethod`: `http://www.w3.org/2001/04/xmldsig-more#rsa-sha256`.
+- `DigestMethod`: `http://www.w3.org/2001/04/xmlenc#sha256`; transform Enveloped: `http://www.w3.org/2000/09/xmldsig#enveloped-signature`.
+- Namespace XAdES del ejemplo AEAT: `http://uri.etsi.org/01903/v1.3.2#`.
+- Certificado cualificado de prestador de confianza admitido, vigente y no revocado en la fecha del registro; titular obligado emisor o representante autorizado. La especificación AEAT indica RSA con clave mínima de 1.024 bits; el proyecto puede fijar una política de seguridad más estricta, pero nunca inferior.
+- La respuesta del firmador debe aportar evidencia verificable de validación XSD, firma, política, cadena/TSL, vigencia/revocación, titularidad y tamaño de clave. La aserción del proveedor no sustituye un validador independiente.
 - Clave no exportable en HSM/KMS/TSP; Wix no recibe clave privada ni PFX.
 - La firma no equivale a remisión ni a aceptación AEAT.
 
@@ -86,7 +91,7 @@ Fuentes:
 
 - `aeatHash.js`: mantiene los builders Alta/Anulación con vectores oficiales AEAT v0.1.2 y añade la cadena/hash de RegistroEvento siguiendo los campos/orden oficiales. No se ha conectado a writers ni recalculado históricos. El documento hash AEAT no publica un vector golden de evento; su test actual es contractual propio, no vector oficial.
 - `aeatSif.js`: contrato de selección de modalidad y hand-off XAdES fail-closed. No genera XML, no valida XSD, no custodia certificado y no firma.
-- `aeatQr.js`: selecciona endpoint VERI*FACTU/NO VERI*FACTU y entorno de pruebas; el entorno predeterminado es `TEST_EXTERNAL`. La generación de URLs de producción permanece deshabilitada.
+- `aeatQr.js`: selecciona endpoint VERI*FACTU/NO VERI*FACTU y entorno de pruebas; el entorno predeterminado es `TEST_EXTERNAL`. La generación de URLs de producción permanece deshabilitada. El builder comprueba longitud y forma alfanumérica del NIF, pero aún no calcula su dígito/control ni sustituye la validación AEAT del NIF.
 - Tests: contratos para hash de evento, modalidad de firma, correlación/digest de hand-off y URL QR por modalidad/entorno.
 - La rama se ha creado desde el HEAD actual de `main`, sin arrastrar commits ajenos de ramas divergentes.
 
