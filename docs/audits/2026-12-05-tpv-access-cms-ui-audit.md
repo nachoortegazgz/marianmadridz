@@ -105,3 +105,8 @@ Fuente oficial: https://dev.wix.com/docs/api-reference/business-solutions/e-comm
 **[No comprobado]** Wix Preview/Runtime autenticado, colaborador USER, miembro MEMBER, operación de apertura, ciclo de venta/cobro, cierre X/Z y hardware.
 
 No declarar aceptación Runtime ni TPV terminada hasta completar esos casos.
+
+
+## Addendum de supersedencia de identidad — 2026-12-08
+
+Este documento conserva la auditoría histórica del 05-12. Sus afirmaciones sobre `auth.getTokenInfo()` opcional y ausencia de rechazo de visitantes dejaron de describir el código posterior: el `main` observado el 08-12 exige un token activo `USER`/`MEMBER` y además contiene un filtro de staff/rol para `MEMBER`. Ese segundo filtro contradice la decisión del propietario de que Wix nativo sea la única frontera de rol/página. La rama de limpieza separada propone eliminar el filtro de staff/rol, conservar únicamente la comprobación de token activo para atribución y retirar el wrapper sin consumidores `requireTpvOperator`. Consultar [STATE-NOW](../STATE-NOW.md) para el estado de `main` y la rama de limpieza.
