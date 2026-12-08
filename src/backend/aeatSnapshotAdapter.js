@@ -111,8 +111,8 @@ function _taxRate(value) {
     return fixed;
 }
 
-function _assertApprovedClassification(evidence, movement) {
-    if (!evidence || evidence.status !== "APPROVED" ||
+function _assertApprovedClassification(evidence, movement, environment) {
+    if (!evidence || evidence.environment !== environment || evidence.status !== "APPROVED" ||
         evidence.source !== "APPROVED_TAX_MATRIX" ||
         evidence.movementId !== movement._id ||
         evidence.movementHash?.toUpperCase() !== movement.hash?.toUpperCase()) {
@@ -131,8 +131,8 @@ function _assertApprovedClassification(evidence, movement) {
     }
 }
 
-function _assertDocumentDecision(decision, movement, payloadFiscal) {
-    if (!decision || decision.status !== "APPROVED" ||
+function _assertDocumentDecision(decision, movement, payloadFiscal, environment) {
+    if (!decision || decision.environment !== environment || decision.status !== "APPROVED" ||
         decision.recordType !== "RegistroAlta" ||
         decision.source !== "INVOICE_ISSUANCE" ||
         decision.emitterRole !== "EMISOR" ||
@@ -149,8 +149,9 @@ function _assertDocumentDecision(decision, movement, payloadFiscal) {
     }
 }
 
-function _assertAeatChain(chain, movement) {
+function _assertAeatChain(chain, movement, environment) {
     if (!chain ||
+        chain.environment !== environment ||
         chain.chainVersion !== AEAT_CHAIN_VERSION ||
         chain.algorithm !== AEAT_CHAIN_ALGORITHM ||
         chain.sourceMovementId !== movement._id ||
@@ -199,6 +200,9 @@ function _mapTaxBreakdown(payload, classificationEvidence) {
     }
     return payload.desgloseDetallado.map((line, index) => {
         if (!line || typeof line !== "object" ||
+            Object.keys(line).some((key) => ![
+                "base", "tipo", "cuota", "operationDescription", "units", "magnitude",
+            ].includes(key)) ||
             !Object.prototype.hasOwnProperty.call(line, "base") ||
             !Object.prototype.hasOwnProperty.call(line, "tipo") ||
             !Object.prototype.hasOwnProperty.call(line, "cuota")) {
@@ -251,11 +255,15 @@ function _mapSystemInfo(payload) {
 
 export function buildAeatAltaFromFiscalSnapshot({
     mode,
+    environment,
     movement,
     documentDecision,
     classificationEvidence,
     aeatChain,
 } = {}) {
+    if (!["QA", "PRODUCTION"].includes(environment)) {
+        throw new TypeError("AEAT_SNAPSHOT_ENVIRONMENT_REQUIRED");
+    }
     if (!movement || !movement._id || !movement.transactionId ||
         !movement.hash || !movement.payloadFiscal ||
         typeof movement.payloadFiscal !== "object" ||
@@ -263,9 +271,16 @@ export function buildAeatAltaFromFiscalSnapshot({
         throw new TypeError("AEAT_SNAPSHOT_MOVEMENT_OR_PAYLOAD_REQUIRED");
     }
     const payload = movement.payloadFiscal;
-    _assertApprovedClassification(classificationEvidence, movement);
-    _assertDocumentDecision(documentDecision, movement, payload);
-    _assertAeatChain(aeatChain, movement);
+    if (environment === "PRODUCTION" &&
+        (movement.isPruebaRecord === true ||
+            String(movement.transactionId).startsWith("PRUEBA-") ||
+            String(payload.numSerieFactura || "").startsWith("PRUEBA-") ||
+            movement.recordSource === "SYNTHETIC_TEST")) {
+        throw new TypeError("AEAT_SNAPSHOT_SYNTHETIC_RECORD_BLOCKED");
+    }
+    _assertApprovedClassification(classificationEvidence, movement, environment);
+    _assertDocumentDecision(documentDecision, movement, payload, environment);
+    _assertAeatChain(aeatChain, movement, environment);
     _assertSupportedFiscalSnapshot(payload);
 
     const taxBreakdown = _mapTaxBreakdown(payload, classificationEvidence);
@@ -303,5 +318,6 @@ export function buildAeatAltaFromFiscalSnapshot({
         classificationApprovalId: classificationEvidence.approvalId,
         aeatSequenceNumber: aeatChain.sequenceNumber,
         aeatChainVersion: aeatChain.chainVersion,
+        environment,
     });
 }
