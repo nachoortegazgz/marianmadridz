@@ -99,6 +99,7 @@ const slotsState = {
   calls: [],            // listAvailabilityTimeSlots payload audit trail
   getCalls: [],         // getAvailabilityTimeSlot positional argument audit trail
   getResponse: null,
+  filteredResponses: new Map(), // serviceId:resourceId -> exact resource-filtered slots
 };
 
 const nativeBookingsState = { bookings: [], error: null, calls: [] };
@@ -113,12 +114,17 @@ async function listAvailability(payload) {
   let slots = (slotsState.responses.get(svc) || []).slice();
   const reqRes = payload.resourceTypes?.[0]?.resourceIds;
   if (Array.isArray(reqRes) && reqRes.length) {
-    slots = slots.filter((s) => {
-      const groups = (s.availableResources || []).filter((g) => g.resourceTypeId === STAFF_TYPE);
-      if (groups.length === 0) return true;
-      const ids = groups.flatMap((g) => (g.resources || []).map((r) => String(r.id ?? r._id ?? r)));
-      return reqRes.some((rid) => ids.includes(String(rid)));
-    });
+    const filterKey = `${svc}:${reqRes.slice().sort().join(",")}`;
+    if (slotsState.filteredResponses.has(filterKey)) {
+      slots = slotsState.filteredResponses.get(filterKey).slice();
+    } else {
+      slots = slots.filter((s) => {
+        const groups = (s.availableResources || []).filter((g) => g.resourceTypeId === STAFF_TYPE);
+        if (groups.length === 0) return true;
+        const ids = groups.flatMap((g) => (g.resources || []).map((r) => String(r.id ?? r._id ?? r)));
+        return reqRes.some((rid) => ids.includes(String(rid)));
+      });
+    }
   }
   return { timeSlots: slots };
 }
@@ -145,7 +151,9 @@ mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabil
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::getAvailabilityTimeSlot',
   async (...args) => {
     slotsState.getCalls.push(args);
-    return slotsState.getResponse;
+    return typeof slotsState.getResponse === "function"
+      ? slotsState.getResponse(...args)
+      : slotsState.getResponse;
   });
 mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
   async (query, options) => {
@@ -174,6 +182,7 @@ function resetState() {
   slotsState.calls.length = 0;
   slotsState.getCalls.length = 0;
   slotsState.getResponse = null;
+  slotsState.filteredResponses.clear();
   nativeBookingsState.bookings = [];
   nativeBookingsState.error = null;
   nativeBookingsState.calls.length = 0;
@@ -203,6 +212,7 @@ function seedService(row, nativeOverrides = {}) {
     hidden: false,
     mainSlug: row.slug ? { name: row.slug } : null,
     addOnDetails: nativeAddonDetails,
+    staffMemberIds: Array.isArray(nativeOverrides.staffMemberIds) ? nativeOverrides.staffMemberIds : [],
     onlineBooking: { enabled: row.onlineBooking !== false },
     payment: {
       rateType: "FIXED",
@@ -1889,13 +1899,13 @@ test('RES-CONTRACT-01 exports surface frozen (v10)', () => {
 });
 
 
-test('RES-RECHECK-02 exact internal F2 revalidation accepts only online-disabled policy violation', async () => {
+test('RES-RECHECK-02 exact internal F2 revalidation uses GetAvailabilityTimeSlot and permits only online-disabled policy', async () => {
   resetState();
   const row = baseServiceRow({ clientHidden: true });
   const staffResourceId = guid();
   seedService(row);
-  slotsState.responses.set(row.serviceId, [
-    availSlot('2026-10-20T12:00:00', '2026-10-20T12:40:00', [staffResourceId], {
+  slotsState.getResponse = {
+    timeSlot: availSlot('2026-10-20T12:00:00', '2026-10-20T12:40:00', [staffResourceId], {
       bookable: false,
       bookingPolicyViolations: {
         bookOnlineDisabled: true,
@@ -1903,7 +1913,7 @@ test('RES-RECHECK-02 exact internal F2 revalidation accepts only online-disabled
         tooLateToBook: false,
       },
     }),
-  ]);
+  };
 
   const result = await RW.revalidateExactAvailabilitySlot({
     serviceId: row.serviceId,
@@ -1916,12 +1926,112 @@ test('RES-RECHECK-02 exact internal F2 revalidation accepts only online-disabled
   assert.strictEqual(result.status, 'SUCCESS');
   assert.strictEqual(result.data.resourceId, staffResourceId);
   assert.deepStrictEqual(result.data.candidateResourceIds, [staffResourceId]);
-  assert.strictEqual(slotsState.calls.length, 1);
-  assert.strictEqual(slotsState.calls[0].bookable, undefined);
-  assert.deepStrictEqual(slotsState.calls[0].bookingPolicyViolations, {
-    tooEarlyToBook: false,
-    tooLateToBook: false,
+  assert.strictEqual(slotsState.getCalls.length, 1);
+  assert.strictEqual(slotsState.getCalls[0][0], row.serviceId);
+  assert.strictEqual(slotsState.getCalls[0][5].resourceTypes[0].resourceIds[0], staffResourceId);
+  assert.strictEqual(slotsState.calls.length, 0, 'detailed Get API is used before resource fallback');
+});
+
+test('RES-STAFF-04 empty availableResources resolves assigned service resource and revalidates it', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const assignedResourceId = guid();
+  const row = baseServiceRow();
+  seedService(row, { staffMemberIds: [assignedResourceId] });
+  const rawSlot = {
+    localStartDate: '2026-10-20T12:00:00',
+    localEndDate: '2026-10-20T13:00:00',
+    bookable: true,
+    availableResources: [],
+  };
+  slotsState.responses.set(row.serviceId, [rawSlot]);
+  slotsState.getResponse = { timeSlot: rawSlot };
+  slotsState.filteredResponses.set(`${row.serviceId}:${assignedResourceId}`, [rawSlot]);
+
+  const result = await RW._resolveStaffForSlotInternal({
+    serviceId: row.serviceId,
+    f1Start: rawSlot.localStartDate,
+    f1End: rawSlot.localEndDate,
   });
+
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.strictEqual(result.data.resourceId, assignedResourceId);
+  assert.deepStrictEqual(result.data.candidateResourceIds, [assignedResourceId]);
+  assert.ok(slotsState.getCalls.length >= 1, 'exact slot details are requested from Wix');
+  assert.ok(
+    slotsState.calls.some((payload) =>
+      payload.resourceTypes?.some((group) => group.resourceIds?.includes(assignedResourceId))
+    ),
+    'assigned resource is revalidated through Wix resourceTypes filtering'
+  );
+});
+
+test('RES-DUAL-RESOURCE-01 empty F1/F2 resource arrays resolve each phase from native service assignments', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const assignedResourceId = guid();
+  const f2ServiceId = guid();
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    exposureDuration: 10,
+    phase1Duration: 60,
+    phase2Duration: 30,
+  });
+  const f2 = baseServiceRow({
+    serviceId: f2ServiceId,
+    clientHidden: true,
+    phase1Duration: 30,
+    totalDuration: 30,
+    locationId: f1.locationId,
+  });
+  seedService(f1, { staffMemberIds: [assignedResourceId] });
+  seedService(f2, { staffMemberIds: [assignedResourceId] });
+
+  const f1Slot = {
+    localStartDate: '2026-10-20T09:00:00',
+    localEndDate: '2026-10-20T10:00:00',
+    bookable: true,
+    availableResources: [],
+  };
+  const f2Slot = {
+    localStartDate: '2026-10-20T10:10:00',
+    localEndDate: '2026-10-20T10:40:00',
+    bookable: false,
+    bookingPolicyViolations: {
+      bookOnlineDisabled: true,
+      tooEarlyToBook: false,
+      tooLateToBook: false,
+    },
+    availableResources: [],
+  };
+  slotsState.responses.set(f1.serviceId, [f1Slot]);
+  slotsState.responses.set(f2ServiceId, [f2Slot]);
+  slotsState.filteredResponses.set(`${f1.serviceId}:${assignedResourceId}`, [f1Slot]);
+  slotsState.filteredResponses.set(`${f2ServiceId}:${assignedResourceId}`, [f2Slot]);
+  slotsState.getResponse = async (serviceId, start, end) => ({
+    timeSlot: serviceId === f1.serviceId ? f1Slot : f2Slot,
+  });
+
+  const available = await RW._getCertifiedDualSlotsInternal(f1.serviceId, '', '2026-10-20');
+  assert.strictEqual(available.status, 'SUCCESS');
+  assert.strictEqual(available.data.length, 1);
+  assert.strictEqual(available.data[0].resourceId, assignedResourceId);
+  assert.strictEqual(available.data[0].slotF1.resourceId, assignedResourceId);
+  assert.strictEqual(available.data[0].slotF2.resourceId, assignedResourceId);
+
+  const resolved = await RW._resolveStaffForSlotInternal({
+    serviceId: f1.serviceId,
+    f1Start: f1Slot.localStartDate,
+    f1End: f1Slot.localEndDate,
+    f2Start: f2Slot.localStartDate,
+    f2End: f2Slot.localEndDate,
+  });
+  assert.strictEqual(resolved.status, 'SUCCESS', JSON.stringify(resolved));
+  assert.strictEqual(resolved.data.resourceId, assignedResourceId);
+  assert.deepStrictEqual(resolved.data.candidateResourceIds, [assignedResourceId]);
+  assert.strictEqual(resolved.data.slotF1.serviceId, f1.serviceId);
+  assert.strictEqual(resolved.data.slotF2.serviceId, f2ServiceId);
 });
 
 // ---------------------------------------------------------------------------
