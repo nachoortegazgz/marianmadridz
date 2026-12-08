@@ -167,7 +167,7 @@ Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivament
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera nativa:** el acceso a la página TPV lo controla exclusivamente la configuración nativa de permisos de página de Wix. Los WebMethods usan `Permissions.Anyone` para no introducir una segunda frontera de acceso. Backend, controlador y widget no filtran por token, tipo de sujeto, siteId, rol o MapaStaff; la identidad se usa solo para atribución.
+- **Frontera nativa:** Wix controla exclusivamente la visibilidad y los roles de la página TPV. Los WebMethods usan `Permissions.Anyone`; el backend exige token activo USER/MEMBER para autenticar y atribuir la llamada, pero no filtra por staff, rol, siteId o MapaStaff.
 - **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -260,7 +260,7 @@ Ambos roles tienen acceso a la página y permiso funcional para operar todos los
 **Regla de implementación:** Wix decide quién entra en la página. El código TPV no vuelve a decidir quién puede operar. No añadir comprobaciones ni bloqueos por usuario, rol, `memberId`, `contactId`, `subjectId`, tipo de identidad, `siteId`, colaborador, `MapaStaff` o `rolWebsite` en backend, controlador o HTML.
 
 - Los diez módulos WebMethod TPV v3 usan `Permissions.Anyone`; no usan `Permissions.SiteMember`/`Permissions.Admin` ni guards `requireAdmin`, `requireCajero`, `requireTpvOperator`, `isAdmin` o `isCajero`.
-- `getMyCajeroContext()` y `resolveTpvContext()` solo intentan obtener identidad para atribución y rate limit. La identidad ausente/no resuelta produce `WIX_UNRESOLVED`; no deniega la operación.
+- `getMyCajeroContext()` exige token Wix activo `USER`/`MEMBER`; si no existe o no se resuelve, devuelve error de autenticación. No consulta ficha de staff ni exige rol. `resolveTpvContext()` añade atribución técnica y rate limit.
 - `MapaStaff` puede aportar un nombre visible opcional; nunca concede, deniega ni modifica permisos TPV.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC ni autorización por operador.
 - Los botones pueden permanecer deshabilitados por precondiciones de negocio (sesión de caja, datos/importe válidos, confirmación externa, función no soportada o estado de conciliación), nunca por identidad o rol.
