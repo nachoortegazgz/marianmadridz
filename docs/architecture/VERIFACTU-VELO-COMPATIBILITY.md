@@ -1,0 +1,48 @@
+# Veri*Factu OSS — compatibilidad previa con Wix Velo
+
+**Rama:** `feat/verifactu-oss`  
+**Estado:** FASE 0 — auditoría de manifiestos; prueba Node CJS incorporada al CI.  
+**No equivale a compatibilidad certificada con Wix Velo.**
+
+## Resultado de inspección de manifiestos
+
+| Candidato | CJS declarado | Dependencias nativas | Decisión |
+|---|---|---|---|
+| `@verifactu-js/core@0.2.1` + `validation@0.1.1` + `qr@0.1.2` + `xml@0.1.1` | Cada paquete publica una condición `exports.require` a `.cjs`; `type: module` también está declarado | No aparecen dependencias nativas en los manifiestos inspeccionados. QR declara `qrcode` como peer opcional | Candidato para prueba CJS en Node; no instalar todavía en Velo |
+| `@doscientos/verifactu@0.1.26` | Publica `exports.require` a `dist/index.cjs` | Dependencia directa `libxmljs2@0.37.0` | Rechazado para Wix Velo por dependencia nativa |
+
+Fuentes: manifiestos oficiales publicados en los repositorios de los proyectos:
+- https://github.com/verifactu-js/verifactu-js
+- https://github.com/doscientos-es/verifactu
+
+## Interpretación
+
+1. **Candidato A no es ESM-only.** Sus manifiestos declaran `type: module`, pero también una rama `require` explícita con salida CommonJS `.cjs`. Esto permite probar `require()` en Node. La existencia de esa condición no prueba que el empaquetador/runtime de Wix seleccione esa rama desde código Velo.
+2. **Candidato B es dual ESM/CJS**, pero depende de `libxmljs2`, módulo nativo. Wix documenta que los módulos nativos no son compatibles con su runtime. Se descarta aunque el punto de entrada CJS exista.
+3. La prueba automatizada verifica carga real mediante `require()` en Node y detecta la dependencia nativa declarada de B. No simula Wix CLI ni Wix Preview.
+4. Wix documenta que paquetes npm y todas sus dependencias deben ser compatibles con su runtime; los módulos ES y los módulos nativos no son compatibles. Por tanto, A solo puede pasar a una prueba Velo después de comprobar en el sitio de ensayo cómo resuelve Wix la rama CJS. Si Wix resuelve `import` a la rama ESM, A no se instala.
+
+## Fases de implementación — bloqueadas por contrato
+
+- [x] F0. Inspección de manifests y decisión preliminar de dependencias.
+- [ ] F0.1. Ejecutar el smoke CJS Node en GitHub Actions y guardar la salida.
+- [ ] F0.2. Prueba real de carga en Wix Preview/CLI aislado, sin writers.
+- [ ] F1. Contrato AEAT/XML actualizado contra XSD y documentación técnica oficial vigente.
+- [ ] F2. Adaptador de hash/encadenamiento y tests vectoriales AEAT; no recalcular históricos.
+- [ ] F3. Outbox idempotente append-only en RegistroIntegracion, sin envío.
+- [ ] F4. Integración de altas F1/F2 y anulaciones en writers TPV tras mapear contratos reales.
+- [ ] F5. QR tributario conforme a URL oficial y prueba de escaneo/impresión 30–40 mm, nivel M.
+- [ ] F6. Auto-chequeo Admin de cadena con permisos en backend, trazabilidad y evidencias.
+- [ ] F7. Validación E2E de TPV/reservas, asesoría y declaración responsable del productor.
+- [ ] F8. Remisión AEAT mTLS separada, no incluida en esta fase.
+
+## Bloqueos de integración
+
+- `aeatHash.js` declara expresamente que no está conectado a writers; sus comentarios exigen reconciliar los campos fuente inmutables y el contrato XML antes de integrar.
+- `eventLog.js` ya falla en cerrado si falta o está incompleta la configuración fiscal singleton. No introducir placeholders en el singleton operativo.
+- El QR no debe imprimirse como QR tributario hasta que el documento sea factura emitida y su URL siga la especificación AEAT vigente.
+- No se puede afirmar cumplimiento SIF por instalar una librería. La declaración responsable corresponde al productor del sistema final.
+
+## Fuente normativa primaria
+
+La Orden HAC/1177/2024 exige XML UTF-8 para registros de alta/anulación; define los subconjuntos de campos de hash en el artículo 13 y QR de 30–40 mm, ISO/IEC 18004, nivel M en el artículo 21. El dossier y los tests deben fijarse a las versiones vigentes de las especificaciones AEAT, no a README de paquetes.
