@@ -64,20 +64,20 @@ export function buildAeatQrUrl(input = {}) {
     const nif = _requiredAscii(issuerTaxId, 9)?.toUpperCase();
     const seriesNumber = _requiredAscii(invoiceNumber, 60);
     const formattedDate = _formatIssueDate(issueDate);
-    const cents = typeof totalAmount === "number" && Number.isFinite(totalAmount)
-        ? Math.round(totalAmount * 100)
-        : Number.NaN;
-
-    if (!nif || nif.length !== 9 || !seriesNumber || !formattedDate ||
-        !Number.isSafeInteger(cents) || cents < 0 || cents > 99999999999999) {
+    const amountText = typeof totalAmount === "number" && Number.isFinite(totalAmount)
+        ? String(totalAmount)
+        : "";
+    const amountMatch = /^(0|[1-9]\\d{0,11})(?:\\.(\\d{1,2}))?$/.exec(amountText);
+    if (!nif || nif.length !== 9 || !seriesNumber || !formattedDate || !amountMatch) {
         throw new Error("FISCAL_QR_INPUT_INVALID");
     }
+    const amount = amountMatch[1] + "." + (amountMatch[2] || "").padEnd(2, "0");
 
     const params = [
         `nif=${encodeURIComponent(nif)}`,
         `numserie=${encodeURIComponent(seriesNumber)}`,
         `fecha=${encodeURIComponent(formattedDate)}`,
-        `importe=${encodeURIComponent((cents / 100).toFixed(2))}`,
+        `importe=${encodeURIComponent(amount)}`,
     ];
     return `${QR_ENDPOINTS[mode][environment]}?${params.join("&")}`;
 }
