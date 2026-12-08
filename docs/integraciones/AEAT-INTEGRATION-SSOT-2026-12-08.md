@@ -62,6 +62,8 @@ Fuentes:
 
 ### 4.2 XML / SOAP
 - Usar los namespaces, secuencias, tipos, enumeraciones y límites de los XSD fijados.
+- El WSDL 1.0.3 publica SOAP 1.1 document/literal; el endpoint de pruebas VERI*FACTU es `https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`. La operación usa `SOAPAction` vacío y `Content-Type: text/xml; charset=utf-8`.
+- El contrato del proyecto admite como máximo 1.000 registros de remisión por solicitud, conforme a `SuministroLR.xsd`.
 - El WSDL define SOAP 1.1 document/literal y operaciones `RegFactuSistemaFacturacion` y `ConsultaFactuSistemaFacturacion` para el servicio VERI*FACTU.
 - Límite del esquema de envío: máximo 1.000 registros por mensaje.
 - Procesar respuesta global y respuesta por registro; estados globales `Correcto`, `ParcialmenteCorrecto`, `Incorrecto`; estados por registro `Correcto`, `AceptadoConErrores`, `Incorrecto`.
@@ -91,6 +93,7 @@ Fuentes:
 
 - `aeatHash.js`: mantiene los builders Alta/Anulación con vectores oficiales AEAT v0.1.2 y añade la cadena/hash de RegistroEvento siguiendo los campos/orden oficiales. No se ha conectado a writers ni recalculado históricos. El documento hash AEAT no publica un vector golden de evento; su test actual es contractual propio, no vector oficial.
 - `aeatSif.js`: contrato de selección de modalidad y hand-off XAdES fail-closed. No genera XML, no valida XSD, no custodia certificado y no firma.
+- `aeatSoap.js`: construye el sobre SOAP 1.1 document/literal para el endpoint externo de pruebas, exige una atestación XSD que corresponda al digest exacto del payload y limita la remisión a 1.000 registros. No envía HTTP, no usa mTLS, no interpreta respuestas y no contiene XSD local.
 - `aeatQr.js`: selecciona endpoint VERI*FACTU/NO VERI*FACTU y entorno de pruebas; el entorno predeterminado es `TEST_EXTERNAL`. La generación de URLs de producción permanece deshabilitada. El builder comprueba longitud y forma alfanumérica del NIF, pero aún no calcula su dígito/control ni sustituye la validación AEAT del NIF.
 - Tests: contratos para hash de evento, modalidad de firma, correlación/digest de hand-off y URL QR por modalidad/entorno.
 - La rama se ha creado desde el HEAD actual de `main`, sin arrastrar commits ajenos de ramas divergentes.
