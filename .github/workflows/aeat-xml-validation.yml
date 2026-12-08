@@ -11,6 +11,7 @@ on:
       - src/backend/aeatSif.js
       - src/backend/aeatXadesClient.js
       - src/backend/mmSecrets.js
+      - src/backend/secretAccess.js
       - src/backend/dataAccessPolicy.js
       - src/backend/aeatHash.js
       - src/backend/aeatSchemaRegistry.js
@@ -36,6 +37,7 @@ on:
       - src/backend/aeatSif.js
       - src/backend/aeatXadesClient.js
       - src/backend/mmSecrets.js
+      - src/backend/secretAccess.js
       - src/backend/aeatHash.js
       - src/backend/aeatSchemaRegistry.js
       - src/backend/tests/aeatXml.contract.test.mjs
