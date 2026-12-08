@@ -116,3 +116,18 @@ Fuentes:
 10. Completar declaración responsable, revisión profesional y gates de propietario antes de cualquier activación productiva.
 
 **No GO:** ninguna remisión AEAT, firma real, QR de producción ni activación fiscal está habilitada por esta rama. El objetivo de «100 % normativo» solo puede cerrarse cuando cada requisito legal/técnico tenga fuente vigente, artefacto fijado, test oficial/externo y evidencia Runtime, además de aprobación profesional y declaración responsable cuando proceda.
+
+
+## 7. Actualización de estado — auditoría V1.1 (2026-12-08)
+
+Esta sección prevalece sobre los puntos 1 y 3 del apartado 6, que quedaron desactualizados tras integrar los artefactos y el validador.
+
+- **Completado en código/repositorio:** bundle XSD/WSDL oficial descargado y fijado en `docs/integraciones/aeat-artifacts/2026-12-08/official/`; manifiesto, SHA-256 por artefacto y digest agregado registrados; `aeatSchemaRegistry.js` fija versión y digest.
+- **Completado en código/repositorio:** biblioteca aislada `services/aeat_validator/validator.py` con validación contra esquemas locales y parser seguro; la validación offline y los gates asociados constan en CI. No se ha desplegado como servicio HTTP.
+- **Pendiente real:** generar XML de negocio `RegistroAlta`, `RegistroAnulacion` y `RegFactuSistemaFacturacion` desde un DTO fiscal canónico y validado. No existe todavía fixture positivo de negocio que pruebe la transformación completa.
+- **Bloqueo de integridad:** `eventLog.js` encadena actualmente `hash`/`previousRecordHash` mediante el hash interno del ledger. `payloadFiscal.huella` refleja ese hash interno; no es la huella AEAT de `aeatHash.js`. No se debe mapear a `Huella` XML ni modificar históricos.
+- **Bloqueo de clasificación:** `_buildFiscalPayloadSnapshot()` contiene fallbacks F1, régimen 01, calificación S1 y expedición E. Antes de generar XML debe existir un contrato que garantice que cada valor procede de hechos fiscales confirmados y no de un fallback genérico.
+- **Bloqueo de rectificaciones/anulaciones:** no está probado el mapping de cada evento de reembolso/rectificación a `RegistroAlta` rectificativo o `RegistroAnulacion`; el tipo de registro no se deduce del signo del importe ni de `movementType`.
+- **Siguiente gate técnico:** cerrar el DTO fiscal y el encadenamiento AEAT independiente; después implementar el XML determinista y validarlo contra el bundle fijado. El análisis completo está en `docs/architecture/VERIFACTU-V1-1-XML-CONTRACT-GATE.md`.
+
+**No se ha cambiado** Wix CMS, el singleton `CONFIG_SISTEMA_FISCAL`, los writers, las series históricas, los certificados, el relay ni los endpoints de producción.
