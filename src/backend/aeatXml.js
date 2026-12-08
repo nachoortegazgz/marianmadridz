@@ -22,7 +22,17 @@ const NS_LR =
     "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroLR.xsd";
 const NS_SF =
     "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroInformacion.xsd";
-const REGIME_KEYS = new Set(["01"]);
+
+function _assertOnlyKeys(value, allowed, field) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new TypeError("AEAT_XML_OBJECT_REQUIRED:" + field);
+    }
+    for (const key of Object.keys(value)) {
+        if (!allowed.includes(key)) {
+            throw new TypeError("AEAT_XML_UNSUPPORTED_FIELD:" + field + "." + key);
+        }
+    }
+}
 
 function _requiredText(value, field, maxLength) {
     if (typeof value !== "string") {
@@ -88,12 +98,6 @@ function _amountCents(value, field) {
     return Number(match[1]) * 100 + Number(match[2]);
 }
 
-function _formatMoney(cents) {
-    const whole = Math.floor(cents / 100);
-    const fraction = String(cents % 100).padStart(2, "0");
-    return whole + "." + fraction;
-}
-
 function _taxRate(value) {
     const rate = _requiredText(value, "taxRate", 6);
     if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(rate)) {
@@ -103,6 +107,10 @@ function _taxRate(value) {
 }
 
 function _systemInfo(systemInfo = {}) {
+    _assertOnlyKeys(systemInfo, [
+        "legalName", "nif", "softwareName", "softwareId", "version",
+        "installationNumber", "soloVerifactu", "multiOT", "multipleOT",
+    ], "systemInfo");
     const legalName = _requiredText(systemInfo.legalName, "systemInfo.legalName", 120);
     const nif = _nif(systemInfo.nif, "systemInfo.nif");
     const softwareName = _requiredText(systemInfo.softwareName, "systemInfo.softwareName", 30);
@@ -151,6 +159,13 @@ function _systemInfoXml(systemInfo) {
 }
 
 function _chain(input, issuerTaxId) {
+    if (input.previousRecord) {
+        _assertOnlyKeys(
+            input.previousRecord,
+            ["issuerTaxId", "invoiceNumber", "issueDate", "hash"],
+            "previousRecord",
+        );
+    }
     if (typeof input.isFirstRecord !== "boolean") {
         throw new TypeError("AEAT_XML_FIRST_RECORD_FLAG_REQUIRED");
     }
@@ -199,6 +214,7 @@ function _chain(input, issuerTaxId) {
 
 function _recipientXml(recipient) {
     if (!recipient) return "";
+    _assertOnlyKeys(recipient, ["legalName", "nif"], "recipient");
     const legalName = _requiredText(recipient.legalName, "recipient.legalName", 120);
     const nif = _nif(recipient.nif, "recipient.nif");
     return "<sf:Destinatarios><sf:IDDestinatario>" +
@@ -208,6 +224,13 @@ function _recipientXml(recipient) {
 }
 
 function _buildAlta(input, declareNamespace) {
+    _assertOnlyKeys(input, [
+        "mode", "issuer", "systemInfo", "invoiceNumber", "issueDate",
+        "invoiceType", "operationDescription", "recipient", "taxBreakdown",
+        "totalTax", "totalAmount", "generatedAt", "isFirstRecord",
+        "previousRecord", "previousHash",
+    ], "RegistroAlta");
+    _assertOnlyKeys(input.issuer, ["taxId", "legalName"], "issuer");
     if (input.mode !== "VERIFACTU") {
         throw new TypeError("AEAT_XML_BUILDER_SUPPORTS_VERIFACTU_ONLY");
     }
@@ -237,6 +260,11 @@ function _buildAlta(input, declareNamespace) {
     let baseCents = 0;
     let taxCents = 0;
     const breakdownXml = input.taxBreakdown.map((line, index) => {
+        _assertOnlyKeys(
+            line,
+            ["impuesto", "taxRegimeKey", "operationClassification", "taxRate", "baseAmount", "taxQuota"],
+            "taxBreakdown[" + index + "]",
+        );
         if (!line || line.impuesto !== "01" ||
             line.taxRegimeKey !== "01" ||
             line.operationClassification !== "S1") {
@@ -314,6 +342,12 @@ function _buildAlta(input, declareNamespace) {
 }
 
 function _buildAnulacion(input, declareNamespace) {
+    _assertOnlyKeys(input, [
+        "mode", "issuer", "systemInfo", "canceledInvoiceNumber",
+        "canceledIssueDate", "generatedAt", "isFirstRecord",
+        "previousRecord", "previousHash",
+    ], "RegistroAnulacion");
+    _assertOnlyKeys(input.issuer, ["taxId", "legalName"], "issuer");
     if (input.mode !== "VERIFACTU") {
         throw new TypeError("AEAT_XML_BUILDER_SUPPORTS_VERIFACTU_ONLY");
     }
@@ -379,6 +413,15 @@ export function buildAeatAnulacionRecord(input = {}) {
 }
 
 export function buildAeatRemittanceXml(input = {}) {
+    _assertOnlyKeys(
+        input,
+        ["mode", "issuer", "systemInfo", "representative", "records"],
+        "remittance",
+    );
+    _assertOnlyKeys(input.issuer, ["taxId", "legalName"], "issuer");
+    if (input.representative) {
+        _assertOnlyKeys(input.representative, ["legalName", "nif"], "representative");
+    }
     if (input.mode !== "VERIFACTU") {
         throw new TypeError("AEAT_XML_BUILDER_SUPPORTS_VERIFACTU_ONLY");
     }
@@ -395,17 +438,33 @@ export function buildAeatRemittanceXml(input = {}) {
         if (!record || typeof record !== "object") {
             throw new TypeError("AEAT_XML_REMITTANCE_RECORD_INVALID:" + index);
         }
-        const common = {
-            mode: input.mode,
-            issuer: { taxId: issuerTaxId, legalName: issuerLegalName },
-            systemInfo,
-            ...record,
-        };
         if (record.recordType === "RegistroAlta") {
-            return _buildAlta(common, false);
+            _assertOnlyKeys(record, [
+                "recordType", "invoiceNumber", "issueDate", "invoiceType",
+                "operationDescription", "recipient", "taxBreakdown", "totalTax",
+                "totalAmount", "generatedAt", "isFirstRecord", "previousRecord",
+                "previousHash",
+            ], "records[" + index + "]");
+            const { recordType, ...recordFields } = record;
+            return _buildAlta({
+                mode: input.mode,
+                issuer: { taxId: issuerTaxId, legalName: issuerLegalName },
+                systemInfo,
+                ...recordFields,
+            }, false);
         }
         if (record.recordType === "RegistroAnulacion") {
-            return _buildAnulacion(common, false);
+            _assertOnlyKeys(record, [
+                "recordType", "canceledInvoiceNumber", "canceledIssueDate",
+                "generatedAt", "isFirstRecord", "previousRecord", "previousHash",
+            ], "records[" + index + "]");
+            const { recordType, ...recordFields } = record;
+            return _buildAnulacion({
+                mode: input.mode,
+                issuer: { taxId: issuerTaxId, legalName: issuerLegalName },
+                systemInfo,
+                ...recordFields,
+            }, false);
         }
         throw new TypeError("AEAT_XML_REMITTANCE_RECORD_TYPE_INVALID:" + index);
     });
