@@ -68,13 +68,16 @@ La consulta de Secrets Manager fue de metadatos; no se leyeron ni mostraron valo
 
 **Baseline de código:** `main` contiene los merges de PR #1039 y #1038; commit funcional final `f413ca91cc5db7e75a67571dabcadd30f6af820e`. La documentación rectora se consolidó en `main` después de los merges; consultar el historial de `main` para el HEAD documental vigente.
 
-### Pendiente inmediato de verificación
-- PR #1039: CI pre-merge SUCCESS en SHA `aabc1470...` (123 suites / 1.101 PASS / 0 FAIL, tres verificadores SDK, ESLint y Gitleaks). El workflow backend post-merge quedó CANCELLED; se solicitó reejecución del job, pero no se ha obtenido un run final verificable para ese commit.
-- PR #1038: CI pre-merge SUCCESS en SHA `6435e801...`. En el último sondeo, el backend post-merge [47963507991](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963507991) había completado instalación, auditoría de dependencias, smoke Node CJS, Layer 1 y Layer 2; la suite completa seguía IN_PROGRESS y los verificadores SDK/ESLint pendientes. No declarar PASS global hasta terminar.
-- Secret scanning post-merge de ambos commits: SUCCESS.
-- La regla `@wix/cli/no-invalid-backend-import` continúa desactivada en ESLint.
-- `npm audit`/upload fueron SKIPPED en CI pre-merge #1039; en la reejecución #1038, los pasos Audit dependencies y Upload npm audit report terminaron SUCCESS.
-
+### Verificación CI post-merge cerrada
+- Código combinado de #1039 + #1038: Backend offline quality gates [47963507991](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963507991) SUCCESS sobre el commit funcional final `f413ca91...`.
+- Salida: Layer 1 40 suites / 548 PASS / 0 FAIL; Layer 2 21 suites / 271 PASS / 0 FAIL; total 123 suites / 1.101 PASS / 0 FAIL.
+- Wix eCommerce Cart, Order Transactions y TPV SDK verifiers SUCCESS; ESLint SUCCESS; Audit dependencies y Upload npm audit report SUCCESS.
+- Node CJS: candidato A `@verifactu-js/*` cargó los cuatro paquetes con `ok:true`; candidato B `@doscientos/verifactu` presenta dependencia nativa `libxmljs2` y queda descartado para Velo.
+- Gitleaks post-merge #1038 [47963507847](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963507847) y #1039 [47963457192](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963457192): SUCCESS.
+- El backend post-merge individual de #1039 [47963457256](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47963457256) fue CANCELLED por el siguiente push; el run SUCCESS de #1038 se ejecutó sobre un commit descendiente que incluye también el merge de #1039, por lo que valida el código combinado.
+- Limitación: `.eslintrc.json` mantiene desactivada `@wix/cli/no-invalid-backend-import`; ESLint SUCCESS no cubre esa regla.
+- F0.1 Node CJS está probado. F0.2 Wix Preview/CLI real continúa pendiente.
+ 
 ### Incidencias abiertas conocidas
 - [#416 P0 — compensaciones fiscales y singleton de caja](https://github.com/nachoortegazgz/marianmadridz/issues/416): tres compensaciones `PENDING_RECOVERY`; no reintentar, completar, borrar ni crear ledgers/cierres sin correlación de origen y autorización.
 - [#209 P0 — SIF propio / Veri*Factu](https://github.com/nachoortegazgz/marianmadridz/issues/209): identidad del SIF, ámbito, declaración responsable, contratos XML/hash, remisión y pruebas AEAT pendientes. La fecha límite indicada en el issue debe revalidarse con BOE/AEAT antes de usarla como decisión legal.
@@ -91,7 +94,7 @@ La consulta de Secrets Manager fue de metadatos; no se leyeron ni mostraron valo
 
 **Decisión vigente: NO-GO comercial.**
 
-## 7. Documentación rectora
+## 9. Documentación rectora
 
 - [AI-CONTEXT](AI-CONTEXT.md): contexto compacto y autoridad.
 - [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md): reglas de intervención.
