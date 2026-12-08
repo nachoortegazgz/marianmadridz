@@ -3,7 +3,7 @@
 **Fecha de corte:** 2026-12-09
 **Repositorio:** `nachoortegazgz/marianmadridz`
 **Rama de trabajo autorizada:** `feat/capa3-sharepoint-auto-sync`
-**Estado:** código de transporte y salvaguardas verificados offline; grant `Sites.Selected` con rol `write` y drive de la biblioteca confirmados. Esquema de metadatos parcial; secreto cliente, Runtime, metadatos y prueba E2E pendientes. La integración no está operativa ni acreditada.
+**Estado:** código de transporte y salvaguardas verificados offline; grant `Sites.Selected` con rol `write` y drive de la biblioteca confirmados. Los cinco secretos requeridos están configurados y no vacíos en Wix, pero la autenticación OAuth, Runtime, metadatos y prueba E2E siguen pendientes. La integración no está operativa ni acreditada.
 
 > Esta es una copia corregida del adjunto de estado recibido. El original permanece intacto. Los nombres de colecciones, IDs, permisos y rutas aquí descritos sustituyen las referencias erróneas o no verificadas del adjunto. Este documento no acredita una conexión activa entre Wix y SharePoint.
 
@@ -19,7 +19,7 @@ La identidad `Admin Marian Madrid` y el tenant `marianmadrid` se hidrataron corr
 
 La aplicación runtime Wix mantiene el permiso de aplicación `Sites.Selected` con consentimiento administrativo. El grant específico `write` se observó en la respuesta Graph para la app y el sitio indicados. No se añadirá `Sites.FullControl.All` ni `Sites.ReadWrite.All` a esa aplicación. El consentimiento delegado administrativo temporal es independiente; su revocación queda pendiente.
 
-Graph Explorer devolvió HTTP 200 para el GET del drive de la lista y confirmó que RegistroFiscal usa un drive distinto de `Documentos`. La API de secretos Wix comparó internamente el `MM_GRAPH_DRIVE_ID` configurado con el ID del drive RegistroFiscal y confirmó igualdad, sin exponer ni cambiar el secreto. No hay evidencia de un client secret válido, carga/alteración de archivos, escritura de metadatos, Wix Runtime o E2E.
+Graph Explorer devolvió HTTP 200 para el GET del drive de la lista y confirmó que RegistroFiscal usa un drive distinto de `Documentos`. La API de secretos Wix comparó internamente el `MM_GRAPH_DRIVE_ID` configurado con el ID del drive RegistroFiscal y confirmó igualdad, sin exponer ni cambiar el secreto. Un GET por la API de secretos Wix devolvió HTTP 200 y `nonEmpty=true` para los cinco nombres `MM_GRAPH_*`; no se devolvió ni registró ningún valor. Esto confirma presencia, no validez criptográfica del client secret. No hay evidencia de carga/alteración de archivos, escritura de metadatos, Wix Runtime o E2E.
 
 ## Recursos e IDs comprobados
 
@@ -51,14 +51,14 @@ La clasificación de exportación usa el marcador canónico `hasPruebaMarker`. E
 
 El merge `66562e1` se validó offline con 62 pruebas focalizadas PASS (TPV/C3, transporte Graph y outbox), `node --check` de los módulos de transporte y `git diff --check`. La invocación directa sin el loader de pruebas del proyecto falló por alias de importación y no se contó como validación; la repetición con `src/backend/tests/loader.mjs` pasó.
 
-Los nombres canónicos esperados por Wix Secrets Manager son `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID`. Solo los nombres están documentados; ninguno de sus valores se ha configurado ni expuesto en el repositorio.
+Los nombres canónicos de Wix Secrets Manager son `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID`. El 2026-12-09, un GET de Wix confirmó HTTP 200 y valor no vacío para cada nombre. Ningún valor fue devuelto, registrado o guardado en el repositorio.
 
 ## Pendientes para acreditar una conexión real
 
 1. Verificar si el consentimiento delegado temporal `Sites.FullControl.All` concedido a Graph Explorer puede revocarse en su service principal sin afectar a la app Wix. Mantener intactos `Sites.Selected` y el grant específico `write` ya verificado.
 2. Completar el GET de todas las columnas, tipos, required/indexed/readOnly y todas las opciones de Choice; revisar el contrato del artefacto. Solo entonces implementar PATCH y read-back de metadatos con valores permitidos.
-3. Crear y custodiar un client secret y configurar los cinco secretos `MM_GRAPH_*` directamente por canales seguros, sin que sus valores aparezcan en código, CMS, logs, adjuntos o Git.
-4. Verificar la llamada app-only desde Wix Runtime autenticado, preservando el scope y las rutas QA.
+3. Validar que los valores configurados permiten adquirir un token OAuth de aplicación. Un intento desde `ExecuteWixAPI` terminó en `TOKEN_REQUEST_FAILED` sin código HTTP; el resultado no permite atribuir el fallo a las credenciales ni confirmarlas.
+4. Verificar la llamada app-only desde Wix Runtime autenticado, preservando el scope y las rutas QA. `TOTAL_TOKEN` no se usó; el conector Wix disponible bastó para comprobar presencia de secretos.
 5. Ejecutar una única prueba sintética no sobrescribible en `_QA_SINTETICO`; confirmar existencia, metadatos por read-back y SHA-256 de descarga coincidente. Solo esa evidencia cerrará el E2E Wix→Graph→SharePoint.
 
 Hasta completar esas comprobaciones, el estado es **NO-GO para declarar la conexión operativa**. La integración es una implementación en rama con pruebas offline verdes, no una conexión runtime acreditada.
@@ -68,8 +68,11 @@ Hasta completar esas comprobaciones, el estado es **NO-GO para declarar la conex
 - [Verificado en Graph Explorer] El grant devuelve rol `write` para la aplicación Wix en el sitio permitido.
 - [Verificado en Graph Explorer] El drive obtenido desde la lista es el de `MarianMadrid_RegistroFiscal` y difiere de `Documentos`.
 - [Verificado internamente por Wix Secrets API] `MM_GRAPH_DRIVE_ID` coincide con el drive de RegistroFiscal; no se mostró ni modificó su valor.
+- [Verificado internamente por Wix Secrets API] Los cinco secretos `MM_GRAPH_*` responden HTTP 200 y tienen valor no vacío. Ningún valor secreto se devolvió ni registró.
+- [Intento no concluyente] Dos pruebas seguras de token OAuth mediante `ExecuteWixAPI` devolvieron `TOKEN_REQUEST_FAILED` sin código HTTP. No confirman ni descartan la validez del secreto.
+- [Navegador cloud] Graph Explorer abrió sin sesión Microsoft autenticada; no se ejecutaron nuevas peticiones Graph ni escrituras durante esta continuación.
 - [GET de esquema ejecutado] Columnas de RegistroFiscal, respuesta 200. Lectura segmentada aún parcial; evidencia temporal: `/tmp/capa3-graph-columns-evidence.txt`.
-- [No comprobado] Secret client funcional, llamada desde Wix Runtime, PATCH, carga, read-back remoto y E2E.
+- [No comprobado] Token app-only válido, llamada desde Wix Runtime, PATCH, carga, read-back remoto y E2E.
 
 ## Referencias técnicas
 
