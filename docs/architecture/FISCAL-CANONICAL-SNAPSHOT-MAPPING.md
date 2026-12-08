@@ -18,7 +18,7 @@ F1/F2 no se deciden por defecto. La elegibilidad simplificada es una condición 
 
 ## Líneas e impuestos
 
-Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamiento fiscal explícito: impuesto, régimen, calificación o código de exención y tipo impositivo en puntos básicos. El módulo calcula base neta y cuota con redondeo monetario; no asigna 21 %, régimen 01 ni S1. Rechaza claves ausentes o incompatibles.
+Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamiento fiscal explícito: impuesto, régimen, calificación o código de exención y tipo impositivo en puntos básicos. El módulo calcula la base neta en céntimos y exige la cuota de cada línea como dato explícito del cálculo fiscal autorizado; no inventa fórmula de redondeo ni asigna 21 %, régimen 01 o S1. Rechaza claves ausentes o incompatibles.
 
 ## Anticipos
 
