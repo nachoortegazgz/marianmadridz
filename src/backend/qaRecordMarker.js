@@ -2,7 +2,7 @@ const PRUEBA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
 
 export function isPruebaMarker(value) {
-    return typeof value === "string" && QA_MARKER_PATTERN.test(value.trim().toUpperCase());
+    return typeof value === "string" && PRUEBA_MARKER_PATTERN.test(value.trim().toUpperCase());
 }
 
 export function getPruebaMarker(value) {
