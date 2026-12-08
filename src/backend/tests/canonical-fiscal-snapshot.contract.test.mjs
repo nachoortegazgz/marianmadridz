@@ -14,14 +14,14 @@ test("ticket mostrador sin NIF maps to F2 only with explicit simplified eligibil
   assert.equal(result.aeatMapping.submissionAllowed, false);
 });
 test("customer tax ID maps to F1 and requires legal name", () => {
-  const result = buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L", legalName: "Cliente prueba" }, lines });
+  const result = buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L", legalName: "Cliente prueba", taxIdVerified: true }, lines });
   assert.equal(result.document.invoiceType, "F1");
   assert.equal(result.recipient.legalName, "Cliente prueba");
-  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L" }, lines }), /customer\.legalName_TEXT_INVALID/);
+  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, customer: { taxId: "X1234567L", taxIdVerified: true }, lines }), /customer\.legalName_TEXT_INVALID/);
 });
 test("booking with identified customer maps to F1; booking without tax ID cannot silently become F2", () => {
   const booking = { ...source, kind: "BOOKING" };
-  assert.equal(buildCanonicalFiscalSnapshot({ source: booking, invoice, customer: { taxId: "X1234567L", legalName: "Cliente" }, lines }).document.invoiceType, "F1");
+  assert.equal(buildCanonicalFiscalSnapshot({ source: booking, invoice, customer: { taxId: "X1234567L", legalName: "Cliente", taxIdVerified: true }, lines }).document.invoiceType, "F1");
   assert.throws(() => buildCanonicalFiscalSnapshot({ source: booking, invoice, lines }), /F2_NOT_ALLOWED_FOR_THIS_SOURCE/);
 });
 test("F2 requires explicit legal eligibility; no F1/21% fallback exists", () => {
@@ -59,18 +59,18 @@ test("advance deposit of 20 EUR is applied to final balance without reducing tax
 test("refund alone never infers annulment or rectification", () => {
   assert.throws(() => buildCanonicalFiscalSnapshot({
     source, invoice, lines,
-    originalDocument: { documentId: "INV-1", status: "ISSUED" },
-    refundDisposition: { action: "NO_FISCAL", originalDocumentId: "INV-1", reasonCode: "CUSTOMER_RETURN" }
+    originalDocument: { documentId: "INV-1", status: "ISSUED", totalMinor: 10890 },
+    refundDisposition: { action: "NO_FISCAL", originalDocumentId: "INV-1", reasonCode: "CUSTOMER_RETURN", refundAmountMinor: 2000 }
   }), /ISSUED_DOCUMENT_REFUND_REQUIRES_FISCAL_ACTION/);
 });
 test("annulment and R1-R5 rectification are distinct explicit AEAT actions", () => {
-  const originalDocument = { documentId: "INV-1", status: "ISSUED" };
-  const annul = buildCanonicalFiscalSnapshot({ source, invoice, lines, originalDocument, refundDisposition: { action: "REGISTRO_ANULACION", originalDocumentId: "INV-1", reasonCode: "ERRONEOUS_OR_DUPLICATE" } });
+  const originalDocument = { documentId: "INV-1", status: "ISSUED", totalMinor: 10890 };
+  const annul = buildCanonicalFiscalSnapshot({ source, invoice, lines, originalDocument, refundDisposition: { action: "REGISTRO_ANULACION", originalDocumentId: "INV-1", reasonCode: "ERRONEOUS_OR_DUPLICATE", refundAmountMinor: 10890 } });
   assert.equal(annul.aeatMapping.recordKind, "RegistroAnulacion");
-  const rect = buildCanonicalFiscalSnapshot({ source, invoice, lines, originalDocument, refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-1", reasonCode: "PRICE_ADJUSTMENT", rectificationType: "R1" } });
+  const rect = buildCanonicalFiscalSnapshot({ source, invoice, lines, originalDocument, refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-1", reasonCode: "PRICE_ADJUSTMENT", rectificationType: "R1", refundAmountMinor: 2000 } });
   assert.equal(rect.aeatMapping.recordKind, "RegistroAltaRectificativa");
   assert.equal(rect.refundDisposition.rectificationType, "R1");
-  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines, originalDocument, refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-1", reasonCode: "X", rectificationType: "R6" } }), /RECTIFICATION_TYPE_R1_R5_REQUIRED/);
+  assert.throws(() => buildCanonicalFiscalSnapshot({ source, invoice, lines, originalDocument, refundDisposition: { action: "RECTIFICATIVA", originalDocumentId: "INV-1", reasonCode: "X", rectificationType: "R6", refundAmountMinor: 2000 } }), /RECTIFICATION_TYPE_R1_R5_REQUIRED/);
 });
 test("non-fiscal justificante is explicitly excluded from AEAT and cannot carry tax data", () => {
   const result = buildCanonicalFiscalSnapshot({
@@ -101,8 +101,8 @@ test("unknown fields, invalid money and inconsistent tax classification fail clo
 test("non-fiscal refund disposition stays outside AEAT record generation", () => {
   const result = buildCanonicalFiscalSnapshot({
     source, invoice, lines,
-    originalDocument: { documentId: "DRAFT-1", status: "NOT_ISSUED" },
-    refundDisposition: { action: "NO_FISCAL", originalDocumentId: "DRAFT-1", reasonCode: "NO_INVOICE_ISSUED" }
+    originalDocument: { documentId: "DRAFT-1", status: "NOT_ISSUED", totalMinor: 10890 },
+    refundDisposition: { action: "NO_FISCAL", originalDocumentId: "DRAFT-1", reasonCode: "NO_INVOICE_ISSUED", refundAmountMinor: 500 }
   });
   assert.equal(result.aeatMapping.recordKind, null);
   assert.equal(result.aeatMapping.submissionAllowed, false);
