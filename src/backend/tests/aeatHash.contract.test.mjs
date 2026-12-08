@@ -105,3 +105,63 @@ test("AEAT-HASH-05 rejects missing fields, invalid amounts and invalid previous 
         generatedAt: "2024-01-01T19:20:30+01:00",
     }), /AEAT_HASH_PREVIOUS_HASH_INVALID/);
 });
+
+
+test("AEAT-HASH-06 builds RegistroEvento input in official field order", async () => {
+    const {
+        buildAeatEventoHashInput,
+        computeAeatEventoHash,
+    } = await import("backend/aeatHash.js");
+    const fields = {
+        systemInfoNif: "89890001K",
+        systemInfoOtherId: "",
+        softwareId: "MM",
+        softwareVersion: "1.0",
+        installationNumber: "QA-001",
+        issuerTaxId: "89890001K",
+        eventType: "01",
+        previousEventHash: "",
+        isFirstEvent: true,
+        generatedAt: "2026-12-08T03:00:00+01:00",
+    };
+    assert.equal(
+        buildAeatEventoHashInput(fields),
+        "NIF=89890001K&ID=&IdSistemaInformatico=MM&Version=1.0&NumeroInstalacion=QA-001&NIF=89890001K&TipoEvento=01&HuellaEvento=&FechaHoraHusoGenEvento=2026-12-08T03:00:00+01:00",
+    );
+    assert.equal(
+        computeAeatEventoHash(fields),
+        "66D5ED2EEF74B38D007B9EE8A4215396DDF3343F43B8CB438A7B6A52428E344B",
+    );
+});
+
+test("AEAT-HASH-07 requires exactly one system identity NIF or IDOtro/ID", async () => {
+    const { buildAeatEventoHashInput } = await import("backend/aeatHash.js");
+    const base = {
+        softwareId: "MM",
+        softwareVersion: "1.0",
+        installationNumber: "QA-001",
+        issuerTaxId: "89890001K",
+        eventType: "01",
+        previousEventHash: "",
+        isFirstEvent: true,
+        generatedAt: "2026-12-08T03:00:00+01:00",
+    };
+    assert.throws(
+        () => buildAeatEventoHashInput({ ...base }),
+        /AEAT_HASH_EVENT_SYSTEM_ID_EXCLUSIVE/,
+    );
+    assert.throws(
+        () => buildAeatEventoHashInput({
+            ...base,
+            systemInfoNif: "89890001K",
+            systemInfoOtherId: "ID-OTHER",
+        }),
+        /AEAT_HASH_EVENT_SYSTEM_ID_EXCLUSIVE/,
+    );
+    assert.doesNotThrow(
+        () => buildAeatEventoHashInput({
+            ...base,
+            systemInfoOtherId: "ID-OTHER",
+        }),
+    );
+});
