@@ -18,11 +18,11 @@ F1/F2 no se deciden por defecto. La elegibilidad simplificada es una condición 
 
 ## Líneas e impuestos
 
-Cada factura requiere emisor verificado por backend, NIF de productor SIF verificado, identidad SIF completa y elegibilidad F2 verificada por backend. Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamiento fiscal explícito: impuesto, régimen, calificación o código de exención y tipo impositivo en puntos básicos. El módulo calcula la base neta en céntimos y exige la cuota de cada línea como dato explícito del cálculo fiscal autorizado; no inventa fórmula de redondeo ni asigna 21 %, régimen 01 o S1. Rechaza claves ausentes o incompatibles.
+Cada factura requiere emisor verificado por backend, NIF de productor SIF verificado, identidad SIF completa y elegibilidad F2 verificada por backend. Cada línea requiere base bruta en céntimos, descuento en céntimos y tratamiento fiscal explícito: impuesto y régimen con formato explícito, calificación o código de exención y tipo impositivo en puntos básicos. Las claves definitivas se validan contra el XSD/tabla AEAT versionada; el contrato no mantiene una lista local parcial. El módulo calcula la base neta en céntimos y exige la cuota de cada línea como dato explícito del cálculo fiscal autorizado; no inventa fórmula de redondeo ni asigna 21 %, régimen 01 o S1. Rechaza claves ausentes o incompatibles.
 
 ## Anticipos
 
-`advanceApplication` contiene ID del documento original, tipo explícito (`ADVANCE_INVOICE` o `SECURITY_DEPOSIT`) e importe aplicado. Se resta del saldo pendiente, nunca de la base de las líneas de la operación final. Cuando exista factura de anticipo, la conciliación de base/cuota ya facturada es una precondición independiente antes de generar XML; el contrato no presume ni calcula ese ajuste. Ejemplo de test: depósito de 2.000 céntimos aplicado a un cobro final, sin modificar la base imponible.
+`advanceApplication` contiene ID del documento original, tipo explícito (`ADVANCE_INVOICE` o `SECURITY_DEPOSIT`), saldo disponible acreditado e importe aplicado. Se resta del saldo pendiente, nunca de la base de las líneas de la operación final. Cuando exista factura de anticipo, la conciliación de base/cuota ya facturada es una precondición independiente antes de generar XML; el contrato no presume ni calcula ese ajuste. Ejemplo de test: depósito de 2.000 céntimos aplicado a un cobro final, sin modificar la base imponible.
 
 ## Devoluciones
 
