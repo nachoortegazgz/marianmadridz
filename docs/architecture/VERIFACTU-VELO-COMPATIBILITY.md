@@ -82,7 +82,7 @@ Esto acredita la compilación de esquemas y la fijación de artefactos, no la va
 ## Actualización 2026-12-08 — snapshot, outbox y firma aislada
 
 - `MovimientosCaja.payloadFiscal` es el snapshot de dominio del escritor `eventLog`; sus campos `huella` y `huellaAnterior` y el `hash` del movimiento pertenecen a la cadena interna. Nunca se reutilizan como huella AEAT.
-- `aeatSnapshotAdapter.js` requiere decisión de emisión, matriz fiscal aprobada y cadena AEAT separada antes de adaptar el snapshot a `RegistroAlta`. La ruta legacy de `cajas.web.js` no proporciona ese contrato completo.
-- `aeatOutbox.js` añade ciclo append-only AEAT en `RegistroIntegracion` sin guardar XML ni datos personales. La política de escritura permite eventos AEAT con allowlist específica.
+- `aeatSnapshotAdapter.js` requiere decisión de emisión, matriz fiscal aprobada y cadena AEAT separada antes de adaptar el snapshot a `RegistroAlta`; para `RegistroAnulacion` requiere decisión de anulación que vincule la factura original y la cadena AEAT. La ruta legacy de `cajas.web.js` no proporciona por sí sola esos contratos completos.
+- `aeatOutbox.js` añade ciclo append-only AEAT para Alta y Anulación en `RegistroIntegracion` sin guardar XML ni datos personales. La política de escritura permite eventos AEAT con allowlist específica.
 - `aeatXadesClient.js` usa un adaptador externo HTTPS en `TEST_EXTERNAL`; no custodia claves. El firmador legacy del hash interno no sustituye XAdES.
 - El transporte SOAP/mTLS y la respuesta AEAT siguen sin implementación productiva.
