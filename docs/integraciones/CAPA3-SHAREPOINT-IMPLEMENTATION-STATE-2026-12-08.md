@@ -1,9 +1,9 @@
 # Estado corregido de la integración Capa 3 — Wix → SharePoint
 
-**Fecha de corte:** 2026-12-08
+**Fecha de corte:** 2026-12-09
 **Repositorio:** `nachoortegazgz/marianmadridz`
 **Rama de trabajo autorizada:** `feat/capa3-sharepoint-auto-sync`
-**Estado:** código de transporte y salvaguardas verificados offline; consentimiento Graph, permiso específico de sitio, secretos Wix, Runtime y prueba E2E pendientes. La integración no está operativa ni acreditada.
+**Estado:** código de transporte y salvaguardas verificados offline; grant `Sites.Selected` con rol `write` y drive de la biblioteca confirmados. Esquema de metadatos parcial; secreto cliente, Runtime, metadatos y prueba E2E pendientes. La integración no está operativa ni acreditada.
 
 > Esta es una copia corregida del adjunto de estado recibido. El original permanece intacto. Los nombres de colecciones, IDs, permisos y rutas aquí descritos sustituyen las referencias erróneas o no verificadas del adjunto. Este documento no acredita una conexión activa entre Wix y SharePoint.
 
@@ -11,15 +11,15 @@
 
 El repositorio actualizado en esta intervención es `nachoortegazgz/marianmadridz`, rama `feat/capa3-sharepoint-auto-sync`; el merge de la rama remota quedó publicado en el commit `66562e1297bcaa545b9b64df52e02efa05e5468a`. No se publicó ningún cambio en `main`. El `HEAD` remoto de `main` se observó como `d19e47a7313082f51a29b522287782d73720c47e` únicamente mediante lectura; no fue modificado.
 
-La identidad `Admin Marian Madrid` y el tenant `marianmadrid` se hidrataron correctamente en Graph Explorer tras la recarga. Para el GET exacto a `/sites/marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba/permissions`, Modify Permissions mostró únicamente `Sites.FullControl.All` delegado, `Admin consent required: Yes`, estado `Consent`. Un único intento posterior a la recarga limpia falló con `Scope consent failed - interaction_in_progress`; el GET de solo lectura devolvió HTTP 403 `accessDenied` el 2026-12-08T00:09:19, request ID `9048b825-e572-4a33-99d4-3bfa5b039e62`. El consentimiento no está aplicado ni verificado. No se envió el POST ni existe una lectura GET exitosa de permisos del sitio.
+La identidad `Admin Marian Madrid` y el tenant `marianmadrid` se hidrataron correctamente en Graph Explorer tras la recarga. La lectura actual de permisos del sitio confirmó un grant de aplicación con rol `write` para `wix-marianmadrid-capa3-sync`, limitado al site collection objetivo. La app runtime conserva `Sites.Selected`; el permiso administrativo delegado `Sites.FullControl.All` se usó únicamente en Graph Explorer para la gestión de la concesión. Está pendiente verificar y retirar ese consentimiento delegado temporal si puede hacerse sin modificar permisos de la app Wix. El error histórico `interaction_in_progress` y el 403 del 2026-12-08 son evidencia anterior y han sido supersedidos para la comprobación del grant.
 
 **Actualización 2026-12-08 04:23 CET:** se consultó exclusivamente la clave no secreta `sessionStorage['msal.interaction.status']`; no había valor presente. La documentación MSAL de Microsoft recomienda esperar la interacción activa y probar una carga nueva o pestaña nueva. Se hizo una carga completa de Graph Explorer, se confirmó el tenant y la única fila `Sites.FullControl.All`, y se accionó el consentimiento una vez; reapareció `Scope consent failed - interaction_in_progress`. La apertura directa de pestaña nueva desde la consola fue bloqueada por el navegador. No hay evidencia de consentimiento nuevo ni de una petición POST. No se inspeccionaron tokens ni contenido de almacenamiento de credenciales. La recuperación por vía automatizada queda pendiente de un contexto realmente nuevo o un flujo administrativo alternativo cuya lista exacta de permisos pueda verificarse antes de aceptar.
 
 **Configuración de sesión revisada 2026-12-08:** Wix y GitHub aparecen habilitados; Microsoft Learn está deshabilitado y no hay conector Microsoft/SharePoint habilitado. Este inventario no concede ni prueba permisos de Graph.
 
-La aplicación runtime Wix mantiene el permiso de aplicación `Sites.Selected` con consentimiento administrativo. No se añadirá `Sites.FullControl.All` ni `Sites.ReadWrite.All` a esa aplicación. El grant específico `write` en el sitio objetivo sigue pendiente de comprobar y, si falta, conceder mediante el flujo administrativo autorizado. La autorización temporal para Graph Explorer es distinta de los permisos app-only de Wix.
+La aplicación runtime Wix mantiene el permiso de aplicación `Sites.Selected` con consentimiento administrativo. El grant específico `write` se observó en la respuesta Graph para la app y el sitio indicados. No se añadirá `Sites.FullControl.All` ni `Sites.ReadWrite.All` a esa aplicación. El consentimiento delegado administrativo temporal es independiente; su revocación queda pendiente.
 
-No se ha creado un client secret ni se han escrito valores en Wix Secrets Manager. El adaptador solo comprueba la presencia de los secretos canónicos. No se ha cargado ni modificado ningún archivo en SharePoint. No hay evidencia de ejecución en Wix Runtime o de una prueba E2E.
+Graph Explorer devolvió HTTP 200 para el GET del drive de la lista y confirmó que RegistroFiscal usa un drive distinto de `Documentos`. La API de secretos Wix comparó internamente el `MM_GRAPH_DRIVE_ID` configurado con el ID del drive RegistroFiscal y confirmó igualdad, sin exponer ni cambiar el secreto. No hay evidencia de un client secret válido, carga/alteración de archivos, escritura de metadatos, Wix Runtime o E2E.
 
 ## Recursos e IDs comprobados
 
@@ -39,7 +39,7 @@ El ID Graph compuesto del sitio se forma con `marianmadrid.sharepoint.com`, el s
 
 ## Configuración SharePoint conocida
 
-La columna `TipoDocumento` es de tipo `Choice` y `FillInChoice=false`. Las opciones permitidas verificadas son `F1`, `F2`, `R1`, `Albaran`, `CierreZ`, `Paquete`, `Laboral`, `Inventario` y `Otro`. `ACCOUNTING_QUARTERLY` no es un valor permitido para esa columna. No se debe usar `EstadoEnvioAEAT` para clasificar el paquete interno. Antes de escribir metadatos se debe leer el esquema completo de columnas y sus tipos; todavía no se ha programado ni ejecutado un PATCH de metadatos.
+La columna `TipoDocumento` es de tipo `Choice` y `FillInChoice=false`. Las opciones permitidas verificadas son `F1`, `F2`, `R1`, `Albaran`, `CierreZ`, `Paquete`, `Laboral`, `Inventario` y `Otro`. `ACCOUNTING_QUARTERLY` no es un valor permitido para esa columna. No se debe usar `EstadoEnvioAEAT` para clasificar el paquete interno. El GET `/columns` se leyó parcialmente. Además de `TipoDocumento`, se confirmaron `FechaOperacion` (dateOnly/indexada), `PreviousHash` (texto single-line hasta 64), `NIFEmisor` (texto), `PeriodoFiscal` (texto hasta 7), `BaseImponible` y `CuotaIVA` (Currency, locale `es-ES`). Quedan columnas personalizadas y opciones/propiedades completas por capturar. No se ha programado ni ejecutado PATCH; hasta cerrar el inventario y comparar con el contrato del payload no escribir metadatos.
 
 Para la prueba aislada, la ruta permitida por el código es `_QA_SINTETICO` dentro de la biblioteca real `MarianMadrid_RegistroFiscal`. No se emplearán rutas alternativas del adjunto, ni archivos existentes como sustitutos de una prueba nueva.
 
@@ -55,13 +55,21 @@ Los nombres canónicos esperados por Wix Secrets Manager son `MM_GRAPH_TENANT_ID
 
 ## Pendientes para acreditar una conexión real
 
-1. Resolver el consentimiento delegado temporal de Graph Explorer para el único scope requerido `Sites.FullControl.All` (consentimiento administrativo). El flujo actual está bloqueado con `interaction_in_progress`; no considerar el permiso concedido ni repetir el mismo intento desde esta sesión. Solo cuando el consentimiento sea verificable, ejecutar GET de `/permissions`; después conceder únicamente `write` a la app indicada en el site indicado y verificar identidad/rol con otro GET. Retirar el permiso temporal amplio si es revocable sin afectar a Wix.
-2. Leer mediante GET todos los campos y tipos reales de la biblioteca antes de implementar el mapeo de metadatos; después realizar PATCH y read-back únicamente con valores permitidos.
-3. Crear y custodiar el client secret y configurar los cinco secretos `MM_GRAPH_*` directamente por canales seguros, sin que sus valores aparezcan en código, CMS, logs, adjuntos o Git.
-4. Verificar qué parte del flujo puede ejecutarse en Wix Runtime autenticado y documentar el resultado sin equipararlo a los tests offline.
+1. Verificar si el consentimiento delegado temporal `Sites.FullControl.All` concedido a Graph Explorer puede revocarse en su service principal sin afectar a la app Wix. Mantener intactos `Sites.Selected` y el grant específico `write` ya verificado.
+2. Completar el GET de todas las columnas, tipos, required/indexed/readOnly y todas las opciones de Choice; revisar el contrato del artefacto. Solo entonces implementar PATCH y read-back de metadatos con valores permitidos.
+3. Crear y custodiar un client secret y configurar los cinco secretos `MM_GRAPH_*` directamente por canales seguros, sin que sus valores aparezcan en código, CMS, logs, adjuntos o Git.
+4. Verificar la llamada app-only desde Wix Runtime autenticado, preservando el scope y las rutas QA.
 5. Ejecutar una única prueba sintética no sobrescribible en `_QA_SINTETICO`; confirmar existencia, metadatos por read-back y SHA-256 de descarga coincidente. Solo esa evidencia cerrará el E2E Wix→Graph→SharePoint.
 
 Hasta completar esas comprobaciones, el estado es **NO-GO para declarar la conexión operativa**. La integración es una implementación en rama con pruebas offline verdes, no una conexión runtime acreditada.
+
+## Evidencia de esta continuación — 2026-12-09
+
+- [Verificado en Graph Explorer] El grant devuelve rol `write` para la aplicación Wix en el sitio permitido.
+- [Verificado en Graph Explorer] El drive obtenido desde la lista es el de `MarianMadrid_RegistroFiscal` y difiere de `Documentos`.
+- [Verificado internamente por Wix Secrets API] `MM_GRAPH_DRIVE_ID` coincide con el drive de RegistroFiscal; no se mostró ni modificó su valor.
+- [GET de esquema ejecutado] Columnas de RegistroFiscal, respuesta 200. Lectura segmentada aún parcial; evidencia temporal: `/tmp/capa3-graph-columns-evidence.txt`.
+- [No comprobado] Secret client funcional, llamada desde Wix Runtime, PATCH, carga, read-back remoto y E2E.
 
 ## Referencias técnicas
 
