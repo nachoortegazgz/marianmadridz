@@ -44,7 +44,8 @@ Checks previos sobre el HEAD exacto de la rama fusionada `c620cbdba888afeafacb11
 - [No comprobado] No se ha ejecutado Wix Preview ni Wix Runtime como parte de esta fusión.
 - [No comprobado] No se acredita que el código de `main` esté sincronizado/desplegado en el sitio publicado.
 - [No comprobado] No se ha ejecutado E2E autenticado TPV, reserva simple/dual, ciclo de caja/Cierre Z ni read-back de persistencia en Wix Runtime.
-- [No comprobado] La configuración SIF no se ha sembrado en CMS vivo ni se ha habilitado Veri*Factu.
+- [Verificado en Wix CMS, 2026-12-08] MapaStaff revision 144 contiene 52 campos; los cinco campos SIF ausentes se añadieron y se confirmaron mediante read-back consistente.
+- [No comprobado / pendiente] No existe evidencia de alta/lectura Runtime del singleton CONFIG_SISTEMA_FISCAL con datos definitivos; no se han persistido placeholders, no se han habilitado writers fiscales ni Veri*Factu.
 - [No comprobado] No se ha completado el permiso site-specific Graph, configuración de secretos ni upload/read-back real de SharePoint.
 - [No comprobado] Hardware TPV y aceptación operativa no verificados.
 
@@ -53,7 +54,7 @@ Checks previos sobre el HEAD exacto de la rama fusionada `c620cbdba888afeafacb11
 1. Consultar el resultado final del run [47951407518](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47951407518) y registrar sus jobs/salidas literales.
 2. Completar la verificación Runtime read-only publicada y el E2E autenticado según los runbooks vigentes, sin confundir presencia del runner con ejecución.
 3. Cerrar discrepancias y recuperaciones TPV/Orders/Bookings solo con correlación de origen y evidencia; no reintentar compensaciones históricas a ciegas ni modificar ledgers/cierres append-only.
-4. Verificar los campos SIF requeridos en Wix CMS antes de sembrar configuración real. El seeder no habilita por sí solo Veri*Factu.
+4. Completar la configuración SIF según DEPLOYMENT-PENDING-CHECKLIST: obtener NIF/razón social validados y declaración responsable del productor; confirmar los indicadores y fecha real; ejecutar el seeder Admin y read-back consistente. Los cinco campos físicos de MapaStaff ya están creados (revision 144). No admitir NIF/fechas ficticios ni activar Veri*Factu por el alta del registro.
 5. Completar permisos Graph site-specific, secretos Wix y prueba controlada de SharePoint.
 6. Validar fiscalidad, facturación, obligaciones laborales y hardware con evidencia y responsables competentes antes de cualquier GO comercial.
 
