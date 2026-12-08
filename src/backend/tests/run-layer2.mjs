@@ -13,6 +13,7 @@ const suites = [
   'sharePointGraph.contract.test.mjs',
   'sharePointGraph.offline.integration.test.mjs',
   'tpv.caja-reconciliation.core.test.mjs',
+  'compensation.qa-synthetic-disposition.test.mjs',
   'tpv.caja-reconciliation.repository.test.mjs',
   'wix.published-site.workflow.contract.test.mjs',
   'wix.published-site.tpv-runner.contract.test.mjs',
