@@ -308,7 +308,8 @@ def summarize_submission_response(
         wait_seconds = None
 
     line_nodes = root.findall(f"{{{namespace}}}RespuestaLinea")
-    if expected_record_count is not None and len(line_nodes) != expected_record_count:
+    if (expected_record_count is not None and len(line_nodes) != expected_record_count
+            and not (overall == "Incorrecto" and not line_nodes)):
         return {
             "status": "RESPONSE_RECORD_COUNT_MISMATCH",
             "validation": validation,
