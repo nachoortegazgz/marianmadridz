@@ -37,7 +37,9 @@ Wix devolvió 41 colecciones: 12 NATIVE y 29 WIX_APP. Las 12 colecciones NATIVE 
 | RegistrosHorariosStaff | NATIVE | 2 | 47 | 0 |
 | ServiciosCatalogo | NATIVE | 206 | 43 | 95 |
 | TransaccionesTPV | NATIVE | 7 | 27 | 0 |
-| **Total NATIVE** | | | **628** | **242** |
+| **Total NATIVE (agregado histórico 27-11)** | | | **628** | **242** |
+
+> El agregado de la tabla conserva los totales del snapshot del 27-11-2026. La fila MapaStaff se ha refrescado selectivamente el 08-12-2026; por tanto, el total agregado no es una suma actualizada ni debe interpretarse como recuento live de todas las colecciones.
 
 ### Colecciones Wix Apps
 
