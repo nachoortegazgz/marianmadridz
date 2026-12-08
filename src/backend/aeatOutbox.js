@@ -445,6 +445,7 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     const signed = signedEvent?.event || signedEvent;
     const source = signed?.payload;
     if (!signed || signed.eventType !== "AEAT_SIGNED_VALIDATED" ||
+        signed.payload?.mode !== "VERIFACTU" ||
         !response ||
         !["ACCEPTED", "REJECTED", "RESPONSE_UNKNOWN"].includes(response.status) ||
         !["TEST", "PRODUCTION"].includes(response.endpointEnvironment) ||
