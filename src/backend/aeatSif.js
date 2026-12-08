@@ -23,6 +23,11 @@ export const AEAT_SIGNATURE_SPEC = Object.freeze({
     version: "0.1.5",
     profile: "XAdES-EPES-Enveloped",
     algorithm: "RSA-SHA256",
+    canonicalizationAlgorithm: "http://www.w3.org/TR/2001/REC-xml-c14n-20010315",
+    signatureMethodAlgorithm: "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
+    digestMethodAlgorithm: "http://www.w3.org/2001/04/xmlenc#sha256",
+    envelopedTransformAlgorithm: "http://www.w3.org/2000/09/xmldsig#enveloped-signature",
+    xadesNamespace: "http://uri.etsi.org/01903/v1.3.2#",
     policyOid: "urn:oid:2.16.724.1.3.1.1.2.1.9",
     policyUrl: "https://sede.administracion.gob.es/politica_de_firma_anexo_1.pdf",
     policyDigestAlgorithm: "http://www.w3.org/2000/09/xmldsig#sha1",
@@ -139,6 +144,11 @@ export function buildAeatSignatureContract(input = {}) {
         xml,
         profile: AEAT_SIGNATURE_SPEC.profile,
         algorithm: AEAT_SIGNATURE_SPEC.algorithm,
+        canonicalizationAlgorithm: AEAT_SIGNATURE_SPEC.canonicalizationAlgorithm,
+        signatureMethodAlgorithm: AEAT_SIGNATURE_SPEC.signatureMethodAlgorithm,
+        digestMethodAlgorithm: AEAT_SIGNATURE_SPEC.digestMethodAlgorithm,
+        envelopedTransformAlgorithm: AEAT_SIGNATURE_SPEC.envelopedTransformAlgorithm,
+        xadesNamespace: AEAT_SIGNATURE_SPEC.xadesNamespace,
         policyOid: AEAT_SIGNATURE_SPEC.policyOid,
         policyUrl: AEAT_SIGNATURE_SPEC.policyUrl,
         policyDigestAlgorithm: AEAT_SIGNATURE_SPEC.policyDigestAlgorithm,
@@ -171,7 +181,12 @@ export function validateAeatSigningResponse(request, response) {
     }
 
     if (response.signatureProfile !== request.profile ||
-        response.policyOid !== request.policyOid) {
+        response.policyOid !== request.policyOid ||
+        response.canonicalizationAlgorithm !== request.canonicalizationAlgorithm ||
+        response.signatureMethodAlgorithm !== request.signatureMethodAlgorithm ||
+        response.digestMethodAlgorithm !== request.digestMethodAlgorithm ||
+        response.envelopedTransformAlgorithm !== request.envelopedTransformAlgorithm ||
+        response.xadesNamespace !== request.xadesNamespace) {
         throw new TypeError("AEAT_SIGNING_RESPONSE_POLICY_MISMATCH");
     }
 
@@ -201,6 +216,14 @@ export function validateAeatSigningResponse(request, response) {
         evidence.signatureValidation !== "PASS" ||
         evidence.certificateValidation !== "PASS" ||
         evidence.policyValidation !== "PASS" ||
+        evidence.certificateQualified !== true ||
+        evidence.certificateValidAtSigning !== true ||
+        evidence.certificateRevocationStatus !== "GOOD" ||
+        evidence.certificateTrustListStatus !== "QUALIFIED" ||
+        evidence.certificatePublicKeyAlgorithm !== "RSA" ||
+        !Number.isInteger(evidence.certificatePublicKeySizeBits) ||
+        evidence.certificatePublicKeySizeBits < 1024 ||
+        !["ISSUER", "AUTHORIZED_REPRESENTATIVE"].includes(evidence.certificateHolderRole) ||
         typeof response.validatorVersion !== "string" ||
         !response.validatorVersion.trim()) {
         throw new TypeError("AEAT_SIGNING_RESPONSE_EVIDENCE_INCOMPLETE");
