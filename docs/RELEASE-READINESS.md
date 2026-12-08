@@ -10,7 +10,7 @@ Este documento define los gates de aceptación. No replica inventarios CMS ni m�
 
 | Dominio | Estado al corte | Criterio de aceptación |
 |---|---|---|
-| Código / CI offline | PR #1036 integrada en main. Checks previos al merge verdes sobre el HEAD exacto de la rama. El run Backend quality gates del merge commit estaba IN_PROGRESS; Secret scanning SUCCESS. | Consultar el resultado final del run de merge y mantener los gates requeridos verdes sobre el SHA de main vigente. |
+| Código / CI offline | PR #1036 integrada en main. Checks previos al merge verdes sobre el HEAD exacto de la rama. Backend quality gates del merge commit SUCCESS: 123 suites / 1.101 PASS / 0 FAIL; tres verificadores SDK y ESLint SUCCESS. Gitleaks full-history SUCCESS. | Consultar el resultado final del run de merge y mantener los gates requeridos verdes sobre el SHA de main vigente. |
 | Smoke web pública | Runbook disponible; ejecución no acreditada en esta intervención. | HTTPS, allowlist, navegación read-only, sin login, storage state ni operaciones. |
 | Wix Runtime autenticado | Runner publicado disponible; ejecución y sincronización de main al sitio no acreditadas. | Modo read-only autenticado y después pruebas sintéticas autorizadas, con respuesta y read-back. |
 | Bookings V2 | Correcciones integradas; E2E Runtime no acreditado. | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación en Wix Runtime. |
