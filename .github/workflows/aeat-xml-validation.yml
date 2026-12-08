@@ -8,6 +8,7 @@ on:
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
       - src/backend/aeatOutbox.js
+      - src/backend/aeatEventXml.js
       - src/backend/aeatSif.js
       - src/backend/aeatXadesClient.js
       - src/backend/mmSecrets.js
@@ -19,9 +20,11 @@ on:
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - src/backend/tests/aeatOutbox.contract.test.mjs
+      - src/backend/tests/aeatEventXml.contract.test.mjs
       - src/backend/tests/aeatXadesClient.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - src/backend/tests/aeatOutbox.contract.test.mjs
+      - src/backend/tests/aeatEventXml.contract.test.mjs
       - src/backend/tests/aeatXadesClient.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
@@ -34,6 +37,7 @@ on:
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
       - src/backend/aeatOutbox.js
+      - src/backend/aeatEventXml.js
       - src/backend/aeatSif.js
       - src/backend/aeatXadesClient.js
       - src/backend/mmSecrets.js
@@ -44,6 +48,7 @@ on:
       - src/backend/tests/aeatSnapshotAdapter.contract.test.mjs
       - src/backend/tests/aeatOutbox.policy.contract.test.mjs
       - src/backend/tests/aeatOutbox.contract.test.mjs
+      - src/backend/tests/aeatEventXml.contract.test.mjs
       - src/backend/tests/aeatXadesClient.contract.test.mjs
       - services/aeat_validator/**
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
