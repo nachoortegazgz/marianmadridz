@@ -39,7 +39,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-XXXXXXX` o `QA-AAAAMMDD-XXXXXXX`, validados por el helper compartido definido en QA-TESTING-POLICY y propagados a conceptos y referencias correlacionadas. La fecha, el entorno y los flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
