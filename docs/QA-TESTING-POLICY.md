@@ -33,9 +33,10 @@
 - Las pruebas de escritura no se ejecutan en `pull_request`.
 
 ### Wix Runtime y Playwright
-- El Runtime autenticado se prueba sobre el sitio publicado. Wix CLI Preview/PTY queda retirado para esta fase y no se reintroduce como gate ni fallback.
+- El runner autenticado `scripts/wix-published-site-tpv-e2e.mjs` admite dos perfiles separados: `PREVIEW_SANDBOX` con la ruta exacta del Editor `/tpv?rc=test-site`, y `PUBLISHED_SITE` con `/tpv` sobre Online.
+- Wix CLI Preview/PTY y los harnesses históricos ligados a ese CLI permanecen retirados; la ruta Preview del Editor proporcionada por el propietario no es el CLI Preview y sí está soportada.
+- El estado del sitio consultado en Wix el 2026-12-09 es `Draft`; no se debe ejecutar el perfil Published/Online hasta verificar que el sitio esté efectivamente Published y sincronizado con el SHA previsto.
 - `tests/runtime/RUNTIME-TEST-PLAN.md` y `tests/runtime/QA-EXECUTION-MATRIX.md` son los planes activos.
-- Los harnesses históricos ligados a Preview permanecen archivados o retirados; no se deben recuperar.
 - Registrar SHA sincronizado, URL/host, entorno de datos, identidad técnica, caso, request/response sanitizados, `testRunId`, `traceId` y read-back.
 
 ## 3. Prohibición de notificaciones a clientes en esta batería
