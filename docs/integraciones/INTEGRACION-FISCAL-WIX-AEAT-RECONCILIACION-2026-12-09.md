@@ -104,3 +104,6 @@ Fuentes oficiales de referencia:
 7. Solo después, solicitar revisión fiscal y aprobación de publicación.
 
 **Conclusión:** se ha aplicado una corrección real y se ha reforzado su test contractual. La conciliación del código revela el punto exacto que falta: integrar los nuevos contratos AEAT con el ledger TPV/caja existente mediante un adaptador compatible con Velo y con datos fiscales aprobados. No se ha declarado falsamente una integración funcional ni un cumplimiento 100% que aún no está demostrado.
+## 8. Estado CI de esta actualización
+
+En la consulta inmediatamente posterior al commit documental `fe83dc8` no aparecían ejecuciones GitHub Actions asociadas a ese SHA (push ni pull_request) y el estado combinado no devolvía checks. Por tanto, los cambios de esta actualización quedan **pendientes de CI**; los éxitos históricos de otros SHAs no se atribuyen a este HEAD. Antes de mergear deben pasar los workflows de backend, AEAT/XSD y secret scanning sobre el HEAD actual.
