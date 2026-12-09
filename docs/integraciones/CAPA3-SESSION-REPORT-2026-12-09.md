@@ -85,3 +85,17 @@ No se han modificado código funcional, colecciones Wix, bibliotecas SharePoint 
 ## Estado
 
 NO-GO para producción. Se han cerrado la verificación de identidad, los metadatos de configuración Wix (5/5 nombres presentes), la identificación del destino SharePoint y el consentimiento de Sites.Selected en Entra. No se ha verificado el grant site-specific ni la entrega end-to-end app-only. Se mantienen cero escrituras y cero alteraciones de datos.
+
+
+## Verificación administrativa adicional (SharePoint Admin Center)
+
+- Sesión visible: admin@marianmadrid.es; el panel identificó la cuenta como Global Administrator.
+- Sitio MarianMadridCumplimiento localizado en SharePoint Admin Center.
+- Revisadas las pestañas General, Activity, Membership y Settings, y el menú More. No aparece sección que exponga grants de aplicaciones Sites.Selected ni el rol de la app.
+- Las páginas legacy SpoAppPermissions.aspx y AppInv.aspx no permitieron consultar el grant (error/no disponible).
+- Resultado: el rol de Global Administrator de la cuenta está acreditado por la sesión de administración observada; el grant app-to-site de wix-marianmadrid-capa3-sync sigue NO VERIFICADO. La interfaz no lo expone. No se modificó ningún permiso.
+- Dos comprobaciones independientes de la interfaz de administración coincidieron en esta limitación.
+
+## Decisión de ejecución
+
+No conceder permisos ni crear un grant a ciegas: aunque el consentimiento de Sites.Selected está concedido en Entra, el permiso explícito de sitio puede ya existir y duplicar o cambiarlo sin inspección no es una decisión segura. Tampoco se debe sustituir por Sites.ReadWrite.All o Sites.FullControl.All. La verificación concluyente requiere Graph GET /sites/{site-id}/permissions mediante una identidad administrativa con el scope mínimo autorizado para inspeccionar ese endpoint, o PowerShell Microsoft.Graph con consentimiento administrativo existente. Después, solo si falta, crear POST /sites/{site-id}/permissions con roles ["write"] y el appId exacto; verificar el resultado inmediatamente.
