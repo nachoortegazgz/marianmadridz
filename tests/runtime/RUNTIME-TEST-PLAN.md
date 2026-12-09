@@ -12,10 +12,10 @@
 |---|---|---|---|
 | CI/offline | Node test runner, contratos, SDK verifiers, ESLint, workflows | Código y contratos en SHA probado | Wix Runtime, persistencia real o despliegue |
 | Smoke público | `scripts/wix-runtime-site-smoke.mjs` | Disponibilidad/navegación HTTPS anónima read-only | Login, TPV, CMS o writers |
-| TPV Runtime autenticado | `scripts/wix-published-site-tpv-e2e.mjs` | Bridge, contexto, permisos, capacidades, lecturas; escrituras solo con gates | Reservas, hardware, cobro PSP real o notificaciones |
+| TPV Runtime autenticado | `scripts/wix-published-site-tpv-e2e.mjs` | Bridge, contexto, permisos, capacidades y lecturas; escrituras solo con gates | Reservas, hardware, cobro PSP real o notificaciones |
 | Harness explícito | `tests/runtime/webhook-claim-concurrency.harness.js` | Sonda manual si se invoca explícitamente en sitio publicado | Suite Playwright automática o evidencia por sí sola |
 
-Wix CLI Preview, PTY, configuración Playwright del Editor y harnesses ligados a Preview están retirados. No reintroducir `wix preview`, `WIX_PREVIEW_URL`, `wix.to` ni los tests históricos como gate o fallback. Los documentos retirados se conservan como archivo histórico, no como instrucciones.
+Wix CLI Preview, PTY y los harnesses ligados a ese CLI están retirados. No reintroducir `wix preview`, `WIX_PREVIEW_URL`, `wix.to` ni los tests históricos como gate o fallback. Esto no elimina la ruta Preview del Editor confirmada por el propietario: el runner actual admite `WIX_TPV_RUNTIME_TARGET=PREVIEW_SANDBOX` con `/tpv?rc=test-site` y `WIX_TPV_RUNTIME_TARGET=PUBLISHED_SITE` con `/tpv`. Preview escribe en Sandbox; Published escribe en Online. El estado Wix consultado el 2026-12-09 es Draft, por lo que Published/Online no se ejecuta hasta verificar el estado Published y el SHA sincronizado.
 
 ## 2. Identidad y silencio
 
@@ -23,10 +23,11 @@ Wix CLI Preview, PTY, configuración Playwright del Editor y harnesses ligados a
 - Cliente QA: registro Wix Members confirmado expresamente por el propietario; se resuelve mediante `WIX_QA_CUSTOMER_CONTACT_ID` secreto. El nombre solo se usa como término de búsqueda. El informe no expone PII.
 - Para esta batería no se permite ninguna notificación a clientes: email, SMS, WhatsApp, Wix Bookings, Wix Orders, CRM ni automatizaciones.
 - El flag `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES` solo registra una verificación humana previa; no desactiva notificaciones. No iniciar escrituras si la configuración real no se ha auditado.
+- El runner fuerza `notifyParticipants=false` y `sendSmsReminder=false` en Create Booking, `notifyParticipants=false` en Cancel Booking y Reschedule Booking. ConfirmOrDeclineBooking no expone opción de supresión en su schema SDK; reservas Runtime siguen bloqueadas hasta resolver la ruta de confirmación y auditar notificaciones nativas.
 
 ## 3. Orden de ejecución
 
-1. **Preflight read-only:** host, SHA desplegado, sesión del operador, permisos nativos, bridge, capabilities, estado de caja y sesión actual.
+1. **Preflight read-only:** seleccionar explícitamente `PREVIEW_SANDBOX` o `PUBLISHED_SITE`; host, SHA sincronizado, sesión del operador, permisos nativos, bridge, capabilities, estado de caja y sesión actual.
 2. **TPV read-only:** estado de caja, movimientos, auditoría y filtros/paginación permitidos.
 3. **TPV escrituras QA:** solo tras confirmar aislamiento de datos, ausencia de actividad comercial, cero notificaciones y guardas de efectos externos; una sola batería secuencial.
 4. **Reservas:** no ejecutar hasta que creación, confirmación, cancelación y reprogramación usen las opciones de notificación desactivadas y se hayan auditado las notificaciones nativas/automatizaciones.
@@ -53,6 +54,7 @@ Wix CLI Preview, PTY, configuración Playwright del Editor y harnesses ligados a
 - Una sola batería escritora a la vez; `workers: 1`, sin paralelismo entre sesiones de caja.
 - No reintentar automáticamente escrituras con resultado incierto. Reconciliar el estado nativo y CMS antes de cualquier reentrada.
 - No adoptar, cerrar ni modificar una sesión preexistente.
+- Si una batería falla después de abrir su propia sesión, el runner solo consulta su estado y exige Cierre Z manual; nunca ejecuta Ticket Z automáticamente como limpieza.
 - Importes en céntimos enteros; no redondear discrepancias.
 - No invocar PSP, no enviar comunicaciones, no ejecutar refund bancario.
 - No usar datos de otros clientes ni exponer datos del cliente QA.
