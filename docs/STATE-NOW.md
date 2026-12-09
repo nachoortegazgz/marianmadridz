@@ -204,3 +204,12 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Digest XSD: `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
 
 **Siguiente objetivo técnico:** implementar XML de alta/anulación y remisión desde snapshots fiscales canónicos, validar con los XSD fijados y probar el flujo completo de respuesta/recuperación. Aún no se ha conectado a writers ni a AEAT. No GO productivo.
+
+
+## Addendum 2026-12-09 — AEAT / Capa 3 workstream
+
+- La integración AEAT se está rebasando de forma selectiva sobre una rama creada desde el `main` actual (`aeat-mainline-integration-20261209`); no se está incorporando el historial divergente completo de la rama experimental.
+- Se han transplantado los módulos AEAT, los contratos, los workflows de validación y fixtures sintéticos. Se han añadido allowlists AEAT en `dataAccessPolicy.js` y nombres de secretos separados para el adaptador XAdES.
+- La validación CI anterior de la rama experimental no sustituye al CI de esta rama de integración; el merge permanece bloqueado hasta que terminen los nuevos workflows.
+- SharePoint `Sites.Selected` + grant `write` es el patrón de permisos documentado para la app Wix. No se ha ejecutado todavía la prueba app-only desde Wix Runtime ni la entrega QA.
+- Estado fiscal: NO-GO producción; modo VERI*FACTU/NO VERI*FACTU, identidad fiscal y signer/certificado siguen sujetos a decisión y pruebas específicas.
