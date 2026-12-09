@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-09  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama:** `feat/capa3-sharepoint-auto-sync`  
-**HEAD tras esta actualización:** `baa606ca32c6bad89bd0c1753e006030a06f6ff1`  
+**HEAD de estado previo a publicar este informe:** `baa606ca32c6bad89bd0c1753e006030a06f6ff1`  
 **Resultado global:** avance documental y verificación de recursos completados; integración Runtime todavía NO-GO.
 
 ## 1. Qué se ha completado en esta continuación
