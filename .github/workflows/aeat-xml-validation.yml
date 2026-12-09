@@ -6,6 +6,7 @@ on:
       - fix/aeat-xml-generation-20261208
       - aeat-mainline-integration-20261209
     paths:
+      - .github/workflows/aeat-xml-validation.yml
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
       - src/backend/aeatOutbox.js
