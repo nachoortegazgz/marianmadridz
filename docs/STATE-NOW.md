@@ -5,7 +5,7 @@
 **Main:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama de integración:** `chore/runtime-qa-closeout-20261209`.  
 **PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
-**Último commit ejecutable verificado:** `c1fe105f073635d6e9fd7d38900feb068b229623`. Ocho commits posteriores hasta `904e0a8e425872004f6a7756d668b0f32afb492f` modifican únicamente README/documentación; compare GitHub confirma que no cambian código ejecutable.  
+**Último commit con CI completo SUCCESS:** `bbf0a01cf080f5a4fa60abf10ec0ba3437db9458`. El último commit de código de producto es `c1fe105f073635d6e9fd7d38900feb068b229623`; los cambios posteriores incluyen documentación y una corrección de test contractual, sin modificar código de producto.  
 **Wix Site Context:** `Draft` (consulta 2026-12-09).  
 **Veredicto comercial:** **NO-GO**.
 
@@ -15,7 +15,7 @@ El snapshot histórico anterior se conserva en [STATE-NOW-SNAPSHOT-THROUGH-2026-
 
 - [Verificado en GitHub] `main` permanece en `07334b51afaaed6939841dea4c102b101423526f`; no se ha modificado.
 - [Verificado en GitHub] PR #1053 está abierta, Draft y mergeable. No se ha fusionado.
-- [Verificado en GitHub] La rama de PR parte del baseline indicado y contiene 13 archivos modificados.
+- [Verificado en GitHub] La rama de PR parte del baseline indicado y contiene 20 archivos modificados.
 - El runner ahora distingue `PREVIEW_SANDBOX` (`/tpv?rc=test-site`) y `PUBLISHED_SITE` (`/tpv`).
 - El runner de fallo E2E ya no ejecuta Cierre Z automático: solo consulta el estado de su sesión propia y deja la recuperación al arqueo manual.
 - La documentación QA, matriz y runbook distinguen Sandbox/Online, bloqueos de notificación y el estado Draft de Wix.
@@ -84,10 +84,12 @@ Fuentes oficiales:
 
 ## 7. CI y verificación
 
-- [Ejecutado en CI/offline, SHA anterior] `f0c9b68ea6de2bbdf918574a14a76534028c7db6`: Layer 1 41 suites / 555 PASS / 0 FAIL; Layer 2 23 suites / 276 PASS / 0 FAIL; suite completa 129 suites / 1135 PASS / 0 FAIL; SDK verifiers y ESLint SUCCESS. Gitleaks SUCCESS.
-- [Ejecutado en CI/offline, HEAD actual] Gitleaks run [48214197241](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48214197241) SUCCESS sobre `c66e72087012954cbaa92e70f23a9127fe250e48`.
-- [En curso en CI/offline, HEAD actual] Backend offline quality gates run [48214197237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48214197237). No declarar PASS hasta que termine.
-- Los resultados del SHA anterior no sustituyen la verificación del código añadido después.
+- [Ejecutado en CI/offline, último commit] Backend offline quality gates [run 48215082752](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215082752): SUCCESS sobre `bbf0a01cf080f5a4fa60abf10ec0ba3437db9458`.
+- [Ejecutado en CI/offline] Layer 1: 41 suites / 555 PASS / 0 FAIL. Layer 2: 23 suites / 277 PASS / 0 FAIL. Suite offline completa: 129 suites / 1139 PASS / 0 FAIL.
+- [Ejecutado en CI/offline] Verificadores SDK Cart V2, Order Transactions y TPV: SUCCESS; ESLint: SUCCESS.
+- [Ejecutado en CI/offline, último commit] Gitleaks [run 48215082768](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215082768): SUCCESS.
+- Una ejecución previa sobre `c66e720` falló porque el test dual todavía esperaba `options: undefined`; se corrigió el contrato y la ejecución completa sobre `bbf0a01` terminó SUCCESS.
+- El diff desde el último commit de producto `c1fe105` hasta `bbf0a01` contiene solo README/documentación y el test contractual del runner; no cambia código de producto.
 - `npm audit` se omite en eventos `pull_request`; no se declara ejecutado.
 
 ## 8. Fiscalidad y límites
@@ -98,7 +100,7 @@ No se ha intervenido en código ni configuración de SIF/Veri*Factu, QR tributar
 
 **NO-GO comercial.** La fase de integración operativa está preparada para una primera prueba Wix Runtime segura read-only en Preview/Sandbox, pero todavía no está verificada.
 
-1. Esperar CI backend del HEAD actual y corregir cualquier fallo.
+1. CI offline y secret scanning ya están verificados en el último commit de la rama; revisar el diff completo y la PR.
 2. Revisar el diff final de PR #1053; mantener Draft hasta revisión y decisión del propietario.
 3. Revisar manualmente el draft de automatización y las notificaciones nativas.
 4. Confirmar storageState privado del operador y ejecutar primero `PREVIEW_SANDBOX` en `read-only`.
