@@ -848,13 +848,6 @@ async function run() {
         const matches = (Array.isArray(customerData.items) ? customerData.items : [])
             .filter((item) => normalizeName(item.displayName) === normalizeName(testCustomerName));
         assert.ok(matches.length > 0, "No Wix Contact matched the QA customer name");
-        const emailAt = testCustomerEmail.lastIndexOf("@");
-        assert.ok(emailAt > 0 && emailAt < testCustomerEmail.length - 1,
-            "WIX_QA_CUSTOMER_EMAIL is not a valid email address");
-        const expectedEmailHint = testCustomerEmail.slice(0, 1) + "•••@" + testCustomerEmail.slice(emailAt + 1);
-        const phoneDigits = testCustomerPhone.replace(/\D/g, "");
-        assert.ok(phoneDigits.length >= 4, "WIX_QA_CUSTOMER_PHONE must contain at least four digits");
-        const expectedPhoneHint = "••••" + phoneDigits.slice(-4);
         const identityMatches = matches.filter((item) =>
             String(item.identityId || "").toLowerCase() === expectedTestCustomerContactId.toLowerCase()
         );
