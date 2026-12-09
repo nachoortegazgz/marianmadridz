@@ -1,6 +1,6 @@
 # Informe de verificación del hito AEAT y Capa 3 — 2026-12-09
 
-**Corte:** 2026-12-09 01:xx Europe/Madrid  
+**Corte:** 2026-12-09  
 **Rama AEAT:** `fix/aeat-xml-generation-20261208`  
 **PR:** [#1051 — fix(aeat): align event audit counter tags with official XSD](https://github.com/nachoortegazgz/marianmadridz/pull/1051)  
 **Commit verificado:** `fa3824c7f4f3d62b1d7ac3a6a077aa1eec941a23`
@@ -33,7 +33,7 @@ Consulta de permisos del sitio:
 `GET /sites/{siteId}/permissions`
 
 Resultado HTTP 200: se encontró y volvió a verificar un único grant para la aplicación Wix:
-- Grant ID: `aTowaS50fG1zLnNwLmV4dHw3ZjJmZTViZi1iNWIyLTQ4M2EtYmFmZC1kMzQ3OWUxMWZmZUBmMTUyNGQ0ZS04NTA5LTRlMjUtYjI4MC1kYzY5ZDMzOGMxZjU`
+- Grant ID: `aTowaS50fG1zLnNwLmV4dHw3ZjJmZTViZi1iNWIyLTQ4M2EtYmFmZC1kMzQ3OWUxMWZmZEBmMTkyNGRlLTg1MDktNGUyNS1iMjgwLWRjNjlkMzM4YzFmYQ`
 - Application ID: `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`
 - Role: `write` únicamente.
 
