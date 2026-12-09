@@ -13,7 +13,7 @@ Este documento es el estado vivo. El snapshot anterior se conserva en [STATE-NOW
 - [Verificado en GitHub] `main` apunta a `07334b51afaaed6939841dea4c102b101423526f`.
 - [Verificado en GitHub] Repositorio público; permisos de push disponibles para la integración.
 - [Verificado en GitHub] Se ha creado la rama `chore/runtime-qa-closeout-20261209` desde el HEAD anterior de `main`.
-- Esta rama contiene la actualización del runner TPV, su test contractual y los documentos QA/Runtime. Pendiente de CI y revisión por PR.
+- Esta rama contiene la actualización del runner TPV, su test contractual y los documentos QA/Runtime. PR #1053 Draft, sin fusionar. Último commit de código probado: `f0c9b68ea6de2bbdf918574a14a76534028c7db6`.
 - En la consulta de PR abiertas aparecieron #1052, #1050, #1048, #1047 y #1045, todas Draft y de ámbito fiscal/AEAT. No se han modificado ni fusionado en esta intervención.
 - No se ha actualizado `main`, no se ha desplegado Wix y no se ha creado una publicación del sitio.
 
@@ -73,8 +73,10 @@ No ejecutar hasta demostrar ausencia de notificaciones, cargos externos y activi
 
 ## 7. CI y verificación
 
-- [No comprobado] No se ha ejecutado localmente `npm test`, `npm run lint` ni un workflow sobre esta rama.
-- [Pendiente] GitHub Actions sobre el commit/PR de esta rama. Solo después de recibir la salida literal se registrarán suites, PASS/FAIL y runs.
+- [Ejecutado en CI/offline] GitHub Actions sobre el commit `f0c9b68ea6de2bbdf918574a14a76534028c7db6`: Backend offline quality gates run `48211757810` SUCCESS; Gitleaks run `48211757816` SUCCESS.
+- [Ejecutado en CI/offline] Layer 1: 41 suites, 555 PASS, 0 FAIL. Layer 2: 23 suites, 276 PASS, 0 FAIL. Suite offline completa: 129 suites, 1135 PASS, 0 FAIL. Verificadores SDK Wix y ESLint SUCCESS.
+- [No ejecutado] `npm audit` se omite en eventos `pull_request` por condición del workflow.
+- Dos ejecuciones previas fallaron por aserciones del test contractual del runner; ambas causas se corrigieron y la ejecución final sobre `f0c9b68` terminó SUCCESS.
 - [No comprobado] Wix CLI, Wix Preview, Wix Runtime, CMS, publicación, SharePoint y hardware.
 - Los resultados CI anteriores recogidos en el snapshot histórico no acreditan el HEAD actual.
 
