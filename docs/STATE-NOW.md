@@ -9,6 +9,14 @@
 
 > Este encabezado prevalece sobre snapshots/addenda históricos que siguen debajo. Para el estado actualizado de integración operativa, decisiones y checklist, consultar [INTEGRACION-OPERATIVA-CIERRE-2026-12-09](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md). La documentación histórica se conserva como evidencia; no se debe interpretar como estado actual si contradice este encabezado.
 
+## Addendum de conciliación fiscal Wix/AEAT — 2026-12-09
+
+- Corrección de import de `verifySharePointAppOnlyConnection` en `exportService.web.js` y test contractual asociado. Commits: `ac1f27f`, `3b6c4f4`.
+- Auditoría del acoplamiento TPV: `cajas.web.js` mantiene el ledger, QR y hash interno; los nuevos módulos `aeatSnapshotAdapter`/`aeatOutbox`/`aeatXml` todavía no están invocados por el writer existente.
+- `aeatSnapshotAdapter.js` utiliza `node:crypto`; no se importa directamente desde Wix Velo Runtime. Hace falta un bridge Velo compatible y mapping aprobado.
+- Informe detallado: [INTEGRACION-FISCAL-WIX-AEAT-RECONCILIACION-2026-12-09](integraciones/INTEGRACION-FISCAL-WIX-AEAT-RECONCILIACION-2026-12-09.md).
+- No se modificaron colecciones/datos, secretos, permisos, TPV, pedidos, pagos, reservas ni cierres; no se desplegó ni publicó Wix. Estado productivo sigue NO-GO.
+
 ## Resumen ejecutivo vigente — 2026-12-09
 
 ### Completado y comprobado
