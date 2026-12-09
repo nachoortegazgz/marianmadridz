@@ -33,13 +33,16 @@ test("published TPV runner rejects Preview, foreign, insecure and non-root targe
     }
 });
 
-test("authenticated TPV runner uses the published runtime URL and has no Preview fallback", async () => {
+test("authenticated TPV runner separates Published Online from the owner-provided Preview Sandbox route", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
-    assert.doesNotMatch(source, /WIX_PREVIEW_URL|wix\.to|WIX_EDITOR_PREVIEW|previewOrigin|previewHost/i);
+    assert.ok(source.includes('process.env.WIX_TPV_RUNTIME_TARGET || "PUBLISHED_SITE"'));
+    assert.ok(source.includes('assert.equal(tpvPagePath, "/tpv?rc=test-site"'));
+    assert.ok(source.includes('assert.equal(tpvPagePath, "/tpv"'));
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
     assert.ok(source.includes("isAllowedPublishedSiteOrigin(runtimeOrigin)"));
-    assert.ok(source.includes('runtimeTarget: "PUBLISHED_SITE"'));
+    assert.ok(source.includes('runtimeTarget,'));
+    assert.doesNotMatch(source, /WIX_PREVIEW_URL|wix\\.to|WIX_EDITOR_PREVIEW|previewOrigin|previewHost/i);
 });
 
 test("published TPV runner preserves native service workers and does not intercept all requests", async () => {
@@ -67,4 +70,15 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
     assert.ok(source.includes("noBusinessWritesInvoked"));
+});
+
+
+test("failed E2E session inspection is read-only and never auto-runs Ticket Z", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    const cleanup = source.match(/async function inspectOwnedE2eSessionAfterFailure\\(\\) \\{([\\s\\S]*?)\\n\\}/);
+    assert.ok(cleanup, "failed-session inspection must exist");
+    assert.match(cleanup[1], /CASHIER_STATE/);
+    assert.match(cleanup[1], /writerInvoked:\\s*false/);
+    assert.match(cleanup[1], /MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E/);
+    assert.doesNotMatch(cleanup[1], /TICKET_Z|SALE_REGISTER|SESSION_OPEN|CASH_MOVEMENTS_EXPORT/);
 });
