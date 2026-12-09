@@ -1,67 +1,74 @@
 # Política de pruebas y persistencia QA — Marian Madrid
 
-**Vigencia:** 2026-12-07 · **Autoridad:** instrucción más reciente del propietario.  
-**Sitio QA:** `https://www.marianmadrid.es` · la clasificación QA solo cambia por orden expresa del propietario.  
-**Entrada IA:** [AI-CONTEXT](AI-CONTEXT.md) · **Estado vivo:** [STATE-NOW](STATE-NOW.md).
+**Revisión:** 2026-12-09 · **Autoridad:** instrucción expresa más reciente del propietario.  
+**Sitio QA designado:** `https://www.marianmadrid.es`.  
+**Estado vivo:** [STATE-NOW](STATE-NOW.md) · **Cierre de sesión:** [SESSION-CLOSEOUT-2026-12-09](SESSION-CLOSEOUT-2026-12-09.md).
 
-## 1. Clasificación y lógica única
+## 1. Identidad, datos y lógica única
 
-- Todo dato operativo del proyecto es QA/sintético conforme a la designación del propietario.
-- El marcador canónico es `PRUEBA-AAAAMMDD-0000XXX`. No clasificar por fecha, URL, estado Published, entorno ni por inferencia.
-- Pruebas y operativa ejecutan la misma lógica de dominio. Prohibidas ramas paralelas que cambien reglas, validaciones, estados, persistencia, permisos, idempotencia o auditoría.
-- Fixtures/adaptadores sustituyen únicamente dependencias externas no disponibles o efectos externos irreversibles; no simulan el resultado de la lógica que se está probando.
-- No usar datos de clientas reales ni identidades alternativas para suplir la identidad QA autorizada.
+- El propietario ha designado un único registro Wix de cliente QA. La identidad está confirmada en Wix Members; el runner TPV debe resolver el Contact ID exacto mediante secreto privado, no por nombre ambiguo ni por coincidencia de email/teléfono.
+- No publicar nombre, email, teléfono, memberId, contactId, cookies, tokens ni storageState. Los informes solo conservan la etiqueta QA y el SHA-256 del Contact ID.
+- No sustituir la identidad autorizada por otro miembro o cliente. Si el Contact ID privado no coincide exactamente con el resultado de Wix CRM, detener el caso.
+- Los registros sintéticos usan `PRUEBA-AAAAMMDD-XXXXXXX`, `testRunId` y `traceId`. La fecha del marcador es trazabilidad, no regla de clasificación.
+- Pruebas y operativa ejecutan la misma lógica de dominio. No introducir ramas de negocio paralelas para QA.
+- Fixtures/adaptadores solo sustituyen dependencias externas no disponibles o efectos irreversibles; no falsean resultados de lógica ni persistencia.
 
-## 2. Pruebas permitidas en esta fase
+## 2. Entornos y capas de evidencia
 
 ### CI/offline
-- Ejecutar unitarias, contratos, integración simulada, lint y análisis estático.
-- Probar writers y persistencia con fixtures/adaptadores sin alterar el contrato de dominio.
-- Cubrir errores, reintentos, concurrencia, idempotencia, recuperación y ausencia de escrituras indebidas.
-- No bloquear pruebas por ausencia de PSP, hardware, SharePoint write, configuración fiscal productiva o credenciales AEAT; sustituir únicamente la dependencia externa.
+- Ejecuta unitarias, contratos, verificadores SDK, lint y análisis estático.
+- Prueba persistencia y recuperación con fixtures/adaptadores sin alterar el contrato de dominio.
+- CI no acredita sincronización con Wix, Preview, Runtime, persistencia real ni aceptación comercial.
 
 ### Smoke web pública
-- El dominio publicado se usa exclusivamente para navegación pública HTTPS read-only.
-- Permitir únicamente apex y `www` mediante allowlist.
-- Sin login, credenciales, storage state, cookies de sesión, formularios, reservas, pagos, ventas, cancelaciones, escrituras CMS, notificaciones ni acciones destructivas.
-- Excluir rutas y parámetros sensibles; limitar profundidad, páginas, tiempo y redirecciones.
-- El smoke público verifica disponibilidad y navegación; no acredita identidad, backend autenticado, persistencia ni conciliación.
+- Navegación HTTPS anónima y read-only en apex/www.
+- Sin login, storageState, cookies de sesión, formularios, reservas, pagos, ventas, cancelaciones, escrituras CMS, notificaciones ni acciones destructivas.
+- Acredita disponibilidad/navegación, no identidad, backend autenticado ni persistencia.
 
-### TPV E2E autenticado en sitio publicado
+### TPV publicado autenticado
+- Runner: `scripts/wix-published-site-tpv-e2e.mjs`.
+- Destino: sitio publicado `www.marianmadrid.es`; URL base solo HTTPS y host allowlist.
+- Modo predeterminado `read-only`; requiere storageState Playwright privado y no invoca writers de negocio.
+- Los modos `session-open` y `e2e` persisten registros sintéticos y exigen autorización separada, datos QA, sesión autenticada y guardas externas verificadas.
+- Las pruebas de escritura no se ejecutan en `pull_request`.
 
-- El runner `scripts/wix-published-site-tpv-e2e.mjs` permite validar el TPV autenticado en el sitio publicado. Su modo predeterminado es `read-only`; requiere storage state QA privado y no invoca métodos de negocio mutadores en ese modo.
-- Los modos `session-open` y `e2e` escriben datos sintéticos. Solo pueden ejecutarse con autorización expresa, secretos privados y comprobación real de las guardas de cargos, notificaciones, automatizaciones y AEAT. Los flags no sustituyen la comprobación: quien los establece debe haberla realizado.
-- La identidad de la clienta QA (nombre, email y teléfono) se almacena exclusivamente en secretos privados; nunca en código, informes o documentación pública.
-- El runner no se ejecuta en eventos `pull_request`; PRs permanecen offline-only.
+### Wix Runtime y Playwright
+- El Runtime autenticado se prueba sobre el sitio publicado. Wix CLI Preview/PTY queda retirado para esta fase y no se reintroduce como gate ni fallback.
+- `tests/runtime/RUNTIME-TEST-PLAN.md` y `tests/runtime/QA-EXECUTION-MATRIX.md` son los planes activos.
+- Los harnesses históricos ligados a Preview permanecen archivados o retirados; no se deben recuperar.
+- Registrar SHA sincronizado, URL/host, entorno de datos, identidad técnica, caso, request/response sanitizados, `testRunId`, `traceId` y read-back.
 
-### Wix Runtime autenticado
-- Es una categoría de evidencia separada; no confundirla con CI/offline o smoke público.
-- No usar Wix CLI Preview como requisito ni como fallback en esta fase. Los workflows, runbooks y tests históricos que exijan Preview/PTY están supersedidos por esta directriz.
-- Cualquier ejecución Runtime debe ser explícita, autorizada y documentada con SHA desplegado, entorno, identidad técnica, caso, request/response, `traceId` y read-back.
-- No ejecutar efectos externos irreversibles no autorizados.
+## 3. Prohibición de notificaciones a clientes en esta batería
 
-## 3. Efectos externos y datos
+- **Regla de esta ejecución:** no enviar emails, SMS, WhatsApp ni notificaciones de Bookings, Orders, CRM o automatizaciones a clientes.
+- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES` es una confirmación humana de que se han auditado y neutralizado los canales aplicables; no desactiva por sí mismo ninguna notificación.
+- Antes de habilitar escrituras hay que revisar en Wix Dashboard cada automatización activa (trigger, acción y destinatario), las notificaciones nativas de Wix Bookings y los eventos de Wix Apps que puedan comunicar con el contacto.
+- Si no puede demostrarse la ausencia de destinatarios externos, mantener bloqueados `session-open`, `e2e` y cualquier prueba de reserva/cancelación/reprogramación.
+- No crear reservas reales para comprobar la supresión. La creación, confirmación, cancelación y reprogramación de Bookings son efectos de negocio y deben llevar opciones de notificación explícitamente desactivadas cuando se habilite esa prueba.
+- La documentación oficial de Wix indica que `sendSmsReminder` tiene valor predeterminado `true` y que `participantNotification.notifyParticipants` controla el mensaje inmediato en los writers V2. La configuración de automatizaciones y notificaciones nativas debe verificarse por separado.
 
-- No ejecutar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas.
-- Wix `Add Payments` registra un pago offline ya recibido/confirmado; no realiza autorización ni cobro bancario.
-- Las notificaciones solo pueden dirigirse a la identidad QA autorizada y después de verificar la automatización y el destinatario. Si no se acredita, interceptar/neutralizar el efecto externo sin cambiar la lógica de negocio.
-- No imprimir secretos, tokens, PII ni payloads sensibles en logs, fixtures, documentación, capturas o artefactos.
-- Usar IDs sintéticos, `testRunId`, `traceId` y correlaciones; redactar datos personales.
+## 4. Pagos y efectos externos
 
-## 4. Persistencia, recuperación y auditoría
+- No ejecutar cargos/capturas bancarias reales ni reembolsos externos.
+- Registrar tarjeta/Bizum solo después de confirmar el pago fuera del sistema; en pruebas se usa el writer manual/offline, sin invocar un PSP.
+- Wix eCommerce Add Payments registra un pago offline ya recibido/confirmado; no autoriza ni cobra una tarjeta.
+- No remitir información a AEAT ni activar certificados/firmas productivas en esta batería.
+- No imprimir secretos, tokens, PII ni payloads sensibles en logs, fixtures, capturas, documentación o artefactos.
 
-- Toda escritura pasa por el DAL, hooks y writers canónicos. No usar REST/CMS directo para saltarse contratos.
-- No asumir transacciones multi-documento de Wix Data. Diseñar idempotencia, locks con liberación en error, outbox/compensación y read-back.
-- Todo error o salida anticipada debe ser estructurado, accionable y trazable; no convertir errores de lectura en ausencia ni fallos de escritura en éxito.
-- Los ledgers, movimientos contabilizados y cierres finalizados son append-only. Corregir mediante nuevos eventos rectificativos; nunca borrar ni reescribir históricos.
-- No reutilizar sesiones, singleton o fixtures de otro `testRunId` sin reconciliación explícita.
+## 5. Persistencia, recuperación y auditoría
 
-## 5. Cierre y etiquetado de evidencia
+- Toda escritura pasa por DAL, hooks y writers canónicos; no usar REST/CMS directo para saltarse contratos.
+- No asumir transacciones multi-documento de Wix Data. Exigir idempotencia, locks liberables, compensación/outbox y read-back.
+- Los errores deben ser estructurados, accionables y trazables. No convertir errores de lectura en ausencia ni fallos de escritura en éxito.
+- Ledgers, movimientos contabilizados y cierres finalizados son append-only. Corregir mediante nuevos eventos compensatorios; nunca borrar ni reescribir históricos.
+- No adoptar ni cerrar sesiones de caja preexistentes. Una prueba solo puede cerrar la sesión que haya abierto y correlacionado con su propio `testRunId`.
+
+## 6. Clasificación de evidencia
 
 - `[Verificado en código]`: SHA y archivos inspeccionados.
-- `[Ejecutado en CI/offline]`: run, SHA, tests y salida.
+- `[Ejecutado en CI/offline]`: run, SHA, suites y salida literal.
 - `[Ejecutado en web pública]`: navegación HTTPS read-only.
-- `[Ejecutado en Wix Runtime]`: ejecución real autenticada, request/response y read-back.
+- `[Ejecutado en Wix Runtime]`: operación real autenticada, respuesta y read-back.
 - `[No comprobado]`: sin evidencia suficiente.
 
 Un test offline no acredita Runtime. El smoke público no acredita persistencia. Ninguno acredita conformidad fiscal ni GO comercial.
