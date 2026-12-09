@@ -5,7 +5,7 @@
 **Main baseline:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama:** `chore/runtime-qa-closeout-20261209`.  
 **PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
-**HEAD de código con CI en curso:** `c66e72087012954cbaa92e70f23a9127fe250e48`.  
+**HEAD de código con CI en curso:** `c1fe105f073635d6e9fd7d38900feb068b229623`.  
 **Estado Wix:** `Draft` según contexto consultado el 2026-12-09.  
 **Release:** **NO-GO comercial**.
 
