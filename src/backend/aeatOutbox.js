@@ -315,7 +315,7 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceItemId: source.sourceItemId || source.sourceMovementId,
+        sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -393,7 +393,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceItemId: source.sourceItemId || source.sourceMovementId,
+        sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -481,7 +481,7 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceItemId: source.sourceItemId || source.sourceMovementId,
+        sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -564,7 +564,7 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceItemId: source.sourceItemId || source.sourceMovementId,
+        sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -650,7 +650,7 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceItemId: source.sourceItemId || source.sourceMovementId,
+        sourceMovementId: source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
