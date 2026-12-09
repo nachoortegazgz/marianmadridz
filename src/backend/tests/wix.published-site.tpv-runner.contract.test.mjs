@@ -62,7 +62,8 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_CONTACT_ID || ""'));
     assert.ok(source.includes('String(item.identityId || "").toLowerCase() === expectedTestCustomerContactId.toLowerCase()'));
-    assert.doesNotMatch(source, /WIX_QA_CUSTOMER_EMAIL|WIX_QA_CUSTOMER_PHONE/);
+    assert.ok(!source.includes("WIX_QA_CUSTOMER_" + "EMAIL"));
+    assert.ok(!source.includes("WIX_QA_CUSTOMER_" + "PHONE"));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
     assert.ok(source.includes("noBusinessWritesInvoked"));
