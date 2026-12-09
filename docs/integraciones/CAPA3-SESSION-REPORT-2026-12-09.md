@@ -6,16 +6,16 @@ Repositorio: nachoortegazgz/marianmadridz
 ## Identidades confirmadas
 - Wix: nachoortegazgz@gmail.com (confirmada por el propietario).
 - GitHub: nachoortegazgz@gmail.com (confirmada por el propietario).
-- Microsoft 365 / Entra / SharePoint: admin@marianmadrid.es (perfil SharePoint y sesión visible en Entra).
+- Microsoft 365 / Entra / SharePoint: admin@marianmadrid.es (perfil SharePoint y sesión visible en Entra y SharePoint Admin Center).
 
-## Métricas verificadas en esta ejecución
+## Métricas verificadas
 
 | Métrica | Resultado |
 |---|---:|
 | Secretos listados en Wix Secrets Manager | 20 |
-| Secretos Graph requeridos presentes | 5/5 |
+| Secretos Graph requeridos presentes por nombre | 5/5 |
 | Valores secretos leídos o expuestos | 0 |
-| Sitios SharePoint resueltos | 1 |
+| Sitio SharePoint resuelto | 1 |
 | Bibliotecas documentales descubiertas | 2 |
 | Biblioteca destino correcta identificada | 1/1 |
 | Carpetas funcionales en raíz de la biblioteca fiscal | 8 |
@@ -23,20 +23,35 @@ Repositorio: nachoortegazgz/marianmadridz
 | Permisos Graph en app registration | 1 |
 | Sites.Selected Application con admin consent | 1/1 |
 | Grant del sitio con rol write verificado | 0/1 |
-| Escrituras en Wix / SharePoint / Entra realizadas | 0 |
-| Pruebas app-only desde Wix Runtime | 0 (pendiente) |
+| Pruebas app-only desde Wix Runtime | 0 |
+| Escrituras Wix / SharePoint / Entra realizadas en esta auditoría | 0 |
 
 ## Identidades, Entra y permisos
 
-- Entra admin center mostró la cuenta autenticada admin@marianmadrid.es y el tenant marianmadrid.es.
-- App registration exacta: wix-marianmadrid-capa3-sync.
+- Entra y SharePoint Admin Center muestran la cuenta admin@marianmadrid.es. La auditoría del centro de administración identificó el rol Global Administrator.
+- App registration: wix-marianmadrid-capa3-sync.
 - Application (client) ID: 7f2fe5bf-b5b2-483a-bafd-d3479e11ffef.
 - Object ID: a6180cde-379f-408b-9bd1-da4c1b38d9a8.
 - Tenant ID: f1524d4e-8509-4e25-b280-dc69d338c1f5.
-- Cuenta de la app: single tenant; estado Activated.
+- Cuenta single-tenant; estado Activated.
 - La pantalla API permissions muestra una única permission: Microsoft Graph / Sites.Selected / Application / Admin consent Yes / Granted for marianmadrid.
-- La pantalla de Enterprise Application confirma Sites.Selected como Application permission concedida por administrador.
-- La interfaz no expone en esas pantallas el grant de la app al sitio concreto ni el rol read/write. Por tanto, Sites.Selected está consentido a nivel de tenant, pero el grant explícito a MarianMadridCumplimiento con rol write sigue sin verificar. No se concedió ni cambió ningún permiso.
+- Enterprise Application confirma Sites.Selected como Application permission concedida por administrador.
+- La app tiene un secreto activo en Entra con expiración mostrada 12/06/2028. No se consultó su valor y no se verificó que el valor almacenado en Wix coincida con ese secreto activo.
+- Dos auditorías independientes del SharePoint Admin Center localizaron el sitio y revisaron General, Activity, Membership, Settings y More. Ninguna interfaz expuso los grants de aplicaciones Sites.Selected ni el rol read/write. Las páginas legacy SpoAppPermissions.aspx y AppInv.aspx no permitieron consultar el grant.
+- Conclusión: Sites.Selected está consentido a nivel de tenant, pero el grant explícito a MarianMadridCumplimiento con rol write sigue sin verificar. No se concedió ni cambió ningún permiso.
+
+## Requisito oficial para inspeccionar o crear el grant
+
+Microsoft Graph documenta:
+- Enumerar permisos de un sitio: GET /sites/{siteId}/permissions. La API requiere Sites.FullControl.All tanto en modalidad delegada como de aplicación.
+- Crear el permiso de aplicación: POST /sites/{siteId}/permissions con roles ["write"] y grantedToIdentities.application.id igual al Client ID de wix-marianmadrid-capa3-sync. La API requiere Sites.FullControl.All; en flujo delegado el usuario debe tener rol administrativo SharePoint o superior y ser miembro del sitio.
+- Por tanto, ser Global Administrator no basta por sí solo: la sesión delegada debe tener consentido el scope Graph Sites.FullControl.All para llamar a estas operaciones. No está consentido en la app de Wix y no se debe añadir ahí. Tampoco se debe sustituir Sites.Selected por Sites.ReadWrite.All o Sites.FullControl.All en la app de Wix.
+- La ruta de menor privilegio para continuar es una sesión administrativa separada y temporal, autorizada explícitamente para las operaciones de gestión de permisos, o PowerShell Microsoft.Graph con consentimiento administrativo existente. Primero GET y comprobar appId/roles; solo si no existe el grant, POST roles ["write"]; después repetir GET y guardar evidencia. No se debe ejecutar POST a ciegas.
+
+Fuentes oficiales:
+- https://learn.microsoft.com/en-us/graph/api/site-list-permissions?view=graph-rest-1.0
+- https://learn.microsoft.com/en-us/graph/api/site-post-permissions?view=graph-rest-1.0
+- https://learn.microsoft.com/en-us/graph/permissions-reference
 
 ## Wix Secrets Manager
 
@@ -46,7 +61,7 @@ Repositorio: nachoortegazgz/marianmadridz
 
 ## SharePoint: sitio, bibliotecas y estructura
 
-- El conector SharePoint autenticado como admin@marianmadrid.es resuelve el sitio Marian Madrid - Archivo de Cumplimiento:
+- Sitio: Marian Madrid - Archivo de Cumplimiento:
   https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento
 - Biblioteca destino MarianMadrid_RegistroFiscal, Drive ID:
   b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B
@@ -58,44 +73,35 @@ Repositorio: nachoortegazgz/marianmadridz
 
 ## Revisión de código en main
 
-- src/backend/exports/sharePointGraph.js: usa los cinco secretos Graph declarados en mmSecrets; obtiene token client-credentials; comprueba que el Drive pertenece al sitio y que el nombre de biblioteca es MarianMadrid_RegistroFiscal; usa rutas allowlist; realiza read-back y compara SHA-256.
-- src/backend/exports/exportContract.js: genera artefacto determinista; rechaza filas sin marcador de prueba y clasifica el paquete como SYNTHETIC_TEST. No genera PRODUCTION_CANDIDATE.
-- src/backend/exports/integrationOutbox.js: eventos append-only e idempotentes C3_PACKAGE_PREPARED y C3_PACKAGE_VERIFIED en RegistroIntegracion.
-- La revisión de código confirma que la ruta de entrega genera el nombre exportId-artifactId.json, impide sobrescritura, relee bytes desde Graph y compara SHA-256. No hay prueba real de esa secuencia desde Wix Runtime.
+- src/backend/exports/sharePointGraph.js usa los cinco secretos Graph declarados en mmSecrets; obtiene token client-credentials; comprueba que el Drive pertenece al sitio y que el nombre de biblioteca es MarianMadrid_RegistroFiscal; usa rutas permitidas; realiza read-back y compara SHA-256.
+- getSharePointConfigurationStatus() comprueba presencia de los secretos sin devolver valores.
+- uploadAndVerifySharePointPackage() obtiene token app-only, valida sitio/biblioteca, crea las carpetas de destino permitidas, carga sin sobrescritura, relee bytes y verifica SHA-256.
+- src/backend/exports/exportContract.js genera artefacto determinista; rechaza filas sin marcador de prueba y clasifica el paquete como SYNTHETIC_TEST. No genera PRODUCTION_CANDIDATE.
+- src/backend/exports/integrationOutbox.js mantiene eventos append-only e idempotentes C3_PACKAGE_PREPARED y C3_PACKAGE_VERIFIED en RegistroIntegracion.
+- El código está revisado, pero no se ha ejecutado desde Wix Runtime en esta sesión. El intento de ejecutar un probe que recuperaba secretos y consumía el token fue bloqueado por controles de seguridad; no se extrajo ningún valor ni se solicitó escritura.
 
 ## Diff de avance de esta sesión
 
 No se han modificado código funcional, colecciones Wix, bibliotecas SharePoint ni permisos Entra. Avance verificable:
-1. Se resuelve la discrepancia de identidad: Wix/GitHub usan la cuenta indicada por el propietario; Microsoft 365/Entra devuelve admin@marianmadrid.es.
-2. Se reconfirma el Drive ID correcto de MarianMadrid_RegistroFiscal y se distingue de Documentos.
-3. Se comprueba por metadatos la presencia de 5/5 secretos Graph, sin leer sus valores.
-4. Se descubre la estructura actual de la biblioteca fiscal: 8 carpetas raíz y ausencia de _QA_SINTETICO.
-5. Se verifica visualmente la app registration y el consentimiento tenant-wide de Sites.Selected.
-6. Se contrasta el código del adaptador, contrato y Outbox.
-7. Se delimita el bloqueo: falta verificar el grant del sitio con rol write y probar token app-only y operaciones Graph desde Wix Runtime.
+1. Confirmadas las tres identidades declaradas: Wix/GitHub y Microsoft 365.
+2. Confirmado el rol Global Administrator de admin@marianmadrid.es en la sesión de administración observada.
+3. Reconfirmado el Drive ID correcto de MarianMadrid_RegistroFiscal y separado de Documentos.
+4. Comprobada por metadatos la presencia de 5/5 nombres de secretos Graph, sin leer sus valores.
+5. Descubierta la estructura de la biblioteca fiscal: 8 carpetas raíz y ausencia de _QA_SINTETICO.
+6. Verificada la app registration y el consentimiento tenant-wide de Sites.Selected.
+7. Revisadas dos veces las interfaces de administración; no exponen el grant app-to-site.
+8. Consultadas las especificaciones oficiales de Graph: la lectura y creación de permisos de sitio requieren Sites.FullControl.All, también en modalidad delegada.
+9. Delimitado el bloqueo de seguridad: no existe actualmente una sesión Graph administrativa con ese scope autorizado ni una prueba app-only desde Wix Runtime.
 
 ## Pendiente / criterio de salida
 
-1. Consultar el permiso de la aplicación wix-marianmadrid-capa3-sync en el site ID exacto y verificar grant Sites.Selected con rol write. No conceder permisos amplios.
-2. Obtener token app-only y probar lectura de la biblioteca de destino desde Wix Runtime. La comprobación automatizada que intentaba recuperar secretos y consumir el token fue bloqueada por controles de seguridad; no se extrajo ningún valor.
-3. Ejecutar una prueba sintética controlada en _QA_SINTETICO y confirmar upload, read-back, SHA-256 y evento C3_PACKAGE_VERIFIED.
-4. Resolver los metadatos de clasificación SharePoint antes de asignar DocumentCategory; no inferir el mapeo de ACCOUNTING_QUARTERLY.
-5. No activar cron ni exportación productiva hasta completar las pruebas y validaciones.
+1. Obtener una sesión administrativa separada con scope Graph Sites.FullControl.All autorizado para la operación de gestión del permiso. No añadir este scope a la app Wix.
+2. Ejecutar GET /sites/{siteId}/permissions y buscar exactamente el Client ID 7f2fe5bf-b5b2-483a-bafd-d3479e11ffef. Si ya tiene roles ["write"], conservarlo. Si no existe, crear solo ese grant con roles ["write"] y verificarlo con GET.
+3. Validar desde Wix Runtime que los cinco secretos están correctamente alineados con Tenant ID, Client ID, Client Secret activo, Site ID y Drive ID. No devolver ni registrar secretos ni tokens.
+4. Ejecutar prueba sintética controlada en _QA_SINTETICO: token app-only, lectura de drives, upload sin sobrescritura, read-back, SHA-256 y evento C3_PACKAGE_VERIFIED.
+5. Resolver metadatos de clasificación SharePoint antes de asignar DocumentCategory; no inferir el mapeo de ACCOUNTING_QUARTERLY.
+6. No activar cron ni exportación productiva hasta completar las validaciones anteriores.
 
 ## Estado
 
-NO-GO para producción. Se han cerrado la verificación de identidad, los metadatos de configuración Wix (5/5 nombres presentes), la identificación del destino SharePoint y el consentimiento de Sites.Selected en Entra. No se ha verificado el grant site-specific ni la entrega end-to-end app-only. Se mantienen cero escrituras y cero alteraciones de datos.
-
-
-## Verificación administrativa adicional (SharePoint Admin Center)
-
-- Sesión visible: admin@marianmadrid.es; el panel identificó la cuenta como Global Administrator.
-- Sitio MarianMadridCumplimiento localizado en SharePoint Admin Center.
-- Revisadas las pestañas General, Activity, Membership y Settings, y el menú More. No aparece sección que exponga grants de aplicaciones Sites.Selected ni el rol de la app.
-- Las páginas legacy SpoAppPermissions.aspx y AppInv.aspx no permitieron consultar el grant (error/no disponible).
-- Resultado: el rol de Global Administrator de la cuenta está acreditado por la sesión de administración observada; el grant app-to-site de wix-marianmadrid-capa3-sync sigue NO VERIFICADO. La interfaz no lo expone. No se modificó ningún permiso.
-- Dos comprobaciones independientes de la interfaz de administración coincidieron en esta limitación.
-
-## Decisión de ejecución
-
-No conceder permisos ni crear un grant a ciegas: aunque el consentimiento de Sites.Selected está concedido en Entra, el permiso explícito de sitio puede ya existir y duplicar o cambiarlo sin inspección no es una decisión segura. Tampoco se debe sustituir por Sites.ReadWrite.All o Sites.FullControl.All. La verificación concluyente requiere Graph GET /sites/{site-id}/permissions mediante una identidad administrativa con el scope mínimo autorizado para inspeccionar ese endpoint, o PowerShell Microsoft.Graph con consentimiento administrativo existente. Después, solo si falta, crear POST /sites/{site-id}/permissions con roles ["write"] y el appId exacto; verificar el resultado inmediatamente.
+NO-GO para producción. Se han cerrado identidad, inventario de secretos por nombre, destino SharePoint y consentimiento tenant-wide Sites.Selected. El grant de sitio sigue sin verificar y el flujo app-only end-to-end no se ha ejecutado. Se mantienen cero escrituras y cero alteraciones de datos.
