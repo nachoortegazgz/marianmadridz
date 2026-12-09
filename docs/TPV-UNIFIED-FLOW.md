@@ -372,3 +372,25 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - La prueba unitaria `tpv.sale-resolution.core.test.mjs` cubre replay confirmado, conservación de `paymentId`/`ledgerMovementId`, cambios de payload y amount inválido.
 - El runner `scripts/wix-preview-tpv-e2e.mjs` ahora incluye dos parciales secuenciales TARJETA + BIZUM sobre un único pedido, replay del primer parcial, read-back intermedio/final, suma exacta, proyección de caja y dos eventos de auditoría.
 - Verificación PR #973: 118 suites / 1.072 PASS / 0 FAIL; Layer 1 40/533; Layer 2 18/293; SDK Wix y ESLint SUCCESS. El contrato estático del workflow Preview SUCCESS; Playwright/Preview autenticado quedó omitido en evento pull_request. Runtime no comprobado.
+
+
+## 13. Exclusión mutua de cobros parciales — 2026-12-09
+
+registrarCobroVentaPendiente() debe serializar cada cobro en dos ámbitos, siempre en el mismo orden:
+
+1. withTpvSessionLock(sessionId, ...): protege la sesión, la proyección de caja y el orden global de sus movimientos.
+2. withTpvSaleLock(saleId, ..., sessionId): protege la venta concreta y comparte el mismo lock de venta utilizado por la ruta de devoluciones.
+
+El writer de cobros parciales entra ahora por withTpvSaleLock(saleId, traceId, operation, sessionId). El wrapper adquiere primero el lock de sesión y después el lock de venta; no se debe invertir ese orden en ningún writer que necesite ambos. Esto evita que un cobro y una devolución de la misma venta entren simultáneamente en sus secciones críticas. La serialización de sesión es más amplia que la de venta, pero conserva la coherencia de caja; el lock de venta añade la exclusión común entre operaciones comerciales sobre la misma venta.
+
+El lock es un control técnico persistido en ControlOperativo, con adquisición condicional/versionada y liberación comprobada. Un fallo de liberación se devuelve como error; no se debe reintentar un cobro externo incierto sin read-back/reconciliación.
+
+Reglas de idempotencia y saldo:
+- paymentIntentId es la identidad estable de un parcial. Reintentar el mismo intent devuelve el registro existente; no crea un segundo pago Wix.
+- Si el mismo intent llega con medio, referencia o importe diferentes, el contrato actual devuelve TPV_IDEMPOTENCY_CONFLICT (código transversal existente), no se introduce un código paralelo.
+- Mientras exista un intent sin confirmar o sin movimiento ledger, otro intent queda bloqueado con TPV_SALE_PAYMENT_RECONCILIATION_REQUIRED.
+- El saldo se calcula desde cobros confirmados que además tienen ledgerMovementId; los importes se expresan en céntimos enteros.
+- El sobrepago de tarjeta/Bizum se rechaza. En efectivo, el importe aplicado se limita al saldo pendiente y el exceso se registra como cambio.
+- La venta solo se considera pagada cuando el pedido Wix, los pagos, el ledger y la auditoría han quedado conciliados.
+
+Pruebas offline añadidas: contrato de adquisición conjunta de locks sesión+venta para cobros parciales; saldo exacto, sobrepago externo, intent pendiente, replay y cambios de payload. Estas pruebas no demuestran concurrencia del CMS Wix ni liberación en Runtime. Esa comprobación sigue en la matriz Wix Runtime antes de habilitar operativa comercial.
