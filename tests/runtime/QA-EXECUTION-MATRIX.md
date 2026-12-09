@@ -2,7 +2,8 @@
 
 **Revisión:** 2026-12-09.  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
-**Destino:** sitio publicado `https://www.marianmadrid.es`.  
+**Destino Preview/Sandbox:** `https://www.marianmadrid.es/tpv?rc=test-site`.  
+**Destino Published/Online:** `https://www.marianmadrid.es/tpv` (estado Wix consultado: Draft; no ejecutar Online hasta verificar Published).  
 **Cliente QA:** registro Wix Members/CRM confirmado por propietario; identificador privado, no documentado en el repositorio.  
 **Estado:** matriz de aceptación pendiente de ejecución Runtime. No es evidencia de PASS.
 
@@ -10,11 +11,13 @@
 
 | Control | Evidencia exigida | Si no se cumple |
 |---|---|---|
-| Destino | Host HTTPS apex/www y Site ID esperado; página TPV `/tpv` | Detener |
+| Destino | Perfil explícito `PREVIEW_SANDBOX` con `/tpv?rc=test-site` o `PUBLISHED_SITE` con `/tpv`; host HTTPS y Site ID esperado | Detener |
+| Data plane | Preview = Sandbox; Published = Online; no mezclar ni sincronizar entornos para la prueba | Detener si no se identifica inequívocamente |
 | Código | SHA de GitHub y confirmación de sincronización/guardado en Wix | No atribuir el resultado al SHA |
 | Operador | StorageState privado vigente; usuario autorizado por permisos nativos Wix | Detener |
 | Cliente QA | Búsqueda CRM por nombre y coincidencia exacta con `WIX_QA_CUSTOMER_CONTACT_ID` privado | Detener; no elegir homónimo |
-| Notificaciones | Auditoría individual de Wix Automations, notificaciones nativas Bookings/Orders/CRM y destinatarios | No ejecutar escrituras |
+| Notificaciones | Auditoría individual de Wix Automations, notificaciones nativas Bookings/Orders/CRM y destinatarios; ver [WIX-NOTIFICATION-AUDIT](../../docs/WIX-NOTIFICATION-AUDIT-2026-12-09.md) | No ejecutar escrituras |
+| Writers Bookings | Create/Cancel/Reschedule llevan supresión explícita donde el SDK lo admite; ConfirmOrDecline no expone ese override | Reservas Runtime bloqueadas |
 | Silencio | `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES` solo después de verificar la configuración real | No ejecutar escrituras |
 | Pagos | Confirmar que no se invoca PSP ni se realizan cargos/capturas/refunds externos | Omitir casos de pago |
 | Caja | Read-only de sesión/caja; no adoptar una sesión abierta | Conciliar antes de iniciar |
@@ -63,24 +66,25 @@ Los flags del runner son guardas de ejecución, no configuración de Wix. Ningun
 ## 4. Protocolo de reservas y notificaciones
 
 No ejecutar RT-060, RT-061 ni RT-062 hasta que:
-- Los writers SDK envíen explícitamente `participantNotification.notifyParticipants=false` y `sendSmsReminder=false` donde la firma lo admita.
-- Cancelación envíe `participantNotification.notifyParticipants=false`.
+- Create Booking fuerza `participantNotification.notifyParticipants=false` y `sendSmsReminder=false`.
+- Cancel Booking y Reschedule Booking fuerzan `participantNotification.notifyParticipants=false`.
+- ConfirmOrDeclineBooking no expone un override de notificación en el schema SDK consultado; no sustituirlo por Confirm Booking porque altera la validación de disponibilidad. Resolver esta ruta antes de habilitar reservas Runtime.
 - Las automatizaciones y notificaciones nativas de Wix se hayan auditado y neutralizado.
 - La prueba use exclusivamente el contacto QA autorizado y no se comunique con terceros.
 
-La documentación oficial Wix indica que el recordatorio SMS de Bookings tiene default `true`; la opción `participantNotification` controla el mensaje inmediato. Las operaciones anónimas de reprogramación pueden enviar siempre notificación y quedan fuera de esta batería.
+La documentación oficial Wix indica que el recordatorio SMS de Create Booking tiene default `true`; el runner backend lo desactiva expresamente. La auditoría read-only de Wix encontró una automatización activa de SMS para cambios de sesiones de cursos y un borrador asociado a una automatización de email de confirmación de reservas; ver el informe de auditoría. La configuración nativa de Bookings y el contenido del borrador requieren revisión manual.
 
 ## 5. Reglas de evidencia y parada
 
 Cada caso debe registrar SHA, entorno, host, identidad técnica redactada, `testRunId`, `traceId`, IDs relacionados, respuesta y read-back. No publicar PII ni secretos.
 
-Detener la batería afectada ante host/SHA incorrectos, posible notificación, cargo real, identidad ambigua, sesión ajena, timeout incierto, discrepancia de céntimos, duplicidad, hash/sequence inválidos o lock atascado. Preservar evidencia; no borrar ledgers ni cierres.
+Detener la batería afectada ante host/SHA incorrectos, posible notificación, cargo real, identidad ambigua, sesión ajena, timeout incierto, discrepancia de céntimos, duplicidad, hash/sequence inválidos o lock atascado. Si falla tras abrir su propia sesión, el runner solo consulta su estado; el Cierre Z de recuperación sigue siendo manual. Preservar evidencia; no borrar ledgers ni cierres.
 
 ## 6. Criterios de aceptación
 
 - **PASS código:** revisión estática del SHA.
 - **PASS CI/offline:** workflow completado y salida literal.
-- **PASS Runtime:** caso ejecutado en el sitio publicado con writer canónico y read-back coincidente.
+- **PASS Runtime:** caso ejecutado en el perfil exacto `PREVIEW_SANDBOX` o `PUBLISHED_SITE`, con writer canónico y read-back coincidente.
 - **PASS E2E:** ciclo completo, conciliación y evidencia reproducible.
 - **GO comercial:** todos los gates aplicables, hardware, integraciones y aceptación explícita del propietario.
 
