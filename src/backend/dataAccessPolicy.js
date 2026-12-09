@@ -138,16 +138,36 @@ export function assertInsertAllowed(collection, item) {
             typeof item.schemaVersion !== "string" || !/^[1-9]\d*$/.test(item.schemaVersion) ||
             !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime()) ||
             !Number.isSafeInteger(item.deliveryAttempts) || item.deliveryAttempts < 0 ||
-            !["PREPARED", "PENDING", "DELIVERED", "VERIFIED", "RETRYABLE_ERROR", "TERMINAL_ERROR"].includes(item.deliveryStatus)) {
+            ![\n                "PREPARED", "PENDING", "DELIVERED", "VERIFIED", "VALIDATED",\n                "SIGNING_REQUESTED", "SIGNED", "SUBMITTED", "ACCEPTED", "REJECTED",\n                "RESPONSE_UNKNOWN", "RETRYABLE_ERROR", "TERMINAL_ERROR",\n            ].includes(item.deliveryStatus)) {
             throw _policyError("CMS_INSERT_INTEGRATION_EVENT_INVALID");
         }
         const payload = item.payload;
-        const allowedPayloadKeys = new Set([
+        const c3PayloadKeys = new Set([
             "exportId", "artifactId", "fileName", "sharePointItemId", "webUrl",
             "contentChecksum", "responseStatus", "errorCode", "attemptNumber",
             "nextAttemptAt", "year", "quarter", "recordCount", "dataClassification",
             "artifactPurpose", "legalUseStatus", "reconciliationStatus",
         ]);
+        const aeatPayloadKeys = new Set([
+            "sourceItemId", "sourceItemHash", "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
+            "recordType", "aeatEventType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
+            "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
+            "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
+            "sequenceNumber", "environment", "validationStatus", "validatorVersion",
+            "rootElement", "recordCount", "requestId", "signatureProfile", "policyOid",
+            "signedXmlSha256", "signedNode", "inputXmlSha256", "certificateFingerprintSha256",
+            "xmlSchemaValidation", "signatureValidation", "certificateValidation", "policyValidation",
+            "certificateQualified", "certificateValidAtSigning", "certificateRevocationStatus",
+            "certificateTrustListStatus", "certificatePublicKeyAlgorithm", "certificatePublicKeySizeBits",
+            "certificateHolderRole",
+            "adapterVersion", "submissionRequestId", "endpointEnvironment",
+            "responseCode", "responseStatus", "responseHash", "csvHash",
+            "acceptedCount", "rejectedCount", "failureStage", "errorCode",
+            "attemptNumber", "nextAttemptAt", "terminal", "retryable",
+        ]);
+        const allowedPayloadKeys = item.eventType.startsWith("C3_")
+            ? c3PayloadKeys
+            : aeatPayloadKeys;
         if (!_isRecord(payload)) {
             throw _policyError("CMS_INSERT_INTEGRATION_EVENT_PAYLOAD_INVALID");
         }
