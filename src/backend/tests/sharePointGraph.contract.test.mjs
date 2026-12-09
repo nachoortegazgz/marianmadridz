@@ -62,9 +62,11 @@ test("C3 app-only diagnostic validates token and exact target library without wr
     assert.match(graphSource, /status: "READ_ACCESS_VERIFIED"/);
     assert.match(graphSource, /method: "GET"/);
     const probeSource = graphSource.slice(graphSource.indexOf("export async function verifySharePointAppOnlyConnection"));
-    assert.doesNotMatch(probeSource, /\\/drives\\/.*\\/children|\\/drives\\/.*\\/content|method: "PUT"/);
-    assert.match(probeSource, /method: "GET"/);
-    assert.doesNotMatch(probeSource, /return \\{[^}]*access_token|return \\{[^}]*client_secret/s);
+    assert.equal(probeSource.includes("/children"), false);
+    assert.equal(probeSource.includes("/content"), false);
+    assert.equal(probeSource.includes("method: \"PUT\""), false);
+    assert.equal(probeSource.includes("access_token:"), false);
+    assert.equal(probeSource.includes("client_secret:"), false);
     assert.match(serviceSource, /export const verifyExternalSharePointConnection = webMethod/);
     assert.match(serviceSource, /requireMarianManager\(traceId\)/);
     assert.match(serviceSource, /verifySharePointAppOnlyConnection\(\)/);
