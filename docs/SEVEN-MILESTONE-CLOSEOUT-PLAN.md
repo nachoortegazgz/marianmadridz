@@ -22,7 +22,9 @@ Este documento define el orden de cierre; no replica métricas CI, inventarios C
 
 ## G2 — Reservas Bookings V2
 
-- Validar reserva simple y dual, gap, disponibilidad, cancelación/reprogramación, concurrencia e idempotencia.
+- Revisar el borrador de automatización de confirmación y notificaciones nativas de Bookings.
+- Resolver la ruta ConfirmOrDeclineBooking: el schema SDK no expone override de notificación; no sustituir por Confirm Booking sin validar equivalencia.
+- Validar reserva simple y dual, gap, disponibilidad, cancelación/reprogramación, concurrencia e idempotencia solo tras acreditar silencio completo.
 - Verificar estado nativo Bookings, proyecciones CitasF2 y read-back.
 
 ## G3 — TPV y caja
@@ -40,7 +42,8 @@ Este documento define el orden de cierre; no replica métricas CI, inventarios C
 ## G5 — Integraciones y hardware
 
 - Verificar permisos y escritura real de SharePoint con read-back/checksum.
-- Probar impresora, cajón, datáfono, automatizaciones y notificaciones en el entorno previsto.
+- Probar impresora, cajón y datáfono en el entorno previsto.
+- Auditar notificaciones nativas/automatizaciones antes de cualquier batería que genere eventos de cliente.
 
 ## G6 — Aceptación
 
