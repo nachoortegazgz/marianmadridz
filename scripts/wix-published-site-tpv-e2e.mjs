@@ -463,7 +463,7 @@ const TPV_Z_PAYMENT_METHODS = Object.freeze([
     "OTROS",
 ]);
 
-async function attemptSafeE2eSessionClose() {
+async function inspectOwnedE2eSessionAfterFailure() {
     if (executionMode !== "e2e" || !ownedSessionId || !frame || report.ticketZInvoked === true) return;
     try {
         const stateEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
@@ -582,7 +582,13 @@ async function run() {
     report.tpvPageHttpStatus = tpvResponse.status();
 
     const tpvFinalUrl = new URL(page.url());
-    assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the published Marian Madrid site");
+    assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the Marian Madrid site");
+    assert.equal(tpvFinalUrl.pathname, "/tpv", "TPV Runtime must remain on the canonical /tpv route");
+    if (isPreviewSandbox) {
+        assert.equal(tpvFinalUrl.searchParams.get("rc"), "test-site", "Preview Sandbox marker was lost during navigation");
+    } else {
+        assert.equal(tpvFinalUrl.search, "", "Published Online Runtime must not carry Preview query parameters");
+    }
     runtimeOrigin = tpvFinalUrl.origin;
     report.siteHost = tpvFinalUrl.hostname;
     report.runtimeHost = tpvFinalUrl.hostname;
@@ -1611,7 +1617,7 @@ try {
     await run();
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
-    await attemptSafeE2eSessionClose();
+    await inspectOwnedE2eSessionAfterFailure();
     if (report.result !== "BLOCKED") report.result = "FAIL";
     report.failedPhase = phase;
     report.error = {
