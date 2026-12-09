@@ -58,3 +58,17 @@ Esto no acredita ejecución de código en Wix Runtime. El sitio `188bed94-177c-4
 5. Mantener NO-GO hasta prueba E2E, aceptación fiscal y publicación controlada.
 
 Esta nota documenta evidencia y próximos pasos. No modifica CMS, secretos, permisos, datos SharePoint, operaciones TPV, reservas, pagos, facturas ni publicación Wix.
+
+## Addendum técnico — diagnóstico app-only no destructivo
+
+Commit de código: `d0e93d55c9e5783cad03ff7308c8bf59efdd0581`, `731bba98f2d77001db355fe3d2ba8b61ecce4909`, `5c258c37512cab5b2ff19353ca35719fd45673ff`.
+
+Se añadió en `sharePointGraph.js` `verifySharePointAppOnlyConnection()` y se expuso como web method administrativo `verifyExternalSharePointConnection` en `exportService.web.js`. Es una comprobación de solo lectura que:
+- comprueba que existen los cinco secretos, sin devolver valores;
+- solicita token client-credentials y nunca lo devuelve ni registra;
+- consulta los drives del site ID configurado;
+- confirma que el drive ID configurado corresponde a `MarianMadrid_RegistroFiscal`;
+- devuelve estados booleanos/códigos sanitizados;
+- no crea carpetas, no sube archivos, no altera CMS ni Outbox.
+
+Se añadió test contractual para el perímetro de seguridad del diagnóstico. El método todavía no se ha ejecutado en Wix Runtime porque la rama no está desplegada/sincronizada con el sitio. Tras publicar/sincronizar en un entorno autorizado, la primera ejecución debe ser este diagnóstico; el siguiente paso de escritura es un único paquete QA sintético con read-back/hash. La verificación de lectura app-only no sustituye al E2E de escritura.
