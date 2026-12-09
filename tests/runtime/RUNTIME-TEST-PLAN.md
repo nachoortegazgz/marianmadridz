@@ -1,47 +1,70 @@
 # Plan de pruebas Runtime — Marian Madrid
 
-**Estado:** este documento sustituye el plan histórico de Wix Preview.  
-**Entrada IA:** [AI-CONTEXT](../../docs/AI-CONTEXT.md).  
-**Política:** [QA-TESTING-POLICY](../../docs/QA-TESTING-POLICY.md).  
+**Revisión:** 2026-12-09.  
+**Estado:** plan de ejecución; no equivale a pruebas ejecutadas.  
+**Política rectora:** [QA-TESTING-POLICY](../../docs/QA-TESTING-POLICY.md).  
+**Runbook TPV:** [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](../../docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).  
 **Estado vivo:** [STATE-NOW](../../docs/STATE-NOW.md).
 
-## 1. Entornos vigentes
+## 1. Arquitectura de pruebas vigente
 
-| Capa | Uso | Límite |
+| Capa | Herramienta | Qué acredita | Qué no acredita |
+|---|---|---|---|
+| CI/offline | Node test runner, contratos, SDK verifiers, ESLint, workflows | Código y contratos en SHA probado | Wix Runtime, persistencia real o despliegue |
+| Smoke público | `scripts/wix-runtime-site-smoke.mjs` | Disponibilidad/navegación HTTPS anónima read-only | Login, TPV, CMS o writers |
+| TPV Runtime autenticado | `scripts/wix-published-site-tpv-e2e.mjs` | Bridge, contexto, permisos, capacidades, lecturas; escrituras solo con gates | Reservas, hardware, cobro PSP real o notificaciones |
+| Harness explícito | `tests/runtime/webhook-claim-concurrency.harness.js` | Sonda manual si se invoca explícitamente en sitio publicado | Suite Playwright automática o evidencia por sí sola |
+
+Wix CLI Preview, PTY, configuración Playwright del Editor y harnesses ligados a Preview están retirados. No reintroducir `wix preview`, `WIX_PREVIEW_URL`, `wix.to` ni los tests históricos como gate o fallback. Los documentos retirados se conservan como archivo histórico, no como instrucciones.
+
+## 2. Identidad y silencio
+
+- Operador TPV: sesión de navegador autenticada privada en `WIX_STORAGE_STATE_PATH`; debe tener acceso nativo Wix a la página.
+- Cliente QA: registro Wix Members confirmado expresamente por el propietario; se resuelve mediante `WIX_QA_CUSTOMER_CONTACT_ID` secreto. El nombre solo se usa como término de búsqueda. El informe no expone PII.
+- Para esta batería no se permite ninguna notificación a clientes: email, SMS, WhatsApp, Wix Bookings, Wix Orders, CRM ni automatizaciones.
+- El flag `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES` solo registra una verificación humana previa; no desactiva notificaciones. No iniciar escrituras si la configuración real no se ha auditado.
+
+## 3. Orden de ejecución
+
+1. **Preflight read-only:** host, SHA desplegado, sesión del operador, permisos nativos, bridge, capabilities, estado de caja y sesión actual.
+2. **TPV read-only:** estado de caja, movimientos, auditoría y filtros/paginación permitidos.
+3. **TPV escrituras QA:** solo tras confirmar aislamiento de datos, ausencia de actividad comercial, cero notificaciones y guardas de efectos externos; una sola batería secuencial.
+4. **Reservas:** no ejecutar hasta que creación, confirmación, cancelación y reprogramación usen las opciones de notificación desactivadas y se hayan auditado las notificaciones nativas/automatizaciones.
+5. **Read-back:** comparar pedido, pagos manuales, ledger, movimientos, auditoría, sesión y cierre por IDs y céntimos.
+6. **Cierre:** conservar informe y evidencia; no borrar registros append-only.
+
+## 4. Matriz funcional de alto nivel
+
+| Área | Casos | Evidencia mínima |
 |---|---|---|
-| CI offline | Unitarias, contratos, suites, SDK, lint y análisis estático | No acredita Wix Runtime |
-| Smoke público publicado | Navegación HTTPS anónima read-only | No usa login, cookies ni storage state; no valida TPV autenticado |
-| TPV publicado autenticado | Runner scripts/wix-published-site-tpv-e2e.mjs; modo read-only por defecto | Requiere storage state QA privado; no ejecutado en este corte |
-| Escrituras QA E2E | Modos session-open y e2e del runner | Solo con autorización explícita y guardas externas verificadas |
-| Producción comercial | No habilitada | NO-GO hasta aceptación técnica, fiscal, operativa y hardware |
+| Acceso | Miembro autorizado por permisos nativos; colaborador USER y miembro MEMBER | Sesión autenticada, contexto, capabilities y operación permitida en Runtime |
+| TPV lectura | Caja, sesión, ledger, auditoría, filtros y paginación | Respuesta sanitizada y read-back |
+| Caja | Apertura, movimiento, estado y sesión propia | IDs, céntimos, testRunId y read-back |
+| Venta | Efectivo, tarjeta externa, Bizum, mixto secuencial | Pedido/venta, pagos, ledger y auditoría correlacionados |
+| Devolución | Efectivo | Referencia al original, importe inverso y read-back |
+| Tickets | Ticket X, cierre Z manual, segundo conteo ante discrepancia | Totales por medio, conteos, movimiento de cierre y auditoría |
+| Idempotencia | Replay idéntico y payload conflictivo | Misma operación en replay; conflicto explícito ante cambio |
+| Recuperación | Timeout, error parcial, compensación y lock | Estado incierto visible, sin duplicados ni lock huérfano |
+| Reservas | Simple, dual F1-gap-F2, cancelación y reprogramación | Booking nativo, CitasF2, gap, mismo recurso cuando proceda y read-back; bloqueado hasta garantía de silencio |
+| Integraciones | SharePoint, hardware, PSP | Solo tras habilitación explícita y prueba específica; no inferir por CI |
 
-Wix CLI Preview, su workflow y el controlador PTY están retirados para esta fase. No ejecutar ni reintroducir como gate/fallback.
+## 5. Reglas de ejecución
 
-## 2. Runbooks operativos
+- Una sola batería escritora a la vez; `workers: 1`, sin paralelismo entre sesiones de caja.
+- No reintentar automáticamente escrituras con resultado incierto. Reconciliar el estado nativo y CMS antes de cualquier reentrada.
+- No adoptar, cerrar ni modificar una sesión preexistente.
+- Importes en céntimos enteros; no redondear discrepancias.
+- No invocar PSP, no enviar comunicaciones, no ejecutar refund bancario.
+- No usar datos de otros clientes ni exponer datos del cliente QA.
+- No ejecutar Cierre Z fuera de la sesión creada por la batería y correlacionada con su `testRunId`.
 
-- [Smoke público read-only](../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [TPV publicado autenticado](../../docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
-- [Criterios de aceptación](../../docs/RELEASE-READINESS.md).
-- [Plan de cierre](../../docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
+## 6. Evidencia requerida
 
-## 3. Harness y configuración vigentes
+Guardar SHA completo, workflow/run si existe, entorno, host, modo, caso, identidad técnica redactada, request/response sanitizados, `testRunId`, `traceId`, IDs de correlación, read-back y resultado. Distinguir:
 
-- El runtime de negocio se valida en el sitio publicado mediante `scripts/wix-runtime-site-smoke.mjs` (anónimo/read-only) y `scripts/wix-published-site-tpv-e2e.mjs` (autenticado).
-- No existe suite Playwright para Wix Editor ni Wix CLI Preview. Se retiraron su configuración, setup de sesión y prueba de navegación al editor; no instalar `@playwright/test` para ejecutar los gates del repositorio.
-- `tests/runtime/webhook-claim-concurrency.harness.js` es un harness invocable de forma explícita desde el sitio publicado; su lógica auxiliar se prueba offline desde `webhookClaimConcurrencyProbe.test.mjs`. No es un test Playwright ni forma parte del runner automático Runtime.
-- `tests/runtime/runtime-all.spec.js` y `tests/runtime/caja-concurrency.spec.js` eran harnesses manuales ligados a Preview y sin consumidores activos; se retiran. Los históricos archivados se conservan como evidencia, no como instrucciones.
+- `[Ejecutado en CI/offline]`
+- `[Ejecutado en web pública]`
+- `[Ejecutado en Wix Runtime]`
+- `[No comprobado]`
 
-## 4. Evidencia requerida
-
-Registrar SHA completo, workflow/run, entorno, caso, identidad técnica cuando aplique, request/response, traceId, testRunId, informe y read-back. Distinguir:
-
-- [Ejecutado en CI/offline]
-- [Ejecutado en web pública]
-- [Ejecutado en Wix Runtime]
-- [No comprobado]
-
-No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar una sesión preexistente. No hacer cargos bancarios reales ni remisiones AEAT no autorizadas. Cierre Z permanece manual en el flujo de negocio; el runner de pruebas debe identificar claramente cualquier cierre de una sesión que él mismo haya abierto.
-
-## 5. Estado
-
-El smoke público y el runner TPV autenticado están versionados. Ninguno se considera ejecutado por el mero hecho de existir. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el estado y la evidencia del SHA actual.
+No marcar Runtime PASS por lint, mocks, análisis estático, un HTTP 200 ni documentación.
