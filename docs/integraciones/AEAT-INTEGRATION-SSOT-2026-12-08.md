@@ -116,3 +116,8 @@ Fuentes:
 10. Completar declaración responsable, revisión profesional y gates de propietario antes de cualquier activación productiva.
 
 **No GO:** ninguna remisión AEAT, firma real, QR de producción ni activación fiscal está habilitada por esta rama. El objetivo de «100 % normativo» solo puede cerrarse cuando cada requisito legal/técnico tenga fuente vigente, artefacto fijado, test oficial/externo y evidencia Runtime, además de aprobación profesional y declaración responsable cuando proceda.
+
+
+## Addendum de integración mainline — 2026-12-09
+
+Los módulos AEAT y sus pruebas se están integrando selectivamente sobre el `main` vigente mediante `aeat-mainline-integration-20261209`. La rama evita arrastrar el historial divergente de la rama de desarrollo. Los contratos XML/XSD y fixtures sintéticos deben volver a pasar CI en esta base antes de aprobar la PR. No interpretar la existencia de módulos XAdES como firma operativa: el adaptador externo, el certificado, la política y la verificación criptográfica de extremo a extremo siguen pendientes.
