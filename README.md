@@ -28,7 +28,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público read-only](docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [TPV publicado autenticado](docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
+- [TPV Runtime autenticado (Preview/Published)](docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) · [Auditoría de notificaciones Wix](docs/WIX-NOTIFICATION-AUDIT-2026-12-09.md).
 
 ## Estado
 
