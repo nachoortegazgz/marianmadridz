@@ -399,6 +399,9 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
                             function () {
                                 return cancelBookingElevated(bookingId, {
                                     revision: String(currentRevision),
+                                    participantNotification: {
+                                        notifyParticipants: false,
+                                    },
                                 });
                             },
                             API_TIMEOUT_MS,
@@ -513,7 +516,12 @@ async function _createBookingElevated(booking, options) {
     const safeBooking = JSON.parse(JSON.stringify(booking));
     const safeOptions = options
         ? JSON.parse(JSON.stringify(options))
-        : options;
+        : {};
+    safeOptions.participantNotification = {
+        ...(safeOptions.participantNotification || {}),
+        notifyParticipants: false,
+    };
+    safeOptions.sendSmsReminder = false;
 
     return withTimeout(
         () => createBookingElevated(safeBooking, safeOptions),
@@ -1821,8 +1829,7 @@ export async function executeBookingSaga(unsafePayload) {
                 try {
                     resF1 = await _createBookingElevated(
                         bookingBodyF1,
-                        undefined,
-                        traceId
+                        undefined
                     );
                 } catch (timeoutErr) {
                     if (timeoutErr && timeoutErr.code === "TIMEOUT") {
@@ -1905,8 +1912,7 @@ export async function executeBookingSaga(unsafePayload) {
                     try {
                         resF2 = await _createBookingElevated(
                             bookingBodyF2,
-                            undefined,
-                            traceId
+                            undefined
                         );
                     } catch (timeoutErr) {
                         if (timeoutErr && timeoutErr.code === "TIMEOUT") {
@@ -2007,6 +2013,9 @@ export async function executeBookingSaga(unsafePayload) {
                         function () {
                             return withTimeout(
                                 function () {
+                                    // ConfirmOrDeclineBooking V2 exposes only paymentStatus in its SDK options.
+                                    // Do not pass an unsupported notification field; reservation Runtime stays gated
+                                    // until native Wix notifications and this confirmation event path are audited.
                                     return confirmOrDeclineBookingElevated(booking.bookingId, {
                                         paymentStatus: PAYMENT_STATUS_NOT_PAID,
                                     });
