@@ -42,7 +42,7 @@ test("authenticated TPV runner separates Published Online from the owner-provide
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
     assert.ok(source.includes("isAllowedPublishedSiteOrigin(runtimeOrigin)"));
     assert.ok(source.includes('runtimeTarget,'));
-    assert.doesNotMatch(source, /WIX_PREVIEW_URL|wix\\.to|WIX_EDITOR_PREVIEW|previewOrigin|previewHost/i);
+    assert.doesNotMatch(source, /WIX_PREVIEW_URL|wix\.to|WIX_EDITOR_PREVIEW|previewOrigin|previewHost/i);
 });
 
 test("published TPV runner preserves native service workers and does not intercept all requests", async () => {
