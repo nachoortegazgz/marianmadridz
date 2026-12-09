@@ -50,6 +50,7 @@ import {
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
 import { queryTpvRecords, latestTpvSession } from "backend/tpv/tpvRepository";
 import { buildVerifactuQrUrl } from "backend/aeatQr";
+import { appendAeatMovementPendingEvent } from "backend/aeatOutbox";
 
 
 import { SECRETS } from "backend/mmSecrets";
@@ -1243,6 +1244,23 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             }
         }
 
+        // Bridge every persisted TPV movement into the canonical AEAT outbox.
+        // This is a pending-classification marker, never a fabricated AEAT record.
+        // Outbox failure must not roll back or block the already-persisted sale.
+        let aeatOutboxStatus = "PENDING";
+        try {
+            const queued = await appendAeatMovementPendingEvent(saved, traceId);
+            aeatOutboxStatus = queued?.duplicate ? "PENDING_DUPLICATE" : "PENDING_CLASSIFICATION";
+        } catch (aeatOutboxError) {
+            aeatOutboxStatus = "OUTBOX_WRITE_FAILED";
+            log.error("AEAT_MOVEMENT_OUTBOX_APPEND_FAILED", {
+                traceId,
+                movementId: saved?._id || null,
+                transactionId,
+                code: aeatOutboxError?.code || "UNKNOWN",
+            });
+        }
+
         const cashProjection = await _updateCajaActual(saved, traceId, ledgerLock);
         if (cashProjection?.status !== "SUCCESS") {
             return {
@@ -1253,7 +1271,7 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             };
         }
 
-        return { status: "SUCCESS", data: saved, error: null, cashProjectionStatus: "SUCCESS" };
+        return { status: "SUCCESS", data: saved, error: null, cashProjectionStatus: "SUCCESS", aeatOutboxStatus };
         } finally {
             if (!retainLedgerLock) {
                 const released = await releaseFiscalLedgerLock(ledgerLock);
