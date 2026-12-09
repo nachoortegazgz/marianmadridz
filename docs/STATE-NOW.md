@@ -5,7 +5,7 @@
 **Main:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama de integración:** `chore/runtime-qa-closeout-20261209`.  
 **PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
-**HEAD actual de la rama:** `52d2fc97b7976b9ce510e4bc0dc4de201db24238`. **Último commit con CI completo SUCCESS:** `813fc33ef6e31fded405fb8ffca808f7efe2398c`. Los commits `96e0271` y `52d2fc9` posteriores solo actualizan documentación de estado/cierre; no alteran código ni tests ejecutables. El código de producto de la intervención está en `c1fe105f073635d6e9fd7d38900feb068b229623`.  
+**Último commit con CI completo SUCCESS:** `813fc33ef6e31fded405fb8ffca808f7efe2398c`. Los commits posteriores de esta rama actualizan exclusivamente documentación de estado/cierre; no alteran código ni tests ejecutables. El código de producto de la intervención está en `c1fe105f073635d6e9fd7d38900feb068b229623`.  
 **Wix Site Context:** `Draft` (consulta 2026-12-09).  
 **Veredicto comercial:** **NO-GO**.
 
