@@ -32,7 +32,7 @@ La rama experimental anterior estaba divergida de `main` (120 commits por delant
 
 Última comparación registrada:
 - Base `main`: `07334b51afaaed6939841dea4c102b101423526f`
-- Rama: 30 commits por delante, 0 por detrás.
+- Rama: 32 commits por delante, 0 por detrás.
 - PR #1052: Draft, abierta, sin merge.
 - PR #1051: cerrada sin merge, sustituida por #1052.
 
@@ -52,7 +52,7 @@ Ejecuciones de PR #1052 sobre la nueva base:
   - Resolución de esquemas de red bloqueada; DTD y entidades desactivados.
 - [Gitleaks full-history scan — run 48201085993](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201085993): **SUCCESS**.
 
-El workflow AEAT se ajustó para ejecutar también en esta rama de integración y para que los cambios en el propio workflow activen la validación. Los checks anteriores corresponden a esta rama limpia, no a la rama experimental.
+El workflow AEAT se ajustó para ejecutar también en esta rama de integración y para que los cambios en el propio workflow activen la validación. Los checks anteriores corresponden a esta rama limpia, no a la rama experimental. El código funcional validado no ha cambiado desde el commit `a67eae8408e1bb50661da4d538de6ad23935376d`; los commits posteriores solo ajustan documentación y disparadores de CI. La revalidación AEAT del último commit documental está en curso al corte de este informe.
 
 ## 3. Cambios integrados en la rama limpia
 
