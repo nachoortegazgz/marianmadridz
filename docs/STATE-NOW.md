@@ -5,7 +5,7 @@
 **Main:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama de integración:** `chore/runtime-qa-closeout-20261209`.  
 **PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
-**HEAD de la PR en este corte:** `c1fe105f073635d6e9fd7d38900feb068b229623`.  
+**Último commit ejecutable verificado:** `c1fe105f073635d6e9fd7d38900feb068b229623`. Ocho commits posteriores hasta `904e0a8e425872004f6a7756d668b0f32afb492f` modifican únicamente README/documentación; compare GitHub confirma que no cambian código ejecutable.  
 **Wix Site Context:** `Draft` (consulta 2026-12-09).  
 **Veredicto comercial:** **NO-GO**.
 
