@@ -134,11 +134,13 @@ export function assertInsertAllowed(collection, item) {
         }
         if (!/^[a-f0-9]{64}$/.test(item.eventId) ||
             !/^[a-f0-9]{64}$/.test(item.payloadHash) ||
-            !/^C3_[A-Z0-9_]{3,80}$/.test(item.eventType) ||
+            !/^(?:C3|AEAT)_[A-Z0-9_]{3,80}$/.test(item.eventType) ||
             typeof item.schemaVersion !== "string" || !/^[1-9]\d*$/.test(item.schemaVersion) ||
             !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime()) ||
             !Number.isSafeInteger(item.deliveryAttempts) || item.deliveryAttempts < 0 ||
-            ![\n                "PREPARED", "PENDING", "DELIVERED", "VERIFIED", "VALIDATED",\n                "SIGNING_REQUESTED", "SIGNED", "SUBMITTED", "ACCEPTED", "REJECTED",\n                "RESPONSE_UNKNOWN", "RETRYABLE_ERROR", "TERMINAL_ERROR",\n            ].includes(item.deliveryStatus)) {
+            ![
+                "PREPARED", "PENDING", "DELIVERED", "VERIFIED", "VALIDATED",\n                "SIGNING_REQUESTED", "SIGNED", "SUBMITTED", "ACCEPTED", "REJECTED",\n                "RESPONSE_UNKNOWN", "RETRYABLE_ERROR", "TERMINAL_ERROR",
+            ].includes(item.deliveryStatus)) {
             throw _policyError("CMS_INSERT_INTEGRATION_EVENT_INVALID");
         }
         const payload = item.payload;
