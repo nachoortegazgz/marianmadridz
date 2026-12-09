@@ -13,10 +13,10 @@ const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const writeMode = executionMode === "session-open" || executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
 const testCustomerName = String(process.env.WIX_QA_CUSTOMER_NAME || "").trim();
-const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim();
-const testCustomerPhone = String(process.env.WIX_QA_CUSTOMER_PHONE || "").trim();
+const expectedTestCustomerContactId = String(process.env.WIX_QA_CUSTOMER_CONTACT_ID || "").trim();
 const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
 const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
+const noCustomerNotificationsConfirmed = process.env.WIX_TPV_NO_CUSTOMER_NOTIFICATIONS === "YES";
 const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
 
 function parseOpeningCash(value) {
@@ -65,12 +65,13 @@ if (writeMode) {
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records on the non-isolated Wix site");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
-    assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
+    assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
+    assert.ok(noCustomerNotificationsConfirmed, "E2E writes require WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES after verifying native Wix and app notifications are disabled or scoped to the QA identity; this flag does not disable notifications");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
     if (executionMode === "e2e") {
         assert.ok(testCustomerName, "E2E writes require WIX_QA_CUSTOMER_NAME in private secrets");
-        assert.ok(testCustomerEmail, "E2E writes require WIX_QA_CUSTOMER_EMAIL in private secrets");
-        assert.ok(testCustomerPhone, "E2E writes require WIX_QA_CUSTOMER_PHONE in GitHub Actions secrets");
+        assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedTestCustomerContactId),
+            "E2E writes require WIX_QA_CUSTOMER_CONTACT_ID as a valid private Wix Contact ID");
         assert.ok(testCustomerConfirmed, "E2E writes require explicit confirmation of the designated QA customer");
     }
 }
@@ -120,11 +121,12 @@ const report = {
     qaSiteConfirmed,
     externalEffectsGuarded,
     automationsGuarded,
+    noCustomerNotificationsConfirmed,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded &&
-        automationsGuarded && fictitiousTransactionsConfirmed &&
-        (executionMode !== "e2e" || testCustomerConfirmed),
+        automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
+        (executionMode !== "e2e" || (testCustomerConfirmed && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedTestCustomerContactId))),
     openingCashMinor,
     testRunId,
     commitSha,
@@ -854,21 +856,19 @@ async function run() {
         assert.ok(phoneDigits.length >= 4, "WIX_QA_CUSTOMER_PHONE must contain at least four digits");
         const expectedPhoneHint = "••••" + phoneDigits.slice(-4);
         const identityMatches = matches.filter((item) =>
-            String(item.emailHint || "").toLocaleLowerCase("es") === expectedEmailHint.toLocaleLowerCase("es") &&
-            item.phoneHint === expectedPhoneHint
+            String(item.identityId || "").toLowerCase() === expectedTestCustomerContactId.toLowerCase()
         );
         assert.equal(identityMatches.length, 1,
-            "E2E requires exactly one designated QA contact matching both private email and phone hints; found " + identityMatches.length);
+            "E2E requires exactly one Wix Contact matching the owner-confirmed private Contact ID; found " + identityMatches.length);
         testCustomerContactId = String(identityMatches[0].identityId || "");
-        assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testCustomerContactId),
-            "QA Wix Contact ID is invalid");
+        assert.equal(testCustomerContactId.toLowerCase(), expectedTestCustomerContactId.toLowerCase(),
+            "Resolved QA Wix Contact ID does not match the owner-confirmed identity");
         report.testCustomer = {
-            label: "DESIGNATED_QA_CUSTOMER",
+            label: "OWNER_CONFIRMED_QA_MEMBER",
             contactIdSha256: createHash("sha256").update(testCustomerContactId).digest("hex"),
             contactResolved: true,
             selectedForAllSales: true,
-            emailHintMatched: true,
-            phoneHintMatched: true,
+            contactIdMatched: true,
         };
     }
 
