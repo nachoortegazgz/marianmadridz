@@ -139,7 +139,9 @@ export function assertInsertAllowed(collection, item) {
             !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime()) ||
             !Number.isSafeInteger(item.deliveryAttempts) || item.deliveryAttempts < 0 ||
             ![
-                "PREPARED", "PENDING", "DELIVERED", "VERIFIED", "VALIDATED",\n                "SIGNING_REQUESTED", "SIGNED", "SUBMITTED", "ACCEPTED", "REJECTED",\n                "RESPONSE_UNKNOWN", "RETRYABLE_ERROR", "TERMINAL_ERROR",
+                "PREPARED", "PENDING", "DELIVERED", "VERIFIED", "VALIDATED",
+                "SIGNING_REQUESTED", "SIGNED", "SUBMITTED", "ACCEPTED", "REJECTED",
+                "RESPONSE_UNKNOWN", "RETRYABLE_ERROR", "TERMINAL_ERROR",
             ].includes(item.deliveryStatus)) {
             throw _policyError("CMS_INSERT_INTEGRATION_EVENT_INVALID");
         }
