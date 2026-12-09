@@ -80,5 +80,6 @@ test("failed E2E session inspection is read-only and never auto-runs Ticket Z", 
     assert.match(cleanup[1], /CASHIER_STATE/);
     assert.match(cleanup[1], /writerInvoked:\s*false/);
     assert.match(cleanup[1], /MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E/);
-    assert.doesNotMatch(cleanup[1], /TICKET_Z|SALE_REGISTER|SESSION_OPEN|CASH_MOVEMENTS_EXPORT/);
+    assert.doesNotMatch(cleanup[1], /invokeWidget\(frame,\s*"TICKET_Z"/);
+    assert.doesNotMatch(cleanup[1], /SALE_REGISTER|SESSION_OPEN|CASH_MOVEMENTS_EXPORT/);
 });
