@@ -32,7 +32,7 @@ La rama experimental anterior estaba divergida de `main` (120 commits por delant
 
 Última comparación registrada:
 - Base `main`: `07334b51afaaed6939841dea4c102b101423526f`
-- Rama: 32 commits por delante, 0 por detrás.
+- Rama: basada en el HEAD actual de `main` y sin commits por detrás.
 - PR #1052: Draft, abierta, sin merge.
 - PR #1051: cerrada sin merge, sustituida por #1052.
 
