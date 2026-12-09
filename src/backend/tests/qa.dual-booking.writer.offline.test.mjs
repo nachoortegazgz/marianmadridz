@@ -278,6 +278,8 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   assert.equal(cancellationCalls.length, 1, 'partial saga must compensate F1');
   assert.equal(cancellationCalls[0].bookingId, BOOKING_F1_ID);
   assert.equal(cancellationCalls[0].options.revision, '2', 'compensation uses the freshly-read native revision');
+  assert.deepEqual(cancellationCalls[0].options.participantNotification, { notifyParticipants: false },
+    'compensation cancellation must not notify the QA customer');
   assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0, 'persistence is not reached when F2 Writer fails');
   assert.ok(slotsState.calls.some((call) => call.serviceId === F1_SERVICE_ID));
   assert.ok(slotsState.calls.some((call) => call.serviceId === F2_SERVICE_ID));
