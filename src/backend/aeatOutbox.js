@@ -341,7 +341,6 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
     return _buildEventItem({
         eventType: "AEAT_XML_VALIDATED",
         sourceModule: "AEAT_VALIDATOR",
-        sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
         sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
@@ -421,7 +420,6 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     return _buildEventItem({
         eventType: "AEAT_SIGNING_REQUESTED",
         sourceModule: "AEAT_SIF",
-        sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
         sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
@@ -526,7 +524,6 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
     return _buildEventItem({
         eventType: "AEAT_SIGNED_VALIDATED",
         sourceModule: "AEAT_XADES_ADAPTER",
-        sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
         sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
@@ -604,7 +601,6 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     return _buildEventItem({
         eventType,
         sourceModule: "AEAT_TRANSPORT",
-        sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
         sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
@@ -683,7 +679,6 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
     return _buildEventItem({
         eventType,
         sourceModule: "AEAT_SIF",
-        sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
         sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
