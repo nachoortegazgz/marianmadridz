@@ -125,3 +125,27 @@ export const deliverExternalRegistryPackage = webMethod(
         }
     }
 );
+
+/** Admin-only, read-only Graph app-only diagnostic. Never returns secrets or tokens. */
+export const verifyExternalSharePointConnection = webMethod(
+    Permissions.SiteMember,
+    async () => {
+        const traceId = makeTraceId("c3-graph-health");
+        try {
+            await requireMarianManager(traceId);
+            const rate = await rateLimiter({ surface: "capa3.verifyExternalSharePointConnection", key: "admin" });
+            if (!rate?.allowed) {
+                return errorResult("C3_GRAPH_HEALTH_RATE_LIMITED", traceId, "No se pudo verificar la conexión en este momento.");
+            }
+            const result = await verifySharePointAppOnlyConnection();
+            return { status: result.status, data: result, error: null, traceId };
+        } catch (error) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: _toPublicError(error, "C3_GRAPH_HEALTH_CHECK_FAILED"),
+                traceId,
+            };
+        }
+    }
+);
