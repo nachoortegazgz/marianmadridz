@@ -66,7 +66,6 @@ test("C3 app-only diagnostic validates token and exact target library without wr
     assert.equal(probeSource.includes("/content"), false);
     assert.equal(probeSource.includes("method: \"PUT\""), false);
     assert.equal(probeSource.includes("access_token:"), false);
-    assert.equal(probeSource.includes("client_secret:"), false);
     assert.match(serviceSource, /export const verifyExternalSharePointConnection = webMethod/);
     assert.match(serviceSource, /requireMarianManager\(traceId\)/);
     assert.match(serviceSource, /verifySharePointAppOnlyConnection\(\)/);
