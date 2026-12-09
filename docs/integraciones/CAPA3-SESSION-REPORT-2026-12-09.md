@@ -105,3 +105,15 @@ No se han modificado código funcional, colecciones Wix, bibliotecas SharePoint 
 ## Estado
 
 NO-GO para producción. Se han cerrado identidad, inventario de secretos por nombre, destino SharePoint y consentimiento tenant-wide Sites.Selected. El grant de sitio sigue sin verificar y el flujo app-only end-to-end no se ha ejecutado. Se mantienen cero escrituras y cero alteraciones de datos.
+
+## Addendum de revalidación — 2026-12-09 (prevalece sobre cifras anteriores)
+
+La tabla y conclusión anteriores sobre el grant de sitio reflejaban el estado previo a la comprobación administrativa posterior. En la revalidación más reciente:
+- `GET /servicePrincipals(appId='7f2fe5bf-b5b2-483a-bafd-d3479e11ffef')/appRoleAssignments` devolvió HTTP 200.
+- `GET /sites/{siteId}/permissions` del sitio MarianMadridCumplimiento devolvió HTTP 200.
+- Se observó el grant de aplicación para el Client ID anterior con rol `write` en el sitio de destino.
+- No se modificaron permisos ni se añadió `Sites.ReadWrite.All` o `Sites.FullControl.All` a la app Wix.
+
+Por tanto, el dato anterior `Grant del sitio con rol write verificado: 0/1` queda supersedido: el grant puntual `write` está comprobado por lectura administrativa. Esto **no** prueba que Wix Runtime obtenga token app-only, que el valor del secreto Wix corresponda al secreto vigente de Entra, ni que pueda escribir/read-back.
+
+En esta rama se añadió `verifyExternalSharePointConnection`, un diagnóstico administrativo de solo lectura que valida client-credentials y acceso de lectura al drive exacto sin exponer token/secretos ni crear/escribir recursos. Está pendiente sincronizar/desplegar el backend en Wix y ejecutarlo desde Runtime. Después debe ejecutarse un paquete sintético E2E y verificarse `C3_PACKAGE_VERIFIED`.
