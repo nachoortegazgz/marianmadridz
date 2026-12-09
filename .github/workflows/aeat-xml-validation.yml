@@ -7,6 +7,7 @@ on:
       - aeat-mainline-integration-20261209
     paths:
       - .github/workflows/aeat-xml-validation.yml
+      - docs/integraciones/AEAT-CAPA3-EXECUTION-REPORT-2026-12-09.md
       - src/backend/aeatXml.js
       - src/backend/aeatSnapshotAdapter.js
       - src/backend/aeatOutbox.js
