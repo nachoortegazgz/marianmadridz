@@ -21,7 +21,7 @@ const COLLECTION = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
 const EVENT_SCHEMA_VERSION = "1";
 const HASH_PATTERN = /^[a-f0-9]{64}$/i;
 const ALLOWED_PAYLOAD_KEYS = new Set([
-    "sourceItemId", "sourceItemHash", "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
+    "sourceItemId", "sourceItemHash", "sourceMovementId", "sourceMovementHash", "sourcePayloadSha256", "movementSequenceNumber", "fiscalSnapshotStatus", "blockingReasonCode", "mode", "dedupeKey", "signingEnvironment", "signingRequested",
     "recordType", "aeatEventType", "recordHash", "xmlSha256", "schemaKey", "schemaVersion",
     "schemaDigestSha256", "documentDecisionId", "classificationApprovalId",
     "decisionId", "decisionType", "originalInvoiceMovementId", "originalInvoiceMovementHash",
@@ -100,6 +100,7 @@ async function _buildEventItem({
     deliveryAttempts = 0,
 }) {
     const allowedTypes = new Set([
+        "AEAT_MOVEMENT_PENDING_CLASSIFICATION",
         "AEAT_RECORD_PREPARED",
         "AEAT_XML_VALIDATED",
         "AEAT_SIGNING_REQUESTED",
@@ -177,6 +178,77 @@ function _prepared(event) {
         });
     }
     return normalized;
+}
+
+/**
+ * Records a Wix TPV ledger movement in the single integration outbox while
+ * fiscal classification/document approval is pending. This is NOT an AEAT
+ * RegistroAlta and must never be treated as submitted or compliant.
+ *
+ * Only identifiers, hashes and non-PII status metadata are persisted.
+ */
+export async function buildAeatMovementPendingEventItem(movement, traceId) {
+    if (!movement || typeof movement !== "object" ||
+        typeof movement._id !== "string" || !movement._id.trim() ||
+        typeof movement.transactionId !== "string" || !movement.transactionId.trim() ||
+        !HASH_PATTERN.test(String(movement.hash || "")) ||
+        !Number.isSafeInteger(Number(movement.sequenceNumber)) ||
+        Number(movement.sequenceNumber) < 1) {
+        throw Object.assign(new Error("AEAT_MOVEMENT_PENDING_SOURCE_INVALID"), {
+            code: "AEAT_MOVEMENT_PENDING_SOURCE_INVALID",
+        });
+    }
+    const fiscalSnapshotStatus = movement.payloadFiscal &&
+        typeof movement.payloadFiscal === "object" &&
+        !Array.isArray(movement.payloadFiscal)
+        ? "PRESENT_REQUIRES_APPROVAL"
+        : "MISSING";
+    const blockingReasonCode = fiscalSnapshotStatus === "MISSING"
+        ? "FISCAL_SNAPSHOT_MISSING"
+        : "CLASSIFICATION_AND_DOCUMENT_APPROVAL_REQUIRED";
+    const sourcePayloadSha256 = (await hashSHA256(_stableJson({
+        movementId: movement._id,
+        transactionId: movement.transactionId,
+        movementHash: movement.hash,
+        sequenceNumber: Number(movement.sequenceNumber),
+        invoiceNumber: movement.numSerieFactura || null,
+        issueDate: movement.fechaExpedicionFactura || null,
+        movementType: movement.movementType || null,
+        eventType: movement.eventType || null,
+        channelType: movement.channelType || null,
+        taxBase: movement.taxBase ?? null,
+        taxAmount: movement.taxAmount ?? null,
+        totalAmount: movement.totalAmount ?? null,
+        taxRate: movement.tipoImpositivo ?? null,
+        fiscalSnapshotStatus,
+    }))).toLowerCase();
+    const sourceMovementId = _requiredText(movement._id, "sourceMovementId", 128);
+    const sourceMovementHash = _hash(movement.hash, "sourceMovementHash");
+    const payload = {
+        sourceItemId: sourceMovementId,
+        sourceItemHash: sourceMovementHash,
+        sourceMovementId,
+        sourceMovementHash,
+        sourcePayloadSha256,
+        movementSequenceNumber: Number(movement.sequenceNumber),
+        fiscalSnapshotStatus,
+        blockingReasonCode,
+    };
+    return _buildEventItem({
+        eventType: "AEAT_MOVEMENT_PENDING_CLASSIFICATION",
+        sourceModule: "AEAT_SIF",
+        sourceItemId: sourceMovementId,
+        traceId,
+        correlationId: sourceMovementHash,
+        idempotencyKey: "AEAT_MOVEMENT_PENDING_CLASSIFICATION:" +
+            sourceMovementId + ":" + sourceMovementHash,
+        payload,
+        deliveryStatus: "PENDING",
+    });
+}
+
+export async function appendAeatMovementPendingEvent(movement, traceId) {
+    return _append(await buildAeatMovementPendingEventItem(movement, traceId));
 }
 
 export async function buildAeatRecordPreparedEventItem(record, traceId) {
