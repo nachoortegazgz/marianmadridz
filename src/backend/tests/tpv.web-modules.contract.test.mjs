@@ -1334,3 +1334,43 @@ test("TPV partial collection acquires the session lock and shared sale lock befo
     assert.match(saleLock, /makeTpvRefundLockId\(saleId\)/);
     assert.match(saleLock, /controlType: CONTROL_TYPE\.TPV_REFUND_LOCK/);
 });
+
+
+test("TPV scoped locks validate conditional acquisition and release read-backs on every path", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const start = repository.indexOf("async function withTpvScopedLock(");
+    const end = repository.indexOf("\nexport async function withTpvSaleLock", start);
+    assert.ok(start >= 0 && end > start, "scoped lock implementation boundaries exist");
+    const lock = repository.slice(start, end);
+
+    assert.match(lock, /getItem\(collection, lockId, CONSISTENCY\.STRONG\)/);
+    assert.match(lock, /await insertItem\(collection, initial\)/);
+    assert.match(lock, /_isDuplicateTpvKeyError\(error\)[\s\S]*?getItem\(collection, lockId, CONSISTENCY\.STRONG\)/);
+    assert.match(lock, /record\.status === "ACTIVE" && currentExpiry\.getTime\(\) > now/);
+    assert.match(lock, /version: \{ \$eq: version \}/);
+    assert.match(lock, /status: \{ \$eq: record\.status \}/);
+    assert.match(lock, /expiresAt = \{ \$eq: currentExpiry \}/);
+    assert.match(lock, /updatedItemIds\) \|\| !patched\.updatedItemIds\.includes\(lockId\)/);
+
+    assert.match(lock, /const latest = await getItem\(collection, lockId, CONSISTENCY\.STRONG\)/);
+    assert.match(lock, /Number\(latest\.version\) !== heldVersion/);
+    assert.match(lock, /status: \{ \$eq: "ACTIVE" \}/);
+    assert.match(lock, /version: \{ \$eq: heldVersion \}/);
+    assert.match(lock, /updatedItemIds\) \|\| !released\.updatedItemIds\.includes\(lockId\)/);
+    assert.match(lock, /TPV_OPERATION_AND_LOCK_RELEASE_FAILED|errorPrefix \+ "_OPERATION_AND_LOCK_RELEASE_FAILED"/);
+    assert.match(lock, /combined\.cause = operationError/);
+    assert.match(lock, /combined\.releaseError = String\(releaseError/);
+});
+
+test("sale lock nests under the session lock and uses the same sale lock ID for refunds", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const start = repository.indexOf("export async function withTpvSaleLock(");
+    const end = repository.indexOf("\nexport async function withTpvSessionLock(", start);
+    const wrapper = repository.slice(start, end);
+    assert.match(wrapper, /makeTpvRefundLockId\(saleId\)/);
+    assert.match(wrapper, /return sessionId\s*\?\s*withTpvSessionLock\(sessionId, traceId, executeSaleLock\)/);
+    const sales = await source("tpv/tpvVentas.web.js");
+    const refunds = await source("tpv/tpvRefunds.web.js");
+    assert.match(sales, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
+    assert.match(refunds, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
+});
