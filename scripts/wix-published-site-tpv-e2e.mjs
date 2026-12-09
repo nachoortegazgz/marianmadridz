@@ -9,6 +9,8 @@ const statePath = process.env.WIX_STORAGE_STATE_PATH;
 const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
+const runtimeTarget = String(process.env.WIX_TPV_RUNTIME_TARGET || "PUBLISHED_SITE").trim().toUpperCase();
+const isPreviewSandbox = runtimeTarget === "PREVIEW_SANDBOX";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
 const writeMode = executionMode === "session-open" || executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
@@ -56,14 +58,15 @@ function createRecordMarker() {
     return marker;
 }
 
-assert.ok(baseURL && reportPath && moduleRoot, "Missing published-site TPV E2E configuration");
+assert.ok(baseURL && reportPath && moduleRoot, "Missing TPV Runtime E2E configuration");
 const configuredRuntimeUrl = validatePublishedSiteUrl(baseURL);
+assert.ok(["PUBLISHED_SITE", "PREVIEW_SANDBOX"].includes(runtimeTarget), "WIX_TPV_RUNTIME_TARGET must be PUBLISHED_SITE or PREVIEW_SANDBOX");
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records on the non-isolated Wix site");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records on the selected Wix data plane");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
     assert.ok(noCustomerNotificationsConfirmed, "E2E writes require WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES after verifying native Wix and app notifications are disabled or scoped to the QA identity; this flag does not disable notifications");
@@ -76,6 +79,12 @@ if (writeMode) {
     }
 }
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
+if (isPreviewSandbox) {
+    assert.equal(configuredRuntimeUrl.origin, "https://www.marianmadrid.es", "Preview Sandbox requires the owner-provided Marian Madrid origin");
+    assert.equal(tpvPagePath, "/tpv?rc=test-site", "Preview Sandbox requires the exact owner-provided /tpv?rc=test-site route");
+} else {
+    assert.equal(tpvPagePath, "/tpv", "Published Online Runtime must use the canonical /tpv route without query parameters");
+}
 
 const storageState = authRequired ? JSON.parse(await readFile(statePath, "utf8")) : null;
 if (authRequired) {
@@ -105,16 +114,14 @@ let runtimeOrigin = null;
 
 const report = {
     result: "FAIL",
-    environment: "WIX_PUBLISHED_SITE",
+    environment: isPreviewSandbox ? "WIX_PREVIEW_SANDBOX" : "WIX_PUBLISHED_SITE",
     qaEnvironmentClassification: qaSiteConfirmed
-        ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE"
-        : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+        ? (isPreviewSandbox ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PREVIEW_SANDBOX" : "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE")
+        : (isPreviewSandbox ? "PREVIEW_SANDBOX_QA_NOT_CONFIRMED" : "PUBLISHED_SITE_QA_NOT_CONFIRMED"),
     dataEnvironment: qaSiteConfirmed
-        ? "PUBLISHED_SITE_SYNTHETIC_QA"
-        : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    cmsDataPlane: qaSiteConfirmed
-        ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS"
-        : "SITE_CMS_NOT_OWNER_CONFIRMED",
+        ? (isPreviewSandbox ? "WIX_SANDBOX_SYNTHETIC_QA" : "WIX_ONLINE_SYNTHETIC_QA")
+        : (isPreviewSandbox ? "WIX_SANDBOX_QA_NOT_CONFIRMED" : "WIX_ONLINE_QA_NOT_CONFIRMED"),
+    cmsDataPlane: isPreviewSandbox ? "WIX_SANDBOX" : "WIX_ONLINE",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
@@ -130,7 +137,7 @@ const report = {
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: "PUBLISHED_SITE",
+    runtimeTarget,
     recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -456,35 +463,16 @@ const TPV_Z_PAYMENT_METHODS = Object.freeze([
     "OTROS",
 ]);
 
-function countedByPaymentMethodFromMovements(items) {
-    const totalsMinor = Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, 0]));
-    totalsMinor.EFECTIVO = Math.round(cashTotalFromMovements(items) * 100);
-    for (const item of items) {
-        if (String(item.movementType || "").toUpperCase() !== "COBRO") continue;
-        const method = String(item.paymentMethod || "").toUpperCase();
-        if (method === "EFECTIVO") continue;
-        if (!Object.hasOwn(totalsMinor, method)) {
-            throw new Error("TPV_UNEXPECTED_PAYMENT_METHOD:" + (method || "UNKNOWN"));
-        }
-        const amount = Number(item.amount);
-        if (!Number.isFinite(amount)) throw new Error("TPV_PAYMENT_AMOUNT_INVALID");
-        const minor = Math.round(amount * 100);
-        if (!Number.isSafeInteger(minor) || !Number.isSafeInteger(totalsMinor[method] + minor)) {
-            throw new Error("TPV_PAYMENT_TOTAL_INVALID:" + method);
-        }
-        totalsMinor[method] += minor;
-    }
-    return Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, totalsMinor[method] / 100]));
-}
-
 async function attemptSafeE2eSessionClose() {
     if (executionMode !== "e2e" || !ownedSessionId || !frame || report.ticketZInvoked === true) return;
     try {
         const stateEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
-        const state = assertSuccess(stateEnvelope, "CASHIER_STATE_SAFE_CLEANUP");
+        const state = assertSuccess(stateEnvelope, "CASHIER_STATE_AFTER_FAILED_E2E_READ_ONLY");
         if (state.sessionId !== ownedSessionId) {
             report.cleanup = {
                 attempted: true,
+                readOnly: true,
+                writerInvoked: false,
                 closed: false,
                 reason: "SESSION_NOT_OWNED",
                 observedSessionId: state.sessionId || null,
@@ -492,111 +480,36 @@ async function attemptSafeE2eSessionClose() {
             };
             return;
         }
-
         if (state.operationalStatus === "CERRADA") {
             report.cleanup = {
                 attempted: true,
+                readOnly: true,
+                writerInvoked: false,
                 closed: true,
                 reason: "SESSION_ALREADY_CLOSED_BY_E2E",
                 sessionId: ownedSessionId,
             };
             return;
         }
-
-        const pendingClose = state.closePending === true ||
-            state.operationalStatus === "CIERRE_PENDIENTE";
-        if (!pendingClose && state.operationalStatus !== "ABIERTA") {
-            report.cleanup = {
-                attempted: true,
-                closed: false,
-                reason: "SESSION_NOT_OPEN",
-                observedSessionId: state.sessionId || null,
-                observedStatus: state.operationalStatus || null,
-            };
-            return;
-        }
-
-        const ledgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", {
-            sessionId: ownedSessionId,
-        });
-        const ledger = assertSuccess(ledgerEnvelope, "CASH_MOVEMENTS_EXPORT_SAFE_CLEANUP");
-        const ledgerItems = Array.isArray(ledger.items) ? ledger.items : [];
-        const countedByPaymentMethod = countedByPaymentMethodFromMovements(ledgerItems);
-        const expectedCash = countedByPaymentMethod.EFECTIVO;
-        if (!Number.isFinite(expectedCash) || expectedCash < 0) {
-            throw new Error("SAFE_CLEANUP_EXPECTED_CASH_INVALID");
-        }
-
-        let countAttempt = 1;
-        let cleanupReason = "AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE";
-        if (pendingClose) {
-            const auditEnvelope = await invokeWidget(frame, "AUDIT_LIST", {
-                sessionId: ownedSessionId,
-                limit: 100,
-            });
-            const audit = assertSuccess(auditEnvelope, "AUDIT_LIST_SAFE_CLEANUP");
-            const auditItems = Array.isArray(audit.items) ? audit.items : [];
-            const openingAudit = auditItems.find((item) =>
-                item.action === "APERTURA_CAJA" && item.entityId === ownedSessionId
-            );
-            const firstCountAudit = auditItems.find((item) =>
-                item.action === "TICKET_Z_COUNT_ATTEMPT_1" && item.entityId === ownedSessionId
-            );
-            if (
-                !openingAudit?.actorId ||
-                !firstCountAudit?.actorId ||
-                openingAudit.actorId !== firstCountAudit.actorId
-            ) {
-                report.cleanup = {
-                    attempted: true,
-                    closed: false,
-                    reason: "OWNED_RECOUNT_AUDIT_NOT_VERIFIED",
-                    sessionId: ownedSessionId,
-                };
-                return;
-            }
-            countAttempt = 2;
-            cleanupReason = "COMPLETE_OWNED_RECOUNT_AFTER_E2E_FAILURE";
-        }
-
-        const closeEnvelope = await invokeWidget(frame, "TICKET_Z", {
-            sessionId: ownedSessionId,
-            idempotencyKey: randomUUID(),
-            countAttempt,
-            countedByPaymentMethod,
-            cashWithdrawn: 0,
-            differenceReason: "",
-        });
-        const closeData = assertSuccess(closeEnvelope, "TICKET_Z_SAFE_CLEANUP");
-        assert.equal(closeData.sessionId, ownedSessionId);
-        if (closeData.closed !== true) {
-            report.cleanup = {
-                attempted: true,
-                closed: false,
-                reason: "SAFE_CLEANUP_RECOUNT_REQUIRED",
-                countAttempt: closeData.countAttempt || countAttempt,
-                differenceByPaymentMethod: closeData.differenceByPaymentMethod || null,
-            };
-            return;
-        }
-        report.ticketZInvoked = true;
         report.cleanup = {
             attempted: true,
-            closed: true,
-            reason: cleanupReason,
+            readOnly: true,
+            writerInvoked: false,
+            closed: false,
+            reason: state.closePending === true || state.operationalStatus === "CIERRE_PENDIENTE"
+                ? "MANUAL_TICKET_Z_RECOUNT_REQUIRED"
+                : "MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E",
             sessionId: ownedSessionId,
-            reportId: closeData.reportId || null,
-            countAttempt,
-            expectedCash,
-            cashWithdrawn: closeData.cashWithdrawn ?? 0,
-            fundCash: closeData.fundCash ?? expectedCash,
+            observedStatus: state.operationalStatus || null,
         };
     } catch (error) {
         report.cleanup = {
             attempted: true,
+            readOnly: true,
+            writerInvoked: false,
             closed: false,
             error: {
-                code: error?.code || "SAFE_CLEANUP_FAILED",
+                code: error?.code || "FAILED_E2E_READ_ONLY_RECONCILIATION_FAILED",
                 message: String(error?.message || error).slice(0, 500),
             },
         };
@@ -606,9 +519,10 @@ async function attemptSafeE2eSessionClose() {
 async function run() {
     const startUrl = configuredRuntimeUrl;
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
-    report.environment = process.env.WIX_TPV_ENVIRONMENT || "WIX_PUBLISHED_SITE";
-    report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
+    report.environment = isPreviewSandbox ? "WIX_PREVIEW_SANDBOX" : "WIX_PUBLISHED_SITE";
+    report.dataEnvironment = qaSiteConfirmed
+        ? (isPreviewSandbox ? "WIX_SANDBOX_SYNTHETIC_QA" : "WIX_ONLINE_SYNTHETIC_QA")
+        : (isPreviewSandbox ? "WIX_SANDBOX_QA_NOT_CONFIRMED" : "WIX_ONLINE_QA_NOT_CONFIRMED");
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
@@ -656,7 +570,6 @@ async function run() {
     // domcontentloaded on unrelated Wix assets and is not required for this smoke.
     phase = "tpv-page-navigation";
     const tpvUrl = new URL(tpvPagePath, startUrl);
-    tpvUrl.search = startUrl.search;
     assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
     const tpvResponse = await page.goto(tpvUrl.href, {
         waitUntil: "commit",
@@ -1482,7 +1395,7 @@ async function run() {
     const expectedCash = cashTotalFromMovements(beforeItems);
     const expectedCashMinor = openingCashMinor + 100 + Math.round(Number(cashSale.totalVenta) * 100) - Number(refundData.amountMinor);
     assert.equal(Math.round(expectedCash * 100), expectedCashMinor,
-        "Expected cash differs from the 300€ opening, 1€ cash-in and confirmed cash sale");
+        "Expected cash differs from the configured opening, 1€ cash-in and confirmed cash sale");
 
     const countedByPaymentMethod = countedByPaymentMethodFromMovements(beforeItems);
     assert.equal(Math.round(Number(countedByPaymentMethod.EFECTIVO) * 100), expectedCashMinor);
