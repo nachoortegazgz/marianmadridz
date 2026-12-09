@@ -10,6 +10,8 @@
 > Este encabezado prevalece sobre snapshots/addenda históricos que siguen debajo. Para el estado actualizado de integración operativa, decisiones y checklist, consultar [INTEGRACION-OPERATIVA-CIERRE-2026-12-09](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md). La documentación histórica se conserva como evidencia; no se debe interpretar como estado actual si contradice este encabezado.
 
 ## Puente TPV → Outbox AEAT — actualización 2026-12-09
+- Validación final de código sobre `90c9b23`: backend quality gates SUCCESS (Layer 1/2, suite completa, SDK eCommerce/TPV y ESLint), AEAT XML/XSD SUCCESS y secret scanning SUCCESS. npm audit quedó SKIPPED. Informe con enlaces y alcance: [conciliación fiscal Wix ↔ AEAT](integraciones/INTEGRACION-FISCAL-WIX-AEAT-RECONCILIACION-2026-12-09.md).
+
 
 - `registerManualTransaction` ahora intenta añadir el evento idempotente `AEAT_MOVEMENT_PENDING_CLASSIFICATION` a `RegistroIntegracion` tras persistir el movimiento; reintentos idempotentes vuelven a intentar el append.
 - El evento contiene solo IDs, hashes, secuencia y estado de clasificación; no almacena datos personales, XML, certificados ni información de pago.
