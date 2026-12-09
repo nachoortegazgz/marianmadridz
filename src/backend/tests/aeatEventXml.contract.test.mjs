@@ -116,7 +116,7 @@ test("AEAT-EVENT-02B serializes event type 05 audit counters with official XSD e
         sourceEvent,
         aeatChain: chain,
     });
-    assert.match(result.xml, /<sf:NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas>42<\\/sf:NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas>/);
+    assert.match(result.xml, /<sf:NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas>42<\/sf:NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas>/);
     assert.doesNotMatch(result.xml, /<sf:numeroDeRegistrosEvento/);
 });
 
