@@ -172,3 +172,27 @@ test("refund writer passes its active session into the sale-lock wrapper", async
     assert.ok(start >= 0 && end > start);
     assert.ok(source.slice(start, end).includes("insertTpvEvent("));
 });
+
+
+test("partial cash refund keeps the original Wix payment ID in every persisted refund stage", async () => {
+    const source = await readFile(new URL("../tpv/tpvRefunds.web.js", import.meta.url), "utf8");
+    const writerStart = source.indexOf("withTpvSaleLock(saleId, traceId, async () => {");
+    const writerEnd = source.indexOf("}, sessionId);", writerStart);
+    assert.ok(writerStart >= 0 && writerEnd > writerStart);
+    const writer = source.slice(writerStart, writerEnd);
+    assert.match(writer, /originalPaymentId: payment\.paymentId/);
+    assert.match(writer, /lineItems: calculated\.lineItems/);
+    assert.match(writer, /allocations: \[\{ paymentMethod, amountMinor \}\]/);
+    assert.match(writer, /payment\.paymentId/);
+    assert.match(writer, /calculateRefund\(sale, payment, lineItems\)/);
+    assert.match(writer, /TPV_REFUND_AMOUNT_MISMATCH/);
+});
+
+test("published-site Runtime runner requests a quantity-limited cash refund and reads back the original tender", async () => {
+    const runner = await readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8");
+    assert.match(runner, /const refundLineItems = \[\{[\s\S]*?quantity: 1/);
+    assert.match(runner, /cashSaleReadback\.paymentSelection\[0\]\.paymentId/);
+    assert.match(runner, /phase = "cash-refund-ledger-readback"/);
+    assert.match(runner, /refundLedgerRecords\.length, 1/);
+    assert.match(runner, /refundCashMovements\.length, 1/);
+});
