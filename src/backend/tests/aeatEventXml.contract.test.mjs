@@ -92,7 +92,7 @@ test("AEAT-EVENT-02 serializes official anomaly-audit event type 03", async () =
         aeatChain: chain,
     });
     assert.match(result.xml, /<sf:LanzamientoProcesoDeteccionAnomaliasRegFacturacion>/);
-    assert.match(result.xml, /<sf:numeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas>120<\/sf:/);
+    assert.match(result.xml, /<sf:NumeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas>120<\/sf:NumeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas>/);
 });
 
 test("AEAT-EVENT-03 supports event type 90 only with approved other-event data", async () => {
