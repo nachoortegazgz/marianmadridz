@@ -1,5 +1,57 @@
 # Estado actual — Marian Madrid
 
+**Corte vivo actualizado:** 2026-12-09.  
+**Repositorio:** `nachoortegazgz/marianmadridz`.  
+**Rama de integración AEAT:** `aeat-mainline-integration-20261209`, HEAD anterior a esta actualización `11fda82e71ae4436e2a84fc2f64ec9794c6041ff`; esta rama contiene 37 commits por delante de `main`, 0 por detrás.  
+**PR:** [#1052](https://github.com/nachoortegazgz/marianmadridz/pull/1052), abierta en Draft, sin merge.  
+**Wix:** `www.marianmadrid.es`, site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado **Draft**, Velo habilitado.  
+**Release:** **NO-GO operativo, fiscal y comercial**.
+
+> Este encabezado prevalece sobre snapshots/addenda históricos que siguen debajo. Para el estado actualizado de integración operativa, decisiones y checklist, consultar [INTEGRACION-OPERATIVA-CIERRE-2026-12-09](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md). La documentación histórica se conserva como evidencia; no se debe interpretar como estado actual si contradice este encabezado.
+
+## Resumen ejecutivo vigente — 2026-12-09
+
+### Completado y comprobado
+- Rama AEAT limpia basada en el HEAD de `main`; no se importó el historial divergente de la rama experimental anterior.
+- Workflows SUCCESS sobre HEAD `11fda82e`: Backend offline quality gates [48201973352](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201973352), AEAT XML/XSD [48201973343](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201973343), Secret scanning [48201973332](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201973332).
+- Código AEAT de XML/eventos, snapshot adapter, Outbox, XAdES aislado, fixtures sintéticos y validación offline con bundle XSD/WSDL fijado se encuentra en la rama #1052.
+- Evidencia anterior del lote: 135 suites / 1.174 pruebas / 0 fallos; seis XSD compilados offline; digest bundle `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
+- Entra/Graph: `Sites.Selected` Application y grant `write` al sitio destino comprobados por lecturas administrativas. No se ampliaron permisos globales.
+- SharePoint: biblioteca `MarianMadrid_RegistroFiscal` y ocho carpetas canónicas visibles por lectura delegada. `_QA_SINTETICO` todavía no existe.
+- Wix: contexto del sitio leído; Draft, Wix Classic, Velo habilitado. No se ha publicado ni desplegado en esta ejecución.
+
+### Pendiente / no acreditado
+- PR #1052 requiere revisión final y merge explícito.
+- No se ha ejecutado desde Wix Runtime el flujo client-credentials app-only. La presencia por nombre de secretos no prueba que sus valores sean correctos ni que coincidan con el secreto activo de Entra.
+- No hay E2E Wix → Graph → SharePoint → read-back → SHA-256 → Outbox `C3_PACKAGE_VERIFIED`.
+- La lectura SharePoint se hizo con identidad delegada y no acredita permisos efectivos de la app Wix.
+- No se ha creado `_QA_SINTETICO` ni subido ningún paquete desde Wix.
+- No hay certificado real ni firma XAdES operativa, prueba física QR, transporte SOAP/mTLS, respuesta ni envío al entorno AEAT.
+- La modalidad VERI*FACTU/NO VERI*FACTU, identidad fiscal, series, IVA, datos SIF y aceptación de asesoría siguen pendientes.
+- No se ha publicado Wix, activado cron ni conectado exportación fiscal productiva.
+
+### Invariantes de arquitectura vigentes
+- Wix es SSOT operativo. SharePoint es custodia, trazabilidad y consulta externa; no gobierna ni modifica operaciones originales.
+- Microsoft Graph transporta; Wix Velo ejecuta. SharePoint no contiene colas/logs paralelos.
+- Outbox append-only única en Wix `RegistroIntegracion`; ciclo PREPARE → DELIVER → VERIFY y hash de read-back obligatorio.
+- Fallos SharePoint/Graph no deben bloquear caja, TPV, reservas ni operaciones Wix.
+- Graph app Wix mantiene `Sites.Selected` + grant `write` al sitio concreto. No añadir `Sites.ReadWrite.All` ni `Sites.FullControl.All` a la app.
+- QA solo con fixtures/datos sintéticos identificados; nunca inferir que registros LIVE son de prueba.
+- No activar publicación, cron, writers fiscales ni remisión AEAT hasta superar E2E, validación fiscal y autorización escrita.
+
+### Siguiente sesión
+1. Leer [cierre operativo](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md), esta sección y PR #1052.
+2. Revisar checks y diff del HEAD exacto; resolver comentarios y decidir merge.
+3. Ejecutar diagnóstico seguro desde Wix Runtime que solo devuelva estados booleanos.
+4. Ejecutar una única prueba QA app-only desde Wix: PREPARE, DELIVER sin sobrescritura, read-back, SHA-256 y VERIFY en Outbox.
+5. Probar idempotencia y fallo de Graph sin bloquear operaciones Wix.
+6. Confirmar modalidad AEAT y datos fiscales con asesoría; solo después completar signer/QR/transporte y pruebas externas.
+7. Mantener NO-GO hasta aprobación de producción y publicación controlada.
+
+---
+
+# Estado actual — Marian Madrid
+
 **Corte de evidencia:** 2026-12-08.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
 **Código funcional baseline tras integrar PR #1038:** `f413ca91cc5db7e75a67571dabcadd30f6af820e`. La documentación rectora se consolidó en commits posteriores de `main`; consultar el HEAD vivo de GitHub para la última revisión documental.  
