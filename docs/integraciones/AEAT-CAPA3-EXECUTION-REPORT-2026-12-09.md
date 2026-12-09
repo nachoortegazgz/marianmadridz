@@ -80,7 +80,7 @@ Sitio:
 - `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`
 - Site ID: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
 
-La consulta de asignaciones de rol de aplicación devolvió el permiso `Sites.Selected`. La consulta de permisos del sitio devolvió un grant para la app con el rol único `write`. El grant ya existía; no se duplicó ni se añadieron permisos globales `Sites.ReadWrite.All` o `Sites.FullControl.All` a la app Wix.
+La consulta de asignaciones de rol de aplicación devolvió el permiso `Sites.Selected`. La consulta de permisos del sitio devolvió un grant para la app con el rol único `write`. El grant ya existía; no se duplicó ni se añadieron permisos globales `Sites.ReadWrite.All` o `Sites.FullControl.All` a la app Wix. Revalidación administrativa de solo lectura el 2026-12-09: ambos GET devolvieron HTTP 200; una asignación de rol a Microsoft Graph y un grant `write` para el Client ID indicado en el sitio objetivo. No se modificaron permisos.
 
 Esto verifica la configuración de permisos, no la autenticación efectiva del backend Wix. No se ha obtenido un token app-only desde Wix ni se ha probado el acceso al drive `MarianMadrid_RegistroFiscal` desde el Runtime.
 
