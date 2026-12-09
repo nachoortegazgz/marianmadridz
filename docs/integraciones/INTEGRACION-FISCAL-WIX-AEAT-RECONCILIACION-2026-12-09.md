@@ -12,7 +12,7 @@ Se ha corregido un defecto concreto que impedía invocar de forma fiable el diag
 
 La inspección de la integración TPV/fiscal existente confirma que `cajas.web.js` conserva su propio ledger fiscal, hash interno, QR y ruta de firma heredada. No importa ni invoca actualmente `aeatSnapshotAdapter.js`, `aeatOutbox.js`, `aeatXml.js` ni `aeatEventXml.js`. Por ello, no se ha afirmado que el nuevo flujo AEAT ya esté conectado a los movimientos de caja.
 
-El adaptador `aeatSnapshotAdapter.js` importa `node:crypto`; es una frontera Node/offline y no debe importarse directamente en Wix Velo Runtime sin sustituir y validar esa dependencia frente al runtime real. Tampoco existe todavía una prueba de integración que mapee el esquema real de `MovimientosCaja` a los contratos de clasificación aprobada, decisión documental y secuencia/hash AEAT que exige el adaptador.
+El adaptador `aeatSnapshotAdapter.js` importa `node:crypto`. Wix documenta un backend serverless basado en Node.js, por lo que `node:crypto` no es por sí mismo prueba de incompatibilidad; aun así, no se ha verificado el módulo en el Runtime del sitio ni se ha conectado porque el ledger no contiene todavía `payloadFiscal` y aprobaciones server-side. Tampoco existe todavía una prueba de integración que mapee el esquema real de `MovimientosCaja` a los contratos de clasificación aprobada, decisión documental y secuencia/hash AEAT que exige el adaptador.
 
 ## 2. Cambios realizados en esta rama
 
@@ -107,3 +107,38 @@ Fuentes oficiales de referencia:
 ## 8. Estado CI de esta actualización
 
 En la consulta inmediatamente posterior al commit documental `fe83dc8` no aparecían ejecuciones GitHub Actions asociadas a ese SHA (push ni pull_request) y el estado combinado no devolvía checks. Por tanto, los cambios de esta actualización quedan **pendientes de CI**; los éxitos históricos de otros SHAs no se atribuyen a este HEAD. Antes de mergear deben pasar los workflows de backend, AEAT/XSD y secret scanning sobre el HEAD actual.
+
+## 9. Puente operativo TPV → Outbox AEAT (lote siguiente)
+
+Se ha añadido un puente seguro y explícito desde `registerManualTransaction` en `cajas.web.js` hacia el Outbox único `RegistroIntegracion`:
+
+- Después de persistir el movimiento en `MovimientosCaja`, se añade un evento append-only `AEAT_MOVEMENT_PENDING_CLASSIFICATION`.
+- El evento es idempotente por movimiento + hash, y contiene únicamente identificadores, hashes, secuencia y códigos de estado; no persiste NIF, cliente, XML ni datos de pago.
+- Si falta `payloadFiscal`, el evento queda `PENDING` con `FISCAL_SNAPSHOT_MISSING`; si existe snapshot, queda pendiente de clasificación y decisión documental aprobadas.
+- Los reintentos idempotentes del escritor vuelven a intentar el append del marcador, para reparar fallos transitorios del Outbox.
+- Un fallo de Outbox se registra con error sanitizado y no revierte ni bloquea una venta ya persistida. El resultado devuelve `aeatOutboxStatus` para observabilidad.
+
+Archivos modificados:
+- `src/backend/aeatOutbox.js`
+- `src/backend/cajas.web.js`
+- `src/backend/dataAccessPolicy.js`
+- `src/backend/tests/aeatOutbox.contract.test.mjs`
+
+Commits del puente:
+- `6d0a719`: constructor/append del evento de clasificación pendiente.
+- `46078f1`: allowlist de metadatos de estado en política CMS.
+- `2edfadd`: integración en el writer TPV tras persistencia.
+- `1da7bf0`: reintento idempotente del marcador.
+- `c35cf7a`: prueba contractual de evento sintético, privacidad y rechazo de hash inválido.
+
+**Alcance:** este puente asegura trazabilidad de movimientos pendientes, pero no genera por sí mismo `RegistroAlta`, no remite a AEAT, no certifica el SIF y no equivale a cumplimiento VERI*FACTU. El motor de emisión debe permanecer bloqueado hasta disponer de snapshot fiscal completo, matriz IVA aprobada, configuración SIF/instalación, decisión de factura y secuencia/huella oficial AEAT. El estado pendiente es deliberado y visible, no una emisión silenciosa.
+
+## 10. CI de la revisión del puente
+
+Para el commit `c35cf7aef7180451b1fe9c425af128ad119db4a7a`:
+- Secret scanning run `48207348579`: **SUCCESS**.
+- Backend quality gates run `48207348484`: en ejecución al consultar.
+- AEAT XML/XSD push run `48207341630`: en ejecución al consultar.
+- AEAT XML/XSD pull-request run `48207348595`: en ejecución al consultar.
+
+Los resultados se deben actualizar tras la finalización; no se atribuyen éxitos hasta que GitHub los cierre.
