@@ -15,17 +15,21 @@ Esta checklist contiene solo gates operativos. Los 22 hallazgos AUD-TPV, sus IDs
 
 ## 2. Wix y despliegue
 
-- [ ] Verificar qué código está sincronizado con el sitio Wix Draft; GitHub `main` no acredita sincronización.
+- [ ] Verificar qué código está sincronizado con Wix Draft; GitHub `main` no acredita sincronización.
+- [ ] Ejecutar preflight autenticado `PREVIEW_SANDBOX` en `https://www.marianmadrid.es/tpv?rc=test-site`; confirmar que las lecturas van a Sandbox.
+- [ ] No ejecutar `PUBLISHED_SITE`/Online hasta que Wix confirme estado Published y el SHA sincronizado.
 - [ ] Publicar solo con autorización expresa y tras revisar el diff/CI.
 - [ ] Ejecutar smoke público HTTPS read-only; guardar URL, SHA, informe y errores.
-- [ ] Ejecutar preflight TPV autenticado read-only con sesión QA privada; no incluir storageState ni datos personales en Git.
+- [ ] No incluir storageState ni datos personales en Git.
 
 ## 3. Reservas y TPV Runtime
 
-- [ ] Probar reserva simple y dual con gap, idempotencia, cancelación y reconciliación; read-back en Bookings V2 y CMS.
+- [ ] Revisar el borrador de automatización de email de confirmación de reservas y las notificaciones nativas de Bookings/Orders/CRM.
+- [ ] Resolver la supresión de notificación en `ConfirmOrDeclineBooking`; Create/Cancel/Reschedule ya fuerzan opciones explícitas donde el SDK lo admite.
+- [ ] Mantener reservas simples/duales, cancelaciones y reprogramaciones bloqueadas hasta acreditar silencio completo.
+- [ ] Mantener escrituras TPV bloqueadas hasta confirmar aislamiento de datos, cero notificaciones y guardas externas.
 - [ ] Probar TPV: apertura, venta, medios de pago, devolución, movimientos, Ticket X, arqueo por medio, segundo conteo y Cierre Z manual.
 - [ ] Correlacionar cada operación con su sesión, IDs nativos, ledger, traceId y auditoría.
-- [ ] Ejecutar pruebas de escritura sintética únicamente con aislamiento de efectos externos confirmado y autorización expresa.
 - [ ] Verificar reintentos, locks e idempotencia sin reescribir ledgers ni cierres append-only.
 
 ## 4. Fiscalidad y Veri*Factu
@@ -40,7 +44,7 @@ Esta checklist contiene solo gates operativos. Los 22 hallazgos AUD-TPV, sus IDs
 
 - [ ] Confirmar permiso Graph site-specific y ejecutar upload/read-back SharePoint con checksum en el tenant autorizado.
 - [ ] Probar impresora, cajón y terminal físico en el hardware definitivo; registrar modelos, conexión y resultado.
-- [ ] Verificar automatizaciones y notificaciones externas antes de cualquier E2E con escrituras.
+- [ ] Revisar el borrador pendiente y verificar automatizaciones activas, notificaciones nativas y destinatarios antes de cualquier E2E con escrituras. Ver [auditoría Wix](WIX-NOTIFICATION-AUDIT-2026-12-09.md).
 
 ## 6. Cierre
 
