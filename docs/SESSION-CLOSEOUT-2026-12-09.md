@@ -5,7 +5,7 @@
 **Main baseline:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama:** `chore/runtime-qa-closeout-20261209`.  
 **PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
-**Último commit con CI completo SUCCESS:** `bbf0a01cf080f5a4fa60abf10ec0ba3437db9458`. El último commit de código de producto es `c1fe105f073635d6e9fd7d38900feb068b229623`; los cambios posteriores incluyen documentación y una corrección de test contractual, sin modificar código de producto.  
+**HEAD de la rama verificado antes de este cierre documental:** `813fc33ef6e31fded405fb8ffca808f7efe2398c`. **Último commit con CI completo SUCCESS:** el mismo `813fc33ef6e31fded405fb8ffca808f7efe2398c`. El código de producto de la intervención está en `c1fe105f073635d6e9fd7d38900feb068b229623`; los commits posteriores son pruebas contractuales y documentación.  
 **Estado Wix:** `Draft` según contexto consultado el 2026-12-09.  
 **Release:** **NO-GO comercial**.
 
@@ -79,11 +79,11 @@ Consultas read-only, paginadas y sin mutaciones:
 
 ## 6. Verificación
 
-- [Ejecutado en CI/offline, último commit] Backend offline quality gates [run 48215082752](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215082752) SUCCESS sobre `bbf0a01cf080f5a4fa60abf10ec0ba3437db9458`.
+- [Ejecutado en CI/offline] Backend offline quality gates [run 48215359037](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215359037) SUCCESS sobre `813fc33ef6e31fded405fb8ffca808f7efe2398c`.
 - [Ejecutado en CI/offline] Layer 1: 41 suites / 555 PASS / 0 FAIL; Layer 2: 23 suites / 277 PASS / 0 FAIL; suite completa: 129 suites / 1139 PASS / 0 FAIL.
 - [Ejecutado en CI/offline] Wix SDK verifiers Cart V2, Order Transactions y TPV: SUCCESS; ESLint: SUCCESS.
-- [Ejecutado en CI/offline, último commit] Gitleaks [run 48215082768](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215082768) SUCCESS.
-- La ejecución previa sobre `c66e720` falló por una aserción obsoleta del test dual que esperaba `options: undefined`; se corrigió el test y la ejecución sobre `bbf0a01` terminó SUCCESS.
+- [Ejecutado en CI/offline] Gitleaks [run 48215359122](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215359122) SUCCESS.
+- Una ejecución previa falló por una aserción obsoleta del test dual que esperaba `options: undefined`; se corrigió el test y la ejecución completa sobre `813fc33` terminó SUCCESS.
 - El diff desde el último commit de producto `c1fe105` hasta `bbf0a01` contiene solo README/documentación y el test contractual del runner; no cambia código de producto.
 - No se ha ejecutado localmente `npm test` ni `npm run lint` en un checkout local.
 - `npm audit` no se ejecuta en eventos `pull_request`; no se declara ejecutado.
@@ -108,4 +108,4 @@ No se ha intervenido en SIF/Veri*Factu, QR tributario, AEAT, `CONFIG_SISTEMA_FIS
 
 ## 9. Criterio de continuidad
 
-La integración operativa queda preparada para la fase de verificación Runtime segura, no aceptada como terminada. Mantener PR #1053 en Draft hasta revisar el diff completo; CI offline y secret scanning ya están verificados en el último commit probado. Mantener **NO-GO comercial** hasta Runtime, read-back, integraciones, hardware y aceptación del propietario.
+La integración operativa queda preparada para la fase de verificación Runtime segura, no aceptada como terminada. Mantener PR #1053 en Draft hasta revisar el diff completo; CI offline y secret scanning están verificados en `813fc33`; este commit de documentación posterior requiere que GitHub Actions complete su nueva ejecución antes de declarar verificado el HEAD actualizado. Mantener **NO-GO comercial** hasta Runtime, read-back, integraciones, hardware y aceptación del propietario.
