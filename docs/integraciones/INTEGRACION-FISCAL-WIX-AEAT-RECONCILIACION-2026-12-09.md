@@ -142,3 +142,12 @@ Para el commit `c35cf7aef7180451b1fe9c425af128ad119db4a7a`:
 - AEAT XML/XSD pull-request run `48207348595`: en ejecución al consultar.
 
 Los resultados se deben actualizar tras la finalización; no se atribuyen éxitos hasta que GitHub los cierre.
+
+### Resultado final CI — HEAD de código `90c9b230c86c96fa2e9710020abe1f80c132b746`
+
+La validación de la revisión que incluye el puente TPV y la prueba estática de integración ha finalizado:
+- [Backend offline quality gates — run 48207452951](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48207452951): **SUCCESS**. Layer 1, Layer 2, suite completa, verificadores SDK de eCommerce carrito/transacciones, TPV y ESLint SUCCESS. npm audit y subida de informe quedaron SKIPPED.
+- [AEAT XML/XSD — run 48207452919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48207452919): **SUCCESS**. Pruebas backend contract, bundle XSD/WSDL fijado y fixtures sintéticos validados.
+- [Secret scanning — run 48207453076](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48207453076): **SUCCESS**.
+
+Estos resultados prueban calidad de código y contratos offline sobre el SHA indicado. No prueban la ejecución del sitio Wix, conexión al portal AEAT, certificado real, envío de registros ni conformidad completa del SIF en producción.
