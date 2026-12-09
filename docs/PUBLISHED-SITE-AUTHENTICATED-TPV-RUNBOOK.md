@@ -1,16 +1,21 @@
-# TPV E2E autenticado — sitio publicado
+# TPV E2E autenticado — Runtime Wix
 
 **Revisión:** 2026-12-09.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
-**Destino:** `https://www.marianmadrid.es/tpv`.  
-**Estado:** read-only preparado; E2E con escrituras bloqueado hasta verificar silencio de notificaciones y guardas externas.
+**Preview/Sandbox:** `https://www.marianmadrid.es/tpv?rc=test-site` (ruta exacta confirmada por el propietario).  
+**Published/Online:** `https://www.marianmadrid.es/tpv`.  
+**Estado Wix consultado el 2026-12-09:** `Draft`; no se presume que el destino Published esté actualizado ni habilitado.  
+**Estado:** read-only preparado para ambos perfiles; escrituras bloqueadas hasta verificar silencio de notificaciones y guardas externas.
 
 ## 1. Alcance y límites
 
 El runner valida el HTML Component TPV, bridge `postMessage`, WebMethods, estado de caja y read-back CMS en el sitio publicado.
 
-- Solo admite `WIX_RUNTIME_URL` HTTPS con host exacto `marianmadrid.es` o `www.marianmadrid.es`.
-- No admite Wix Editor Preview, `wix.to`, query strings, credenciales ni rutas en la URL base.
+- `WIX_TPV_RUNTIME_TARGET=PREVIEW_SANDBOX`: usa el origen HTTPS `https://www.marianmadrid.es` y la ruta exacta `/tpv?rc=test-site`. Wix Preview usa Sandbox.
+- `WIX_TPV_RUNTIME_TARGET=PUBLISHED_SITE`: usa el mismo origen y la ruta exacta `/tpv`. El sitio publicado usa Online. No ejecutar este perfil mientras el estado de Wix siga sin confirmar como Published.
+- `WIX_RUNTIME_URL` contiene solo el origen HTTPS; nunca ruta, query, credenciales ni fragmentos.
+- No admite `wix.to`, otros hosts ni rutas Preview alternativas.
+- Wix CLI Preview/PTY queda retirado; este perfil usa la ruta Preview del Editor comunicada por el propietario, no el CLI.
 - No bloquea service workers ni intercepta globalmente peticiones.
 - `WIX_STORAGE_STATE_PATH` contiene la sesión Playwright privada del operador. No versionar ni adjuntar ese JSON.
 - El modo predeterminado es `read-only`. No abre caja, registra ventas, pagos, devoluciones ni cierres.
@@ -26,7 +31,8 @@ PowerShell:
 ```powershell
 npm ci --ignore-scripts --include=dev --no-audit --no-fund
 $env:WIX_RUNTIME_URL = "https://www.marianmadrid.es"
-$env:WIX_TPV_PAGE_PATH = "/tpv"
+$env:WIX_TPV_RUNTIME_TARGET = "PREVIEW_SANDBOX"
+$env:WIX_TPV_PAGE_PATH = "/tpv?rc=test-site"
 $env:WIX_TPV_E2E_MODE = "read-only"
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
@@ -35,7 +41,9 @@ New-Item -ItemType Directory -Force .\artifacts | Out-Null
 node .\scripts\wix-published-site-tpv-e2e.mjs
 ```
 
-Resultado esperado: `PASS_READ_ONLY`. El informe debe acreditar bridge/contexto, permisos/capacidades, llamadas limitadas a `CASHIER_STATE`, `CASH_MOVEMENTS_EXPORT` y `AUDIT_LIST`, `noBusinessWritesInvoked=true` y sesión preexistente intacta.
+Resultado esperado: `PASS_READ_ONLY`. El informe debe indicar `runtimeTarget=PREVIEW_SANDBOX`, `dataEnvironment=WIX_SANDBOX...`, bridge/contexto, permisos/capacidades, llamadas limitadas a `CASHIER_STATE`, `CASH_MOVEMENTS_EXPORT` y `AUDIT_LIST`, `noBusinessWritesInvoked=true` y sesión preexistente intacta.
+
+Para probar Published/Online, cambiar conjuntamente `WIX_TPV_RUNTIME_TARGET=PUBLISHED_SITE` y `WIX_TPV_PAGE_PATH=/tpv`. Antes, verificar en Wix que el sitio esté efectivamente Published y que el código desplegado corresponda al SHA que se va a probar. El estado consultado en este corte es Draft, por lo que esa ejecución no queda autorizada por este runbook.
 
 ## 3. Identidad de cliente QA
 
@@ -66,7 +74,7 @@ Los modos `session-open` y `e2e` persisten datos sintéticos. No ejecutar hasta 
 
 **Importante:** los flags no cambian la configuración de Wix. Antes de establecerlos, auditar cada automatización activa y su destinatario; revisar además notificaciones nativas de Wix Bookings, Orders y otras Apps. No ejecutar si puede llegar cualquier comunicación a un cliente o tercero. No hay notificaciones autorizadas para esta batería.
 
-El importe de apertura debe ser explícito y corresponder al fondo sintético aprobado para esa ejecución. No asumir ni reutilizar automáticamente 300 € ni ningún saldo de una sesión anterior.
+El importe de apertura debe ser explícito y corresponder al fondo sintético aprobado para esa ejecución. No asumir ni reutilizar automáticamente 300 € ni ningún saldo de una sesión anterior. El perfil Preview escribe en Sandbox; el perfil Published escribe en Online, que no se debe tratar como Sandbox aunque el sitio no tenga actividad comercial confirmada.
 
 ## 5. Alcance de la batería TPV
 
@@ -103,5 +111,7 @@ No ejecutar reservas simples/duales, cancelaciones ni reprogramaciones como part
 - No realizar cargos, capturas ni refunds bancarios reales.
 - No emitir emails, SMS, WhatsApp ni notificaciones a clientes.
 - No cerrar sesiones preexistentes.
+- Si la batería E2E falla después de abrir su propia sesión, el runner solo consulta `CASHIER_STATE`: no ejecuta un Cierre Z automático ni genera un arqueo ficticio para limpiar.
+- El cierre de una sesión de prueba fallida debe completarse manualmente en la interfaz TPV, con el arqueo real declarado y segundo conteo completo si el primero discrepa. El informe marca `MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E` o `MANUAL_TICKET_Z_RECOUNT_REQUIRED`.
 - No borrar movimientos, ledgers ni cierres para limpiar pruebas.
 - Ante timeout de writer, estado incierto, discrepancia o lock no liberado, detener y reconciliar antes de reintentar.
