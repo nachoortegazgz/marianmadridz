@@ -4,6 +4,8 @@
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
 **Baseline de `main`:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama de trabajo:** `chore/runtime-qa-closeout-20261209`.  
+**Commit de código con CI final SUCCESS:** `f0c9b68ea6de2bbdf918574a14a76534028c7db6`.  
+**PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
 **Estado comercial:** **NO-GO**.
 
 ## 1. Objetivo y resultado
@@ -107,8 +109,13 @@ No se ha cambiado el comportamiento de notificaciones de las reservas en este lo
 
 - **[Verificado en GitHub]** Baseline y rama identificados; los archivos se escribieron en la rama indicada.
 - **[Verificado en código]** El diff de código preparado contiene el gate de no notificaciones y la coincidencia exacta de Contact ID.
-- **[No comprobado]** No se ha ejecutado `npm test`, Layer 1, Layer 2 ni ESLint en un checkout local.
-- **[Pendiente]** CI de GitHub Actions sobre el commit/PR de esta rama. No marcar PASS hasta recibir salida literal.
+- **[Ejecutado en CI/offline]** Backend offline quality gates run [48211757810](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48211757810) SUCCESS sobre `f0c9b68ea6de2bbdf918574a14a76534028c7db6`.
+- **[Ejecutado en CI/offline]** Layer 1: 41 suites / 555 PASS / 0 FAIL. Layer 2: 23 suites / 276 PASS / 0 FAIL. Suite completa: 129 suites / 1135 PASS / 0 FAIL.
+- **[Ejecutado en CI/offline]** Verificadores SDK Cart V2, Order Transactions y TPV SUCCESS; ESLint SUCCESS.
+- **[Ejecutado en CI/offline]** Gitleaks run [48211757816](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48211757816) SUCCESS.
+- `npm audit` se omite en el workflow cuando el evento es `pull_request`; no se declara ejecutado.
+- Dos ejecuciones previas fallaron por aserciones del test contractual; se corrigieron las causas y la tercera ejecución terminó SUCCESS.
+- No se ha ejecutado localmente `npm test` ni `npm run lint` en un checkout local.
 - **[No comprobado]** Wix Runtime, smoke público, login Playwright, persistencia CMS, sincronización GitHub-Wix, Bookings, TPV, hardware y SharePoint.
 - No se han ejecutado escrituras en Wix, CMS, Wix Members, CRM, pagos, reservas ni automatizaciones.
 - No se han creado/actualizado secretos, storageState ni configuración Wix.
