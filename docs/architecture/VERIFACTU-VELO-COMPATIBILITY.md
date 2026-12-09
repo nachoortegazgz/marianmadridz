@@ -70,3 +70,8 @@ La Orden HAC/1177/2024 exige XML UTF-8 para registros de alta/anulación; define
 - `aeatSchemaRegistry.js` hace SSOT del digest del bundle en código; los contratos XAdES/SOAP fallan cerrados si la versión o digest no coinciden.
 
 Esto acredita la compilación de esquemas y la fijación de artefactos, no la validación de XML de negocio, la remisión AEAT, la aceptación de registros ni la firma criptográfica. Sigue NO-GO fiscal.
+
+
+## Estado adicional — integración AEAT 2026-12-09
+
+La implementación AEAT se está transplantando sobre el `main` actual mediante una rama de integración limpia. El smoke de compatibilidad Node/CommonJS de librerías no demuestra compatibilidad del código completo con Wix Velo Runtime. Los módulos de integración deben superar los controles de backend y una ejecución controlada en Wix Draft antes de considerarse operativos. No publicar ni activar automatizaciones en esta fase.
