@@ -1374,3 +1374,23 @@ test("sale lock nests under the session lock and uses the same sale lock ID for 
     assert.match(sales, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
     assert.match(refunds, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
 });
+
+
+test("partial payment writer persists reconciliation intent before Wix payment and clears it only after ledger and audit succeed", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
+    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
+    const writer = sales.slice(start, end);
+    const intentPersist = writer.indexOf("requiresReconciliation: true");
+    const wixPayment = writer.indexOf("persistSaleOfflinePayment(current, traceId");
+    const auditPersist = writer.indexOf("persistSaleAuditEntries(");
+    const clearReconciliation = writer.indexOf("requiresReconciliation: false", auditPersist);
+    assert.ok(intentPersist >= 0 && wixPayment > intentPersist,
+        "durable reconciliation intent must precede Wix Add Payments");
+    assert.ok(auditPersist > wixPayment && clearReconciliation > auditPersist,
+        "reconciliation can only clear after payment and audit persistence");
+    assert.match(writer, /if \(auditPersisted && !paymentResult\.errorCode\)/);
+    assert.match(writer, /requiresReconciliation = requiresReconciliation \|\|[\s\S]*?paymentResult\.errorCode/);
+    assert.match(writer, /salePendingEnvelope\(current/);
+    assert.match(writer, /TPV_SALE_RECONCILIATION_CLEAR_FAILED/);
+});
