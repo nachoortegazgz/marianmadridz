@@ -95,6 +95,31 @@ test("AEAT-EVENT-02 serializes official anomaly-audit event type 03", async () =
     assert.match(result.xml, /<sf:NumeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas>120<\/sf:NumeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas>/);
 });
 
+test("AEAT-EVENT-02B serializes event type 05 audit counters with official XSD element names", async () => {
+    const data = {
+        realizadoProcesoSobreIntegridadHuellasRegEvento: "S",
+        numeroDeRegistrosEventoProcesadosSobreIntegridadHuellas: 42,
+        realizadoProcesoSobreIntegridadFirmasRegEvento: "S",
+        numeroDeRegistrosEventoProcesadosSobreIntegridadFirmas: 42,
+        realizadoProcesoSobreTrazabilidadCadenaRegEvento: "S",
+        numeroDeRegistrosEventoProcesadosSobreTrazabilidadCadena: 42,
+        realizadoProcesoSobreTrazabilidadFechasRegEvento: "S",
+        numeroDeRegistrosEventoProcesadosSobreTrazabilidadFechas: 42,
+    };
+    const result = await buildAeatRegistroEvento({
+        mode: "NO_VERIFACTU",
+        environment: "QA",
+        issuer,
+        systemInfo,
+        eventType: "05",
+        eventDecision: eventDecision("05", data),
+        sourceEvent,
+        aeatChain: chain,
+    });
+    assert.match(result.xml, /<sf:NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas>42<\\/sf:NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas>/);
+    assert.doesNotMatch(result.xml, /<sf:numeroDeRegistrosEvento/);
+});
+
 test("AEAT-EVENT-03 supports event type 90 only with approved other-event data", async () => {
     const result = await buildAeatRegistroEvento({
         mode: "NO_VERIFACTU",
