@@ -245,6 +245,21 @@ export function _invalidateSecretCache() {
     _secretCache.clear();
 }
 
+async function _appendAeatPendingBestEffort(movement, traceId, transactionId) {
+    try {
+        const queued = await appendAeatMovementPendingEvent(movement, traceId);
+        return queued?.duplicate ? "PENDING_DUPLICATE" : "PENDING_CLASSIFICATION";
+    } catch (error) {
+        log.error("AEAT_MOVEMENT_OUTBOX_APPEND_FAILED", {
+            traceId,
+            movementId: movement?._id || null,
+            transactionId: transactionId || movement?.transactionId || null,
+            code: error?.code || "UNKNOWN",
+        });
+        return "OUTBOX_WRITE_FAILED";
+    }
+}
+
 async function _queueCompensation(params) {
     const p = params || {};
     const kind = p.kind || "FISCAL_LEDGER";
@@ -862,6 +877,7 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                 };
             }
             log.info("Ledger idempotent duplicate detected", { transactionId, traceId });
+            const aeatOutboxStatus = await _appendAeatPendingBestEffort(existingMovement, traceId, transactionId);
             const cashProjection = await _updateCajaActual(existingMovement, traceId);
                 // Retry projection if the fiscal movement survived a prior partial attempt.
                 if (cashProjection?.status !== "SUCCESS") {
@@ -873,7 +889,7 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                         cashProjectionStatus: cashProjection?.status || "UNKNOWN",
                     };
                 }
-                return { status: "SUCCESS", data: existingMovement, error: null, idempotent: true, cashProjectionStatus: "SUCCESS" };
+                return { status: "SUCCESS", data: existingMovement, error: null, idempotent: true, cashProjectionStatus: "SUCCESS", aeatOutboxStatus };
         }
 
         const currentCashRegister = await getCashRegisterSingleton();
@@ -1177,7 +1193,8 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                 if (existingMovement?.items?.length === 1) {
                     await rollbackFiscalSequence(ledgerLock, seq);
                     log.info("Ledger duplicate recovered after atomic claim", { transactionId, traceId });
-                    return { status: "SUCCESS", data: existingMovement.items[0], error: null, idempotent: true };
+                    const aeatOutboxStatus = await _appendAeatPendingBestEffort(existingMovement.items[0], traceId, transactionId);
+                    return { status: "SUCCESS", data: existingMovement.items[0], error: null, idempotent: true, aeatOutboxStatus };
                 }
                 const existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong").catch(() => null);
                 if (existingClaim) {
@@ -1244,22 +1261,9 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             }
         }
 
-        // Bridge every persisted TPV movement into the canonical AEAT outbox.
-        // This is a pending-classification marker, never a fabricated AEAT record.
-        // Outbox failure must not roll back or block the already-persisted sale.
-        let aeatOutboxStatus = "PENDING";
-        try {
-            const queued = await appendAeatMovementPendingEvent(saved, traceId);
-            aeatOutboxStatus = queued?.duplicate ? "PENDING_DUPLICATE" : "PENDING_CLASSIFICATION";
-        } catch (aeatOutboxError) {
-            aeatOutboxStatus = "OUTBOX_WRITE_FAILED";
-            log.error("AEAT_MOVEMENT_OUTBOX_APPEND_FAILED", {
-                traceId,
-                movementId: saved?._id || null,
-                transactionId,
-                code: aeatOutboxError?.code || "UNKNOWN",
-            });
-        }
+        // The AEAT marker is append-only, idempotent and deliberately pending
+        // until approved fiscal snapshot, chain allocation and AEAT validation exist.
+        const aeatOutboxStatus = await _appendAeatPendingBestEffort(saved, traceId, transactionId);
 
         const cashProjection = await _updateCajaActual(saved, traceId, ledgerLock);
         if (cashProjection?.status !== "SUCCESS") {
