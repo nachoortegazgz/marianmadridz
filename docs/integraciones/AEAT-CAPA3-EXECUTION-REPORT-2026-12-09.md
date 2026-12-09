@@ -44,6 +44,7 @@ Ejecuciones de PR #1052 sobre la nueva base:
   - ESLint: SUCCESS.
   - Auditoría npm y carga de informe: SKIPPED en este run; no se debe describir como auditoría de dependencias completada.
 - [AEAT XML generation and XSD integration — run 48201085981](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201085981): **SUCCESS**.
+- Revalidación AEAT del HEAD documental posterior — [run 48201492886](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201492886): **SUCCESS**.
   - Contratos backend: SUCCESS.
   - Bundle XSD/WSDL fijado: SUCCESS.
   - Seis XSD compilados offline: `SuministroInformacion.xsd`, `SuministroLR.xsd`, `RespuestaSuministro.xsd`, `ConsultaLR.xsd`, `RespuestaConsultaLR.xsd`, `EventosSIF.xsd`.
@@ -52,7 +53,7 @@ Ejecuciones de PR #1052 sobre la nueva base:
   - Resolución de esquemas de red bloqueada; DTD y entidades desactivados.
 - [Gitleaks full-history scan — run 48201085993](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201085993): **SUCCESS**.
 
-El workflow AEAT se ajustó para ejecutar también en esta rama de integración y para que los cambios en el propio workflow activen la validación. Los checks anteriores corresponden a esta rama limpia, no a la rama experimental. El código funcional validado no ha cambiado desde el commit `a67eae8408e1bb50661da4d538de6ad23935376d`; los commits posteriores solo ajustan documentación y disparadores de CI. La revalidación AEAT del último commit documental está en curso al corte de este informe.
+El workflow AEAT se ajustó para ejecutar también en esta rama de integración y para que los cambios en el propio workflow activen la validación. Los checks anteriores corresponden a esta rama limpia, no a la rama experimental. El código funcional validado no ha cambiado desde el commit `a67eae8408e1bb50661da4d538de6ad23935376d`; los commits posteriores solo ajustan documentación y disparadores de CI. La revalidación AEAT posterior a esos cambios terminó en **SUCCESS**: [run 48201492886](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48201492886).
 
 ## 3. Cambios integrados en la rama limpia
 
