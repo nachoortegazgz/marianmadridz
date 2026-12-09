@@ -91,7 +91,7 @@ function _safeEvent(item) {
 async function _buildEventItem({
     eventType,
     sourceModule,
-    sourceMovementId,
+    sourceItemId,
     traceId,
     correlationId,
     idempotencyKey,
@@ -116,7 +116,7 @@ async function _buildEventItem({
         });
     }
     const normalizedTraceId = _requiredText(traceId, "traceId", 180);
-    const normalizedSourceId = _requiredText(sourceMovementId, "sourceMovementId", 128);
+    const normalizedSourceId = _requiredText(sourceItemId, "sourceItemId", 128);
     const normalizedCorrelationId = _requiredText(correlationId, "correlationId", 128);
     const normalizedIdempotencyKey = _requiredText(idempotencyKey, "idempotencyKey", 512);
     if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
@@ -286,7 +286,7 @@ export async function buildAeatRecordPreparedEventItem(record, traceId) {
     return _buildEventItem({
         eventType: "AEAT_RECORD_PREPARED",
         sourceModule: "AEAT_SIF",
-        sourceMovementId: sourceItemId,
+        sourceItemId,
         traceId,
         correlationId: recordHash,
         idempotencyKey,
@@ -315,7 +315,7 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -343,7 +343,7 @@ export async function buildAeatXmlValidatedEventItem(preparedEvent, validation, 
         sourceModule: "AEAT_VALIDATOR",
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
         idempotencyKey: "AEAT_XML_VALIDATED:" + source.recordHash + ":" +
@@ -393,7 +393,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -423,7 +423,7 @@ export async function buildAeatSigningRequestedEventItem(validatedEvent, request
         sourceModule: "AEAT_SIF",
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
         idempotencyKey: "AEAT_SIGNING_REQUESTED:" + source.recordHash + ":" + requestId,
@@ -481,7 +481,7 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -528,7 +528,7 @@ export async function buildAeatSignedValidatedEventItem(signingEvent, signedResu
         sourceModule: "AEAT_XADES_ADAPTER",
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
         idempotencyKey: "AEAT_SIGNED_VALIDATED:" + source.recordHash + ":" + signedXmlSha256,
@@ -564,7 +564,7 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -606,7 +606,7 @@ export async function buildAeatSubmissionResponseEventItem(signedEvent, response
         sourceModule: "AEAT_TRANSPORT",
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
         idempotencyKey: "AEAT_SUBMISSION_RESPONSE:" + source.recordHash + ":" +
@@ -650,7 +650,7 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
     const payload = {
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         sourceMovementHash: source.sourceMovementHash,
         sourcePayloadSha256: source.sourcePayloadSha256,
         mode: source.mode,
@@ -685,7 +685,7 @@ export async function buildAeatFailureEventItem(preparedEvent, failure, traceId)
         sourceModule: "AEAT_SIF",
         sourceItemId: source.sourceItemId,
         sourceItemHash: source.sourceItemHash,
-        sourceMovementId: source.sourceMovementId,
+        sourceItemId: source.sourceItemId || source.sourceMovementId,
         traceId,
         correlationId: source.recordHash,
         idempotencyKey: eventType + ":" + source.recordHash + ":" + failure.attemptNumber,
