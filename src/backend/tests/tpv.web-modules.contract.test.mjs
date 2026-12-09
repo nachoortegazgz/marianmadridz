@@ -1313,3 +1313,24 @@ test("legacy CajaActual reconciliation is wired through the allowlisted controll
     assert.match(cashier, /export const reconciliarCajaLegacy = webMethod/);
 });
 
+
+
+test("TPV partial collection acquires the session lock and shared sale lock before reading or writing payment state", async () => {
+    const [sales, repository] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvRepository.js"),
+    ]);
+    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
+    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
+    assert.ok(start >= 0 && end > start, "partial collection writer boundaries exist");
+    const writer = sales.slice(start, end);
+    assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
+    assert.doesNotMatch(writer, /withTpvSessionLock\(sessionId, traceId/);
+    const lockStart = repository.indexOf("export async function withTpvSaleLock(");
+    const lockEnd = repository.indexOf("\nexport async function withTpvSessionLock(", lockStart);
+    assert.ok(lockStart >= 0 && lockEnd > lockStart, "shared sale lock wrapper exists");
+    const saleLock = repository.slice(lockStart, lockEnd);
+    assert.match(saleLock, /return sessionId\s*\?\s*withTpvSessionLock\(sessionId, traceId, executeSaleLock\)\s*:\s*executeSaleLock\(\)/);
+    assert.match(saleLock, /makeTpvRefundLockId\(saleId\)/);
+    assert.match(saleLock, /controlType: CONTROL_TYPE\.TPV_REFUND_LOCK/);
+});
