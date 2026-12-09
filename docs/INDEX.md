@@ -2,7 +2,7 @@
 
 **Entrada IA:** [AI-CONTEXT](AI-CONTEXT.md).  
 **Estado vivo:** [STATE-NOW](STATE-NOW.md).  
-**Última revisión:** 2026-12-08.
+**Última revisión:** 2026-12-09.
 
 ## Fuentes activas
 
@@ -16,11 +16,12 @@
 8. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): secuencia de cierre.
 9. [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md): pendientes operativos.
 10. [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md): smoke público anónimo read-only.
-11. [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md): TPV autenticado; consultar STATE-NOW para saber si se ejecutó.
-12. [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia del esquema; no sustituye lectura CMS actual.
-13. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): trazabilidad de hallazgos de auditoría.
-14. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
-15. [VERIFACTU-VELO-COMPATIBILITY](architecture/VERIFACTU-VELO-COMPATIBILITY.md): evaluación OSS, smoke Node CJS y límites de compatibilidad Wix Velo.
+11. [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md): TPV Runtime autenticado; distingue Preview/Sandbox y Published/Online.
+12. [WIX-NOTIFICATION-AUDIT-2026-12-09](WIX-NOTIFICATION-AUDIT-2026-12-09.md): auditoría read-only de automatizaciones y límites de notificación.
+13. [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia del esquema; no sustituye lectura CMS actual.
+14. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): trazabilidad de hallazgos de auditoría.
+15. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
+16. [VERIFACTU-VELO-COMPATIBILITY](architecture/VERIFACTU-VELO-COMPATIBILITY.md): evaluación OSS, smoke Node CJS y límites de compatibilidad Wix Velo.
 
 ## Código y pruebas
 
