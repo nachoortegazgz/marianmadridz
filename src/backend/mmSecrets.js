@@ -31,6 +31,10 @@ export const SECRETS = Object.freeze({
     FISCAL_SIGNER_ENDPOINT: "FISCAL_SIGNER_ENDPOINT",
     FISCAL_SIGNER_BEARER: "FISCAL_SIGNER_BEARER",
 
+    // AEAT XAdES adapter (separate from the legacy internal-ledger signer).
+    AEAT_XADES_ADAPTER_ENDPOINT: "AEAT_XADES_ADAPTER_ENDPOINT",
+    AEAT_XADES_ADAPTER_BEARER: "AEAT_XADES_ADAPTER_BEARER",
+
     // Microsoft Graph app-only SharePoint delivery. Values live only in Wix Secrets Manager.
     GRAPH_TENANT_ID: "MM_GRAPH_TENANT_ID",
     GRAPH_CLIENT_ID: "MM_GRAPH_CLIENT_ID",
