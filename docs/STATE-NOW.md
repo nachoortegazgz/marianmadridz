@@ -1,98 +1,105 @@
 # Estado actual — Marian Madrid
 
-**Corte de evidencia:** 2026-12-09.  
+**Corte:** 2026-12-09.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**Rama principal observada:** `main` · HEAD `07334b51afaaed6939841dea4c102b101423526f`.  
-**Sitio:** `www.marianmadrid.es` · Wix Editor Clásico / Velo.  
-**Veredicto:** **NO-GO comercial**.
+**Main:** `07334b51afaaed6939841dea4c102b101423526f`.  
+**Rama de integración:** `chore/runtime-qa-closeout-20261209`.  
+**PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
+**HEAD de la PR en este corte:** `c66e72087012954cbaa92e70f23a9127fe250e48`.  
+**Wix Site Context:** `Draft` (consulta 2026-12-09).  
+**Veredicto comercial:** **NO-GO**.
 
-Este documento es el estado vivo. El snapshot anterior se conserva en [STATE-NOW-SNAPSHOT-THROUGH-2026-12-08](archive/2026-12/STATE-NOW-SNAPSHOT-THROUGH-2026-12-08.md). No trasladar sus métricas históricas al HEAD actual.
+El snapshot histórico anterior se conserva en [STATE-NOW-SNAPSHOT-THROUGH-2026-12-08](archive/2026-12/STATE-NOW-SNAPSHOT-THROUGH-2026-12-08.md). No trasladar métricas históricas a la rama actual.
 
-## 1. GitHub
+## 1. GitHub y cambios
 
-- [Verificado en GitHub] `main` apunta a `07334b51afaaed6939841dea4c102b101423526f`.
-- [Verificado en GitHub] Repositorio público; permisos de push disponibles para la integración.
-- [Verificado en GitHub] Se ha creado la rama `chore/runtime-qa-closeout-20261209` desde el HEAD anterior de `main`.
-- Esta rama contiene la actualización del runner TPV, su test contractual y los documentos QA/Runtime. PR #1053 Draft, sin fusionar. Último commit de código probado: `f0c9b68ea6de2bbdf918574a14a76534028c7db6`.
-- En la consulta de PR abiertas aparecieron #1052, #1050, #1048, #1047 y #1045, todas Draft y de ámbito fiscal/AEAT. No se han modificado ni fusionado en esta intervención.
-- No se ha actualizado `main`, no se ha desplegado Wix y no se ha creado una publicación del sitio.
+- [Verificado en GitHub] `main` permanece en `07334b51afaaed6939841dea4c102b101423526f`; no se ha modificado.
+- [Verificado en GitHub] PR #1053 está abierta, Draft y mergeable. No se ha fusionado.
+- [Verificado en GitHub] La rama de PR parte del baseline indicado y contiene 13 archivos modificados.
+- El runner ahora distingue `PREVIEW_SANDBOX` (`/tpv?rc=test-site`) y `PUBLISHED_SITE` (`/tpv`).
+- El runner de fallo E2E ya no ejecuta Cierre Z automático: solo consulta el estado de su sesión propia y deja la recuperación al arqueo manual.
+- La documentación QA, matriz y runbook distinguen Sandbox/Online, bloqueos de notificación y el estado Draft de Wix.
+- Se añadió [WIX-NOTIFICATION-AUDIT-2026-12-09](WIX-NOTIFICATION-AUDIT-2026-12-09.md).
+- Se han eliminado del runner la rutina de cierre automático de fallo y el helper de cálculo que solo servía a esa rutina; no se han borrado módulos de negocio sin evidencia de obsolescencia.
+- PR fiscales/AEAT ajenas a este alcance permanecen intactas.
 
-## 2. Cambios preparados en la rama de cierre
+## 2. Wix Runtime y entornos
 
-| Archivo | Cambio |
-|---|---|
-| `scripts/wix-published-site-tpv-e2e.mjs` | El modo de escritura exige la confirmación explícita de cero notificaciones. El cliente QA se resuelve por coincidencia exacta del Contact ID privado, no por email/teléfono. |
-| `src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs` | Contrato actualizado para comprobar Contact ID privado y gate de silencio. |
-| `docs/QA-TESTING-POLICY.md` | Política única de identidad QA, silencio de comunicaciones y separación de evidencias. |
-| `docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md` | Runbook actualizado para TPV publicado autenticado, contacto QA por Contact ID y escrituras condicionadas. |
-| `tests/runtime/RUNTIME-TEST-PLAN.md` | Plan Runtime consolidado; elimina contradicciones con Preview/PTY. |
-| `tests/runtime/QA-EXECUTION-MATRIX.md` | Matriz funcional actualizada, con reservas bloqueadas hasta garantizar ausencia de notificaciones. |
-| `docs/SESSION-CLOSEOUT-2026-12-09.md` | Cierre técnico y lista de reanudación. |
+- [Verificado en Wix] El contexto del sitio devuelve estado `Draft`. No afirmar que el código de GitHub está publicado ni que Online contiene el SHA actual.
+- Preview del Editor proporcionado por el propietario: `https://www.marianmadrid.es/tpv?rc=test-site`; el runner lo admite como perfil `PREVIEW_SANDBOX`.
+- El sitio publicado usa Online y el perfil `PUBLISHED_SITE`; no ejecutar hasta confirmar que Wix está Published y que el SHA sincronizado corresponde al commit probado.
+- [No comprobado] SHA realmente guardado/publicado en Wix.
+- [No ejecutado] Playwright Runtime autenticado, navegación Preview, persistencia CMS o read-back.
+- [No ejecutado] Escrituras en Wix, CMS, caja, ventas, reservas, pagos o automatizaciones.
 
-[Verificado en código] El runner no almacena ni publica el nombre, email, teléfono o Contact ID del cliente. El informe conserva una etiqueta de QA y el SHA-256 del Contact ID.
+## 3. Identidad QA y control de efectos externos
 
-## 3. Entornos y Runtime
+- El propietario confirmó el registro Wix Members de Nacho Ortega seleccionado por su último acceso del 2026-12-01. No incluir memberId/contactId/email/teléfono en el repositorio ni en informes.
+- Operador TPV y cliente QA son identidades distintas: storageState privado autentica al operador; Contact ID secreto selecciona el cliente.
+- El runner exige coincidencia exacta del Contact ID privado, sin email ni teléfono.
+- Los flags de escritura son guardas humanas; no desactivan automatizaciones, notificaciones ni efectos externos.
+- No se ha enviado ninguna notificación ni se ha modificado ninguna configuración de Wix.
 
-- El plan vigente utiliza el sitio publicado para Runtime: smoke anónimo read-only y TPV autenticado.
-- Wix CLI Preview/PTY y los harnesses ligados a Preview ya fueron retirados en cambios anteriores. No se reintroducen.
-- URL Preview comunicada anteriormente por el propietario: `https://www.marianmadrid.es/tpv?rc=test-site`. Se conserva como referencia histórica; no es destino del runner Runtime publicado.
-- [No comprobado] Qué SHA de GitHub está sincronizado actualmente con Wix y qué código está guardado/publicado.
-- [No comprobado] Ejecución del smoke público o del runner autenticado en esta sesión.
-- [No comprobado] Persistencia/read-back Runtime de ventas, caja, devoluciones, Ticket X o Cierre Z.
+## 4. Auditoría read-only de automatizaciones
 
-## 4. Identidad QA y notificaciones
+Consulta paginada de Wix Automations, sin mutaciones:
 
-- El propietario confirmó un único registro Wix Members para usar como cliente QA. No publicar sus datos identificativos ni su ID.
-- El runner ahora exige `WIX_QA_CUSTOMER_CONTACT_ID` como secreto privado y verifica igualdad exacta con el Contact ID devuelto por la búsqueda CRM. Email y teléfono dejan de ser requisitos.
-- Operador TPV y cliente QA son identidades distintas: el primero usa una sesión Playwright privada; el segundo se asocia a la venta mediante Contact ID.
-- **No enviar notificaciones a clientes en esta batería.**
-- El runner exige `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES` en los modos de escritura. El flag es una confirmación humana, no un interruptor de Wix.
-- [No comprobado] Auditoría completa de Wix Automations, notificaciones nativas de Bookings/Orders/CRM y destinatarios efectivos. Por tanto, las escrituras Runtime siguen bloqueadas hasta que esa auditoría se complete.
+| Evidencia | Resultado |
+|---|---:|
+| Automatizaciones publicadas | 161 |
+| Automatizaciones activas | 9 |
+| Filas con drafts | 168 |
+| Mapeos de draft de automatizaciones existentes | 1 |
 
-## 5. Reservas
+Hallazgos:
+- Una automatización activa de Bookings envía SMS ante cambios de sesiones de cursos (`wix_bookings-course_sessions_updated`). No es el trigger de cita individual, pero impide declarar silencio global.
+- Las automatizaciones publicadas encontradas para creación/confirmación/cancelación/reprogramación de citas individuales y confirmación de pedidos estaban inactivas.
+- Existe un draft vinculado a la automatización inactiva `Send clients an email confirmation when they book`; el contenido del draft no se inspeccionó y requiere revisión manual.
+- La API de Automations no acredita la configuración de notificaciones nativas de Bookings/Orders/CRM.
 
-- [Verificado en código] `bookingSaga.js` llama al writer de creación con opciones `undefined`; la compensación de cancelación pasa actualmente la revisión sin una opción explícita de supresión; confirmación pasa el estado de pago.
-- [Verificado en código] `citasManager.web.js` llama a `rescheduleBookingElevated` con revisión, sin opciones explícitas de notificación.
-- [Verificado en documentación oficial Wix] Create/confirm/reschedule exponen `participantNotification.notifyParticipants` y `sendSmsReminder`; el recordatorio SMS tiene default `true`. Cancelación expone `participantNotification.notifyParticipants`.
-- No se ha modificado la lógica de negocio de reservas en esta rama. No ejecutar reservas, cancelaciones ni reprogramaciones Runtime mientras los writers no supriman explícitamente notificaciones y no se hayan auditado las automatizaciones nativas.
+**Conclusión:** no hay evidencia suficiente de silencio total. Mantener bloqueadas todas las escrituras TPV y las reservas Runtime hasta revisar el draft y las notificaciones nativas.
 
-## 6. TPV — alcance Runtime preparado
+## 5. Bookings V2 — cambios de código
 
-El runbook actualizado define una sola batería secuencial:
-1. Preflight read-only de host, SHA, operador, bridge, permisos y sesión.
-2. Apertura sintética con importe explícito; no asumir 300 € ni reutilizar una sesión previa.
-3. Movimientos y venta en efectivo.
-4. Registro manual de tarjeta externa/Bizum solo después de confirmar el pago fuera del sistema; sin PSP ni captura.
-5. Pago mixto secuencial y replays idempotentes.
-6. Devolución en efectivo.
-7. Ticket X y conciliación por medio de pago.
-8. Cierre Z manual; segundo conteo completo si el primero discrepa.
-9. Read-back de sesión, pedido, pagos, ledger y auditoría.
+- [Verificado en código] `createBooking` fuerza `participantNotification.notifyParticipants=false` y `sendSmsReminder=false`.
+- [Verificado en código] La compensación `cancelBooking` fuerza `participantNotification.notifyParticipants=false`.
+- [Verificado en código] `rescheduleBooking` fuerza `participantNotification.notifyParticipants=false`.
+- [Verificado en schema SDK Wix] `confirmOrDeclineBooking` expone `paymentStatus` como opción, no un override de notificación. No se ha sustituido por `confirmBooking`, porque no es semánticamente equivalente en la validación de disponibilidad.
+- Las pruebas de reservas siguen bloqueadas hasta resolver la ruta de confirmación y verificar las notificaciones nativas/automatizaciones.
 
-No ejecutar hasta demostrar ausencia de notificaciones, cargos externos y actividad comercial. No adoptar ni cerrar sesiones ajenas. No borrar ledgers ni cierres.
+Fuentes oficiales:
+- [Create Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking?apiView=SDK)
+- [Confirm or Decline Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-or-decline-booking?apiView=SDK)
+- [Cancel Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/cancel-booking?apiView=SDK)
+- [Reschedule Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/reschedule-booking?apiView=SDK)
+
+## 6. Reglas operativas TPV
+
+- Una sola batería escritora secuencial; sin paralelismo entre sesiones de caja.
+- No adoptar ni cerrar sesiones preexistentes.
+- El importe de apertura debe ser explícito; no asumir 300 € ni reutilizar saldos.
+- No invocar PSP, no hacer cargos/capturas/refunds bancarios reales.
+- Cierre Z manual; si una batería falla tras abrir su propia sesión, el runner solo consulta su estado y exige arqueo manual. No genera un cierre automático ni un arqueo ficticio.
+- No borrar movimientos, ledgers ni cierres append-only.
 
 ## 7. CI y verificación
 
-- [Ejecutado en CI/offline] GitHub Actions sobre el commit `f0c9b68ea6de2bbdf918574a14a76534028c7db6`: Backend offline quality gates run `48211757810` SUCCESS; Gitleaks run `48211757816` SUCCESS.
-- [Ejecutado en CI/offline] Layer 1: 41 suites, 555 PASS, 0 FAIL. Layer 2: 23 suites, 276 PASS, 0 FAIL. Suite offline completa: 129 suites, 1135 PASS, 0 FAIL. Verificadores SDK Wix y ESLint SUCCESS.
-- [No ejecutado] `npm audit` se omite en eventos `pull_request` por condición del workflow.
-- Dos ejecuciones previas fallaron por aserciones del test contractual del runner; ambas causas se corrigieron y la ejecución final sobre `f0c9b68` terminó SUCCESS.
-- [No comprobado] Wix CLI, Wix Preview, Wix Runtime, CMS, publicación, SharePoint y hardware.
-- Los resultados CI anteriores recogidos en el snapshot histórico no acreditan el HEAD actual.
+- [Ejecutado en CI/offline, SHA anterior] `f0c9b68ea6de2bbdf918574a14a76534028c7db6`: Layer 1 41 suites / 555 PASS / 0 FAIL; Layer 2 23 suites / 276 PASS / 0 FAIL; suite completa 129 suites / 1135 PASS / 0 FAIL; SDK verifiers y ESLint SUCCESS. Gitleaks SUCCESS.
+- [Ejecutado en CI/offline, HEAD actual] Gitleaks run [48214197241](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48214197241) SUCCESS sobre `c66e72087012954cbaa92e70f23a9127fe250e48`.
+- [En curso en CI/offline, HEAD actual] Backend offline quality gates run [48214197237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48214197237). No declarar PASS hasta que termine.
+- Los resultados del SHA anterior no sustituyen la verificación del código añadido después.
+- `npm audit` se omite en eventos `pull_request`; no se declara ejecutado.
 
-## 8. Fiscalidad y límites de alcance
+## 8. Fiscalidad y límites
 
-No se ha intervenido en código, configuración, documentación ni PRs de SIF/Veri*Factu, QR tributario, AEAT o `CONFIG_SISTEMA_FISCAL` durante esta intervención. Las PR fiscales abiertas permanecen separadas.
+No se ha intervenido en código ni configuración de SIF/Veri*Factu, QR tributario, AEAT o `CONFIG_SISTEMA_FISCAL`. No se ha cambiado Wix, CMS, secretos, automatizaciones, permisos ni publicación.
 
-## 9. Estado de release
+## 9. Estado de release y siguiente paso
 
-**NO-GO comercial.** Faltan, como mínimo, verificación Runtime autenticada, read-back de operaciones, silencio comprobado de notificaciones, aceptación de reservas, SharePoint real, hardware y aceptación operativa. No inferir GO por código o CI offline.
+**NO-GO comercial.** La fase de integración operativa está preparada para una primera prueba Wix Runtime segura read-only en Preview/Sandbox, pero todavía no está verificada.
 
-## 10. Inicio de la próxima sesión
-
-1. Abrir la PR de `chore/runtime-qa-closeout-20261209` y revisar el diff completo.
-2. Esperar CI real de GitHub Actions y corregir cualquier fallo.
-3. Preparar en secreto local `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_CONTACT_ID`, storageState del operador y configuración de informe.
-4. Auditar Wix Automations y notificaciones nativas; no activar escrituras si existe cualquier ruta de comunicación.
-5. Confirmar el SHA sincronizado en Wix y ejecutar primero `read-only`.
-6. Mantener bloqueadas las reservas Runtime hasta aplicar y verificar la supresión explícita de notificaciones en todos los writers.
+1. Esperar CI backend del HEAD actual y corregir cualquier fallo.
+2. Revisar el diff final de PR #1053; mantener Draft hasta revisión y decisión del propietario.
+3. Revisar manualmente el draft de automatización y las notificaciones nativas.
+4. Confirmar storageState privado del operador y ejecutar primero `PREVIEW_SANDBOX` en `read-only`.
+5. No habilitar escrituras ni reservas hasta que todos los gates de silencio y efectos externos estén acreditados.
