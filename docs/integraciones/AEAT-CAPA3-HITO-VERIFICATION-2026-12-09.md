@@ -33,7 +33,6 @@ Consulta de permisos del sitio:
 `GET /sites/{siteId}/permissions`
 
 Resultado HTTP 200: se encontró y volvió a verificar un único grant para la aplicación Wix:
-- Grant ID: `aTowaS50fG1zLnNwLmV4dHw3ZjJmZTViZi1iNWIyLTQ4M2EtYmFmZC1kMzQ3OWUxMWZmZEBmMTkyNGRlLTg1MDktNGUyNS1iMjgwLWRjNjlkMzM4YzFmYQ`
 - Application ID: `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`
 - Role: `write` únicamente.
 
