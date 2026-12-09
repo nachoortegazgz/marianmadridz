@@ -278,3 +278,83 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         alreadyExisted,
     };
 }
+
+/**
+ * Verifies the configured app-only identity can obtain a Graph token and
+ * resolve the exact SharePoint library. This is read-only: it does not create
+ * folders, upload files, or expose credentials/tokens to the caller.
+ */
+export async function verifySharePointAppOnlyConnection() {
+    const configuration = await getSharePointConfigurationStatus();
+    if (!configuration.configured) {
+        return {
+            status: "NOT_CONFIGURED",
+            missingSecrets: configuration.missingSecrets,
+            tokenAcquired: false,
+            siteAccessible: false,
+            targetLibraryVerified: false,
+        };
+    }
+
+    try {
+        const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+            secret(SECRETS.GRAPH_TENANT_ID),
+            secret(SECRETS.GRAPH_CLIENT_ID),
+            secret(SECRETS.GRAPH_CLIENT_SECRET),
+            secret(SECRETS.GRAPH_SITE_ID),
+            secret(SECRETS.GRAPH_DRIVE_ID),
+        ]);
+        const tokenResponse = await wixFetch.fetch(
+            "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({
+                    client_id: clientId,
+                    client_secret: clientSecret,
+                    scope: "https://graph.microsoft.com/.default",
+                    grant_type: "client_credentials",
+                }).toString(),
+            }
+        );
+        const tokenData = await readJson(tokenResponse, "C3_GRAPH_AUTH_FAILED");
+        const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
+        if (!token) throw fail("C3_GRAPH_AUTH_FAILED");
+
+        const siteDrives = await graphRequest(
+            `${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
+            token,
+            { method: "GET" },
+            "C3_GRAPH_SITE_ACCESS_DENIED"
+        );
+        const selectedDrive = (Array.isArray(siteDrives.body?.value) ? siteDrives.body.value : [])
+            .find((drive) => drive?.id === driveId);
+        if (!selectedDrive || selectedDrive.name !== TARGET_LIBRARY_NAME) {
+            return {
+                status: "TARGET_LIBRARY_MISMATCH",
+                missingSecrets: [],
+                tokenAcquired: true,
+                siteAccessible: true,
+                targetLibraryVerified: false,
+            };
+        }
+        return {
+            status: "READ_ACCESS_VERIFIED",
+            missingSecrets: [],
+            tokenAcquired: true,
+            siteAccessible: true,
+            targetLibraryVerified: true,
+        };
+    } catch (error) {
+        return {
+            status: "ERROR",
+            missingSecrets: [],
+            tokenAcquired: false,
+            siteAccessible: false,
+            targetLibraryVerified: false,
+            errorCode: /^[A-Z0-9_]{3,80}$/.test(String(error?.code || ""))
+                ? String(error.code)
+                : "C3_GRAPH_CONNECTION_CHECK_FAILED",
+        };
+    }
+}
