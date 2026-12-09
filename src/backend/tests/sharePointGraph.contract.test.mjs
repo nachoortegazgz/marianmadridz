@@ -69,4 +69,5 @@ test("C3 app-only diagnostic validates token and exact target library without wr
     assert.match(serviceSource, /export const verifyExternalSharePointConnection = webMethod/);
     assert.match(serviceSource, /requireMarianManager\(traceId\)/);
     assert.match(serviceSource, /verifySharePointAppOnlyConnection\(\)/);
+    assert.match(serviceSource, /verifySharePointAppOnlyConnection,\\s*\\} from "backend\\/exports\\/sharePointGraph"/);
 });
