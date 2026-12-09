@@ -5,7 +5,7 @@
 **Main baseline:** `07334b51afaaed6939841dea4c102b101423526f`.  
 **Rama:** `chore/runtime-qa-closeout-20261209`.  
 **PR:** [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053), Draft, sin fusionar.  
-**Último commit ejecutable con CI SUCCESS:** `c1fe105f073635d6e9fd7d38900feb068b229623`. Los commits posteriores son solo README/documentación; no cambian código ejecutable.  
+**Último commit con CI completo SUCCESS:** `bbf0a01cf080f5a4fa60abf10ec0ba3437db9458`. El último commit de código de producto es `c1fe105f073635d6e9fd7d38900feb068b229623`; los cambios posteriores incluyen documentación y una corrección de test contractual, sin modificar código de producto.  
 **Estado Wix:** `Draft` según contexto consultado el 2026-12-09.  
 **Release:** **NO-GO comercial**.
 
@@ -79,12 +79,17 @@ Consultas read-only, paginadas y sin mutaciones:
 
 ## 6. Verificación
 
-- [Ejecutado en CI/offline, SHA anterior] `f0c9b68ea6de2bbdf918574a14a76534028c7db6`: 129 suites / 1135 PASS / 0 FAIL, SDK verifiers y ESLint SUCCESS; Gitleaks SUCCESS. No cubre el código añadido después.
-- [Ejecutado en CI/offline, HEAD de código] Gitleaks run [48214197241](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48214197241) SUCCESS sobre `c66e72087012954cbaa92e70f23a9127fe250e48`.
-- [En curso en CI/offline, HEAD de código] Backend quality gates run [48214197237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48214197237). No declarar PASS hasta completar.
-- El commit posterior de documentación `a615fed9c8843c5c2cdc55f59cb670ba27155871` no modifica código ejecutable.
-- No se ha ejecutado `npm test` ni `npm run lint` en un checkout local.
-- `npm audit` no se ejecuta en eventos `pull_request`.
+- [Ejecutado en CI/offline, último commit] Backend offline quality gates [run 48215082752](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215082752) SUCCESS sobre `bbf0a01cf080f5a4fa60abf10ec0ba3437db9458`.
+- [Ejecutado en CI/offline] Layer 1: 41 suites / 555 PASS / 0 FAIL; Layer 2: 23 suites / 277 PASS / 0 FAIL; suite completa: 129 suites / 1139 PASS / 0 FAIL.
+- [Ejecutado en CI/offline] Wix SDK verifiers Cart V2, Order Transactions y TPV: SUCCESS; ESLint: SUCCESS.
+- [Ejecutado en CI/offline, último commit] Gitleaks [run 48215082768](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48215082768) SUCCESS.
+- La ejecución previa sobre `c66e720` falló por una aserción obsoleta del test dual que esperaba `options: undefined`; se corrigió el test y la ejecución sobre `bbf0a01` terminó SUCCESS.
+- El diff desde el último commit de producto `c1fe105` hasta `bbf0a01` contiene solo README/documentación y el test contractual del runner; no cambia código de producto.
+- No se ha ejecutado localmente `npm test` ni `npm run lint` en un checkout local.
+- `npm audit` no se ejecuta en eventos `pull_request`; no se declara ejecutado.
+- [No comprobado] Wix Runtime, smoke público, login Playwright, persistencia CMS, sincronización GitHub-Wix, Bookings, TPV, hardware y SharePoint.
+- No se han ejecutado escrituras en Wix, CMS, Wix Members, CRM, pagos, reservas ni automatizaciones.
+- No se han creado/actualizado secretos, storageState ni configuración Wix.
 
 ## 7. Pendientes que realmente requieren Wix Runtime o revisión manual
 
@@ -103,4 +108,4 @@ No se ha intervenido en SIF/Veri*Factu, QR tributario, AEAT, `CONFIG_SISTEMA_FIS
 
 ## 9. Criterio de continuidad
 
-La integración operativa queda preparada para la fase de verificación Runtime segura, no aceptada como terminada. Mantener PR #1053 en Draft hasta revisar diff y CI del HEAD. Mantener **NO-GO comercial** hasta Runtime, read-back, integraciones, hardware y aceptación del propietario.
+La integración operativa queda preparada para la fase de verificación Runtime segura, no aceptada como terminada. Mantener PR #1053 en Draft hasta revisar el diff completo; CI offline y secret scanning ya están verificados en el último commit probado. Mantener **NO-GO comercial** hasta Runtime, read-back, integraciones, hardware y aceptación del propietario.
