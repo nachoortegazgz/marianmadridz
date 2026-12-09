@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 import {
+    buildAeatMovementPendingEventItem,
     buildAeatRecordPreparedEventItem,
     buildAeatXmlValidatedEventItem,
     buildAeatSigningRequestedEventItem,
@@ -94,6 +95,37 @@ async function buildLifecycle(mode = "NO_VERIFACTU") {
     }, traceId);
     return { prepared, validated, signingRequested, signed };
 }
+
+test("AEAT-OUTBOX-00 captures every Wix ledger movement as pending classification metadata", async () => {
+    const movement = {
+        _id: "movement-qa-001",
+        transactionId: "transaction-qa-001",
+        hash: "a".repeat(64),
+        sequenceNumber: 7,
+        numSerieFactura: "QA-2026-0007",
+        fechaExpedicionFactura: "09-12-2026",
+        movementType: "VENTA",
+        eventType: "VENTA_LINEA",
+        channelType: "PRESENCIAL",
+        taxBase: 100,
+        taxAmount: 21,
+        totalAmount: 121,
+        tipoImpositivo: 0.21,
+    };
+    const pending = await buildAeatMovementPendingEventItem(movement, traceId);
+    assert.equal(pending.eventType, "AEAT_MOVEMENT_PENDING_CLASSIFICATION");
+    assert.equal(pending.deliveryStatus, "PENDING");
+    assert.equal(pending.payload.fiscalSnapshotStatus, "MISSING");
+    assert.equal(pending.payload.blockingReasonCode, "FISCAL_SNAPSHOT_MISSING");
+    assert.equal(pending.payload.movementSequenceNumber, 7);
+    assert.equal(Object.prototype.hasOwnProperty.call(pending.payload, "transactionId"), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(pending.payload, "xml"), false);
+    assert.doesNotThrow(() => assertInsertAllowed(BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION, pending));
+    await assert.rejects(
+        () => buildAeatMovementPendingEventItem({ ...movement, hash: "not-a-hash" }, traceId),
+        /AEAT_MOVEMENT_PENDING_SOURCE_INVALID/,
+    );
+});
 
 test("AEAT-OUTBOX-01 creates append-only metadata events without raw XML", async () => {
     const { prepared, validated, signingRequested, signed } = await buildLifecycle();
