@@ -54,3 +54,15 @@ test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified 
     assert.match(coreSource, /appendC3DeliveryFailureEvent/);
     assert.doesNotMatch(coreSource + serviceSource, /Sites\.ReadWrite\.All/);
 });
+
+test("C3 app-only diagnostic validates token and exact target library without writes or credential disclosure", () => {
+    assert.match(graphSource, /export async function verifySharePointAppOnlyConnection\(\)/);
+    assert.match(graphSource, /grant_type: "client_credentials"/);
+    assert.match(graphSource, /targetLibraryVerified: true/);
+    assert.match(graphSource, /status: "READ_ACCESS_VERIFIED"/);
+    assert.match(graphSource, /method: "GET"/);
+    assert.doesNotMatch(graphSource.slice(graphSource.indexOf("export async function verifySharePointAppOnlyConnection")), /method: "POST"|method: "PUT"|access_token\s*:/);
+    assert.match(serviceSource, /export const verifyExternalSharePointConnection = webMethod/);
+    assert.match(serviceSource, /requireMarianManager\(traceId\)/);
+    assert.match(serviceSource, /verifySharePointAppOnlyConnection\(\)/);
+});
