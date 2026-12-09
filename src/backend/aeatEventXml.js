@@ -260,9 +260,9 @@ function _eventDataXml(eventType, data) {
         }
     };
     const flag = (key) => _tag(key, _siNo(data[key], key));
-    const count = (key, digits) => data[key] === undefined || data[key] === null
+    const count = (key, digits, xmlName = key) => data[key] === undefined || data[key] === null
         ? ""
-        : _tag(key, _digits(data[key], key, digits));
+        : _tag(xmlName, _digits(data[key], key, digits));
     const pairs = (prefix, maxDigits) => [
         flag("RealizadoProcesoSobreIntegridadHuellas" + prefix),
         count("NumeroDeRegistros" + prefix + "ProcesadosSobreIntegridadHuellas", maxDigits),
@@ -306,13 +306,13 @@ function _eventDataXml(eventType, data) {
         ], eventType);
         body = [
             _tag("RealizadoProcesoSobreIntegridadHuellasRegFacturacion", _siNo(data.realizadoProcesoSobreIntegridadHuellasRegFacturacion, "integridadHuellas")),
-            count("numeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas", 7),
+            count("numeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas", 7, "NumeroDeRegistrosFacturacionProcesadosSobreIntegridadHuellas"),
             _tag("RealizadoProcesoSobreIntegridadFirmasRegFacturacion", _siNo(data.realizadoProcesoSobreIntegridadFirmasRegFacturacion, "integridadFirmas")),
-            count("numeroDeRegistrosFacturacionProcesadosSobreIntegridadFirmas", 7),
+            count("numeroDeRegistrosFacturacionProcesadosSobreIntegridadFirmas", 7, "NumeroDeRegistrosFacturacionProcesadosSobreIntegridadFirmas"),
             _tag("RealizadoProcesoSobreTrazabilidadCadenaRegFacturacion", _siNo(data.realizadoProcesoSobreTrazabilidadCadenaRegFacturacion, "trazabilidadCadena")),
-            count("numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadCadena", 7),
+            count("numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadCadena", 7, "NumeroDeRegistrosFacturacionProcesadosSobreTrazabilidadCadena"),
             _tag("RealizadoProcesoSobreTrazabilidadFechasRegFacturacion", _siNo(data.realizadoProcesoSobreTrazabilidadFechasRegFacturacion, "trazabilidadFechas")),
-            count("numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadFechas", 7),
+            count("numeroDeRegistrosFacturacionProcesadosSobreTrazabilidadFechas", 7, "NumeroDeRegistrosFacturacionProcesadosSobreTrazabilidadFechas"),
         ].join("");
     } else if (eventType === "04") {
         _assertKeys(data, ["tipoAnomalia", "otrosDatosAnomalia", "registroFacturacionAnomalo"], eventType);
@@ -354,13 +354,13 @@ function _eventDataXml(eventType, data) {
         ], eventType);
         body = [
             _tag("RealizadoProcesoSobreIntegridadHuellasRegEvento", _siNo(data.realizadoProcesoSobreIntegridadHuellasRegEvento, "integridadHuellas")),
-            count("numeroDeRegistrosEventoProcesadosSobreIntegridadHuellas", 5),
+            count("numeroDeRegistrosEventoProcesadosSobreIntegridadHuellas", 5, "NumeroDeRegistrosEventoProcesadosSobreIntegridadHuellas"),
             _tag("RealizadoProcesoSobreIntegridadFirmasRegEvento", _siNo(data.realizadoProcesoSobreIntegridadFirmasRegEvento, "integridadFirmas")),
-            count("numeroDeRegistrosEventoProcesadosSobreIntegridadFirmas", 5),
+            count("numeroDeRegistrosEventoProcesadosSobreIntegridadFirmas", 5, "NumeroDeRegistrosEventoProcesadosSobreIntegridadFirmas"),
             _tag("RealizadoProcesoSobreTrazabilidadCadenaRegEvento", _siNo(data.realizadoProcesoSobreTrazabilidadCadenaRegEvento, "trazabilidadCadena")),
-            count("numeroDeRegistrosEventoProcesadosSobreTrazabilidadCadena", 5),
+            count("numeroDeRegistrosEventoProcesadosSobreTrazabilidadCadena", 5, "NumeroDeRegistrosEventoProcesadosSobreTrazabilidadCadena"),
             _tag("RealizadoProcesoSobreTrazabilidadFechasRegEvento", _siNo(data.realizadoProcesoSobreTrazabilidadFechasRegEvento, "trazabilidadFechas")),
-            count("numeroDeRegistrosEventoProcesadosSobreTrazabilidadFechas", 5),
+            count("numeroDeRegistrosEventoProcesadosSobreTrazabilidadFechas", 5, "NumeroDeRegistrosEventoProcesadosSobreTrazabilidadFechas"),
         ].join("");
     } else if (eventType === "06") {
         _assertKeys(data, ["tipoAnomalia", "otrosDatosAnomalia", "regEventoAnomalo"], eventType);
