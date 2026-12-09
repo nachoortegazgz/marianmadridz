@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 const saga = readFileSync(join(root, "src/backend/booking/bookingSaga.js"), "utf8");
+const citasManager = readFileSync(join(root, "src/backend/citasManager.web.js"), "utf8");
 
 test("Bookings V2 create writer uses one elevated SDK method for F1 and F2", () => {
     assert.match(saga, /const createBookingElevated = auth\.elevate\(bookings\.createBooking\);/);
@@ -27,4 +28,31 @@ test("Dual booking saga forwards the selected slot resource to authoritative sta
         /requestedResourceId:\s*_isGuidOrNull\(unsafePayload\?\.resourceId\)/,
         "the selected resourceId must be forwarded as requestedResourceId and revalidated by the backend"
     );
+});
+
+
+test("Bookings V2 create and cancel writers explicitly suppress customer notifications", () => {
+    const createHelper = saga.match(/async function _createBookingElevated\\(booking, options\\) \\{([\\s\\S]*?)\\n\\}/);
+    assert.ok(createHelper, "elevated create helper must exist");
+    assert.match(createHelper[1], /notifyParticipants:\\s*false/);
+    assert.match(createHelper[1], /sendSmsReminder\\s*=\\s*false/);
+    assert.match(
+        saga,
+        /cancelBookingElevated\\(bookingId, \\{[\\s\\S]*?participantNotification:\\s*\\{\\s*notifyParticipants:\\s*false/s
+    );
+});
+
+test("Bookings V2 reschedule suppresses participant notifications", () => {
+    assert.match(
+        citasManager,
+        /rescheduleBookingElevated\\(bookingId, pristineSlot, \\{[\\s\\S]*?participantNotification:\\s*\\{\\s*notifyParticipants:\\s*false/s
+    );
+});
+
+test("ConfirmOrDeclineBooking notification limitation is explicit and unsupported fields are not sent", () => {
+    assert.match(saga, /ConfirmOrDeclineBooking V2 exposes only paymentStatus in its SDK options/);
+    const confirmationCall = saga.match(/confirmOrDeclineBookingElevated\\(booking\\.bookingId, \\{([\\s\\S]*?)\\}\\)/);
+    assert.ok(confirmationCall, "confirmOrDecline writer call must exist");
+    assert.match(confirmationCall[1], /paymentStatus:\\s*PAYMENT_STATUS_NOT_PAID/);
+    assert.doesNotMatch(confirmationCall[1], /participantNotification|sendSmsReminder/);
 });
