@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertTpvSaleReplayMatches, prepareTpvPendingSalePayment } from "backend/tpv/tpvSaleResolutionCore";
+import { assertTpvSaleReplayMatches, prepareTpvPendingSalePayment, sumConfirmedTpvPayments } from "backend/tpv/tpvSaleResolutionCore";
 import { isValidTpvSessionId } from "backend/tpv/tpvUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { validateSaleDraft } from "backend/tpv/tpvValidation";
@@ -347,4 +347,65 @@ test("shared TPV session ID validator accepts GUIDs and real calendar dates only
     assert.equal(isValidTpvSessionId("TPV-SESSION-20260230"), false);
     assert.equal(isValidTpvSessionId("11111111-1111-4111-8111-111111111111"), true);
     assert.equal(isValidTpvSessionId("TPV-SESSION-2026-12-04"), false);
+});
+
+
+test("partial collection rejects external overpayment and completes only at the exact remaining balance", () => {
+    const first = prepareTpvPendingSalePayment(pendingSale, {
+        method: "TARJETA",
+        paymentIntentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        amount: 5,
+        externalReference: "CARD-REF-001",
+        externalPaymentConfirmed: true,
+    });
+    const firstConfirmed = {
+        ...first.payment,
+        confirmed: true,
+        writeStatus: "CONFIRMED",
+        ledgerMovementId: "TPV_" + "c".repeat(64),
+    };
+    const afterFirst = { ...pendingSale, paymentSelection: [firstConfirmed] };
+
+    assert.throws(() => prepareTpvPendingSalePayment(afterFirst, {
+        method: "BIZUM",
+        paymentIntentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        amount: 7.51,
+        externalReference: "BIZUM-REF-001",
+        externalPaymentConfirmed: true,
+    }), { message: "TPV_OVERPAYMENT" });
+
+    const final = prepareTpvPendingSalePayment(afterFirst, {
+        method: "BIZUM",
+        paymentIntentId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        amount: 7.5,
+        externalReference: "BIZUM-REF-002",
+        externalPaymentConfirmed: true,
+    });
+    assert.equal(final.payment.amountMinor, 750);
+    const finalConfirmed = {
+        ...final.payment,
+        confirmed: true,
+        writeStatus: "CONFIRMED",
+        ledgerMovementId: "TPV_" + "d".repeat(64),
+    };
+    assert.equal(sumConfirmedTpvPayments([firstConfirmed, finalConfirmed]), 1250);
+    assert.equal(sumConfirmedTpvPayments([firstConfirmed]), 500);
+});
+
+test("an unresolved payment intent blocks a different partial until reconciliation", () => {
+    const first = prepareTpvPendingSalePayment(pendingSale, {
+        method: "TARJETA",
+        paymentIntentId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        amount: 5,
+        externalReference: "CARD-REF-PENDING",
+        externalPaymentConfirmed: true,
+    });
+    const withPendingIntent = { ...pendingSale, paymentSelection: [first.payment] };
+    assert.throws(() => prepareTpvPendingSalePayment(withPendingIntent, {
+        method: "BIZUM",
+        paymentIntentId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        amount: 7.5,
+        externalReference: "BIZUM-REF-NEXT",
+        externalPaymentConfirmed: true,
+    }), { message: "TPV_SALE_PAYMENT_RECONCILIATION_REQUIRED" });
 });
