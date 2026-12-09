@@ -4,7 +4,10 @@ import { requireMarianManager, rateLimiter } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { _toPublicError } from "backend/responseUtils";
 import { listC3IntegrationEvents } from "backend/exports/integrationOutbox";
-import { getSharePointConfigurationStatus } from "backend/exports/sharePointGraph";
+import {
+    getSharePointConfigurationStatus,
+    verifySharePointAppOnlyConnection,
+} from "backend/exports/sharePointGraph";
 import {
     prepareExternalRegistryPackageInternal,
     deliverExternalRegistryPackageInternal,
