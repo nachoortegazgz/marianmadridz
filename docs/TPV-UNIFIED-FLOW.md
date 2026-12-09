@@ -383,7 +383,7 @@ registrarCobroVentaPendiente() debe serializar cada cobro en dos ámbitos, siemp
 
 El writer de cobros parciales entra ahora por withTpvSaleLock(saleId, traceId, operation, sessionId). El wrapper adquiere primero el lock de sesión y después el lock de venta; no se debe invertir ese orden en ningún writer que necesite ambos. Esto evita que un cobro y una devolución de la misma venta entren simultáneamente en sus secciones críticas. La serialización de sesión es más amplia que la de venta, pero conserva la coherencia de caja; el lock de venta añade la exclusión común entre operaciones comerciales sobre la misma venta.
 
-El lock es un control técnico persistido en ControlOperativo, con adquisición condicional/versionada y liberación comprobada. Un fallo de liberación se devuelve como error; no se debe reintentar un cobro externo incierto sin read-back/reconciliación.
+El lock es un control técnico persistido en ControlOperativo. La adquisición y liberación usan `bulkPatchItems` con condición por `controlType`, `version`, `status` y, para locks activos expirados, `expiresAt`; el resultado debe incluir el ID actualizado. Wix documenta que `Bulk Patch Data Items` solo aplica el parche si se cumple la condición ([documentación oficial](https://dev.wix.com/docs/api-reference/business-solutions/cms/data-items/bulk-patch-data-items)). Esa documentación no especifica una garantía de serialización/aislamiento de transacciones para dos peticiones concurrentes sobre el mismo registro. Por tanto, el control condicional está verificado en código y en contrato SDK, pero la exclusión mutua efectiva bajo carrera, el TTL y la recuperación tras caída solo se considerarán validados después de una prueba Runtime simultánea sobre el CMS de Wix. Un fallo de liberación se devuelve como error; no se debe reintentar un cobro externo incierto sin read-back/reconciliación.
 
 Reglas de idempotencia y saldo:
 - paymentIntentId es la identidad estable de un parcial. Reintentar el mismo intent devuelve el registro existente; no crea un segundo pago Wix.
@@ -394,3 +394,19 @@ Reglas de idempotencia y saldo:
 - La venta solo se considera pagada cuando el pedido Wix, los pagos, el ledger y la auditoría han quedado conciliados.
 
 Pruebas offline añadidas: contrato de adquisición conjunta de locks sesión+venta para cobros parciales; saldo exacto, sobrepago externo, intent pendiente, replay y cambios de payload. Estas pruebas no demuestran concurrencia del CMS Wix ni liberación en Runtime. Esa comprobación sigue en la matriz Wix Runtime antes de habilitar operativa comercial.
+
+
+## 14. Estado de validación Runtime de pagos y devoluciones — 2026-12-09
+
+La suite Playwright publicada contiene ya un flujo de cobro parcial secuencial TARJETA + BIZUM, replay idempotente, read-back intermedio/final, y devolución parcial en efectivo por cantidad de línea (`quantity: 1`). La devolución enlaza internamente el pago Wix original mediante `originalPaymentId: payment.paymentId`; la operación está restringida a ventas con un único tender EFECTIVO en esta versión MVP. La prueba E2E exige persistencia de reembolso, movimiento de caja, pago negativo, replay y conciliación.
+
+La prueba no se ha ejecutado contra Wix Runtime. El contexto actual de Wix devuelve el sitio Marian Madrid como `Draft`, no publicado; tampoco se ha acreditado la supresión completa de notificaciones nativas de Bookings/Orders/CRM. No se deben ejecutar escritores de reservas ni operaciones E2E con notificaciones potenciales hasta resolver ambos bloqueos. Los cobros manuales y reembolsos sintéticos tampoco deben ejecutarse en el sitio compartido sin confirmación de entorno aislado y efectos externos protegidos.
+
+Próximas comprobaciones obligatorias en entorno Wix aislado:
+- lanzar dos cobros simultáneos sobre la misma venta y verificar que no se duplican pagos, movimientos ni auditorías;
+- lanzar cobro y devolución concurrentes sobre la misma venta y comprobar que el segundo escritor obtiene el bloqueo/rechazo esperado;
+- forzar fallo de operación y fallo de liberación, comprobar el estado `ACTIVE`, expiración, versión y recuperación posterior;
+- verificar Add Payments, ledger y auditoría con read-back del pedido Wix después de cada fase;
+- devolver una cantidad parcial de una línea de una venta con un único pago EFECTIVO y comprobar la correlación con `originalPaymentId`.
+
+No se declara completada la validación Runtime ni se autoriza el merge de esta PR por la suite offline.
