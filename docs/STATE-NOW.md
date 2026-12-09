@@ -9,6 +9,16 @@
 
 > Este encabezado prevalece sobre snapshots/addenda históricos que siguen debajo. Para el estado actualizado de integración operativa, decisiones y checklist, consultar [INTEGRACION-OPERATIVA-CIERRE-2026-12-09](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md). La documentación histórica se conserva como evidencia; no se debe interpretar como estado actual si contradice este encabezado.
 
+## Puente TPV → Outbox AEAT — actualización 2026-12-09
+
+- `registerManualTransaction` ahora intenta añadir el evento idempotente `AEAT_MOVEMENT_PENDING_CLASSIFICATION` a `RegistroIntegracion` tras persistir el movimiento; reintentos idempotentes vuelven a intentar el append.
+- El evento contiene solo IDs, hashes, secuencia y estado de clasificación; no almacena datos personales, XML, certificados ni información de pago.
+- Cuando no hay `payloadFiscal`, el evento queda en `PENDING` con `FISCAL_SNAPSHOT_MISSING`. No se emite ni se remite un RegistroAlta inventado.
+- CI del commit puente `c35cf7a`: Secret scanning SUCCESS; backend y AEAT/XSD seguían ejecutándose al registrar el informe.
+- Wix documenta su backend como Node.js; `node:crypto` no es incompatibilidad demostrada. Sigue pendiente validación real de runtime.
+- Informe ampliado: [Conciliación fiscal Wix ↔ AEAT](integraciones/INTEGRACION-FISCAL-WIX-AEAT-RECONCILIACION-2026-12-09.md).
+- No desplegado en Wix ni activado en producción. La remisión AEAT, aprobación de IVA, payload fiscal completo, modalidad SIF y prueba externa siguen pendientes.
+
 ## Addendum de conciliación fiscal Wix/AEAT — 2026-12-09
 
 - Corrección de import de `verifySharePointAppOnlyConnection` en `exportService.web.js` y test contractual asociado. Commits: `ac1f27f`, `3b6c4f4`.
