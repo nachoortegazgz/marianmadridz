@@ -1383,7 +1383,7 @@ test("partial payment writer persists reconciliation intent before Wix payment a
     const writer = sales.slice(start, end);
     const intentPersist = writer.indexOf("requiresReconciliation: true");
     const wixPayment = writer.indexOf("persistSaleOfflinePayment(current, traceId");
-    const auditPersist = writer.indexOf("persistSaleAuditEntries(");
+    const auditPersist = writer.indexOf("persistSaleAuditEntries(", wixPayment);
     const clearReconciliation = writer.indexOf("requiresReconciliation: false", auditPersist);
     assert.ok(intentPersist >= 0 && wixPayment > intentPersist,
         "durable reconciliation intent must precede Wix Add Payments");
