@@ -72,3 +72,9 @@ Se añadió en `sharePointGraph.js` `verifySharePointAppOnlyConnection()` y se e
 - no crea carpetas, no sube archivos, no altera CMS ni Outbox.
 
 Se añadió test contractual para el perímetro de seguridad del diagnóstico. El método todavía no se ha ejecutado en Wix Runtime porque la rama no está desplegada/sincronizada con el sitio. Tras publicar/sincronizar en un entorno autorizado, la primera ejecución debe ser este diagnóstico; el siguiente paso de escritura es un único paquete QA sintético con read-back/hash. La verificación de lectura app-only no sustituye al E2E de escritura.
+
+
+## Addendum 2026-12-10 — auditoría y conciliación operativa
+La auditoría read-only y el código de conciliación se documentan en \`docs/integraciones/CONCILIACION-OPERATIVA-WIX-TPV-2026-12-10.md\`. Hallazgos principales: 42 colecciones (13 propias + 29 Apps), 365 bookings y 17/17 referencias de \`CitasF2\` encontradas; 34 pedidos eCommerce; dos referencias de pedido en \`CitasF2\` siguen \`PENDING_LEDGER\` sin movimiento de caja. El TPV, movimiento, contabilidad, caja, cierre y Outbox observados son sintéticos/QA. No existe \`CONFIG_SISTEMA_FISCAL\` y la nueva Invoices API devuelve 428 por disponibilidad gradual; se ha añadido solo lectura de IDs de factura asociados a pedidos vía eCommerce.
+
+Se añadió el motor puro \`operationalReconciliationCore.js\`, el web method administrativo read-only \`getOperationalReconciliationReport\` y diez tests contractuales, incorporados a Layer 2. El endpoint no está desplegado ni ejecutado en Wix Runtime. No se han realizado mutaciones, publicaciones, cron, cambios de permisos o secretos. PR #1052 sigue Draft y el estado continúa NO-GO productivo hasta CI final, prueba aislada Runtime, conciliación de pagos/ledger, configuración fiscal aprobada y E2E SharePoint/AEAT.
