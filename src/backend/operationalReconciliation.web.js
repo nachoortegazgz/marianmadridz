@@ -26,8 +26,8 @@ const NATIVE_FIELDS = Object.freeze({
     MovimientosCaja: ["transactionId", "orderId", "bookingId", "amount", "totalAmount", "hash", "movementType", "recordNature", "environment", "payloadFiscal"],
     LibroAsientosContablesDetalle: ["transactionId", "orderId", "bookingId", "amount", "accountingAmount", "projectionStatus", "recordNature"],
     RegistroIntegracion: ["eventType", "sourceModule", "sourceCollection", "sourceItemId", "idempotencyKey", "payloadHash", "deliveryStatus"],
-    CajaActual: ["recordNature", "environment", "cashRegisterStatus"],
-    HistoricoCierresZ: ["recordNature", "recordDomain", "closingStatus", "closingType"],
+    CajaActual: ["recordNature", "environment", "cashRegisterStatus", "posIntegrationStatus", "ticketSyncStatus", "lastOperationId", "lastOperationType", "lastOperationStatus", "cashMovementId", "cierreZReference"],
+    HistoricoCierresZ: ["recordNature", "recordDomain", "closingStatus", "closingType", "isIntegrityVerified", "closingHash", "startRecordHash", "endRecordHash", "totalOperations", "grossSalesTotal", "startSequence", "endSequence"],
     MapaStaff: ["recordType", "taxId", "legalName", "sistemaInformaticoNombre", "idSistemaInformatico", "numeroInstalacion", "tipoUsoPosibleSoloVerifactu", "tipoUsoPosibleMultiOT", "indicadorMultiplesOT"],
 });
 
@@ -229,6 +229,13 @@ function mapNative(collection, item) {
             recordNature: item.recordNature,
             environment: item.environment,
             cashRegisterStatus: item.cashRegisterStatus,
+            posIntegrationStatus: item.posIntegrationStatus,
+            ticketSyncStatus: item.ticketSyncStatus,
+            lastOperationId: item.lastOperationId,
+            lastOperationType: item.lastOperationType,
+            lastOperationStatus: item.lastOperationStatus,
+            cashMovementId: item.cashMovementId,
+            cierreZReference: item.cierreZReference,
         };
     }
     if (collection === "HistoricoCierresZ") {
@@ -238,6 +245,14 @@ function mapNative(collection, item) {
             recordDomain: item.recordDomain,
             closingStatus: item.closingStatus,
             closingType: item.closingType,
+            isIntegrityVerified: item.isIntegrityVerified,
+            closingHash: item.closingHash,
+            startRecordHash: item.startRecordHash,
+            endRecordHash: item.endRecordHash,
+            totalOperations: item.totalOperations,
+            grossSalesTotal: item.grossSalesTotal,
+            startSequence: item.startSequence,
+            endSequence: item.endSequence,
         };
     }
     if (collection === "MapaStaff") {
