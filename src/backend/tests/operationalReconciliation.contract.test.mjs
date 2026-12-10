@@ -157,3 +157,18 @@ test("OPS-REC-10 reports invoice associations without assuming every order must 
 });
 
 // OPS-REC-2026-12-10: final branch-head CI coverage marker.
+
+test("OPS-REC-11 keeps the reconciliation CMS reads on an explicit field projection", () => {
+    const dataAccess = readFileSync(
+        fileURLToPath(new URL("../dataAccess.js", import.meta.url)),
+        "utf8",
+    );
+    const endpoint = readFileSync(
+        fileURLToPath(new URL("../operationalReconciliation.web.js", import.meta.url)),
+        "utf8",
+    );
+    assert.match(dataAccess, /queryRequest\.fields = \[\.\.\.new Set\(fields\.map/);
+    assert.match(dataAccess, /fields,\s*\}\)/);
+    assert.match(endpoint, /NATIVE_FIELDS = Object\.freeze/);
+    assert.match(endpoint, /fields: NATIVE_FIELDS\[collection\]/);
+});
