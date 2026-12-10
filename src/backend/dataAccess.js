@@ -170,6 +170,7 @@ async function executeQuery({
     limit = 100,
     offset = 0,
     consistency,
+    fields,
 }) {
     const queryRequest = {
         paging: {
@@ -179,6 +180,13 @@ async function executeQuery({
     };
 
     if (filter) queryRequest.filter = filter;
+    if (fields !== undefined && fields !== null) {
+        if (!Array.isArray(fields) || fields.length > 1000 ||
+            fields.some((field) => typeof field !== "string" || !field.trim() || field.trim().length > 1000)) {
+            throw dataAccessError("QUERY_FIELDS_INVALID");
+        }
+        queryRequest.fields = [...new Set(fields.map((field) => field.trim()))];
+    }
 
     const normalizedSort = normalizeSort(sort);
     if (normalizedSort.length > 0) queryRequest.sort = normalizedSort;
@@ -218,6 +226,7 @@ export async function queryItems({
     limit = 100,
     offset = 0,
     consistency,
+    fields,
 }) {
     const pageLimit = normalizeLimit(limit);
     const pageOffset = normalizeOffset(offset);
@@ -229,6 +238,7 @@ export async function queryItems({
         limit: pageLimit,
         offset: pageOffset,
         consistency,
+        fields,
     });
 
     const hasNext = pageOffset + result.items.length < result.totalCount;
@@ -245,6 +255,7 @@ export async function queryItems({
                   limit: pageLimit,
                   offset: pageOffset + result.items.length,
                   consistency,
+                  fields,
               })
             : null,
     };
