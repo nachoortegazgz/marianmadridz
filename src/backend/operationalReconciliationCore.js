@@ -126,6 +126,7 @@ export function buildOperationalReconciliationReport(input = {}) {
     const bookingMirrors = _list(input.bookingMirrors);
     const orders = _list(input.orders);
     const paymentTransactions = _list(input.paymentTransactions);
+    const orderInvoices = _list(input.orderInvoices);
     const tpvTransactions = _list(input.tpvTransactions);
     const movements = _list(input.movements);
     const accountingEntries = _list(input.accountingEntries);
@@ -386,6 +387,9 @@ export function buildOperationalReconciliationReport(input = {}) {
             bookingsNotMirrored: Math.max(0, bookings.length - bookingMatches),
             ecomOrders: orders.length,
             paymentOrderRecords: paymentTransactions.length,
+            orderInvoiceRecords: orderInvoices.length,
+            orderInvoiceAssociations: orderInvoices.reduce((sum, item) => sum + (Number(item.invoiceCount) || 0), 0),
+            ordersWithInvoices: orderInvoices.filter((item) => Number(item.invoiceCount) > 0).length,
             paymentRecords: paymentTransactions.reduce((sum, item) => sum + (Number(item.paymentCount) || 0), 0),
             refundRecords: paymentTransactions.reduce((sum, item) => sum + (Number(item.refundCount) || 0), 0),
             tpvTransactions: tpvTransactions.length,
