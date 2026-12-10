@@ -140,7 +140,7 @@ La conciliación de código incluye la API eCommerce \`orderInvoices.listInvoice
 
 
 ## 9. Estado CI de esta entrega
-- Backend offline quality gates [run 48645883035](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883035): SUCCESS sobre el commit `95c5e047eecb6d8cb6e78441fcb75225ecb25d53`. Layer 1, Layer 2, suite offline completa, verificadores SDK eCommerce cart/transactions/TPV y ESLint finalizaron SUCCESS. `npm audit` y upload del informe quedaron SKIPPED.
+- Backend offline quality gates [run 48645883035](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883035): SUCCESS sobre el commit `95c5e047eecb6d8cb6e78441fcb75225ecb25d53`. Layer 1: 41 suites / 555 tests; Layer 2: 24 suites / 288 tests, incluida la suite de conciliación OPS-REC-01..11 (11/11); suite offline completa: 137 suites / 1.189 tests / 0 fallos. Verificadores SDK eCommerce cart/transactions/TPV y ESLint finalizaron SUCCESS. `npm audit` y upload del informe quedaron SKIPPED.
 - AEAT XML/XSD [run 48645883044](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883044): SUCCESS.
 - Secret scanning [run 48645883043](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883043): SUCCESS.
 - Después de ese commit se añadieron el mapeo contable al `transactionId` real, los cruces `MovimientosCaja.bookingId/orderId`, los controles POS/cierre Z y los contratos OPS-REC-12..14. El HEAD actual `b607efccde15dc6a1f7a5eecc856f84fdcf22132` no tiene todavía una ejecución CI final. No atribuir el SUCCESS anterior a esos cambios posteriores.
