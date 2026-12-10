@@ -1,6 +1,6 @@
 import { webMethod, Permissions } from "wix-web-module";
 import { extendedBookings } from "@wix/bookings";
-import { orderTransactions, orders } from "@wix/ecom";
+import { orderInvoices, orderTransactions, orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 
 import {
@@ -16,6 +16,7 @@ const queryBookingsElevated = auth.elevate(extendedBookings.queryExtendedBooking
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listOrderTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForMultipleOrders);
 const getOrderElevated = auth.elevate(orders.getOrder);
+const listOrderInvoicesElevated = auth.elevate(orderInvoices.listInvoicesForMultipleOrders);
 
 const PAGE_SIZE = 100;
 const MAX_ROWS = 2000;
@@ -109,6 +110,18 @@ async function readAllOrders() {
         }
     } while (cursor);
     return rows;
+}
+
+async function readOrderInvoices(orderIds) {
+    const results = [];
+    for (let offset = 0; offset < orderIds.length; offset += 100) {
+        const response = await listOrderInvoicesElevated(orderIds.slice(offset, offset + 100));
+        results.push(...(response.invoicesForOrder || []).map((item) => ({
+            orderId: item.orderId,
+            invoiceCount: (item.invoicesInfo || []).length,
+        })));
+    }
+    return results;
 }
 
 async function readOrderTransactions(orderIds) {
@@ -309,12 +322,17 @@ export const getOperationalReconciliationReport = webMethod(
                 });
                 orderIndex.add(id);
             }
-            const paymentTransactions = await readOrderTransactions(orders.map((order) => order.id).filter(Boolean));
+            const orderIds = orders.map((order) => order.id).filter(Boolean);
+            const [paymentTransactions, orderInvoiceLinks] = await Promise.all([
+                readOrderTransactions(orderIds),
+                readOrderInvoices(orderIds),
+            ]);
             const report = buildOperationalReconciliationReport({
                 bookings,
                 bookingMirrors: native.CitasF2,
                 orders,
                 paymentTransactions,
+                orderInvoices: orderInvoiceLinks,
                 tpvTransactions: native.TransaccionesTPV,
                 movements: native.MovimientosCaja,
                 accountingEntries: native.LibroAsientosContablesDetalle,
