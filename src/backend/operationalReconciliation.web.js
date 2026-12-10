@@ -20,6 +20,16 @@ const listOrderInvoicesElevated = auth.elevate(orderInvoices.listInvoicesForMult
 
 const PAGE_SIZE = 100;
 const MAX_ROWS = 2000;
+const NATIVE_FIELDS = Object.freeze({
+    CitasF2: ["bookingId", "orderId", "bookingStatus", "paymentStatus", "cashMovementId", "totalAmount"],
+    TransaccionesTPV: ["orderId", "totalVenta", "currency", "status", "sourceType", "recordNature", "requiresReconciliation"],
+    MovimientosCaja: ["transactionId", "orderId", "bookingId", "amount", "totalAmount", "hash", "movementType", "recordNature", "environment", "payloadFiscal"],
+    LibroAsientosContablesDetalle: ["sourceMovementId", "sourceTransactionId", "amount", "accountingAmount", "projectionStatus", "recordNature"],
+    RegistroIntegracion: ["eventType", "sourceModule", "sourceCollection", "sourceItemId", "idempotencyKey", "payloadHash", "deliveryStatus"],
+    CajaActual: ["recordNature", "environment", "cashRegisterStatus"],
+    HistoricoCierresZ: ["recordNature", "recordDomain", "closingStatus", "closingType"],
+    MapaStaff: ["recordType", "taxId", "legalName", "sistemaInformaticoNombre", "idSistemaInformatico", "numeroInstalacion", "tipoUsoPosibleSoloVerifactu", "tipoUsoPosibleMultiOT", "indicadorMultiplesOT"],
+});
 
 async function readNativeCollection(collection) {
     const items = [];
@@ -31,6 +41,7 @@ async function readNativeCollection(collection) {
             limit: PAGE_SIZE,
             offset,
             consistency: CONSISTENCY.STRONG,
+            fields: NATIVE_FIELDS[collection],
         });
         items.push(...page.items);
         totalCount = page.totalCount;
