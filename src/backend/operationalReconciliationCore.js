@@ -127,6 +127,7 @@ export function buildOperationalReconciliationReport(input = {}) {
     const orders = _list(input.orders);
     const paymentTransactions = _list(input.paymentTransactions);
     const orderInvoices = _list(input.orderInvoices);
+    const orderInvoiceSourceStatus = _text(input.orderInvoiceSourceStatus) || "AVAILABLE";
     const tpvTransactions = _list(input.tpvTransactions);
     const movements = _list(input.movements);
     const accountingEntries = _list(input.accountingEntries);
@@ -418,6 +419,7 @@ export function buildOperationalReconciliationReport(input = {}) {
             bookingCashLinks,
             bookingCashMatches,
         },
+        invoiceSourceStatus: orderInvoiceSourceStatus,
         fiscalConfiguration: {
             present: Boolean(configRecord),
             complete: fiscalConfigComplete,
