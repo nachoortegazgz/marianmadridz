@@ -15,6 +15,7 @@ import { _toPublicError } from "backend/responseUtils";
 const queryBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listOrderTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForMultipleOrders);
+const getOrderElevated = auth.elevate(orders.getOrder);
 
 const PAGE_SIZE = 100;
 const MAX_ROWS = 2000;
@@ -85,11 +86,12 @@ async function readAllOrders() {
     const rows = [];
     let cursor;
     do {
-        const search = {
-            cursorPaging: cursor
-                ? { limit: PAGE_SIZE, cursor }
-                : { limit: PAGE_SIZE },
-        };
+        const search = cursor
+            ? { cursorPaging: { limit: PAGE_SIZE, cursor } }
+            : {
+                filter: { status: { $in: ["APPROVED", "CANCELED", "PENDING", "REJECTED"] } },
+                cursorPaging: { limit: PAGE_SIZE },
+            };
         const response = await searchOrdersElevated(search);
         const page = response.orders || [];
         rows.push(...page.map((order) => ({
@@ -284,6 +286,29 @@ export const getOperationalReconciliationReport = webMethod(
                 readAllBookings(),
                 readAllOrders(),
             ]);
+            const orderIndex = new Set(orders.map((order) => order.id).filter(Boolean));
+            const linkedOrderIds = new Set([
+                ...native.CitasF2.map((item) => item.orderId),
+                ...native.TransaccionesTPV.map((item) => item.orderId),
+            ].filter((id) => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)));
+            const unresolvedLinkedOrderIds = [...linkedOrderIds].filter((id) => !orderIndex.has(id));
+            const recoveredOrders = await Promise.allSettled(
+                unresolvedLinkedOrderIds.map((id) => getOrderElevated(id))
+            );
+            for (const result of recoveredOrders) {
+                if (result.status !== "fulfilled") continue;
+                const order = result.value.order || result.value;
+                const id = order._id || order.id;
+                if (!id || orderIndex.has(id)) continue;
+                orders.push({
+                    id,
+                    status: order.status,
+                    paymentStatus: order.paymentStatus,
+                    currency: order.currency,
+                    totalAmount: order.priceSummary?.total?.amount,
+                });
+                orderIndex.add(id);
+            }
             const paymentTransactions = await readOrderTransactions(orders.map((order) => order.id).filter(Boolean));
             const report = buildOperationalReconciliationReport({
                 bookings,
