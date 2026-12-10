@@ -293,6 +293,6 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - eCommerce: 34 pedidos, 34 registros de transacción; 8 pagos y 1 reembolso. Dos orderId de \`CitasF2\` se encuentran en eCommerce y permanecen \`PENDING_LEDGER\`, sin cashMovementId.
 - Colecciones TPV/caja/contabilidad/Outbox leídas: el conjunto observado está marcado como prueba/simulado; no se ha acreditado ledger productivo ni snapshot fiscal.
 - No existe \`CONFIG_SISTEMA_FISCAL\` en \`MapaStaff\`. La nueva Invoices API devuelve HTTP 428; el sitio conserva servicio legacy. Se añadió lectura opcional de asociaciones factura-pedido por \`@wix/ecom\`, pendiente de Runtime.
-- Añadidos \`operationalReconciliationCore.js\`, \`operationalReconciliation.web.js\` y diez contratos. El endpoint es SiteMember + requireMarianManager + rate limit; lecturas fuertes, sin escrituras ni PII en el DTO. No está desplegado ni ejecutado en Wix Runtime.
+- Añadidos \`operationalReconciliationCore.js\`, \`operationalReconciliation.web.js\` y catorce contratos. El endpoint es SiteMember + requireMarianManager + rate limit; lecturas fuertes, sin escrituras ni PII en el DTO. No está desplegado ni ejecutado en Wix Runtime.
 - La suite de conciliación se añadió a Layer 2. PR #1052 sigue Draft; CI del HEAD final pendiente.
 - No se han cambiado CMS, reservas, pedidos, pagos, facturas, cierres, secretos, permisos, SharePoint, cron ni publicación. Estado: NO-GO producción.
