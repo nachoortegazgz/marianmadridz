@@ -172,3 +172,13 @@ test("OPS-REC-11 keeps the reconciliation CMS reads on an explicit field project
     assert.match(endpoint, /NATIVE_FIELDS = Object\.freeze/);
     assert.match(endpoint, /fields: NATIVE_FIELDS\[collection\]/);
 });
+
+test("OPS-REC-12 reconciles accounting entries through the actual transactionId field", () => {
+    const report = buildOperationalReconciliationReport({
+        movements: [{ _id: "move-1", transactionId: "native-tx-1", amount: 20 }],
+        accountingEntries: [{ _id: "entry-1", transactionId: "native-tx-1", amount: 20 }],
+        fiscalConfig: approvedFiscalConfig,
+    });
+    assert.equal(report.counts.accountingSourceMatches, 1);
+    assert.equal(report.issues.some((issue) => issue.code === "ACCOUNTING_TRANSACTION_SOURCE_NOT_FOUND"), false);
+});
