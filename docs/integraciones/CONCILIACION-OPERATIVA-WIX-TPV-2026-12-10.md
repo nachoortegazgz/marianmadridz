@@ -57,7 +57,7 @@ La búsqueda de pedidos se implementará incluyendo estados pendientes/rechazado
 
 ### Invoices
 
-La consulta de la nueva Invoices API devolvió **HTTP 428 / INVOICES_API_UNAVAILABLE**: este sitio aún usa el servicio legacy de facturas, accesible desde Velo; Wix no ha habilitado todavía la nueva API Invoices V4 para este sitio.
+La consulta de la nueva Invoices API devolvió **HTTP 428 / INVOICES_API_UNAVAILABLE**: este sitio aún usa el servicio legacy de facturas, accesible desde Velo; Wix no ha habilitado todavía la nueva API Invoices V4 para este sitio. La lectura separada de asociaciones eCommerce sí funcionó: **5 de los 34 pedidos** tienen factura asociada (5 asociaciones).
 
 La conciliación de código incluye la API eCommerce \`orderInvoices.listInvoicesForMultipleOrders\`, que devuelve IDs de facturas asociadas a pedidos. Esto solo acredita asociación pedido-factura; no sustituye la lectura de la factura legacy, ni aporta por sí solo estado, fecha, numeración o validez fiscal. La llamada de esta API dentro del nuevo web method está pendiente de ejecución en Wix Runtime.
 
