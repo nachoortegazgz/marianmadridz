@@ -76,9 +76,9 @@ La conciliación de código incluye la API eCommerce \`orderInvoices.listInvoice
 
 - \`src/backend/operationalReconciliationCore.js\`
   - Motor puro y determinista.
-  - Comprueba referencias Booking, pedidos, pagos, movimientos, TPV, asientos y Outbox.
+  - Comprueba referencias Booking, pedidos, pagos, movimientos, TPV, asientos, Outbox y enlaces de cierre.
   - Compara importes en céntimos y detecta enlaces ausentes, duplicidades e idempotency conflicts.
-  - Distingue marcadores sintéticos/QA de incidencias operativas.
+  - Distingue marcadores sintéticos/QA de incidencias operativas; comprueba el estado de integración POS y la integridad/hash de cierres Z productivos.
   - No considera que todas las reservas de Wix deban copiarse a \`CitasF2\`.
   - Devuelve solo códigos, estados, contadores e IDs técnicos; no devuelve PII.
   - Mantiene \`productionEligible: false\`; bloquea el estado fiscal si falta la configuración o snapshot productivo.
