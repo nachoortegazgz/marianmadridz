@@ -285,3 +285,14 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - La validación CI anterior de la rama experimental no sustituye al CI de esta rama de integración; el merge permanece bloqueado hasta que terminen los nuevos workflows.
 - SharePoint `Sites.Selected` + grant `write` es el patrón de permisos documentado para la app Wix. No se ha ejecutado todavía la prueba app-only desde Wix Runtime ni la entrega QA.
 - Estado fiscal: NO-GO producción; modo VERI*FACTU/NO VERI*FACTU, identidad fiscal y signer/certificado siguen sujetos a decisión y pruebas específicas.
+
+
+## Addendum 2026-12-10 — conciliación operativa Wix / Apps / TPV
+- Auditoría de solo lectura del sitio: 42 colecciones (13 nativas y 29 de Wix Apps). Inventario crítico y resultados detallados en \`docs/integraciones/CONCILIACION-OPERATIVA-WIX-TPV-2026-12-10.md\`.
+- Wix Bookings: 365 registros; los 17 \`CitasF2.bookingId\` tienen correspondencia. Los 348 bookings no reflejados en \`CitasF2\` se consideran cobertura fuera del espejo custom, no errores.
+- eCommerce: 34 pedidos, 34 registros de transacción; 8 pagos y 1 reembolso. Dos orderId de \`CitasF2\` se encuentran en eCommerce y permanecen \`PENDING_LEDGER\`, sin cashMovementId.
+- Colecciones TPV/caja/contabilidad/Outbox leídas: el conjunto observado está marcado como prueba/simulado; no se ha acreditado ledger productivo ni snapshot fiscal.
+- No existe \`CONFIG_SISTEMA_FISCAL\` en \`MapaStaff\`. La nueva Invoices API devuelve HTTP 428; el sitio conserva servicio legacy. Se añadió lectura opcional de asociaciones factura-pedido por \`@wix/ecom\`, pendiente de Runtime.
+- Añadidos \`operationalReconciliationCore.js\`, \`operationalReconciliation.web.js\` y diez contratos. El endpoint es SiteMember + requireMarianManager + rate limit; lecturas fuertes, sin escrituras ni PII en el DTO. No está desplegado ni ejecutado en Wix Runtime.
+- La suite de conciliación se añadió a Layer 2. PR #1052 sigue Draft; CI del HEAD final pendiente.
+- No se han cambiado CMS, reservas, pedidos, pagos, facturas, cierres, secretos, permisos, SharePoint, cron ni publicación. Estado: NO-GO producción.
