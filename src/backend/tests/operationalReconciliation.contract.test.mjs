@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
     buildOperationalReconciliationReport,
 } from "../operationalReconciliationCore.js";
@@ -107,4 +109,18 @@ test("OPS-REC-08 rejects duplicate native booking mirror IDs and duplicate order
     });
     assert.ok(report.issues.some((issue) => issue.code === "CITAS_F2_DUPLICATE_BOOKING_LINK"));
     assert.ok(report.issues.some((issue) => issue.code === "WIX_ECOM_DUPLICATE_ORDER_ID"));
+});
+
+test("OPS-REC-09 exposes an administrator-only read-only Wix endpoint", () => {
+    const endpoint = readFileSync(
+        fileURLToPath(new URL("../operationalReconciliation.web.js", import.meta.url)),
+        "utf8",
+    );
+    assert.match(endpoint, /webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(endpoint, /requireMarianManager\(traceId\)/);
+    assert.match(endpoint, /rateLimiter\(/);
+    assert.match(endpoint, /queryItems\(/);
+    assert.match(endpoint, /queryBookingsElevated\(/);
+    assert.match(endpoint, /searchOrdersElevated\(/);
+    assert.doesNotMatch(endpoint, /\b(insertItem|updateItem|saveItem|removeById|bulkPatchItems|deliverExternalRegistryPackageInternal)\b/);
 });
