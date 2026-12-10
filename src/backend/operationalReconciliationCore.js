@@ -141,6 +141,7 @@ export function buildOperationalReconciliationReport(input = {}) {
     const mirrorIndex = _index(bookingMirrors, (item) => item.bookingId);
     const orderIndex = _index(orders, (item) => item.id || item._id);
     const movementIndex = _index(movements, _id);
+    const movementTransactionIndex = _index(movements, (item) => item.transactionId);
     const transactionIndex = _index(tpvTransactions, (item) => item.transactionId || _id(item));
     const transactionOrderIndex = _index(tpvTransactions, (item) => item.orderId);
     const movementIds = new Set(movements.map(_id).filter(Boolean));
@@ -285,14 +286,31 @@ export function buildOperationalReconciliationReport(input = {}) {
     }
 
     let accountingSourceMatches = 0;
+    let accountingOrderLinks = 0;
+    let accountingBookingLinks = 0;
     for (const entry of accountingEntries) {
         const entryId = _id(entry);
         const sourceMovementId = _text(entry.sourceMovementId);
+        const sourceTransactionId = _text(entry.sourceTransactionId || entry.transactionId);
+        const orderId = _text(entry.orderId);
+        const bookingId = _text(entry.bookingId);
         if (sourceMovementId) {
             if (movementIds.has(sourceMovementId)) accountingSourceMatches += 1;
             else _addIssue(issues, "ACCOUNTING_MOVEMENT_SOURCE_NOT_FOUND", SEVERITIES.WARNING, "LibroAsientosContablesDetalle", entryId, sourceMovementId);
+        } else if (sourceTransactionId) {
+            if (movementTransactionIndex.result.has(sourceTransactionId) || transactionIndex.result.has(sourceTransactionId)) {
+                accountingSourceMatches += 1;
+            } else {
+                _addIssue(issues, "ACCOUNTING_TRANSACTION_SOURCE_NOT_FOUND", SEVERITIES.WARNING, "LibroAsientosContablesDetalle", entryId, sourceTransactionId);
+            }
+        } else if (orderId) {
+            if (orderIndex.result.has(orderId)) accountingOrderLinks += 1;
+            else _addIssue(issues, "ACCOUNTING_ORDER_SOURCE_NOT_FOUND", SEVERITIES.WARNING, "LibroAsientosContablesDetalle", entryId, orderId);
+        } else if (bookingId) {
+            if (bookingIndex.result.has(bookingId)) accountingBookingLinks += 1;
+            else _addIssue(issues, "ACCOUNTING_BOOKING_SOURCE_NOT_FOUND", SEVERITIES.WARNING, "LibroAsientosContablesDetalle", entryId, bookingId);
         } else if (!_qaMarked(entry)) {
-            _addIssue(issues, "ACCOUNTING_SOURCE_LINK_MISSING", SEVERITIES.WARNING, "LibroAsientosContablesDetalle", entryId, entry.sourceTransactionId);
+            _addIssue(issues, "ACCOUNTING_SOURCE_LINK_MISSING", SEVERITIES.WARNING, "LibroAsientosContablesDetalle", entryId);
         }
     }
 
@@ -402,6 +420,8 @@ export function buildOperationalReconciliationReport(input = {}) {
             movementsWithFiscalSnapshot,
             accountingEntries: accountingEntries.length,
             accountingSourceMatches,
+            accountingOrderLinks,
+            accountingBookingLinks,
             integrationEvents: integrationEvents.length,
             cashRegisters: cashRegisters.length,
             closures: closures.length,
