@@ -219,3 +219,5 @@ test("OPS-REC-14 checks production POS and Z-close integrity but exempts explici
 });
 
 // Final reconciliation suite marker for the branch-head CI run.
+
+// CI validation branch marker; do not merge this marker independently.
