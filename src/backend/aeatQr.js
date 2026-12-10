@@ -1,3 +1,5 @@
+import { assertAeatEnvironmentAllowed } from "./internalConfig.js";
+
 const QR_ENDPOINTS = Object.freeze({
     VERIFACTU: Object.freeze({
         TEST_EXTERNAL: "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR",
@@ -57,8 +59,12 @@ export function buildAeatQrUrl(input = {}) {
     if (!Object.prototype.hasOwnProperty.call(QR_ENDPOINTS, mode)) {
         throw new Error("FISCAL_QR_MODE_INVALID");
     }
-    if (environment !== "TEST_EXTERNAL") {
-        throw new Error("FISCAL_QR_PRODUCTION_DISABLED");
+    try {
+        assertAeatEnvironmentAllowed(environment);
+    } catch {
+        throw new Error(environment === "PRODUCTION"
+            ? "FISCAL_QR_PRODUCTION_DISABLED"
+            : "FISCAL_QR_ENVIRONMENT_INVALID");
     }
 
     const nif = _requiredAscii(issuerTaxId, 9)?.toUpperCase();

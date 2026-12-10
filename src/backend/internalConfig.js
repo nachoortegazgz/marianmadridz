@@ -347,6 +347,25 @@ export const CONCURRENCY = Object.freeze({
 });
 
 // Global mutex for append-only MovimientosCaja sequence/hash-chain writes.
+// AEAT environment policy is centralized here. Production remains disabled until a separately reviewed release gate.
+export const AEAT_ENVIRONMENT = Object.freeze({
+  TEST_EXTERNAL: "TEST_EXTERNAL",
+  PRODUCTION: "PRODUCTION",
+});
+export const AEAT_RUNTIME_POLICY = Object.freeze({
+  DEFAULT_ENVIRONMENT: AEAT_ENVIRONMENT.TEST_EXTERNAL,
+  PRODUCTION_ENABLED: false,
+});
+export function assertAeatEnvironmentAllowed(environment, options = {}) {
+  if (environment === AEAT_ENVIRONMENT.TEST_EXTERNAL) return environment;
+  if (environment === AEAT_ENVIRONMENT.PRODUCTION &&
+      AEAT_RUNTIME_POLICY.PRODUCTION_ENABLED === true &&
+      options.productionEnabled === true) return environment;
+  throw new Error(environment === AEAT_ENVIRONMENT.PRODUCTION
+    ? "AEAT_PRODUCTION_DISABLED"
+    : "AEAT_ENVIRONMENT_NOT_ALLOWED");
+}
+
 export const FISCAL_LEDGER_LOCK_CONFIG = Object.freeze({
   ID: "FISCAL_LEDGER_CHAIN_LOCK",
   DEDUPE_KEY: "FISCAL_LEDGER_HASH_SEQUENCE",

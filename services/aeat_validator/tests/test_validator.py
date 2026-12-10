@@ -1,3 +1,5 @@
+from pathlib import Path
+from lxml import etree
 import unittest
 
 from services.aeat_validator.validator import (
@@ -7,6 +9,7 @@ from services.aeat_validator.validator import (
     LocalOnlyResolver,
     _compiled_schema,
     validate_xml,
+    summarize_submission_response,
     verify_pinned_bundle,
 )
 
@@ -21,6 +24,83 @@ class AeatXmlValidatorTests(unittest.TestCase):
     def test_pinned_bundle_integrity(self):
         manifest = verify_pinned_bundle()
         self.assertEqual(manifest["schemaBundleSha256"], AEAT_SCHEMA_BUNDLE_SHA256)
+
+    def test_local_prueba_aeat_response_is_xsd_validated_and_summarized(self):
+        fixture_path = Path(__file__).with_name("fixtures") / "aeat-response-prueba.xml"
+        xml = fixture_path.read_text(encoding="utf-8")
+        result = summarize_submission_response(
+            xml,
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+            expected_record_count=1,
+        )
+        self.assertEqual(result["status"], "ACCEPTED")
+        self.assertEqual(result["overallStatus"], "Correcto")
+        self.assertEqual(result["waitSeconds"], 5)
+        self.assertEqual(result["recordCount"], 1)
+        self.assertEqual(result["records"][0]["status"], "Correcto")
+        self.assertEqual(result["records"][0]["errorCode"], None)
+
+        partial_xml = (
+            xml.replace(
+                "<sfR:EstadoEnvio>Correcto</sfR:EstadoEnvio>",
+                "<sfR:EstadoEnvio>ParcialmenteCorrecto</sfR:EstadoEnvio>",
+            )
+            .replace(
+                "<sfR:EstadoRegistro>Correcto</sfR:EstadoRegistro>",
+                "<sfR:EstadoRegistro>AceptadoConErrores</sfR:EstadoRegistro>"
+                "<sfR:CodigoErrorRegistro>123</sfR:CodigoErrorRegistro>"
+                "<sfR:DescripcionErrorRegistro>PRUEBA - ERROR SINTETICO</sfR:DescripcionErrorRegistro>",
+            )
+        )
+        partial = summarize_submission_response(
+            partial_xml,
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+            expected_record_count=1,
+        )
+        self.assertEqual(partial["status"], "PARTIAL")
+        self.assertEqual(partial["records"][0]["status"], "AceptadoConErrores")
+        self.assertEqual(partial["records"][0]["errorCode"], 123)
+
+        mismatch = summarize_submission_response(
+            xml,
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+            expected_record_count=2,
+        )
+        self.assertEqual(mismatch["status"], "RESPONSE_RECORD_COUNT_MISMATCH")
+
+    def test_local_prueba_remittance_and_embedded_alta_match_pinned_xsd(self):
+        fixture_path = Path(__file__).with_name("fixtures") / "aeat-reg-factu-prueba.xml"
+        xml = fixture_path.read_text(encoding="utf-8")
+        self.assertIn("prueba", fixture_path.name.lower())
+        self.assertIn("B00000001", xml)
+        self.assertIn("PRUEBA-INSTALACION-001", xml)
+
+        remittance = validate_xml(
+            xml,
+            "REG_FACTU",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(remittance["status"], "PASS", remittance["errors"])
+        self.assertEqual(remittance["recordCount"], 1)
+
+        root = etree.fromstring(xml.encode("utf-8"))
+        record = root.find(
+            ".//{https://www2.agenciatributaria.gob.es/static_files/common/"
+            "internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroInformacion.xsd}RegistroAlta"
+        )
+        self.assertIsNotNone(record)
+        record_xml = etree.tostring(record, encoding="unicode")
+        alta = validate_xml(
+            record_xml,
+            "REGISTRO_ALTA",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(alta["status"], "PASS", alta["errors"])
 
     def test_all_supported_xsd_schemas_compile_offline(self):
         for schema_key in SCHEMA_SPECS:

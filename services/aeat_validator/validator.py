@@ -72,6 +72,22 @@ SCHEMA_SPECS = {
             "internet/dep/aplicaciones/es/aeat/tike/cont/ws/EventosSIF.xsd"
         ),
     },
+    "RESPUESTA_SUMINISTRO": {
+        "file": "RespuestaSuministro.xsd",
+        "root": "RespuestaRegFactuSistemaFacturacion",
+        "namespace": (
+            "https://www2.agenciatributaria.gob.es/static_files/common/"
+            "internet/dep/aplicaciones/es/aeat/tike/cont/ws/RespuestaSuministro.xsd"
+        ),
+    },
+    "RESPUESTA_CONSULTA": {
+        "file": "RespuestaConsultaLR.xsd",
+        "root": "RespuestaConsultaFactuSistemaFacturacion",
+        "namespace": (
+            "https://www2.agenciatributaria.gob.es/static_files/common/"
+            "internet/dep/aplicaciones/es/aeat/tike/cont/ws/RespuestaConsultaLR.xsd"
+        ),
+    },
 }
 
 
@@ -256,4 +272,78 @@ def validate_xml(
         "recordCount": record_count,
         "validatorVersion": VALIDATOR_VERSION,
         "errors": errors,
+    }
+
+
+def summarize_submission_response(
+    xml: str | bytes,
+    *,
+    schema_version: str,
+    schema_digest_sha256: str,
+    expected_record_count: int | None = None,
+) -> dict:
+    """Validate and summarize an AEAT submission response without echoing XML."""
+    validation = validate_xml(
+        xml,
+        "RESPUESTA_SUMINISTRO",
+        schema_version=schema_version,
+        schema_digest_sha256=schema_digest_sha256,
+    )
+    if validation["status"] != "PASS":
+        return {
+            "status": "INVALID_RESPONSE",
+            "validation": validation,
+            "records": [],
+        }
+
+    raw = xml.encode("utf-8") if isinstance(xml, str) else xml
+    root = etree.fromstring(raw, parser=_secure_parser())
+    namespace = SCHEMA_SPECS["RESPUESTA_SUMINISTRO"]["namespace"]
+    find_text = lambda name, node=root: node.findtext(f"{{{namespace}}}{name}")
+    overall = find_text("EstadoEnvio")
+    wait_raw = find_text("TiempoEsperaEnvio")
+    try:
+        wait_seconds = int(wait_raw) if wait_raw is not None else None
+    except (TypeError, ValueError):
+        wait_seconds = None
+
+    line_nodes = root.findall(f"{{{namespace}}}RespuestaLinea")
+    if (expected_record_count is not None and len(line_nodes) != expected_record_count
+            and not (overall == "Incorrecto" and not line_nodes)):
+        return {
+            "status": "RESPONSE_RECORD_COUNT_MISMATCH",
+            "validation": validation,
+            "overallStatus": overall,
+            "waitSeconds": wait_seconds,
+            "records": [],
+        }
+
+    records = []
+    for index, line in enumerate(line_nodes, start=1):
+        state = line.findtext(f"{{{namespace}}}EstadoRegistro")
+        code = line.findtext(f"{{{namespace}}}CodigoErrorRegistro")
+        description = line.findtext(f"{{{namespace}}}DescripcionErrorRegistro")
+        records.append({
+            "lineNumber": index,
+            "status": state,
+            "errorCode": int(code) if code and code.isdigit() else None,
+            "errorDescription": description[:1500] if description else None,
+        })
+
+    mapped_status = {
+        "Correcto": "ACCEPTED",
+        "ParcialmenteCorrecto": "PARTIAL",
+        "Incorrecto": "REJECTED",
+    }.get(overall, "UNKNOWN")
+    return {
+        "status": mapped_status,
+        "overallStatus": overall,
+        "waitSeconds": wait_seconds,
+        "csv": find_text("CSV"),
+        "recordCount": len(records),
+        "records": records,
+        "payloadXmlSha256": validation["payloadXmlSha256"],
+        "schemaVersion": validation["schemaVersion"],
+        "schemaDigestSha256": validation["schemaDigestSha256"],
+        "validatorVersion": validation["validatorVersion"],
     }
