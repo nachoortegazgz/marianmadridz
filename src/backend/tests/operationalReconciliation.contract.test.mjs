@@ -155,3 +155,5 @@ test("OPS-REC-10 reports invoice associations without assuming every order must 
     assert.equal(report.counts.ordersWithInvoices, 1);
     assert.equal(report.issues.length, 0);
 });
+
+// OPS-REC-2026-12-10: final branch-head CI coverage marker.
