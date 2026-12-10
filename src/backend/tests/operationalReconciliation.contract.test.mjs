@@ -217,3 +217,5 @@ test("OPS-REC-14 checks production POS and Z-close integrity but exempts explici
     assert.ok(report.issues.some((issue) => issue.code === "CLOSURE_INTEGRITY_NOT_VERIFIED" && issue.sourceId === "close-live"));
     assert.equal(report.issues.some((issue) => issue.sourceId === "cash-qa" || issue.sourceId === "close-qa"), false);
 });
+
+// Final reconciliation suite marker for the branch-head CI run.
