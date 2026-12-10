@@ -118,7 +118,7 @@ La conciliación de código incluye la API eCommerce \`orderInvoices.listInvoice
 | Facturas legacy V1 / detalle y estado | PENDIENTE: nueva API devuelve 428 |
 | Motor de conciliación puro | Código añadido |
 | Web method administrativo read-only | Código añadido; runtime pendiente |
-| Pruebas de contrato | Añadidas; CI del HEAD final pendiente |
+| Pruebas de contrato | 14 añadidas; OPS-REC-01..11 pasan Layer 2 en run 48645883035; OPS-REC-12..14 y cambios contables/POS/cierre posteriores aún sin CI final |
 | Prueba E2E aislada | PENDIENTE |
 | Snapshot fiscal y configuración canónica | BLOQUEADO |
 | Integración SharePoint app-only E2E | PENDIENTE |
@@ -137,3 +137,10 @@ La conciliación de código incluye la API eCommerce \`orderInvoices.listInvoice
 8. Mantener sin publicación, cron, firma o envío AEAT hasta aceptación fiscal y autorización de producción.
 
 **Conclusión:** existe ya un contrato de conciliación seguro en código, alineado con los procesos nativos y con las colecciones actuales. La evidencia actual es de datos sintéticos y lecturas; no acredita un flujo productivo ni cumplimiento fiscal completo.
+
+
+## 9. Estado CI de esta entrega
+- Backend offline quality gates [run 48645883035](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883035): SUCCESS sobre el commit `95c5e047eecb6d8cb6e78441fcb75225ecb25d53`. Layer 1, Layer 2, suite offline completa, verificadores SDK eCommerce cart/transactions/TPV y ESLint finalizaron SUCCESS. `npm audit` y upload del informe quedaron SKIPPED.
+- AEAT XML/XSD [run 48645883044](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883044): SUCCESS.
+- Secret scanning [run 48645883043](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48645883043): SUCCESS.
+- Después de ese commit se añadieron el mapeo contable al `transactionId` real, los cruces `MovimientosCaja.bookingId/orderId`, los controles POS/cierre Z y los contratos OPS-REC-12..14. El HEAD actual `b607efccde15dc6a1f7a5eecc856f84fdcf22132` no tiene todavía una ejecución CI final. No atribuir el SUCCESS anterior a esos cambios posteriores.
