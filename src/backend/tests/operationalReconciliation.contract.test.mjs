@@ -182,3 +182,38 @@ test("OPS-REC-12 reconciles accounting entries through the actual transactionId 
     assert.equal(report.counts.accountingSourceMatches, 1);
     assert.equal(report.issues.some((issue) => issue.code === "ACCOUNTING_TRANSACTION_SOURCE_NOT_FOUND"), false);
 });
+
+test("OPS-REC-13 reconciles movement links to native Bookings and eCommerce IDs", () => {
+    const report = buildOperationalReconciliationReport({
+        bookings: [{ id: "booking-1" }],
+        orders: [{ id: "order-1" }],
+        movements: [
+            { _id: "move-1", bookingId: "booking-1", orderId: "order-1", payloadFiscalPresent: true },
+            { _id: "move-2", bookingId: "missing-booking", orderId: "missing-order", recordNature: "LIVE" },
+        ],
+        fiscalConfig: approvedFiscalConfig,
+    });
+    assert.equal(report.counts.movementBookingLinks, 2);
+    assert.equal(report.counts.movementBookingMatches, 1);
+    assert.equal(report.counts.movementOrderLinks, 2);
+    assert.equal(report.counts.movementOrderMatches, 1);
+    assert.ok(report.issues.some((issue) => issue.code === "CASH_MOVEMENT_BOOKING_NOT_FOUND"));
+    assert.ok(report.issues.some((issue) => issue.code === "CASH_MOVEMENT_ORDER_NOT_FOUND"));
+});
+
+test("OPS-REC-14 checks production POS and Z-close integrity but exempts explicit QA records", () => {
+    const report = buildOperationalReconciliationReport({
+        cashRegisters: [
+            { _id: "cash-live", recordNature: "LIVE", posIntegrationStatus: "NOT_CONFIGURED" },
+            { _id: "cash-qa", recordNature: "PRUEBA", posIntegrationStatus: "NOT_CONFIGURED" },
+        ],
+        closures: [
+            { _id: "close-live", recordDomain: "PRODUCTION", isIntegrityVerified: false },
+            { _id: "close-qa", recordDomain: "TPV_CUSTOM_QA", isIntegrityVerified: false },
+        ],
+        fiscalConfig: approvedFiscalConfig,
+    });
+    assert.ok(report.issues.some((issue) => issue.code === "POS_INTEGRATION_NOT_CONFIGURED" && issue.sourceId === "cash-live"));
+    assert.ok(report.issues.some((issue) => issue.code === "CLOSURE_INTEGRITY_NOT_VERIFIED" && issue.sourceId === "close-live"));
+    assert.equal(report.issues.some((issue) => issue.sourceId === "cash-qa" || issue.sourceId === "close-qa"), false);
+});
