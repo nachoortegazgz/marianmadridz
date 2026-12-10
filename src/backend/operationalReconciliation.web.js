@@ -114,14 +114,22 @@ async function readAllOrders() {
 
 async function readOrderInvoices(orderIds) {
     const results = [];
-    for (let offset = 0; offset < orderIds.length; offset += 100) {
-        const response = await listOrderInvoicesElevated(orderIds.slice(offset, offset + 100));
-        results.push(...(response.invoicesForOrder || []).map((item) => ({
-            orderId: item.orderId,
-            invoiceCount: (item.invoicesInfo || []).length,
-        })));
+    try {
+        for (let offset = 0; offset < orderIds.length; offset += 100) {
+            const response = await listOrderInvoicesElevated(orderIds.slice(offset, offset + 100));
+            results.push(...(response.invoicesForOrder || []).map((item) => ({
+                orderId: item.orderId,
+                invoiceCount: (item.invoicesInfo || []).length,
+            })));
+        }
+        return { status: "AVAILABLE", items: results };
+    } catch (error) {
+        return {
+            status: "UNAVAILABLE",
+            items: [],
+            errorCode: error?.code || "ORDER_INVOICE_LOOKUP_UNAVAILABLE",
+        };
     }
-    return results;
 }
 
 async function readOrderTransactions(orderIds) {
@@ -323,7 +331,7 @@ export const getOperationalReconciliationReport = webMethod(
                 orderIndex.add(id);
             }
             const orderIds = orders.map((order) => order.id).filter(Boolean);
-            const [paymentTransactions, orderInvoiceLinks] = await Promise.all([
+            const [paymentTransactions, invoiceLookup] = await Promise.all([
                 readOrderTransactions(orderIds),
                 readOrderInvoices(orderIds),
             ]);
@@ -332,7 +340,8 @@ export const getOperationalReconciliationReport = webMethod(
                 bookingMirrors: native.CitasF2,
                 orders,
                 paymentTransactions,
-                orderInvoices: orderInvoiceLinks,
+                orderInvoices: invoiceLookup.items,
+                orderInvoiceSourceStatus: invoiceLookup.status,
                 tpvTransactions: native.TransaccionesTPV,
                 movements: native.MovimientosCaja,
                 accountingEntries: native.LibroAsientosContablesDetalle,
