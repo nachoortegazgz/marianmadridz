@@ -124,3 +124,17 @@ test("OPS-REC-09 exposes an administrator-only read-only Wix endpoint", () => {
     assert.match(endpoint, /searchOrdersElevated\(/);
     assert.doesNotMatch(endpoint, /\b(insertItem|updateItem|saveItem|removeById|bulkPatchItems|deliverExternalRegistryPackageInternal)\b/);
 });
+
+test("OPS-REC-10 reports invoice associations without assuming every order must be invoiced", () => {
+    const report = buildOperationalReconciliationReport({
+        orders: [{ id: "order-1" }, { id: "order-2" }],
+        orderInvoices: [
+            { orderId: "order-1", invoiceCount: 1 },
+            { orderId: "order-2", invoiceCount: 0 },
+        ],
+    });
+    assert.equal(report.counts.orderInvoiceRecords, 2);
+    assert.equal(report.counts.orderInvoiceAssociations, 1);
+    assert.equal(report.counts.ordersWithInvoices, 1);
+    assert.equal(report.issues.length, 0);
+});
