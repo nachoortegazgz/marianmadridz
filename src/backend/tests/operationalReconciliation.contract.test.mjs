@@ -6,6 +6,19 @@ import {
     buildOperationalReconciliationReport,
 } from "../operationalReconciliationCore.js";
 
+const approvedFiscalConfig = [{
+    _id: "CONFIG_SISTEMA_FISCAL",
+    recordType: "CONFIG_SISTEMA",
+    taxId: "TEST-NIF",
+    legalName: "EMISOR SINTETICO",
+    sistemaInformaticoNombre: "SIF TEST",
+    idSistemaInformatico: "SIF-TEST",
+    numeroInstalacion: "1",
+    tipoUsoPosibleSoloVerifactu: true,
+    tipoUsoPosibleMultiOT: false,
+    indicadorMultiplesOT: false,
+}];
+
 test("OPS-REC-01 matches custom booking mirrors by native Wix booking ID", () => {
     const report = buildOperationalReconciliationReport({
         bookings: [
@@ -15,6 +28,7 @@ test("OPS-REC-01 matches custom booking mirrors by native Wix booking ID", () =>
         bookingMirrors: [
             { _id: "cita-1", bookingId: "booking-1", bookingStatus: "CONFIRMED", paymentStatus: "NOT_PAID" },
         ],
+        fiscalConfig: approvedFiscalConfig,
     });
     assert.equal(report.counts.bookingMirrorMatches, 1);
     assert.equal(report.counts.bookingsNotMirrored, 1);
@@ -93,6 +107,7 @@ test("OPS-REC-07 does not treat unmirrored Wix app bookings as failures", () => 
     const report = buildOperationalReconciliationReport({
         bookings: [{ id: "app-booking-1" }, { id: "app-booking-2" }],
         bookingMirrors: [],
+        fiscalConfig: approvedFiscalConfig,
     });
     assert.equal(report.counts.bookingsNotMirrored, 2);
     assert.equal(report.issues.length, 0);
@@ -132,6 +147,8 @@ test("OPS-REC-10 reports invoice associations without assuming every order must 
             { orderId: "order-1", invoiceCount: 1 },
             { orderId: "order-2", invoiceCount: 0 },
         ],
+        fiscalConfig: approvedFiscalConfig,
+        orderInvoiceSourceStatus: "AVAILABLE",
     });
     assert.equal(report.counts.orderInvoiceRecords, 2);
     assert.equal(report.counts.orderInvoiceAssociations, 1);
