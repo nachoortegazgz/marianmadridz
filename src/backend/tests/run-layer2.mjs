@@ -31,6 +31,7 @@ const suites = [
   'webhookEventClaims.test.mjs',
   'webhookClaimConcurrencyProbe.test.mjs',
   'operational-writers.fail-closed.contract.test.mjs',
+  'operationalReconciliation.contract.test.mjs',
 ];
 
 let passTotal = 0;
