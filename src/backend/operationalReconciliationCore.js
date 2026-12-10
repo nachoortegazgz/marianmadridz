@@ -241,12 +241,32 @@ export function buildOperationalReconciliationReport(input = {}) {
 
     let movementTpvLinks = 0;
     let movementTpvMatches = 0;
+    let movementBookingLinks = 0;
+    let movementBookingMatches = 0;
+    let movementOrderLinks = 0;
+    let movementOrderMatches = 0;
     let movementsWithFiscalSnapshot = 0;
     for (const movement of movements) {
         const movementId = _id(movement);
         const transactionId = _text(movement.transactionId);
         const orderId = _text(movement.orderId);
+        const bookingId = _text(movement.bookingId);
         let linkedTransaction = null;
+
+        if (bookingId) {
+            movementBookingLinks += 1;
+            if (bookingIndex.result.has(bookingId)) movementBookingMatches += 1;
+            else if (!_qaMarked(movement)) {
+                _addIssue(issues, "CASH_MOVEMENT_BOOKING_NOT_FOUND", SEVERITIES.WARNING, "MovimientosCaja", movementId, bookingId);
+            }
+        }
+        if (orderId) {
+            movementOrderLinks += 1;
+            if (orderIndex.result.has(orderId)) movementOrderMatches += 1;
+            else if (!_qaMarked(movement)) {
+                _addIssue(issues, "CASH_MOVEMENT_ORDER_NOT_FOUND", SEVERITIES.WARNING, "MovimientosCaja", movementId, orderId);
+            }
+        }
         if (transactionId) {
             movementTpvLinks += 1;
             linkedTransaction = transactionIndex.result.get(transactionId) || null;
@@ -373,6 +393,22 @@ export function buildOperationalReconciliationReport(input = {}) {
         _addIssue(issues, "FISCAL_CONFIG_INCOMPLETE", SEVERITIES.BLOCKING, "MapaStaff", "CONFIG_SISTEMA_FISCAL");
     }
 
+    for (const register of cashRegisters) {
+        if (!_qaMarked(register) &&
+            _text(register.posIntegrationStatus).toUpperCase() === "NOT_CONFIGURED") {
+            _addIssue(issues, "POS_INTEGRATION_NOT_CONFIGURED", SEVERITIES.WARNING, "CajaActual", _id(register));
+        }
+    }
+    for (const closure of closures) {
+        if (_qaMarked(closure)) continue;
+        if (closure.isIntegrityVerified !== true) {
+            _addIssue(issues, "CLOSURE_INTEGRITY_NOT_VERIFIED", SEVERITIES.WARNING, "HistoricoCierresZ", _id(closure));
+        }
+        if (!_text(closure.closingHash)) {
+            _addIssue(issues, "CLOSURE_HASH_MISSING", SEVERITIES.WARNING, "HistoricoCierresZ", _id(closure));
+        }
+    }
+
     const qaMovementCount = movements.filter(_qaMarked).length;
     const qaTpvCount = tpvTransactions.filter(_qaMarked).length;
     const qaClosureCount = closures.filter(_qaMarked).length;
@@ -417,6 +453,10 @@ export function buildOperationalReconciliationReport(input = {}) {
             movements: movements.length,
             movementTpvLinks,
             movementTpvMatches,
+            movementBookingLinks,
+            movementBookingMatches,
+            movementOrderLinks,
+            movementOrderMatches,
             movementsWithFiscalSnapshot,
             accountingEntries: accountingEntries.length,
             accountingSourceMatches,
