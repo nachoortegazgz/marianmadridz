@@ -26,6 +26,9 @@ function _qaMarked(item) {
     const hash = _text(item?.hash).toUpperCase();
     const transactionId = _text(item?.transactionId).toUpperCase();
     const orderId = _text(item?.orderId).toUpperCase();
+    const sourceModule = _text(item?.sourceModule).toUpperCase();
+    const eventType = _text(item?.eventType).toUpperCase();
+    const idempotencyKey = _text(item?.idempotencyKey).toUpperCase();
     return nature === "PRUEBA" ||
         environment === "QA" ||
         environment === "SANDBOX" ||
@@ -35,7 +38,10 @@ function _qaMarked(item) {
         movementType.includes("SIMULAD") ||
         hash.startsWith("SIM-") ||
         transactionId.startsWith("SIM-") ||
-        orderId.startsWith("SIMULACRO");
+        orderId.startsWith("SIMULACRO") ||
+        sourceModule.includes("QA") ||
+        eventType.startsWith("TPV_E2E") ||
+        idempotencyKey.startsWith("TPV-E2E");
 }
 
 function _index(items, getKey) {
@@ -135,7 +141,6 @@ export function buildOperationalReconciliationReport(input = {}) {
     const movementIndex = _index(movements, _id);
     const transactionIndex = _index(tpvTransactions, (item) => item.transactionId || _id(item));
     const transactionOrderIndex = _index(tpvTransactions, (item) => item.orderId);
-    const accountingIds = new Set(accountingEntries.map(_id).filter(Boolean));
     const movementIds = new Set(movements.map(_id).filter(Boolean));
 
     for (const id of bookingIndex.duplicates) {
@@ -289,6 +294,7 @@ export function buildOperationalReconciliationReport(input = {}) {
         }
     }
 
+    const tpvTransactionIds = new Set(tpvTransactions.map(_id).filter(Boolean));
     const idempotency = new Map();
     for (const event of integrationEvents) {
         const eventId = _id(event);
@@ -313,7 +319,7 @@ export function buildOperationalReconciliationReport(input = {}) {
         if (!sourceItemId) continue;
         let sourceExists = null;
         if (sourceCollection === "MovimientosCaja") sourceExists = movementIds.has(sourceItemId);
-        else if (sourceCollection === "TransaccionesTPV") sourceExists = new Set(tpvTransactions.map(_id)).has(sourceItemId);
+        else if (sourceCollection === "TransaccionesTPV") sourceExists = tpvTransactionIds.has(sourceItemId);
         else if (sourceCollection === "CitasF2") sourceExists = new Set(bookingMirrors.map(_id)).has(sourceItemId);
         if (sourceExists === false) {
             _addIssue(
@@ -380,6 +386,8 @@ export function buildOperationalReconciliationReport(input = {}) {
             bookingsNotMirrored: Math.max(0, bookings.length - bookingMatches),
             ecomOrders: orders.length,
             paymentOrderRecords: paymentTransactions.length,
+            paymentRecords: paymentTransactions.reduce((sum, item) => sum + (Number(item.paymentCount) || 0), 0),
+            refundRecords: paymentTransactions.reduce((sum, item) => sum + (Number(item.refundCount) || 0), 0),
             tpvTransactions: tpvTransactions.length,
             tpvOrderLinks,
             tpvOrderMatches,
