@@ -12,6 +12,7 @@ export function assertTpvSaleReplayMatches(existing, {
     pagos,
     operatorResourceId,
     customerContactId,
+    fiscalRecipient,
     sourceType,
 } = {}) {
     if (!existing || typeof existing !== "object" ||
@@ -38,6 +39,7 @@ export function assertTpvSaleReplayMatches(existing, {
         pagos: validated.pagos,
         operatorResourceId,
         customerContactId,
+        ...(fiscalRecipient ? { fiscalRecipient } : {}),
         sourceType,
     })).digest("hex");
 
