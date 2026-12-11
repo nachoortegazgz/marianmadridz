@@ -85,7 +85,8 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 ## Reservas y Capa 3
 
 - Bookings V2 gobierna el estado nativo; `CitasF2` es proyección reconciliable por backend, con trazabilidad e idempotencia.
-- En reserva dual F1 + exposición + F2 se utiliza el mismo profesional en ambas fases; durante exposición se libera su agenda conforme al contrato de reserva.
+- Para cada servicio, la duración calculada por Bookings V2 (`schedule.availabilityConstraints.durations`) debe exponer un único valor y coincidir con `ServiciosCatalogo.phase1Duration`; la ausencia, multiplicidad o discrepancia rechaza la resolución del servicio.
+- En reserva dual F1 + exposición + F2, `phase2Duration` debe coincidir con la duración del servicio F2 enlazado; se utiliza el mismo profesional en ambas fases y durante exposición se libera su agenda conforme al contrato.
 - Capa 3 prepara paquetes minimizados y verificables. El transporte real exige tenant, permisos y aceptación específicos.
 
 ## Custodia documental SharePoint
