@@ -1,12 +1,14 @@
-name: AEAT XML validator tests
+name: AEAT XML validator and gateway tests
 
 on:
   push:
     branches:
       - fix/aeat-xsd-validation-20261208
       - feat/verifactu-v1-2-canonical-xml-builder-main
+      - feat/aeat-phase3-gateway-worker
     paths:
       - services/aeat_validator/**
+      - services/aeat_gateway/**
       - scripts/validate_aeat_xsd_bundle.py
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - src/backend/aeatSchemaRegistry.js
@@ -16,6 +18,7 @@ on:
       - main
     paths:
       - services/aeat_validator/**
+      - services/aeat_gateway/**
       - scripts/validate_aeat_xsd_bundle.py
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - src/backend/aeatSchemaRegistry.js
@@ -28,18 +31,20 @@ permissions:
   contents: read
 
 jobs:
-  validator-tests:
+  validator-and-gateway-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install pinned validator dependency
-        run: python -m pip install --disable-pip-version-check lxml==5.4.0
+      - name: Install pinned validator and gateway dependencies
+        run: python -m pip install --disable-pip-version-check -r services/aeat_gateway/requirements.txt
       - name: Verify pinned schema bundle and compile XSDs offline
         run: python scripts/validate_aeat_xsd_bundle.py
       - name: Run validator contract tests
         run: python -m unittest discover -s services/aeat_validator/tests -v
+      - name: Run gateway security tests
+        run: python -m unittest discover -s services/aeat_gateway/tests -v
       - name: Compile Python sources
-        run: python -m compileall -q services/aeat_validator scripts
+        run: python -m compileall -q services scripts
