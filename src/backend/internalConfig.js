@@ -40,6 +40,10 @@ export const STAFF_CLOCKING_CONFIG = Object.freeze({
   ADJUSTMENTS_ENABLED: false,
 });
 
+// Interruptor único de naturaleza de los registros nuevos. El valor se cambia
+// explícitamente al preparar actividad real; no se infiere de Preview/Live.
+export const DATA_LIFECYCLE_MODE = "FASE_DESARROLLO";
+
 // CMS mutation permissions are collection- and state-specific.
 // TransaccionesTPV permits constrained updates only to pending commercial intents;
 // deletion is denied by both the DAL policy and the CMS beforeRemove hook.
