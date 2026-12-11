@@ -1,8 +1,8 @@
 # Estado actual — Marian Madrid
 
-**Corte de evidencia:** 2026-12-08.  
+**Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**Código funcional baseline tras integrar PR #1038:** `f413ca91cc5db7e75a67571dabcadd30f6af820e`. La documentación rectora se consolidó en commits posteriores de `main`; consultar el HEAD vivo de GitHub para la última revisión documental.  
+**HEAD de `main`:** `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d` (commit documental); último HEAD funcional: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -319,17 +319,19 @@ La consulta GitHub posterior a ambos merges devuelve seis PR abiertas: #1060, #1
 
 ---
 
-## 14. Estado consolidado — 2026-12-11 08:04 CET
+## 14. Estado consolidado — 2026-12-11
 
 Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta se realizó sobre GitHub; no implica sincronización Wix ni ejecución Runtime.
 
 ### GitHub — integración funcional y documental
 
-- HEAD funcional observado de `main`: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.
+- HEAD actual de `main`: `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d` (documentación únicamente); HEAD funcional: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.
+- PR [#1064](https://github.com/nachoortegazgz/marianmadridz/pull/1064): MERGED; commit `f6a3ec4c36521a1d3ea644a32c1f19ac6f49ead7`. Integra el lock de venta compartido en cobros parciales, con orden sesión → venta.
 - PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063): MERGED; commit `76e265bd657785ed238fa018985125907bef8215`. Integra Fase AEAT 2B-1b.
 - PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065): MERGED por squash; commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`. Desactiva notificaciones de participantes y recordatorios SMS en los writers Bookings V2 de creación, cancelación compensatoria y reprogramación.
 - PR [#1059](https://github.com/nachoortegazgz/marianmadridz/pull/1059): MERGED; Fase 2B-1a, commit `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`.
 - PR [#1061](https://github.com/nachoortegazgz/marianmadridz/pull/1061) y [#1062](https://github.com/nachoortegazgz/marianmadridz/pull/1062): consolidación documental y cierre, ya integrados antes de este corte.
+- PR [#1067](https://github.com/nachoortegazgz/marianmadridz/pull/1067): MERGED; consolidación documental de Fase 2B-1b y estado de Fases 3/4, commit `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d`.
 
 ### PR abiertas — consulta actual
 
@@ -337,7 +339,7 @@ Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta 
 - [#1053 Runtime QA closeout](https://github.com/nachoortegazgz/marianmadridz/pull/1053): Draft; runner, documentación y writers de reservas. La parte de flags de notificación ya se integró selectivamente mediante #1065; el resto no acredita ejecución Runtime y no se fusiona como bloque.
 - [#1060 Capa 3 SharePoint auto sync](https://github.com/nachoortegazgz/marianmadridz/pull/1060): abierta; incluye `crons.js`, `jobs.config` y transporte/exportación SharePoint. No fusionar sin reconciliar permisos Graph, destino, clasificación de datos, jobs programados y prueba de upload/read-back; no se ha ejecutado SharePoint real.
 
-PR cerradas sin merge observadas: #1050 y #1055. PR #1054 cerrada sin merge; su cambio de lock parcial está presente en el historial funcional de main y no se debe volver a aplicar sin comparar el estado actual. No reabrir ni duplicar cambios.
+PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas). PR #1054 cerrada como sustituida por #1064; el cambio de lock parcial está integrado mediante #1064. PR #1066 cerrada como redundante tras la actualización documental en el commit `c4e2a474...`. No reabrir ni duplicar cambios.
 
 ### Fase AEAT — estado funcional
 
@@ -348,10 +350,12 @@ PR cerradas sin merge observadas: #1050 y #1055. PR #1054 cerrada sin merge; su 
 - **[No comprobado]** No hay transporte AEAT, firma real, respuesta del servicio, reintentos runtime, ConsultaLR operativa, QR impreso ni lectura de verificación.
 - `TEST_EXTERNAL` es el único entorno fiscal permitido. `PRODUCTION` continúa bloqueado. No almacenar certificados .p12 en el repositorio.
 
-### CI sobre #1065
+### CI offline — #1063, #1064 y #1065
 
-- Pre-merge, HEAD `2a521c267f2899858c1b67155bf013b5eea5643e`: Backend offline quality gates run [6649](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183790) SUCCESS; Secret scanning run [6018](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183868) SUCCESS.
-- Post-merge, commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`: Secret scanning run [6019](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392130) SUCCESS; Backend offline quality gates run [6650](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392037) estaba IN_PROGRESS en la última lectura. No declararlo PASS hasta que finalice.
+- #1063, HEAD `9385bba61db2d94eebd19b1a4cf052d6d3f1ea84`: Backend [run 48732309918](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309918) SUCCESS (Layer 1 51/625 PASS; Layer 2 26/289 PASS; total 139 suites/1.206 PASS/0 FAIL); AEAT XML validator [run 48732309936](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309936) SUCCESS; secret scan [run 48732309954](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309954) SUCCESS.
+- #1064, HEAD `2194be39e3649c56b8d1b16a35084dd671945079`: Backend [run 48732614661](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732614661) SUCCESS (Layer 1 51/633 PASS; Layer 2 26/289 PASS; total 139 suites/1.214 PASS/0 FAIL); secret scan [run 48732614180](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732614180) SUCCESS.
+- #1065, HEAD `2a521c267f2899858c1b67155bf013b5eea5643e`: Backend [run 48733183790](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183790) SUCCESS (Layer 1 52/638 PASS; Layer 2 26/289 PASS; total 139 suites/1.217 PASS/0 FAIL); secret scan [run 48733183868](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183868) SUCCESS.
+- Post-merge #1065, commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`: Secret scanning [run 48733392130](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392130) SUCCESS; Backend offline quality gates [run 48733392037](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392037) SUCCESS.
 - No se ejecutó el workflow AEAT XML validator en #1065 porque el cambio no afectó las rutas de ese workflow.
 
 ### Wix, CMS y release

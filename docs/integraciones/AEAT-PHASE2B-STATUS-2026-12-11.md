@@ -42,16 +42,17 @@ La PR no conectó todavía los writers TPV:
 - No se conecta envío, firma, respuesta, consulta o reintentos externos.
 - No se modifica ni recalcula ningún hash histórico de `MovimientosCaja`.
 
-## 4. Fase 2B-1b — criterios pendientes
+## 4. Fase 2B-1b — integrada en PR #1063
 
-1. Validar y normalizar `fiscalRecipient` en `registrarVenta()`; incluirlo en fingerprint idempotente.
-2. Persistir `confirmedAt` solo en la transición confirmada, después de la conciliación TPV/MovimientosCaja y sin backfill de históricos.
-3. Ejecutar emisión AEAT como efecto secundario idempotente y no bloqueante, después de persistir el cobro y la venta confirmada.
-4. Resolver F1/F2 y umbral legal con elegibilidad acreditada por backend; si falta destinatario obligatorio, diferir con código estructurado sin revertir el cobro.
-5. Ante configuración fiscal ausente, colección CMS no disponible, mapping de impuesto incompleto o fallo outbox, devolver metadata fiscal pendiente y mantener el resultado económico ya persistido.
-6. Extender el contexto de builder para recuperar y validar el registro anterior bajo el mismo lock, sin alterar registros existentes.
-7. Resolver los formatos de identificación VAT UE contra el XSD AEAT oficial; no forzar un VAT UE al campo NIF.
-8. Tests de F1/F2, umbral, timestamp, replay, destinatario conflictivo, configuración ausente, fallo de CMS, mapping 0 % y outbox parcial.
+PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063) se fusionó por squash en `76e265bd657785ed238fa018985125907bef8215`.
+
+- `registrarVenta()` valida y persiste `fiscalRecipient` opcional y lo incluye en fingerprint idempotente.
+- `persistSaleOfflinePayment()` persiste `confirmedAt` en la transición real a venta pagada, después de registrar el movimiento.
+- Tras conciliación y auditoría, el writer AEAT crea un registro F1/F2 en `TEST_EXTERNAL` como efecto idempotente y no bloqueante.
+- La fecha de expedición se resuelve en `Europe/Madrid`; el registro anterior se consulta/verifica bajo `AEAT_LEDGER_LOCK`.
+- Falta de destinatario obligatorio, configuración fiscal, clasificación tributaria, formato VAT UE no soportado o fallo outbox genera estado diferido/pending. No se revierten cobros ni se modifican hashes históricos de `MovimientosCaja`.
+
+Los límites operativos, códigos diferidos y evidencia CI de 2B-1b se detallan en la [actualización de la sección 7](#7-actualizacion-tras-fase-2b-1b-y-pr-1065).
 
 ## 5. Fases 3 y 4
 
@@ -118,3 +119,14 @@ PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065) MERGED por
 - #1060: automatización Capa 3/SharePoint, jobs y cron; no integrar hasta verificar permisos/destino y pruebas externas de entrega/read-back.
 
 **Estado:** 2B-1a y 2B-1b integradas; Fase 3 y Fase 4 siguen parciales. TEST_EXTERNAL only; PRODUCTION bloqueado; NO-GO fiscal.
+
+
+### Detalle operativo y límites de F1/F2
+
+- La decisión F1/F2 usa céntimos enteros y total bruto: con destinatario válido → F1; sin destinatario y total ≤ 3.000 EUR → F2; sin destinatario y total > 3.000 EUR → `AEAT_RECIPIENT_REQUIRED_F1`.
+- El umbral de 3.000 EUR para peluquería e institutos de belleza está contemplado en el art. 4.2.h del [RD 1619/2012 (BOE)](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696). No extrapolar ese límite a actividades ajenas a las categorías del artículo.
+- El builder XML actual solo acepta identificador fiscal español de 9 caracteres en el campo NIF. El VAT UE con prefijo/longitud distinta se difiere como `AEAT_RECIPIENT_TAX_ID_FORMAT_UNSUPPORTED`; no se transforma en NIF ni se inventa el bloque `IDOtro`.
+- El estado de configuración se lee desde `MapaStaff.CONFIG_SISTEMA_FISCAL`. Los códigos visibles incluyen `AEAT_FISCAL_CONFIG_COLLECTION_UNAVAILABLE` y `AEAT_FISCAL_CONFIG_MISSING_OR_INCOMPLETE`.
+- La falta de clasificación tributaria (incluida tasa 0 % no configurada) se difiere como `AEAT_TAX_MAPPING_MISSING`. Si el ledger persiste y la outbox no, se expone `PENDING_OUTBOX` / `AEAT_OUTBOX_ENQUEUE_PENDING`.
+- Estos estados son metadatos de la venta confirmada: no revierten cobro, no mutan `MovimientosCaja` y no recalculan hashes históricos.
+- CI de #1063 sobre HEAD de PR: 139 suites/1.206 PASS/0 FAIL; AEAT validator y secret scan SUCCESS. No equivale a Runtime ni a aceptación fiscal.
