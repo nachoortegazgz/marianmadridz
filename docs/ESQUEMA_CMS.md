@@ -242,3 +242,12 @@ Los datos actuales pertenecen al sitio designado por el propietario como entorno
 - [Wix CMS — Data Collections](https://manage.wix.com/dashboard/188bed94-177c-4bc9-a9f0-35080d874f3e/wix-cms)
 
 El diccionario extenso anterior y sus snapshots quedan en docs/archive como evidencia histórica. Para el estado físico actual prevalece este documento y debe renovarse con una nueva lectura consistente antes de cualquier migración o cambio CMS.
+
+
+## 4. Colecciones AEAT requeridas por el código (no provisionadas)
+
+[Verificado mediante lectura Wix API 2026-12-11] El catálogo actual del sitio Marian Madrid devuelve 42 colecciones. No aparecen los IDs `AeatFiscalLedger` ni `AeatFiscalOutbox`.
+
+El código backend contiene hooks, contratos y writers para esas colecciones, pero su ausencia en el catálogo actual impide considerar operativa la persistencia fiscal. No crear colecciones ni modificar el CMS Live sin autorización expresa.
+
+El contrato completo de campos, tipos, índices, permisos y activación está en [AEAT-CMS-COLLECTIONS-PROVISIONING.md](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md). Es una especificación pendiente, no una migración aplicada.
