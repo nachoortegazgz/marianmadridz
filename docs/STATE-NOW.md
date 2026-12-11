@@ -1,10 +1,23 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD funcional de `main` verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD actual de `main`:** `b302d6f5c13172d0dfe4bab2e0be065e5fa7ec25`. **Último baseline funcional previo a la barrera Capa 3:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. **Release comercial/fiscal:** **NO-GO**.
 
-GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. Wix informa estado `Draft`; no se ha publicado código Velo ni se ha acreditado ejecución de navegador autenticado.
+Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento. GitHub `main` es SSOT del código versionado; un merge no publica ni sincroniza automáticamente código Velo de Wix.
+
+## Consolidación vigente — PR #1158 integrada
+
+- **[Verificado en GitHub]** PR [#1158](https://github.com/nachoortegazgz/marianmadridz/pull/1158) fusionada el 2026-12-11 en `b302d6f5c13172d0dfe4bab2e0be065e5fa7ec25`. No quedan PR abiertas en la consulta del repositorio tras la fusión.
+- **[Verificado en CI sobre el HEAD de PR]** Backend offline quality gates SUCCESS: [run 48900587989](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900587989). Secret scanning/Gitleaks SUCCESS: [run 48900588112](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900588112). El HEAD de PR coincide con el árbol incorporado; no se ha localizado run post-merge asociado al merge SHA. `npm audit` fue omitido por configuración del workflow para `pull_request`.
+- **[Verificado en código]** `EXTERNAL_INTEGRATION_READ_ONLY = true` bloquea las dos operaciones Capa 3 de preparación del paquete y entrega Graph/SharePoint antes de cualquier efecto lateral. No es un interruptor global de solo lectura para Wix.
+- **[Verificado en pruebas offline]** Cuatro pruebas C3 verifican el latch, el rechazo de ambas operaciones y las guardas de los entrypoints web.
+- **[Ejecutado online GET-only]** Wix: 1 sitio, 9 apps nativas, 42 colecciones; esquemas y permisos de 11 colecciones críticas inspeccionados; cero registros personales leídos. SharePoint: dos bibliotecas, estructura fiscal y permisos de grupo consultados. Cero escrituras Wix/Graph/SharePoint/AEAT durante la auditoría.
+- **[Pendiente]** Reconciliación de permisos CMS y permisos efectivos de identidad Graph; aislamiento/matriz completa de automatizaciones y webhooks; mapeo exhaustivo Wix→SharePoint; cobertura AEAT oficial; pruebas Wix Preview/Runtime y publicación/dominio.
+- **[No comprobado]** Wix sigue reportando estado `Draft`; no se ha acreditado SHA Velo sincronizado ni un E2E autenticado. El smoke público previo devolvió HTTP 404; causa no determinada.
+- **[Riesgo operativo]** `jobs.config` declara 15 tareas. Varios cron jobs pueden escribir datos de negocio o mantenimiento. No se desactivaron ni ejecutaron manualmente; no se certifica solo lectura global mientras estén activos.
+- **[Limpieza documental/código]** Se corrigieron comentarios de retención en `crons.js` para reflejar que `cleanAuditLogs` y `cleanExpiredBookingControl` consultan y contabilizan evidencia retenida, sin borrarla. No se cambia comportamiento ni política de retención.
 
 ## Evidencia online Bookings — 2026-12-12
+
 
 - **[Ejecutado en Wix Runtime]** Site `188bed94-177c-4bc9-a9f0-35080d874f3e`: estado `Draft`, Wix Bookings activo, zona `Europe/Madrid`, moneda EUR.
 - **[Ejecutado en Wix Runtime]** `ServiciosCatalogo`: 95 registros, 94 servicios con `serviceId`; Bookings V2: 94 servicios. Los 24 duales tienen F1/F2 nativos resolubles y los 24 `phase2Duration` coinciden con la `phase1Duration` del F2 enlazado.
