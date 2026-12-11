@@ -133,3 +133,28 @@ No se ha consultado ni modificado el perfil del cliente en esta intervención.
 5. Ejecutar pagos exclusivamente como registros manuales/offline sintéticos, sin invocar PSP.
 
 No se requiere ni se debe activar ninguna automatización para completar estas pruebas.
+
+
+## Actualización de verificación CI y contrato dual — 2026-12-11
+
+### CI de la PR documental #1093
+
+La consulta de GitHub Actions sobre el HEAD `f563a9218e344335353ce702e83374643bf68d8c` devuelve dos ejecuciones asociadas al evento `pull_request`:
+
+- Backend offline quality gates — run [48775413387](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413387): **SUCCESS**. Los pasos de sintaxis de los runners, dependencias bloqueadas, verificación Node CommonJS, Layer 1, Layer 2, suite offline completa, tres verificadores SDK y ESLint terminaron SUCCESS. Los pasos `Audit dependencies` y `Upload npm audit report` aparecen **SKIPPED**; no se atribuye resultado de auditoría de dependencias a esta ejecución.
+- Secret scanning — run [48775413372](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413372): **SUCCESS**. El escaneo Gitleaks de historial completo terminó SUCCESS.
+
+La PR #1093 continúa abierta en Draft. Estas ejecuciones acreditan gates CI/offline de la rama; no acreditan despliegue Wix, sincronización de SHA ni Runtime.
+
+### Contrato temporal de la reserva dual
+
+La lectura del código de `src/backend/booking/bookingSaga.js` en `main` confirma:
+
+- El writer usa `serviceConfig.phase1Duration` para crear la fase F1 (zona de creación Bookings, alrededor de la línea 1805).
+- Si el cliente no envía explícitamente F2, el writer calcula F2 desde el final de F1 + `exposureDuration`, y calcula su final con `phase2Duration` (líneas 1299–1315).
+- `_validateDualGap` exige que el intervalo entre el final F1 y el inicio F2 coincida exactamente con `exposureDuration` (líneas 632–696 y 1318–1323).
+- La configuración observada en Wix/CMS es F1 nativo 100 min, F1 de dominio 30 min, gap 30 min y F2 40 min. La suma de las fases activas y el gap es 100 min; sin embargo, Wix rechaza la consulta de F1 de 30 min porque el servicio nativo admite 100 min.
+
+La discrepancia no se resuelve cambiando únicamente el número del writer: la duración nativa de Bookings gobierna la aceptación de slots. Tampoco se debe cambiar a ciegas el servicio público, porque su duración visible y el bloqueo de disponibilidad pueden tener un contrato distinto al de las fases internas. Antes de modificar Wix hay que decidir si el servicio público seguirá mostrando el proceso completo (100 min) mientras los writers reservan fases internas separadas (30 + 40), o si la ficha pública pasará a representar F1 (30 min) y la duración total se mostrará desde el frontend. La implementación elegida debe permitir F1 y F2 con el mismo recurso sin solapamiento, manteniendo el gap libre y sin doble cobro.
+
+**Resultado dual actualizado: BLOCKED — decisión de modelado requerida; no se alteró servicio, código ni agenda.**
