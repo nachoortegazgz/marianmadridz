@@ -219,6 +219,7 @@ export function assertUpdateAllowed(collection, item, existingItem) {
     }
 
     if (existingItem && [
+        BUSINESS_COLLECTIONS.CITAS_F2,
         BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
     ].includes(collection)) {
         assertRecordNatureUnchanged(existingItem, item);
