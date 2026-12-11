@@ -2,6 +2,8 @@
 
 Servicio de transporte aislado para el ledger fiscal Wix. Wix conserva la SSOT fiscal en `AeatFiscalLedger` y `AeatFiscalOutbox`; Render mantiene únicamente trabajos técnicos de transporte, identificados por `ledgerRecordId`, `transactionId`, hash XML e idempotencia. No crea un segundo ledger fiscal.
 
+**Separación del ADR raw-source #1076:** este servicio no es Capa 3 ni el transporte Wix → SharePoint. Solo remite registros SIF/VERI*FACTU a AEAT `TEST_EXTERNAL`. No exporta eventos fuente de Bookings, pedidos, pagos, caja, inventario o jornada, ni documentos originales o derivados de gestoría. Esa ingesta exige su propio inventario de writers, contratos raw por dominio, outbox técnico y pruebas de read-back SHA-256; no se reutiliza el gateway AEAT.
+
 ## Seguridad y contrato
 
 - Arranque bloqueado salvo `AEAT_GATEWAY_ENVIRONMENT=TEST_EXTERNAL`; no existe opción para seleccionar PRODUCTION.
