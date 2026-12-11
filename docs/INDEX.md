@@ -21,6 +21,7 @@
 - [WIX-DESTINATION-SOURCE-FIELD-LINEAGE](audits/WIX-DESTINATION-SOURCE-FIELD-LINEAGE-2026-12-11.md).
 - [MONTHLY-FOLDER-ROUTING](audits/MONTHLY-FOLDER-ROUTING-PREDEPLOY-2026-12-11.md).
 - [AEAT Phase 2B status](integraciones/AEAT-PHASE2B-STATUS-2026-12-11.md).
+- [Seguimiento post-fusión y gate Runtime (evidencia histórica, 2026-12-11)](audits/2026-12-11-post-merge-runtime-followup.md).
 
 ## Runtime y pruebas
 
