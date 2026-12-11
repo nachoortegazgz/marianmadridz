@@ -647,6 +647,20 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     if (!nativeService || nativeId !== serviceId) {
         throw new Error("NATIVE_BOOKING_SERVICE_NOT_FOUND");
     }
+    const nativeDurations = nativeService?.schedule?.availabilityConstraints?.durations;
+    if (!Array.isArray(nativeDurations) || nativeDurations.length !== 1) {
+        const error = new Error("Wix Bookings service must expose exactly one supported duration for this catalog entry");
+        error.code = "INVALID_SERVICE_DURATION";
+        throw error;
+    }
+    const nativeDurationMinutes = readNonNegativeMinutes(nativeDurations[0]?.minutes);
+    if (nativeDurationMinutes === null || nativeDurationMinutes !== phase1Duration) {
+        const error = new Error(
+            `Wix Bookings duration (${nativeDurationMinutes}) must equal ServiciosCatalogo.phase1Duration (${phase1Duration})`
+        );
+        error.code = "INVALID_SERVICE_DURATION";
+        throw error;
+    }
     const nativePrice = nativeService?.payment?.fixed?.price?.value;
     const price = nativeService?.payment?.rateType === "FIXED" &&
         nativePrice !== undefined && nativePrice !== null && nativePrice !== ""
