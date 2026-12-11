@@ -217,7 +217,6 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
-          import { appendFile } from "node:fs/promises";
           const rows = [
             ["Instalación npm ci", process.env.INSTALL_DEPS_RESULT],
             ["Auditoría npm", process.env.AUDIT_RESULT],
@@ -243,5 +242,5 @@ jobs:
             "- Alcance: pruebas offline, validadores SDK y lint. Este job no ejecuta Wix Preview/Runtime, no escribe en CMS y no acredita E2E real.",
             "",
           ];
-          await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"), "utf8");
+          console.log(lines.join("\n"));
           NODE
