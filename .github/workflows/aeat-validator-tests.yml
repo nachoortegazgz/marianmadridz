@@ -26,6 +26,7 @@ on:
       - src/backend/tests/aeatRecordBuilder.contract.test.mjs
       - src/backend/aeatFiscalLedger.js
       - src/backend/tests/aeatFiscalLedger.test.mjs
+      - docs/CODEBASE-CLEANUP-BASELINE.md
 
 permissions:
   contents: read
