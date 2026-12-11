@@ -11,7 +11,13 @@ const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.m
 test("published-site smoke runs read-only on main after booking and TPV code changes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
+    assert.match(workflow, /WIX_TPV_TARGET: published/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /WIX_STORAGE_STATE_PATH: ""/);
+    assert.match(workflow, /Enforce anonymous read-only published target/);
+    assert.match(workflow, /test "\$WIX_TPV_TARGET" = "published"/);
+    assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
+    assert.match(workflow, /test -z "\$\{WIX_STORAGE_STATE_PATH:-\}"/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.match(workflow, /branches: \[main\]/);
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
@@ -86,6 +92,7 @@ test("published-site smoke is HTTPS-only, allowlisted and does not use authentic
     assert.match(smoke, /process\.env\.WIX_RUNTIME_URL \|\| ""/);
     assert.doesNotMatch(smoke, /process\.env\.WIX_PREVIEW_URL/);
     assert.match(smoke, /WIX_RUNTIME_URL_HOST_NOT_ALLOWED/);
+    assert.match(smoke, /PUBLISHED_SITE_SMOKE_TARGET_MUST_BE_PUBLISHED/);
     assert.match(smoke, /LIVE_SITE_SMOKE_MUST_BE_READ_ONLY/);
     assert.match(smoke, /PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE/);
     assert.match(smoke, /runtimeTarget: "PUBLISHED_SITE_READ_ONLY"/);

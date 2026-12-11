@@ -30,7 +30,9 @@ jobs:
     env:
       WIX_RUNTIME_URL: https://www.marianmadrid.es
       PLAYWRIGHT_CHANNEL: msedge
+      WIX_TPV_TARGET: published
       WIX_TPV_E2E_MODE: read-only
+      WIX_STORAGE_STATE_PATH: ""
 
     steps:
       - name: Checkout tested commit
@@ -51,6 +53,16 @@ jobs:
         run: |
           node --check scripts/wix-runtime-site-smoke.mjs
           node --test src/backend/tests/wix.published-site.workflow.contract.test.mjs
+
+      - name: Enforce anonymous read-only published target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$WIX_TPV_TARGET" = "published"
+          test "$WIX_TPV_E2E_MODE" = "read-only"
+          test -z "${WIX_STORAGE_STATE_PATH:-}"
+          test -z "${WIX_TPV_E2E_ALLOW_WRITES:-}"
+          echo "PUBLISHED_RUNTIME_GATE=ANONYMOUS_READ_ONLY"
 
       - name: Install isolated Playwright and Microsoft Edge
         timeout-minutes: 15
