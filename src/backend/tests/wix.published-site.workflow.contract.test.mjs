@@ -299,3 +299,30 @@ test("Wix Runtime workflows propagate the isolated Playwright module path throug
         );
     }
 });
+
+
+test("project index and Runtime runbook accurately describe current read-only entrypoints", async () => {
+    const indexUrl = new URL("../../../docs/INDEX.md", import.meta.url);
+    const runbookUrl = new URL("../../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md", import.meta.url);
+    const stateUrl = new URL("../../../docs/STATE-NOW.md", import.meta.url);
+    const [index, runbook, state] = await Promise.all([
+        readFile(indexUrl, "utf8"),
+        readFile(runbookUrl, "utf8"),
+        readFile(stateUrl, "utf8"),
+    ]);
+
+    assert.match(index, /\[STATE-NOW\]/);
+    assert.match(index, /Backend Velo.*TPV v3/);
+    assert.match(index, /Preview Sandbox reservas simples\/duales/);
+    assert.match(index, /Auditorías y evidencias fechadas/);
+
+    assert.match(runbook, /No ejecutar `wix preview` ni `wix publish` como prueba/);
+    assert.match(runbook, /workflows manuales de Preview/);
+    assert.match(runbook, /Wix CLI Preview/);
+    assert.doesNotMatch(runbook, /Wix CLI Preview y su workflow han sido retirados del repositorio/);
+
+    assert.match(state, /HEAD de `main` verificado: `[a-f0-9]{40}`/);
+    assert.match(state, /misma colección física `MovimientosCaja`/);
+    assert.match(state, /No hay dos colecciones físicas ni una caja unificada/);
+    assert.match(state, /Release comercial permanece \*\*NO-GO\*\*/);
+});
