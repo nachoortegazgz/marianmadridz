@@ -17,6 +17,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ignore-non-dispatch:
+    if: github.event_name != 'workflow_dispatch'
+    name: Ignore non-manual Preview workflow events
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain that authenticated Preview is manual-only
+        run: echo "PREVIEW_RUNTIME_NOT_DISPATCHED — no Wix session or browser test was started."
+
   preview-authenticated-readonly:
     if: github.event_name == 'workflow_dispatch'
     name: Wix Editor Preview Sandbox — authenticated TPV read-only
