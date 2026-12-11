@@ -230,6 +230,10 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF1.bookedEntity.slot.resource.id || bodyF1.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.bookedEntity.slot.resource.id || bodyF2.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
+  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.isProductionDate(),
+    'F1 follows the centralized production cutover policy');
+  assert.equal(writerCalls[0].options.sendSmsReminder, IC.isProductionDate(),
+    'F1 native SMS reminders follow the centralized production cutover policy');
   assert.equal(writerCalls[1].options.participantNotification.notifyParticipants, false,
     'F2 creation must suppress customer notifications');
   assert.equal(writerCalls[1].options.sendSmsReminder, false,
