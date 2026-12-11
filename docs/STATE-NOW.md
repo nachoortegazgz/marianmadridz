@@ -204,3 +204,75 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Digest XSD: `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
 
 **Siguiente objetivo técnico:** implementar XML de alta/anulación y remisión desde snapshots fiscales canónicos, validar con los XSD fijados y probar el flujo completo de respuesta/recuperación. Aún no se ha conectado a writers ni a AEAT. No GO productivo.
+
+---
+
+## 12. Estado consolidado — 2026-12-11 06:39 CET
+
+**Este apartado sustituye cualquier estado anterior de PR, SHA o CI descrito en secciones históricas de este archivo.** Evidencia consultada directamente en GitHub. No implica sincronización ni ejecución Wix.
+
+### GitHub — HEAD actual
+
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- `main`: `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`.
+- Commit anterior a la integración: `2f49e541c83c4208e38be776be885fa6809cb058`.
+- PR [#1059](https://github.com/nachoortegazgz/marianmadridz/pull/1059): **MERGED por squash** en `61295ae8...`.
+- Título integrado: `feat(aeat): add atomic fiscal ledger builder contracts`.
+- Diff de PR #1059: 5 archivos, 167 adiciones y 3 eliminaciones; la comparación previa confirmó 1 commit ahead / 0 behind respecto al main de origen.
+- No se ha modificado directamente ningún archivo Wix, CMS, configuración live ni publicación.
+
+### PR #1059 — Fase 2B-1a integrada
+
+Archivos:
+- `src/backend/aeatFiscalLedger.js`
+- `src/backend/data.js`
+- `src/backend/dataAccessPolicy.js`
+- `src/backend/tests/aeatFiscalLedger.test.mjs`
+- `src/backend/tests/tpv.transacciones.schema.contract.test.mjs`
+
+Alcance integrado:
+- `appendAeatFiscalRecordFromBuilder()` adquiere `AEAT_LEDGER_LOCK`, comprueba idempotencia por `transactionId`, asigna secuencia y serie técnica `TEST-YYYY-NNNNN`, incorpora el hash anterior, ejecuta el builder bajo el lock y persiste ledger/outbox.
+- Mantiene la recuperación explícita `AEAT_OUTBOX_ENQUEUE_PENDING`; el replay idempotente reutiliza el registro existente.
+- `TransaccionesTPV` admite `confirmedAt` y `fiscalRecipient` opcionales y retrocompatibles; valida fecha, NIF/VAT UE y nombre; recipient queda inmutable y confirmedAt solo puede fijarse una vez.
+- La serie `TEST-YYYY-NNNNN` es técnica de pruebas; no se presenta como serie fiscal comercial.
+
+**No incluido / no afirmar como terminado:**
+- No está conectado el writer TPV de venta ni el flujo `persistSaleOfflinePayment()`.
+- No se genera `confirmedAt` en la transición real de cobro.
+- No se emiten documentos F1/F2, no se resuelve aún la incompatibilidad de snapshot del destinatario (tipo de persona/empresa y VAT UE), ni se conecta el builder AEAT al TPV.
+- No hay transporte AEAT, firma real, envío, respuesta ni reconciliación externa.
+- No se modifican hashes históricos de `MovimientosCaja`.
+
+### CI — evidencia exacta
+
+Sobre HEAD de PR #1059 `97ccf1a18aa773f47bd25b7c9663ba1cb94741de`:
+- Backend offline quality gates, run [48722617964](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48722617964): **SUCCESS**. Layer 1: 49 suites / 616 PASS / 0 FAIL; Layer 2: 26 suites / 289 PASS / 0 FAIL; tests TPV/AEAT y suite completa completados; verificadores SDK Wix y ESLint SUCCESS.
+- AEAT XML validator tests, run [48722617991](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48722617991): **SUCCESS**.
+- Secret scanning, run [48722617985](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48722617985): **SUCCESS**.
+
+Sobre el commit de squash `61295ae8...`:
+- Secret scanning, run [48729971577](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48729971577): **SUCCESS**.
+- Backend offline quality gates, run [48729971609](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48729971609): **IN_PROGRESS** en la última consulta; no etiquetar como PASS hasta su conclusión.
+- No se observó ejecución push del workflow AEAT XML validator en esa consulta; el SUCCESS documentado corresponde al evento pull_request del HEAD #1059.
+
+### PR abiertas pendientes — consulta 2026-12-11
+
+Quedan **6 PR abiertas**; #1059 ya no está abierta:
+- [#1060 Capa 3 / SharePoint auto sync](https://github.com/nachoortegazgz/marianmadridz/pull/1060): 23 commits; 17 archivos; 1.113 adiciones / 152 eliminaciones. No mergeable; rama muy divergente (451 commits detrás del main inspeccionado). Toca `crons.js`, `jobs.config` y exportación SharePoint. No integrar por fuerza.
+- [#1052 AEAT mainline integration](https://github.com/nachoortegazgz/marianmadridz/pull/1052): Draft; 246 commits; 76 archivos; 7.579 adiciones / 294 eliminaciones; 12 commits detrás y divergente respecto al main inspeccionado. Requiere revisión selectiva y resolución de solapamientos; no fusionar como bloque.
+- [#1055 Veri*Factu isolated implementation](https://github.com/nachoortegazgz/marianmadridz/pull/1055): Draft; 1 commit; 22 archivos; 1.061 adiciones / 10 eliminaciones; 18 commits detrás y divergente.
+- [#1054 TPV partial-payment sale lock](https://github.com/nachoortegazgz/marianmadridz/pull/1054): Draft; 9 commits; 5 archivos; 208 adiciones / 4 eliminaciones; 12 commits detrás. Su propia aceptación mantiene pendientes concurrencia y recuperación de locks en Runtime.
+- [#1053 Runtime QA closeout](https://github.com/nachoortegazgz/marianmadridz/pull/1053): Draft; 50 commits; 20 archivos; 950 adiciones / 603 eliminaciones; 12 commits detrás. Incluye cambios de booking y runner; sus propias condiciones mantienen bloqueadas reservas/escrituras Runtime.
+- [#1050 fiscal canonical snapshot](https://github.com/nachoortegazgz/marianmadridz/pull/1050): Draft; 69 commits; 28 archivos; 1.633 adiciones / 16 eliminaciones; 18 commits detrás. Solapa contratos AEAT y necesita integración selectiva sobre el main actual.
+
+No se han fusionado estas seis PR: sus bases divergentes, estado Draft, conflictos/solapamientos o gates Runtime impiden tratarlas como integraciones listas. La PR #1052 y los cambios de Capa 3 no se han modificado en esta intervención.
+
+### Estado operativo y siguientes gates
+
+- **[Verificado en código]** Fase 2B-1a integrada; builder de ledger/outbox y metadatos TPV opcionales disponibles.
+- **[Ejecutado en CI/offline]** tres workflows SUCCESS sobre el HEAD de PR #1059; el backend post-merge del commit squash estaba IN_PROGRESS en la última consulta.
+- **[No comprobado]** Wix Runtime/Preview, escrituras/read-back CMS, ejecución TPV real, concurrencia real de locks, transporte AEAT, certificado, Portal AEAT y SharePoint real.
+- **TEST_EXTERNAL** sigue siendo el único entorno fiscal habilitado; **PRODUCTION permanece bloqueado**.
+- **NO-GO comercial y fiscal** hasta superar los gates de Runtime, E2E, configuración SIF, pruebas externas y aceptación legal/operativa.
+- Siguiente bloque técnico fiscal: completar Fase 2B-1b en rama aislada, resolviendo primero el contrato de destinatario/persona y VAT UE, el acceso a registro anterior bajo lock y el mapeo de configuración SIF. Mantener el cobro TPV independiente y no bloqueante frente a fallos fiscales.
+- Fases 3 (transporte/outbox/reintentos/ConsultaLR) y 4 (QR SVG físico conforme a especificación) continúan pendientes de implementación y verificación; no declararlas completadas.

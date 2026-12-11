@@ -2,7 +2,7 @@
 
 **Entrada IA:** [AI-CONTEXT](AI-CONTEXT.md).  
 **Estado vivo:** [STATE-NOW](STATE-NOW.md).  
-**Última revisión:** 2026-12-08.
+**Última revisión:** 2026-12-11.
 
 ## Fuentes activas
 
@@ -29,6 +29,7 @@
 - [Plan de pruebas Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke web pública](../scripts/wix-runtime-site-smoke.mjs): navegación HTTPS pública read-only; no es E2E de negocio.
+- [AEAT Phase 2B status](integraciones/AEAT-PHASE2B-STATUS-2026-12-11.md): alcance integrado, CI, PR pendientes y límites de las fases fiscales.
 
 ## Históricos y documentos retirados
 
