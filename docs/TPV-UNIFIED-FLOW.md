@@ -372,3 +372,25 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - La prueba unitaria `tpv.sale-resolution.core.test.mjs` cubre replay confirmado, conservación de `paymentId`/`ledgerMovementId`, cambios de payload y amount inválido.
 - El runner `scripts/wix-preview-tpv-e2e.mjs` ahora incluye dos parciales secuenciales TARJETA + BIZUM sobre un único pedido, replay del primer parcial, read-back intermedio/final, suma exacta, proyección de caja y dos eventos de auditoría.
 - Verificación PR #973: 118 suites / 1.072 PASS / 0 FAIL; Layer 1 40/533; Layer 2 18/293; SDK Wix y ESLint SUCCESS. El contrato estático del workflow Preview SUCCESS; Playwright/Preview autenticado quedó omitido en evento pull_request. Runtime no comprobado.
+
+
+## 13. Exclusión mutua de cobros parciales — 2026-12-11
+
+`registrarCobroVentaPendiente()` adquiere ahora el lock de venta mediante `withTpvSaleLock(saleId, traceId, operation, sessionId)`. El wrapper existente adquiere primero el lock de sesión y después el lock de venta, reutilizando el mismo identificador de lock que las devoluciones. El orden obligatorio es **sesión → venta**; no introducir rutas inversas.
+
+El lock de sesión protege la proyección de caja y el orden de movimientos; el lock de venta evita que cobro parcial y devolución de la misma venta entren simultáneamente en sus secciones críticas. La operación mantiene la intención de conciliación antes de invocar el pago Wix y solo la limpia tras persistir pago, movimiento y auditoría.
+
+**Límite de verificación:** los contratos offline prueban el orden de llamada, CAS/versionado, read-back y liberación en el código. No prueban el aislamiento real de dos peticiones concurrentes en CMS Wix. La carrera cobro/devolución, TTL, caída y recuperación siguen pendientes de Wix Runtime aislado.
+
+## 14. Estado de validación Runtime de pagos y devoluciones
+
+El runner Playwright publicado contiene contratos para parciales TARJETA + BIZUM, replay idempotente y devolución parcial en efectivo por cantidad de línea, enlazada con el `paymentId` Wix original. Los contratos estáticos no significan que el runner se haya ejecutado.
+
+Pendiente de Wix Runtime aislado:
+- dos cobros simultáneos sobre la misma venta;
+- cobro y devolución concurrentes sobre la misma venta;
+- fallo de operación y fallo de liberación, con comprobación de `ACTIVE`, expiración, versión y recuperación;
+- Add Payments, ledger y auditoría con read-back del pedido Wix;
+- devolución parcial de una línea con un único pago EFECTIVO y correlación con `originalPaymentId`.
+
+No se declara completada la validación Runtime ni se autoriza el GO comercial por esta integración.
