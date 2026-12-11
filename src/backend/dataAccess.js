@@ -11,7 +11,7 @@ STANDARDS: G10 ASCII Strict. Sin suppressAuth. Acceso CMS centralizado
 import { items } from "@wix/data";
 import { auth } from "@wix/essentials";
 import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE } from "backend/internalConfig";
-import { isSyntheticTestRecord, stampRecordNatureForLifecycle } from "backend/recordNature";
+import { stampRecordNatureForLifecycle } from "backend/recordNature";
 import {
     assertControlOperativo,
     assertCanonicalControlFields,
@@ -353,19 +353,19 @@ export function insertItem(collection, item) {
     } else if (collection === BUSINESS_COLLECTIONS.CITAS_F2) {
         assertCitasF2Insert(item);
     } else if (collection === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF) {
-        if (!isSyntheticTestRecord(item)) assertRegistrosHorariosStaff(item);
+        assertRegistrosHorariosStaff(item);
     } else if (collection === BUSINESS_COLLECTIONS.MAPA_STAFF) {
         assertMapaStaffRecord(item);
     } else if (collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL) {
         assertCajaActualRecord(item);
     } else if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
-        if (!isSyntheticTestRecord(item)) assertMovimientosCajaRequiredFields(item);
+        assertMovimientosCajaRequiredFields(item);
     } else if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) {
-        if (!isSyntheticTestRecord(item)) assertTransaccionesTPVRecord(item);
+        assertTransaccionesTPVRecord(item);
     } else if (collection === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z) {
-        if (!isSyntheticTestRecord(item)) assertHistoricoCierresZ(item);
+        assertHistoricoCierresZ(item);
     } else if (collection === BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE) {
-        if (!isSyntheticTestRecord(item)) assertAccountingLedgerRecord(item);
+        assertAccountingLedgerRecord(item);
     }
     return elevatedInsert(collection, item);
 }
