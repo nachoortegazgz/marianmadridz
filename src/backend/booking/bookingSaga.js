@@ -1,32 +1,10 @@
 /*
-MODULE: backend/booking/bookingSaga.js
-VERSION: v5021-UNCERTAIN-WRITER-RESULT
-BASE: v5020-CONTROL-SERVICE-ID
-RESPONSIBILITY: Orquestador transaccional de reservas (simple y dual con gap).
-
-CORRECCIONES v5021:
-  SAGA-TIMEOUT-01 (P0): cuando normalizeError contiene uncertainStep (timeout
-    o resultado incierto del Writer), executeBookingSaga devuelve el código
-    público BOOKING_STATUS_UNCERTAIN en vez de BOOKING_CREATION_FAILED. Evita
-    que el frontend habilite un reintento normal cuando la escritura Wix pudo
-    completarse y el resultado necesita reconciliación.
-
-CORRECCIONES V5022 — SDK Bookings V2:
-  SAGA-SDK-ID-01: los objetos BookedSlot del SDK usan resource._id y
-    location._id. La forma id corresponde a REST y no se acepta en writers SDK.
-  SAGA-SDK-ID-02: _resolveBookingLocation conserva el shape {_id, locationType}.
-  SAGA-SDK-ID-03: rescheduleBooking se invoca como
-    (bookingId, slot, { revision }), según la firma de @wix/bookings.
-
-CORRECCIONES v5017-STRONG-QUERY:
-  SAGA-51 (P0): elevatedQueryFind forzaba strong en _validateLinkedPhaseService
-    y _cancelCitasByPairToken.
-
-FIXES HEREDADOS v5016: SAGA-48/49/50 (CANCELED, COMPLETION_RETRY).
-FIXES HEREDADOS v5015: SAGA-46/47.
-FIXES HEREDADOS v5014: SAGA-36..SAGA-45.
-=============================================================================
-*/
+ * Booking saga: orchestrates simple bookings and dual F1 → exposure gap → F2.
+ * F2 is internal and hidden; online checkout belongs to F1 only.
+ * The exact gap is required from F1 ServiciosCatalogo.exposureDuration.
+ * Locks cover occupied phases, idempotency governs retries, and uncertain
+ * Wix writer results require reconciliation rather than a normal retry.
+ */
 
 import { bookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
