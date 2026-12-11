@@ -7,6 +7,8 @@ SAFETY: This module is pure. It does not read Wix/CMS, persist, sign, send,
 or authorize production. PRUEBA_ONLY inputs are explicitly non-submittable.
 =============================================================================
 */
+import { resolveAeatEnvironment } from "./internalConfig.js";
+import { isValidNifOrEuVat } from "./validation.js";
 import {
     computeAeatAltaHash,
     computeAeatAnulacionHash,
@@ -270,9 +272,60 @@ function _rootRecord(element, inner) {
 }
 
 function _environment(input) {
-    if (input.environment !== "LOCAL_FIXTURE" || input.fixtureClass !== "PRUEBA_ONLY") {
-        throw new TypeError("AEAT_RECORD_ONLY_LOCAL_PRUEBA_FIXTURE");
+    if (input.environment === "LOCAL_FIXTURE" && input.fixtureClass === "PRUEBA_ONLY") return;
+    if (resolveAeatEnvironment(input.environment) !== "TEST_EXTERNAL" || input.fixtureClass !== undefined) {
+        throw new TypeError("AEAT_RECORD_ENVIRONMENT_INVALID");
     }
+}
+
+function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, recipient, expectedRecordType) {
+    if (input.environment !== "TEST_EXTERNAL") return false;
+    const snapshot = _object(input.canonicalSnapshot, "canonicalSnapshot");
+    const reconciliation = snapshot.source?.paymentReconciliation;
+    const recordTypeValid = expectedRecordType === "RegistroAlta"
+        ? (snapshot.recordType === undefined || snapshot.recordType === "RegistroAlta")
+        : snapshot.recordType === expectedRecordType;
+    if (snapshot.status !== "READY" || snapshot.snapshotVersion !== "1.0.0" ||
+        !recordTypeValid || snapshot.source?.serverResolved !== true ||
+        reconciliation?.verified !== true || reconciliation.currency !== "EUR" ||
+        !Number.isSafeInteger(reconciliation.amountCents)) {
+        throw new TypeError("AEAT_RECORD_CANONICAL_SNAPSHOT_REQUIRED");
+    }
+    if (expectedRecordType === "RegistroAlta") {
+        if (!snapshot.invoice || reconciliation.amountCents !== snapshot.invoice.totalAmountCents ||
+            snapshot.invoice.number !== invoice.number || snapshot.invoice.issueDate !== invoice.issueDate ||
+            snapshot.invoice.type !== invoice.type ||
+            snapshot.invoice.totalAmountCents !== Math.round(Number(invoice.totalAmount) * 100) ||
+            snapshot.invoice.totalTaxCents !== Math.round(Number(invoice.totalTax) * 100)) {
+            throw new TypeError("AEAT_RECORD_CANONICAL_INVOICE_MISMATCH");
+        }
+        if (["F1", "R1"].includes(invoice.type) && !recipient) {
+            throw new TypeError("AEAT_RECORD_TEST_EXTERNAL_RECIPIENT_REQUIRED");
+        }
+    } else if (reconciliation.amountCents !== 0) {
+        throw new TypeError("AEAT_RECORD_CANCELLATION_RECONCILIATION_INVALID");
+    }
+    if (!isValidNifOrEuVat(issuerTaxId) || !isValidNifOrEuVat(systemInfo.producerTaxId) ||
+        systemInfo.producerTaxId.toUpperCase() !== issuerTaxId ||
+        !/^[A-Z0-9]{2}$/.test(String(systemInfo.softwareId || "")) ||
+        !String(systemInfo.softwareName || "").trim() ||
+        !String(systemInfo.version || "").trim() ||
+        !String(systemInfo.installationNumber || "").trim()) {
+        throw new TypeError("AEAT_RECORD_TEST_EXTERNAL_SIF_OR_ISSUER_INVALID");
+    }
+    if (recipient && !isValidNifOrEuVat(recipient.taxId)) {
+        throw new TypeError("AEAT_RECORD_TEST_EXTERNAL_RECIPIENT_NIF_INVALID");
+    }
+    if (snapshot.issuer?.taxId !== issuerTaxId || snapshot.issuer?.legalName !== input.issuer.legalName ||
+        snapshot.systemInfo?.producerTaxId !== systemInfo.producerTaxId ||
+        snapshot.systemInfo?.softwareId !== systemInfo.softwareId ||
+        snapshot.systemInfo?.softwareName !== systemInfo.softwareName ||
+        snapshot.systemInfo?.version !== systemInfo.version ||
+        snapshot.systemInfo?.installationNumber !== systemInfo.installationNumber ||
+        (recipient && snapshot.recipient?.taxId !== recipient.taxId)) {
+        throw new TypeError("AEAT_RECORD_CANONICAL_IDENTITY_MISMATCH");
+    }
+    return true;
 }
 
 /**
@@ -282,7 +335,7 @@ function _environment(input) {
 export function buildAeatAltaRecordXml(input = {}) {
     _environment(input);
     _keys(input, [
-        "environment", "fixtureClass", "issuer", "invoice", "systemInfo",
+        "environment", "fixtureClass", "canonicalSnapshot", "issuer", "invoice", "systemInfo",
         "chain", "breakdown", "generatedAt", "recipient", "rectification",
     ], "input");
     const issuer = _object(input.issuer, "issuer");
@@ -345,11 +398,12 @@ export function buildAeatAltaRecordXml(input = {}) {
         _tag("FechaHoraHusoGenRegistro", generatedAt) +
         _tag("TipoHuella", "01") +
         _tag("Huella", recordHash);
+    const submissionAllowed = _assertTestExternalSnapshot(input, issuerTaxId, invoice, input.systemInfo, input.recipient, "RegistroAlta");
     return Object.freeze({
         recordType: "RegistroAlta",
-        environment: "LOCAL_FIXTURE",
-        fixtureClass: "PRUEBA_ONLY",
-        submissionAllowed: false,
+        environment: input.environment,
+        fixtureClass: input.environment === "LOCAL_FIXTURE" ? "PRUEBA_ONLY" : null,
+        submissionAllowed,
         issuerTaxId,
         recordHash,
         xml: _rootRecord("RegistroAlta", inner),
@@ -360,7 +414,7 @@ export function buildAeatAltaRecordXml(input = {}) {
 export function buildAeatAnulacionRecordXml(input = {}) {
     _environment(input);
     _keys(input, [
-        "environment", "fixtureClass", "issuer", "canceledInvoice",
+        "environment", "fixtureClass", "canonicalSnapshot", "issuer", "canceledInvoice",
         "systemInfo", "chain", "generatedAt",
     ], "input");
     const issuer = _object(input.issuer, "issuer");
@@ -393,11 +447,12 @@ export function buildAeatAnulacionRecordXml(input = {}) {
         _tag("FechaHoraHusoGenRegistro", generatedAt) +
         _tag("TipoHuella", "01") +
         _tag("Huella", recordHash);
+    const submissionAllowed = _assertTestExternalSnapshot(input, issuerTaxId, input.canceledInvoice, input.systemInfo, null, "RegistroAnulacion");
     return Object.freeze({
         recordType: "RegistroAnulacion",
-        environment: "LOCAL_FIXTURE",
-        fixtureClass: "PRUEBA_ONLY",
-        submissionAllowed: false,
+        environment: input.environment,
+        fixtureClass: input.environment === "LOCAL_FIXTURE" ? "PRUEBA_ONLY" : null,
+        submissionAllowed,
         issuerTaxId,
         recordHash,
         xml: _rootRecord("RegistroAnulacion", inner),

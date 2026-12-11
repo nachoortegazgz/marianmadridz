@@ -140,7 +140,7 @@ test("AEAT-XML-05 rejects unknown fields, incomplete chain and non-fixture envir
             ...altaInput(),
             environment: "TEST_EXTERNAL",
         }),
-        /AEAT_RECORD_ONLY_LOCAL_PRUEBA_FIXTURE/,
+        /AEAT_RECORD_ENVIRONMENT_INVALID/,
     );
 });
 
