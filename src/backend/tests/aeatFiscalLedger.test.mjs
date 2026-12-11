@@ -28,7 +28,7 @@ test("AEAT-LEDGER-05 builder assigns sequence, TEST numSerie and previous hash a
  assert.equal(seen[1].previousRecordHash,first.ledgerRecord.recordHash);
  assert.deepEqual(seen[1].previousRecord,{
   issuerTaxId:"B12345678",
-  invoiceNumber:"F2-001",
+  invoiceNumber:"TEST-2026-00001",
   issueDate:"11-12-2026",
   hash:first.ledgerRecord.recordHash,
  });
