@@ -4,6 +4,7 @@ import { isValidNifOrEuVat } from "backend/validation";
 import { buildAeatSnapshotFromTpv } from "backend/aeatWixAdapter";
 import { buildAeatAltaRecordXml } from "backend/aeatRecordBuilder";
 import { appendAeatFiscalRecordFromBuilder } from "backend/aeatFiscalLedger";
+import { logger } from "backend/logger";
 import { resolveAeatMadridIssueDate, resolveAeatTpvInvoiceType } from "backend/aeatTpvEmissionCore";
 
 function deferred(code, traceId, extra = {}) {
@@ -209,6 +210,15 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
             outboxPersisted: true,
         });
     } catch (error) {
-        return deferred(String(error?.code || error?.message || "AEAT_TPV_EMISSION_FAILED"), traceId);
+        const candidateCode = String(error?.code || "");
+        const errorCode = /^[A-Z0-9_]{3,80}$/.test(candidateCode)
+            ? candidateCode
+            : "AEAT_TPV_EMISSION_FAILED";
+        logger.error("AEAT TPV emission deferred", {
+            traceId,
+            transactionId: id,
+            errorCode,
+        });
+        return deferred(errorCode, traceId);
     }
 }
