@@ -1,6 +1,6 @@
 # Matriz de ejecución QA realista — Marian Madrid
 
-**Versión:** 2026-12-04  
+**Versión:** 2026-12-11  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
 **Destino funcional único:** `https://www.marianmadrid.es` (sitio QA designado en el dominio público).  
 **Objetivo:** validar integralmente los flujos funcionales del único sitio QA accesible por dominio público, sin clientes reales ni actividad comercial, y sin construir una segunda lógica de negocio.
@@ -26,7 +26,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 
 | ID | Área | Escenario realista | Verificación obligatoria | Límite/estado |
 |---|---|---|---|---|
-| QA-001 | Acceso TPV nativo | Un miembro del sitio con cualquier rol asignado y otro miembro sin rol. | En Wix, comprobar que el primero ve la entrada/página TPV y el segundo no. Separadamente, comprobar que los WebMethods TPV usan `Permissions.SiteMember`, que `auth.getTokenInfo().subjectId` es estable por miembro y que las operaciones visibles funcionan con el miembro autorizado. | No exigir denegación por rol en llamada directa al WebMethod: Wix no propaga los roles de visibilidad de página. Un miembro autenticado sin rol podría invocarlo directamente si conoce el contrato. Preview Admin no acredita la visibilidad por rol. |
+| QA-001 | Acceso TPV nativo | Miembro con rol permitido y miembro sin ninguno de los dos roles permitidos. | Wix Members limita la página TPV a `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Verificar visibilidad de página con ambas identidades. En WebMethods, comprobar autenticación técnica e integridad de operación; no replicar filtros de rol/staff/MapaStaff. | No usar la llamada directa al WebMethod como prueba de visibilidad de página. Preview Admin no acredita el filtro nativo de Wix Members. |
 | QA-010 | Agenda simple | Consultar disponibilidad, reservar servicio/profesional, confirmar, consultar, reprogramar y cancelar. | Booking nativo + proyección `CitasF2`, mismo cliente, staff, servicio, estado, fechas y trazas; read-back. | Notificaciones solo tras auditar destinatario. |
 | QA-011 | Agenda dual | Fase F1 → gap/exposición → F2 con el mismo profesional. | Dos fases relacionadas, duración/gap, slots liberados durante exposición, bloqueo de solapamientos, locks, idempotencia y atomicidad/recuperación. | No crear reserva F2 huérfana ni duplicar F1. |
 | QA-012 | Agenda fallos | Doble envío, timeout incierto, cancelación/reprogramación concurrente y fallo entre Bookings/CMS. | Una única reserva lógica, recuperación trazable, sin liberar lock de resultado incierto y sin proyección falsa. | No resolver reservas pagadas históricas automáticamente. |
