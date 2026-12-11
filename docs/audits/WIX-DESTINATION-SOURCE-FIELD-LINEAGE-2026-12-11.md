@@ -251,3 +251,26 @@ Esta auditoría no cambia colecciones, campos, índices, permisos, registros, au
 - `src/backend/data.js`, `src/backend/dataAccessPolicy.js`, `src/backend/validation.js`
 - `docs/audits/2026-12-06-tpv-wix-apps-cms-audit.md`
 - `docs/archive/2026-11/qa/2026-11-20-cms-insert-contract-audit.md`
+## 14. Apéndice de cobertura exacta del esquema de 103 campos del libro contable
+
+El siguiente inventario evita interpretar que los 103 campos se rellenan porque estén declarados. La clasificación se refiere al writer `appendAccountingEntry` inspeccionado; otros productores solo se considerarán acreditados cuando se localicen y prueben.
+
+**Persistidos por `appendAccountingEntry`:**
+
+`_id`, `journalEntryId`, `recordTimestamp`, `operationDescription`, `sequenceNumber`, `movementType`, `recordSource`, `documentId`, `fechaOperacion`, `fiscalPeriod`, `amount`, `accountingAmount`, `accountingSign`, `desgloseDetallado`, `previousRecordHash`, `hash`, `traceId`, `_createdDate`.
+
+**Dentro de `desgloseDetallado`:** `accountCode`, `debitAmount`, `creditAmount`, `cashMovementId`.
+
+**Declarados en el esquema, pero no escritos por este writer:**
+
+`resourceId`, `recordNature`, `workDate`, `memberId`, `laborRecordId`, `fechaEnvioAEAT`, `auditEventId`, `transactionId`, `orderId`, `bookingId`, `linkedBookingIds`, `refundId`, `linkedAdvanceId`, `incidentId`, `staffResourceId`, `catalogId`, `thirdPartyId`, `pairToken`, `giftCardId`, `giftCardOperation`, `serviceIdRedeemed`, `generationTimestamp`, `fechaExpedicionFactura`, `confirmedAt`, `closedAt`, `schemaVersion`, `eventType`, `paymentMethod`, `channelType`, `totalAmount`, `taxBase`, `taxAmount`, `tipoImpositivo`, `correctionAmount`, `correctionReason`, `surchargeRate`, `surchargeAmount`, `withholdingBase`, `IRPFWithholdingRate`, `IRPFWithholdingAmount`, `lineItems`, `bankReconciliationReference`, `projectionStatus`, `NIFEmisor`, `issuerLegalName`, `issuerThirdPartyTaxId`, `thirdPartyLegalName`, `issuedByThirdPartyOrRecipient`, `NIFDestinatario`, `recipientLegalName`, `recipientAddress`, `isB2B`, `tipoFactura`, `numSerieFactura`, `claveRegimen`, `calificacionOperacion`, `fiscalRole`, `operacionExenta`, `article20Exempt`, `cashBasisRegime`, `nonSubjectReason`, `tipoRectificativa`, `previousInvoiceId`, `previousInvoiceNumber`, `previousInvoiceIssueDate`, `inversionSujetoPasivo`, `payloadFiscal`, `payloadAEAT`, `sistemaInformatico`, `estadoEnvioAEAT`, `csvAEAT`, `verificationQR`, `digitalSignature`, `signatureAlgorithm`, `hashAlgorithm`, `createdByUserId`, `confirmedByUserId`, `authorizedByUserId`, `reviewedByUserId`, `approvedByUserId`, `correctionRequestedBy`, `userRole`, `payee`, `documentType`, `_updatedDate`, `_owner`.
+
+El campo `totalAmount` y el desglose de impuestos pueden existir en el documento fuente `MovimientosCaja`, pero no se copian al asiento por el writer actual; solo se guarda el importe de la línea contable calculado desde debe/haber. Por tanto no se debe usar el libro de asientos actual como sustituto del registro de facturas ni del libro registro de IVA.
+
+## 15. Apéndice de cobertura del escritor fiscal `registrarEventoEconomico`
+
+El writer fiscal construye un documento `MovimientosCaja` con un subconjunto explícito de campos, no con todos los 119 campos físicos. Los campos que construye directamente o deriva en `baseMovement`/`doc` son:
+
+`sequenceNumber`, `numSerieFactura`, `fechaExpedicionFactura`, `fechaOperacion`, `fiscalPeriod`, `movementType`, `eventType`, `paymentMethod`, `channelType`, `amount`, `totalAmount`, `accountingAmount`, `taxBase`, `taxAmount`, `tipoImpositivo`, `surchargeRate`, `surchargeAmount`, `irpfWithholdingAmount`, `irpfWithholdingRate`, `withholdingBase`, `fiscalRole`, `operationDescription`, `tipoFactura`, `tipoRectificativa`, `correctionReason`, `previousInvoiceId`, `previousInvoiceNumber`, `previousInvoiceIssueDate`, `issuerInvoiceNumber`, `correctionAmount`, `nifEmisor`, `issuerLegalName`, `nifDestinatario`, `recipientLegalName`, `recipientAddress`, `isB2B`, `issuedByThirdPartyOrRecipient`, `thirdPartyLegalName`, `issuerThirdPartyTaxId`, `nonSubjectReason`, `inversionSujetoPasivo`, `claveRegimen`, `calificacionOperacion`, `operacionExenta`, `cashBasisRegime`, `article20Exempt`, `linkedAdvanceId`, `vatAccrualStatus`, `bankReconciliationReference`, `resourceId`, `staffResourceId`, `linkedBookingIds`, `transactionId`, `orderId`, `refundId`, `pairToken`, `thirdPartyId`, `catalogId`, `schemaVersion`, `recordSource`, `lineItems`, `hash`, `previousRecordHash`, `recordTimestamp`, `generationTimestamp`, `desgloseDetallado`, `payloadFiscal`, `projectionStatus`, `traceId`, `_createdDate`.
+
+**Importante:** algunos campos de entrada proceden del caller o del catálogo, no de una fuente Wix garantizada por el writer. En particular NIF/domicilio del destinatario, serie/número de factura, fecha de operación, motivos de rectificación, clasificación fiscal y retenciones necesitan evidencia o reglas externas cuando apliquen. La presencia del campo en el objeto `doc` no demuestra que la fuente de origen lo haya aportado correctamente.
