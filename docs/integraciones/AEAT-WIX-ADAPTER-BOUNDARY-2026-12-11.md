@@ -50,10 +50,11 @@
 
 La única fuente es `DATA_LIFECYCLE_MODE` en `src/backend/internalConfig.js`:
 
-- `FASE_DESARROLLO`: nuevas escrituras propias clasificadas reciben `SYNTHETIC_TEST` en servidor. Se aplican las mismas validaciones estructurales y reglas de dominio. Solo filas ya marcadas exactamente como sintéticas pueden mantenerse/eliminarse en ledgers expresamente habilitados.
-- `ACTIVIDAD_REAL`: nuevas escrituras reciben `OPERATIONAL`; los ledgers son append-only y mutaciones/borrados de operativas, desconocidas o sin marca se deniegan.
+- `FASE_DESARROLLO`: nuevas escrituras propias clasificadas reciben `SYNTHETIC_TEST` en servidor. Se aplican validaciones estructurales y contratos de dominio; las dependencias externas irreversibles se sustituyen por adaptadores de prueba.
+- `ACTIVIDAD_REAL`: nuevas escrituras reciben `OPERATIONAL`; los ledgers fiscales, de caja, cierre, contabilidad y jornada conservan append-only. El modo nunca desactiva estas garantías, ni siquiera para filas sintéticas.
 - La marca no puede ser suministrada por navegador ni cambiar en update.
-- `RegistroIntegracion`, objetos internos Wix Apps, reservas nativas y pagos no se vuelven borrables por estar en desarrollo.
+- `RegistroIntegracion`, objetos internos Wix Apps, reservas nativas y pagos no se vuelven borrables por estar en desarrollo. `CitasF2` sigue el flujo de cancelación nativo y no permite borrado directo.
+- El borrado/reset seguro de fixtures persistidos requiere un servicio de limpieza separado, idempotente y con comprobación de referencias/cadena; todavía no está habilitado. Por tanto, las pruebas completas se hacen creando registros sintéticos nuevos y recorriendo los mismos writers, no eliminando registros del ledger.
 - Las pruebas recorren los mismos contratos; solo se sustituyen dependencias externas no disponibles o efectos irreversibles. Un registro sintético no puede activar remisión AEAT, cobro ni notificación real.
 
 Cambiar el modo no clasifica ni borra históricos. Las filas sin `recordNature` permanecen intactas y bloqueadas para mantenimiento destructivo hasta inventario, conciliación y aprobación. No se resetea `CajaActual` ni contadores al cambiar el interruptor.
