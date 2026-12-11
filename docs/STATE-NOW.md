@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD observado de `main`:** `c93d65c5983554918e48a14094cae5e187d6aec2`.  
+**HEAD observado de `main` (corte 2026-12-11 09:05Z):** `3394928af5f4ae2615daeb3a90c5d547987ee490`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -16,9 +16,13 @@ Este archivo separa el estado vigente del historial. La sección 0 es la actuali
 - **TPV / acceso:** Wix Members es la única configuración funcional de acceso a la página. Los roles permitidos deben ser exactamente `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Los WebMethods TPV v3 conservan `Permissions.Anyone` y exigen token activo `USER`/`MEMBER` solo para autenticación y atribución; no replican roles, staff ni `MapaStaff`. La invocación directa con identidad Wix activa es una limitación conocida y aceptada; no describirla como protegida por la visibilidad de página.
 - **Configuración de código:** `internalConfig.js` no contiene `FISCAL_RUNTIME_POLICY`, `LEDGER_WRITES_ENABLED`, `ACCOUNTING_LEDGER_WRITES_ENABLED`, `ALLOW_SIMULATION_RECORDS` ni `CUSTOMER_NOTIFICATIONS_ENABLED`. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false` siguen vigentes por falta de serialización/idempotencia laboral completa; no son bloqueos del TPV.
 - **Writers de movimientos:** `cajas.web.js::registerManualTransaction()` sigue siendo consumido por `registerBookingPayment()` y por una ruta de caja/booking legacy; `eventLog.js::registrarEventoEconomico()` sigue siendo usado por webhooks de pedidos y rectificaciones. No son duplicados eliminables sin migrar esos consumidores y reconciliar contratos, firma/QR y persistencia. No se unifican en esta limpieza.
-- **PR abiertas observadas:** #1090, #1088, #1087, #1053, #1052 y #1072. No se fusionan automáticamente: documentación M365, runtime y AEAT requieren revisión/aceptación separada.
+- **PRs abiertas en el corte anterior:** #1090, #1088, #1087, #1053, #1052 y #1072. Su estado actualizado se documenta en la auditoría de cierre y en el registro de consolidación de esta sesión.
 - **Wix/CMS/SharePoint:** no modificados en esta intervención. Sincronización del SHA con Wix, configuración efectiva de roles, CMS read-back, ejecución de jobs, SharePoint write/read-back y Runtime siguen [No comprobado].
 - **Resultado de doble pasada:** se actualizarán los documentos rectores obsoletos y se retirará duplicidad documental comprobada. No se elimina código con consumidores vigentes ni se alteran writers fiscales, legacy, hooks, WebMethods o datos sin contrato de migración verificado.
+
+**Auditoría M365 de conectores y SharePoint:** [`docs/audits/M365-CONNECTOR-ACCESS-REVIEW-2026-12-11.md`](audits/M365-CONNECTOR-ACCESS-REVIEW-2026-12-11.md).
+
+Este archivo registra el último estado comprobado de GitHub y Wix. Los snapshots anteriores se conservan como evidencia histórica, no como estado actual.
 
 ## 1. GitHub y CI
 
