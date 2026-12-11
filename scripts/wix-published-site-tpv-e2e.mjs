@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
 
@@ -43,19 +43,6 @@ const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
-function createRecordMarker() {
-    const datePart = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Madrid",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).format(new Date()).replace(/-/g, "");
-    const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
-    const marker = `PRUEBA-${datePart}-${uniquePart}`;
-    if (!isPruebaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
-    return marker;
-}
-
 assert.ok(baseURL && reportPath && moduleRoot, "Missing published-site TPV E2E configuration");
 const configuredRuntimeUrl = validatePublishedSiteUrl(baseURL);
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
@@ -129,7 +116,6 @@ const report = {
     testRunId,
     commitSha,
     runtimeTarget: "PUBLISHED_SITE",
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
     runtimeHost: null,
@@ -895,9 +881,7 @@ async function run() {
     await frame.locator("#openCash").click();
     await frame.locator("#openingCash").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#openingCash").fill(openingCash.display);
-    const openingMarker = createRecordMarker();
-    const openingReason = withPruebaPrefix("APERTURA CONTROLADA " + testRunId.slice(0, 8), openingMarker, "APERTURA CONTROLADA");
-    report.openingMarker = openingMarker;
+    const openingReason = "APERTURA CONTROLADA " + testRunId.slice(0, 8);
     await frame.locator("#openingReason").fill(openingReason);
     await frame.locator("#modalConfirm").click();
 
@@ -969,9 +953,7 @@ async function run() {
     await frame.locator("#cashIn").click();
     await frame.locator("#movementAmount").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#movementAmount").fill("1,00");
-    const cashMovementMarker = createRecordMarker();
-    await frame.locator("#movementConcept").fill(withPruebaPrefix("Entrada de efectivo E2E TPV", cashMovementMarker, "MOVIMIENTO CAJA"));
-    report.cashMovementMarker = cashMovementMarker;
+    await frame.locator("#movementConcept").fill("Entrada de efectivo E2E TPV " + testRunId.slice(0, 8));
     await frame.locator("#modalConfirm").click();
 
     const cashEnvelope = await captureUiOperation(frame, "CASH_MOVEMENT_RES", "CASH_MOVEMENT");
@@ -1005,11 +987,9 @@ async function run() {
     );
     assert.ok(testService, "No fixed-price EUR service is available for the pending-sale E2E case");
     const saleIdempotencyKey = randomUUID();
-    const pendingSaleMarker = createRecordMarker();
     const saleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: saleIdempotencyKey,
-        recordMarker: pendingSaleMarker,
         contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [],
@@ -1040,7 +1020,6 @@ async function run() {
     };
 
     report.pendingSale = {
-        recordMarker: pendingSaleMarker,
         testRunId,
         idempotencyKey: pendingSale.idempotencyKey,
         orderId: pendingSale.orderId,
@@ -1072,8 +1051,7 @@ async function run() {
     assert.ok(firstPartialMinor > 0 && secondPartialMinor > 0,
         "The selected service total is too small for a two-part payment smoke test");
     const firstPartialIntentId = randomUUID();
-    const firstPartialMarker = createRecordMarker();
-    const firstPartialReference = withPruebaPrefix("E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase(), firstPartialMarker, "PAGO PARCIAL TARJETA");
+    const firstPartialReference = "E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
     const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1132,8 +1110,7 @@ async function run() {
 
     phase = "partial-payment-final-bizum";
     const secondPartialIntentId = randomUUID();
-    const secondPartialMarker = createRecordMarker();
-    const secondPartialReference = withPruebaPrefix("E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase(), secondPartialMarker, "PAGO PARCIAL BIZUM");
+    const secondPartialReference = "E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1193,11 +1170,9 @@ async function run() {
     phase = "cash-sale-register";
     report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
-    const cashSaleMarker = createRecordMarker();
     const cashSaleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
-        recordMarker: cashSaleMarker,
         contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [{
@@ -1216,7 +1191,6 @@ async function run() {
     assert.ok(cashSale.paymentId, "Wix offline cash paymentId missing");
     assert.ok(cashSale.ledgerMovementId, "TPV cash payment ledgerMovementId missing");
     report.cashSale = {
-        recordMarker: cashSaleMarker,
         testRunId,
         idempotencyKey: cashSaleIdempotencyKey,
         orderId: cashSale.orderId,
@@ -1282,8 +1256,7 @@ async function run() {
         "Cash refund quote must be a positive integer number of cents");
 
     const refundIdempotencyKey = randomUUID();
-    const refundMarker = createRecordMarker();
-    const refundReason = withPruebaPrefix("Devolución ficticia E2E", refundMarker, "DEVOLUCION E2E");
+    const refundReason = "Devolución ficticia E2E";
     const refundPayload = {
         saleId: cashSale.saleId,
         sessionId,
@@ -1354,7 +1327,6 @@ async function run() {
         saleId: refundData.saleId,
         amountMinor: Number(refundData.amountMinor),
         paymentMethod: refundData.paymentMethod,
-        reasonMarker: refundMarker,
         persisted: refundData.persisted === true,
         requiresReconciliation: refundData.requiresReconciliation === true,
         idempotentReplay: refundReplay.replayed === true,
@@ -1370,12 +1342,10 @@ async function run() {
 
     async function registerManualOfflineSale(method, prefix) {
         const idempotencyKey = randomUUID();
-        const recordMarker = createRecordMarker();
-        const externalReference = withPruebaPrefix(prefix + "-" + randomUUID().slice(0, 8).toUpperCase(), recordMarker, "PAGO " + prefix);
+        const externalReference = prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
-            recordMarker,
             contactId: testCustomerContactId,
             lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
             payments: [{
@@ -1407,7 +1377,6 @@ async function run() {
         assert.equal(readback.paymentSelection[0].externalPaymentConfirmed, true);
         assert.equal(readback.paymentSelection[0].confirmed, true);
         return {
-            recordMarker,
             testRunId,
             idempotencyKey,
             orderId: sale.orderId,
