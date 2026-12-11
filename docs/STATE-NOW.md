@@ -18,7 +18,7 @@ Este archivo es el único estado vivo. El historial anterior se conserva en [STA
 
 - #1095, #1096 y #1097 integradas en main. CI post-merge: Layer 1 52 suites/642 PASS; Layer 2 26/293; suite completa 140/1.227; SDK, ESLint y Gitleaks SUCCESS.
 - PR #1098 está abierta, no fusionada; checks Backend quality gates y Gitleaks SUCCESS en HEAD `9901d0149639ad9ca75d00fd7a9edc69ad5c2559`.
-- PR #1099 está abierta Draft. En HEAD de código `b51d608c1beb5f4325ea78ae3808af9cf7dce3f1`, Backend quality gates y Gitleaks SUCCESS; el HEAD posterior con limpieza documental `23ccfe4b8575186790d27ae33b4440ca5d819c76` tiene checks en curso.
+- PR #1099 está abierta Draft. CI offline completada SUCCESS sobre el código y la limpieza de módulos: Layer 1 52 suites/644 PASS; Layer 2 26/293; suite completa 140/1.229; verificadores SDK, ESLint y Gitleaks SUCCESS. No equivale a Wix Runtime; consultar los checks del HEAD actual antes de cualquier merge.
 - PRs abiertas adicionales: #1093 (Draft QA preflight), #1052 (Draft AEAT), #1053 (Draft Runtime), #1072 (Draft QR). No reutilizar su CI si cambia su HEAD.
 - Rama en curso: `fix/dual-exposure-gap-fail-closed-20261211`. Corrige la aceptación accidental de `null`/vacío como gap cero y añade tests; pendiente CI y revisión.
 
