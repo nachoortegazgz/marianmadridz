@@ -213,6 +213,12 @@ function seedService(row, nativeOverrides = {}) {
     mainSlug: row.slug ? { name: row.slug } : null,
     addOnDetails: nativeAddonDetails,
     staffMemberIds: Array.isArray(nativeOverrides.staffMemberIds) ? nativeOverrides.staffMemberIds : [],
+    schedule: {
+      availabilityConstraints: {
+        durations: [{ minutes: Number(row.phase1Duration) }],
+        sessionDurations: [Number(row.phase1Duration)],
+      },
+    },
     onlineBooking: { enabled: row.onlineBooking !== false },
     payment: {
       rateType: "FIXED",
@@ -248,6 +254,9 @@ function baseServiceRow(over = {}) {
     inPersonPayment: true,
     ...over,
   };
+  if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'phase2Duration')) {
+    row.phase2Duration = 60;
+  }
   if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'totalDuration')) {
     row.totalDuration =
       Number(row.phase1Duration) +
@@ -360,6 +369,53 @@ test('RES-MAP-01B preserves a native 20-minute service duration', async () => {
   assert.ok(!('phase2Duration' in mapped));
 });
 
+test('RES-MAP-01C rejects Wix native duration drift from ServiciosCatalogo.phase1Duration', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({
+    totalDuration: 30,
+    phase1Duration: 30,
+    phase2Duration: 0,
+    exposureDuration: 0,
+  });
+  seedService(row, {
+    schedule: {
+      availabilityConstraints: {
+        durations: [{ minutes: 150 }],
+        sessionDurations: [150],
+      },
+    },
+  });
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(row),
+    /Wix Bookings duration \(150\) must equal ServiciosCatalogo\.phase1Duration \(30\)/,
+  );
+});
+
+test('RES-MAP-02C rejects linked F2 duration that differs from parent phase2Duration', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const f2 = baseServiceRow({
+    clientHidden: true,
+    phase1Duration: 40,
+    totalDuration: 40,
+  });
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2.serviceId,
+    phase1Duration: 30,
+    exposureDuration: 10,
+    phase2Duration: 45,
+    totalDuration: 85,
+  });
+  seedService(f1);
+  seedService(f2);
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(f1),
+    /linked phase duration \(40\) must equal phase2Duration \(45\)/,
+  );
+});
+
 test('RES-MAP-02B rejects inconsistent dual totalDuration', async () => {
   resetState();
   await invalidateStaffCache();
@@ -409,7 +465,10 @@ test('RES-MAP-02 dual service requires exact total=p1+exp+p2 and keeps linkedPha
     totalDuration: '105',
   });
   seedService(row);
-  seedService(baseServiceRow({ serviceId: linked, clientHidden: true, allowCombine: false }));
+  seedService(baseServiceRow({
+    serviceId: linked, clientHidden: true, allowCombine: false,
+    phase1Duration: 30, totalDuration: 30,
+  }));
   const mapped = await RW._mapServiceImport2ToUX(row);
   assert.strictEqual(mapped.allowCombine, true);
   assert.strictEqual(mapped.phase1Duration, 60);
@@ -1010,7 +1069,7 @@ test('RES-DUAL-04 dual pair: exact exposure gap and same staff; no slot snapshot
     exposureDuration: 10, phase2Duration: 30,
   });
   seedService(row);
-  seedService(baseServiceRow({ serviceId: f2, clientHidden: true }));
+  seedService(baseServiceRow({ serviceId: f2, clientHidden: true, phase1Duration: 30, totalDuration: 30 }));
   seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
   slotsState.responses.set(row.serviceId, [availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1])]);
   slotsState.responses.set(f2, [availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1])]);
@@ -1038,7 +1097,7 @@ test('RES-DUAL-04B customer availability returns only visible slots and persists
     phase2Duration: 30,
   });
   seedService(row);
-  seedService(baseServiceRow({ serviceId: f2, clientHidden: true }));
+  seedService(baseServiceRow({ serviceId: f2, clientHidden: true, phase1Duration: 30, totalDuration: 30 }));
   seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
 
   slotsState.responses.set(row.serviceId, [
