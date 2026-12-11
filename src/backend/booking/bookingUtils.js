@@ -67,7 +67,26 @@ export {
     resolveExpectedSlotMinutes,
     computeTotalDuration,
     validateSlotDuration
+
 };
+
+/**
+ * Normalize the required F1 exposure gap in minutes.
+ * Zero is valid; missing, blank, non-numeric and negative values fail closed.
+ */
+export function normalizeExposureDurationMinutes(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        (typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && value.trim() === "")
+    ) {
+        return null;
+    }
+
+    const minutes = Number(value);
+    return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
+}
 
 // ============================================================================
 // NORMALIZACION DE COMPARACION (UTILS-15)

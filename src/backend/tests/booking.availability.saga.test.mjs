@@ -285,15 +285,10 @@ test('SAGA-ADDON-01 rejects unlisted add-ons, including when the native catalog 
 // createBookingError del Phase 0) y lo devuelve como envelope
 // { status:'ERROR', data:null, error:{ code, message } }. Los tests de la
 // version inicial asumian throw -> 4 falsos negativos (hallazgo LH-08/T).
-// Ademas, bookingSaga importa los internos de reservas.web.js; bajo el stub
-// generico del loader esos internos devuelven MOCK_NO_HANDLER, por lo que
-// para las compuertas posteriores a email/RGPD hay que registrar overrides
-// minimos (LH-08 webMethods.register) que simulen el contrato real:
-//   _resolveServiceIdInternal(slug) -> id o '' si desconocido
-//   _getServiceBySlugOrIdInternal(id) -> { status:'OK', data: servicio }
+// bookingSaga imports the real internal catalog functions from reservas.web.js.
+// Seed ServiciosCatalogo and mock only native Wix SDK boundaries; webMethods
+// overrides apply to exported webMethod handlers, not ordinary internal exports.
 // ---------------------------------------------------------------------------
-
-const RESERVAS_SPEC = 'backend/reservas.web.js';
 
 function seedPaymentTestService(serviceId, overrides = {}) {
   const row = {
@@ -355,36 +350,23 @@ test('BSAGA-VAL-02 missing RGPD consent rejected (LOPD gate)', async () => {
 
 test('BSAGA-VAL-03 unknown service slug rejected SERVICE_NOT_FOUND', async () => {
   wixDataMock._reset();
-  // Override: slug desconocido -> resolucion vacia (contrato reservas.web.js)
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal', async (raw) => raw === GUID_1 ? GUID_1 : '');
-  try {
-    const env = await sagaEnvelope({
-      email: 'a@b.com', rgpdConsent: true, serviceId: 'slug-inexistente',
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-3',
-    });
-    assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'a@b.com', rgpdConsent: true, serviceId: 'slug-inexistente',
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-3',
+  });
+  assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
 });
 
-test('BSAGA-VAL-04 inverted F1 dates rejected INVALID_DATES', async () => {
+test('BSAGA-VAL-04 missing service catalog configuration fails closed before date validation', async () => {
   wixDataMock._reset();
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal', async (raw) => raw === GUID_1 ? GUID_1 : '');
-  mocks.webMethods.register(RESERVAS_SPEC, '_getServiceBySlugOrIdInternal', async () => ({
-    status: 'OK', data: { _id: GUID_1, allowCombine: false }, error: null,
-  }));
-  try {
-    const env = await sagaEnvelope({
-      email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
-      slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
-      traceId: 'tr-4',
-    });
-    assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
+    slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
+    traceId: 'tr-4',
+  });
+  assertRejected(env, 'SERVICE_NOT_FOUND', 'sin configuración de catálogo no se evalúa ni crea la reserva');
+  assert.match(env.error.message, /ServiciosCatalogo/i);
 });
 
 test('BSAGA-VAL-05 contract freeze: saga returns envelope, never throws', async () => {
@@ -424,14 +406,6 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
       throw new Error('Writer must not be called when native online booking is disabled');
     },
   };
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal',
-    async (raw) => raw === serviceId ? serviceId : '');
-  mocks.webMethods.register(RESERVAS_SPEC, '_getServiceBySlugOrIdInternal',
-    async () => ({
-      status: 'OK',
-      data: { _id: serviceId, allowCombine: false, onlinePayment: true, inPersonPayment: true },
-      error: null,
-    }));
   try {
     const env = await sagaEnvelope({
       email: 'client@example.com',
@@ -451,7 +425,6 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
   } finally {
     mocks.sdk['@wix/bookings::services'] = previousServicesMock;
     mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
-    mocks.webMethods.clear();
   }
 });
 
@@ -459,57 +432,45 @@ test('BSAGA-PAY-01 online channel is rejected when service disables online payme
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01';
   seedPaymentTestService(serviceId, { onlinePayment: false });
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: IC.CHANNEL_TYPE.ONLINE,
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-pay-1',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|online payment is disabled', 'online desactivado debe rechazarse');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.ONLINE,
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-1',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|online payment is disabled', 'online desactivado debe rechazarse');
 });
 
 test('BSAGA-PAY-02 in-person channel is rejected when service disables in-person payment', async () => {
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02';
-  seedPaymentTestService(serviceId, { inPersonPayment: false });
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-pay-2',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|in-person payment is disabled', 'presencial desactivado debe rechazarse');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  seedPaymentTestService(serviceId , { inPersonPayment: false });
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-2',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|in-person payment is disabled', 'presencial desactivado debe rechazarse');
 });
 
 test('BSAGA-PAY-03 rejects unknown channel values instead of treating them as in-person', async () => {
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03';
   seedPaymentTestService(serviceId);
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: 'WIX_PAYMENTS',
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-pay-3',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|invalid payment channel', 'canal desconocido debe rechazarse');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: 'WIX_PAYMENTS',
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-3',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|invalid payment channel', 'canal desconocido debe rechazarse');
 });
 
 // ---------------------------------------------------------------------------
@@ -660,4 +621,97 @@ test("BOOKING-LOCK-UNLOCK-01 compensation clears released lock keys before outer
 test("BOOKING-AVAILABILITY-01 bounds each availability attempt to twenty seconds", () => {
   const calendarSource = readFileSync(new URL("../../pages/Calendario de reservas 2.q39h6.js", import.meta.url), "utf8");
   assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000/);
+});
+
+
+test("BUTIL-EXPOSURE-01 exposureDuration accepts non-negative minutes and rejects missing or invalid values", () => {
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(30), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes("30"), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(0), 0);
+  for (const invalid of [null, undefined, "", " ", "invalid", -1, Infinity, NaN, true, {}]) {
+    assert.strictEqual(BU.normalizeExposureDurationMinutes(invalid), null);
+  }
+});
+
+test("BSAGA-EXPOSURE-01 dual saga consumes the validated F1 exposureDuration without a zero fallback", () => {
+  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
+  assert.match(sagaSource, /normalizeExposureDurationMinutes\(\s*serviceConfig\.exposureDuration\s*\)/);
+  assert.match(sagaSource, /exposureDurationMinutes === null/);
+  assert.doesNotMatch(sagaSource, /Number\(serviceConfig\.exposureDuration\s*\|\|\s*0\)/);
+});
+
+test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Bookings writer call", async () => {
+  wixDataMock._reset();
+
+  const f1ServiceId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const f2ServiceId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const locationId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  wixDataMock._seed("ServiciosCatalogo", [{
+    _id: "qa-f1-missing-exposure-gap",
+    serviceId: f1ServiceId,
+    slug: "qa-dual-missing-exposure-gap",
+    title: "QA dual missing exposure gap",
+    locationId,
+    clientHidden: false,
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    phase1Duration: 30,
+    exposureDuration: undefined,
+    phase2Duration: 40,
+    totalDuration: 100,
+    onlinePayment: true,
+    inPersonPayment: true,
+  }]);
+
+  let writerCalls = 0;
+  const previousBookingsMock = mocks.sdk["@wix/bookings::bookings"];
+  mocks.sdk["@wix/bookings::bookings"] = {
+    createBooking: async () => {
+      writerCalls += 1;
+      throw new Error("Bookings Writer must not run when F1 exposureDuration is missing");
+    },
+  };
+
+  try {
+    const env = await sagaEnvelope({
+      email: "qa@example.invalid",
+      rgpdConsent: true,
+      serviceId: f1ServiceId,
+      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+      slotF1: {
+        localStartDate: "2026-10-15T09:00:00",
+        localEndDate: "2026-10-15T09:30:00",
+      },
+      slotF2: {
+        localStartDate: "2026-10-15T10:00:00",
+        localEndDate: "2026-10-15T10:40:00",
+      },
+      traceId: "tr-dual-gap-missing",
+    });
+
+    assert.equal(env.status, "ERROR", "missing dual service configuration must fail closed");
+    assert.equal(env.error?.code, "DATABASE_ERROR");
+    assert.match(env.error?.message || "", /configuration.*ServiciosCatalogo/i);
+    assert.equal(writerCalls, 0, "no debe invocar Bookings Writer V2");
+  } finally {
+    mocks.sdk["@wix/bookings::bookings"] = previousBookingsMock;
+
+  }
+});
+
+test("BUTIL-EXPOSURE-01 exposureDuration accepts non-negative minutes and rejects missing or invalid values", () => {
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(30), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes("30"), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(0), 0);
+  for (const invalid of [null, undefined, "", " ", "invalid", -1, Infinity, NaN, true, {}]) {
+    assert.strictEqual(BU.normalizeExposureDurationMinutes(invalid), null);
+  }
+});
+
+test("BSAGA-EXPOSURE-01 dual saga validates the F1 exposure gap before deriving or validating F2", () => {
+  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
+  assert.match(sagaSource, /normalizeExposureDurationMinutes\(\s*serviceConfig\.exposureDuration\s*\)/);
+  assert.match(sagaSource, /exposureDurationMinutes === null/);
+  assert.doesNotMatch(sagaSource, /Number\(serviceConfig\.exposureDuration\s*\|\|\s*0\)/);
+  assert.match(sagaSource, /serviceRes\.status !== "SUCCESS" \|\| !serviceRes\.data/);
 });

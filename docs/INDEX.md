@@ -5,26 +5,32 @@
 **Guía rápida:** [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md).
 
 ## Contratos activos
+
 - [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) — autoridad y reglas de intervención.
 - [PROJECT-CANON](PROJECT-CANON.md) — arquitectura e invariantes.
-- [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — QA y efectos externos.
+- [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — capas de prueba y efectos externos.
 - [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — TPV, caja y Cierre Z.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md) — diccionario; prevalece la lectura CMS live.
 
-## Integraciones y auditorías actuales
+## Integraciones y auditorías
+
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
-- [WIX-DESTINATION-SOURCE-FIELD-LINEAGE](audits/WIX-DESTINATION-SOURCE-FIELD-LINEAGE-2026-12-11.md) — campos destino ↔ origen Wix.
-- [MONTHLY-FOLDER-ROUTING](audits/MONTHLY-FOLDER-ROUTING-PREDEPLOY-2026-12-11.md) — router heredado.
-- PR [#1103](https://github.com/nachoortegazgz/marianmadridz/pull/1103), [#1104](https://github.com/nachoortegazgz/marianmadridz/pull/1104), [#1105](https://github.com/nachoortegazgz/marianmadridz/pull/1105) — abiertas, no fusionadas.
+- [WIX-DESTINATION-SOURCE-FIELD-LINEAGE](audits/WIX-DESTINATION-SOURCE-FIELD-LINEAGE-2026-12-11.md).
+- [MONTHLY-FOLDER-ROUTING](audits/MONTHLY-FOLDER-ROUTING-PREDEPLOY-2026-12-11.md).
 - [AEAT Phase 2B status](integraciones/AEAT-PHASE2B-STATUS-2026-12-11.md).
+- [Seguimiento post-fusión y gate Runtime (evidencia histórica, 2026-12-11)](audits/2026-12-11-post-merge-runtime-followup.md).
 
-## Código y pruebas
-- [Backend](../src/backend/README.md) · [TPV](../src/backend/tpv/README.md).
+## Runtime y pruebas
+
+- [Preview Sandbox TPV runbook](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+- [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Smoke público](../scripts/wix-runtime-site-smoke.mjs): HTTPS read-only; no es E2E autenticado.
+- [Smoke público](../scripts/wix-runtime-site-smoke.mjs): HTTPS anónimo/read-only; no es E2E autenticado.
+- [Workflow Preview](../.github/workflows/wix-preview-sandbox-tpv.yml): manual y read-only.
 
 ## Históricos
+
 [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y handoffs antiguos se conservan para trazabilidad, no se cargan por defecto. No usar cifras/estados históricos como actuales.
