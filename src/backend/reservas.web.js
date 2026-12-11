@@ -934,7 +934,10 @@ export async function revalidateExactAvailabilitySlot({
             (Array.isArray(nativeAddonIds) ? nativeAddonIds : []).map((id) => _safeTrim(id)).filter((id) => _looksLikeGuid(id))
         )).sort();
         let rawSlot = null;
-        if (normalizedNativeAddonIds.length > 0) {
+        // Hidden F2 slots can be bookable=false solely because online booking is disabled.
+        // Revalidate them through ListAvailabilityTimeSlots, which preserves the
+        // internalPhase policy exception; GetAvailabilityTimeSlot returns SLOT_NOT_FOUND.
+        if (normalizedNativeAddonIds.length > 0 || internalPhase === true) {
             const listPayload = {
                 serviceId: String(resolvedServiceId),
                 fromLocalDate: start,
