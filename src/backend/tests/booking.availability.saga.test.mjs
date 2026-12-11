@@ -407,7 +407,16 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
     getService: async (requestedId) => {
       nativeLookupCalls += 1;
       assert.equal(requestedId, serviceId);
-      return { id: serviceId, onlineBooking: { enabled: false } };
+      return {
+        id: serviceId,
+        schedule: {
+          availabilityConstraints: {
+            durations: [{ minutes: 60 }],
+            sessionDurations: [60],
+          },
+        },
+        onlineBooking: { enabled: false },
+      };
     },
   };
   mocks.sdk['@wix/bookings::bookings'] = {
