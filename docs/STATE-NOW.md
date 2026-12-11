@@ -362,3 +362,12 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - No hay ejecución de app-only Wix Runtime, carga sintética ni read-back SHA-256 acreditados. El conector disponible es delegado y no prueba la identidad de aplicación Wix.
 - No se encontró herramienta conectada para administrar Power Automate; PA-C3-01/02 siguen sin crear/verificar. No se ha escrito ningún archivo en SharePoint en esta sesión.
 - Se actualiza el plan de ejecución M365 con la evidencia, límites y secuencia pendiente. No se fusionó PR, no se desplegó Wix, no se alteraron datos ni permisos y el estado productivo continúa NO-GO.
+
+
+## Addendum — endurecimiento preventivo de Capa 3 — 2026-12-11
+
+- En PR #1052 se restringió `uploadAndVerifySharePointPackage` a manifiestos `SYNTHETIC_TEST / ACCOUNTING_REVIEW_DRAFT / INTERNAL_DRAFT_ONLY`; el control se ejecuta antes de recuperar credenciales o llamar a Graph. Se eliminó la ruta de escritura a `05_Paquetes_Gestoria_Trimestral` para `PRODUCTION_CANDIDATE`. La única ruta de escritura permitida en C3 es `_QA_SINTETICO`.
+- El diagnóstico Graph diferencia correctamente token adquirido y sitio accesible si falla una fase posterior. Contratos estáticos añadidos para estas reglas.
+- Commits `69bf7fe3704c0fd9ecf9d94a5489952db3db73f4` y `48274e8dd0a86fd9fc141e0ec4a871d50a95a692`. PR #1052 continúa Draft/no merge.
+- La lectura posterior confirma los archivos actualizados, pero no hay todavía workflow CI en el nuevo HEAD; no declarar los nuevos cambios validados. CI del HEAD anterior no los cubre.
+- Sin cambios en Wix Runtime, SharePoint, secretos, permisos, datos, Power Automate o producción. La entrega E2E app-only y los flujos siguen pendientes.
