@@ -1,32 +1,32 @@
 # Release readiness — Marian Madrid
 
 **Estado vivo y evidencia:** [STATE-NOW](STATE-NOW.md).  
-**Veredicto vigente:** **NO-GO comercial**.
+**Veredicto vigente:** **NO-GO comercial y fiscal**.
 
-Este documento define únicamente los gates de aceptación. No replica SHA, runs, inventarios CMS ni listas operativas; esos datos pertenecen a STATE-NOW y DEPLOYMENT-PENDING-CHECKLIST.
+Este documento define gates de aceptación; los SHA, runs, inventarios y evidencias fechadas se mantienen en STATE-NOW y en las auditorías enlazadas.
 
 ## Matriz de aceptación
 
-| Dominio | Estado comprobado | Gate de aceptación |
+| Dominio | Estado comprobado | Gate para aceptación |
 |---|---|---|
-| Código / CI offline | CI pre-merge de PRs integradas y CI post-merge en seguimiento en STATE-NOW. | Todos los checks requeridos verdes en el SHA exacto que se pretende integrar. Revisar también reglas de lint desactivadas y seguridad del diff. |
-| TPV / autorización | [Verificado en código] PR #1039 integrada en main: identidad TPV v3 acepta token activo USER/MEMBER sin filtro adicional de staff/rol/MapaStaff. La autorización de página sigue siendo nativa Wix. | Confirmar en Wix Runtime que colaboradores USER y miembros MEMBER autorizados por la página pueden operar; comprobar atribución/rate limit y que no existe otro filtro en las rutas legacy que sigan dentro del alcance. |
-| Wix / despliegue | Sitio en Draft; sincronización de main con Wix no acreditada. | Verificar sincronización del código y publicación autorizada. No inferir despliegue desde GitHub. |
-| Smoke público | Runbook disponible; ejecución no acreditada. | Navegación HTTPS read-only; sin login, storage state ni acciones de negocio. |
-| Bookings V2 | Correcciones integradas; E2E Runtime no acreditado. | Reserva simple y dual, gap, cancelación/reprogramación, idempotencia y conciliación con read-back. |
-| TPV / caja | CI offline disponible; ciclo Runtime no acreditado. | Apertura, venta, cobro registrado, devolución, movimientos, Ticket X, arqueo por medio, segundo conteo y Cierre Z manual con read-back. |
-| Fiscal / SIF / Veri*Factu | Singleton fiscal ausente; firmador externo incompleto. | Identidad real del emisor y declaración responsable SIF, firmador operativo, pruebas normativas y aceptación fiscal separada. |
-| SharePoint | Código presente; permisos y escritura real no acreditados. | Permiso Graph site-specific, upload, metadatos, read-back y checksum en el tenant autorizado. |
-| Hardware | No comprobado. | Impresora, cajón y terminal físico probados en el entorno previsto. |
-| Aceptación operativa | Pendiente. | Aprobación explícita del propietario tras cerrar los gates aplicables. |
+| Código / CI | PR #1158 integrada; CI offline y Gitleaks SUCCESS en el HEAD de PR fusionado. Auditoría npm omitida en pull_request. | Repetir CI en cualquier cambio posterior y revisar el SHA exacto. No equiparar CI offline con Runtime. |
+| Barrera Capa 3 | `EXTERNAL_INTEGRATION_READ_ONLY=true`; preparación de paquete y entrega Graph/SharePoint bloqueadas antes de efectos laterales. | Mantener bloqueada hasta entorno sintético aislado, permisos efectivos verificados y aprobación específica de pruebas de escritura. |
+| Wix / publicación | Sitio en estado `Draft`; SHA de GitHub no acredita sincronización Velo. Smoke público previo devolvió HTTP 404, causa no determinada. | Confirmar publicación/dominio en Wix Dashboard, identificar SHA Velo y ejecutar Preview/Runtime controlado. |
+| CMS / permisos | 42 colecciones; 11 esquemas críticos revisados. Vocabularios de permisos CMS y Data Permissions API requieren reconciliación. | Matriz efectiva por colección, identidad y operación; no ampliar permisos por inferencia. |
+| Bookings | Corrección de duración nativa F1/F2 integrada y verificada por lecturas/slots; persistencia E2E no acreditada. | E2E simple/dual, gap, cancelación, reprogramación, notificaciones aisladas y read-back. |
+| TPV / caja | Contratos y validadores offline; ciclo comercial Runtime no acreditado. Pagos legacy de reservas y TPV v3 mantienen contratos distintos sobre MovimientosCaja. | Prueba autenticada aislada de sesión, ventas, pagos, devoluciones, arqueo y Cierre Z manual; conciliar ledger/proyección. |
+| SharePoint / Graph | Bibliotecas y grupos inspeccionados; pertenencia efectiva y permisos del principal Graph no acreditados. | Verificar ACL y principal site-specific; upload sintético, metadatos, read-back y checksum en biblioteca aislada. |
+| Fiscal / AEAT / Veri*Factu | Latch Capa 3 activo; estructuras AEAT ausentes del CMS consultado; producción no aprobada. | Validar esquemas, firma, hash, QR, registros y correspondencia legal con especificaciones oficiales; TEST_EXTERNAL aislado. No remitir a producción. |
+| Automatizaciones | 15 cron jobs configurados; varios escriben datos operativos/comerciales. No hay certificación read-only global. | Inventariar triggers, webhooks y escritores; acordar ventana de pruebas y continuidad antes de aislar/desactivar procesos. |
+| Aceptación | Pendiente. | Aprobación explícita del propietario y responsables aplicables tras cerrar los gates. |
 
 ## Reglas de decisión
 
 - CI PASS acredita únicamente los checks ejecutados en el SHA indicado.
-- El smoke público no acredita identidad, backend autenticado, CMS ni persistencia.
-- El modo Test de Wix no demuestra por sí solo aislamiento de writers manuales ni de efectos externos.
-- No declarar Runtime PASS con mocks, análisis estático, lint o CI offline.
-- No borrar ni sobrescribir ledgers, movimientos contabilizados o cierres finalizados; corregir mediante eventos trazables append-only.
-- No habilitar cargos reales, firma fiscal productiva ni remisiones AEAT por el mero hecho de completar el código.
+- Lecturas de esquemas no demuestran integridad de registros, captura legal ni correspondencia fiscal completa.
+- Smoke público anónimo no acredita identidad, backend autenticado, CMS ni persistencia.
+- Preview no es sandbox por defecto; verificar datos, automatizaciones y notificaciones.
+- No borrar ni sobrescribir ledgers, movimientos contabilizados o cierres finalizados. Cualquier corrección económica debe ser trazable y autorizada.
+- No habilitar cargos reales, firma fiscal productiva, entrega Graph ni remisiones AEAT por el mero hecho de completar código.
 
-**GO comercial** solo tras evidencia de los gates aplicables y aprobación expresa del propietario.
+**GO comercial/fiscal** solo tras evidencia de los gates aplicables y aprobación expresa del propietario.
