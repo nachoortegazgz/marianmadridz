@@ -20,9 +20,9 @@
 ## 2.1 Separación de escritores de caja — deuda abierta
 
 - Las ventas presenciales TPV v3 escriben sus eventos operativos en `TransaccionesTPV`, `MovimientosCaja` y `ControlOperativo`; el Ticket Z v3 se persiste en `MovimientosCaja`.
-- Los pagos confirmados de reservas online todavía utilizan `cajas.web.js::registerBookingPayment()` desde `citasManager.web.js`; `crons.js` conserva una ruta de recuperación fiscal `FISCAL_LEDGER` hacia ese writer legacy.
-- `HistoricoCierresZ` y los writers fiscales legacy se conservan por sus contratos/históricos. No son el writer del Ticket Z v3.
-- No migrar ni retirar estos writers hasta definir el puerto de pago de reserva, idempotencia por `bookingId`, equivalencia fiscal, lock compartido, recuperación y read-back. La separación actual es deuda explícita, no una caja unificada.
+- Los pagos confirmados de reservas online todavía utilizan `cajas.web.js::registerBookingPayment()` desde `citasManager.web.js`; `crons.js` conserva una ruta de recuperación fiscal `FISCAL_LEDGER` hacia ese writer legacy. Ese writer también inserta en `MovimientosCaja`, pero mantiene el contrato legacy de transacción fiscal/proyección `CajaActual`; no comparte la secuencia/hash/lock append-only de TPV v3.
+- `HistoricoCierresZ` y sus writers fiscales legacy se conservan por sus contratos/históricos. No son el writer del Ticket Z v3, que se registra en `MovimientosCaja` con el contrato TPV v3.
+- No migrar ni retirar estos writers hasta definir el evento de pago online sin sesión física abierta, idempotencia por `bookingId`/`orderId`, equivalencia fiscal, lock adecuado, recuperación y read-back. La deuda es la coexistencia de dos contratos/writers sobre la caja, no dos colecciones físicas de movimientos.
 
 ## 3. Flujo de interfaz y backend
 
