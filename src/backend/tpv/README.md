@@ -13,9 +13,16 @@
 ## 2. Frontera de acceso — decisión vigente del propietario
 
 - La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página.
-- Los WebMethods TPV v3 declaran `Permissions.Anyone`; no aplican guards de identidad, token, siteId, rol o `MapaStaff`. `auth.getTokenInfo()` se usa solo para atribución opcional.
+- Los WebMethods TPV v3 declaran `Permissions.Anyone` en la frontera Wix y exigen autenticación de servidor: `getTpvIdentityContext()` se ejecuta directamente o a través de `getTpvOperatorContext()` / `resolveTpvContext()` y requiere token activo `USER` o `MEMBER`. Las identidades anónimas/no resueltas se rechazan. No se aplica RBAC adicional por rol, staff, siteId o `MapaStaff`; la página mantiene sus permisos nativos Wix.
 - `MapaStaff` puede aportar datos de directorio y nombre visible; nunca concede ni bloquea acceso a la TPV.
-- **Riesgo explícito:** la visibilidad nativa de página no se transmite a WebMethods. Los endpoints pueden invocarse directamente por quien conozca sus contratos. Esta exposición está aceptada por decisión del propietario; no describir los endpoints como protegidos por los permisos de página ni reintroducir RBAC no solicitado.
+- **Riesgo explícito:** la visibilidad nativa de página no se transmite a WebMethods. Cualquier identidad Wix activa `USER` o `MEMBER` que conozca el contrato puede invocar directamente un WebMethod aunque no tenga acceso a la página. El backend sí rechaza identidades anónimas/no resueltas, pero no replica los roles de página. Esta exposición residual está aceptada por decisión del propietario.
+
+## 2.1 Separación de escritores de caja — deuda abierta
+
+- Las ventas presenciales TPV v3 escriben sus eventos operativos en `TransaccionesTPV`, `MovimientosCaja` y `ControlOperativo`; el Ticket Z v3 se persiste en `MovimientosCaja`.
+- Los pagos confirmados de reservas online todavía utilizan `cajas.web.js::registerBookingPayment()` desde `citasManager.web.js`; `crons.js` conserva una ruta de recuperación fiscal `FISCAL_LEDGER` hacia ese writer legacy.
+- `HistoricoCierresZ` y los writers fiscales legacy se conservan por sus contratos/históricos. No son el writer del Ticket Z v3.
+- No migrar ni retirar estos writers hasta definir el puerto de pago de reserva, idempotencia por `bookingId`, equivalencia fiscal, lock compartido, recuperación y read-back. La separación actual es deuda explícita, no una caja unificada.
 
 ## 3. Flujo de interfaz y backend
 
