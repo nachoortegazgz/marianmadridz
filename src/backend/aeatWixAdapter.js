@@ -71,6 +71,7 @@ function orderLine(item,index,discountAmount,orderTaxIncludedFallback){
  const base=cents(tax.taxableAmount,"line.taxableAmount"),quota=cents(tax.taxAmount,"line.taxAmount"),net=base+quota;
  let discountGross=0;
  if(discountAmount>0){
+  if(typeof tax.taxIncludedInPrice==="boolean"&&typeof orderTaxIncludedFallback==="boolean"&&tax.taxIncludedInPrice!==orderTaxIncludedFallback)return{incomplete:true,reason:"LINE_TAX_INCLUSION_CONFLICT"};
   const taxIncluded=typeof tax.taxIncludedInPrice==="boolean"?tax.taxIncludedInPrice:orderTaxIncludedFallback;
   if(typeof taxIncluded!=="boolean")return{incomplete:true,reason:"LINE_DISCOUNT_TAX_INCLUSION_UNKNOWN"};
   discountGross=taxIncluded?discountAmount:Math.round(discountAmount*(10000+bps)/10000);
