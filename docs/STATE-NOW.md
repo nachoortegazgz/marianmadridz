@@ -1,8 +1,18 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD de `main` comprobado en GitHub para esta auditoría:** `9aad28212d9176f0359f45ed83a035340e2cf47e`. **Último checkpoint funcional de código documentado:** `575edc8f9846cdebe60f7d19723961b94465fd2a`; los commits posteriores incluyen controles Runtime y documentación. **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD de `main` verificado:** `bd3553a645e472efe12b000611de5472a323765b`. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+
+## Consolidación de auditoría y documentación — 2026-12-12
+
+- **[Verificado en GitHub]** PR #1140 integrada en `main` mediante el commit `bd3553a645e472efe12b000611de5472a323765b`. Incluye la corrección del contrato de identidad TPV, el writer canónico de Ticket Z v3 en `MovimientosCaja`, su test de no-escritura y la limpieza de documentación duplicada/obsoleta.
+- **[Verificado en código de main]** El workflow de reservas Preview exige dos confirmaciones independientes: autorización de escrituras Sandbox y confirmación de aislamiento de notificaciones/automatizaciones. Ambas tienen valor predeterminado `false`; el runner exige `WIX_BOOKING_NOTIFICATIONS_GUARDED=YES`. El workflow no desactiva por sí mismo las notificaciones.
+- **[Verificado en código de main]** El runner de reservas conserva el destino Preview Sandbox, almacenamiento de sesión privado y los controles de descubrimiento de reservas simples/duales. No se ejecuta en push ni en pull request.
+- **[Verificado en código]** La PR #1142 reproduce cambios ya integrados por #1140 y no aporta una corrección nueva aplicable; no se debe fusionar de nuevo.
+- **[Verificado en código]** La parte de código de la PR #1141 (guardas de notificaciones y sus contratos) ya está presente en `main`. Su rama documental parte de un SHA anterior y requiere actualización; no debe fusionarse directamente.
+- **[No comprobado]** No se ha ejecutado Wix Editor Preview/Runtime, no se ha verificado read-back CMS, no se ha publicado/sincronizado Velo y no se ha resuelto el HTTP 404 histórico. El estado comercial permanece **NO-GO**.
+- **CI offline** se registra únicamente contra el SHA exacto y los runs de GitHub Actions; no acredita Runtime ni publicación.
 
 ## 0.3 Actualización de PR, limpieza y controles Runtime — 2026-12-11
 
