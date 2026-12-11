@@ -145,6 +145,8 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.deepEqual(result.data.bookingIds, [BOOKING_ID]);
   assert.equal(result.data.requiresPayment, false);
   assert.equal(writerCalls.length, 1, 'simple booking must call Bookings Writer V2 exactly once');
+  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.isProductionDate());
+  assert.equal(writerCalls[0].options.sendSmsReminder, IC.isProductionDate());
   assert.equal(confirmationCalls.length, 1, 'in-person booking must confirm exactly once');
   assert.ok(slotsState.calls.length > 0, 'real availability adapter must be consulted');
   assert.ok(slotsState.calls.some((call) => call.serviceId === SERVICE_ID), 'availability must be queried for the selected canonical service');
