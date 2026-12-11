@@ -34,13 +34,14 @@ El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox 
 
 Archivo: `.github/workflows/wix-preview-sandbox-tpv.yml`.
 
-- Solo `workflow_dispatch`; no se ejecutó en este corte.
+- `push` a `main` por cambios TPV/páginas y `workflow_dispatch`; el job fija destino Preview y modo read-only.
 - Fija `WIX_TPV_TARGET=preview` y `WIX_TPV_E2E_MODE=read-only`.
 - Usa la URL Preview aprobada por defecto; el dispatch permite override explícito.
 - Requiere `WIX_TPV_STORAGE_STATE_JSON`; valida cookies/origins, materializa el JSON temporal con permisos restrictivos y lo elimina en `always()`.
 - Si falta el secreto, falla antes de abrir el navegador.
 - No abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z.
 - El evento push [run 48855570465](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855570465) tuvo cero jobs: no validó secretos, no abrió navegador y no llamó a Wix.
+- Post-merge #1115 [run 48854905623](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854905623) y push del HEAD posterior [run 48857796384](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857796384) terminaron en failure con cero jobs. No se validó el secreto, no se abrió navegador y no hubo llamada a Wix. Causa del job vacío no determinada.
 
 ### Smoke público LIVE
 
@@ -57,6 +58,11 @@ Archivo: `.github/workflows/wix-published-site-runtime.yml`.
 - Cero errores de página, fallos de recursos y fallos del widget.
 - Modo read-only; cero escrituras de negocio.
 - No prueba el nuevo código Velo: el commit de GitHub no se ha desplegado.
+
+**Ejecuciones posteriores a PR #1115:**
+- [run 48854908641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854908641), SHA merge `f3296d4`: smoke fallido en la navegación LIVE.
+- [run 48857798842](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857798842), HEAD `e4245d2`: mismo resultado: `FAIL_SITE_SMOKE`, una página, widget `NOT_DETECTED`, un fallo de navegación y un error de consola; cero errores de página/recursos.
+- Ambos runs fueron read-only; no se ejecutaron escrituras de negocio. El resultado no demuestra por sí solo un fallo de Bookings ni del código Velo recién integrado.
 
 No interpretar un fallo por secreto ausente como fallo funcional de Wix. Tampoco interpretar un workflow en verde como prueba de escrituras o conciliación: revisar siempre el informe y sus operaciones.
 
