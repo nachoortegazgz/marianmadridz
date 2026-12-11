@@ -13,7 +13,7 @@ El error se produjo en el paso `CreateBookings`; `executeBookingSaga` devolvió 
 
 En `src/backend/booking/bookingSaga.js`, `executeBookingSaga()`:
 - La nota se normaliza en `appointmentNote`.
-- Se persiste en la proyección `CitasF2` (campo superior y `meta.appointmentNote`) y en los metadatos de la operación.
+- Se persiste en la proyección `CitasF2.meta.appointmentNote` y en los metadatos de la operación. No se añade al campo superior de CitasF2.
 - Antes del parche, también se copiaba al campo nativo `internalBusinessNote` de `bookingBodyF1` y `bookingBodyF2`.
 - Es esa propiedad nativa la que dispara la autorización que Wix deniega.
 
@@ -22,11 +22,11 @@ La función `auth.elevate(bookings.createBooking)` no evitó este control de per
 ## Corrección propuesta en esta rama
 
 - Eliminar la asignación de `internalBusinessNote` de ambos cuerpos nativos de creación.
-- Mantener `appointmentNote` en los registros propios CMS `CitasF2` y en los metadatos existentes.
+- Mantener `appointmentNote` en `CitasF2.meta.appointmentNote` y en los metadatos de la operación.
 - No ampliar scopes, no cambiar roles, no conceder permisos adicionales ni degradar seguridad.
 - Añadir contrato estático y pruebas offline simple/dual que exijan que el campo nativo esté ausente y la nota siga persistida en CMS.
 
-**Impacto funcional:** la reserva ya no solicita el permiso de edición de nota interna a Wix. La nota continúa disponible en el registro propio `CitasF2`; no se mostrará automáticamente como nota interna en el panel nativo de Wix Bookings. Si esa visualización nativa es un requisito operativo, deberá tratarse como una integración separada con autorización explícita y prueba propia.
+**Impacto funcional:** la reserva ya no solicita el permiso de edición de nota interna a Wix. La nota continúa disponible en `CitasF2.meta.appointmentNote`; no se mostrará automáticamente como nota interna en el panel nativo de Wix Bookings. Si esa visualización nativa es un requisito operativo, deberá tratarse como una integración separada con autorización explícita y prueba propia.
 
 ## Referencia oficial Wix
 
