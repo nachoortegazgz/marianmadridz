@@ -204,6 +204,7 @@ function bookingPayload(traceId) {
     rgpdConsent: true,
     serviceId: F1_SERVICE_ID,
     channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    appointmentNote: 'Nota dual conservada en CMS QA',
     slotF1: { localStartDate: F1_START, localEndDate: F1_END },
     slotF2: { localStartDate: F2_START, localEndDate: F2_END },
   };
@@ -230,6 +231,8 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF1.bookedEntity.slot.resource.id || bodyF1.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.bookedEntity.slot.resource.id || bodyF2.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
+  assert.equal(Object.hasOwn(bodyF1, 'internalBusinessNote'), false, 'F1 must not request the separately permissioned internal note');
+  assert.equal(Object.hasOwn(bodyF2, 'internalBusinessNote'), false, 'F2 must not request the separately permissioned internal note');
   assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.isProductionDate(),
     'F1 follows the centralized production cutover policy');
   assert.equal(writerCalls[0].options.sendSmsReminder, IC.isProductionDate(),
@@ -261,6 +264,10 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(citaF2.resourceId, RESOURCE_ID);
   assert.equal(citaF1.totalAmount, 80);
   assert.equal(citaF2.totalAmount, 0);
+  assert.match(citaF1.appointmentNote, /Nota dual conservada en CMS QA/);
+  assert.match(citaF2.appointmentNote, /Nota dual conservada en CMS QA/);
+  assert.match(citaF1.meta.appointmentNote, /Nota dual conservada en CMS QA/);
+  assert.match(citaF2.meta.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.equal(citaF1.bookingStatus, IC.CITAS_BOOKING_STATUS.CONFIRMED);
   assert.equal(citaF2.bookingStatus, IC.CITAS_BOOKING_STATUS.CONFIRMED);
   assert.equal(cancellationCalls.length, 0);
