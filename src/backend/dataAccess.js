@@ -11,7 +11,7 @@ STANDARDS: G10 ASCII Strict. Sin suppressAuth. Acceso CMS centralizado
 import { items } from "@wix/data";
 import { auth } from "@wix/essentials";
 import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE } from "backend/internalConfig";
-import { isSyntheticTestRecord } from "backend/recordNature";
+import { isSyntheticTestRecord, stampRecordNatureForLifecycle } from "backend/recordNature";
 import {
     assertControlOperativo,
     assertCanonicalControlFields,
@@ -35,6 +35,15 @@ import {
 } from "backend/dataAccessPolicy";
 
 const DATA_ACCESS_ERROR = "DATA_ACCESS_ERROR";
+
+const LIFECYCLE_CLASSIFIED_COLLECTIONS = new Set([
+    BUSINESS_COLLECTIONS.CITAS_F2,
+    BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+    BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+    BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
+    BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+    BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
+]);
 
 export const CONSISTENCY = Object.freeze({
     STRONG: Object.freeze({ consistentRead: true }),
@@ -334,6 +343,9 @@ export async function getItem(collection, id, consistency) {
 }
 
 export function insertItem(collection, item) {
+    if (LIFECYCLE_CLASSIFIED_COLLECTIONS.has(collection)) {
+        stampRecordNatureForLifecycle(item);
+    }
     assertInsertAllowed(collection, item);
     if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
         assertControlOperativo(item);
@@ -349,7 +361,7 @@ export function insertItem(collection, item) {
     } else if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
         if (!isSyntheticTestRecord(item)) assertMovimientosCajaRequiredFields(item);
     } else if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) {
-        assertTransaccionesTPVRecord(item);
+        if (!isSyntheticTestRecord(item)) assertTransaccionesTPVRecord(item);
     } else if (collection === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z) {
         if (!isSyntheticTestRecord(item)) assertHistoricoCierresZ(item);
     } else if (collection === BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE) {
