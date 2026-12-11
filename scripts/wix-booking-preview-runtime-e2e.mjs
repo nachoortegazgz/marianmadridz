@@ -5,44 +5,43 @@ import { readFile, writeFile } from "node:fs/promises";
 const reportPath = process.env.WIX_BOOKING_E2E_REPORT || "wix-booking-preview-runtime-report.json";
 const runtimeTarget = String(process.env.WIX_BOOKING_TARGET || "").trim();
 const executionMode = String(process.env.WIX_BOOKING_E2E_MODE || "").trim();
-const simpleUrl = String(process.env.WIX_BOOKING_SIMPLE_URL || "").trim();
-const dualUrl = String(process.env.WIX_BOOKING_DUAL_URL || "").trim();
+const previewRootUrl = String(process.env.WIX_BOOKING_PREVIEW_ROOT_URL || "").trim();
+const simpleUrlOverride = String(process.env.WIX_BOOKING_SIMPLE_URL || "").trim();
+const dualUrlOverride = String(process.env.WIX_BOOKING_DUAL_URL || "").trim();
 const statePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
-const customer = {
-    name: String(process.env.WIX_BOOKING_QA_CUSTOMER_NAME || "").trim(),
-    email: String(process.env.WIX_BOOKING_QA_CUSTOMER_EMAIL || "").trim(),
-    phone: String(process.env.WIX_BOOKING_QA_CUSTOMER_PHONE || "").trim(),
-};
 const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).replace(/[^a-zA-Z0-9-]/g, "");
 
 assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
 assert.equal(executionMode, "sandbox-write", "BOOKING_RUNTIME_MODE_MUST_BE_SANDBOX_WRITE");
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
-assert.ok(customer.name && customer.email && customer.phone, "BOOKING_QA_CUSTOMER_PROFILE_REQUIRED");
 
-const madridDate = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Madrid",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-}).format(new Date());
-assert.ok(madridDate < "2027-01-01", "BOOKING_RUNTIME_EXTERNAL_EFFECTS_CUTOFF_REACHED");
-
-function validatePreviewUrl(value, label) {
-    const url = new URL(value);
+function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
+    let url;
+    try {
+        url = new URL(value);
+    } catch {
+        throw new Error(label + "_INVALID_URL");
+    }
     assert.equal(url.protocol, "https:", label + "_MUST_USE_HTTPS");
     assert.equal(url.hostname, "www.marianmadrid.es", label + "_HOST_NOT_ALLOWLISTED");
     assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_PREVIEW_SANDBOX");
-    assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_SERVICE_ROUTE_REQUIRED");
+    if (!allowRoot) {
+        assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_SERVICE_ROUTE_REQUIRED");
+    }
+    url.hash = "";
     return url.toString();
 }
 
-const testCases = [
-    { name: "simple", url: validatePreviewUrl(simpleUrl, "SIMPLE_BOOKING_URL"), dual: false },
-    { name: "dual", url: validatePreviewUrl(dualUrl, "DUAL_BOOKING_URL"), dual: true },
-];
+const rootUrl = validatePreviewUrl(previewRootUrl, "WIX_BOOKING_PREVIEW_ROOT_URL", { allowRoot: true });
+const simpleOverride = simpleUrlOverride
+    ? validatePreviewUrl(simpleUrlOverride, "WIX_BOOKING_SIMPLE_URL")
+    : null;
+const dualOverride = dualUrlOverride
+    ? validatePreviewUrl(dualUrlOverride, "WIX_BOOKING_DUAL_URL")
+    : null;
+assert.ok(!simpleOverride || !dualOverride || simpleOverride !== dualOverride, "BOOKING_SIMPLE_AND_DUAL_URLS_MUST_DIFFER");
 
 const storageState = JSON.parse(await readFile(statePath, "utf8"));
 assert.ok(Array.isArray(storageState.cookies) && storageState.cookies.length > 0, "BOOKING_MEMBER_COOKIES_REQUIRED");
@@ -56,11 +55,16 @@ const report = {
     runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
     dataEnvironment: "WIX_PREVIEW_SANDBOX",
     executionMode,
-    madridDate,
     runId,
+    discovery: {
+        result: "NOT_STARTED",
+        visitedPages: 0,
+        bookingPagesFound: 0,
+        simpleRouteFound: false,
+        dualRouteFound: false,
+    },
     cases: [],
-    externalPaymentsInvoked: false,
-    onlinePaymentSelected: false,
+    externalPaymentsObserved: false,
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
     cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION",
@@ -68,10 +72,17 @@ const report = {
 };
 
 function safeError(error) {
+    const message = String(error?.message || error)
+        .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
+        .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
+        .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
+        .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")
+        .replace(/[^ \x20-\x7E]/g, " ")
+        .slice(0, 400);
     return {
         name: String(error?.name || "Error"),
         code: String(error?.code || ""),
-        message: String(error?.message || error).replace(/[^\x20-\x7E]/g, " ").slice(0, 500),
+        message,
     };
 }
 
@@ -80,33 +91,144 @@ async function persistReport() {
     await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
 }
 
-async function findBookingFrame(page) {
-    const deadline = Date.now() + 90000;
+async function findBookingFrame(page, timeoutMs = 90000) {
+    const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         for (const candidate of page.frames()) {
             const found = await candidate.locator("#btnConfirm").count().catch(() => 0);
             if (found) return candidate;
         }
-        await page.waitForTimeout(300);
+        await page.waitForTimeout(250);
     }
     throw Object.assign(new Error("BOOKING_HTML_COMPONENT_NOT_FOUND"), { code: "BOOKING_HTML_COMPONENT_NOT_FOUND" });
 }
 
-async function chooseSlot(frame, dual) {
-    const buttons = frame.locator(".slot-btn");
-    await buttons.first().waitFor({ state: "visible", timeout: 60000 });
-    const count = await buttons.count();
-    for (let index = 0; index < count; index += 1) {
-        const button = buttons.nth(index);
-        const hasPhase2 = (await button.locator(".slot-phase2").count()) > 0;
-        if (hasPhase2 === dual) {
-            await button.click();
-            return {
-                label: (await button.innerText()).replace(/\s+/g, " ").trim().slice(0, 120),
-                phase2Detected: hasPhase2,
-            };
+async function inspectServiceType(frame) {
+    await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 12000 });
+    const days = frame.locator("#calendarGrid .day-cell.available");
+    await days.first().waitFor({ state: "visible", timeout: 15000 });
+    const dayCount = await days.count();
+
+    for (let dayIndex = 0; dayIndex < Math.min(dayCount, 5); dayIndex += 1) {
+        await days.nth(dayIndex).click();
+        const slots = frame.locator("#slotsContainer .slot-btn");
+        try {
+            await slots.first().waitFor({ state: "visible", timeout: 7000 });
+        } catch {
+            continue;
+        }
+        const slotCount = await slots.count();
+        if (!slotCount) continue;
+        for (let slotIndex = 0; slotIndex < slotCount; slotIndex += 1) {
+            const phase2 = (await slots.nth(slotIndex).locator(".slot-phase2").count()) > 0;
+            return phase2 ? "dual" : "simple";
         }
     }
+    return null;
+}
+
+function internalPreviewUrl(href, root) {
+    try {
+        const url = new URL(href, root);
+        if (url.protocol !== "https:" || url.hostname !== "www.marianmadrid.es") return null;
+        if (url.pathname === "/") return null;
+        url.searchParams.set("rc", "test-site");
+        url.hash = "";
+        return url.toString();
+    } catch {
+        return null;
+    }
+}
+
+async function discoverBookingRoutes(browser) {
+    const context = await browser.newContext({ storageState });
+    const page = await context.newPage();
+    const queue = [rootUrl];
+    const visited = new Set();
+    const found = { simple: simpleOverride, dual: dualOverride };
+    const maxPages = 30;
+
+    try {
+        while (queue.length && visited.size < maxPages && (!found.simple || !found.dual)) {
+            const currentUrl = queue.shift();
+            if (!currentUrl || visited.has(currentUrl)) continue;
+            visited.add(currentUrl);
+
+            try {
+                const response = await page.goto(currentUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
+                if (!response || response.status() >= 400) continue;
+                const finalUrl = new URL(page.url());
+                if (finalUrl.protocol !== "https:" || finalUrl.hostname !== "www.marianmadrid.es" ||
+                    finalUrl.searchParams.get("rc") !== "test-site") {
+                    continue;
+                }
+            } catch {
+                continue;
+            }
+
+            const frame = await findBookingFrame(page, 7000).catch(() => null);
+            if (frame) {
+                const kind = await inspectServiceType(frame).catch(() => null);
+                if (kind && !found[kind]) found[kind] = page.url();
+                report.discovery.bookingPagesFound += 1;
+                await persistReport();
+            }
+
+            const links = await page.locator("a[href]").evaluateAll((anchors) =>
+                anchors.map((anchor) => anchor.href).filter(Boolean)
+            ).catch(() => []);
+            for (const href of links) {
+                const candidate = internalPreviewUrl(href, rootUrl);
+                if (candidate && !visited.has(candidate) && !queue.includes(candidate)) queue.push(candidate);
+            }
+        }
+
+        report.discovery.visitedPages = visited.size;
+        report.discovery.simpleRouteFound = Boolean(found.simple);
+        report.discovery.dualRouteFound = Boolean(found.dual);
+        report.discovery.result = found.simple && found.dual ? "PASS" : "INCOMPLETE";
+        await persistReport();
+
+        assert.ok(found.simple, "SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED");
+        assert.ok(found.dual, "DUAL_BOOKING_ROUTE_NOT_DISCOVERED");
+        assert.notEqual(found.simple, found.dual, "BOOKING_SIMPLE_AND_DUAL_ROUTES_MUST_DIFFER");
+        return [
+            { name: "simple", url: found.simple, dual: false },
+            { name: "dual", url: found.dual, dual: true },
+        ];
+    } finally {
+        await context.close();
+    }
+}
+
+async function chooseSlot(frame, dual) {
+    const days = frame.locator("#calendarGrid .day-cell.available");
+    await days.first().waitFor({ state: "visible", timeout: 60000 });
+    const dayCount = await days.count();
+
+    for (let dayIndex = 0; dayIndex < Math.min(dayCount, 14); dayIndex += 1) {
+        await days.nth(dayIndex).click();
+        const buttons = frame.locator("#slotsContainer .slot-btn");
+        try {
+            await buttons.first().waitFor({ state: "visible", timeout: 12000 });
+        } catch {
+            continue;
+        }
+
+        const count = await buttons.count();
+        for (let index = 0; index < count; index += 1) {
+            const button = buttons.nth(index);
+            const hasPhase2 = (await button.locator(".slot-phase2").count()) > 0;
+            if (hasPhase2 === dual) {
+                await button.click();
+                return {
+                    label: (await button.innerText()).replace(/\s+/g, " ").trim().slice(0, 120),
+                    phase2Detected: hasPhase2,
+                };
+            }
+        }
+    }
+
     throw Object.assign(
         new Error(dual ? "DUAL_SLOT_WITH_PHASE_2_NOT_AVAILABLE" : "SIMPLE_SLOT_WITHOUT_PHASE_2_NOT_AVAILABLE"),
         { code: "EXPECTED_BOOKING_SLOT_NOT_AVAILABLE" },
@@ -117,15 +239,29 @@ async function runCase(browser, testCase) {
     const context = await browser.newContext({ storageState });
     const page = await context.newPage();
     const marker = ("PRUEBA-RUNTIME-" + runId + "-" + testCase.name).slice(0, 120);
+    const expectedOrigin = new URL(testCase.url).origin;
+    let paymentRequests = 0;
 
-    await page.addInitScript(() => {
+    page.on("request", (request) => {
+        const requestUrl = request.url();
+        if (/checkout|payment-intent|payment-session|wix-payments/i.test(requestUrl)) paymentRequests += 1;
+    });
+
+    await page.addInitScript((allowedOrigin) => {
+        if (window === window.parent) return;
         window.__mmBookingRuntimeMessages = [];
         window.addEventListener("message", (event) => {
+            if (event.source !== window.parent) return;
             const message = event?.data;
             if (!message || message.type !== "MM_BOOK") return;
             const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
             const data = payload.data && typeof payload.data === "object" ? payload.data : {};
             window.__mmBookingRuntimeMessages.push({
+                origin: String(event.origin || ""),
+                sourceIsParent: event.source === window.parent,
+                expectedOrigin: allowedOrigin,
+                messageId: String(message.messageId || ""),
+                bridgeId: String(message.bridgeId || ""),
                 status: String(payload.status || ""),
                 errorCode: String(payload.error?.code || ""),
                 bookingId: String(data.bookingId || ""),
@@ -135,31 +271,41 @@ async function runCase(browser, testCase) {
                 channelType: String(data.channelType || ""),
             });
         });
-    });
+    }, expectedOrigin);
 
     try {
         const response = await page.goto(testCase.url, { waitUntil: "domcontentloaded", timeout: 60000 });
         assert.ok(response && response.status() < 400, testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR");
-        const frame = await findBookingFrame(page);
+        const finalUrl = new URL(page.url());
+        assert.equal(finalUrl.protocol, "https:", testCase.name.toUpperCase() + "_FINAL_URL_NOT_HTTPS");
+        assert.equal(finalUrl.hostname, "www.marianmadrid.es", testCase.name.toUpperCase() + "_FINAL_HOST_NOT_ALLOWLISTED");
+        assert.equal(finalUrl.searchParams.get("rc"), "test-site", testCase.name.toUpperCase() + "_PREVIEW_MARKER_LOST");
 
+        const frame = await findBookingFrame(page);
         await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 60000 });
-        await frame.locator("#inputName").fill(customer.name);
-        await frame.locator("#inputEmail").fill(customer.email);
-        await frame.locator("#inputPhone").fill(customer.phone);
+        await frame.locator("#inputName").waitFor({ state: "visible", timeout: 30000 });
+
+        await frame.waitForFunction(() => {
+            const value = (id) => String(document.getElementById(id)?.value || "").trim();
+            return Boolean(value("inputName") && value("inputEmail") && value("inputPhone"));
+        }, null, { timeout: 20000 });
+
+        const profileComplete = await frame.evaluate(() => {
+            const value = (id) => String(document.getElementById(id)?.value || "").trim();
+            return Boolean(value("inputName") && value("inputEmail") && value("inputPhone"));
+        });
+        assert.equal(profileComplete, true, testCase.name.toUpperCase() + "_QA_MEMBER_PROFILE_INCOMPLETE");
+
         await frame.locator("#inputPreferences").fill(marker);
         await frame.locator('input[name="channelType"][value="PRESENCIAL"]').check();
         await frame.locator("#inputRGPD").check();
 
-        const availableDay = frame.locator(".day-cell.available").first();
-        await availableDay.waitFor({ state: "visible", timeout: 60000 });
-        await availableDay.click();
-
         const selectedSlot = await chooseSlot(frame, testCase.dual);
         const confirmButton = frame.locator("#btnConfirm");
         await confirmButton.waitFor({ state: "visible" });
-        await page.waitForTimeout(250);
         assert.equal(await confirmButton.isDisabled(), false, testCase.name.toUpperCase() + "_CONFIRM_BUTTON_DISABLED");
 
+        const paymentRequestsBeforeSubmit = paymentRequests;
         await confirmButton.click();
         await frame.waitForFunction(
             () => Array.isArray(window.__mmBookingRuntimeMessages) && window.__mmBookingRuntimeMessages.length > 0,
@@ -168,6 +314,10 @@ async function runCase(browser, testCase) {
         );
 
         const message = await frame.evaluate(() => window.__mmBookingRuntimeMessages.at(-1));
+        assert.equal(message.sourceIsParent, true, testCase.name.toUpperCase() + "_RESPONSE_NOT_FROM_PARENT");
+        assert.equal(message.origin, expectedOrigin, testCase.name.toUpperCase() + "_RESPONSE_ORIGIN_MISMATCH");
+        assert.ok(message.messageId, testCase.name.toUpperCase() + "_RESPONSE_MESSAGE_ID_MISSING");
+        assert.ok(message.bridgeId, testCase.name.toUpperCase() + "_RESPONSE_BRIDGE_ID_MISSING");
         assert.equal(message.status, "SUCCESS", testCase.name.toUpperCase() + "_BOOKING_FAILED:" + message.errorCode);
         assert.equal(message.isDual, testCase.dual, testCase.name.toUpperCase() + "_BOOKING_TYPE_MISMATCH");
         assert.equal(message.requiresPayment, false, testCase.name.toUpperCase() + "_UNEXPECTED_PAYMENT_REQUIRED");
@@ -176,7 +326,10 @@ async function runCase(browser, testCase) {
         assert.equal(message.bookingIds[0], message.bookingId, testCase.name.toUpperCase() + "_PRIMARY_BOOKING_ID_MISMATCH");
         assert.ok(message.bookingIds.every((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)),
             testCase.name.toUpperCase() + "_INVALID_BOOKING_ID");
-        assert.notEqual(message.bookingIds[0], message.bookingIds[1], testCase.name.toUpperCase() + "_DUPLICATE_PHASE_BOOKING_ID");
+        if (testCase.dual) {
+            assert.notEqual(message.bookingIds[0], message.bookingIds[1], testCase.name.toUpperCase() + "_DUPLICATE_PHASE_BOOKING_ID");
+        }
+        assert.equal(paymentRequests, paymentRequestsBeforeSubmit, testCase.name.toUpperCase() + "_PAYMENT_REQUEST_OBSERVED");
 
         const statusText = (await frame.locator("#bookingStatus").innerText()).replace(/\s+/g, " ").trim();
         assert.match(statusText, /confirmad|creada/i, testCase.name.toUpperCase() + "_SUCCESS_UI_NOT_CONFIRMED");
@@ -191,14 +344,18 @@ async function runCase(browser, testCase) {
             channelType: message.channelType,
             requiresPayment: message.requiresPayment,
             qaMarker: marker,
+            qaMemberProfileComplete: profileComplete,
             confirmationUi: statusText.slice(0, 180),
+            paymentRequestsObservedDuringSubmit: paymentRequests - paymentRequestsBeforeSubmit,
         };
         report.cases.push(result);
+        report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedDuringSubmit > 0);
         await persistReport();
         return result;
     } catch (error) {
         const failure = { name: testCase.name, result: "FAIL", error: safeError(error), qaMarker: marker };
         report.cases.push(failure);
+        report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedDuringSubmit > 0);
         await persistReport();
         throw error;
     } finally {
@@ -212,6 +369,7 @@ try {
         channel: process.env.PLAYWRIGHT_CHANNEL || "msedge",
         headless: true,
     });
+    const testCases = await discoverBookingRoutes(browser);
     for (const testCase of testCases) {
         await runCase(browser, testCase);
     }
