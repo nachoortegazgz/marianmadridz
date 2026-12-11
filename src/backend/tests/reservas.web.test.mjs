@@ -225,7 +225,7 @@ function seedService(row, nativeOverrides = {}) {
 }
 
 function baseServiceRow(over = {}) {
-  return {
+  const row = {
     serviceId: guid(),
     slug: null,
     title: 'Peluqueria',
@@ -248,6 +248,13 @@ function baseServiceRow(over = {}) {
     inPersonPayment: true,
     ...over,
   };
+  if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'totalDuration')) {
+    row.totalDuration =
+      Number(row.phase1Duration) +
+      Number(row.exposureDuration) +
+      Number(row.phase2Duration);
+  }
+  return row;
 }
 
 function basePricingPlanRow(over = {}) {
@@ -329,6 +336,8 @@ test('RES-MAP-01 simple service maps canonical keys and durations', async () => 
   assert.strictEqual(mapped.totalDuration, 60, 'simple => phase1 only (stored 0)');
   assert.strictEqual(mapped.allowCombine, false);
   assert.strictEqual(mapped.linkedPhases, null);
+  assert.ok(!('exposureDuration' in mapped), 'simple DTO must not fill exposure');
+  assert.ok(!('phase2Duration' in mapped), 'simple DTO must not fill phase 2');
   assert.ok(!('availableStaff' in mapped));
   assert.ok(!('staffOptions' in mapped));
   assert.ok(!('status' in mapped));
@@ -346,39 +355,66 @@ test('RES-MAP-01B preserves a native 20-minute service duration', async () => {
   });
   seedService(row);
   const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.strictEqual(mapped.totalDuration, 20, 'never inflate a valid native duration to 30 minutes');
+  assert.strictEqual(mapped.totalDuration, 20, 'simple duration comes from phase1Duration');
+  assert.ok(!('exposureDuration' in mapped));
+  assert.ok(!('phase2Duration' in mapped));
 });
 
-test('RES-MAP-01C uses the 30-minute fallback only when duration data is absent', async () => {
+test('RES-MAP-02B rejects inconsistent dual totalDuration', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const f2 = baseServiceRow({ clientHidden: true, phase1Duration: 40, totalDuration: 40 });
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2.serviceId,
+    phase1Duration: 30,
+    exposureDuration: 20,
+    phase2Duration: 40,
+    totalDuration: 91,
+  });
+  seedService(f1);
+  seedService(f2);
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(f1),
+    /totalDuration must equal/
+  );
+});
+
+test('RES-MAP-01C rejects a simple service with missing phase1Duration instead of inventing 30 minutes', async () => {
   resetState();
   await invalidateStaffCache();
   const row = baseServiceRow({
     totalDuration: 0,
-    phase1Duration: 0,
+    phase1Duration: undefined,
     phase2Duration: 0,
     exposureDuration: 0,
   });
   seedService(row);
-  const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.strictEqual(mapped.totalDuration, 30, 'fallback applies only when no positive duration exists');
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(row),
+    /phase1Duration must be explicit and non-negative/
+  );
 });
 
-test('RES-MAP-02 dual service computes total=p1+exp+p2 and keeps linkedPhases', async () => {
+test('RES-MAP-02 dual service requires exact total=p1+exp+p2 and keeps linkedPhases', async () => {
   resetState();
   await invalidateStaffCache();
   const linked = guid();
   const row = baseServiceRow({
-    allowCombine: true,
+    allowCombine: 'true',
     linkedPhases: linked,
-    phase1Duration: 60,
-    exposureDuration: 15,
-    phase2Duration: 30,
-    totalDuration: 0,
+    phase1Duration: '60',
+    exposureDuration: '15',
+    phase2Duration: '30',
+    totalDuration: '105',
   });
   seedService(row);
   seedService(baseServiceRow({ serviceId: linked, clientHidden: true, allowCombine: false }));
   const mapped = await RW._mapServiceImport2ToUX(row);
   assert.strictEqual(mapped.allowCombine, true);
+  assert.strictEqual(mapped.phase1Duration, 60);
+  assert.strictEqual(mapped.exposureDuration, 15);
+  assert.strictEqual(mapped.phase2Duration, 30);
   assert.strictEqual(mapped.totalDuration, 105, '60+15+30');
   assert.strictEqual(mapped.linkedPhases, linked);
 });
@@ -791,10 +827,11 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   const GID = '9f8e7d6c-5b4a-3210-fedc-ba9876543210';
   const addonId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const pub = RW._toPublicService({
-    serviceId: GID, slug: 'corte', linkedPhases: 'y', clientHidden: true,
+    serviceId: GID, slug: 'corte', linkedPhases: 'y', allowCombine: false,
+    phase1Duration: 30, totalDuration: 30, clientHidden: true,
     availableStaff: ['z'], staffOptions: [{ secret: true }], status: 'ACTIVE',
     title: 'T', description: 'Public description', tagLine: 'Public line',
-    location: 'Zaragoza', price: 25, currency: 'EUR', totalDuration: 30,
+    location: 'Zaragoza', price: 25, currency: 'EUR',
     margin: 90, precioCosteBase: 4, internalNotes: 'CONFIDENTIAL',
     ownerEmail: 'private@example.com', arbitraryPrivateField: 'private',
     addOnOptions: [
@@ -807,13 +844,15 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
     Object.keys(pub).sort(),
     [
       'addOnOptions', 'allowCombine', 'catalogEntryType', 'clientHidden',
-      'currency', 'description', 'exposureDuration', 'inPersonPayment',
-      'linkedPhases', 'location', 'locationId', 'mainMedia', 'onlinePayment',
-      'phase1Duration', 'phase2Duration', 'price', 'primaryActionLabel',
+      'currency', 'description', 'inPersonPayment', 'location', 'locationId',
+      'linkedPhases', 'mainMedia', 'onlinePayment', 'phase1Duration', 'price', 'primaryActionLabel',
       'recommendations', 'serviceId', 'slug', 'tagLine', 'title', 'totalDuration',
     ].sort()
   );
   assert.strictEqual(pub.linkedPhases, null);
+  assert.strictEqual(pub.allowCombine, false);
+  assert.strictEqual(pub.phase1Duration, 30);
+  assert.strictEqual(pub.totalDuration, 30);
   assert.strictEqual(pub.clientHidden, true);
   assert.strictEqual(pub.serviceId, GID);
   assert.strictEqual(pub.onlinePayment, true);
@@ -825,13 +864,29 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   }
 
   const dual = RW._toPublicService({
-    serviceId: GID, title: 'D', linkedPhases: GID, staffOptions: [{ x: 1 }],
+    serviceId: GID, title: 'D', linkedPhases: GID, allowCombine: 'true',
+    phase1Duration: 30, exposureDuration: 0, phase2Duration: 40, totalDuration: 70,
+    staffOptions: [{ x: 1 }],
   });
   assert.strictEqual(dual.linkedPhases, GID);
+  assert.strictEqual(dual.allowCombine, true);
+  assert.strictEqual(dual.phase1Duration, 30);
+  assert.strictEqual(dual.exposureDuration, 0);
+  assert.strictEqual(dual.phase2Duration, 40);
+  assert.strictEqual(dual.totalDuration, 70);
   assert.strictEqual(dual.clientHidden, false);
   assert.strictEqual(dual.onlinePayment, true);
   assert.strictEqual(dual.inPersonPayment, true);
   assert.ok(!('staffOptions' in dual), 'staffOptions must be stripped');
+
+  assert.throws(
+    () => RW._toPublicService({ serviceId: GID, allowCombine: 'false', phase1Duration: 30 }),
+    /INVALID_ALLOW_COMBINE/
+  );
+  assert.throws(
+    () => RW._toPublicService({ serviceId: GID, allowCombine: false }),
+    /INVALID_SERVICE_DURATION/
+  );
 
   assert.strictEqual(RW._toPublicService(null), null);
   assert.strictEqual(RW._toPublicService(undefined), null);
