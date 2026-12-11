@@ -199,7 +199,7 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
     assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
-    assert.match(runner, /searchParams\.get\("rc"\), label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
+    assert.match(runner, /searchParams\\.get\\("rc"\\), "test-site", label \\+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
     assert.match(runner, /async function discoverBookingRoutes/);
     assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
     assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
