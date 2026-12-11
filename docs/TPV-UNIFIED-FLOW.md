@@ -22,7 +22,7 @@ No hay interruptores globales de escritura por entorno ni gates fiscales genéri
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
 - **Frontera nativa:** Wix controla exclusivamente la visibilidad y los roles de la página TPV. Los WebMethods usan `Permissions.Anyone`; el backend exige token activo USER/MEMBER para autenticar y atribuir la llamada, pero no filtra por staff, rol, siteId o MapaStaff.
-- **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
+- **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
 Un fallo de precondición devuelve error estructurado y recuperable para la operación afectada; no deshabilita módulos ajenos. Norma de oro del asistente: pausa única ante el obstáculo concreto, comunica efecto y alternativa y, tras confirmación del propietario, continúa por la alternativa compatible sin repetir el mismo bloqueo.
@@ -99,7 +99,7 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
-[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
+[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow Wix Editor Preview disponible es read-only y no ejecuta estos cierres.
 
 ## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-11
 
@@ -157,7 +157,7 @@ Corrección aplicada en esta rama:
 
 [Verificado en código de la rama] La validación HTML comprueba `event.source`, origen HTTPS permitido, versión, bridgeId, nonce y correlación. El controlador usa `requireNonce: true`, `usePeerBridgeId: true`, allowlist explícita y watchdog de 65 s. No se utiliza wildcard.
 
-[No comprobado] La ejecución de los nuevos tests/CI queda pendiente del run asociado a la PR. Tampoco se ha probado el handshake en navegador Wix Preview/Published ni se ha verificado que el contenido pegado del HTML Component esté sincronizado con `#htmlTPV.txt`. GitHub no despliega automáticamente el HTML pegado ni demuestra Runtime.
+[No comprobado] La ejecución de los nuevos tests/CI queda pendiente del run asociado a la PR. Tampoco se ha probado el handshake en navegador Wix Editor Preview/Published ni se ha verificado que el contenido pegado del HTML Component esté sincronizado con `#htmlTPV.txt`. GitHub no despliega automáticamente el HTML pegado ni demuestra Runtime.
 
 ## Nota histórica supersedida — 2026-12-02
 
@@ -229,7 +229,7 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - CMS live: TransaccionesTPV 0; MovimientosCaja 0; CajaActual 1 legacy OPEN/ONLINE/PRUEBA sin sessionId; ControlOperativo 123 y 0 locks activos; HistoricoCierresZ 1 legacy SIMULATED sin sessionId/fondo.
 - Payments API: 8 registros históricos correlacionados con #10001, #10017 y #10030–#10034. #10001 (WEB) tiene pago Wix Payments/Order Transaction APPROVED pero `order.paymentStatus=NOT_PAID`; #10017 (POS) está PAID; #10030–#10034 son POS Cash, con #10032/#10033 QA sintéticos confirmados y #10017/#10030/#10031/#10034 sin clasificar. No aparecen en el ledger TPV personalizado; clasificación/conciliación en [issue #972](https://github.com/nachoortegazgz/marianmadridz/issues/972).
 - CI PR #968: 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
-- Wix Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
+- Wix Editor Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
 - CajaActual legacy: `SESSION_OPEN` reconcilia y abre en una operación; la apertura de 300 EUR está autorizada en issue #416 pero no se ha ejecutado. No invocar sin Preview autenticado y orden explícita.
 
 
@@ -276,7 +276,7 @@ PR #1063 conecta `saleSuccessEnvelope()` con `appendAeatFiscalRecordForTpvSale()
 
 La serie `TEST-YYYY-NNNNN` es técnica de pruebas, no una serie comercial acreditada. No declarar factura legalmente emitida ni cumplimiento SIF a partir del ledger de pruebas.
 
-**Límite:** no se ejecutó Wix Runtime/Preview, CMS read-back ni remisión AEAT. El estado global está en [STATE-NOW](STATE-NOW.md).
+**Límite:** no se ejecutó Wix Runtime/Wix Editor Preview, CMS read-back ni remisión AEAT. El estado global está en [STATE-NOW](STATE-NOW.md).
 
 
 ## 16. Gate final antes de invocar el writer AEAT — PR #1069
