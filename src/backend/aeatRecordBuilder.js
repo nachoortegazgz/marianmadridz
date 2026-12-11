@@ -8,6 +8,7 @@ or authorize production. PRUEBA_ONLY inputs are explicitly non-submittable.
 =============================================================================
 */
 import { resolveAeatEnvironment } from "./internalConfig.js";
+import { mapCanonicalFiscalSnapshotToAeat } from "./aeatFiscalSnapshot.js";
 import { isValidNifOrEuVat } from "./validation.js";
 import {
     computeAeatAltaHash,
@@ -278,6 +279,19 @@ function _environment(input) {
     }
 }
 
+function _stableValue(value) {
+    if (Array.isArray(value)) return value.map(_stableValue);
+    if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((result, key) => {
+            if (value[key] !== undefined) result[key] = _stableValue(value[key]);
+            return result;
+        }, {});
+    }
+    return value;
+}
+function _sameCanonicalValue(left, right) {
+    return JSON.stringify(_stableValue(left)) === JSON.stringify(_stableValue(right));
+}
 function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, recipient, expectedRecordType) {
     if (input.environment !== "TEST_EXTERNAL") return false;
     const snapshot = _object(input.canonicalSnapshot, "canonicalSnapshot");
@@ -316,14 +330,28 @@ function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, re
     if (recipient && !isValidNifOrEuVat(recipient.taxId)) {
         throw new TypeError("AEAT_RECORD_TEST_EXTERNAL_RECIPIENT_NIF_INVALID");
     }
-    if (snapshot.issuer?.taxId !== issuerTaxId || snapshot.issuer?.legalName !== input.issuer.legalName ||
-        snapshot.systemInfo?.producerTaxId !== systemInfo.producerTaxId ||
-        snapshot.systemInfo?.softwareId !== systemInfo.softwareId ||
-        snapshot.systemInfo?.softwareName !== systemInfo.softwareName ||
-        snapshot.systemInfo?.version !== systemInfo.version ||
-        snapshot.systemInfo?.installationNumber !== systemInfo.installationNumber ||
-        (recipient && snapshot.recipient?.taxId !== recipient.taxId)) {
-        throw new TypeError("AEAT_RECORD_CANONICAL_IDENTITY_MISMATCH");
+    const canonical = mapCanonicalFiscalSnapshotToAeat(snapshot);
+    if (expectedRecordType === "RegistroAlta") {
+        const canonicalInvoice = {
+            number: invoice.number, issueDate: invoice.issueDate, type: invoice.type,
+            description: invoice.description, totalTax: invoice.totalTax, totalAmount: invoice.totalAmount,
+            ...(invoice.operationDate ? { operationDate: invoice.operationDate } : {}),
+        };
+        if (Array.isArray(canonical.withholdings) && canonical.withholdings.length > 0) {
+            throw new TypeError("AEAT_RECORD_CANONICAL_WITHHOLDINGS_UNSUPPORTED");
+        }
+        if (!_sameCanonicalValue(canonical.issuer, input.issuer) ||
+            !_sameCanonicalValue(canonicalInvoice, invoice) ||
+            !_sameCanonicalValue(canonical.systemInfo, systemInfo) ||
+            !_sameCanonicalValue(canonical.breakdown, input.breakdown) ||
+            !_sameCanonicalValue(canonical.recipient || null, recipient || null) ||
+            !_sameCanonicalValue(canonical.rectification || null, input.rectification || null)) {
+            throw new TypeError("AEAT_RECORD_CANONICAL_PAYLOAD_MISMATCH");
+        }
+    } else if (!_sameCanonicalValue(canonical.issuer, input.issuer) ||
+        !_sameCanonicalValue(canonical.systemInfo, systemInfo) ||
+        !_sameCanonicalValue(canonical.canceledInvoice, input.canceledInvoice)) {
+        throw new TypeError("AEAT_RECORD_CANONICAL_PAYLOAD_MISMATCH");
     }
     return true;
 }
