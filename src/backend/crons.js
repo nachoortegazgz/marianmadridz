@@ -3,7 +3,7 @@
 MODULE: backend/crons.js
 VERSION: v5012-DUAL-PAIR-STRICT-RECONCILIATION
 BASE: v5010-TELEMETRY-ATOMIC + correcciones auditoria P0 (jobs huerfanos)
-RESPONSIBILITY: Jobs programados (cron). 9 jobs wired en jobs.config + 2 de
+RESPONSIBILITY: Jobs programados (cron). 15 jobs wired en jobs.config + 2 de
 reconciliacion interna (reconcileUnknownTransactions / InconsistentDualPairs).
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 
