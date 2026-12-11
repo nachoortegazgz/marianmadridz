@@ -69,3 +69,22 @@ No ejecutar estos modos desde PR ni en un sitio con actividad comercial real. No
 - `FAIL`: revisar `failedPhase`, `operations`, `postChecks` y `cleanup`. Si el runner abrió una sesión, revisar el resultado de safe cleanup y el estado de caja antes de repetir.
 
 Un test offline o un smoke público anónimo no sustituye este Runtime E2E autenticado. La ejecución debe conservar SHA, testRunId, traceId, informe y read-back. No marcar aceptación fiscal por este runner.
+
+
+## 5. GitHub Actions — manual authenticated read-only probe
+
+Workflow: `.github/workflows/wix-published-site-tpv-readonly.yml`.
+
+- Trigger: `workflow_dispatch` only. Requires the exact confirmation `SOLO_LECTURA`.
+- Uses the published URL and `WIX_TPV_E2E_MODE=read-only`; no write-mode input exists.
+- Requires a private GitHub Actions secret `WIX_TPV_STORAGE_STATE_JSON` containing the Playwright storage-state JSON for the authorized QA member. The workflow validates its shape, writes it only under `$RUNNER_TEMP` with restrictive permissions, and deletes it in an `always()` step. The secret is never printed or uploaded.
+- The artifact contains only the runner's redacted JSON report; storage state is never an artifact.
+- It runs the repository's offline suite before the authenticated browser probe.
+- It does not open or close sessions, create sales, record payments, issue refunds, or generate Ticket X/Z.
+- The report's `commitSha` identifies the checked-out GitHub runner code, **not** the code currently deployed in Wix. Do not treat this workflow as proof that the Wix backend matches the selected commit.
+
+The workflow cannot be dispatched until its file is present on the default branch. After that, select the desired branch in the manual Actions run. Missing secret or invalid confirmation fails before browser access.
+
+## 6. Session migration and write tests
+
+The 300 EUR synthetic legacy CajaActual migration is implemented as an Admin-only Velo WebMethod. The current published site has no confirmed matching GitHub SHA, and the migration method is not exposed by the TPV HTML UI. Therefore this workflow intentionally does not call it or bypass it with direct CMS REST writes. First synchronize/deploy the reviewed Velo code, invoke the Admin-only migration through an authorized Velo surface, and read back the canonical closed projection. Only then consider a separately gated `session-open` test. Never run `e2e` on this workflow.
