@@ -93,3 +93,16 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes('if (executionMode === "read-only")'));
     assert.ok(source.includes("noBusinessWritesInvoked"));
 });
+
+
+test("failed E2E session inspection is read-only and never auto-runs Ticket Z", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    const cleanup = source.match(/async function inspectOwnedE2eSessionAfterFailure\(\) \{([\s\S]*?)\n\}/);
+    assert.ok(cleanup, "failed-session inspection must exist");
+    assert.match(cleanup[1], /CASHIER_STATE/);
+    assert.match(cleanup[1], /writerInvoked:\s*false/);
+    assert.match(cleanup[1], /MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E/);
+    assert.doesNotMatch(cleanup[1], /invokeWidget\(frame,\s*"(?:TICKET_Z|CASH_MOVEMENTS_EXPORT|AUDIT_LIST|SESSION_OPEN)"/);
+    assert.doesNotMatch(source, /attemptSafeE2eSessionClose|AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE/);
+    assert.match(source, /await inspectOwnedE2eSessionAfterFailure\(\)/);
+});
