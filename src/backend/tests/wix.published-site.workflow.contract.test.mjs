@@ -275,8 +275,14 @@ test("Wix Runtime workflows propagate the isolated Playwright module path throug
     ];
     for (const relativePath of paths) {
         const workflow = await readFile(new URL(relativePath, import.meta.url), "utf8");
+        const exportsPlaywrightPathDirectly = workflow.includes(
+            'echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"',
+        );
+        const exportsPlaywrightPathViaVariable =
+            workflow.includes('PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"') &&
+            workflow.includes('echo "PLAYWRIGHT_MODULE_ROOT=$PLAYWRIGHT_MODULE_ROOT" >> "$GITHUB_ENV"');
         assert.ok(
-            workflow.includes('echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"'),
+            exportsPlaywrightPathDirectly || exportsPlaywrightPathViaVariable,
             relativePath + " must export the isolated Playwright path between steps",
         );
         assert.ok(
