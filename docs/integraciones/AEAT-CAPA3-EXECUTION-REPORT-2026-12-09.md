@@ -153,3 +153,43 @@ Fuentes oficiales:
 5. validación final de gestoría.
 
 **Conclusión:** el hito de integración de código AEAT en la base actual y los controles CI está completado con SUCCESS. El hito de permisos Capa 3 está verificado. La ejecución operativa en Wix y la conformidad fiscal externa permanecen pendientes; por ello, el proyecto queda en estado técnico avanzado pero no habilitado para producción.
+
+
+## 9. Actualización normativa y alcance — 2026-12-11
+
+### 9.1 Cambio de calendario SIF / VERI*FACTU
+
+La redacción anterior de este informe que mencionaba los hitos de 1 de enero de 2027 y 1 de julio de 2027 queda superada por el Real Decreto-ley 43/2026, de 24 de noviembre, publicado el 25-11-2026 y en vigor desde el 26-11-2026. Su disposición final primera modifica la disposición final cuarta del RD 1007/2023 y vincula la adaptación de los obligados del artículo 3.1 al plazo de la letra b) de la disposición final cuarta del RD 238/2026.
+
+La Orden HAC/1028/2026 fue publicada el 05-10-2026 y entró en vigor el 06-10-2026. La letra b) del RD 238/2026 establece un plazo de 24 meses desde la entrada en vigor de dicha Orden para el resto de empresarios y profesionales. El calendario resultante para la adaptación SIF del artículo 3.1 queda, por tanto, vinculado al **06-10-2028**, sujeto a confirmar el ámbito subjetivo y posibles regímenes/exclusiones aplicables al obligado concreto con su asesoría.
+
+Fuentes oficiales:
+- https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24701
+- https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295
+- https://www.boe.es/buscar/pdf/2026/BOE-A-2026-20587-consolidado.pdf
+
+### 9.2 Línea separada: factura electrónica B2B (Crea y Crece)
+
+No confundir el cumplimiento SIF/VERI*FACTU con la obligación de factura electrónica entre empresarios y profesionales regulada por RD 238/2026 y Orden HAC/1028/2026. Es un flujo distinto y requiere un backlog propio:
+
+- Modelo semántico EN 16931 y sintaxis UBL para la solución pública.
+- Emisión/interconexión por la solución pública o plataformas privadas.
+- En su caso, remisión simultánea de copia electrónica fiel UBL a la solución pública.
+- Recepción/recuperación de facturas y gestión de estados.
+- Comunicación de rechazo y pago efectivo completo conforme al régimen aplicable.
+- Identificación única de factura, acuses, errores, subsanación, reintentos y trazabilidad.
+
+La Orden HAC/1028/2026 inicia el cómputo de los plazos del RD 238/2026 desde su entrada en vigor (06-10-2026): 12 meses para empresas con volumen de operaciones superior a 8 millones de euros y 24 meses para el resto, de acuerdo con la disposición final cuarta del RD 238/2026. Este calendario B2B es independiente del calendario SIF modificado por RDL 43/2026.
+
+Los seis XSD/WSDL fijados en este repositorio son los artefactos del flujo SIF/VERI*FACTU; no acreditan validación UBL/EN16931 de factura electrónica B2B.
+
+### 9.3 Estado de evidencia
+
+A 2026-12-11, el HEAD de PR #1052 (`a63760e2c22914f5f9bf360cd76293f420e09379`) tiene SUCCESS en:
+- Backend offline quality gates: run 48647654950.
+- AEAT XML/XSD integration: run 48647655044.
+- Secret scanning / Gitleaks: run 48647654944.
+
+En los quality gates, la auditoría npm y la subida de su informe figuran como SKIPPED. Estos resultados no prueban ejecución Wix Runtime, conexión app-only Graph, remisión AEAT, firma real, aceptación externa ni conformidad fiscal.
+
+El estado de producción continúa **NO-GO**. No publicar, activar cron, exportar datos reales ni enviar registros reales a AEAT por efecto de esta actualización documental.
