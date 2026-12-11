@@ -8,6 +8,17 @@
 
 Este archivo separa el estado vigente del historial. La sección 0 es la actualización más reciente y prevalece sobre snapshots anteriores de las secciones históricas. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline.
 
+## 0.1 Estado post-fusión — 2026-12-11 13:22Z
+
+- **Main:** `eb9f0a12e77ee28eb9b5b20ba34bab049681e46f` [Verificado en GitHub].
+- **PRs fusionadas en este bloque:** #1095 (persistencia de `cartId` en metadata F1 Cart V2), #1096 (allowlist fail-closed de add-ons nativos) y #1097 (auditoría de divergencias CitasF2 ↔ Bookings y precisión de `jobs.config`). Las tres se fusionaron por Squash; commits: `440cfb40b4f12e2971cde9596ba678ee7dcfd0b4`, `17cefca503fed74652c23c102a4f7e61fe36700f` y `eb9f0a12e77ee28eb9b5b20ba34bab049681e46f`.
+- **CI post-merge del SHA de main:** Backend quality gates [run 48790720809](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48790720809) SUCCESS; Secret scanning [run 48790720813](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48790720813) SUCCESS. Layer 1: 52 suites / 642 PASS / 0 FAIL. Layer 2: 26 suites / 293 PASS / 0 FAIL. Suite completa: 140 suites / 1.227 PASS / 0 FAIL. `npm audit`, publicación del informe, tres verificadores SDK y ESLint SUCCESS. No se infiere Runtime a partir de CI.
+- **Bookings B-05:** auditoría Runtime read-only previa: seis divergencias entre `CitasF2` y Bookings Reader V2. La lógica correctiva existe en código y las pruebas offline pasan; no se ejecutó el cron ni se modificó CMS. Los dos casos SIMPLE PAID necesitan conciliación de ledger por separado.
+- **Handler y cron:** [Verificado en código] `events.js` exporta `wixBookingsV2_onBookingCanceled` bajo claim idempotente; `crons.js` contiene `reconcileMissingConfirmedBookingProjections`; `jobs.config` declara minutos 15 y 45. Esto no acredita que el handler esté registrado ni que el cron esté instalado/ejecutado en Wix.
+- **Wix:** GetSiteContext sigue en Draft, Editor Clásico, Velo habilitado; no se acredita el SHA que ejecuta el sitio. No se publicó ni sincronizó código en esta intervención. No hay base para ejecutar reconciliación Runtime.
+- **PRs abiertas observadas:** #1052, #1053, #1072 y #1093 continúan Draft; #1098 contiene el seguimiento documental post-fusión y está abierta, con CI propio en curso en la última consulta. No se declara ninguna de ellas fusionada.
+- **Release:** sigue **NO-GO comercial** y **NO-GO para escrituras Runtime** hasta acreditar SHA publicado, registro del handler, instalación del cron y aislamiento de notificaciones. No se ejecutaron reservas, pagos, automatizaciones, jobs ni crons.
+
 ## 0. Actualización vigente — 2026-12-11 (posterior a PR #1088)
 
 - **Main:** `b2b41af45d7949ae56537495df41927b1d651843` [Verificado en GitHub].
