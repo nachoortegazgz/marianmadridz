@@ -52,7 +52,7 @@ Se conservan porque tienen otra semántica y no deben confundirse con `recordNat
 
 ## Campos CMS
 
-El inventario físico previo confirma `recordNature:TEXT` en MovimientosCaja y TransaccionesTPV. No está confirmado en CitasF2, LibroAsientosContablesDetalle, HistoricoCierresZ ni RegistrosHorariosStaff. Añadir y verificar esos cuatro campos opcionales en Wix antes de ejecutar esos writers en Runtime. Esta PR no modifica el esquema CMS remoto ni altera el inventario físico documentado.
+Verificado y añadido en Wix: `recordNature:TEXT`, opcional, editable y no cifrado, en CitasF2 (revisión 61), LibroAsientosContablesDetalle (10), HistoricoCierresZ (48) y RegistrosHorariosStaff (3). MovimientosCaja y TransaccionesTPV ya tenían el campo. Los cuatro cambios se limitaron a añadir campos; no se modificaron registros ni permisos.
 
 ## Estado y límites
 
