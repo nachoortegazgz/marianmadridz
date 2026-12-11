@@ -44,21 +44,6 @@ export function isOperationalRecord(item) {
         item.recordNature === RECORD_NATURE.OPERATIONAL;
 }
 
-/** Stamp only when the trusted backend caller supplies an explicit nature. */
-export function stampRecordNature(item, nature) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-        throw Object.assign(new Error("RECORD_NATURE_ITEM_INVALID"), { code: "RECORD_NATURE_ITEM_INVALID" });
-    }
-    if (!VALID_NATURES.includes(nature)) {
-        throw Object.assign(new Error("RECORD_NATURE_INVALID"), { code: "RECORD_NATURE_INVALID" });
-    }
-    if (item.recordNature && item.recordNature !== nature) {
-        throw Object.assign(new Error("RECORD_NATURE_CONFLICT"), { code: "RECORD_NATURE_CONFLICT" });
-    }
-    item.recordNature = nature;
-    return item;
-}
-
 /** Missing/legacy values remain unclassified; never infer test status. */
 export function normalizeRecordNature(item) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
