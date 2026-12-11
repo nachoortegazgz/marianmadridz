@@ -4,6 +4,7 @@ import { access, readFile } from "node:fs/promises";
 
 const workflowUrl = new URL("../../../.github/workflows/wix-published-site-runtime.yml", import.meta.url);
 const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
+const previewWorkflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
 test("published-site smoke runs only on main push or explicit dispatch and never invokes Wix Preview", async () => {
@@ -13,6 +14,17 @@ test("published-site smoke runs only on main push or explicit dispatch and never
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
+});
+
+
+test("Wix Preview Sandbox bridge workflow is manual/push-only, pinned to the test route and read-only", async () => {
+    const workflow = await readFile(previewWorkflowUrl, "utf8");
+    assert.match(workflow, /WIX_TPV_TARGET: preview/);
+    assert.match(workflow, /WIX_PREVIEW_URL: https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: bridge-smoke/);
+    assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
+    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_STORAGE_STATE_PATH/);
+    assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
 test("obsolete Wix Preview workflow is absent", async () => {
