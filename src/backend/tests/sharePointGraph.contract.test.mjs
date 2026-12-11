@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const graphSource = await readFile(new URL("../exports/sharePointGraph.js", import.meta.url), "utf8");
 const secretsSource = await readFile(new URL("../mmSecrets.js", import.meta.url), "utf8");
 const jobsSource = await readFile(new URL("../jobs.config", import.meta.url), "utf8");
+const cronsSource = await readFile(new URL("../crons.js", import.meta.url), "utf8");
 const serviceSource = await readFile(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
@@ -70,6 +71,7 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
 test("C3 automatic preparation and delivery crons remain disabled until manual synthetic E2E acceptance", () => {
     assert.doesNotMatch(jobsSource, /"name": "prepareC3QuarterlyPackage"/);
     assert.doesNotMatch(jobsSource, /"name": "deliverPendingC3Packages"/);
+    assert.doesNotMatch(cronsSource, /prepareC3QuarterlyPackage|deliverPendingC3Packages|runC3QuarterlyAutomationInternal/);
     assert.match(serviceSource, /export const prepareExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /await requireMarianManager\(traceId\)/);
