@@ -58,7 +58,7 @@ Fase 3 está integrada en `main`, pero no operativa hasta provisionar las colecc
 
 ## Cierre de integración — 2026-12-11 09:37 CET
 
-PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074) está MERGED en `main` mediante squash commit `c93d65c5983554918e48a14094cae5e187d6aec2`. La actualización documental #1079 también está integrada. El HEAD actual de `main` al cierre de esta sesión es `18d3af057cd856010179bc6c4045033e5976dff0` (incluye #1081, que endurece Capa 3 SharePoint; no altera el gateway AEAT).
+PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074) está MERGED en `main` mediante squash commit `c93d65c5983554918e48a14094cae5e187d6aec2`. La actualización documental #1079 también está integrada. El HEAD de `main` antes del cierre documental era `18d3af057cd856010179bc6c4045033e5976dff0` (incluye #1081, que endurece Capa 3 SharePoint; no altera el gateway AEAT). Tras la PR documental #1082, el HEAD actual es `5f4706a03d679c53fca071c2cabb59544971204e`.
 
 El software de Fase 3 está integrado y tiene CI pre-merge y post-merge SUCCESS documentada. **No equivale a operación externa**: siguen pendientes las dos colecciones CMS, infraestructura Render (el Blueprint falló por `need_payment_info`), certificado/Secret Files, secretos Wix, sincronización/Runtime, mTLS real y prueba AEAT TEST_EXTERNAL.
 
