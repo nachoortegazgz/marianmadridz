@@ -34,6 +34,9 @@ Main integra #1102, #1103, #1105, #1106, #1107, #1108, #1111, #1112 y #1113, ade
 - [Verificado en código] `.github/workflows/wix-preview-sandbox-tpv.yml` queda automatizado para pushes a main que cambien TPV; usa Preview explícito, storage state privado y modo `read-only`. Si falta `WIX_TPV_STORAGE_STATE_JSON`, se detiene antes de abrir el navegador.
 - [Verificado en código] El smoke público LIVE se dispara ante cambios de reservas/TPV y sigue siendo anónimo/read-only.
 - [No comprobado] No se ha ejecutado E2E autenticado en Wix Preview ni se ha acreditado bridge, capabilities, persistencia o read-back.
+- [Verificado en Wix] Preflight Bookings 2026-12-11: F1 nativa se alineó de 100 a 30 min (HTTP 200, revisión 24→25); F2 pasó a `onlineBooking.enabled=false` (HTTP 200, revisión 17→18). Read-back confirmó F1 30 min, gap 30 min, F2 40 min oculta/NO_FEE y tres recursos comunes. No se crearon reservas.
+- [Verificado en Wix, lectura] Se consultaron 161 automatizaciones; 10 ACTIVE, sin modificaciones ni ejecuciones. No se acreditó aislamiento absoluto de todas las notificaciones; las escrituras siguen bloqueadas.
+- Evidencia resumida y anonimizada: [preflight Runtime QA](audits/2026-12-11-wix-runtime-qa-preflight.md).
 - El conector GitHub disponible no permite leer ni modificar secretos. `WIX_TPV_STORAGE_STATE_JSON` y `WIX_CLI_API_KEY` no se han inspeccionado ni modificado. No compartir sus valores por chat.
 - No se ha publicado Wix ni modificado CMS, SharePoint o pasarela. El workflow Preview no abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z.
 
