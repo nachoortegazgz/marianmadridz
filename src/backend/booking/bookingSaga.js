@@ -62,7 +62,11 @@ import {
     _executeWithRetry,
     withTimeout,
 } from "public/mmUtils";
-import { calculateBookingAmount, normalizeExposureDurationMinutes, resolveAddOnIds } from "backend/booking/bookingUtils";
+import {
+    calculateBookingAmount,
+    normalizeExposureDurationMinutes,
+    resolveAddOnIds,
+} from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
 import { logger } from "backend/logger";
 import {
