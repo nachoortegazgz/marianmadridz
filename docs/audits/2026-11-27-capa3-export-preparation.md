@@ -1,5 +1,7 @@
 # Capa 3 — preparación de exportación contable para registro externo
 
+> **Cambio de criterio 2026-12-11:** este documento es evidencia histórica de una implementación anterior orientada a paquetes contables/fiscales. No debe utilizarse como contrato vigente del contenido que se conserva en `MarianMadrid_RegistroFiscal`. La decisión actual exige eventos fuente atómicos y documentos originales, sin transformación contable/fiscal por la aplicación; gestoría elabora derivados en zona separada. Véanse [ADR raw-source](../architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [plan de acción](../architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md) y [estado actual](../STATE-NOW.md).
+
 **Fecha:** 2026-11-27  
 **Integración:** PR #641 fusionada en `main`.  
 **Estado:** contrato y preparación backend implementados en código; transporte y runtime pendientes.  
