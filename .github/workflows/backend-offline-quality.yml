@@ -6,7 +6,6 @@ on:
       - main
       - feat/verifactu-v1-2-canonical-xml-builder-main
       - feat/aeat-phase3-gateway-worker
-      - feat/wix-preview-sandbox-tpv-runtime-20261211
   pull_request:
     branches:
       - main
