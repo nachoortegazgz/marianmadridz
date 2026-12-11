@@ -209,7 +209,7 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     assert.match(runner, /async function discoverBookingRoutes/);
     assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
     assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
-    assert.match(runner, /window !== window\.parent/);
+    assert.match(runner, /window === window\.parent/);
     assert.match(runner, /event\.source !== window\.parent/);
     assert.match(runner, /message\.status, "SUCCESS"/);
     assert.match(runner, /message\.bookingIds\.length, testCase\.dual \? 2 : 1/);
