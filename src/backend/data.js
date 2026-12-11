@@ -682,7 +682,6 @@ export function RegistrosHorariosStaff_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
     stampRecordNatureForLifecycle(item);
     _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
-    if (isSyntheticTestRecord(item)) return item;
     assertRegistrosHorariosStaff(item);
     return item;
 }
