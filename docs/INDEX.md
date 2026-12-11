@@ -39,3 +39,8 @@ Los snapshots fechados, auditorías y handoffs de `archive/` se conservan como e
 - Los runbooks de Wix CLI Preview y controladores PTY están fuera del flujo vigente; no ejecutarlos ni restaurarlos como requisito/fallback.
 - Los estados anteriores al corte de [STATE-NOW](STATE-NOW.md) no se deben utilizar para métricas, SHA, estado de PR o lectura CMS.
 - No existe un documento activo `TPV-REGISTROS-CHECKLIST.md`; el checklist histórico fue retirado. Usar [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) y [STATE-NOW](STATE-NOW.md).
+
+
+## Auditoría de notificaciones Wix Bookings
+
+- [WIX-NOTIFICATION-SAFETY-2026-12-11](WIX-NOTIFICATION-SAFETY-2026-12-11.md): controles de notificación en Create/Cancel/Reschedule y límites no verificados en Runtime.

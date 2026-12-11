@@ -42,6 +42,7 @@ const suites = [
   'tpv.native-commerce.contract.test.mjs',
   'members.sdk.contract.test.mjs',
   'booking.members-required.contract.test.mjs',
+  'booking.elevated-writer.contract.test.mjs',
   'staff.identity.contract.test.mjs',
   'booking.availability.saga.test.mjs',
   'qa.simple-booking.writer.offline.test.mjs',

@@ -1474,6 +1474,10 @@ async function _rescheduleBookingNative(cita, slotInput, traceId) {
     await withTimeout(
         rescheduleBookingElevated(bookingId, pristineSlot, {
             revision: String(revision),
+            participantNotification: {
+                notifyParticipants: false,
+            },
+            sendSmsReminder: false,
         }),
         API_TIMEOUT_MS,
         "rescheduleBooking"
