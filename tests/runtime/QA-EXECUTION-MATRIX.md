@@ -100,14 +100,6 @@ Preservar evidencia; no borrar ni corregir directamente ledgers. Reanudar solo d
 
 **No son criterios de GO:** un workflow estático SUCCESS, un mock, una prueba unitaria, un pago offline anotado, un estado simulado `CAPTURED`, un HTTP 200 o un documento que describa el procedimiento.
 
-## 8. Brechas conocidas al crear esta matriz
+## 8. Estado de ejecución
 
-- El runner Runtime actual no cubre todavía toda la matriz de agenda dual, inventario, devoluciones, notificaciones y pagos.
-- El simulador de tarjeta/Bizum no está conectado al writer Runtime.
-- La integración productiva TPV con Wix Payments está pendiente.
-- Debe confirmarse el alta efectiva de los secretos de cliente QA sin exponer sus valores.
-- Las ocho automatizaciones PREINSTALLED activas de #520 requieren auditoría individual de trigger, acción y destinatario.
-- Los writers deben demostrar persistencia de `testRunId`, SHA y entorno contra los esquemas CMS reales.
-- Falta identidad fiscal QA canónica y válida; no inventar NIF/CIF.
-- No hay evidencia Runtime de esta batería completa todavía.
-
+Esta matriz define escenarios y criterios de aceptación; no almacena resultados variables ni bloqueos temporales. Consultar [STATE-NOW](../../docs/STATE-NOW.md) y las auditorías enlazadas desde [INDEX](../../docs/INDEX.md) para el estado y la evidencia del corte vigente.
