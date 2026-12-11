@@ -6,7 +6,7 @@ GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza 
 
 ## 0.4 Recuperación de revisiones y paquete predespliegue — 2026-12-12
 
-El inventario vigente de tareas interrumpidas, deuda del writer online, pruebas offline y límites Runtime está en [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md). HEAD documental de main: `00f24f56be8212c29e71ccef5eb359d2445e6181`; último merge funcional TPV: `7fad82e1eab902262a45b218f750dfe7f8a76b2f`. CI offline del merge funcional: Backend SUCCESS (run 48897804720) y Gitleaks SUCCESS (run 48897804719). No implica sincronización Wix ni GO de despliegue.
+El inventario vigente de tareas interrumpidas, deuda del writer online, pruebas offline y límites Runtime está en [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md). HEAD documental de main: `00f24f56be8212c29e71ccef5eb359d2445e6181`; último merge funcional TPV: PR #1140 (`bd3553a645e472efe12b000611de5472a323765b`); último merge documental TPV: PR #1143 (`7fad82e1eab902262a45b218f750dfe7f8a76b2f`). CI offline del merge funcional: Backend SUCCESS (run 48897804720) y Gitleaks SUCCESS (run 48897804719). No implica sincronización Wix ni GO de despliegue.
 
 ## 0.3 Actualización de PR, limpieza y controles Runtime — 2026-12-11
 
