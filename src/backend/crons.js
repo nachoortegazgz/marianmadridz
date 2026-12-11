@@ -1710,9 +1710,10 @@ return result;
 // CRON: cleanExpiredBookingControl - every 15 minutes
 // =============================================================================
 /**
- * Keeps terminal booking idempotency records and resolved recovery flags for
- * 24 hours after their last update, then removes them. CMS _updatedDate is the
- * terminal timestamp because the terminal state transition updates the row.
+ * Scans terminal booking idempotency records and resolved recovery flags older
+ * than 24 hours. CMS _updatedDate is the terminal timestamp because the terminal
+ * state transition updates the row. This job retains/counts evidence; it does not
+ * remove or modify records.
  *
  * Strict allow-list for the 24h retention scan:
  * - IDEMPOTENCY: COMPLETED, FAILED_FINAL.
