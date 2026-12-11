@@ -36,10 +36,6 @@ test("Wix Preview Sandbox workflow is manual-only, read-only and supports an exp
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    for (const path of [
-    ]) {
-        assert.ok(workflow.includes(path), "Preview workflow must reference " + path);
-    }
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
