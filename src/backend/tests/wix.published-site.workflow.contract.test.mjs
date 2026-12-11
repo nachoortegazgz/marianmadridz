@@ -187,8 +187,11 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /confirm_sandbox_writes:/);
+    assert.match(workflow, /confirm_notifications_guarded:/);
+    assert.match(workflow, /this workflow cannot disable them/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true/);
+    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
+    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED: YES/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
@@ -204,6 +207,7 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
     assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
+    assert.match(runner, /BOOKING_RUNTIME_NOTIFICATIONS_MUST_BE_GUARDED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
     assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
     assert.match(runner, /async function discoverBookingRoutes/);
