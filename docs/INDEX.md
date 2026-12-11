@@ -2,7 +2,7 @@
 
 **Entrada IA:** [AI-CONTEXT](AI-CONTEXT.md).  
 **Estado vivo:** [STATE-NOW](STATE-NOW.md).  
-**Última revisión:** 2026-12-09.
+**Última revisión:** 2026-12-11.
 
 ## Fuentes activas
 
@@ -20,7 +20,9 @@
 12. [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia del esquema; no sustituye lectura CMS actual.
 13. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): trazabilidad de hallazgos de auditoría.
 14. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
-15. [VERIFACTU-VELO-COMPATIBILITY](architecture/VERIFACTU-VELO-COMPATIBILITY.md): evaluación OSS, smoke Node CJS y límites de compatibilidad Wix Velo.\n16. [INTEGRACION-OPERATIVA-CIERRE-2026-12-09](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md): checklist real, decisiones y handoff de la integración Wix/Graph/SharePoint/AEAT.
+15. [VERIFACTU-VELO-COMPATIBILITY](architecture/VERIFACTU-VELO-COMPATIBILITY.md): evaluación OSS, smoke Node CJS y límites de compatibilidad Wix Velo.
+16. [INTEGRACION-OPERATIVA-CIERRE-2026-12-09](integraciones/INTEGRACION-OPERATIVA-CIERRE-2026-12-09.md): checklist real, decisiones y handoff de la integración Wix/Graph/SharePoint/AEAT.
+17. [PLAN-EJECUCION-M365-CAPA-EXTERNA-2026-12-11](integraciones/PLAN-EJECUCION-M365-CAPA-EXTERNA-2026-12-11.md): diagnóstico y fases de ejecución de la capa externa con Microsoft 365 Business Standard.
 
 ## Código y pruebas
 
