@@ -168,7 +168,6 @@ function normalizeSort(sort) {
 const elevatedGet = auth.elevate(items.get);
 const elevatedInsert = auth.elevate(items.insert);
 const elevatedUpdate = auth.elevate(items.update);
-const elevatedRemove = auth.elevate(items.remove);
 const elevatedSave = auth.elevate(items.save);
 const elevatedQuery = auth.elevate(items.query);
 const elevatedBulkPatch = auth.elevate(items.bulkPatch);
@@ -448,9 +447,6 @@ export async function removeById(collection, idOrItem, options = {}) {
     }
 
     assertRemoveAllowed(collection, id, options.expectedControlType, existing);
-    if (LIFECYCLE_CLASSIFIED_COLLECTIONS.has(collection)) {
-        return elevatedRemove(collection, id);
-    }
     throw dataAccessError("CMS_DELETE_PROHIBITED");
 }
 
