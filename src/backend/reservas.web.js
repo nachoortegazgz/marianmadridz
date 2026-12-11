@@ -105,6 +105,8 @@ import {
     normalizeSlotShape as _normalizeSlotShapeShared,
     getResourceIdsFromSlot as _getResourceIdsFromSlotShared,
     _rankResourcesByLoad as _rankResourcesByLoadShared,
+    normalizeExposureDurationMinutes,
+    exposureGapMatches,
 } from "backend/booking/bookingUtils";
 import { logger } from "backend/logger";
 import { rateLimiter } from "backend/security";
@@ -1562,6 +1564,20 @@ export async function _resolveStaffForSlotInternal(params) {
         }
         const linkedServiceId = _safeTrim(serviceCfg.linkedPhases || "");
         const isDual = serviceCfg.allowCombine === true && _looksLikeGuid(linkedServiceId);
+        const exposureMinutes = isDual
+            ? normalizeExposureDurationMinutes(serviceCfg.exposureDuration)
+            : null;
+        if (isDual && exposureMinutes === null) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: "INVALID_EXPOSURE_DURATION",
+                    message: "ServiciosCatalogo.exposureDuration must be an explicit non-negative number of minutes.",
+                    traceId,
+                },
+            };
+        }
         const f2Start = _normalizeLocalIsoStr(params?.f2Start || "");
         if (!isDual && f2Start) {
             return { status: "ERROR", data: null, error: { code: "UNEXPECTED_F2_CONTEXT", message: "Simple service cannot include F2 context." } };
@@ -1713,8 +1729,7 @@ export async function _resolveStaffForSlotInternal(params) {
                 };
             }
             const gapMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
-            const minimumGapMinutes = Math.max(0, Number(serviceCfg.exposureDuration || 0));
-            if (gapMinutes !== minimumGapMinutes) {
+            if (!exposureGapMatches(gapMinutes, exposureMinutes)) {
                 return {
                     status: "ERROR", data: null,
                     error: {
@@ -1993,8 +2008,19 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
         return { status: "SUCCESS", data: out, error: null };
     }
 
-    const exposureMinutes = Number(service.exposureDuration ?? 0);
-    const exposureMs = Math.max(0, exposureMinutes) * 60 * 1000;
+    const exposureMinutes = normalizeExposureDurationMinutes(service.exposureDuration);
+    if (exposureMinutes === null) {
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: "INVALID_EXPOSURE_DURATION",
+                message: "ServiciosCatalogo.exposureDuration must be an explicit non-negative number of minutes.",
+                traceId,
+            },
+        };
+    }
+    const exposureMs = exposureMinutes * 60 * 1000;
     const pairs = [];
 
     /* DUAL-GAP-02: diagnóstico de por qué no se forman pares. */
@@ -2049,8 +2075,7 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
             const s2StartUtc = getUtcDateFromMadridLocal(s2StartLocal);
             if (!s2StartUtc || s2StartUtc.getTime() < s1EndUtc.getTime()) continue;
             const gapMinutes = (s2StartUtc.getTime() - s1EndUtc.getTime()) / 60000;
-            const minimumGapMinutes = Math.max(0, exposureMinutes);
-            if (gapMinutes !== minimumGapMinutes) continue;
+            if (!exposureGapMatches(gapMinutes, exposureMinutes)) continue;
             const s2Staff = f2ResourceMap.get(_slotResourceKey(candidateF2)) || _getResourceIdsFromSlot(candidateF2);
             if (s2Staff.length === 0 || !s2Staff.includes(String(candidateResourceId))) continue;
             chosenResourceId = candidateResourceId;
