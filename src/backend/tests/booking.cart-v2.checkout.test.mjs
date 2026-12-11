@@ -407,3 +407,14 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs to the isol
     /createBookingCartCheckout\(\s*bookingF1Id,\s*traceId,\s*\{\s*memberId:\s*sessionMemberId,\s*contactId:\s*sessionContactId/
   );
 });
+
+test('CARTV2-16 saga persists the exact Cart V2 ID in the F1 CitasF2 metadata for abandonment reconciliation', async () => {
+  const sagaSource = await readFile(
+    new URL('../booking/bookingSaga.js', import.meta.url),
+    'utf8'
+  );
+  assert.match(
+    sagaSource,
+    /checkoutUrl:\s*resolvedCheckoutUrl,[\s\S]{0,180}cartId:\s*resolvedCartId/
+  );
+});
