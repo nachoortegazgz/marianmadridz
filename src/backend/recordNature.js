@@ -58,10 +58,6 @@ export function normalizeRecordNature(item) {
     return item;
 }
 
-export function shouldApplyFiscalDomainValidation(item) {
-    return !isSyntheticTestRecord(item);
-}
-
 
 export function assertRecordNatureUnchanged(previous, next) {
     if (!previous || !next || previous.recordNature !== next.recordNature) {
