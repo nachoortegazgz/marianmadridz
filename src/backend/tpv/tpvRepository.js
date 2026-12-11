@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { isSyntheticTestRecord, RECORD_NATURE } from "backend/recordNature";
+import { isSyntheticTestRecord, getLifecycleRecordNature } from "backend/recordNature";
 import { createHash } from "node:crypto";
 import {
     CONSISTENCY,
@@ -1617,7 +1617,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         operationDescription: String(record.concept || record.description || "Operación TPV").trim().slice(0, 180),
         staffResourceId: record.operatorResourceId || null,
         recordSource: TPV_LEDGER_SOURCE,
-        recordNature: record.recordNature || RECORD_NATURE.OPERATIONAL,
+        recordNature: getLifecycleRecordNature(),
         payloadFiscal: envelope,
         lineItems: { ledgerRecord: record.lineItems || [] },
     };
