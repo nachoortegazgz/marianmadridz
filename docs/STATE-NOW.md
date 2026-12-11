@@ -276,3 +276,42 @@ No se han fusionado estas seis PR: sus bases divergentes, estado Draft, conflict
 - **NO-GO comercial y fiscal** hasta superar los gates de Runtime, E2E, configuración SIF, pruebas externas y aceptación legal/operativa.
 - Siguiente bloque técnico fiscal: completar Fase 2B-1b en rama aislada, resolviendo primero el contrato de destinatario/persona y VAT UE, el acceso a registro anterior bajo lock y el mapeo de configuración SIF. Mantener el cobro TPV independiente y no bloqueante frente a fallos fiscales.
 - Fases 3 (transporte/outbox/reintentos/ConsultaLR) y 4 (QR SVG físico conforme a especificación) continúan pendientes de implementación y verificación; no declararlas completadas.
+
+
+---
+
+## 13. Cierre posterior de integración y documentación — 2026-12-11 06:44 CET
+
+Esta actualización posterior sustituye el SHA de `main` y el estado temporal de CI indicados en el corte 06:39 de la sección 12.
+
+### HEAD y PR fusionadas
+
+- `main` actual: `5066dffa34d7b8bd1cc5ee36935f57c40bd9091e`.
+- PR [#1059](https://github.com/nachoortegazgz/marianmadridz/pull/1059): integración AEAT Fase 2B-1a, squash `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`.
+- PR [#1061](https://github.com/nachoortegazgz/marianmadridz/pull/1061): consolidación documental, squash `5066dffa34d7b8bd1cc5ee36935f57c40bd9091e`.
+- La PR #1061 modifica únicamente documentación: `docs/STATE-NOW.md`, `docs/INDEX.md` y añade `docs/integraciones/AEAT-PHASE2B-STATUS-2026-12-11.md`.
+
+### CI final
+
+Sobre HEAD de PR #1061 `6311a48bd5e883249fec9772e420c71cd12d30c2`:
+- Backend offline quality gates [run 6638](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48730474478): **SUCCESS**.
+- Secret scanning [run 6007](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48730474337): **SUCCESS**.
+- El workflow AEAT XML validator no se activó para esta PR documental porque sus filtros de rutas se limitan a artefactos, validador y código AEAT; no se presenta como PASS ni como fallo.
+
+Sobre el merge funcional #1059 en `61295ae8...`:
+- Backend offline quality gates [run 6631](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48729971609): **SUCCESS**.
+- Secret scanning [run 6000](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48729971577): **SUCCESS**.
+- AEAT XML validator [run 70](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48722617991): **SUCCESS** en el evento pull_request de #1059; no se observó un run push asociado al merge.
+
+### PR abiertas después de #1059 y #1061
+
+La consulta GitHub posterior a ambos merges devuelve seis PR abiertas: #1060, #1052, #1055, #1054, #1053 y #1050. Sus bases divergentes, Draft, solapamientos o gates Runtime siguen impidiendo una fusión segura en bloque. No se modificaron ni se forzaron durante el cierre.
+
+### Estado de ejecución
+
+- **[Verificado en código]** Fase 2B-1a está en `main`.
+- **[Ejecutado en CI/offline]** CI de PR #1059 y PR #1061 completada según los runs anteriores.
+- **[No comprobado]** Wix Runtime/Preview, sincronización con el sitio, escrituras/read-back CMS, TPV E2E, concurrencia real, remisión AEAT, firma real, SharePoint real o hardware.
+- No se publicó Wix, no se escribieron datos CMS, no se habilitó `PRODUCTION` ni se remitieron registros a AEAT.
+- Release comercial y fiscal: **NO-GO** hasta completar los gates operativos, fiscales y de aceptación.
+
