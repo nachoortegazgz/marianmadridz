@@ -678,3 +678,67 @@ test("BSAGA-EXPOSURE-01 dual saga consumes the validated F1 exposureDuration wit
   assert.match(sagaSource, /exposureDurationMinutes === null/);
   assert.doesNotMatch(sagaSource, /Number\(serviceConfig\.exposureDuration\s*\|\|\s*0\)/);
 });
+
+test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails before any Bookings writer call", async () => {
+  wixDataMock._reset();
+  mocks.webMethods.clear();
+
+  const serviceConfig = {
+    _id: GUID_1,
+    serviceId: GUID_1,
+    allowCombine: true,
+    linkedPhases: GUID_2,
+    locationId: GUID_3,
+    phase1Duration: 30,
+    phase2Duration: 40,
+    exposureDuration: undefined,
+    nativeOnlineBookingEnabled: true,
+    onlinePayment: true,
+    inPersonPayment: true,
+  };
+  wixDataMock._seed("ServiciosCatalogo", [{
+    _id: "linked-phase-row",
+    serviceId: GUID_2,
+    clientHidden: true,
+    serviceType: "APPOINTMENT",
+    locationId: GUID_3,
+  }]);
+
+  let writerCalls = 0;
+  const previousBookingsMock = mocks.sdk["@wix/bookings::bookings"];
+  mocks.sdk["@wix/bookings::bookings"] = {
+    createBooking: async () => {
+      writerCalls += 1;
+      throw new Error("Bookings Writer must not run when F1 exposureDuration is missing");
+    },
+  };
+  mocks.webMethods.register(RESERVAS_SPEC, "_resolveServiceIdInternal",
+    async (raw) => raw === GUID_1 ? GUID_1 : "");
+  mocks.webMethods.register(RESERVAS_SPEC, "_getServiceBySlugOrIdInternal",
+    async () => ({ status: "OK", data: serviceConfig, error: null }));
+
+  try {
+    const env = await sagaEnvelope({
+      email: "qa@example.invalid",
+      rgpdConsent: true,
+      serviceId: GUID_1,
+      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+      slotF1: {
+        localStartDate: "2026-10-15T09:00:00",
+        localEndDate: "2026-10-15T09:30:00",
+      },
+      slotF2: {
+        localStartDate: "2026-10-15T10:00:00",
+        localEndDate: "2026-10-15T10:40:00",
+      },
+      traceId: "tr-dual-gap-missing",
+    });
+
+    assertRejected(env, "INVALID_PAYLOAD|exposureDuration",
+      "el gap ausente en F1 debe bloquear la saga dual");
+    assert.equal(writerCalls, 0, "no debe invocar Bookings Writer V2");
+  } finally {
+    mocks.sdk["@wix/bookings::bookings"] = previousBookingsMock;
+    mocks.webMethods.clear();
+  }
+});
