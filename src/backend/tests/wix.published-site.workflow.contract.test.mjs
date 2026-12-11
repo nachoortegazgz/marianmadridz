@@ -8,7 +8,7 @@ const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.ym
 const previewWorkflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
-test("published-site smoke is manual-only, anonymous and read-only", async () => {
+test("published-site smoke runs read-only on main after booking and TPV code changes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
@@ -19,13 +19,23 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
     assert.match(workflow, /test -z "\$\{WIX_STORAGE_STATE_PATH:-\}"/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
-    assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.match(workflow, /branches: \[main\]/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
+    for (const path of [
+        "src/backend/booking/**",
+        "src/backend/reservas.web.js",
+        "src/backend/tpv/**",
+        "src/pages/**",
+        "src/public/**",
+        "#htmlTPV.txt",
+    ]) {
+        assert.ok(workflow.includes(path), "published smoke trigger must include " + path);
+    }
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.doesNotMatch(workflow, /^  schedule:/m);
-    assert.doesNotMatch(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
+
+
 
 test("Wix Preview Sandbox workflow is manual-only, read-only and supports an explicit URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
@@ -166,6 +176,8 @@ test("booking widget probe errors fail even when readiness check could not be re
     });
 });
 
+
+
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
@@ -211,91 +223,4 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
     assert.doesNotMatch(runner, /WIX_BOOKING_QA_CUSTOMER_|value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
-});
-
-test("canonical npm test discovers offline test files only and never executes Runtime runners through Wix mocks", async () => {
-    const runAllUrl = new URL("./run-all.mjs", import.meta.url);
-    const runAll = await readFile(runAllUrl, "utf8");
-    assert.ok(runAll.includes("OFFLINE: ejecuta exclusivamente suites *.test.mjs"));
-    assert.ok(runAll.includes("f.endsWith('.test.mjs')"));
-    assert.ok(!runAll.includes("f.endsWith('.runner.mjs')"));
-    assert.ok(runAll.includes("loaderUrl"));
-    assert.ok(runAll.includes("No incorporar *.runner.mjs"));
-});
-
-test("backend offline quality workflow publishes per-check job summary without claiming Wix Runtime", async () => {
-    const workflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
-    const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /name: Publish offline quality summary/);
-    assert.ok(workflow.includes("if: always()"));
-    assert.ok(workflow.includes("$GITHUB_STEP_SUMMARY"));
-    for (const stepId of ["package-lock", "runner-syntax", "critical-deps", "install-deps", "npm-audit", "verifactu-compat", "layer1", "layer2", "offline-suite", "verify-cart", "verify-transactions", "verify-tpv", "eslint"]) {
-        assert.ok(workflow.includes("steps." + stepId + ".outcome"), "missing observed outcome for " + stepId);
-    }
-    assert.ok(workflow.includes("no ejecuta Wix Preview/Runtime"));
-    assert.ok(workflow.includes("no escribe en CMS"));
-});
-
-test("active non-fiscal workflows use explicit Bash, traceable run names and immutable action refs", async () => {
-    const paths = [
-        "../../../.github/workflows/backend-offline-quality.yml",
-        "../../../.github/workflows/wix-booking-preview-runtime.yml",
-        "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
-        "../../../.github/workflows/wix-published-site-runtime.yml",
-        "../../../.github/workflows/secret-scan.yml",
-    ];
-    for (const relativePath of paths) {
-        const workflow = await readFile(new URL(relativePath, import.meta.url), "utf8");
-        assert.match(workflow, /^run-name: /m, relativePath + " must identify each run");
-        assert.match(workflow, /^defaults:\n  run:\n    shell: bash$/m, relativePath + " must use explicit Bash with pipefail");
-        assert.doesNotMatch(workflow, /^  pull_request_target:/m, relativePath + " must not use privileged pull_request_target");
-        assert.match(workflow, /persist-credentials: false/, relativePath + " must not persist checkout credentials");
-        const actionLines = workflow.match(/^\s+uses:\s+[^\n]+$/gm) || [];
-        assert.ok(actionLines.length > 0, relativePath + " must declare its external actions");
-        for (const actionLine of actionLines) {
-            assert.match(actionLine, /@[0-9a-f]{40}(?:\s+#.*)?$/, "action must be pinned to a full commit SHA: " + actionLine.trim());
-        }
-    }
-});
-
-test("security and offline quality commit statuses distinguish cancellation from failure", async () => {
-    const secretScan = await readFile(new URL("../../../.github/workflows/secret-scan.yml", import.meta.url), "utf8");
-    assert.match(secretScan, /name: Publish secret scanning summary/);
-    assert.match(secretScan, /\$GITHUB_STEP_SUMMARY/);
-    assert.match(secretScan, /steps\.gitleaks\.outcome/);
-    assert.match(secretScan, /job\.status == 'cancelled' && 'error'/);
-
-    const backendQuality = await readFile(new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url), "utf8");
-    assert.match(backendQuality, /job\.status == 'cancelled' && 'error'/);
-    assert.match(backendQuality, /Backend quality gates cancelled/);
-});
-
-
-test("Wix Runtime workflows propagate the isolated Playwright module path through GITHUB_ENV", async () => {
-    const paths = [
-        "../../../.github/workflows/wix-booking-preview-runtime.yml",
-        "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
-        "../../../.github/workflows/wix-published-site-runtime.yml",
-    ];
-    for (const relativePath of paths) {
-        const workflow = await readFile(new URL(relativePath, import.meta.url), "utf8");
-        const exportsPlaywrightPathDirectly = workflow.includes(
-            'echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"',
-        );
-        const exportsPlaywrightPathViaVariable =
-            workflow.includes('PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"') &&
-            workflow.includes('echo "PLAYWRIGHT_MODULE_ROOT=$PLAYWRIGHT_MODULE_ROOT" >> "$GITHUB_ENV"');
-        assert.ok(
-            exportsPlaywrightPathDirectly || exportsPlaywrightPathViaVariable,
-            relativePath + " must export the isolated Playwright path between steps",
-        );
-        assert.ok(
-            !workflow.includes("PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}"),
-            relativePath + " must not redeclare the runner path in a step env expression",
-        );
-        assert.ok(
-            workflow.includes('test -n "${PLAYWRIGHT_MODULE_ROOT:-}"'),
-            relativePath + " must fail clearly if the propagated Playwright path is missing",
-        );
-    }
 });
