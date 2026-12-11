@@ -3,6 +3,7 @@
 **Fecha de corte:** 2026-12-11.  
 **Sitio Wix:** `188bed94-177c-4bc9-a9f0-35080d874f3e` (Draft; Velo activo).  
 **Método:** lectura de solo lectura de Wix Data Collections API `GET /v2/collections`, consulta individual de esquemas y revisión estática de writers/validadores en `src/backend/`.  
+**Lectura adicional de items (consistentRead):** `MapaStaff` con `recordType=CONFIG_SISTEMA`: 0; `RegistrosHorariosStaff`: 0; `MovimientosCaja`: 1; `TransaccionesTPV`: 1; `LibroAsientosContablesDetalle`: 3.  
 **Cambios de datos/esquema:** ninguno.  
 **Estado:** auditoría de trazabilidad; NO constituye certificación legal ni de runtime.
 
@@ -20,9 +21,9 @@
 | `AeatFiscalOutbox` | No aparece entre las 42 colecciones live | Derivada de ledger y respuestas AEAT externas | Código/contrato existen, CMS no | Ausente; bloqueo P0 |
 | `RegistroIntegracion` | Existe; revisión 5 | Writers/eventos Wix y payload de entrega | Envelope técnico | No equivale al registro fuente raw ni al ledger fiscal |
 | `RegistrosHorariosStaff` | Existe; revisión 3; estado de uso documentado: 0 registros | Member/Staff Wix + acción de fichaje del web method | `horario.web.js::registrarFichaje` devuelve `CLOCKING_WRITES_DISABLED` si no está habilitado | Campos sí; captura persistida no acreditada |
-| `MapaStaff` | Existe; revisión 144 | Wix Members/Bookings Staff y datos maestros introducidos/verificados por administrador | Maestro de personas, terceros y configuración SIF | Faltan registros/configuración acreditados para algunos roles |
+| `MapaStaff` | Existe; revisión 144 | Wix Members/Bookings Staff y datos maestros introducidos/verificados por administrador | Maestro de personas, terceros y configuración SIF | La consulta actual `recordType=CONFIG_SISTEMA` devuelve 0; falta el singleton fiscal requerido |
 
-El inventario live devuelve 42 colecciones (13 NATIVE y 29 WIX_APP). Los esquemas de Wix Apps son propiedad de las aplicaciones y no deben redefinirse desde el proyecto.
+El inventario live devuelve 42 colecciones (13 NATIVE y 29 WIX_APP). La consulta live de items devuelve 1 `MovimientosCaja`, 1 `TransaccionesTPV` y 3 `LibroAsientosContablesDetalle`; no se ha inferido que sean operaciones reales: el proyecto etiqueta los registros de desarrollo/QA según sus marcadores. Los esquemas de Wix Apps son propiedad de las aplicaciones y no deben redefinirse desde el proyecto.
 
 ## 2. Claves de lectura de la matriz
 
@@ -67,7 +68,7 @@ Es la tabla fuente fiscal más importante existente. El writer `registrarEventoE
 | `schemaVersion`, `recordTimestamp`, `generationTimestamp`, `traceId`, `projectionStatus` | Backend Wix, versión de contrato y resultado del writer | NO ES CAMPO DE NEGOCIO | Necesarios para trazabilidad técnica; `recordTimestamp` debe ser momento real de registro |
 | `payloadFiscal` | Snapshot construido desde los campos anteriores + catálogo + configuración SIF | DERIVADO | Es el snapshot fiscal interno canónico en el writer. No confundir con `payloadAEAT` histórico ni con XML oficial final |
 | `payloadAEAT` | Contrato histórico/legado | SIN FUENTE ACTIVA ACREDITADA | El writer actual usa `payloadFiscal`; no mantener dos snapshots divergentes |
-| `sistemaInformatico` | `MapaStaff` CONFIG_SISTEMA_FISCAL: `sistemaInformaticoNombre`, `idSistemaInformatico`, `verifactuVersion`, `numeroInstalacion`, indicadores y `taxId` productor | CONFIG | La ausencia/incompletitud de la configuración bloquea el writer; no usar marca Marian Madrid como sustituto |
+| `sistemaInformatico` | `MapaStaff` CONFIG_SISTEMA_FISCAL: `sistemaInformaticoNombre`, `idSistemaInformatico`, `verifactuVersion`, `numeroInstalacion`, indicadores y `taxId` productor | CONFIG | La consulta live devuelve 0 registros `recordType=CONFIG_SISTEMA`; el writer queda bloqueado. No usar marca Marian Madrid como sustituto |
 | `estadoEnvioAEAT`, `csvAEAT`, `fechaEnvioAEAT` | Respuesta/acuse AEAT y transporte externo | EXTERNO | Wix no es fuente de CSV ni del estado aceptado por AEAT; deben guardarse solo tras respuesta validada |
 | `verificationQR` | URL/datos derivados del registro fiscal y respuesta AEAT según especificación | DERIVADO/EXTERNO | El QR no es fuente del dato fiscal; la lectura/impresión física sigue pendiente |
 | `digitalSignature`, `signatureAlgorithm`, `hashAlgorithm` | Firmador y algoritmo configurado; certificado/clave protegidos | DERIVADO/CONFIG | No son campos de una venta Wix. No almacenar claves privadas ni secretos en CMS |
@@ -159,7 +160,7 @@ El contrato `docs/integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md` define `Ae
 
 `RegistrosHorariosStaff` tiene campos adecuados para `resourceId`, `memberId`, `recordId`, `clockEventType`, `recordType`, `source`, `recordedAt`, `workDate`, `dayKey`, `monthKey`, `timeZone`, `clockInAt`, `clockOutAt`, pausas, ajustes, actor, dispositivo, hash, firma, versión y trazabilidad.
 
-Fuentes: identidad autenticada Wix Member (`memberId`), recurso de Wix Bookings/Staff (`resourceId`), contexto `MapaStaff`, acción del usuario `registrarFichaje`, reloj del backend y zona `Europe/Madrid`. El web method construye el registro y firma/hash, pero devuelve `CLOCKING_WRITES_DISABLED` mientras `STAFF_CLOCKING_CONFIG.WRITES_ENABLED` no sea true. La colección estaba documentada con cero registros. Por tanto no existe cobertura operativa acreditada de inicio/fin diarios pese a que el esquema sí contiene los campos.
+Fuentes: identidad autenticada Wix Member (`memberId`), recurso de Wix Bookings/Staff (`resourceId`), contexto `MapaStaff`, acción del usuario `registrarFichaje`, reloj del backend y zona `Europe/Madrid`. El web method construye el registro y firma/hash, pero devuelve `CLOCKING_WRITES_DISABLED` mientras `STAFF_CLOCKING_CONFIG.WRITES_ENABLED` no sea true. La consulta live `consistentRead` confirma 0 registros. Por tanto no existe cobertura operativa acreditada de inicio/fin diarios pese a que el esquema sí contiene los campos.
 
 Los campos `deviceIpAddress`, `signature`, `recordHash`, `previousRecordHash`, `registeredBy`, `approvedByUserId`, `adjustmentReason` y `meta` son de captura/seguridad y no proceden automáticamente de Wix Bookings; requieren captura autorizada y controles de privacidad. No activar biometría por inferencia.
 
