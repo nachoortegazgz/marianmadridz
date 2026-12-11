@@ -66,6 +66,16 @@ const PUBLIC_ERROR_GUIDANCE = Object.freeze({
         remediation: ["Comprueba si el evento quedó persistido y reconcilia la secuencia antes de reintentar."],
         requiresReconciliation: true,
     }),
+    TPV_CASH_REGISTER_LOCK_RELEASE_FAILED: Object.freeze({
+        userMessage: "No se pudo confirmar la liberación del bloqueo de la proyección de CajaActual.",
+        remediation: ["No repitas la operación a ciegas. Comprueba CajaActual y ControlOperativo mediante su traceId antes de reintentar."],
+        requiresReconciliation: true,
+    }),
+    TPV_CASH_REGISTER_OPERATION_AND_LOCK_RELEASE_FAILED: Object.freeze({
+        userMessage: "La operación de CajaActual falló y tampoco se pudo confirmar la liberación del bloqueo.",
+        remediation: ["No repitas la operación a ciegas. Comprueba la causa original, CajaActual y el bloqueo asociado al traceId antes de reintentar."],
+        requiresReconciliation: true,
+    }),
     TPV_SESSION_LOCK_REQUIRED: Object.freeze({
         userMessage: "La operación no se ha ejecutado dentro del bloqueo de su sesión TPV.",
         remediation: ["Reintenta desde la sesión TPV activa. Si persiste, revisa el traceId y el estado de la sesión."],
