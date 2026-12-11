@@ -406,84 +406,68 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
       throw new Error('Writer must not be called when native online booking is disabled');
     },
   };
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
-      slotF1: {
-        localStartDate: '2026-10-15T09:00:00',
-        localEndDate: '2026-10-15T10:00:00',
-      },
-      traceId: 'tr-native-booking-disabled',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|online booking is disabled',
-      'onlineBooking nativo desactivado debe bloquear la reserva');
-    assert.equal(nativeLookupCalls, 1, 'consulta la configuración nativa una vez');
-    assert.equal(writerCalls, 0, 'no invoca el Writer V2');
-  } finally {
-    mocks.sdk['@wix/bookings::services'] = previousServicesMock;
-    mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
-
-  }
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    slotF1: {
+      localStartDate: '2026-10-15T09:00:00',
+      localEndDate: '2026-10-15T10:00:00',
+    },
+    traceId: 'tr-native-booking-disabled',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|online booking is disabled',
+    'onlineBooking nativo desactivado debe bloquear la reserva');
+  assert.equal(nativeLookupCalls, 1, 'consulta la configuración nativa una vez');
+  assert.equal(writerCalls, 0, 'no invoca el Writer V2');
+  mocks.sdk['@wix/bookings::services'] = previousServicesMock;
+  mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
 });
 
 test('BSAGA-PAY-01 online channel is rejected when service disables online payment', async () => {
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01';
-  seedPaymentTestService(serviceId, { onlinePayment: false });
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: IC.CHANNEL_TYPE.ONLINE,
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-pay-1',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|online payment is disabled', 'online desactivado debe rechazarse');
-  } finally {
-
-  }
+  seedPaymentTestService(serviceId , { onlinePayment: false });
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.ONLINE,
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-1',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|online payment is disabled', 'online desactivado debe rechazarse');
 });
 
 test('BSAGA-PAY-02 in-person channel is rejected when service disables in-person payment', async () => {
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02';
-  seedPaymentTestService(serviceId, { inPersonPayment: false });
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-pay-2',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|in-person payment is disabled', 'presencial desactivado debe rechazarse');
-  } finally {
-
-  }
+  seedPaymentTestService(serviceId , { inPersonPayment: false });
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-2',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|in-person payment is disabled', 'presencial desactivado debe rechazarse');
 });
 
 test('BSAGA-PAY-03 rejects unknown channel values instead of treating them as in-person', async () => {
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03';
   seedPaymentTestService(serviceId);
-  try {
-    const env = await sagaEnvelope({
-      email: 'client@example.com',
-      rgpdConsent: true,
-      serviceId,
-      channelType: 'WIX_PAYMENTS',
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-pay-3',
-    });
-    assertRejected(env, 'INVALID_PAYLOAD|invalid payment channel', 'canal desconocido debe rechazarse');
-  } finally {
-
-  }
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: 'WIX_PAYMENTS',
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-3',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|invalid payment channel', 'canal desconocido debe rechazarse');
 });
 
 // ---------------------------------------------------------------------------
