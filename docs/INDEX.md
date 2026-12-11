@@ -44,6 +44,7 @@ Los snapshots fechados, auditorías y handoffs de `archive/` se conservan como e
 ## Auditoría de notificaciones Wix Bookings
 
 - [WIX-NOTIFICATION-SAFETY-2026-12-11](WIX-NOTIFICATION-SAFETY-2026-12-11.md): controles de notificación en Create/Cancel/Reschedule y límites no verificados en Runtime.
+- [Preflight Runtime QA 2026-12-11](audits/2026-12-11-runtime-qa-preflight.md): lectura Wix, disponibilidad simple, discrepancia de duración dual y gates que bloquean escrituras.
 
 
 ## Registro fuente externo — decisión vigente
