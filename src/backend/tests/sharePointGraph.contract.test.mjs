@@ -28,10 +28,11 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
 
 test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
     assert.match(graphSource, /TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"/);
-    assert.match(graphSource, /PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral"/);
     assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
-    assert.match(graphSource, /dataClassification === "SYNTHETIC_TEST"/);
-    assert.match(graphSource, /dataClassification === "PRODUCTION_CANDIDATE"/);
+    assert.match(graphSource, /dataClassification !== "SYNTHETIC_TEST"/);
+    assert.match(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
+    assert.match(graphSource, /artifactPurpose !== "ACCOUNTING_REVIEW_DRAFT"/);
+    assert.match(graphSource, /legalUseStatus !== "INTERNAL_DRAFT_ONLY"/);
     assert.match(graphSource, /Every missing segment in those allowlisted paths may be created/);
     assert.match(graphSource, /ensureChildFolder\(driveId, parentId, segment, token, true\)/);
     assert.doesNotMatch(graphSource, /allowCreate\s*=\s*syntheticPath\s*\|\|\s*index\s*>\s*0/);
@@ -60,6 +61,7 @@ test("C3 app-only diagnostic validates token and exact target library without wr
     assert.match(graphSource, /grant_type: "client_credentials"/);
     assert.match(graphSource, /targetLibraryVerified: true/);
     assert.match(graphSource, /status: "READ_ACCESS_VERIFIED"/);
+    assert.match(graphSource, /tokenAcquired,\s*siteAccessible,/);
     assert.match(graphSource, /method: "GET"/);
     const probeSource = graphSource.slice(graphSource.indexOf("export async function verifySharePointAppOnlyConnection"));
     assert.equal(probeSource.includes("/children"), false);
