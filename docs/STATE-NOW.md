@@ -2,7 +2,19 @@
 
 **Corte:** 2026-12-12. **HEAD de `main` verificado:** `7736e633fdc637fd879d304dcec17ce81521c525`. **Release:** **NO-GO**.
 
-GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El sitio permanece Draft; las consultas API de disponibilidad no acreditan publicación ni persistencia E2E.
+
+## Evidencia online Bookings — 2026-12-12
+
+- **[Ejecutado en Wix Runtime]** Site `188bed94-177c-4bc9-a9f0-35080d874f3e`: estado `Draft`, Wix Bookings activo, zona `Europe/Madrid`, moneda EUR.
+- **[Ejecutado en Wix Runtime]** `ServiciosCatalogo`: 95 registros, 94 servicios con `serviceId`; Bookings V2: 94 servicios. Los 24 duales tienen F1/F2 nativos resolubles y los 24 `phase2Duration` coinciden con la `phase1Duration` del F2 enlazado.
+- **[Ejecutado en Wix Runtime]** Se detectaron 23 duraciones F1 nativas incorrectas: Bookings reservaba el tiempo total del tratamiento en vez de `phase1Duration`. Se consultaron reservas futuras; el único F1 con una reserva futura `CONFIRMED` ya estaba correcto y no se tocó.
+- **[Ejecutado en Wix Runtime]** Se corrigieron los otros 23 servicios mediante Services V2 `Update Service`, con revisión optimista y cambio exclusivo de `schedule.availabilityConstraints.sessionDurations`. 23/23 respuestas HTTP 200; no se modificaron precios, personal, ubicación, políticas ni reservas.
+- **[Ejecutado en Wix Runtime]** Read-back completo posterior: 94/94 servicios CMS coinciden con las duraciones calculadas por Bookings; 0 discrepancias y 0 servicios sin correspondencia nativa.
+- **[Ejecutado en Wix Runtime]** Disponibilidad futura: 23/23 servicios F1 actualizados devolvieron slots cuya duración efectiva coincide con `phase1Duration`. Para Babylights, F1 09:00–09:50, exposición 40 min y F2 10:30–11:30; mismo recurso humano. Se encontraron 82 pares exactos con mismo profesional entre las primeras 100 franjas de F1 y F2.
+- **[No comprobado]** No se crearon reservas, no se verificó persistencia E2E ni el comportamiento de notificaciones automáticas. No se publicó ni sincronizó código Velo.
+- **[Verificado en código de la PR de esta rama]** Se añade validación fail-closed de duración nativa F1/F2 y de correspondencia entre `phase2Duration` y la duración del F2 enlazado.
+- **Release:** permanece **NO-GO** hasta ejecución de navegador autenticada, persistencia de reservas simples/duales, conciliación y aceptación operativa.
 
 ## Consolidación final de auditoría — 2026-12-12
 
