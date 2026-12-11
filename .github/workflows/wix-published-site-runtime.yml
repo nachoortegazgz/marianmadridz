@@ -6,6 +6,12 @@ on:
     paths:
       - "scripts/wix-runtime-site-smoke.mjs"
       - ".github/workflows/wix-published-site-runtime.yml"
+      - "src/backend/booking/**"
+      - "src/backend/reservas.web.js"
+      - "src/backend/tpv/**"
+      - "src/pages/**"
+      - "src/public/**"
+      - "#htmlTPV.txt"
   workflow_dispatch:
 
 permissions:
@@ -17,6 +23,7 @@ concurrency:
 
 jobs:
   published-site-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     name: Published Marian Madrid website — read-only smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -106,6 +113,7 @@ jobs:
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Result: " + report.result);
           console.log("- Pages checked: " + report.pageCount);
+          console.log("- Booking widget status: " + report.bookingWidgetStatus);
           console.log("- Booking widgets checked: " + report.bookingWidgetChecks.length);
           console.log("- Booking failures: " + report.bookingFailures.length);
           console.log("- Navigation failures: " + report.navigationFailures.length);

@@ -1,28 +1,52 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
+import { deriveSmokeOutcome, redactText } from "../../../scripts/wix-runtime-site-smoke.mjs";
 
 const workflowUrl = new URL("../../../.github/workflows/wix-published-site-runtime.yml", import.meta.url);
 const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
 const previewWorkflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
-test("published-site smoke runs only on main push or explicit dispatch and never invokes Wix Preview", async () => {
+test("published-site smoke runs read-only on main after booking and TPV code changes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
+    assert.match(workflow, /branches: \[main\]/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
+    for (const path of [
+        "src/backend/booking/**",
+        "src/backend/reservas.web.js",
+        "src/backend/tpv/**",
+        "src/pages/**",
+        "src/public/**",
+        "#htmlTPV.txt",
+    ]) {
+        assert.ok(workflow.includes(path), "published smoke trigger must include " + path);
+    }
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
 
 
-test("Wix Preview Sandbox workflow requires authenticated state and performs read-only checks", async () => {
+test("Wix Preview Sandbox workflow runs read-only on main TPV changes and supports manual URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
+    assert.match(workflow, /^  push:/m);
+    assert.match(workflow, /branches: \[main\]/);
     assert.match(workflow, /^  workflow_dispatch:/m);
+    for (const path of [
+        ".github/workflows/wix-preview-sandbox-tpv.yml",
+        "src/backend/tpv/**",
+        "src/pages/**",
+        "src/public/**",
+        "#htmlTPV.txt",
+    ]) {
+        assert.ok(workflow.includes(path), "Preview trigger must include " + path);
+    }
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.ok(workflow.includes('WIX_PREVIEW_URL: ${{ inputs.preview_url }}'));
+    assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
@@ -79,3 +103,75 @@ test("published-site smoke is HTTPS-only, allowlisted and does not use authentic
     assert.doesNotMatch(smoke, /storageState\s*:/);
     assert.doesNotMatch(smoke, /WIX_EDITOR_PREVIEW|WIX_PREVIEW_URL/);
 });
+
+test("public site smoke reports an undetected booking widget separately from site navigation", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [],
+        bookingFailures: [],
+    });
+    assert.deepEqual(outcome, {
+        result: "PASS_SITE_SMOKE",
+        bookingWidgetStatus: "NOT_DETECTED",
+    });
+});
+
+test("detected booking widget failures remain a smoke failure", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [{ route: "/reservas" }],
+        bookingFailures: [{ reason: "BOOKING_WIDGET_NOT_READY" }],
+    });
+    assert.deepEqual(outcome, {
+        result: "FAIL_SITE_SMOKE",
+        bookingWidgetStatus: "FAIL",
+    });
+});
+
+test("detected and ready booking widget is reported separately from site navigation", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [{ route: "/reservas" }],
+        bookingFailures: [],
+    });
+    assert.deepEqual(outcome, {
+        result: "PASS_SITE_SMOKE",
+        bookingWidgetStatus: "READY",
+    });
+});
+
+test("runtime evidence redacts credentials, email addresses, keys and URLs", () => {
+    const evidence = redactText(
+        "Bearer eyJhbGciOi.test user@example.com sk_live_123456 https://example.test/path?token=secret"
+    );
+    assert.doesNotMatch(evidence, /eyJhbGciOi\.test|user@example\.com|sk_live_123456|token=secret/);
+    assert.match(evidence, /\[REDACTED_AUTH\]/);
+    assert.match(evidence, /\[REDACTED_EMAIL\]/);
+    assert.match(evidence, /\[REDACTED_KEY\]/);
+    assert.match(evidence, /\[REDACTED_URL\]/);
+});
+
+test("booking widget probe errors fail even when readiness check could not be recorded", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [],
+        bookingFailures: [{ reason: "BOOKING_WIDGET_CHECK_FAILED" }],
+    });
+    assert.deepEqual(outcome, {
+        result: "FAIL_SITE_SMOKE",
+        bookingWidgetStatus: "FAIL",
+    });
+});
+
