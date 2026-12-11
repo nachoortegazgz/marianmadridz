@@ -31,7 +31,7 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
 test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
     assert.match(graphSource, /TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"/);
     assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
-    assert.match(graphSource, /dataClassification === "SYNTHETIC_TEST"/);
+    assert.match(graphSource, /dataClassification !== "SYNTHETIC_TEST"/);
     assert.match(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
     assert.match(graphSource, /C3_GRAPH_QA_DELIVERY_DISABLED/);
     assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
@@ -60,15 +60,16 @@ test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified 
 
 test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic QA opt-in", () => {
     assert.match(secretsSource, /GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY"/);
-    assert.match(graphSource, /getSecretValue\\(SECRETS\\.GRAPH_QA_DELIVERY_ENABLED\\)/);
+    assert.match(graphSource, /getSecretValue\(SECRETS\.GRAPH_QA_DELIVERY_ENABLED\)/);
     assert.match(graphSource, /qaDeliveryFlag === "true"/);
-    assert.match(graphSource, /configured: checks\.every\\(Boolean\\) && qaDeliveryEnabled/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled/);
     assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
-test("C3 automatic delivery cron remains disabled until manual synthetic E2E acceptance", () => {
-    assert.match(jobsSource, /"name": "prepareC3QuarterlyPackage"/);
+test("C3 automatic preparation and delivery crons remain disabled until manual synthetic E2E acceptance", () => {
+    assert.doesNotMatch(jobsSource, /"name": "prepareC3QuarterlyPackage"/);
     assert.doesNotMatch(jobsSource, /"name": "deliverPendingC3Packages"/);
+    assert.match(serviceSource, /export const prepareExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
-    assert.match(serviceSource, /await requireMarianManager\\(traceId\\)/);
+    assert.match(serviceSource, /await requireMarianManager\(traceId\)/);
 });
