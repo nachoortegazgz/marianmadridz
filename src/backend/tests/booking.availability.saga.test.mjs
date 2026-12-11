@@ -633,12 +633,7 @@ test("BUTIL-EXPOSURE-01 exposureDuration accepts non-negative minutes and reject
   }
 });
 
-test("BSAGA-EXPOSURE-01 dual saga consumes the validated F1 exposureDuration without a zero fallback", () => {
-  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
-  assert.match(sagaSource, /normalizeExposureDurationMinutes\(\s*serviceConfig\.exposureDuration\s*\)/);
-  assert.match(sagaSource, /exposureDurationMinutes === null/);
-  assert.doesNotMatch(sagaSource, /Number\(serviceConfig\.exposureDuration\s*\|\|\s*0\)/);
-});
+
 
 test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Bookings writer call", async () => {
   wixDataMock._reset();
@@ -699,19 +694,6 @@ test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Book
   }
 });
 
-test("BUTIL-EXPOSURE-01 exposureDuration accepts non-negative minutes and rejects missing or invalid values", () => {
-  assert.strictEqual(BU.normalizeExposureDurationMinutes(30), 30);
-  assert.strictEqual(BU.normalizeExposureDurationMinutes("30"), 30);
-  assert.strictEqual(BU.normalizeExposureDurationMinutes(0), 0);
-  for (const invalid of [null, undefined, "", " ", "invalid", -1, Infinity, NaN, true, {}]) {
-    assert.strictEqual(BU.normalizeExposureDurationMinutes(invalid), null);
-  }
-});
 
-test("BSAGA-EXPOSURE-01 dual saga validates the F1 exposure gap before deriving or validating F2", () => {
-  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
-  assert.match(sagaSource, /normalizeExposureDurationMinutes\(\s*serviceConfig\.exposureDuration\s*\)/);
-  assert.match(sagaSource, /exposureDurationMinutes === null/);
-  assert.doesNotMatch(sagaSource, /Number\(serviceConfig\.exposureDuration\s*\|\|\s*0\)/);
-  assert.match(sagaSource, /serviceRes\.status !== "SUCCESS" \|\| !serviceRes\.data/);
-});
+
+

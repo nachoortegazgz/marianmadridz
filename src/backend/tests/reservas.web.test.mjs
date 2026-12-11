@@ -895,6 +895,37 @@ test('RES-DUAL-02 non-GUID resourceId -> INVALID_RESOURCE_ID (C3)', async () => 
   assert.strictEqual(res.error.code, 'INVALID_RESOURCE_ID');
 });
 
+test('RES-DUAL-02B invalid dual exposure fails closed with INVALID_EXPOSURE_DURATION', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const linked = guid();
+  const row = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: linked,
+    exposureDuration: undefined,
+  });
+  seedService(row);
+
+  const availability = await RW._getCertifiedDualSlotsInternal(
+    row.serviceId,
+    '',
+    '2026-10-20',
+  );
+  assert.strictEqual(availability.status, 'ERROR');
+  assert.strictEqual(availability.error.code, 'INVALID_EXPOSURE_DURATION');
+  assert.strictEqual(slotsState.calls.length, 0, 'invalid catalog exposure is rejected before Wix availability queries');
+
+  resetState();
+  await invalidateStaffCache();
+  seedService(row);
+  const staff = await RW._resolveStaffForSlotInternal({
+    serviceId: row.serviceId,
+    f1Start: '2026-10-20T09:00:00',
+  });
+  assert.strictEqual(staff.status, 'ERROR');
+  assert.strictEqual(staff.error.code, 'INVALID_EXPOSURE_DURATION');
+});
+
 test('RES-DUAL-03 simple service -> slotF2 null entries with candidates + pairToken', async () => {
   resetState();
   await invalidateStaffCache();

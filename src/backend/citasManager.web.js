@@ -47,7 +47,11 @@ import {
     _readPositiveAmount, _toDateSafe, getUtcDateFromMadridLocal,
     getMadridLocalStringNoZ, withTimeout
 } from "public/mmUtils";
-import { toUtcRange } from "backend/booking/bookingUtils";
+import {
+    toUtcRange,
+    normalizeExposureDurationMinutes,
+    exposureGapMatches,
+} from "backend/booking/bookingUtils";
 import { executeBookingSaga, _startLockHeartbeat } from "backend/booking/bookingSaga";
 import { normalizeError, _handleError, ERROR_CODES, createBookingError, _updateCitaSafe, _forceStaffInPristineSlot, generateSlotKey, _lockSlotKeyOrFail, _unlockSlotKey } from "backend/booking/bookingCore";
 import { registerBookingPayment } from "backend/cajas.web.js";
@@ -1300,19 +1304,18 @@ async function _revalidateDualInputSlots(
 
     const serviceConfig = await _loadServiceConfigForCita(f1Cita, traceId);
 
-    const rawExposureMinutes = Number(serviceConfig?.exposureDuration);
-    if (!Number.isFinite(rawExposureMinutes) || rawExposureMinutes < 0) {
+    const exposureMinutes = normalizeExposureDurationMinutes(serviceConfig?.exposureDuration);
+    if (exposureMinutes === null) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
-            "ServiciosCatalogo.exposureDuration must be a non-negative number of minutes.",
+            "ServiciosCatalogo.exposureDuration must be an explicit non-negative number of minutes.",
             { traceId, exposureDuration: serviceConfig?.exposureDuration }
         );
     }
-    const exposureMinutes = rawExposureMinutes;
 
     const gapMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
 
-    if (gapMinutes !== exposureMinutes) {
+    if (!exposureGapMatches(gapMinutes, exposureMinutes)) {
         log.warn("[rescheduleDual] gap no coincide con exposureDuration", {
             traceId,
             gapMinutes,
