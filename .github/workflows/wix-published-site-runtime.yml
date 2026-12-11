@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   published-site-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     name: Published Marian Madrid website — read-only smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
