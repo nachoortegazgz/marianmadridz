@@ -22,6 +22,10 @@
 14. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
 15. [VERIFACTU-VELO-COMPATIBILITY](architecture/VERIFACTU-VELO-COMPATIBILITY.md): evaluación OSS, smoke Node CJS y límites de compatibilidad Wix Velo.
 
+## Auditorías recientes
+
+- [Reserva dual: trazabilidad de checkout abandonado](audits/2026-12-11-dual-checkout-abandonment.md).
+
 ## Código y pruebas
 
 - [Backend general](../src/backend/README.md).
