@@ -75,6 +75,16 @@
 | B-05 | Proyecciones CitasF2 desfasadas respecto a Bookings nativo y ejecución de crons | `CitasF2`, `events.js`, `crons.js` |
 | B-06 | Momento de autenticación/login para reservas SERVICE frente a PRICING_PLAN | página de servicio y `citasManager.web.js` |
 
+### B-05 — Revalidación Runtime read-only (2026-12-11)
+
+- `CitasF2`: 17 filas; Bookings Reader V2: 17/17 IDs encontrados.
+- Tras normalizar `CREATED → PENDING`, permanecen 6 divergencias: 5 CMS `CONFIRMED` y 1 `PENDING` frente a nativo `CANCELED`. Incluyen 2 SIMPLE `PENDING_LEDGER → PAID`, 3 cancelaciones SIMPLE no pagadas y la pareja completa DUAL_F1/DUAL_F2 cancelada.
+- Las 6 filas carecen de `meta.nativeStatusReconciliation`. `ControlOperativo`: 128 filas, 0 marcadores `BOOKING_CANCELED`, 0 alertas `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` y 0 alertas `BOOKING_PROJECTION_RECONCILIATION_REQUIRED`.
+- [Verificado en código] `events.js::wixBookingsV2_onBookingCanceled` actualiza la proyección con idempotencia; `crons.js::reconcileMissingConfirmedBookingProjections` consulta reservas CONFIRMED/CANCELED y corrige únicamente el estado CMS, dejando revisión financiera para las pagadas. `jobs.config` lo programa en minutos 15 y 45.
+- [No comprobado en Runtime] Entrega del evento, SHA Velo publicado y ejecución del cron. `GetSiteContext` sigue informando Draft.
+- No ejecutar cron, reinyectar webhooks ni corregir CMS manualmente. Las dos reservas pagadas permanecen sujetas a conciliación financiera independiente; no inferir reembolso ni movimiento de caja.
+
+
 ## E. TPV v3 — inventario T-01…T-12
 
 | ID | Punto que debe analizarse | Área |
