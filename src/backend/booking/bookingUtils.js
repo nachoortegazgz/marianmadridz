@@ -45,9 +45,9 @@ import {
     _normalizeLocalIsoStr,
     cleanGuidList,
     cleanGuidListByKey,
-    computeGapMinutes,
+
     toUtcRange,
-    isDualGapWithinLimit,
+
     readDurationRange,
     resolveExpectedSlotMinutes,
     computeTotalDuration,
@@ -62,9 +62,9 @@ import {
 export {
     cleanGuidList,
     cleanGuidListByKey,
-    computeGapMinutes,
+
     toUtcRange,
-    isDualGapWithinLimit,
+
     readDurationRange,
     resolveExpectedSlotMinutes,
     computeTotalDuration,
