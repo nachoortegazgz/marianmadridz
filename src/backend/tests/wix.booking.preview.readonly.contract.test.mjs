@@ -9,9 +9,9 @@ const root = join(here, "..", "..", "..");
 const workflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-readonly-runtime.yml"), "utf8");
 const runner = readFileSync(join(root, "scripts/wix-booking-preview-readonly-e2e.mjs"), "utf8");
 
-test("Booking Preview read-only Runtime workflow is manual-only and least-privilege", () => {
+test("Booking Preview read-only Runtime workflow is manual and branch-probe enabled, least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.match(workflow, /^  push:\n    branches:\n      - fix\/offline-runner-isolation-20261211$/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.match(workflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
