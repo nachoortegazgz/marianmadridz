@@ -22,6 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
+import { createTpvCajaProjectionLockReleaseError } from "backend/tpv/tpvCajaProjectionLockCore";
 import { buildCanonicalSyntheticLegacyCajaProjection, buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable, isSyntheticLegacyCajaActualMigratable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
@@ -62,24 +63,35 @@ export function assertTpvLedgerTypeSupported(ledgerType = "fiscal") {
 
 async function withCajaActualProjectionLock(traceId, operation) {
     const lock = await acquireFiscalLedgerLock(traceId || "TPV_CAJA_PROJECTION");
-    let operationFailed = false;
+    let operationError = null;
     try {
         await assertFiscalLedgerLock(lock);
         return await operation(lock);
     } catch (error) {
-        operationFailed = true;
+        operationError = error;
         throw error;
     } finally {
-        const released = await releaseFiscalLedgerLock(lock);
-        if (!released?.released) {
+        let releaseResult = null;
+        let releaseError = null;
+        try {
+            releaseResult = await releaseFiscalLedgerLock(lock);
+        } catch (error) {
+            releaseError = error;
+        }
+        const lockReleaseError = createTpvCajaProjectionLockReleaseError({
+            operationError,
+            releaseResult,
+            releaseError,
+            traceId,
+        });
+        if (lockReleaseError) {
             logger.error("TPV_CASH_REGISTER_LOCK_RELEASE_FAILED", {
                 traceId,
-                reason: released?.reason || "UNKNOWN",
-                operationFailed,
+                reason: lockReleaseError.releaseError,
+                operationFailed: Boolean(operationError),
+                operationErrorCode: operationError?.code || null,
             });
-            if (!operationFailed) {
-                throw new Error("TPV_CASH_REGISTER_LOCK_RELEASE_FAILED");
-            }
+            throw lockReleaseError;
         }
     }
 }
