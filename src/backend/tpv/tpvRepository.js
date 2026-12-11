@@ -22,7 +22,7 @@ import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { buildCanonicalSyntheticLegacyCajaProjection, buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable, isSyntheticLegacyCajaActualMigratable } from "backend/tpv/tpvCajaReconciliationCore";
+import { buildCanonicalSyntheticLegacyCajaProjection, buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, deriveTpvCajaSessionReadiness, isLegacyUnverifiedCajaActualReconciliable, isSyntheticLegacyCajaActualMigratable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 
     addMinorUnitDelta,
@@ -803,15 +803,21 @@ export async function readTpvCajaSnapshot() {
         Number(runtime.schemaVersion) === TPV_RUNTIME_POLICY.SCHEMA_VERSION &&
         !String(runtime.sessionId || "").trim();
     const legacyOpenable = _isLegacyUnverifiedProjection(caja);
-    const legacyUnverifiedCandidate = isLegacyUnverifiedCajaActualReconciliable(caja, {
+    const readiness = deriveTpvCajaSessionReadiness(caja, {
+        sessionExists: Boolean(session),
+        closePending: session?.closePending === true,
+        canonicalBootstrap,
+        legacyOpenable,
         singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
         singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+        expectedOpeningCash: 300,
     });
     return {
         projectionStatus: session ? "CANONICAL" : (canonicalBootstrap ? "CANONICAL_BOOTSTRAP" : "LEGACY_UNVERIFIED"),
-        canStartSession: !session?.closePending && (canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate),
-        canReconcile: legacyUnverifiedCandidate,
-        requiresAdministrativeMigration: !session && !canonicalBootstrap && !legacyUnverifiedCandidate,
+        canStartSession: readiness.canStartSession,
+        canReconcile: readiness.canReconcile,
+        requiresAdministrativeMigration: readiness.requiresAdministrativeMigration,
+        migrationReason: readiness.migrationReason,
         closePending: session?.closePending === true,
         cashRegisterStatus: caja.cashRegisterStatus || "DESCONOCIDO",
         snapshotSource: caja.snapshotSource || null,
