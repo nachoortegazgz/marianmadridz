@@ -26,6 +26,12 @@ test("AEAT-LEDGER-05 builder assigns sequence, TEST numSerie and previous hash a
  assert.equal(second.ledgerRecord.numSerie,"TEST-2026-00002");
  assert.equal(second.ledgerRecord.previousRecordHash,first.ledgerRecord.recordHash);
  assert.equal(seen[1].previousRecordHash,first.ledgerRecord.recordHash);
+ assert.deepEqual(seen[1].previousRecord,{
+  issuerTaxId:"B12345678",
+  invoiceNumber:"F2-001",
+  issueDate:"11-12-2026",
+  hash:first.ledgerRecord.recordHash,
+ });
  let called=false;
  const replay=await appendAeatFiscalRecordFromBuilder({transactionId:"TX-BUILDER-2",recordType:"ALTA",seriesYear:2026,traceId:"builder-replay",buildRecord:async()=>{called=true;throw new Error("MUST_NOT_BUILD");}});
  assert.equal(replay.ok,true);
