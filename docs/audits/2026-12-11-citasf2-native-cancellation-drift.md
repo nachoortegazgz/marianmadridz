@@ -7,7 +7,7 @@
 
 - `CitasF2`: 17 filas consultadas; Bookings Reader V2: 17/17 reservas nativas encontradas.
 - Tras aplicar la normalización de dominio `CREATED → PENDING`, quedan 6 divergencias de estado: 5 proyecciones `CONFIRMED` y 1 `PENDING` mientras Bookings V2 indica `CANCELED`.
-- Desglose: 2 SIMPLE `PENDING_LEDGER → PAID`; 3 SIMPLE no pagadas (`NOT_PAID → NOT_PAID` o `NOT_PAID → UNDEFINED`); una pareja completa DUAL_F1/DUAL_F2 con ambas reservas nativas `CANCELED` y ambas proyecciones todavía no canceladas.
+- Desglose: 2 SIMPLE `PENDING_LEDGER → PAID`; 2 SIMPLE no pagadas (`NOT_PAID → NOT_PAID` y `NOT_PAID → UNDEFINED`); una pareja completa DUAL_F1/DUAL_F2 con ambas reservas nativas `CANCELED` y ambas proyecciones todavía no canceladas. La pareja está confirmada por `pairToken` y `meta.linkedF1BookingId`.
 - Las 6 filas no contienen `meta.nativeStatusReconciliation`.
 - `ControlOperativo`: 128 filas; 0 marcadores `WEBHOOK_EVENT` con `payload.eventType=BOOKING_CANCELED`; 0 alertas `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED`; 0 alertas `BOOKING_PROJECTION_RECONCILIATION_REQUIRED`.
 
