@@ -28,3 +28,28 @@ test("Dual booking saga forwards the selected slot resource to authoritative sta
         "the selected resourceId must be forwarded as requestedResourceId and revalidated by the backend"
     );
 });
+
+test("Bookings V2 create writer disables participant notifications and SMS reminders", () => {
+    const start = saga.indexOf("async function _createBookingElevated(");
+    const end = saga.indexOf("\n// =============================================================================", start);
+    const writer = saga.slice(start, end);
+    assert.match(writer, /notifyParticipants: false/);
+    assert.match(writer, /safeOptions\.sendSmsReminder = false/);
+    assert.match(writer, /: \{\};/);
+});
+
+test("Dual-booking compensation disables customer cancellation notifications", () => {
+    const start = saga.indexOf("async function _compensateCreatedBookings(");
+    const end = saga.indexOf("\nasync function ", start + 10);
+    const compensation = saga.slice(start, end);
+    assert.match(compensation, /cancelBookingElevated\(bookingId, \{[\s\S]*?notifyParticipants: false/);
+});
+
+test("Native reschedule disables participant notifications and SMS reminders", () => {
+    const manager = readFileSync(join(root, "src/backend/citasManager.web.js"), "utf8");
+    const start = manager.indexOf("async function _rescheduleBookingNative(");
+    const end = manager.indexOf("\nfunction _selectDualCitas", start);
+    const writer = manager.slice(start, end);
+    assert.match(writer, /participantNotification:\s*\{\s*notifyParticipants: false/);
+    assert.match(writer, /sendSmsReminder: false/);
+});
