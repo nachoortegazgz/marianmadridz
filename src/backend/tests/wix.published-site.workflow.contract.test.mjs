@@ -323,7 +323,7 @@ test("project index and Runtime runbook accurately describe current read-only en
 
     const functionalHead = state.match(/HEAD funcional de `main` verificado:\*\* `([a-f0-9]{40})`/);
     assert.ok(functionalHead, "STATE-NOW must identify the verified functional baseline");
-    assert.equal(functionalHead[1], "31d186a4633a458c3de8ff6d8736d31dbc6ed59d");
+    assert.equal(functionalHead[1], "b4c6b495c49b4bcf462686b06608d0c91e8d7220");
     assert.match(state, /misma colección física `MovimientosCaja`/);
     assert.match(state, /No hay dos colecciones físicas ni una caja unificada/);
     assert.match(state, /Release comercial permanece \*\*NO-GO\*\*/);
