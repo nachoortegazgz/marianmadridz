@@ -198,3 +198,16 @@ Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tes
 - Fiscal: `TEST_EXTERNAL` exclusivamente; `PRODUCTION` bloqueado. Sin escrituras CMS, publicación, DNS, secretos ni efectos externos.
 
 Auditoría completa: [docs/audits/2026-12-11-deep-state-and-runtime-gates.md](audits/2026-12-11-deep-state-and-runtime-gates.md).
+
+
+---
+
+## Incidencia Bookings Writer V2 — internalBusinessNote (2026-12-11)
+
+- Runtime reportó `UNAUTHORIZED_OPERATION` por `BOOKINGS.BOOKING_EDIT_INTERNAL_BUSINESS_NOTE` en `CreateBookings`.
+- Causa localizada en `bookingSaga.js`: se enviaba `appointmentNote` como `internalBusinessNote` tanto en F1 como F2.
+- Corrección en rama `fix/bookings-remove-unauthorized-internal-note-20261211`: retirar ese campo del Writer nativo y conservar la nota en `CitasF2.appointmentNote` y `meta.appointmentNote`.
+- Tests añadidos para simple y dual: ausencia de la propiedad nativa y persistencia de nota en CMS propio.
+- No se amplían permisos ni scopes. La nota deja de aparecer como nota interna en el panel nativo Bookings; sigue disponible en CitasF2.
+- Auditoría: [booking internalBusinessNote permission](audits/2026-12-11-booking-internal-business-note-permission.md).
+- Pendiente: CI PR y Wix Preview Runtime read-only. No se ha ejecutado reserva real ni escritura CMS en Wix.
