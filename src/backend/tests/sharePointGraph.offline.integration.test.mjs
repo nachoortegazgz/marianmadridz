@@ -14,6 +14,7 @@ Object.assign(secretState._map, {
     MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
     MM_GRAPH_SITE_ID: "site-qa",
     MM_GRAPH_DRIVE_ID: "drive-qa",
+    MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY: "true",
 });
 
 const content = { issuer: { issuerTaxId: "B00000000" }, records: [] };
