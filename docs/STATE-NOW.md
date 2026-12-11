@@ -137,8 +137,8 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 
 **Límites:** no se ha ejecutado CI sobre esta rama todavía. El lote no genera XML, no valida XSD, no firma criptográficamente, no custodia certificados, no conecta writers, no crea configuración fiscal CMS y no remite a AEAT. No hay despliegue Wix.
 
-### Hallazgos normativos relevantes- VERI*FACTU no requiere firma XAdES individual ni registros de evento adicionales. NO VERI*FACTU sí requiere XAdES Enveloped en cada registro generado (alta, anulación y evento).
-- Hash AEAT v0.1.2 usa SHA-256 y define campos/orden específicos para alta, anulación y evento. El hash interno de proyecto no se reutiliza.
+### Hallazgos normativos relevantes
+- VERI*FACTU no requiere firma XAdES individual ni registros de evento adicionales. NO VERI*FACTU sí requiere XAdES Enveloped en cada registro generado (alta, anulación y evento).- Hash AEAT v0.1.2 usa SHA-256 y define campos/orden específicos para alta, anulación y evento. El hash interno de proyecto no se reutiliza.
 - QR AEAT v0.5.0: 30–40 mm, ISO/IEC 18004:2015, nivel M, URL con cuatro parámetros; el endpoint depende de modalidad y entorno.
 - WSDL/XSD y documentos de remisión/validación se han localizado en AEAT. Aún no están vendorizados, fijados por digest ni validados localmente.
 
@@ -275,4 +275,3 @@ No se han fusionado estas seis PR: sus bases divergentes, estado Draft, conflict
 - **NO-GO comercial y fiscal** hasta superar los gates de Runtime, E2E, configuración SIF, pruebas externas y aceptación legal/operativa.
 - Siguiente bloque técnico fiscal: completar Fase 2B-1b en rama aislada, resolviendo primero el contrato de destinatario/persona y VAT UE, el acceso a registro anterior bajo lock y el mapeo de configuración SIF. Mantener el cobro TPV independiente y no bloqueante frente a fallos fiscales.
 - Fases 3 (transporte/outbox/reintentos/ConsultaLR) y 4 (QR SVG físico conforme a especificación) continúan pendientes de implementación y verificación; no declararlas completadas.
-
