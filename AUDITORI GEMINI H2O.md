@@ -16,7 +16,7 @@ Aquí tienes la auditoría enfocada exclusivamente a **código único de producc
    - En el handler de `MM_CONTEXT`: `state.operationalWritesAvailable = context.data?.canOperate === true && context.data?.operationalWritesAvailable === true`. Si el controlador envía `operationalWritesAvailable: true` y `permissionsStatus: "SUCCESS"` sin duplicar `canOperate` en la raíz de `context.data`, el widget fuerza modo solo lectura.
 3. **P0 — Botón `"Actualizar permisos"` duplicado e inconsistente:**
    - Existen `#refreshPermissions` (cabecera) y `#refreshAccess` (barra de sesión). `#refreshPermissions` omite `bridgeId: BRIDGE_ID`, llama a `crypto.randomUUID()` sin fallback y no resetea el banner ni tiene timeout de respuesta.
-4. **P1 — Bomba temporal `< 2027` en `initializeWidgetAfterHandshake` y botón simulador en el panel real de cobro:**
+4. **HALLAZGO HISTÓRICO SUPERSEDIDO — antigua bomba temporal `< 2027`:** el corte temporal ya no forma parte del contrato vigente; la clasificación QA depende de `PRUEBA-`/`QA-`. No reintroducir la condición histórica.
    - `if (needsBootstrap && ... && new Date().getFullYear() < 2027)` haría que, a partir de enero de 2027, un primer arranque limpio con `CajaActual` sin inicializar dejara de funcionar en producción.
    - El botón `#simulatePayment` (*"Simular autorización (sin cobro)"*) y su `< 2027` no deben existir en la UI operativa de cobro presencial.
 5. **P1 — Medios de pago reales bloqueados en la UI (`TARJETA`, `BIZUM`):**
@@ -462,7 +462,7 @@ A continuación tienes las tres entregas solicitadas, alineadas al 100 % con el 
 ## 1. Documento explicativo de las decisiones tomadas en las correcciones
 
 ### 1.1. Principio rector: Código único de producción
-Se eliminan las lógicas paralelas entre pruebas y vida real. El mismo código que se ejecuta durante el simulacro gestiona la operativa cotidiana tras el lanzamiento. La única frontera que separa registros de ensayo de actividad comercial real es la **fecha de operación** (`< 2027-01-01` = periodo de pruebas; `>= 2027-01-01` = operativa real).
+Se eliminan las lógicas paralelas entre pruebas y vida real. El mismo código que se ejecuta durante el simulacro gestiona la operativa cotidiana tras el lanzamiento. Los registros de prueba se identifican exclusivamente por los prefijos explícitos `PRUEBA-` o `QA-` en conceptos y códigos de referencia, mediante el helper compartido. La fecha de operación no clasifica registros.
 
 ### 1.2. Decisiones arquitectónicas por capa
 

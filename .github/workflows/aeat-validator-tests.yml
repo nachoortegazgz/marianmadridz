@@ -4,11 +4,23 @@ on:
   push:
     branches:
       - fix/aeat-xsd-validation-20261208
+      - feat/verifactu-v1-2-canonical-xml-builder-main
     paths:
       - services/aeat_validator/**
       - scripts/validate_aeat_xsd_bundle.py
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - src/backend/aeatSchemaRegistry.js
+      - src/backend/aeatRecordBuilder.js
+  pull_request:
+    branches:
+      - main
+    paths:
+      - services/aeat_validator/**
+      - scripts/validate_aeat_xsd_bundle.py
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
+      - src/backend/aeatSchemaRegistry.js
+      - src/backend/aeatRecordBuilder.js
+      - src/backend/tests/aeatRecordBuilder.contract.test.mjs
 
 permissions:
   contents: read

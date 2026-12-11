@@ -8,6 +8,8 @@ This module validates exact XML payloads against the committed official AEAT Tik
 - `CONSULTA` — `ConsultaLR.xsd`, root `ConsultaFactuSistemaFacturacion`.
 - `REGISTRO_ALTA` / `REGISTRO_ANULACION` — global elements in `SuministroInformacion.xsd`.
 - `REGISTRO_EVENTO` — `EventosSIF.xsd`, NO VERI*FACTU.
+- `RESPUESTA_SUMINISTRO` — `RespuestaSuministro.xsd`, respuesta de remisión AEAT.
+- `RESPUESTA_CONSULTA` — `RespuestaConsultaLR.xsd`, respuesta de consulta AEAT.
 
 ## Security
 
