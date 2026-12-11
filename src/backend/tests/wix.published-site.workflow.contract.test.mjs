@@ -245,6 +245,7 @@ test("active non-fiscal workflows use explicit Bash, traceable run names and imm
         assert.match(workflow, /^run-name: /m, relativePath + " must identify each run");
         assert.match(workflow, /^defaults:\n  run:\n    shell: bash$/m, relativePath + " must use explicit Bash with pipefail");
         assert.doesNotMatch(workflow, /^  pull_request_target:/m, relativePath + " must not use privileged pull_request_target");
+        assert.match(workflow, /persist-credentials: false/, relativePath + " must not persist checkout credentials");
         const actionLines = workflow.match(/^\s+uses:\s+[^\n]+$/gm) || [];
         assert.ok(actionLines.length > 0, relativePath + " must declare its external actions");
         for (const actionLine of actionLines) {
