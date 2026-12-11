@@ -25,3 +25,10 @@ test("AEAT TPV writer is isolated from MovimientosCaja and cannot send to AEAT",
     assert.match(source, /environment: "TEST_EXTERNAL"/);
     assert.match(source, /appendAeatFiscalRecordFromBuilder/);
 });
+
+test("unexpected AEAT writer failures are logged with traceId and do not expose raw error messages", async () => {
+    const source = await readFile(sourceUrl, "utf8");
+    assert.match(source, /logger\.error\("AEAT TPV emission deferred"/);
+    assert.match(source, /traceId,[\s\S]*?transactionId: id,[\s\S]*?errorCode/);
+    assert.doesNotMatch(source, /error\?\.message/);
+});
