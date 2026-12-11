@@ -85,3 +85,19 @@ La comparación de la rama `aeat-mainline-integration-20261209` contra main most
 - [Verificado en CI] Backend y secret scan del HEAD documental.
 - [No comprobado] Wix Preview Runtime funcional, ejecución Velo del SHA de GitHub, firma XAdES real, lectura QR física, envío AEAT o aceptación fiscal.
 - Release comercial/fiscal: **NO-GO**.
+
+
+## 5. Endurecimiento adicional del smoke LIVE read-only — PR #1132
+
+La misma PR #1132 incorpora una mejora concreta del workflow `wix-published-site-runtime.yml`:
+
+- Fija `WIX_TPV_TARGET=published`.
+- Fija `WIX_TPV_E2E_MODE=read-only`.
+- Declara `WIX_STORAGE_STATE_PATH` vacío y verifica que no haya storage state autenticado.
+- Rechaza `WIX_TPV_E2E_ALLOW_WRITES` si aparece definido.
+- El script `wix-runtime-site-smoke.mjs` rechaza cualquier target distinto de `published`.
+- El contrato offline comprueba las nuevas barreras.
+
+Al fusionar #1132, el cambio del propio workflow/script activa el smoke LIVE por su filtro de paths. Esa ejecución solo navega páginas públicas del sitio publicado; no inicia sesión, no llama WebMethods de negocio, no crea reservas/pagos ni modifica CMS. El resultado acredita únicamente el estado observable del sitio publicado en ese momento; no acredita el SHA Velo del Draft ni sustituye el Preview Sandbox.
+
+**Estado al redactar:** CI de PR #1132 en curso; no se declara PASS ni se ha ejecutado todavía el smoke LIVE post-merge.
