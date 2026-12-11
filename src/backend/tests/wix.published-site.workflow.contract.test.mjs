@@ -19,8 +19,9 @@ test("published-site smoke runs read-only on main after booking and TPV code cha
     assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
     assert.match(workflow, /test -z "\$\{WIX_STORAGE_STATE_PATH:-\}"/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
-    assert.match(workflow, /branches: \[main\]/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
+    assert.match(workflow, /^  workflow_dispatch:/m);
+    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.doesNotMatch(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
     for (const path of [
         "src/backend/booking/**",
         "src/backend/reservas.web.js",
