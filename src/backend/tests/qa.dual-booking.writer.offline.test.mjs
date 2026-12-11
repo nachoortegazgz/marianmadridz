@@ -122,9 +122,19 @@ const nativeServiceLookups = [];
 mocks.sdk['@wix/bookings::services'] = {
   getService: async (serviceId) => {
     nativeServiceLookups.push(serviceId);
+    const catalogRow = (wixDataMock._store.get("ServiciosCatalogo") || [])
+      .find((row) => String(row.serviceId) === String(serviceId));
+    const duration = Number(catalogRow?.phase1Duration);
+    const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
     return {
       _id: serviceId,
       name: serviceId === F1_SERVICE_ID ? "QA Servicio Dual" : "QA Servicio Dual F2",
+      schedule: {
+        availabilityConstraints: {
+          durations: [{ minutes: nativeDuration }],
+          sessionDurations: [nativeDuration],
+        },
+      },
       payment: {
         rateType: "FIXED",
         fixed: { price: { value: serviceId === F1_SERVICE_ID ? "80" : "0", currency: "EUR" } },
