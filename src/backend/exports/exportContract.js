@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { hasPruebaMarker } from "backend/qaRecordMarker";
+import { isSyntheticTestRecord } from "backend/recordNature";
 
 export const C3_EXPORT_SCHEMA_VERSION = "1.0.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";
@@ -91,7 +91,7 @@ function quarterPeriod(year, quarter) {
 }
 
 function classifyExportRows(rows) {
-    if (!Array.isArray(rows) || rows.some((row) => !hasPruebaMarker(row))) {
+    if (!Array.isArray(rows) || rows.some((row) => !isSyntheticTestRecord(row))) {
         throw new Error("C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE");
     }
     return "SYNTHETIC_TEST";
