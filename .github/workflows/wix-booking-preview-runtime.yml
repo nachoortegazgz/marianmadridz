@@ -1,6 +1,11 @@
 name: Wix Booking Preview Runtime — Sandbox E2E
 
 on:
+  push:
+    paths:
+      - ".github/workflows/wix-booking-preview-runtime.yml"
+      - "scripts/wix-booking-preview-runtime-e2e.mjs"
+      - "src/backend/tests/wix.published-site.workflow.contract.test.mjs"
   workflow_dispatch:
     inputs:
       simple_booking_url:
@@ -25,8 +30,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  runtime-contract:
+    if: github.event_name == 'push'
+    name: Booking Runtime — static safety contract only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+      - name: Validate runner syntax
+        run: node --check scripts/wix-booking-preview-runtime-e2e.mjs
+
   skipped-without-explicit-approval:
-    if: inputs.confirm_sandbox_writes != true
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_sandbox_writes != true
     name: Booking Runtime — not authorized
     runs-on: ubuntu-latest
     steps:
@@ -37,7 +54,7 @@ jobs:
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
 
   booking-preview-sandbox:
-    if: inputs.confirm_sandbox_writes == true
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_sandbox_writes == true
     name: Wix Editor Preview Sandbox — simple and dual booking
     runs-on: ubuntu-latest
     timeout-minutes: 30
