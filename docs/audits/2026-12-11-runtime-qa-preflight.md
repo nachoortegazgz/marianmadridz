@@ -58,31 +58,27 @@ Esta es una **consulta de disponibilidad**, no una reserva ni un bloqueo de agen
 
 **RT-BK-01: PRECHECK PASS / BOOKING NOT EXECUTED.** El slot era bookable en el momento de la consulta. La reserva no se creó porque RT-01 y el aislamiento Runtime de notificaciones no están acreditados.
 
-## Bookings dual — discrepancia bloqueante
+## Bookings dual — contrato corregido y revalidado
 
-La consulta nativa de Bookings y la colección CMS `ServiciosCatalogo` muestran:
+La consulta inicial detectó F1 nativo 100 min frente a `ServiciosCatalogo.phase1Duration` 30 min; el gap está definido en `exposureDuration=30` y F2 dura 40 min. El writer ya creaba F1 con 30 min y calculaba F2 desde el final de F1 más `exposureDuration`.
 
-| Contrato | Valor |
+**Corrección aplicada en Wix el 2026-12-11:** `Update Service` de Bookings V2 cambió únicamente `schedule.availabilityConstraints.sessionDurations` de `[100]` a `[30]`. Respuesta HTTP 200; revisión `24 → 25`. Se hizo después de consultar reservas: 12 F1 y 4 F2, todas `CANCELED`; cero reservas activas o futuras. Se preservaron `hidden=false`, `onlineBooking.enabled=true`, precio fijo 42 EUR, opciones online/presencial y los tres recursos asignados a F1.
+
+**Read-back y disponibilidad tras el cambio:**
+
+| Elemento | Resultado |
 |---|---|
-| Servicio dual F1 | `0f7da27a-402e-47ce-9ae1-42881656575d` |
-| Duración nativa Bookings F1 | 100 minutos |
-| `ServiciosCatalogo.phase1Duration` | 30 minutos |
-| `ServiciosCatalogo.exposureDuration` | 30 minutos |
-| Servicio F2 oculto | `7f9b42e0-53d9-4d45-a2c9-ee1ac219d833` |
-| Duración nativa Bookings F2 | 40 minutos |
-| `ServiciosCatalogo.phase2Duration` | 40 minutos |
+| F1 Bookings | 30 min, visible, online habilitado, 42 EUR |
+| Gap | 30 min según `ServiciosCatalogo.exposureDuration` |
+| F2 Bookings | 40 min, `hidden=true`, `NO_FEE`, pago online desactivado |
+| CMS F1 | `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, `price=42` |
+| CMS F2 | `clientHidden=true`, `price=0`, `onlinePayment=false` |
 
-La llamada de disponibilidad para F1 con 30 minutos fue rechazada por Wix con HTTP 400:
+Consulta de slots para el 2026-12-12: F1 08:30–09:00 y F2 09:30–10:10; ambos `bookable=true`. El gap resultante es exactamente 30 minutos. Ambos slots devolvieron los mismos tres recursos: MARIAN MADRID, ALBA STAFF y ANDREA STAFF.
 
-`INVALID_DURATION_PROVIDED` — provided duration: 30; service durations: [100].
+**Contrato de código verificado:** `bookingSaga.js` construye F1 con `phase1Duration`, calcula F2 desde `F1.end + exposureDuration` y valida el gap exacto. Crea F2 con `selectedPaymentOption=OFFLINE`; Cart V2 checkout se crea únicamente para F1. La suite offline dual verifica dos bookings nativos independientes, mismo recurso y F2 con importe cero. F2 permanece oculta y no se reserva directamente por el cliente.
 
-La consulta de F1 con su duración nativa de 100 minutos y la de F2 con 40 minutos devolvieron `bookable=true` y los mismos tres recursos disponibles.
-
-El código `bookingSaga.js` construye F1 con `serviceConfig.phase1Duration` (30 minutos). Por tanto, el writer y la configuración nativa de Bookings no comparten actualmente el mismo contrato de duración.
-
-No se debe cambiar automáticamente la duración nativa a 30 minutos ni cambiar el writer a 100 minutos: ambas opciones alteran el bloqueo de agenda y pueden afectar la reserva simultánea de F2, el gap y la disponibilidad del profesional. Hace falta definir y validar el modelo de ocupación de recursos para F1 + gap + F2 antes de cambiar configuración o código.
-
-**RT-BK-02: BLOCKED.** No se intentó crear F1 ni F2.
+**RT-BK-02: PRECHECK PASS / BOOKING NOT EXECUTED.** La incompatibilidad de duración queda corregida en Wix y la combinación F1-gap-F2 es bookable para la franja consultada. No se creó ninguna reserva ni se abrió checkout. Los gates Runtime generales siguen bloqueando escrituras.
 
 ## Pagos
 
@@ -110,14 +106,14 @@ No se ha consultado ni modificado el perfil del cliente en esta intervención.
 | RT-06 — disponibilidad simple | PRECHECK PASS; sin reserva |
 | RT-07 — marcador | Contrato de marcador verificado en código; no se escribió |
 | RT-BK-01 — reserva simple | NO EJECUTADA |
-| RT-BK-02 — reserva dual | BLOCKED por duración F1 |
+| RT-BK-02 — reserva dual | PRECHECK PASS; booking no ejecutado por gates Runtime generales |
 | RT-PAY — TPV manual/offline | NO EJECUTADO |
 | Automatizaciones/jobs/crons | No ejecutados |
 
 ### Evidencia y límites
 
 - **[Verificado en código]** `bookingSaga.js`, `citasManager.web.js`, `qaRecordMarker.js`, política QA y runner TPV en el SHA de GitHub indicado.
-- **[Verificado en Wix, solo lectura]** estado del sitio, inventario de automatizaciones, servicios nativos, configuración CMS y disponibilidad.
+- **[Verificado en Wix]** estado del sitio e inventario de automatizaciones (solo lectura); configuración nativa F1 actualizada mediante API; read-back de F1/F2, CMS y disponibilidad tras el cambio.
 - **[No comprobado]** SHA desplegado, autenticación del miembro QA, creación de reservas, persistencia en `CitasF2`, ausencia total de notificaciones, TPV Runtime y read-back de operaciones.
 - No se ejecutó ningún cron, job, automatización, checkout ni acción de publicación.
 - No se creó ni modificó ningún registro en agenda, CMS, Orders, Payments o CRM.
@@ -128,7 +124,7 @@ No se ha consultado ni modificado el perfil del cliente en esta intervención.
 
 1. Sincronizar y acreditar el SHA que ejecuta Wix.
 2. Verificar de forma controlada que los writers desplegados suprimen las notificaciones al participante y que no existe otro trigger que envíe mensajes a clientes.
-3. Resolver el contrato de duración nativa F1 (100) frente a F1 de dominio (30), gap (30) y F2 (40), sin alterar la disponibilidad ni permitir solapamientos indebidos.
+3. La duración nativa F1 ya está alineada con `phase1Duration=30`; se ha validado por consulta de slots el gap de 30 min, F2 de 40 min y los mismos tres recursos. Mantener este contrato y no cambiar `exposureDuration` ni la visibilidad/pago de F2.
 4. Confirmar la sesión privada del miembro QA y repetir la disponibilidad simple inmediatamente antes de crear la reserva.
 5. Ejecutar pagos exclusivamente como registros manuales/offline sintéticos, sin invocar PSP.
 
@@ -146,45 +142,20 @@ La consulta de GitHub Actions sobre el HEAD `f563a9218e344335353ce702e83374643bf
 
 La PR #1093 continúa abierta en Draft. Estas ejecuciones acreditan gates CI/offline de la rama; no acreditan despliegue Wix, sincronización de SHA ni Runtime.
 
-### Contrato temporal de la reserva dual
+### Corrección Wix aplicada y revalidación dual — 2026-12-11
 
-La lectura del código de `src/backend/booking/bookingSaga.js` en `main` confirma:
+La decisión funcional queda fijada: el servicio público F1 representa el servicio dual; el catálogo muestra la duración total (100 min), mientras Bookings reserva los tramos internos por separado: F1 30 min, gap libre de 30 min definido por `ServiciosCatalogo.exposureDuration`, F2 40 min. F2 permanece oculta en CMS y Wix Bookings, no se ofrece como reserva directa ni genera cobro.
 
-- El writer usa `serviceConfig.phase1Duration` para crear la fase F1 (zona de creación Bookings, alrededor de la línea 1805).
-- Si el cliente no envía explícitamente F2, el writer calcula F2 desde el final de F1 + `exposureDuration`, y calcula su final con `phase2Duration` (líneas 1299–1315).
-- `_validateDualGap` exige que el intervalo entre el final F1 y el inicio F2 coincida exactamente con `exposureDuration` (líneas 632–696 y 1318–1323).
-- La configuración observada en Wix/CMS es F1 nativo 100 min, F1 de dominio 30 min, gap 30 min y F2 40 min. La suma de las fases activas y el gap es 100 min; sin embargo, Wix rechaza la consulta de F1 de 30 min porque el servicio nativo admite 100 min.
+**Cambio real en Wix:** `Update Service` sobre F1 con precondición de revisión `24` y duración `[100]`; actualización HTTP 200; revisión resultante `25`, `sessionDurations=[30]`. Sin cambios a precio, pagos, `hidden`, `onlineBooking` o recursos. Antes del cambio se consultaron reservas: 12 F1 y 4 F2; todas `CANCELED`, ninguna activa/futura.
 
-La discrepancia no se resuelve cambiando únicamente el número del writer: la duración nativa de Bookings gobierna la aceptación de slots. Tampoco se debe cambiar a ciegas el servicio público, porque su duración visible y el bloqueo de disponibilidad pueden tener un contrato distinto al de las fases internas. Antes de modificar Wix hay que decidir si el servicio público seguirá mostrando el proceso completo (100 min) mientras los writers reservan fases internas separadas (30 + 40), o si la ficha pública pasará a representar F1 (30 min) y la duración total se mostrará desde el frontend. La implementación elegida debe permitir F1 y F2 con el mismo recurso sin solapamiento, manteniendo el gap libre y sin doble cobro.
+**Read-back y disponibilidad tras la actualización:**
 
-**Resultado dual actualizado: BLOCKED — decisión de modelado requerida; no se alteró servicio, código ni agenda.**
+- F1: 30 min, visible, reserva online habilitada, precio 42 EUR.
+- F2: 40 min, oculta, `NO_FEE`, pago online desactivado; item CMS oculto, precio 0 y `onlinePayment=false`.
+- CMS F1: `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, `price=42`.
+- Slots consultados para 2026-12-12: F1 08:30–09:00 y F2 09:30–10:10; gap exacto 30 min; ambos `bookable=true`.
+- Recursos comunes de ambos slots: MARIAN MADRID, ALBA STAFF y ANDREA STAFF.
 
-## Aclaración del propietario y contraste con API oficial — 2026-12-11
+**Contrato de código verificado:** `bookingSaga.js` construye F1 con `phase1Duration`, calcula F2 desde `F1.end + exposureDuration` y valida el gap exacto. Crea F2 con pago `OFFLINE`; el checkout Cart V2 se crea únicamente para F1. El test offline dual verifica dos bookings nativos separados, mismo recurso y F2 con importe cero. Esto no sustituye un E2E Runtime.
 
-### Contrato funcional confirmado
-
-La aclaración expresa del propietario fija el contrato de la reserva dual:
-
-- F1 es la fase visible que el cliente selecciona y reserva desde el flujo público.
-- F2 es un servicio oculto: no debe aparecer como opción reservable online ni poder reservarse directamente por el cliente.
-- Al procesar F1, el backend crea F2 como parte de la misma operación lógica, vinculada al mismo profesional/recurso.
-- El campo de F1 que define el intervalo entre ambas fases es `ServiciosCatalogo.exposureDuration` (en el CMS/código actual; no `exposureDuracion`).
-- La duración de F2 procede de `phase2Duration` configurada en F1; `linkedPhases` identifica el servicio nativo F2.
-- El checkout cobra únicamente F1. F2 se crea sin coste (`noFee: true`) y no genera un segundo cargo.
-- La duración total de la experiencia se calcula como `phase1Duration + exposureDuration + phase2Duration`; el gap no es una reserva ni un cargo.
-
-### Contraste con Wix Bookings V2
-
-La documentación oficial de Wix para [Create Multi Service Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-multi-service-booking) declara que las reservas incluidas deben ser secuenciales y **sin gaps entre citas**. Por tanto, ese endpoint no implementa el contrato Marian Madrid cuando `exposureDuration > 0`; no debe sustituirse la saga actual por una multi-service booking como atajo.
-
-La API oficial indica también que el precio del paquete es la suma de los servicios incluidos y que el checkout se realiza usando los IDs de las reservas individuales. No ofrece, en el contrato documentado consultado, una excepción para omitir el precio de F2 mientras se mantiene un gap. El modelo actual de dos reservas coordinadas por backend sigue siendo el candidato coherente con el gap y el cobro solo de F1, sujeto a resolver la duración nativa.
-
-### Corrección del diagnóstico anterior
-
-Se descarta la alternativa documental que planteaba convertir F1 en una única reserva nativa de 100 minutos. Esa reserva abarcaría también el intervalo de espera y el periodo de F2, por lo que no representa el contrato de dos fases con gap libre y puede interferir con la segunda reserva del mismo recurso.
-
-Permanece el conflicto técnico comprobado: el servicio nativo F1 exige 100 minutos, mientras el writer solicita 30 minutos para F1; F2 requiere 40 minutos y se inicia exactamente 30 minutos después del final F1. No se debe cambiar solo el writer a 100 ni cambiar la duración nativa sin verificar el recorrido público y la disponibilidad del recurso.
-
-**Corrección aplicada a la auditoría:** el modelo multi-service de Wix queda descartado para este caso con gap; la solución debe conservar dos bookings nativos coordinados, F1 facturable y F2 gratuita, sin hacer F2 visible ni reservable por el cliente.
-
-**Código/configuración no modificados en esta actualización documental.** No se ha ejecutado ninguna reserva ni escritura Wix. El bloqueo Runtime permanece vigente.
+**Resultado dual:** PRECHECK PASS para la franja consultada; reserva no ejecutada. Los gates Runtime generales (SHA desplegado, notificaciones nativas y sesión QA) siguen bloqueando escrituras. No se modificó el código ni se creó agenda.
