@@ -12,7 +12,16 @@
 - Fixtures/adaptadores sustituyen únicamente dependencias externas no disponibles o efectos externos irreversibles; no simulan el resultado de la lógica que se está probando.
 - No usar datos de clientas reales ni identidades alternativas para suplir la identidad QA autorizada.
 
-## 2. Pruebas permitidas en esta fase
+## 2. Interruptor de ciclo de vida y mutaciones
+
+- `DATA_LIFECYCLE_MODE` es el único interruptor: `FASE_DESARROLLO` → `SYNTHETIC_TEST`; `ACTIVIDAD_REAL` → `OPERATIONAL`.
+- El backend estampa la marca; el cliente no puede imponerla ni cambiarla en update.
+- En desarrollo solo se permite mantenimiento/borrado de filas explícitamente sintéticas en ledgers propios autorizados. Filas operativas, no clasificadas, outbox y objetos internos de Wix Apps permanecen protegidos.
+- En actividad real, los ledgers son append-only. Cambiar el modo no migra ni elimina históricos ni resetea caja o contadores.
+- Wix Bookings/Stores/Payments/Invoices siguen usando APIs nativas; no se escriben directamente sus colecciones internas.
+- La matriz de conflictos y precedencia oficial está en [AEAT-WIX-ADAPTER-BOUNDARY-2026-12-11](integraciones/AEAT-WIX-ADAPTER-BOUNDARY-2026-12-11.md).
+
+## 3. Pruebas permitidas en esta fase
 
 ### CI/offline
 - Ejecutar unitarias, contratos, integración simulada, lint y análisis estático.
