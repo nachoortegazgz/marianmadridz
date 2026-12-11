@@ -6,7 +6,6 @@ import { SECRETS } from "backend/mmSecrets";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
-const PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 
 /** Checks secret presence without returning or logging any secret value. */
@@ -85,11 +84,14 @@ function targetFolderPath(manifest) {
     if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
         throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
     }
-    if (manifest.dataClassification === "SYNTHETIC_TEST") return SYNTHETIC_QA_ROOT;
-    if (manifest.dataClassification === "PRODUCTION_CANDIDATE") {
-        return `${PRODUCTION_PACKAGE_ROOT}/${year}-T${quarter}`;
+    // C3 is deliberately restricted to internal synthetic QA until fiscal
+    // approval, runtime E2E and production release gates are formally passed.
+    if (manifest.dataClassification !== "SYNTHETIC_TEST" ||
+        manifest.artifactPurpose !== "ACCOUNTING_REVIEW_DRAFT" ||
+        manifest.legalUseStatus !== "INTERNAL_DRAFT_ONLY") {
+        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
-    throw fail("C3_GRAPH_DATA_CLASSIFICATION_INVALID");
+    return SYNTHETIC_QA_ROOT;
 }
 
 async function listFolderChildren(driveId, parentId, token) {
@@ -170,6 +172,12 @@ async function ensureTargetFolder(driveId, folderPath, token) {
 
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
+    // Fail closed before reading credentials or making any Graph request.
+    if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST" ||
+        artifact.manifest.artifactPurpose !== "ACCOUNTING_REVIEW_DRAFT" ||
+        artifact.manifest.legalUseStatus !== "INTERNAL_DRAFT_ONLY") {
+        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
+    }
 
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
@@ -296,6 +304,8 @@ export async function verifySharePointAppOnlyConnection() {
         };
     }
 
+    let tokenAcquired = false;
+    let siteAccessible = false;
     try {
         const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
             secret(SECRETS.GRAPH_TENANT_ID),
@@ -320,6 +330,7 @@ export async function verifySharePointAppOnlyConnection() {
         const tokenData = await readJson(tokenResponse, "C3_GRAPH_AUTH_FAILED");
         const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
         if (!token) throw fail("C3_GRAPH_AUTH_FAILED");
+        tokenAcquired = true;
 
         const siteDrives = await graphRequest(
             `${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
@@ -327,6 +338,7 @@ export async function verifySharePointAppOnlyConnection() {
             { method: "GET" },
             "C3_GRAPH_SITE_ACCESS_DENIED"
         );
+        siteAccessible = true;
         const selectedDrive = (Array.isArray(siteDrives.body?.value) ? siteDrives.body.value : [])
             .find((drive) => drive?.id === driveId);
         if (!selectedDrive || selectedDrive.name !== TARGET_LIBRARY_NAME) {
@@ -349,8 +361,8 @@ export async function verifySharePointAppOnlyConnection() {
         return {
             status: "ERROR",
             missingSecrets: [],
-            tokenAcquired: false,
-            siteAccessible: false,
+            tokenAcquired,
+            siteAccessible,
             targetLibraryVerified: false,
             errorCode: /^[A-Z0-9_]{3,80}$/.test(String(error?.code || ""))
                 ? String(error.code)
