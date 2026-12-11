@@ -19,7 +19,7 @@ Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethod
 
 ## 2. Wix Git Integration y Local Editor
 
-[Verificado en código] `wix.config.json` contiene el `siteId` de Marian Madrid (`188bed94-177c-4bc9-a9f0-35080d874f3e`) y `uiVersion=15941`. Coincide con el contexto devuelto por Wix. Esto acredita que el repositorio está configurado para ese sitio; no acredita por sí solo que el último SHA de GitHub ya esté cargado en el Editor.
+[Verificado en código] `wix.config.json` contiene el `siteId` de Marian Madrid (`188bed94-177c-4bc9-a9f0-35080d874f3e`) y `uiVersion=15941`. Coincide con el contexto devuelto por Wix. Esto indica que el repositorio está configurado con ese siteId; no demuestra por sí solo que la integración siga activa ni que el último SHA de GitHub ya esté cargado en el Editor.
 
 La vía oficial para probar código de Wix Editor/Classic sin publicar es Git Integration + Local Editor:
 
