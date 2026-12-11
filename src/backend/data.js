@@ -30,9 +30,18 @@ import { CONSISTENCY, getItem } from "backend/dataAccess";
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
-import { stampRecordNatureForLifecycle } from "backend/recordNature";
+import { stampRecordNatureForLifecycle, assertSyntheticLifecycleMutationAllowed, assertRecordNatureUnchanged } from "backend/recordNature";
 
 const log = logger;
+async function _assertSyntheticLifecycleHookMutation(collection, itemId, operation) {
+    const id = _safeTrim(itemId);
+    if (!id) _schemaError("LIFECYCLE_MUTATION_ID_REQUIRED");
+    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
+    if (!existing) _schemaError("LIFECYCLE_MUTATION_TARGET_NOT_FOUND");
+    assertSyntheticLifecycleMutationAllowed(existing, operation);
+    return existing;
+}
+
 
 // =============================================================================
 // HELPERS SSOT-KEYFIELD-02 (2026-10-20) — LECTURA CANONICA DE CAMPOS HISTORICOS
