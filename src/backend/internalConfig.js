@@ -250,6 +250,24 @@ export const SDK_CONFIG = Object.freeze({
 
 });
 
+/**
+ * External customer-facing effects stay disabled before the production cutover.
+ * The site timezone is authoritative for the 2027-01-01 boundary.
+ */
+export function isProductionDate(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: SDK_CONFIG.TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const localDate = fields.year + "-" + fields.month + "-" + fields.day;
+  return localDate >= "2027-01-01";
+}
+
 export const BOOKING_STATUS = Object.freeze({
   CREATED: "CREATED",
   PENDING: "PENDING",
