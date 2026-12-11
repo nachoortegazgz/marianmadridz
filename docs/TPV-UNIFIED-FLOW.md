@@ -39,7 +39,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación única: `recordNature=SYNTHETIC_TEST` o `recordNature=OPERATIONAL`, estampado por el backend según `DATA_LIFECYCLE_MODE`. Prefijos de texto, entorno, fecha y flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
@@ -73,7 +73,7 @@ El frontend muestra mensaje y remediation, conserva código/`traceId` para sopor
 ## 6. Fiscalidad y fixtures
 
 - `recordTimestamp` UTC lo genera backend; no usar etiquetas genéricas de entorno para clasificar negocio.
-- Solo marcadores explícitos de smoke/fixture (p. ej. `SMOKE_TEST`, movement types de simulación, `SIMULATED_ONLY` o la triple marca legacy QA) se excluyen de lecturas fiscales/recibos cuando el contrato lo requiere. Un campo genérico `synthetic` o `sourceType` por sí solo no clasifica un registro.
+- Las lecturas fiscales distinguen por `recordNature`; los registros sintéticos se excluyen. `recordSource=TPV_LEDGER` conserva solo su significado de origen técnico. Los registros históricos sin naturaleza quedan sin clasificar y no se promueven automáticamente.
 - No confundir hash interno con hash AEAT. El mapping de alta/anulación, serie/número, fecha, importes, hash previo y campos CMS debe contrastarse con especificación oficial.
 - No recalcular ni alterar históricos.
 
@@ -185,7 +185,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación única: `recordNature=SYNTHETIC_TEST` o `recordNature=OPERATIONAL`, estampado por el backend según `DATA_LIFECYCLE_MODE`. Prefijos de texto, entorno, fecha y flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
@@ -219,7 +219,7 @@ El frontend muestra mensaje y remediation, conserva código/`traceId` para sopor
 ## 6. Fiscalidad y fixtures
 
 - `recordTimestamp` UTC lo genera backend; no usar etiquetas genéricas de entorno para clasificar negocio.
-- Solo marcadores explícitos de smoke/fixture (p. ej. `SMOKE_TEST`, movement types de simulación, `SIMULATED_ONLY` o la triple marca legacy QA) se excluyen de lecturas fiscales/recibos cuando el contrato lo requiere. Un campo genérico `synthetic` o `sourceType` por sí solo no clasifica un registro.
+- Las lecturas fiscales distinguen por `recordNature`; los registros sintéticos se excluyen. `recordSource=TPV_LEDGER` conserva solo su significado de origen técnico. Los registros históricos sin naturaleza quedan sin clasificar y no se promueven automáticamente.
 - No confundir hash interno con hash AEAT. El mapping de alta/anulación, serie/número, fecha, importes, hash previo y campos CMS debe contrastarse con especificación oficial.
 - No recalcular ni alterar históricos.
 
@@ -322,7 +322,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - `SESSION_OPEN` obtiene contexto de atribución mediante `resolveTpvContext` sin usar token/rol/siteId como autorización, exige `expectedSessionId` procedente de la previsualización y un `openingCash` válido. Después inicializa y crea sesión, movimiento físico de apertura y auditoría con locks e idempotencia. La apertura no es una factura ni genera un registro fiscal.
 - Los movimientos físicos TPV mantienen `fiscalPeriod` como clave obligatoria `YYYY-MM`, calculada desde `recordTimestamp` en `Europe/Madrid`. No rellenan `numSerieFactura`, `tipoFactura`, `fechaExpedicionFactura` ni `tipoImpositivo` cuando no existe factura. Esos campos quedan opcionales en el esquema físico; el validador del flujo fiscal no TPV continúa exigiéndolos.
 - `ControlOperativo` exige siempre `controlType`, `dedupeKey`, `traceId` y `payload` objeto. Los locks TPV además validan estado `ACTIVE|RELEASED`, versión NUMBER no negativa, `expiresAt` DATETIME, identificador de ámbito dentro de `payload`, `sourceType` y `siteId` canónicos y formato de clave determinista.
-- Los campos raíz legacy `ownerToken` y `recordNature` no forman parte del contrato de nuevas escrituras cuando la política de datos los excluye. Los registros históricos se conservan; no se migran ni borran automáticamente. La reconciliación del singleton `CajaActual` no lee ni exige `recordNature`: valida identidad del singleton, estado inicial, ausencia de sesión, actividad económica cero y ledgers TPV sin marcador QA; revalida bajo lock y verifica read-back (PR #962).
+- `recordNature` es el clasificador canónico de los ledgers nuevos. `ControlOperativo` mantiene su lista de campos no canónicos y no recibe esta marca. `CajaActual` es una proyección singleton y no se usa como ledger clasificable; su migración puntual conserva lectura del valor histórico `PRUEBA`, pero escribe `SYNTHETIC_TEST` en la evidencia de migración. Los registros históricos sin marca no se migran ni borran automáticamente.
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
