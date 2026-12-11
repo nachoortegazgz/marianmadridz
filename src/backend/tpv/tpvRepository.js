@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { isSyntheticTestRecord } from "backend/recordNature";
 import { createHash } from "node:crypto";
 import {
     CONSISTENCY,
@@ -529,11 +529,7 @@ async function _hasNonSyntheticLedgerRows(collection) {
     });
     while (page) {
         if (page.items.some((item) => {
-            const schemaVersion = String(item?.schemaVersion || "").trim().toUpperCase();
-            const recordType = String(item?.recordType || "").trim().toUpperCase();
-            return !hasPruebaMarker(item) &&
-                !schemaVersion.startsWith("SIMULACRO") &&
-                !["SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(recordType);
+                return !isSyntheticTestRecord(item);
         })) return true;
         page = page.hasNext ? await page.next() : null;
     }
