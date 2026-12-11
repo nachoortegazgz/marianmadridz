@@ -45,8 +45,9 @@ export const STAFF_CLOCKING_CONFIG = Object.freeze({
 export const DATA_LIFECYCLE_MODE = "FASE_DESARROLLO";
 
 // CMS mutation permissions are collection- and state-specific.
-// TransaccionesTPV permits constrained updates only to pending commercial intents;
-// deletion is denied by both the DAL policy and the CMS beforeRemove hook.
+// In FASE_DESARROLLO only explicitly SYNTHETIC_TEST rows in lifecycle ledgers
+// may be maintained; OPERATIONAL, unclassified, invalid and outbox records stay
+// immutable. Wix Bookings remains the authority for native booking lifecycle.
 
 // Logical event discriminators are not CMS collection IDs. Physical drawer events map to MovimientosCaja,
 // commercial sales to TransaccionesTPV, audit events to ControlOperativo, and sessions to CajaActual.
