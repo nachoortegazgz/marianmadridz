@@ -406,29 +406,32 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
       throw new Error('Writer must not be called when native online booking is disabled');
     },
   };
-  const env = await sagaEnvelope({
-    email: 'client@example.com',
-    rgpdConsent: true,
-    serviceId,
-    channelType: IC.CHANNEL_TYPE.PRESENCIAL,
-    slotF1: {
-      localStartDate: '2026-10-15T09:00:00',
-      localEndDate: '2026-10-15T10:00:00',
-    },
-    traceId: 'tr-native-booking-disabled',
-  });
-  assertRejected(env, 'INVALID_PAYLOAD|online booking is disabled',
-    'onlineBooking nativo desactivado debe bloquear la reserva');
-  assert.equal(nativeLookupCalls, 1, 'consulta la configuración nativa una vez');
-  assert.equal(writerCalls, 0, 'no invoca el Writer V2');
-  mocks.sdk['@wix/bookings::services'] = previousServicesMock;
-  mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
+  try {
+    const env = await sagaEnvelope({
+      email: 'client@example.com',
+      rgpdConsent: true,
+      serviceId,
+      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+      slotF1: {
+        localStartDate: '2026-10-15T09:00:00',
+        localEndDate: '2026-10-15T10:00:00',
+      },
+      traceId: 'tr-native-booking-disabled',
+    });
+    assertRejected(env, 'INVALID_PAYLOAD|online booking is disabled',
+      'onlineBooking nativo desactivado debe bloquear la reserva');
+    assert.equal(nativeLookupCalls, 1, 'consulta la configuración nativa una vez');
+    assert.equal(writerCalls, 0, 'no invoca el Writer V2');
+  } finally {
+    mocks.sdk['@wix/bookings::services'] = previousServicesMock;
+    mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
+  }
 });
 
 test('BSAGA-PAY-01 online channel is rejected when service disables online payment', async () => {
   wixDataMock._reset();
   const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01';
-  seedPaymentTestService(serviceId , { onlinePayment: false });
+  seedPaymentTestService(serviceId, { onlinePayment: false });
   const env = await sagaEnvelope({
     email: 'client@example.com',
     rgpdConsent: true,
