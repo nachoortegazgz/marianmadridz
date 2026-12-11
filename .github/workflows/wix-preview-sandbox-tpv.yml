@@ -28,7 +28,6 @@ jobs:
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
-      WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/storage-state.json
       WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
       WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
       WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
@@ -48,6 +47,12 @@ jobs:
 
       - name: Install locked repository dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Initialize private Preview storage path
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "WIX_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-preview/storage-state.json" >> "$GITHUB_ENV"
 
       - name: Validate Preview target and runner
         run: |
