@@ -1,33 +1,62 @@
-# Clasificación canónica de datos sintéticos
+# Clasificación única de datos: sintéticos y operativos
 
 Fecha: 2026-12-11
 
-## Identificador SSOT
+## SSOT de clasificación
 
-El único marcador canónico es:
+El único discriminador funcional es el campo CMS `recordNature`:
+
+- `SYNTHETIC_TEST`: dato creado durante `FASE_DESARROLLO`.
+- `OPERATIONAL`: dato creado durante `ACTIVIDAD_REAL`.
+
+El interruptor único reside en `src/backend/internalConfig.js`:
 
 ```js
-recordNature: "SYNTHETIC_TEST"
+export const DATA_LIFECYCLE_MODE = "FASE_DESARROLLO";
 ```
 
-Los registros sin marcador no se consideran sintéticos. Los valores desconocidos se rechazan al normalizar; nunca se degradan silenciosamente a prueba.
+No se infiere el modo a partir de Wix Preview/Live, query strings, fechas, nombres de colecciones, texto libre ni valores enviados por el navegador. El backend aplica la marca al insertar en colecciones nativas de ledger y rechaza que el cliente intente imponer una naturaleza distinta.
 
-## Comportamiento implementado en la rama
+## Código consolidado
 
-- Nuevo módulo `src/backend/recordNature.js` con clasificación exacta, normalización y decisión de aplicar validaciones fiscales de dominio.
-- Los hooks de inserción de `MovimientosCaja`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ` y `RegistrosHorariosStaff` reconocen el marcador y omiten las validaciones fiscales/de negocio específicas que exigirían datos reales.
-- `dataAccess.insertItem` aplica el mismo criterio para esos cuatro validadores, evitando una segunda barrera contradictoria.
-- Se mantienen validaciones estructurales/tipos CMS que ejecuta Wix, autorización, límites, controles de acceso y seguridad. El marcador no autoriza a un usuario ni concede acceso.
-- Los registros sintéticos no son evidencia fiscal, no deben exportarse como documentos reales ni enviarse a AEAT/SharePoint como producción.
+- `src/backend/recordNature.js`: enum, lectura exacta, normalización, stamping desde el interruptor y rechazo de valores desconocidos.
+- `src/backend/dataAccess.js`: aplica el modo central a `CitasF2`, `TransaccionesTPV`, `MovimientosCaja`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ` y `RegistrosHorariosStaff`.
+- `src/backend/data.js`: replica la misma política en los hooks CMS de inserción para esas colecciones.
+- `src/backend/tpv/tpvRecordTimestamp.js`: genera timestamp TPV y toma la naturaleza del interruptor central.
+- Lectores de cadena fiscal y agregador de borradores filtran por `recordNature`, no por prefijos de texto.
+- `src/backend/aeatOutbox.js`: no crea eventos de clasificación AEAT para movimientos sintéticos.
+- El exportador exige una población de registros sintéticos clasificada; los registros sin marca o mixtos no se aceptan como lote sintético.
 
-## Pendientes antes de probar en Wix
+## Mecanismos paralelos retirados
 
-1. Añadir el campo de texto `recordNature` al esquema CMS de cada colección nativa en la que se vayan a insertar fixtures sintéticos. No modificar colecciones de Wix Apps.
-2. Marcar explícitamente los fixtures nuevos con `recordNature: "SYNTHETIC_TEST"`. No inferir la marca desde `environment=QA`, `isTest` o `recordSource`.
-3. Auditar los registros existentes; no convertir registros antiguos en sintéticos automáticamente.
-4. Extender los productores de TPV, caja, conciliación y Outbox para propagar la clasificación y evitar que los movimientos sintéticos se enruten a firma, envío AEAT o exportación productiva.
-5. Verificar los contratos end-to-end en CI y Wix Preview antes de considerar habilitadas las pruebas integrales.
+- Eliminados `src/backend/qaRecordMarker.js` y `src/backend/tests/qa-record-marker.test.mjs`.
+- Eliminados los prefijos `PRUEBA-...` de conceptos TPV, notas de reserva y referencias del E2E.
+- Eliminada la detección por `hasPruebaMarker()`, `recordSource=SMOKE_TEST`, `schemaVersion=SIMULACRO` y `recordType=SIMULATED/SYNTHETIC` como clasificadores funcionales.
+- Renombrado `tpvRecordNature.js` a `tpvRecordTimestamp.js`: ese módulo solo gestiona timestamps, no una segunda naturaleza.
 
-## Límites deliberados
+## Valores técnicos que no son clasificadores
 
-Este cambio no activa edición/borrado en fase desarrollo, no elimina registros, no resetea `CajaActual`, no modifica permisos CMS y no cambia la política append-only. Esas operaciones requieren el interruptor de ciclo de vida, una ruta de borrado Wix verificada y un procedimiento de limpieza limitado a registros marcados. La rama sigue sin desplegarse ni publicarse.
+Se conservan porque tienen otra semántica y no deben confundirse con `recordNature`:
+
+- `recordSource=TPV_LEDGER`: origen técnico del movimiento y selección de su lector/cadena.
+- `environment=QA/PRODUCTION` y `endpointEnvironment=TEST/PRODUCTION`: enrutamiento y validación del transporte AEAT.
+- `testRunId`, `traceId`, idempotency keys y fingerprints: correlación, auditoría y repetición segura.
+- Los alias históricos `SIMULATED_TPV_*` permanecen solo como compatibilidad de lectura hasta inventariar y migrar los registros persistidos; no clasifican naturaleza ni autorizan escrituras.
+
+## Tratamiento de registros antiguos
+
+- Un registro sin `recordNature` queda sin clasificar. Nunca se convierte automáticamente en sintético.
+- Los lectores fiscales no lo aceptan como operación operativa: la auditoría de cadena lo informa como `RECORD_NATURE_UNCLASSIFIED`.
+- La reconciliación de caja considera los registros sin marca como no sintéticos y bloquea una migración/reset si aparecen.
+- No se actualizan registros históricos ni se eliminan filas en esta PR.
+
+## Campos CMS
+
+El contrato documental `docs/ESQUEMA_CMS.md` declara `recordNature:TEXT` para CitasF2, MovimientosCaja, TransaccionesTPV, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff. La existencia física de los campos nuevos en Wix debe verificarse y completarse antes de ejecutar writers en Runtime; esta PR no modifica el esquema CMS remoto.
+
+## Estado y límites
+
+- Modo actual de la rama: `FASE_DESARROLLO`; nuevas inserciones nativas clasificadas como `SYNTHETIC_TEST`.
+- El modo `ACTIVIDAD_REAL` aún requiere gate de liberación, pruebas de bloqueo append-only y aprobación de limpieza de fixtures. Cambiar la constante por sí solo no borra ni resetea colecciones.
+- No se ejecutó ningún borrado, reset de `CajaActual`, cambio de permisos, exportación, envío AEAT ni publicación Wix.
+- La rama PR #1052 permanece Draft; los cambios no están desplegados.
