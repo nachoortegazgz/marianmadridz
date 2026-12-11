@@ -315,3 +315,16 @@ La exportación laboral deberá conservar los datos exigibles, identidad del tra
 La Capa 3 dispone de una base backend para preparar un paquete JSON contable/fiscal minimizado, determinista y verificable. El sitio y la biblioteca SharePoint existentes están identificados, pero no existe evidencia de transporte externo operativo. Siguen pendientes los permisos de aplicación, la ingesta, los validadores automáticos, Power Automate, retención, DLP y aceptación por asesoría. El mapeo PGC automático no está aprobado. La remisión AEAT/SIF es un flujo normativo separado y no debe confundirse con el archivo documental. El registro laboral requiere su propio contrato y controles.
 
 **Estado final:** preparación de exportación IMPLEMENTADA; automatización y transporte externo PENDIENTES; registro normativo oficial NO HABILITADO; aceptación E2E NO ACREDITADA.
+
+
+## Addendum vinculante — repositorio de fuentes atómicas (2026-12-11)
+
+La decisión actualizada está definida en [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y su ejecución en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md). Esta decisión prevalece sobre cualquier descripción anterior de la biblioteca como destino de registros contables/fiscales ya agregados o transformados.
+
+`MarianMadrid_RegistroFiscal` conservará hechos fuente independientes y documentos originales, con sus IDs, procedencia, fechas diferenciadas, versiones y hashes. No se infieren hechos ni se convierten reservas, pedidos, pagos, devoluciones, facturas, fichajes o movimientos en otros tipos de hecho. Las correcciones son nuevos eventos/documentos relacionados. Wix Apps/CMS sigue siendo SSOT de cada dominio; SharePoint es custodia complementaria y no escribe de vuelta en Wix.
+
+El gestor/contable accede a las fuentes y genera libros, asientos, clasificaciones, conciliaciones, declaraciones e informes en zona derivada separada. La aplicación no decide cuentas PGC, deducibilidad, devengo ni tratamiento fiscal en el registro fuente. Power Automate se limita a validar recepción, alertar y mantener estados auxiliares; no modifica la fuente ni los ledgers Wix.
+
+Se preserva el árbol histórico. No mover, renombrar ni reclasificar documentos existentes sin inventario y aprobación. El gestor tendrá lectura sobre fuentes y escritura solo en derivados; los permisos reales, versionado, auditoría, retención y protección contra eliminación siguen pendientes de prueba. Append-only de aplicación no equivale a WORM de SharePoint.
+
+**Impacto:** los exportadores actuales que preparan paquetes agregados no se consideran canal suficiente para cumplir esta decisión. Antes de habilitar entregas debe inventariarse cobertura por writer/proceso, definir contratos raw versionados por dominio, probar igualdad/round-trip y read-back SHA-256, y separar claramente fuente, ledger de entrega y derivados profesionales. Ningún cambio activa por sí mismo Graph Runtime, crons, Power Automate, remisión AEAT o producción.
