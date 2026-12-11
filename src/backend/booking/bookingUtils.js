@@ -1,39 +1,19 @@
 /*
 MODULE: backend/booking/bookingUtils.js
-VERSION: v5009.0-UTILS06-FINAL
-BASE: v5008.7-UTILS05-FIX + revision UTILS-06 (17 patches)
-RESPONSIBILITY: Capa de utilidades PURAS del dominio de reservas. Sin acceso a
-                CMS, sin SDK de Wix, sin efectos.
-                Precedencia: mmUtils > bookingUtils > bookingCore > *.web.js
-STANDARDS: G10 ASCII estricto. Solo imports de public/mmUtils.
-
-FIXES APLICADOS v5009.0-UTILS06-FINAL:
-  UTILS-06: guarda real de PAIR_FINGERPRINT_FIELDS (whitelist esperada,
-            trim, no-vacio). Sustituye la comprobacion circular anterior.
-  UTILS-07: dateYmd derivado estricto. Si f1Start no es YYYY-MM-DD valido,
-            se lanza error. Nunca se genera huella con fecha vacia.
-  UTILS-08: _assertPairDateOrder valida f1End > f1Start, f2End > f2Start y
-            f2Start >= f1End antes de serializar.
-  UTILS-09: normalizeCatalogAddOn devuelve solo { addOnId, name, price }.
-            Se elimina nativeId del contrato (no existe en ComplementosCatalogo).
-  UTILS-10: resolveNativeAddOnIds renombrado a resolveAddOnIds. El alias
-            deprecado fue ELIMINADO (CERO-DEUDA H-07, 2026-10-20): cero
-            consumidores en src/. SSOT unico: resolveAddOnIds.
-            Sin logger, no se registra nada (capa pura).
-  UTILS-13: getResourceIdsFromSlot exige staffResourceTypeId explicito.
-            Sin el, devuelve [] (fail-closed).
-  UTILS-15: _normalizeGuidForComparison para comparaciones estables en
-            dedupe de GUIDs.
-
-VENTANA DE DRENAJE OBLIGATORIA:
-  Al cambiar la huella cambian todos los pairToken. Desplegar en ventana de
-  bajo trafico y ejecutar cleanExpiredLocks antes. Sin drenaje, una reserva
-  dual en vuelo durante el despliegue podria duplicarse.
-
-REGLAS DE IMPORT (UTILS-16):
-  bookingUtils SOLO puede importar public/mmUtils. Cero imports de
-  reservas.web, bookingCore, bookingSaga, citasManager, internalConfig,
-  dataAccess, wix-*.
+ROLE: Pure booking-domain normalization, slot and dual-pair helpers.
+BOUNDARY: No Wix SDK, CMS access, I/O, logging or side effects.
+IMPORTS: Only shared frontend-safe helpers from public/mmUtils.
+OWNERSHIP: Catalog owns service configuration and exposure duration.
+DUAL BOOKING:
+- A dual service is two Bookings V2 slots (F1 and F2), not a multi-service booking.
+- F1 and F2 must resolve to the same resourceId.
+- The F1-to-F2 gap must equal the service catalog exposureDuration.
+- Zero exposure is valid; missing, blank, non-numeric or negative values are invalid.
+- Exposure releases the professional; saga locks cover F1 and F2 only.
+VALIDATION:
+- Pair fingerprints require the complete canonical field set and strict date/time ordering.
+- Resource resolution fails closed when staffResourceTypeId is absent.
+- Pair-token changes require draining active pair locks before deployment.
 =============================================================================
 */
 
@@ -486,5 +466,3 @@ export function resolveAddOnIds(catalogAddOns, requestedIds, maxPerBooking) {
     };
 }
 
-/* CERO-DEUDA H-07 (2026-10-20): alias export const resolveNativeAddOnIds
-   eliminado (0 consumidores verificados con grep -rw en todo src/). */
