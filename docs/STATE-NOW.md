@@ -364,3 +364,29 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas). PR #10
 - No se ha ejecutado Wix Runtime/Preview, Playwright real, read-back CMS, transporte AEAT, Portal AEAT ni SharePoint real en esta intervención.
 - No se ha publicado Wix, escrito CMS Live, activado PRODUCTION ni remitido información a AEAT.
 - **Release: NO-GO comercial y fiscal.** La supresión de notificaciones cubre únicamente los writers documentados; no prueba ausencia de notificaciones internas Wix ni cubre `ConfirmOrDeclineBooking`.
+
+
+---
+
+## Actualización de desarrollo AEAT — 2026-12-11
+
+### Fase 4 — generador QR vectorial añadido (TEST_EXTERNAL)
+
+- Se añade `services/aeat_validator/qr.py` para generar SVG QR a partir de la URL de cotejo AEAT ya construida por el backend. No vuelve a construir ni modifica sus parámetros.
+- Corrección de errores fijada en nivel M; zona silenciosa de cuatro módulos; dimensión física predeterminada 35 mm, configurable solo dentro de 30–40 mm; matriz vectorial con bordes nítidos.
+- El generador rechaza cualquier entorno distinto de `TEST_EXTERNAL`, host que no sea `prewww2.aeat.es`, rutas distintas de los dos endpoints de pruebas, URL HTTP, credenciales embebidas, puerto explícito y fragmentos.
+- Se añaden pruebas unitarias y dependencia Python fijada en `services/aeat_validator/requirements-qr.txt`; el workflow AEAT instala ese archivo y ejecuta las pruebas del directorio.
+- **Límite explícito:** el QR SVG aún no está conectado al artefacto de factura/PDF de Wix, no se ha contrastado mediante decodificación óptica y no se ha probado impresión física. Por ello, Fase 4 está ampliada a nivel de generador, no cerrada como funcionalidad de facturación.
+
+### Fase 3 — estado sin cambios operativos
+
+- El relay HTTP autenticado, persistencia durable, worker mTLS, control global de flujo AEAT, parser de respuestas y reconciliación ConsultaLR siguen pendientes de integración y ejecución.
+- No se ha desplegado infraestructura ni se han creado recursos Render desde esta rama.
+- El certificado cliente de pruebas y su clave privada siguen siendo necesarios para probar mTLS; se configurarán como secretos de servicio, nunca en Git.
+- Los fallos de red con resultado de envío incierto deberán quedar en estado de conciliación y no provocar reenvíos ciegos. El reenvío solo se permitirá tras resolver el estado remoto o acreditar que AEAT no recibió el registro.
+
+### Seguridad y estado de liberación
+
+- Solo `TEST_EXTERNAL`; `PRODUCTION` continúa bloqueado.
+- No se han realizado llamadas a AEAT, escrituras CMS, despliegues Render ni publicaciones Wix.
+- La generación SVG no acredita aceptación AEAT, cumplimiento completo del SIF ni GO fiscal.
