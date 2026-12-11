@@ -310,3 +310,18 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - El RDL 43/2026, publicado 25-11-2026, modificó el calendario SIF: adaptación de obligados del artículo 3.1 vinculada al plazo de 24 meses de la letra b) de la DF4 del RD 238/2026. Orden HAC/1028/2026 entró en vigor el 06-10-2026; fecha resultante 06-10-2028, sujeta a validación del ámbito del obligado.
 - La factura electrónica B2B (RD 238/2026 / Orden HAC/1028/2026) es un flujo separado de SIF/VERI*FACTU y requiere EN16931/UBL, copias fieles, estados y pagos. No está implementado por los XSD SIF actuales.
 - Mantener NO-GO producción hasta prueba app-only Wix → SharePoint sintética, control de accesos/retención, modalidad y configuración fiscal aprobadas, pruebas externas AEAT y aceptación profesional.
+
+
+## Clasificación unificada de registros — 2026-12-11
+
+- Se establece `recordNature` como único clasificador funcional: `SYNTHETIC_TEST` / `OPERATIONAL`.
+- Interruptor backend central: `DATA_LIFECYCLE_MODE = "FASE_DESARROLLO"` en `src/backend/internalConfig.js`. Las inserciones nuevas en CitasF2, TransaccionesTPV, MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff reciben el valor derivado del modo, sin aceptar una clasificación impuesta por el cliente.
+- Los hooks CMS repiten el mismo stamping para escrituras que no atraviesen el DAL. Los validadores fiscales de dominio se omiten solo para registros marcados sintéticos; se mantienen controles estructurales y de seguridad.
+- TPV adopta el mismo marcador; se renombra el helper de timestamp a `tpvRecordTimestamp.js`.
+- Los lectores de cadena fiscal excluyen sintéticos y señalan filas antiguas sin naturaleza como `RECORD_NATURE_UNCLASSIFIED`. El agregador de borradores C3 se limita a registros sintéticos.
+- Los movimientos sintéticos no generan eventos de clasificación AEAT en el Outbox.
+- Eliminados `qaRecordMarker.js`, su suite, los prefijos `PRUEBA-...` en escritores de reservas/TPV y los marcadores textuales del E2E. `hasPruebaMarker` deja de ser un clasificador.
+- Los discriminadores técnicos `recordSource=TPV_LEDGER`, entornos de transporte AEAT y correlación `testRunId/traceId` permanecen porque no representan naturaleza. Alias históricos `SIMULATED_TPV_*` y el valor antiguo `PRUEBA` se conservan solo para lectura/migración acotada; no autorizan escrituras nuevas.
+- `docs/ESQUEMA_CMS.md` declara el campo de texto en las colecciones nativas pertinentes. **Pendiente**: verificar/añadir físicamente el campo en Wix para CitasF2, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff antes de ejecutar Runtime; no se modificó el esquema remoto.
+- No se migraron ni borraron registros históricos, no se reseteó CajaActual y no se cambió ningún permiso. El modo ACTIVIDAD_REAL, sus bloqueos de edición/borrado y el gate de publicación aún requieren implementación y validación específica.
+- La rama PR #1052 continúa Draft. No hay CI asociado al HEAD de estos cambios; no se declara PASS.
