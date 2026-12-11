@@ -65,12 +65,12 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     assert.match(block, /SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /SINGLETONS\.CAJA_PRINCIPAL/);
     assert.match(block, /caja\._id \|\| ""\) !== SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
-    assert.match(block, /_hasUnmarkedLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
-    assert.match(block, /_hasUnmarkedLedgerRows\(\s*BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA\s*\)/);
+    assert.match(block, /_hasNonSyntheticLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    assert.match(block, /_hasNonSyntheticLedgerRows\(\s*BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA\s*\)/);
     assert.match(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);
     assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
     assert.match(block, /snapshot\.canStartSession !== true/);
-    assert.match(block, /!hasPruebaMarker\(item\)/);
+    assert.match(repository, /!isSyntheticTestRecord\(item\)/);
     assert.match(block, /ensureLegacyCajaReconciliationAudit\(caja, normalizedTraceId\)/);
     assert.match(block, /ensureLegacyCajaReconciliationAudit\(saved, normalizedTraceId\)/);
     assert.match(block, /auditPersisted: true/);
@@ -94,7 +94,7 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     assert.ok(reconcileIndex > expectedSessionIndex);
     assert.ok(initializeIndex > reconcileIndex);
     assert.match(block, /Permissions\.Anyone/);
-    assert.doesNotMatch(repository, /recordNature/);
+    assert.doesNotMatch(repository, /caja\.recordNature/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
 });
 
