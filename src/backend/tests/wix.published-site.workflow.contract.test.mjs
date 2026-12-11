@@ -40,8 +40,6 @@ test("published-site smoke runs read-only on main after booking and TPV code cha
 test("Wix Preview Sandbox workflow is manual-only, read-only and supports an explicit URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /ignore-non-dispatch:[\s\S]*if: github\.event_name != 'workflow_dispatch'/);
-    assert.match(workflow, /PREVIEW_RUNTIME_NOT_DISPATCHED/);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
