@@ -42,6 +42,10 @@ El único fallo de navegación registrado es `HTTP_404`; el error de consola cor
 - Este smoke no prueba el código Draft ni el Preview Sandbox. Tampoco es un fallo de lógica de reservas/TPV: no llegó a cargar una página Wix.
 - No se ejecutaron reservas, ventas, pagos, refunds, apertura/cierre de caja, WebMethods de negocio, CMS writes ni automatizaciones.
 
+## Diagnóstico de dominio disponible desde la integración
+
+La API oficial [List Connected Domains](https://dev.wix.com/docs/api-reference/account-level/domains/connected-domains/connected-domain-v1/list-connected-domains) exige una API key de nivel cuenta y documenta que no admite la autorización estándar. La integración Wix disponible en esta sesión no expone esa API key de cuenta. Por tanto, no he intentado la consulta ni afirmo que DNS/conexión de dominio esté correcta o incorrecta. La verificación de conexión debe hacerse en Wix Dashboard por el propietario o mediante una sesión autorizada de administración de dominios.
+
 ## Próxima acción segura
 
 1. Revisar en Wix Dashboard/Editor el estado de publicación y la conexión de `www.marianmadrid.es` al sitio correcto; comprobar también el dominio apex por separado.
