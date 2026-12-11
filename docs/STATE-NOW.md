@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Último checkpoint de código verificado:** `924a6784f7667928729b74054ca3b68d69704d02` (PR #1127 posterior: documentación solamente). **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Último checkpoint de código verificado:** `575edc8f9846cdebe60f7d19723961b94465fd2a` (PR #1129 posterior: código QR TEST_EXTERNAL; PR #1130: documentación). **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
 
@@ -8,13 +8,13 @@ GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza 
 
 Esta sección prevalece sobre los estados de PR y workflows descritos en los cortes históricos siguientes.
 
-**Último checkpoint de código:** `924a6784f7667928729b74054ca3b68d69704d02`. El HEAD posterior `d16b2e9` corresponde únicamente a documentación de estado/índice. Release **NO-GO**. No se ha publicado ni sincronizado el checkpoint de código en Wix.
+**Último checkpoint de código:** `575edc8f9846cdebe60f7d19723961b94465fd2a`. El HEAD posterior `d16b2e9` corresponde únicamente a documentación de estado/índice. Release **NO-GO**. No se ha publicado ni sincronizado el checkpoint de código en Wix.
 
 ### Integraciones recientes
 
 - **PR #1123 — routing raw mensual:** fusionada en `f80347182eb7b8c82340ed53ae4d6bad90074d32`. Resolvedor puro de rutas por `occurredAt`, zona IANA declarada y allowlist de dominios; valida timestamp/offset y está incluido en Layer 2. No crea carpetas, no escribe Graph/SharePoint, no modifica ACL y no conecta todavía los writers F00/F12. Las rutas, especialmente laboral, siguen propuestas sujetas a ACL e inventario físico.
 - **PR #1125 — Preview workflow:** fusionada en `9cd505e95e963332732ce533e734366a3c2929ff`. El workflow TPV Preview queda `workflow_dispatch` solamente, read-only y con storage state privado; ya no declara trigger `push`.
-- **PR #1126 — recuperación segura TPV:** fusionada en `924a6784f7667928729b74054ca3b68d69704d02`. Tras fallo E2E el runner solo consulta `CASHIER_STATE`; nunca ejecuta Cierre Z automático. Informa que Ticket Z requiere intervención manual y recuento real. Los modos de escritura exigen además `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`; es una confirmación humana, no desactiva notificaciones.
+- **PR #1126 — recuperación segura TPV:** fusionada en `575edc8f9846cdebe60f7d19723961b94465fd2a`. Tras fallo E2E el runner solo consulta `CASHIER_STATE`; nunca ejecuta Cierre Z automático. Informa que Ticket Z requiere intervención manual y recuento real. Los modos de escritura exigen además `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`; es una confirmación humana, no desactiva notificaciones.
 
 ### CI verificado
 
