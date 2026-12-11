@@ -63,30 +63,6 @@ export function shouldApplyFiscalDomainValidation(item) {
 }
 
 
-/**
- * The development exception is deliberately narrow: only an existing,
- * explicitly SYNTHETIC_TEST record may be edited or removed while the single
- * lifecycle switch is FASE_DESARROLLO. It never applies to OPERATIONAL,
- * unclassified, invalid, or native Wix App records.
- */
-export function isDevelopmentSyntheticMutationAllowed(item) {
-    return DATA_LIFECYCLE_MODE === "FASE_DESARROLLO" && isSyntheticTestRecord(item);
-}
-
-export function assertSyntheticLifecycleMutationAllowed(item, operation) {
-    const normalizedOperation = String(operation || "").toUpperCase();
-    if (!["UPDATE", "REMOVE"].includes(normalizedOperation)) {
-        throw Object.assign(new Error("LIFECYCLE_MUTATION_OPERATION_INVALID"), {
-            code: "LIFECYCLE_MUTATION_OPERATION_INVALID",
-        });
-    }
-    if (isDevelopmentSyntheticMutationAllowed(item)) return true;
-    const code = normalizedOperation === "UPDATE"
-        ? "LEDGER_APPEND_ONLY"
-        : "CMS_DELETE_PROHIBITED";
-    throw Object.assign(new Error(code), { code });
-}
-
 export function assertRecordNatureUnchanged(previous, next) {
     if (!previous || !next || previous.recordNature !== next.recordNature ||
         !VALID_NATURES.includes(previous.recordNature)) {
