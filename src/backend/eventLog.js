@@ -463,7 +463,7 @@ export async function registrarEventoEconomico(input) {
             data: null,
             error: {
                 code: "Z_CLOSING_REQUIRES_CANONICAL_WRITER",
-                message: "Los cierres Z solo pueden registrarse mediante el escritor de HistoricoCierresZ.",
+                message: "Los cierres Z de TPV v3 deben registrarse mediante su writer canónico en MovimientosCaja; registrarEventoEconomico no es un writer de cierres.",
                 traceId,
             },
         };
