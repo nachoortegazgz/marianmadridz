@@ -8,7 +8,7 @@ const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.ym
 const previewWorkflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
-test("published-site smoke runs read-only on main after booking and TPV code changes", async () => {
+test("published-site smoke is manual-only, anonymous and read-only", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
@@ -21,22 +21,11 @@ test("published-site smoke runs read-only on main after booking and TPV code cha
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
-    assert.doesNotMatch(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
-    for (const path of [
-        "src/backend/booking/**",
-        "src/backend/reservas.web.js",
-        "src/backend/tpv/**",
-        "src/pages/**",
-        "src/public/**",
-        "#htmlTPV.txt",
-    ]) {
-        assert.ok(workflow.includes(path), "published smoke trigger must include " + path);
-    }
     assert.doesNotMatch(workflow, /^  pull_request:/m);
+    assert.doesNotMatch(workflow, /^  schedule:/m);
+    assert.doesNotMatch(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
-
-
 
 test("Wix Preview Sandbox workflow is manual-only, read-only and supports an explicit URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
@@ -177,8 +166,6 @@ test("booking widget probe errors fail even when readiness check could not be re
     });
 });
 
-
-
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
@@ -221,7 +208,6 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
     assert.doesNotMatch(runner, /WIX_BOOKING_QA_CUSTOMER_|value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
-
 
 test("canonical npm test discovers offline test files only and never executes Runtime runners through Wix mocks", async () => {
     const runAllUrl = new URL("./run-all.mjs", import.meta.url);
