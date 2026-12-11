@@ -1,8 +1,9 @@
 # Estado actual — Marian Madrid
 
-**Corte de evidencia:** 2026-12-08.  
+**Corte de evidencia:** 2026-12-11 07:05 CET.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**Código funcional baseline tras integrar PR #1038:** `f413ca91cc5db7e75a67571dabcadd30f6af820e`. La documentación rectora se consolidó en commits posteriores de `main`; consultar el HEAD vivo de GitHub para la última revisión documental.  
+**HEAD de `main`:** `a74f38718d5d281ef0ab7f91763e94210dfafd41`.  
+**Integración:** AEAT 2B-1b, lock de cobros parciales y supresión de notificaciones a participantes en writers controlados. Runtime sigue pendiente.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -315,3 +316,62 @@ La consulta GitHub posterior a ambos merges devuelve seis PR abiertas: #1060, #1
 - No se publicó Wix, no se escribieron datos CMS, no se habilitó `PRODUCTION` ni se remitieron registros a AEAT.
 - Release comercial y fiscal: **NO-GO** hasta completar los gates operativos, fiscales y de aceptación.
 
+
+
+---
+
+## 14. Consolidación funcional posterior — 2026-12-11 07:05 CET
+
+### HEAD y PR fusionadas
+
+- `main`: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.
+- [PR #1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063), squash `76e265bd657785ed238fa018985125907bef8215`: Fase AEAT 2B-1b, conexión no bloqueante de ventas TPV confirmadas al ledger/outbox TEST_EXTERNAL.
+- [PR #1064](https://github.com/nachoortegazgz/marianmadridz/pull/1064), squash `f6a3ec4c36521a1d3ea644a32c1f19ac6f49ead7`: lock de venta compartido en cobros parciales, orden sesión → venta.
+- [PR #1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065), squash `a74f38718d5d281ef0ab7f91763e94210dfafd41`: supresión de notificaciones a participantes/SMS en create, cancelación compensatoria y reschedule de Bookings.
+- Documentación de TPV, AEAT y notificaciones actualizada en las PR anteriores y en este cierre.
+
+### Fase AEAT 2B-1b integrada
+
+- `registrarVenta()` acepta `fiscalRecipient` opcional, valida NIF/IVA, persiste snapshot inmutable e incluye el destinatario en el fingerprint idempotente.
+- `persistSaleOfflinePayment()` guarda `confirmedAt` en la transición real a venta pagada, después de registrar el movimiento de caja. No se retrofechan ventas históricas.
+- Tras conciliación y auditoría, `saleSuccessEnvelope()` invoca `appendAeatFiscalRecordForTpvSale()`. Un error fiscal no revierte cobro, pedido ni `MovimientosCaja`; el resultado expone `aeatStatus`/`aeatResult`.
+- F1 con destinatario; F2 sin destinatario hasta 3.000 EUR para peluquería/belleza; más de 3.000 EUR sin destinatario se difiere. Fecha de expedición: `Europe/Madrid` desde `confirmedAt`.
+- La configuración `CONFIG_SISTEMA_FISCAL` se lee en `MapaStaff`. Configuración o colección ausente, tasa no clasificada/0 %, VAT UE no soportado por el formato NIF XML actual y fallo parcial de outbox quedan como estados diferidos/pending.
+- El contexto de construcción recupera y verifica los datos del registro anterior bajo `AEAT_LEDGER_LOCK`. Si faltan metadatos de cadena, no construye un registro incoherente.
+- El snapshot ya no exige inferir si el destinatario es persona o empresa. El formato VAT UE que no sea NIF español de 9 caracteres se difiere; no se fuerza al campo NIF.
+
+### Lock TPV y notificaciones Bookings
+
+- `registrarCobroVentaPendiente()` usa `withTpvSaleLock(saleId, traceId, operation, sessionId)`; el wrapper mantiene orden sesión → venta y comparte lock con devoluciones.
+- Los writers Bookings controlados fuerzan `participantNotification.notifyParticipants=false`; Create y Reschedule fuerzan también `sendSmsReminder=false`.
+- La supresión no acredita notificaciones internas de Wix ni cubre `ConfirmOrDeclineBooking`; la verificación Runtime sigue pendiente.
+
+### CI offline acreditado
+
+| PR / HEAD | Workflow | Resultado |
+|---|---|---|
+| #1063 `9385bba` | Backend offline | SUCCESS — Layer 1: 51 suites / 625 PASS; Layer 2: 26 / 289 PASS; total: 139 suites / 1.206 PASS / 0 FAIL |
+| #1063 `9385bba` | AEAT XML validator | SUCCESS — run [48732309936](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309936) |
+| #1063 `9385bba` | Secret scanning | SUCCESS — run [48732309954](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309954) |
+| #1064 `2194be3` | Backend offline | SUCCESS — Layer 1: 51 / 633 PASS; Layer 2: 26 / 289 PASS; total: 139 / 1.214 PASS / 0 FAIL |
+| #1064 `2194be3` | Secret scanning | SUCCESS — run [48732614180](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732614180) |
+| #1065 `2a521c2` | Backend offline | SUCCESS — Layer 1: 52 / 638 PASS; Layer 2: 26 / 289 PASS; total: 139 / 1.217 PASS / 0 FAIL |
+| #1065 `2a521c2` | Secret scanning | SUCCESS — run [48733183868](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183868) |
+
+Runs backend: [#1063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309918), [#1064](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732614661), [#1065](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183790). Las cifras son las salidas literales de CI, no ejecución local ni Runtime.
+
+### PR abiertas y decisiones de integración
+
+- [#1052](https://github.com/nachoortegazgz/marianmadridz/pull/1052): permanece abierta. 246 commits divergentes; contiene módulos AEAT/outbox/XAdES y cambios simultáneos de Capa 3, QA y caja. Se extraerá por módulos; no merge global.
+- [#1053](https://github.com/nachoortegazgz/marianmadridz/pull/1053): permanece abierta para runner Playwright/matriz Runtime. La supresión segura de notificaciones se extrajo a #1065.
+- [#1060](https://github.com/nachoortegazgz/marianmadridz/pull/1060): permanece abierta; 454 commits detrás y añade cron/job de sincronización SharePoint. No activar automatización externa sin rebase y prueba aislada.
+- #1050 y #1055 cerradas como duplicadas/sustituidas por el snapshot, builder y políticas ya integrados.
+- #1054 cerrada como sustituida por #1064.
+
+### Límites de salida
+
+- **[Verificado en código]** Fase 2B-1a y 2B-1b; lock de venta en cobros parciales; flags de notificación en los writers indicados.
+- **[Ejecutado en CI/offline]** workflows descritos en la tabla.
+- **[No comprobado]** Wix Runtime/Preview, CMS read-back, concurrencia real de locks, entrega/supresión real de notificaciones Wix, remisión AEAT, firma mTLS, ConsultaLR, QR SVG/impresión y SharePoint real.
+- No se publicó Wix, no se escribieron datos CMS, no se habilitó PRODUCTION, no se enviaron registros AEAT y no se activó cron SharePoint.
+- **Release comercial y fiscal: NO-GO** hasta completar pruebas Runtime, fiscales y aceptación operativa.
