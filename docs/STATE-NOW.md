@@ -1,8 +1,15 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD funcional de `main` verificado:** `31d186a4633a458c3de8ff6d8736d31dbc6ed59d`. **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **Base de `main` inspeccionada:** `6161e53c03d7f55cf952166ddabfe2946e91b8d3`. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+
+## Incidencia de duración nativa Bookings — PR #1157
+
+- **[Reportado por PR #1157; no revalidado independientemente en esta intervención]** En Wix Draft se detectaron 23 servicios F1 con duración nativa distinta de `ServiciosCatalogo.phase1Duration`; la PR declara que los actualizó mediante Services V2 y que el read-back posterior coincidió en 94/94 servicios.
+- **[Reportado por PR #1157; no revalidado independientemente en esta intervención]** La PR comunica 23/23 servicios F1 corregidos con disponibilidad de duración esperada y un ejemplo dual Babylights con gap exacto y el mismo recurso humano. No afirma haber creado reservas ni probado persistencia E2E.
+- **[Verificado en código de esta rama]** `reservas.web.js` rechaza duración nativa ausente, múltiple, no positiva o distinta de `phase1Duration`; además rechaza F2 enlazado cuya duración no coincida con `phase2Duration`. Se añaden regresiones y se actualizan los mocks de los writers simple/dual y del saga de disponibilidad.
+- **[No comprobado]** Esta intervención no ha repetido escrituras en Wix, no ha creado reservas, no ha probado notificaciones ni ha publicado/sincronizado código Velo. La información de estado Draft procede de la evidencia aportada por la PR. Release permanece **NO-GO**.
 
 ## Consolidación final de auditoría — 2026-12-12
 
