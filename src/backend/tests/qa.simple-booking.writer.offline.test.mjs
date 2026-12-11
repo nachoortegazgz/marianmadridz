@@ -187,6 +187,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
     rgpdConsent: true,
     serviceId: SERVICE_ID,
     channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    appointmentNote: 'Nota interna conservada en CMS QA',
     slotF1: {
       localStartDate: SLOT_START,
       localEndDate: SLOT_END,
