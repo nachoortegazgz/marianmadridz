@@ -1,63 +1,67 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Main verificado antes de esta actualización:** `0a0c52e6ae70e6e1ec215339ffcfbfab15758385`. **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Main en el último checkpoint de código:** `b91292448293e86973d46d768bdc19883e20d313` (merge de #1113). **Release:** **NO-GO**.
 
-Este documento es el resumen operativo. La evidencia histórica conserva su fecha; no equivale a una lectura actual de Wix, CMS, SharePoint o Runtime.
+Este resumen consolida código, CI y documentación. La referencia SHA se debe refrescar desde GitHub antes de cada intervención; el SHA indicado es el checkpoint previo a esta actualización documental.
 
 ## Autoridad y límites
 
 - GitHub `main` es SSOT del código versionado; un merge no acredita despliegue Wix.
-- Wix publicado/LIVE y Wix Editor Preview/Sandbox conviven según la configuración confirmada por el propietario. Preview usa la URL QA exacta `https://www.marianmadrid.es/tpv?rc=test-site`; no confundirla con LIVE.
+- Wix publicado/LIVE y Wix Editor Preview/Sandbox conviven según la configuración confirmada por el propietario. Preview usa la URL QA exacta `https://www.marianmadrid.es/tpv?rc=test-site`.
 - Wix Apps gobiernan sus dominios nativos; CMS gobierna entidades y proyecciones propias. SharePoint conserva evidencias/exportaciones, no corrige operaciones.
 - MVP operativo y fiscalidad son alcances separados. Veri*Factu permanece fuera de este ciclo operativo.
 
 ## Código y CI
 
-Main `0a0c52e6ae70e6e1ec215339ffcfbfab15758385` incorpora las PR #1102, #1103, #1105, #1106, #1111 y #1112, además de las fusiones previas #1107 y #1108.
+Main integra #1102, #1103, #1105, #1106, #1107, #1108, #1111, #1112 y #1113, además de las fusiones anteriores del MVP.
 
-**CI del SHA anterior a esta actualización:**
-- Backend quality gates: SUCCESS — run [48825232226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48825232226).
-- Gitleaks full-history scan: SUCCESS — run [48825232128](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48825232128).
+**PR #1113 — reservas duales F1/gap/F2**
+- La consulta de `ServiciosCatalogo` debe devolver `SUCCESS` con datos; una configuración no disponible falla cerrada con error estructurado.
+- `exposureDuration` de F1 se normaliza en minutos: cero es válido; ausente, vacío, no numérico o negativo se rechaza.
+- El valor validado se reutiliza para calcular F2 y validar el gap; se elimina el fallback silencioso a cero.
+- Pruebas cubren normalización y fallo cerrado por configuración ausente.
 
-La PR #1113 traslada a la línea actual la protección de reservas duales de #1099: lookup de catálogo obligatorio, gap F1 validado y ausencia de fallback silencioso a cero. Está pendiente de CI/merge; no forma parte del SHA main anterior.
+**CI de PR #1113:** Backend quality gates SUCCESS — [run 48827372704](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827372704); Gitleaks SUCCESS — [run 48827372707](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827372707).
+
+**CI post-merge del checkpoint #1113:** Gitleaks SUCCESS — [run 48827659900](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827659900); Backend quality gates SUCCESS — [run 48827659975](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827659975).
 
 ## Wix Runtime y pruebas
 
-- [Verificado en código] Existe el workflow manual `.github/workflows/wix-preview-sandbox-tpv.yml`: destino Preview explícito, URL exacta de TPV, storage state privado y modo `read-only`. No se dispara en PR.
-- [No comprobado] No se ha ejecutado ese workflow contra Wix Preview en esta consolidación. La existencia del workflow no acredita autenticación, bridge, capabilities, persistencia ni read-back.
+- [Verificado en código] Existe `.github/workflows/wix-preview-sandbox-tpv.yml`: disparo manual, destino Preview explícito, URL exacta de TPV, storage state privado y modo `read-only`.
+- [No comprobado] El workflow no se ha ejecutado contra Wix Preview en esta consolidación. Su existencia no acredita autenticación, bridge, capabilities, persistencia ni read-back.
 - [No comprobado] No se ha ejecutado E2E autenticado contra LIVE ni se ha modificado Wix, CMS, SharePoint o pasarela.
-- El smoke público LIVE es anónimo/read-only. Las escrituras E2E quedan fuera del workflow Preview actual y requieren autorización y guardas externas verificadas.
-- La identidad QA y sus credenciales permanecen en secretos privados; nunca en documentación ni artefactos versionados.
+- El smoke público LIVE es anónimo/read-only. El workflow Preview no abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z.
+- Identidad QA y credenciales permanecen en secretos privados; nunca en documentación ni artefactos versionados.
 
-## Estado de PR
+## PRs y limpieza
 
-- Integradas: #1102, #1103, #1105, #1106, #1107, #1108, #1111 y #1112.
-- #1113: corrección de gap dual trasladada a mainline en una PR nueva; CI pendiente.
-- #1100: su cobertura de venta/reembolso se ha trasladado selectivamente a #1112; la PR antigua queda obsoleta.
-- #1099: su corrección funcional se ha trasladado selectivamente a #1113; no reutilizar su documentación histórica.
-- #1098: evidencia documental pendiente de reconciliar/cerrar como supersedida por este estado.
-- #1101: smoke Runtime publicado read-only; requiere rebase y revisión independiente antes de integrar.
-- #1104: propuesta de routing raw mensual; CI anterior falló. No fusionar hasta corregir y revalidar.
-- #1093 y #1053: documentación/harnesses antiguos; revisar si aportan algo no cubierto y cerrar si están supersedidos.
-- #1052 y #1072: fiscal/Veri*Factu; aparcadas. No integrar en el MVP operativo sin reabrir expresamente ese alcance.
+**Integradas:** #1102, #1103, #1105, #1106, #1107, #1108, #1111, #1112 y #1113.
+
+**Cerradas por sustitución:** #1098 (auditoría preservada en `docs/audits/2026-12-11-post-merge-runtime-followup.md`), #1099 (corrección trasladada a #1113), #1100 (pruebas trasladadas a #1112) y #1109 (duplicada de #1111).
+
+**Pendientes:**
+- #1101: smoke Runtime publicado read-only; necesita actualización/revisión independiente por conflictos. No fusionar a la fuerza.
+- #1104: routing raw mensual; PR draft y CI anterior fallido. No fusionar hasta corregir y revalidar.
+- #1093 y #1053: documentación/harnesses antiguos; revisar aportación única y cerrar si están supersedidos.
+- #1052 y #1072: fiscal/Veri*Factu, aparcadas. No integrar en el MVP operativo sin reabrir expresamente ese alcance.
 
 ## Evidencia Wix/M365 anterior
 
-La auditoría documental de 2026-12-11 registró, entre otros, ausencia de configuración fiscal completa y de colecciones AEAT en CMS LIVE, writers de jornada deshabilitados y verificaciones SharePoint pendientes. Son observaciones fechadas de esa auditoría, no una lectura live realizada en este corte. Consultar los informes específicos antes de actuar.
+La auditoría documental de 2026-12-11 registró observaciones sobre configuración fiscal, colecciones AEAT, writers de jornada y permisos/estructura SharePoint. Son evidencias fechadas, no una lectura live realizada en este corte. Consultar los informes específicos antes de actuar.
 
 ## Gates para avanzar
 
-1. Ejecutar y revisar CI de #1113; fusionar solo con ambos gates SUCCESS y diff final inspeccionado.
-2. Ejecutar el workflow manual de Preview con storage state QA vigente; conservar run, SHA, informe anonimizado y read-back.
+1. Confirmar CI post-merge del SHA #1113.
+2. Ejecutar el workflow manual Preview con storage state QA vigente; conservar run, SHA, informe anonimizado y read-back.
 3. Resolver/revisar #1101 y #1104 de forma independiente, sin importar ramas históricas enteras.
-4. Mantener fiscalidad, conectividad externa y efectos irreversibles bloqueados hasta su autorización y validación específica.
+4. Mantener fiscalidad, conectividad externa y efectos irreversibles bloqueados hasta autorización y validación específica.
 5. No declarar GO comercial sin Runtime, persistencia, conciliación, seguridad, fiscalidad y aceptación operativa acreditadas.
 
 ## Convención de certeza
 
-- `[Verificado en código]`: contenido del repositorio en SHA identificado.
+- `[Verificado en código]`: archivos inspeccionados en SHA identificado.
 - `[Ejecutado en CI/offline]`: run y SHA concretos.
 - `[Ejecutado en Wix Runtime]`: ejecución real con request/response y read-back.
-- `[No comprobado]`: no existe evidencia suficiente.
+- `[No comprobado]`: evidencia insuficiente.
 
 Leer [AI-CONTEXT](AI-CONTEXT.md), [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tests/runtime/RUNTIME-TEST-PLAN.md). Los históricos se consultan solo para trazabilidad.
