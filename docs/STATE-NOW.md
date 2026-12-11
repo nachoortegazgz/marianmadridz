@@ -315,3 +315,48 @@ La consulta GitHub posterior a ambos merges devuelve seis PR abiertas: #1060, #1
 - No se publicó Wix, no se escribieron datos CMS, no se habilitó `PRODUCTION` ni se remitieron registros a AEAT.
 - Release comercial y fiscal: **NO-GO** hasta completar los gates operativos, fiscales y de aceptación.
 
+
+
+---
+
+## 14. Estado consolidado — 2026-12-11 08:04 CET
+
+Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta se realizó sobre GitHub; no implica sincronización Wix ni ejecución Runtime.
+
+### GitHub — integración funcional y documental
+
+- HEAD funcional observado de `main`: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.
+- PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063): MERGED; commit `76e265bd657785ed238fa018985125907bef8215`. Integra Fase AEAT 2B-1b.
+- PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065): MERGED por squash; commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`. Desactiva notificaciones de participantes y recordatorios SMS en los writers Bookings V2 de creación, cancelación compensatoria y reprogramación.
+- PR [#1059](https://github.com/nachoortegazgz/marianmadridz/pull/1059): MERGED; Fase 2B-1a, commit `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`.
+- PR [#1061](https://github.com/nachoortegazgz/marianmadridz/pull/1061) y [#1062](https://github.com/nachoortegazgz/marianmadridz/pull/1062): consolidación documental y cierre, ya integrados antes de este corte.
+
+### PR abiertas — consulta actual
+
+- [#1052 AEAT mainline integration](https://github.com/nachoortegazgz/marianmadridz/pull/1052): Draft; 76 rutas modificadas en su diff listado; mezcla XML/XAdES/outbox, snapshot y modificaciones Capa 3/TPV. No fusionar en bloque: el modelo usa decisiones/clasificaciones fiscales y `REGISTRO_INTEGRACION`, que no son equivalentes al writer/ledger TPV integrado en 2B-1b. Requiere transplantar y reconciliar cada módulo con contratos actuales, sin duplicar SSOT.
+- [#1053 Runtime QA closeout](https://github.com/nachoortegazgz/marianmadridz/pull/1053): Draft; runner, documentación y writers de reservas. La parte de flags de notificación ya se integró selectivamente mediante #1065; el resto no acredita ejecución Runtime y no se fusiona como bloque.
+- [#1060 Capa 3 SharePoint auto sync](https://github.com/nachoortegazgz/marianmadridz/pull/1060): abierta; incluye `crons.js`, `jobs.config` y transporte/exportación SharePoint. No fusionar sin reconciliar permisos Graph, destino, clasificación de datos, jobs programados y prueba de upload/read-back; no se ha ejecutado SharePoint real.
+
+PR cerradas sin merge observadas: #1050 y #1055. PR #1054 cerrada sin merge; su cambio de lock parcial está presente en el historial funcional de main y no se debe volver a aplicar sin comparar el estado actual. No reabrir ni duplicar cambios.
+
+### Fase AEAT — estado funcional
+
+- **[Verificado en código] Fase 2B-1a:** ledger/outbox fiscal separado, lock, secuencia, idempotencia y builder atómico integrados en #1059.
+- **[Verificado en código] Fase 2B-1b:** #1063 conecta la venta TPV confirmada al ledger TEST_EXTERNAL, persiste `confirmedAt` en la transición real, congela destinatario fiscal en el fingerprint y emite F1/F2 de forma idempotente y no bloqueante. Sin destinatario para total superior a 3.000 EUR queda diferido; las limitaciones de NIF-IVA UE y configuración incompleta también se reportan como diferidas. No se altera MovimientosCaja ni sus hashes.
+- **[Verificado en código] Fase 3 — solo cimientos:** existen XSD/WSDL fijados, validador aislado, builders XML/SOAP y política de estados del outbox. `aeatSoap.js` declara expresamente que no ejecuta HTTP, mTLS, parsing de respuestas ni retries. No existe un worker/transporte operativo integrado a `AeatFiscalOutbox`, ni conciliación real de respuestas AEAT.
+- **[Verificado en código] Fase 4 — parcial:** `aeatQr.js` genera una URL de validación AEAT en TEST_EXTERNAL. No se localizó generador QR ISO/IEC 18004 SVG integrado, control de nivel M, tamaño físico ni prueba de lectura/impresión.
+- **[No comprobado]** No hay transporte AEAT, firma real, respuesta del servicio, reintentos runtime, ConsultaLR operativa, QR impreso ni lectura de verificación.
+- `TEST_EXTERNAL` es el único entorno fiscal permitido. `PRODUCTION` continúa bloqueado. No almacenar certificados .p12 en el repositorio.
+
+### CI sobre #1065
+
+- Pre-merge, HEAD `2a521c267f2899858c1b67155bf013b5eea5643e`: Backend offline quality gates run [6649](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183790) SUCCESS; Secret scanning run [6018](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183868) SUCCESS.
+- Post-merge, commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`: Secret scanning run [6019](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392130) SUCCESS; Backend offline quality gates run [6650](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392037) estaba IN_PROGRESS en la última lectura. No declararlo PASS hasta que finalice.
+- No se ejecutó el workflow AEAT XML validator en #1065 porque el cambio no afectó las rutas de ese workflow.
+
+### Wix, CMS y release
+
+- #1065 solo cambia código, tests y documentación. No cambia configuración global de automatizaciones Wix.
+- No se ha ejecutado Wix Runtime/Preview, Playwright real, read-back CMS, transporte AEAT, Portal AEAT ni SharePoint real en esta intervención.
+- No se ha publicado Wix, escrito CMS Live, activado PRODUCTION ni remitido información a AEAT.
+- **Release: NO-GO comercial y fiscal.** La supresión de notificaciones cubre únicamente los writers documentados; no prueba ausencia de notificaciones internas Wix ni cubre `ConfirmOrDeclineBooking`.
