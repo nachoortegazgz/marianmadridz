@@ -118,7 +118,8 @@ jobs:
           set -euo pipefail
           test "$WIX_BOOKING_TARGET" = "preview"
           test "$WIX_BOOKING_E2E_MODE" = "sandbox-write"
-          export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
+          test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
+          export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-booking-preview-runtime-e2e.mjs
 
       - name: Remove private QA member state
