@@ -1,8 +1,8 @@
 # Inventario P0 de procesos y fuentes — Registro raw
 
 **Fecha de revisión:** 2026-12-11  
-**Rama de trabajo:** `work/raw-source-p0-inventory-contracts-2026-12-11`  
-**Base revisada:** `beef0c12995e49a37785d34081bed0091c792472`  
+**Rama de trabajo:** `fix/raw-source-qa-delivery-gate-current-main`  
+**Base revisada:** `c93d65c5983554918e48a14094cae5e187d6aec2`  
 **Autoridad:** [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](../architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md)
 
 ## Alcance y nivel de evidencia
@@ -36,12 +36,12 @@ La inspección de `main` detecta una incompatibilidad material:
 
 1. `src/backend/exports/exportCore.js` obtiene `getQuarterlyTaxSummaryInternal` y `getLibroRegistroFacturasExpedidasInternal` desde `fiscalAggregator.web.js`; no lee cada fuente nativa por dominio como eventos atómicos.
 2. `src/backend/exports/exportContract.js` declara `ACCOUNTING_QUARTERLY` y ejecuta `normalizeRecord` / `normalizeSummary`. Entre otras operaciones, recorta cadenas, cambia formato de fechas, pasa importes a unidades menores, ordena registros, agrega recuentos/totales/desgloses de pago y exige campos interpretativos como `taxTreatment`, `operationNature` y `movementType`.
-3. `src/backend/exports/sharePointGraph.js` todavía contiene una ruta `PRODUCTION_CANDIDATE` a `05_Paquetes_Gestoria_Trimestral` y no contiene en `main` el bloqueo de producción de la rama Draft #1075.
-4. `src/backend/jobs.config` en `main` todavía declara `prepareC3QuarterlyPackage` y `deliverPendingC3Packages`.
+3. En la base `main` revisada (`c93d65c`), `src/backend/exports/sharePointGraph.js` contenía una ruta `PRODUCTION_CANDIDATE` a `05_Paquetes_Gestoria_Trimestral`.
+4. En esa misma base, `src/backend/jobs.config` declaraba `prepareC3QuarterlyPackage` y `deliverPendingC3Packages`.
 
 **Conclusión:** el artefacto C3 trimestral es un producto agregado/normalizado heredado. No debe reutilizarse como exportador del repositorio de fuentes atómicas. La existencia de SHA-256/read-back en el adaptador no convierte un payload transformado en fuente raw. No se ha observado que estos jobs hayan ejecutado en Wix Runtime en esta revisión.
 
-**Acción de seguridad:** mantener bloqueada toda entrega productiva del exportador heredado. Antes de activar la integración raw, sustituir el origen agregado por writers/event envelopes por dominio y demostrar igualdad de payload/documento. La PR Draft #1075 sigue siendo una rama separada y no se considera desplegada ni fusionada.
+**Acción de seguridad aplicada en esta rama de corrección:** se elimina la ruta `PRODUCTION_CANDIDATE`, se exige `SYNTHETIC_TEST` y la bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY=true`, y se retiran los dos crons C3. La corrección aún requiere CI, revisión y merge. Incluso después del merge, el exportador seguirá siendo un paquete agregado/normalizado heredado, no un canal raw; debe mantenerse fuera del repositorio de fuentes.
 
 ## Inventario SharePoint observado en esta revisión
 
