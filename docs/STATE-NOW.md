@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD funcional de `main`:** `beef0c12995e49a37785d34081bed0091c792472`.  
+**HEAD observado de `main`:** `23311cf523fadd953ff7d604aeeae3e81ba5cde2`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -388,19 +388,20 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 ## 13. Fase 3 AEAT — gateway TEST_EXTERNAL (actualización 2026-12-11)
 
-**Rama:** `feat/aeat-phase3-gateway-worker` · **PR:** [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074), abierta y sin fusionar.
+**Rama:** `feat/aeat-phase3-gateway-worker` · **PR:** [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074), abierta y con CI completo SUCCESS en HEAD `c777a389a11f2ec4ebda7a815c2724e26e152d5c`.
 
 ### Código candidato implementado
 - Gateway FastAPI autenticado con HMAC-SHA256, timestamp y nonce anti-replay.
 - Postgres como cola técnica durable, leases, reclamación concurrente y pacing global de al menos 60 segundos, respetando `TiempoEsperaEnvio`.
-- XML, XML original de ConsultaLR e identidad legal del obligado cifrados con Fernet; huella HMAC para idempotencia. Resumen AEAT minimizado: sin CSV ni descripciones libres.
+- XML, XML original de ConsultaLR e identidad legal del obligado cifrados con Fernet; huella HMAC para idempotencia. Resumen AEAT minimizado; CSV cifrado y conservado como evidencia inmutable tras su primera persistencia en la outbox Wix.
 - Worker mTLS SOAP 1.1 en endpoint oficial TEST, TLS 1.2+, sin configuración PRODUCTION.
 - Parser de remisión y ConsultaLR contra XSD fijados. Resultado de transporte separado del estado fiscal; resultados inciertos requieren ConsultaLR y nunca provocan reenvío ciego.
 - Puente Wix con HMAC, WebMethods y transición de outbox condicionada a conciliación. El cron no se activa mientras falten las colecciones CMS.
 
 ### Verificaciones
-- Python CI del gateway: SUCCESS, 12 tests de validador y 18 tests de gateway; compilación Python y bundle XSD offline.
-- Backend offline Wix: última ejecución completa todavía pendiente de resultado final tras cambios en snapshot y puente; no marcar PASS.
+- Python CI del gateway: SUCCESS en run [48744055279](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055279): 12 tests de validador + 20 tests de gateway; bundle XSD (6 XSD compilados), WSDL (2 operaciones) y compilación Python SUCCESS.
+- Backend offline Wix: SUCCESS en run [48744055189](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055189): Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
+- Gitleaks full-history scan: SUCCESS en run [48744061017](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061017), salida literal `No leaks detected`. Los runs PR [48744061020](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061020) y [48744061254](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061254) también SUCCESS.
 - No hay ejecución Wix Runtime/Preview, mTLS real ni envío AEAT.
 
 ### Bloqueos externos que impiden declarar Fase 3 operativa
@@ -408,4 +409,6 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - Blueprint Render `exs-dcdqnqmk1f9s739jn5h0` creado con `autoSync=false`; el plan falló con `need_payment_info`. No hay servicios ni Postgres nuevos. El servicio existente `nacho-prueba-repository` no se reutiliza.
 - Falta certificado cliente AEAT de pruebas y sus Secret Files.
 
-**No se ha escrito CMS Live, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código candidato; integración operativa NO-GO. PRODUCTION permanece bloqueado.**
+**Separación obligatoria respecto al ADR #1076:** este gateway solo transporta registros SIF/VERI*FACTU desde el ledger fiscal Wix a AEAT TEST_EXTERNAL. No es el canal Capa 3 → SharePoint; no envía eventos fuente, documentos originales ni derivados de gestoría. Render conserva solo la cola técnica cifrada; Wix sigue siendo SSOT del ledger/outbox fiscal.
+
+**No se ha escrito CMS, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código candidato integrado en PR; operación externa NO-GO hasta CMS, Render, certificado y Runtime. PRODUCTION permanece bloqueado.**
