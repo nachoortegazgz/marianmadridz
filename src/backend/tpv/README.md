@@ -13,7 +13,7 @@
 ## 2. Frontera de acceso — decisión vigente del propietario
 
 - La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página.
-- Los WebMethods TPV v3 declaran `Permissions.Anyone`; no aplican guards de identidad, token, siteId, rol o `MapaStaff`. `auth.getTokenInfo()` se usa solo para atribución opcional.
+- Los WebMethods TPV v3 declaran `Permissions.Anyone` en la frontera Wix y, dentro del handler, exigen `getTpvIdentityContext()`, que valida un token Wix activo `USER` o `MEMBER`. Las identidades anónimas/no resueltas se rechazan. No se aplican guards adicionales por siteId, rol, staff o `MapaStaff`; `auth.getTokenInfo()` es obligatorio para resolver el contexto de identidad y atribución.
 - `MapaStaff` puede aportar datos de directorio y nombre visible; nunca concede ni bloquea acceso a la TPV.
 - **Riesgo explícito:** la visibilidad nativa de página no se transmite a WebMethods. Los endpoints pueden invocarse directamente por quien conozca sus contratos. Esta exposición está aceptada por decisión del propietario; no describir los endpoints como protegidos por los permisos de página ni reintroducir RBAC no solicitado.
 
