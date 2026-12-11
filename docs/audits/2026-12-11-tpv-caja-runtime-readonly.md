@@ -98,3 +98,10 @@ No aparecen registros de tipo `TPV_SESSION_LOCK`, `TPV_REFUND_LOCK` ni `TPV_PHYS
 - [Bloqueo de preparación] antes de una prueba de caja funcional hay que decidir y autorizar la migración de la caja sintética de 300 EUR y la apertura de una sesión QA canónica. No reutilizar la fila simulada de 99 EUR como venta real ni convertir el cierre Z simulado en cierre operativo.
 
 No se ejecutaron escrituras, migraciones, apertura/cierre de caja, ventas, reembolsos, notificaciones ni automatizaciones.
+
+
+## Decisión posterior — autorización del propietario y preparación predeploy
+
+El propietario autorizó que se continúe con decisiones técnicas profesionales. La autorización no sustituye la necesidad de ejecutar la migración por su WebMethod Admin ni acredita que el código de GitHub esté desplegado. Se preparó un workflow manual de autenticación TPV estrictamente read-only; no realiza la migración ni abre una sesión.
+
+La elegibilidad de migración se mantiene como [Verificado en código] y [Verificado en datos contra el predicado]. La ejecución de `migrateSyntheticLegacyCajaActualAdmin` sigue [No ejecutado]: el sitio está en Draft según Wix GetSiteContext, no hay SHA de GitHub acreditado como sincronizado, y no existe una superficie frontend administrativa verificada para invocar el WebMethod sin saltarse la arquitectura.
