@@ -24,9 +24,19 @@ const nativePaymentOptions = new Map();
 mocks.sdk['@wix/bookings::services'] = {
   getService: async (serviceId) => {
     const paymentOptions = nativePaymentOptions.get(serviceId) || { online: true, inPerson: true };
+    const catalogRow = (wixDataMock._store.get("ServiciosCatalogo") || [])
+      .find((row) => String(row.serviceId) === String(serviceId));
+    const duration = Number(catalogRow?.phase1Duration);
+    const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
     return {
       _id: serviceId,
       name: "Servicio de prueba",
+      schedule: {
+        availabilityConstraints: {
+          durations: [{ minutes: nativeDuration }],
+          sessionDurations: [nativeDuration],
+        },
+      },
       payment: {
         rateType: "FIXED",
         fixed: { price: { value: "50", currency: "EUR" } },
