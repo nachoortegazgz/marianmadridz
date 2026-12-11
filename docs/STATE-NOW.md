@@ -1,8 +1,23 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Main actual auditado:** `3ea2341ac57657e17bd404ed6438be2ff0df0635`. **Último checkpoint funcional de código:** `575edc8f9846cdebe60f7d19723961b94465fd2a`; los commits posteriores incluyen controles Runtime y documentación. **Release:** **NO-GO**.
+**Corte documental:** 2026-12-12. **HEAD de `main` inspeccionado:** `9aad28212d9176f0359f45ed83a035340e2cf47e`. **Release:** **NO-GO**.
+**Alcance de esta actualización:** sincronización documental con el HEAD observado; no acredita publicación/sincronización Wix ni ejecución de Runtime.
 
-GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+GitHub `main` es SSOT del código versionado, no del despliegue. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El estado de publicación y las pruebas Runtime requieren evidencia independiente y fechada.
+
+## Actualización del HEAD — 2026-12-12
+
+- **[Verificado en código]** HEAD observado en GitHub: `9aad28212d9176f0359f45ed83a035340e2cf47e`.
+- **[Verificado en código]** El commit `9aad282` incorpora `.github/workflows/wix-booking-preview-runtime.yml` y `scripts/wix-booking-preview-runtime-e2e.mjs`: workflow manual `workflow_dispatch`, destino Preview Sandbox, escritura sintética autorizada mediante input explícito `confirm_sandbox_writes=true` (por defecto `false`) y storage state privado `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON`.
+- **[Verificado en código]** El runner valida HTTPS, host `www.marianmadrid.es`, marcador `rc=test-site`, descubre rutas simples/duales y comprueba la respuesta del bridge, el tipo de reserva y que no se observe una solicitud de pago durante el envío.
+- **[No comprobado]** No se ha ejecutado este workflow en Wix Runtime en esta actualización. La existencia del workflow y sus tests contractuales no acreditan reservas persistidas ni aceptación E2E.
+- **[Verificado en código]** El mismo commit inicializa en tiempo de ejecución la ruta privada de storage state del workflow TPV Preview, en vez de definirla como expresión de entorno en el nivel del job.
+- **[Verificado en código]** Los commits inmediatamente anteriores retiraron el uso de `internalBusinessNote` no autorizado del writer de reservas y corrigieron la documentación del campo de nota persistido. La nota de cita se mantiene en la proyección CMS `CitasF2`; no se debe describir como escritura de una nota interna nativa de Bookings.
+- **Release:** permanece **NO-GO**. No inferir GO por este cambio ni por CI offline.
+
+## Estado previo y evidencias históricas
+
+Las secciones siguientes conservan los cortes, PR, métricas y evidencias fechadas que ya existían. No deben interpretarse como lecturas live del 2026-12-12. Para el estado más reciente, prevalece esta actualización y el HEAD exacto indicado arriba.
 
 ## 0.3 Actualización de PR, limpieza y controles Runtime — 2026-12-11
 
