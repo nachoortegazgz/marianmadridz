@@ -167,3 +167,16 @@ Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tes
 
 - PR #1132 añade guardas verificables al smoke LIVE: destino `published`, modo `read-only`, storage state vacío y rechazo de `WIX_TPV_E2E_ALLOW_WRITES`. El script también rechaza un target distinto de `published`.
 - Al fusionarse #1132, su cambio del workflow/script activará el smoke anónimo LIVE por el filtro de paths. Esto no es Preview Sandbox ni acredita el SHA Velo Draft. CI de #1132 aún pendiente en el momento de esta actualización.
+
+
+## Resultado de Runtime publicado — 2026-12-11
+
+- PR #1132 fusionada en `d393df8b68f9faff8893121050e1141c8cc09e2e`; backend offline y secret scan SUCCESS.
+- El smoke LIVE anónimo/read-only sí se ejecutó: [run 48867793483](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48867793483). Playwright/Edge y barrera de solo lectura SUCCESS; `https://www.marianmadrid.es/` respondió **HTTP 404**. Una página, cero contenedores Wix, cero errores JS, un fallo de navegación, un error de consola, cero recursos same-origin fallidos y cero widgets Bookings detectados.
+- El runner no invocó acciones de negocio ni escrituras. No se pudo evaluar reservas/TPV porque no cargó una página Wix válida.
+- Wix GetSiteContext mantiene estado Draft. No se publica ni se cambia DNS desde esta ejecución; la causa concreta del 404 queda **no comprobada**.
+- Artefacto anonimizado: [run 48867793483 / artifact 16567060256](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48867793483/artifacts/16567060256).
+- Preview Sandbox E2E autenticado sigue pendiente de ejecución manual `workflow_dispatch`; la integración GitHub disponible no expone esa acción.
+- Próximo bloqueo: verificar en Wix Dashboard publicación y conexión de dominio antes de repetir smoke LIVE. No convertir HTTP 404 en PASS.
+
+- La API oficial List Connected Domains requiere una API key de nivel cuenta; la conexión Wix disponible no expone esa credencial. No se consultó ni se modificó DNS/dominio. La causa del 404 sigue sin determinarse.
