@@ -1,8 +1,59 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Main HEAD verificado:** `333d4f4ed7750a8fad8f3373b3e82ac139b0ff45`. **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Main HEAD verificado:** `924a6784f7667928729b74054ca3b68d69704d02`. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+
+## 0.3 Actualización de PR, limpieza y controles Runtime — 2026-12-11
+
+Esta sección prevalece sobre los estados de PR y workflows descritos en los cortes históricos siguientes.
+
+**Main actual:** `924a6784f7667928729b74054ca3b68d69704d02`. Release **NO-GO**. No se ha publicado ni sincronizado este SHA en Wix.
+
+### Integraciones recientes
+
+- **PR #1123 — routing raw mensual:** fusionada en `f80347182eb7b8c82340ed53ae4d6bad90074d32`. Resolvedor puro de rutas por `occurredAt`, zona IANA declarada y allowlist de dominios; valida timestamp/offset y está incluido en Layer 2. No crea carpetas, no escribe Graph/SharePoint, no modifica ACL y no conecta todavía los writers F00/F12. Las rutas, especialmente laboral, siguen propuestas sujetas a ACL e inventario físico.
+- **PR #1125 — Preview workflow:** fusionada en `9cd505e95e963332732ce533e734366a3c2929ff`. El workflow TPV Preview queda `workflow_dispatch` solamente, read-only y con storage state privado; ya no declara trigger `push`.
+- **PR #1126 — recuperación segura TPV:** fusionada en `924a6784f7667928729b74054ca3b68d69704d02`. Tras fallo E2E el runner solo consulta `CASHIER_STATE`; nunca ejecuta Cierre Z automático. Informa que Ticket Z requiere intervención manual y recuento real. Los modos de escritura exigen además `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`; es una confirmación humana, no desactiva notificaciones.
+
+### CI verificado
+
+| Commit / control | Resultado | Evidencia |
+|---|---|---|
+| PR #1123 — Backend offline | SUCCESS | [run 48861781514](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48861781514) |
+| PR #1123 — Gitleaks | SUCCESS | [run 48861781532](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48861781532) |
+| Main `f803471` — Backend | SUCCESS | [run 48862105482](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862105482) |
+| Main `f803471` — Gitleaks | SUCCESS | [run 48862105556](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862105556) |
+| PR #1125 — Backend offline | SUCCESS | [run 48862515267](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862515267) |
+| PR #1125 — Gitleaks | SUCCESS | [run 48862515022](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862515022) |
+| Main `9cd505e` — Backend | SUCCESS | [run 48862810519](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862810519) |
+| Main `9cd505e` — Gitleaks | SUCCESS | [run 48862810458](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862810458) |
+| PR #1126 — Backend offline | SUCCESS | [run 48863070837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48863070837) |
+| PR #1126 — Gitleaks | SUCCESS | [run 48863069874](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48863069874) |
+| Main `924a678` — Backend | SUCCESS | [run 48863347660](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48863347660) |
+| Main `924a678` — Gitleaks | SUCCESS | [run 48863347665](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48863347665) |
+
+Layer 1, Layer 2, suite offline completa, verificadores SDK y ESLint constan en SUCCESS para las ejecuciones anteriores. CI offline no acredita Wix Runtime.
+
+### PR obsoletas cerradas y pendientes conservadas
+
+- **Cerradas como sustituidas/obsoletas:** #1104 (sustituida por #1123), #1101 (workflow autenticado contra LIVE descartado; cambios vigentes ya integrados por PR posteriores), #1093 (preflight documental supersedido), #1053 (harness/snapshot antiguo; correcciones seguras extraídas a #1126) y #1124 (versión anterior de #1126, desfasada respecto a main).
+- **Abiertas en Draft:** #1052 y #1072, ambas de AEAT/Veri*Factu. Se conservan sin cambios: el alcance fiscal continúa separado y pausado; no se han fusionado.
+- No quedan PR abiertas de la línea operativa/runtime revisada en esta intervención.
+
+### Wix Runtime y publicación
+
+- No se ejecutó el workflow manual Preview después de #1125; su existencia y CI contractual no equivalen a ejecución.
+- El último smoke público disponible sigue siendo el run [48859478292](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48859478292), con fallo de navegación. No demuestra el código nuevo de GitHub ejecutándose en Wix.
+- Wix GetSiteContext había devuelto `Draft`; no se ha acreditado SHA Velo sincronizado. No se modificaron Wix Editor, CMS, SharePoint, secretos, automatizaciones ni pasarela.
+
+### Pendiente y límites
+
+1. Ejecutar el workflow manual Preview read-only cuando esté disponible la sesión QA privada vigente; conservar run e informe sanitizado. No habilitar escrituras.
+2. Resolver el estado Draft/HTTP 404 y acreditar qué SHA ejecuta Wix antes de considerar cualquier E2E funcional.
+3. Mantener como deuda separada el puerto de pago de reservas hacia TPV v3 y la doble caja legacy/v3.
+4. Reabrir expresamente el alcance fiscal antes de revisar/fusionar #1052 o #1072.
+
 
 ## Refactor dual F1/gap/F2 integrado
 
@@ -61,7 +112,7 @@ La suite offline completa, capas 1 y 2, verificadores SDK y ESLint terminaron en
 - Es un crawl anónimo del sitio publicado LIVE, no una prueba del calendario autenticado ni del código nuevo de GitHub. No se ha desplegado el commit.
 - Smoke post-merge #1115 [run 48854908641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854908641) y repetición en el HEAD `e4245d2` [run 48857798842](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857798842): ambos fallaron en navegación. El último informe registró `FAIL_SITE_SMOKE`, una página, widget `NOT_DETECTED`, un fallo de navegación y un error de consola; cero errores de página/recursos. Ambos fueron read-only, sin escrituras de negocio.
 
-**Preview Sandbox TPV:** `.github/workflows/wix-preview-sandbox-tpv.yml` declara `push` a main por cambios TPV/páginas y `workflow_dispatch`; requiere URL Preview y storage state privado, modo `read-only`.
+**Preview Sandbox TPV:** `.github/workflows/wix-preview-sandbox-tpv.yml` queda en `workflow_dispatch` solamente; requiere URL Preview explícita y storage state privado, modo `read-only`. No se ejecuta automáticamente al hacer push.
 - Post-merge #1115 [run 48854905623](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854905623) y push posterior [run 48857796384](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857796384): failure con cero jobs.
 - No se validó el secreto, no se abrió navegador y no hubo llamada a Wix. Causa del job vacío no determinada.
 
@@ -69,13 +120,13 @@ No se ha publicado Wix ni modificado CMS, SharePoint, pasarela, automatizaciones
 
 ## Pendiente y límites
 
-1. **Siguiente lote de código:** lector único de duraciones y parser único de `allowCombine`; cuatro duraciones obligatorias y suma exacta en dual; duración F1 obligatoria en simple, sin fallback inventado a 30 minutos. Mantenerlo en PR separado.
+1. El lector común de duraciones, el parser de `allowCombine`, la suma exacta dual y la duración obligatoria simple ya están integrados en los commits `e4245d2` y `333d4f4`; no reabrir ese lote sin nueva evidencia.
 2. Resolver el HTTP 404 del sitio publicado antes de considerar válido el smoke LIVE. No cambiar Wix ni publicar para ocultar el fallo.
 3. Ejecutar una prueba específica del calendario en Wix Editor Preview/Sandbox cuando el procedimiento y la sesión QA estén disponibles. CI offline no sustituye esa evidencia.
 4. Mantener separado el puerto de pago de reservas hacia TPV v3 y la deuda de las dos cajas.
 5. Fiscalidad/Veri*Factu permanece fuera del lote operativo.
 
-**Integradas:** #1115 (workflows read-only, auditorías y regresión Cierre Z); #1116 y #1117 (refactor dual); #1104 (routing raw). **Siguen abiertas:** #1101 (workflow autenticado contra LIVE, no portado), #1093 (preflight QA ya resumido en auditoría de #1115), #1053 (harness antiguo) y #1052/#1072 (fiscal/Veri*Factu, fuera de alcance). No se han cerrado PRs adicionales en este cierre.
+**Integradas:** #1115, #1116, #1117, #1120, #1122, #1123, #1125 y #1126. **Cerradas sin merge por obsolescencia/sustitución:** #1101, #1093, #1104, #1053 y #1124. **Abiertas en Draft:** #1052 y #1072 (fiscal/Veri*Factu, fuera de alcance).
 
 ## Convención de certeza
 
