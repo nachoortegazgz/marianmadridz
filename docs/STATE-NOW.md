@@ -163,3 +163,7 @@ Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tes
 - No se pudo despachar `workflow_dispatch` desde la integración GitHub disponible en esta sesión. Preview E2E queda pendiente de ejecución manual con storage state privado.
 - Gate de escrituras Wix sigue BLOCKED por falta de evidencia de aislamiento de automatizaciones/notificaciones y de SHA sincronizado. No se hicieron escrituras, reservas, pagos, cierres ni cambios CMS.
 - Release fiscal/comercial permanece **NO-GO**; `TEST_EXTERNAL` es el único entorno fiscal permitido y `PRODUCTION` continúa bloqueado.
+
+
+- PR #1132 añade guardas verificables al smoke LIVE: destino `published`, modo `read-only`, storage state vacío y rechazo de `WIX_TPV_E2E_ALLOW_WRITES`. El script también rechaza un target distinto de `published`.
+- Al fusionarse #1132, su cambio del workflow/script activará el smoke anónimo LIVE por el filtro de paths. Esto no es Preview Sandbox ni acredita el SHA Velo Draft. CI de #1132 aún pendiente en el momento de esta actualización.
