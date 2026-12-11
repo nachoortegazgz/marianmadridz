@@ -360,28 +360,6 @@ test('RES-MAP-01B preserves a native 20-minute service duration', async () => {
   assert.ok(!('phase2Duration' in mapped));
 });
 
-test('RES-MAP-02 dual service requires exact explicit durations and accepts numeric strings', async () => {
-  resetState();
-  await invalidateStaffCache();
-  const f2 = baseServiceRow({ clientHidden: true, phase1Duration: 40, totalDuration: 40 });
-  const f1 = baseServiceRow({
-    allowCombine: 'true',
-    linkedPhases: f2.serviceId,
-    phase1Duration: '30',
-    exposureDuration: '0',
-    phase2Duration: '40',
-    totalDuration: '70',
-  });
-  seedService(f1);
-  seedService(f2);
-  const mapped = await RW._mapServiceImport2ToUX(f1);
-  assert.strictEqual(mapped.allowCombine, true);
-  assert.strictEqual(mapped.phase1Duration, 30);
-  assert.strictEqual(mapped.exposureDuration, 0);
-  assert.strictEqual(mapped.phase2Duration, 40);
-  assert.strictEqual(mapped.totalDuration, 70);
-});
-
 test('RES-MAP-02B rejects inconsistent dual totalDuration', async () => {
   resetState();
   await invalidateStaffCache();
@@ -418,22 +396,25 @@ test('RES-MAP-01C rejects a simple service with missing phase1Duration instead o
   );
 });
 
-test('RES-MAP-02 dual service computes total=p1+exp+p2 and keeps linkedPhases', async () => {
+test('RES-MAP-02 dual service requires exact total=p1+exp+p2 and keeps linkedPhases', async () => {
   resetState();
   await invalidateStaffCache();
   const linked = guid();
   const row = baseServiceRow({
-    allowCombine: true,
+    allowCombine: 'true',
     linkedPhases: linked,
-    phase1Duration: 60,
-    exposureDuration: 15,
-    phase2Duration: 30,
-    totalDuration: 0,
+    phase1Duration: '60',
+    exposureDuration: '15',
+    phase2Duration: '30',
+    totalDuration: '105',
   });
   seedService(row);
   seedService(baseServiceRow({ serviceId: linked, clientHidden: true, allowCombine: false }));
   const mapped = await RW._mapServiceImport2ToUX(row);
   assert.strictEqual(mapped.allowCombine, true);
+  assert.strictEqual(mapped.phase1Duration, 60);
+  assert.strictEqual(mapped.exposureDuration, 15);
+  assert.strictEqual(mapped.phase2Duration, 30);
   assert.strictEqual(mapped.totalDuration, 105, '60+15+30');
   assert.strictEqual(mapped.linkedPhases, linked);
 });
