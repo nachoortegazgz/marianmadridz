@@ -195,3 +195,10 @@ La presente evaluación no constituye certificación AEAT/VeriFactu, auditoría 
 | Purview WORM/retención | No verificado; requiere comprobación administrativa y de licencias |
 
 **Decisión:** NO-GO para pruebas online de escritura. Se permiten pruebas offline y lecturas de diagnóstico. Habilitar Wix → SharePoint únicamente después de aislar ACL QA, verificar permiso app-only, corregir la firma/health-check del código y demostrar un E2E exclusivamente sintético.
+
+
+### Aclaración adicional de mínimo privilegio por biblioteca
+
+- `Sites.Selected` concede el acceso seleccionado a nivel de colección de sitios; el rol `write` no limita por sí mismo la aplicación a la biblioteca fiscal.
+- Microsoft Graph documenta también permisos seleccionados de nivel inferior: `Lists.SelectedOperations.Selected` para una lista concreta y `Files.SelectedOperations.Selected` para archivos/carpetas o una biblioteca documental. Dado que el destino de negocio es una sola biblioteca, evaluar primero el scope seleccionado de biblioteca/archivos antes de otorgar `Sites.Selected` con `write` a todo el sitio.
+- Cualquier scope seleccionado necesita consentimiento Entra y concesión explícita sobre el recurso; sin los dos pasos no hay acceso. La asignación a lista/archivo/carpeta interrumpe la herencia en ese recurso, por lo que la ACL y sus límites deben revisarse antes de concederla.
