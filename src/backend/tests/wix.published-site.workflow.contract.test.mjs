@@ -321,7 +321,7 @@ test("project index and Runtime runbook accurately describe current read-only en
     assert.match(runbook, /wix preview/);
     assert.doesNotMatch(runbook, /Wix CLI Preview y su workflow han sido retirados del repositorio/);
 
-    assert.match(state, /HEAD de `main` verificado: `[a-f0-9]{40}`/);
+    assert.match(state, /HEAD de `main` verificado:\*\* `[a-f0-9]{40}`/);
     assert.match(state, /misma colección física `MovimientosCaja`/);
     assert.match(state, /No hay dos colecciones físicas ni una caja unificada/);
     assert.match(state, /Release comercial permanece \*\*NO-GO\*\*/);
