@@ -62,4 +62,19 @@ test("global ledger lock contention is retryable but lock release failures requi
     ));
     assert.equal(uncertain.retryable, false);
     assert.equal(uncertain.requiresReconciliation, true);
+
+    for (const code of [
+        "TPV_CASH_REGISTER_LOCK_RELEASE_FAILED",
+        "TPV_CASH_REGISTER_OPERATION_AND_LOCK_RELEASE_FAILED",
+    ]) {
+        const projectionLockError = normalizeTpvError(Object.assign(
+            new Error(code),
+            { code }
+        ));
+        assert.equal(projectionLockError.code, code);
+        assert.equal(projectionLockError.retryable, false);
+        assert.equal(projectionLockError.requiresReconciliation, true);
+        assert.match(projectionLockError.remediation.join(" "), /CajaActual|traceId/);
+        assert.doesNotMatch(JSON.stringify(projectionLockError), /provider payload|private data/);
+    }
 });
