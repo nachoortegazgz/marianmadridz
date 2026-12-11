@@ -1313,3 +1313,81 @@ test("legacy CajaActual reconciliation is wired through the allowlisted controll
     assert.match(cashier, /export const reconciliarCajaLegacy = webMethod/);
 });
 
+
+test("TPV partial collection acquires the session lock and shared sale lock before reading or writing payment state", async () => {
+    const [sales, repository] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvRepository.js"),
+    ]);
+    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
+    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
+    assert.ok(start >= 0 && end > start, "partial collection writer boundaries exist");
+    const writer = sales.slice(start, end);
+    assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
+    assert.doesNotMatch(writer, /withTpvSessionLock\(sessionId, traceId/);
+    const lockStart = repository.indexOf("export async function withTpvSaleLock(");
+    const lockEnd = repository.indexOf("\nexport async function withTpvSessionLock(", lockStart);
+    assert.ok(lockStart >= 0 && lockEnd > lockStart, "shared sale lock wrapper exists");
+    const saleLock = repository.slice(lockStart, lockEnd);
+    assert.match(saleLock, /return sessionId\s*\?\s*withTpvSessionLock\(sessionId, traceId, executeSaleLock\)\s*:\s*executeSaleLock\(\)/);
+    assert.match(saleLock, /makeTpvRefundLockId\(saleId\)/);
+    assert.match(saleLock, /controlType: CONTROL_TYPE\.TPV_REFUND_LOCK/);
+});
+
+test("TPV scoped locks validate conditional acquisition and release read-backs on every path", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const start = repository.indexOf("async function withTpvScopedLock(");
+    const end = repository.indexOf("\nexport async function withTpvSaleLock", start);
+    assert.ok(start >= 0 && end > start, "scoped lock implementation boundaries exist");
+    const lock = repository.slice(start, end);
+
+    assert.match(lock, /getItem\(collection, lockId, CONSISTENCY\.STRONG\)/);
+    assert.match(lock, /await insertItem\(collection, initial\)/);
+    assert.match(lock, /_isDuplicateTpvKeyError\(error\)[\s\S]*?getItem\(collection, lockId, CONSISTENCY\.STRONG\)/);
+    assert.match(lock, /record\.status === "ACTIVE" && currentExpiry\.getTime\(\) > now/);
+    assert.match(lock, /version: \{ \$eq: version \}/);
+    assert.match(lock, /status: \{ \$eq: record\.status \}/);
+    assert.match(lock, /expiresAt = \{ \$eq: currentExpiry \}/);
+    assert.match(lock, /updatedItemIds\) \|\| !patched\.updatedItemIds\.includes\(lockId\)/);
+
+    assert.match(lock, /const latest = await getItem\(collection, lockId, CONSISTENCY\.STRONG\)/);
+    assert.match(lock, /Number\(latest\.version\) !== heldVersion/);
+    assert.match(lock, /status: \{ \$eq: "ACTIVE" \}/);
+    assert.match(lock, /version: \{ \$eq: heldVersion \}/);
+    assert.match(lock, /updatedItemIds\) \|\| !released\.updatedItemIds\.includes\(lockId\)/);
+    assert.match(lock, /TPV_OPERATION_AND_LOCK_RELEASE_FAILED|errorPrefix \+ "_OPERATION_AND_LOCK_RELEASE_FAILED"/);
+    assert.match(lock, /combined\.cause = operationError/);
+    assert.match(lock, /combined\.releaseError = String\(releaseError/);
+});
+
+test("sale lock nests under the session lock and uses the same sale lock ID for refunds", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    const start = repository.indexOf("export async function withTpvSaleLock(");
+    const end = repository.indexOf("\nexport async function withTpvSessionLock(", start);
+    const wrapper = repository.slice(start, end);
+    assert.match(wrapper, /makeTpvRefundLockId\(saleId\)/);
+    assert.match(wrapper, /return sessionId\s*\?\s*withTpvSessionLock\(sessionId, traceId, executeSaleLock\)/);
+    const sales = await source("tpv/tpvVentas.web.js");
+    const refunds = await source("tpv/tpvRefunds.web.js");
+    assert.match(sales, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
+    assert.match(refunds, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
+});
+
+test("partial payment writer persists reconciliation intent before Wix payment and clears it only after ledger and audit succeed", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
+    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
+    const writer = sales.slice(start, end);
+    const intentPersist = writer.indexOf("requiresReconciliation: true");
+    const wixPayment = writer.indexOf("persistSaleOfflinePayment(current, traceId");
+    const auditPersist = writer.indexOf("persistSaleAuditEntries(", wixPayment);
+    const clearReconciliation = writer.indexOf("requiresReconciliation: false", auditPersist);
+    assert.ok(intentPersist >= 0 && wixPayment > intentPersist,
+        "durable reconciliation intent must precede Wix Add Payments");
+    assert.ok(auditPersist > wixPayment && clearReconciliation > auditPersist,
+        "reconciliation can only clear after payment and audit persistence");
+    assert.match(writer, /if \(auditPersisted && !paymentResult\.errorCode\)/);
+    assert.match(writer, /requiresReconciliation = requiresReconciliation \|\|[\s\S]*?paymentResult\.errorCode/);
+    assert.match(writer, /salePendingEnvelope\(current/);
+    assert.match(writer, /TPV_SALE_RECONCILIATION_CLEAR_FAILED/);
+});
