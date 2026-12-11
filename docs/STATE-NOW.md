@@ -149,7 +149,17 @@ Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tes
 - CI PR #1129: Backend offline quality gates SUCCESS [run 48865094126]; total 143 suites / 1.261 PASS / 0 FAIL; Layer 1, Layer 2, verificadores SDK y ESLint SUCCESS. `npm audit` SKIPPED.
 - AEAT validator + gateway SUCCESS [run 48865094002]: validador 16 tests OK; gateway 20 tests OK; seis XSD compilados; bundle SHA-256 `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`. Gitleaks PR SUCCESS [run 48865094016].
 - PR #1072 cerrada como supersedida por #1129; no se fusionó su rama antigua (98 commits detrás de main).
-- PR #1052 permanece abierta en Draft y sin merge. Comparación observada contra main: 246 commits ahead / 119 behind, 76 archivos con cambios cruzados en backend AEAT, políticas de acceso, TPV/Caja, Bookings, SharePoint y documentación. No es seguro fusionarla en bloque; requiere inventario y extracción selectiva por módulo/contrato.
+- PR #1052 revisada y cerrada sin merge el 2026-12-11. Comparación contra main al cierre: 246 commits ahead / 122 behind, 76 archivos. Los módulos de XML/snapshot/outbox duplicaban contratos ya integrados; el serializador de eventos y el cliente XAdES no cumplían el gate TEST_EXTERNAL/Runtime. Ningún código de esa rama se importó. Evidencia: `docs/audits/2026-12-11-aeat-pr1052-selective-extraction-and-runtime-gates.md`.
 - Límites: el SVG no está integrado en factura/PDF Wix; no hay decodificación óptica, prueba de impresión, ejecución Wix Runtime, llamadas AEAT ni aceptación fiscal. PRODUCTION sigue bloqueado.
 - No se han modificado CMS, secretos, Render, SharePoint, pasarela ni publicación Wix. El merge GitHub no sincroniza ni publica código Velo en Wix.
 - Tras el merge, el workflow Gitleaks push está en ejecución. El workflow Preview Sandbox asociado al push terminó con cero jobs; no constituye prueba Runtime ni fallo del QR. El CI de PR anterior sí quedó SUCCESS.
+
+
+## Actualización PR #1052 y Wix Runtime — 2026-12-11
+
+- PR #1052 cerrada sin merge tras revisión selectiva; no se fusionó código divergente ni se introdujo una segunda outbox fiscal. Ver auditoría de extracción selectiva y Runtime.
+- Wix GetSiteContext confirma sitio Draft; no hay evidencia del SHA Velo cargado.
+- CI del HEAD documental `a8969cfa`: Backend offline y Secret scanning SUCCESS. El run `48865620003` de `wix-preview-sandbox-tpv.yml` aparece como push/failure con cero jobs; no constituye prueba Runtime.
+- No se pudo despachar `workflow_dispatch` desde la integración GitHub disponible en esta sesión. Preview E2E queda pendiente de ejecución manual con storage state privado.
+- Gate de escrituras Wix sigue BLOCKED por falta de evidencia de aislamiento de automatizaciones/notificaciones y de SHA sincronizado. No se hicieron escrituras, reservas, pagos, cierres ni cambios CMS.
+- Release fiscal/comercial permanece **NO-GO**; `TEST_EXTERNAL` es el único entorno fiscal permitido y `PRODUCTION` continúa bloqueado.
