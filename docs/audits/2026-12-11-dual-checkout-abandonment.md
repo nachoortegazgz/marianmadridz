@@ -31,7 +31,10 @@ Antes de automatizar cancelaciones, el propietario debe fijar el periodo de grac
 
 - [Verificado en código] `cartId` se obtiene de Cart V2 y se añade a la metadata de F1 en esta rama.
 - [Verificado en CI] Backend offline quality gates SUCCESS (run `48784409607`): Layer 1, Layer 2, suite offline completa, tres verificadores SDK y ESLint SUCCESS. `npm audit` y su carga de informe quedaron SKIPPED.
-- [Verificado en Runtime read-only] Query Abandoned Checkouts devolvió 1 checkout `ABANDONED`; su `cartId` no coincide con ningún `meta.cartId` en los 17 registros de `CitasF2` consultados. Sin PII devuelta.
-- [Verificado en Runtime read-only] Bookings V2 F1/F2 conservan visibilidad, online booking, precio y `NO_FEE`; los slots de ambas fases comparten los mismos tres recursos. F1 08:30–09:00 y F2 09:30–10:10 mantienen el gap exacto de 30 min; F2 permanece no reservable online.
-- [No comprobado] Despliegue del HEAD de GitHub en Wix, ejecución de los handlers SDK en Runtime y compensación de abandono.
+- [Verificado en Runtime read-only] Query Abandoned Checkouts devolvió 1 checkout `ABANDONED`. El `Get Abandoned Checkout` read-only mostró que sus dos líneas pertenecen a Wix Stores (`appId=215238eb-22a5-4c36-9e7b-e7c08025e04e`), no a Wix Bookings (`appId=13d21c63-b5ec-5912-8397-c3a5ddb27a97`); no es un checkout de reserva dual. No se solicitaron ni devolvieron datos del comprador.
+- [Verificado en Runtime read-only] `CitasF2`: 17 registros, 0 con `meta.cartId` y 11 con `pairToken`. Las proyecciones históricas no permiten correlacionar por carrito; la persistencia añadida en esta rama habilita la correlación futura. No se atribuye el checkout de Stores a una reserva.
+- [Verificado en Runtime read-only] CMS F1: `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, visible, `allowCombine=true`, online/in-person payment true. CMS F2: duración 40, `clientHidden=true`, online/in-person payment false.
+- [Verificado en Runtime read-only] Bookings V2 F1: 30 min, visible, online booking enabled, precio fijo 42 EUR, revisión 25. F2: 40 min, hidden, online booking disabled, `NO_FEE`, revisión 18. El 12-12-2026 F1 08:30–09:00 y F2 09:30–10:10 comparten los mismos tres recursos y mantienen el gap exacto de 30 min. F2 no es reservable online.
+- [Verificado en Wix] `GetSiteContext` informa estado Draft. No se acredita que el HEAD GitHub esté sincronizado/desplegado en Wix.
+- [No comprobado] Ejecución del handler SDK en Runtime, browser/TPV autenticado y compensación automática de abandono.
 - No se ejecutan reservas, pagos, crons ni automatizaciones en esta intervención.
