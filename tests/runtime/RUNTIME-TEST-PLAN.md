@@ -31,7 +31,18 @@ Wix CLI Preview, su workflow y el controlador PTY están retirados para esta fas
 - `tests/runtime/webhook-claim-concurrency.harness.js` es un harness invocable de forma explícita desde el sitio publicado; su lógica auxiliar se prueba offline desde `webhookClaimConcurrencyProbe.test.mjs`. No es un test Playwright ni forma parte del runner automático Runtime.
 - `tests/runtime/runtime-all.spec.js` y `tests/runtime/caja-concurrency.spec.js` eran harnesses manuales ligados a Preview y sin consumidores activos; se retiran. Los históricos archivados se conservan como evidencia, no como instrucciones.
 
-## 4. Evidencia requerida
+## 4. Pruebas Wix API read-only
+
+Las consultas de Bookings V2 y CMS pueden comprobar configuración nativa, disponibilidad, duración, gap y recursos sin crear reservas. Registrar endpoint/documentación, Site ID, ventana y resultados agregados. Para reservas duales:
+- F1 debe ser visible y reservable online.
+- F2 debe permanecer oculta y no reservable online.
+- El gap procede de `ServiciosCatalogo.exposureDuration` en F1.
+- Validar la coincidencia temporal y el mismo recurso entre F1 y F2; no interpretar slots F2 como reservas ni exigir `bookable=true`.
+- Estas consultas no prueban la saga, los writers, el checkout ni las proyecciones CMS.
+
+Prueba read-only más reciente: [Bookings F1/F2, 2026-12-11](../../docs/audits/2026-12-11-bookings-runtime-readonly-dual-probe.md).
+
+## 5. Evidencia requerida
 
 Registrar SHA completo, workflow/run, entorno, caso, identidad técnica cuando aplique, request/response, traceId, testRunId, informe y read-back. Distinguir:
 
