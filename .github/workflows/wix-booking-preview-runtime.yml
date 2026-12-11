@@ -1,4 +1,5 @@
 name: Wix Booking Preview Runtime — Sandbox E2E
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.ref_name }}"
 
 on:
   workflow_dispatch:
@@ -25,12 +26,17 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: wix-booking-preview-runtime
   cancel-in-progress: false
 
 jobs:
   skipped-without-explicit-approval:
+    timeout-minutes: 2
     if: inputs.confirm_sandbox_writes != true
     name: Booking Runtime — not authorized
     runs-on: ubuntu-latest
