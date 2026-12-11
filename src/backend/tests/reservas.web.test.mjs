@@ -254,6 +254,9 @@ function baseServiceRow(over = {}) {
     inPersonPayment: true,
     ...over,
   };
+  if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'phase2Duration')) {
+    row.phase2Duration = 60;
+  }
   if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'totalDuration')) {
     row.totalDuration =
       Number(row.phase1Duration) +
