@@ -98,6 +98,31 @@ test("missing append-only timestamps never make an intent look safely rejected",
     assert.equal(reconcile([pendingWithoutSequence, rejectedWithoutTimestamp]).length, 1);
 });
 
+test("ambiguous duplicate latest refund sequence keeps reconciliation pending", () => {
+    const pending = { ...intent(), sequenceNumber: 1 };
+    const rejectedA = {
+        ...intent("RECHAZADO"),
+        _id: "refund-rejected-a",
+        sequenceNumber: 2,
+        recordTimestamp: new Date("2026-12-02T10:01:00.000Z"),
+    };
+    const rejectedB = {
+        ...rejectedA,
+        _id: "refund-rejected-b",
+    };
+    assert.equal(reconcile([pending, rejectedA, rejectedB]).length, 1);
+});
+
+test("ambiguous duplicate fallback timestamps keep refund reconciliation pending", () => {
+    const pending = { ...intent(), sequenceNumber: undefined };
+    const rejected = {
+        ...intent("RECHAZADO"),
+        sequenceNumber: undefined,
+        recordTimestamp: pending.recordTimestamp,
+    };
+    assert.equal(reconcile([pending, rejected]).length, 1);
+});
+
 test("a later unknown event after confirmation keeps the refund pending", () => {
     const unknown = {
         ...intent("PENDIENTE_RECONCILIATION"),
