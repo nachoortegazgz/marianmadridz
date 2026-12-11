@@ -45,6 +45,12 @@ Read-back TPV Caja/Cierre Z: [auditoría read-only, 2026-12-11](../../docs/audit
 
 Revisión del YAML manual propuesto: [auditoría de seguridad y utilidad, 2026-12-11](../../docs/audits/2026-12-11-wix-runtime-workflow-proposal-review.md). No incorporarlo: interpolación shell insegura del input, nombres de secretos no verificados, reintroducción de Preview/PTY y paso de bloqueo de escrituras meramente informativo.
 
+### Workflow manual autenticado read-only
+
+`.github/workflows/wix-published-site-tpv-readonly.yml` ejecuta el runner TPV publicado con autenticación QA, pero solo en modo `read-only`. Es `workflow_dispatch` con confirmación `SOLO_LECTURA`; necesita el secreto privado `WIX_TPV_STORAGE_STATE_JSON`. Valida primero la suite offline y nunca sube el storage state como artefacto. El SHA del runner no acredita el SHA desplegado en Wix.
+
+No se añade aún ejecución de escritura a Actions: la migración de CajaActual es un WebMethod `Permissions.Admin` sin superficie UI confirmada y el código GitHub no está acreditado como desplegado. No saltarse el DAL con REST CMS ni activar `session-open/e2e` hasta sincronizar el código y completar la migración canónica.
+
 ## 5. Evidencia requerida
 
 Registrar SHA completo, workflow/run, entorno, caso, identidad técnica cuando aplique, request/response, traceId, testRunId, informe y read-back. Distinguir:
