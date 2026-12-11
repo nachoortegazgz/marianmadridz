@@ -111,7 +111,7 @@ async function listFolderChildren(driveId, parentId, token) {
     return all;
 }
 
-async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
+async function ensureChildFolder(driveId, parentId, name, token) {
     const findExisting = async () => {
         const children = await listFolderChildren(driveId, parentId, token);
         return children.find((item) => item?.name === name) || null;
@@ -121,7 +121,6 @@ async function ensureChildFolder(driveId, parentId, name, token, allowCreate) {
         if (!existing.folder || !existing.id) throw fail("C3_GRAPH_TARGET_FOLDER_TYPE_INVALID");
         return String(existing.id);
     }
-    if (!allowCreate) throw fail("C3_GRAPH_TARGET_FOLDER_NOT_FOUND");
 
     let response;
     try {
@@ -167,7 +166,7 @@ async function ensureTargetFolder(driveId, folderPath, token) {
     for (const segment of segments) {
         // targetFolderPath() returns only the isolated synthetic QA root.
         // No production path is writable through this integration yet.
-        parentId = await ensureChildFolder(driveId, parentId, segment, token, true);
+        parentId = await ensureChildFolder(driveId, parentId, segment, token);
     }
     return parentId;
 }
