@@ -38,6 +38,7 @@ import {
     CONTROL_TYPE,
     CONCURRENCY,
     SDK_CONFIG,
+    isProductionDate,
     BOOKING_STATUS,
     BOOKING_TYPE,
     PAYMENT_STATUS,
@@ -512,7 +513,7 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
 // =============================================================================
 // BLOCK 5 - ELEVATED BOOKINGS WRITER
 // =============================================================================
-async function _createBookingElevated(booking, options) {
+async function _createBookingElevated(booking, options, phase) {
     const safeBooking = JSON.parse(JSON.stringify(booking));
     const safeOptions = options && typeof options === "object" && !Array.isArray(options)
         ? JSON.parse(JSON.stringify(options))
@@ -522,11 +523,14 @@ async function _createBookingElevated(booking, options) {
         !Array.isArray(safeOptions.participantNotification)
         ? safeOptions.participantNotification
         : {};
+    // Only the customer-facing F1 booking may notify. F2 is an internal
+    // phase and must never create a second customer notification.
+    const notificationsEnabled = phase === "F1" && isProductionDate();
     safeOptions.participantNotification = {
         ...notificationOptions,
-        notifyParticipants: false,
+        notifyParticipants: notificationsEnabled,
     };
-    safeOptions.sendSmsReminder = false;
+    safeOptions.sendSmsReminder = notificationsEnabled;
 
     return withTimeout(
         () => createBookingElevated(safeBooking, safeOptions),
@@ -1835,7 +1839,7 @@ export async function executeBookingSaga(unsafePayload) {
                     resF1 = await _createBookingElevated(
                         bookingBodyF1,
                         undefined,
-                        traceId
+                        "F1"
                     );
                 } catch (timeoutErr) {
                     if (timeoutErr && timeoutErr.code === "TIMEOUT") {
@@ -1919,7 +1923,7 @@ export async function executeBookingSaga(unsafePayload) {
                         resF2 = await _createBookingElevated(
                             bookingBodyF2,
                             undefined,
-                            traceId
+                            "F2"
                         );
                     } catch (timeoutErr) {
                         if (timeoutErr && timeoutErr.code === "TIMEOUT") {
