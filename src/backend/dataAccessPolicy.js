@@ -7,7 +7,7 @@ import {
     CONTROL_OPERATIVO_NON_CANONICAL_FIELDS,
     RECORD_TYPE,
 } from "backend/internalConfig";
-import { assertSyntheticLifecycleMutationAllowed, assertRecordNatureUnchanged } from "backend/recordNature";
+import { assertRecordNatureUnchanged } from "backend/recordNature";
 
 const APPEND_ONLY_COLLECTIONS = Object.freeze([
     BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
@@ -209,9 +209,7 @@ export function assertUpdateAllowed(collection, item, existingItem) {
     }
 
     if (APPEND_ONLY_COLLECTIONS.includes(collection)) {
-        assertSyntheticLifecycleMutationAllowed(existingItem, "UPDATE");
-        assertRecordNatureUnchanged(existingItem, item);
-        return;
+        throw _appendOnlyError(collection, "UPDATE");
     }
 
     if (!DATA_ACCESS_WRITE_POLICY.updateCollections.includes(collection)) {
@@ -289,13 +287,12 @@ export function assertRemoveAllowed(collection, id, expectedControlType, existin
     if ([
         BUSINESS_COLLECTIONS.CITAS_F2,
         BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
-        BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-        BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
-        BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
-        BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
     ].includes(collection)) {
-        assertSyntheticLifecycleMutationAllowed(existingItem, "REMOVE");
-        return;
+        throw _policyError("CMS_DELETE_PROHIBITED");
+    }
+
+    if (APPEND_ONLY_COLLECTIONS.includes(collection)) {
+        throw _appendOnlyError(collection, "REMOVE");
     }
 
     if (!DATA_ACCESS_WRITE_POLICY.removeCollections.includes(collection)) {
