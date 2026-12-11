@@ -74,3 +74,47 @@ La PR no conectó todavía los writers TPV:
 - Estado de salida: **Fase 2B-1a integrada; 2B-1b/3/4 pendientes; NO-GO fiscal**.
 
 El estado global de ramas, PR, CI y operación se mantiene en [STATE-NOW](../STATE-NOW.md).
+
+
+---
+
+## 7. Actualización tras Fase 2B-1b y PR #1065 — 2026-12-11 08:04 CET
+
+### Fase 2B-1b integrada
+
+PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063) MERGED en commit `76e265bd657785ed238fa018985125907bef8215`.
+
+- `registrarVenta()` acepta `fiscalRecipient` opcional y lo incluye en fingerprint idempotente.
+- `confirmedAt` se persiste únicamente al completar la transición real de cobro.
+- Emisión F1/F2 conectada después de conciliación/auditoría, como efecto idempotente no bloqueante.
+- Fecha AEAT calculada en `Europe/Madrid`.
+- Falta de destinatario obligatorio, configuración fiscal, colección CMS, clasificación fiscal o outbox queda como estado diferido; no revierte el cobro.
+- El builder recupera y verifica el registro anterior bajo el lock. Los hashes históricos de MovimientosCaja no se recalculan.
+
+### Fase 3 — criterios de cierre todavía no satisfechos
+
+Los componentes de protocolo existentes no constituyen un transporte:
+- `aeatSoap.js` construye SOAP 1.1 tras exigir atestación XSD y limita el lote a 1.000 registros.
+- El módulo declara fuera de alcance HTTP, mTLS, parser de respuesta, retries y envío.
+- `AeatFiscalOutbox` dispone de estados/transiciones de persistencia, pero no se ha verificado un worker operativo que reclame filas con lock, envíe, interprete respuestas, aplique backoff y recupere envíos inciertos.
+- Los XSD de respuesta de remisión y ConsultaLR están en el bundle oficial fijado y el validador Python soporta sus clases; esto no acredita que el servicio SOAP se invoque o que sus respuestas se procesen.
+- Para completar el transporte se necesita decidir y probar un runtime mTLS compatible con el certificado cualificado y custodiarlo fuera del repo. Wix Velo `fetch` no se debe presentar como mTLS de certificado cliente sin evidencia oficial/runtime. No habilitar envío automático hasta disponer de este componente y de idempotencia de request/response.
+
+### Fase 4 — criterios de cierre todavía no satisfechos
+
+- `aeatQr.js` produce únicamente URL con los cuatro parámetros fiscales y endpoint según modalidad/entorno.
+- No se encontró en main una implementación QR gráfica SVG, encoder ISO/IEC 18004, nivel de corrección M, zona de silencio, dimensiones de impresión 30–40 mm, ni test de decodificación.
+- No generar SVG con un patrón decorativo ni usar una URL externa que revele datos de factura a terceros.
+- El cierre requiere encoder QR probado con vectores, salida vectorial/impresión con dimensión física controlada y test de lectura sobre el artefacto final, además de contraste con la especificación AEAT/BOE vigente.
+
+### PR #1065 — reservas
+
+PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065) MERGED por squash en `a74f38718d5d281ef0ab7f91763e94210dfafd41`. Fuerza `notifyParticipants=false` y `sendSmsReminder=false` en Create; `notifyParticipants=false` en cancelación compensatoria; y ambos flags en reprogramación. Las pruebas offline comprueban que se pasan esos flags. No acredita su efecto en Wix Runtime ni cubre `ConfirmOrDeclineBooking` o notificaciones internas.
+
+### PR abiertas que no se integran en bloque
+
+- #1052: mezcla contratos AEAT con otro modelo de clasificación/decisiones fiscales y cambios Capa 3; transplantar selectivamente tras reconciliar contratos.
+- #1053: runner y cierre QA; permanece Draft, sin Runtime ejecutado. Los cambios de notificaciones cubiertos se extrajeron en #1065.
+- #1060: automatización Capa 3/SharePoint, jobs y cron; no integrar hasta verificar permisos/destino y pruebas externas de entrega/read-back.
+
+**Estado:** 2B-1a y 2B-1b integradas; Fase 3 y Fase 4 siguen parciales. TEST_EXTERNAL only; PRODUCTION bloqueado; NO-GO fiscal.
