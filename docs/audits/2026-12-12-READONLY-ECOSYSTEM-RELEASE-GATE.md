@@ -16,11 +16,11 @@ La barrera `EXTERNAL_INTEGRATION_READ_ONLY = true` sigue activa. Bloquea, antes 
 
 ## Código y CI
 
-Cambios en la rama:
-1. `src/backend/internalConfig.js`: latch global Capa 3 activado.
+Cambios fusionados en main mediante PR #1158:
+1. `src/backend/internalConfig.js`: latch Capa 3 activado.
 2. `src/backend/exports/exportCore.js`: `prepareExternalRegistryPackageInternal` y `deliverExternalRegistryPackageInternal` fallan con `C3_READ_ONLY_MODE` antes de efectos laterales.
 3. `src/backend/tests/readonly-ecosystem-gate.test.mjs`: cuatro pruebas de contrato.
-4. Este informe de auditoría.
+4. Informe de auditoría y actualización del estado operativo.
 
 Verificación de ejecución:
 - Backend offline quality gates: **success** (run [48900587989](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900587989), HEAD de PR fusionado).
