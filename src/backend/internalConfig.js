@@ -981,3 +981,21 @@ export function isValidGuid(value) {
 /* CERO-DEUDA H-06 (2026-10-20): buildInvoiceNumber eliminado. Cero consumidores
    en src/; la numeracion fiscal real vive en fiscalDocuments.web.js. Si algun
    consumidor futuro la necesita, renace junto a el, no "por si acaso". */
+
+/** Central AEAT environment gate; production approval remains deliberately false. */
+export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
+  DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
+  PRODUCTION_APPROVED: false,
+  ALLOWED_ENVIRONMENTS: Object.freeze(["TEST_EXTERNAL"]),
+});
+
+export function resolveAeatEnvironment(requestedEnvironment) {
+  const requested = typeof requestedEnvironment === "string" && requestedEnvironment.trim()
+    ? requestedEnvironment.trim()
+    : AEAT_ENVIRONMENT_CONFIG.DEFAULT_ENVIRONMENT;
+  if (requested === "TEST_EXTERNAL" &&
+      AEAT_ENVIRONMENT_CONFIG.ALLOWED_ENVIRONMENTS.includes(requested)) {
+    return "TEST_EXTERNAL";
+  }
+  throw new TypeError("AEAT_ENVIRONMENT_NOT_ENABLED");
+}

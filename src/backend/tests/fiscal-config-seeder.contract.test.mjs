@@ -43,6 +43,8 @@ test("fiscal config seeder validates and persists the optional SIF payload", () 
         assert.ok(source.includes('"' + field + '"'), "missing SIF field " + field);
     }
     assert.ok(source.includes("FISCAL_SIF_CONFIG_FIELDS_INVALID"));
+    assert.match(source, /idSistemaInformatico.*?\^\[A-Z0-9\]\{2\}\$/s);
+    assert.ok(source.includes("FISCAL_SIF_SOFTWARE_ID_INVALID"));
     assert.ok(source.includes("FISCAL_SIF_CONFIG_FIELD_INVALID"));
     assert.ok(source.includes("FISCAL_SIF_CONFIG_DATE_INVALID"));
     assert.ok(source.includes('["S", "SI", "TRUE", "1"].includes(token)'));

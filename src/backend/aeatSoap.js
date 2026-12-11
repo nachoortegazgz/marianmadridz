@@ -9,6 +9,7 @@ response parsing, retries, or business/fiscal decisions.
 */
 import { createHash } from "node:crypto";
 import { assertAeatSchemaBundle } from "./aeatSchemaRegistry.js";
+import { resolveAeatEnvironment } from "./internalConfig.js";
 
 export const AEAT_SOAP_SERVICE_SPEC_VERSION = "1.0.3";
 export const AEAT_SOAP_TEST_ENDPOINT =
@@ -41,9 +42,8 @@ function _sha256(value) {
 export function buildAeatSoapRequest(input = {}) {
     const operation = _requiredText(input.operation, "operation");
     const environment = _requiredText(input.environment, "environment");
-    if (environment !== "TEST_EXTERNAL") {
-        throw new TypeError("AEAT_SOAP_ENVIRONMENT_NOT_ENABLED");
-    }
+    try { resolveAeatEnvironment(environment); }
+    catch { throw new TypeError("AEAT_SOAP_ENVIRONMENT_NOT_ENABLED"); }
 
     const operationSpec = {
         RegFactuSistemaFacturacion: {

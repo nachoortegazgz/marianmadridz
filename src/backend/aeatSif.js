@@ -8,6 +8,7 @@ signing, AEAT transport, or Wix CMS writes are performed by this module.
 */
 import { createHash } from "node:crypto";
 import { assertAeatSchemaBundle } from "./aeatSchemaRegistry.js";
+import { resolveAeatEnvironment } from "./internalConfig.js";
 
 export const AEAT_SIF_MODE = Object.freeze({
     VERIFACTU: "VERIFACTU",
@@ -110,9 +111,8 @@ export function buildAeatSignatureContract(input = {}) {
     }
 
     const environment = _required(input.environment, "environment");
-    if (environment !== "TEST_EXTERNAL") {
-        throw new TypeError("AEAT_SIGNATURE_ENVIRONMENT_NOT_ENABLED");
-    }
+    try { resolveAeatEnvironment(environment); }
+    catch { throw new TypeError("AEAT_SIGNATURE_ENVIRONMENT_NOT_ENABLED"); }
 
     if (typeof input.xml !== "string" || input.xml.length === 0) {
         throw new TypeError("AEAT_SIF_FIELD_REQUIRED:xml");

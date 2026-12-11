@@ -1,3 +1,5 @@
+> **HISTÓRICO SUPERSEDIDO — 2026-12-08:** la propuesta de clasificación temporal de este documento queda anulada. La política vigente clasifica exclusivamente mediante los prefijos `PRUEBA-` o `QA-` en conceptos y códigos de referencia, reconocidos por `src/backend/qaRecordMarker.js`. La fecha nunca determina la naturaleza del registro. Consultar [QA-TESTING-POLICY](../QA-TESTING-POLICY.md).
+
 # Remediación de contrato único y marcadores PRUEBA
 
 **Fecha:** 2026-12-03  
