@@ -178,3 +178,5 @@ Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tes
 - Artefacto anonimizado: [run 48867793483 / artifact 16567060256](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48867793483/artifacts/16567060256).
 - Preview Sandbox E2E autenticado sigue pendiente de ejecución manual `workflow_dispatch`; la integración GitHub disponible no expone esa acción.
 - Próximo bloqueo: verificar en Wix Dashboard publicación y conexión de dominio antes de repetir smoke LIVE. No convertir HTTP 404 en PASS.
+
+- La API oficial List Connected Domains requiere una API key de nivel cuenta; la conexión Wix disponible no expone esa credencial. No se consultó ni se modificó DNS/dominio. La causa del 404 sigue sin determinarse.
