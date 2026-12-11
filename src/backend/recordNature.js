@@ -3,12 +3,32 @@
  * No confundir con recordSource (origen técnico), environment (destino AEAT)
  * ni con el estado del entorno Wix (Preview/Live).
  */
+import { DATA_LIFECYCLE_MODE } from "backend/internalConfig";
+
 export const RECORD_NATURE = Object.freeze({
     SYNTHETIC_TEST: "SYNTHETIC_TEST",
     OPERATIONAL: "OPERATIONAL",
 });
 
 const VALID_NATURES = Object.freeze(Object.values(RECORD_NATURE));
+
+export function getLifecycleRecordNature() {
+    if (DATA_LIFECYCLE_MODE === "FASE_DESARROLLO") return RECORD_NATURE.SYNTHETIC_TEST;
+    if (DATA_LIFECYCLE_MODE === "ACTIVIDAD_REAL") return RECORD_NATURE.OPERATIONAL;
+    throw Object.assign(new Error("DATA_LIFECYCLE_MODE_INVALID"), { code: "DATA_LIFECYCLE_MODE_INVALID" });
+}
+
+export function stampRecordNatureForLifecycle(item) {
+    const nature = getLifecycleRecordNature();
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw Object.assign(new Error("RECORD_NATURE_ITEM_INVALID"), { code: "RECORD_NATURE_ITEM_INVALID" });
+    }
+    if (item.recordNature && item.recordNature !== nature) {
+        throw Object.assign(new Error("RECORD_NATURE_CLIENT_OVERRIDE_DENIED"), { code: "RECORD_NATURE_CLIENT_OVERRIDE_DENIED" });
+    }
+    item.recordNature = nature;
+    return item;
+}
 
 export function isSyntheticTestRecord(item) {
     return item !== null &&
