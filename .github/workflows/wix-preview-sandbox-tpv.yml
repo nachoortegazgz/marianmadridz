@@ -1,14 +1,6 @@
 name: Wix Preview Sandbox — authenticated TPV read-only
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/wix-preview-sandbox-tpv.yml"
-      - "src/backend/tpv/**"
-      - "src/pages/**"
-      - "src/public/**"
-      - "#htmlTPV.txt"
   workflow_dispatch:
     inputs:
       preview_url:
@@ -26,7 +18,7 @@ concurrency:
 
 jobs:
   preview-authenticated-readonly:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch'
     name: Wix Editor Preview Sandbox — authenticated TPV read-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
