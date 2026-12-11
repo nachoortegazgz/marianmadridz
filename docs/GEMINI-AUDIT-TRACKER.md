@@ -78,7 +78,7 @@
 ### B-05 — Revalidación Runtime read-only (2026-12-11)
 
 - `CitasF2`: 17 filas; Bookings Reader V2: 17/17 IDs encontrados.
-- Tras normalizar `CREATED → PENDING`, permanecen 6 divergencias: 5 CMS `CONFIRMED` y 1 `PENDING` frente a nativo `CANCELED`. Incluyen 2 SIMPLE `PENDING_LEDGER → PAID`, 3 cancelaciones SIMPLE no pagadas y la pareja completa DUAL_F1/DUAL_F2 cancelada.
+- Tras normalizar `CREATED → PENDING`, permanecen 6 divergencias: 5 CMS `CONFIRMED` y 1 `PENDING` frente a nativo `CANCELED`. Incluyen 2 SIMPLE `PENDING_LEDGER → PAID`, 2 cancelaciones SIMPLE no pagadas y una pareja DUAL_F1/DUAL_F2 completa cancelada, correlacionada por `pairToken` y `linkedF1BookingId`.
 - Las 6 filas carecen de `meta.nativeStatusReconciliation`. `ControlOperativo`: 128 filas, 0 marcadores `BOOKING_CANCELED`, 0 alertas `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` y 0 alertas `BOOKING_PROJECTION_RECONCILIATION_REQUIRED`.
 - [Verificado en código] `events.js::wixBookingsV2_onBookingCanceled` actualiza la proyección con idempotencia; `crons.js::reconcileMissingConfirmedBookingProjections` consulta reservas CONFIRMED/CANCELED y corrige únicamente el estado CMS, dejando revisión financiera para las pagadas. `jobs.config` lo programa en minutos 15 y 45.
 - [No comprobado en Runtime] Entrega del evento, SHA Velo publicado y ejecución del cron. `GetSiteContext` sigue informando Draft.
