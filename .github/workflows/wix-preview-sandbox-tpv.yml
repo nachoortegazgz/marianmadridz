@@ -28,7 +28,7 @@ jobs:
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
       WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/storage-state.json
-      WIX_PREVIEW_STORAGE_STATE_JSON: ${{ secrets.WIX_PREVIEW_STORAGE_STATE_JSON }}
+      WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
       WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
       WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
       PLAYWRIGHT_CHANNEL: msedge
@@ -58,15 +58,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${WIX_PREVIEW_STORAGE_STATE_JSON:-}" ]; then
-            echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_PREVIEW_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
+            echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           mkdir -p "$(dirname "$WIX_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import { writeFile } from "node:fs/promises";
-          const raw = process.env.WIX_PREVIEW_STORAGE_STATE_JSON;
+          const raw = process.env.WIX_TPV_STORAGE_STATE_JSON;
           const state = JSON.parse(raw);
           assert.ok(Array.isArray(state.cookies), "PREVIEW_STORAGE_STATE_COOKIES_REQUIRED");
           assert.ok(Array.isArray(state.origins), "PREVIEW_STORAGE_STATE_ORIGINS_REQUIRED");
