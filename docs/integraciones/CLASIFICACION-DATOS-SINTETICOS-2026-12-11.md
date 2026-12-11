@@ -52,7 +52,7 @@ Se conservan porque tienen otra semántica y no deben confundirse con `recordNat
 
 ## Campos CMS
 
-El contrato documental `docs/ESQUEMA_CMS.md` declara `recordNature:TEXT` para CitasF2, MovimientosCaja, TransaccionesTPV, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff. La existencia física de los campos nuevos en Wix debe verificarse y completarse antes de ejecutar writers en Runtime; esta PR no modifica el esquema CMS remoto.
+El inventario físico previo confirma `recordNature:TEXT` en MovimientosCaja y TransaccionesTPV. No está confirmado en CitasF2, LibroAsientosContablesDetalle, HistoricoCierresZ ni RegistrosHorariosStaff. Añadir y verificar esos cuatro campos opcionales en Wix antes de ejecutar esos writers en Runtime. Esta PR no modifica el esquema CMS remoto ni altera el inventario físico documentado.
 
 ## Estado y límites
 
