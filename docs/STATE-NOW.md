@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Último checkpoint de código verificado:** `575edc8f9846cdebe60f7d19723961b94465fd2a` (PR #1129 posterior: código QR TEST_EXTERNAL; PR #1130: documentación). **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Main actual auditado:** `3ea2341ac57657e17bd404ed6438be2ff0df0635`. **Último checkpoint funcional de código:** `575edc8f9846cdebe60f7d19723961b94465fd2a`; los commits posteriores incluyen controles Runtime y documentación. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
 
@@ -180,3 +180,21 @@ Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tes
 - Próximo bloqueo: verificar en Wix Dashboard publicación y conexión de dominio antes de repetir smoke LIVE. No convertir HTTP 404 en PASS.
 
 - La API oficial List Connected Domains requiere una API key de nivel cuenta; la conexión Wix disponible no expone esa credencial. No se consultó ni se modificó DNS/dominio. La causa del 404 sigue sin determinarse.
+
+
+---
+
+## Auditoría profunda y estado real de Runtime — 2026-12-11 (actualización)
+
+**Main auditado:** `3ea2341ac57657e17bd404ed6438be2ff0df0635`. **Release: NO-GO.**
+
+- Comparación con baseline histórico `c30fd8503f7c00d5344b58ca0f8c449653859b74`: 741 commits ahead, 0 behind. GitHub devuelve hasta 300 archivos en la comparación.
+- PR abiertas: 0. #1132 y #1134 integradas; #1052 cerrada sin merge.
+- CI del HEAD: Backend SUCCESS (143 suites, 1.261 PASS, 0 FAIL; Layer 1: 52/655/0; Layer 2: 27/308/0), verificadores SDK y ESLint SUCCESS. Gitleaks SUCCESS. Evidencia: runs [48868605290](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48868605290) y [48868605269](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48868605269).
+- Wix GetSiteContext confirma sitio Draft. El smoke LIVE [48867793483](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48867793483) falla con HTTP 404; cero escrituras. La causa específica del 404 no está comprobada.
+- Preview Sandbox E2E no se ejecutó: run [48868602498](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48868602498) con evento push y cero jobs. La integración GitHub disponible no permite dispatch manual.
+- Inspección dirigida de saga Bookings, TPV, identidad, Caja, WebMethods, widget y bridge. No se eliminó código operativo: no se demostró código muerto con el muestreo y borrar stubs/roles legacy sin búsqueda de consumidores sería inseguro.
+- Deuda Runtime: SHA Velo sincronizado no acreditado; publicación/dominio sin verificar; Bookings dual, Caja/TPV, cobros y Cierre Z sin prueba Wix Runtime. Puerto de pagos de reservas a TPV v3 y coexistencia caja legacy/v3 siguen pendientes.
+- Fiscal: `TEST_EXTERNAL` exclusivamente; `PRODUCTION` bloqueado. Sin escrituras CMS, publicación, DNS, secretos ni efectos externos.
+
+Auditoría completa: [docs/audits/2026-12-11-deep-state-and-runtime-gates.md](audits/2026-12-11-deep-state-and-runtime-gates.md).
