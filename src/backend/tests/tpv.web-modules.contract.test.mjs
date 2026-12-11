@@ -1391,3 +1391,18 @@ test("partial payment writer persists reconciliation intent before Wix payment a
     assert.match(writer, /salePendingEnvelope\(current/);
     assert.match(writer, /TPV_SALE_RECONCILIATION_CLEAR_FAILED/);
 });
+ 
+test("AEAT emission runs only after full payment reconciliation and audit persistence", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("async function saleSuccessEnvelope(");
+    const end = sales.indexOf("\nasync function appendSaleAudit(", start);
+    assert.ok(start >= 0 && end > start, "sale success envelope boundaries exist");
+    const writer = sales.slice(start, end);
+    const summary = writer.indexOf("const summary = salePaymentSummary(record)");
+    const reconciliation = writer.indexOf("TPV_SALE_PAYMENT_NOT_FULLY_RECONCILED");
+    const emission = writer.indexOf("appendAeatFiscalRecordForTpvSale(record, traceId)");
+    assert.ok(summary >= 0 && reconciliation > summary && emission > reconciliation,
+        "fiscal writer must run after payment and ledger reconciliation");
+    assert.match(writer, /auditPersisted === true/);
+    assert.match(writer, /AEAT_TPV_AUDIT_NOT_PERSISTED/);
+});
