@@ -856,18 +856,36 @@ async function _cancelCitasByPairToken(pairToken, traceId) {
 // =============================================================================
 export function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
     const rawAddons =
-        (unsafePayload && unsafePayload.addOnIds) ||
-        (metaCita && metaCita.addOnIds) ||
-        [];
-    const requested = Array.isArray(rawAddons)
-        ? rawAddons
-            .map(function (id) {
-                return _safeTrim(id);
-            })
-            .filter(function (id) {
-                return _looksLikeGuid(id);
-            })
-        : [];
+        unsafePayload && unsafePayload.addOnIds !== undefined
+            ? unsafePayload.addOnIds
+            : metaCita && metaCita.addOnIds !== undefined
+                ? metaCita.addOnIds
+                : [];
+    const addonValues = rawAddons === null || rawAddons === undefined
+        ? []
+        : rawAddons;
+    if (!Array.isArray(addonValues)) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "addOnIds must be an array of native add-on GUIDs.",
+            { traceId: traceId, receivedType: typeof addonValues }
+        );
+    }
+    const requested = addonValues
+        .map(function (id) {
+            return _safeTrim(id);
+        })
+        .filter(Boolean);
+    const malformed = requested.filter(function (id) {
+        return !_looksLikeGuid(id);
+    });
+    if (malformed.length > 0) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Malformed addOnIds; expected valid GUID values.",
+            { traceId: traceId, invalidCount: malformed.length }
+        );
+    }
     const unique = Array.from(new Set(requested));
 
     if (unique.length > MAX_ADDONS_PER_BOOKING) {
