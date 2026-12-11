@@ -133,6 +133,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
     rgpdConsent: true,
     serviceId: SERVICE_ID,
     channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    appointmentNote: 'Nota interna conservada en CMS QA',
     slotF1: {
       localStartDate: SLOT_START,
       localEndDate: SLOT_END,
@@ -157,6 +158,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.equal(body.bookedEntity.slot.scheduleId, SCHEDULE_ID);
   assert.equal(body.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(body.totalParticipants, 1);
+  assert.equal(Object.hasOwn(body, 'internalBusinessNote'), false, 'native Bookings Writer must not receive the separately permissioned internal note');
 
   const citas = wixDataMock._store.get('CitasF2') || [];
   assert.equal(citas.length, 1, 'one Wix booking must produce one CitasF2 record');
@@ -171,6 +173,8 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.equal(citas[0].contactDetails.email, 'qa.simple@example.test');
   assert.equal(citas[0].contactDetails.memberId, '11111111-1111-4111-8111-111111111111');
   assert.equal(citas[0].contactDetails.contactId, '22222222-2222-4222-8222-222222222222');
+  assert.match(citas[0].appointmentNote, /Nota interna conservada en CMS QA/);
+  assert.match(citas[0].meta.appointmentNote, /Nota interna conservada en CMS QA/);
 
   slotsState.failAvailability = true;
   const replay = await executeBookingSaga({
