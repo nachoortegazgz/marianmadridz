@@ -5,7 +5,6 @@ import {
     RECORD_NATURE,
     isSyntheticTestRecord,
     normalizeRecordNature,
-    shouldApplyFiscalDomainValidation,
     stampRecordNatureForLifecycle,
     getLifecycleRecordNature,
 } from "../recordNature.js";
@@ -20,7 +19,6 @@ test("RECORD-NATURE-01 identifies only the canonical synthetic marker", () => {
 test("RECORD-NATURE-02 leaves legacy/unmarked records unclassified", () => {
     const record = {};
     assert.throws(() => normalizeRecordNature(record), (error) => error.code === "RECORD_NATURE_REQUIRED");
-    assert.equal(shouldApplyFiscalDomainValidation(record), true);
 });
 
 test("RECORD-NATURE-02B lifecycle switch stamps new writes from server policy", () => {
@@ -31,11 +29,10 @@ test("RECORD-NATURE-02B lifecycle switch stamps new writes from server policy", 
     assert.throws(() => stampRecordNatureForLifecycle({ recordNature: RECORD_NATURE.OPERATIONAL }), /RECORD_NATURE_CLIENT_OVERRIDE_DENIED/);
 });
 
-test("RECORD-NATURE-03 preserves explicit synthetic classification for test fixtures", () => {
+test("RECORD-NATURE-03 validates the canonical synthetic marker without bypassing fiscal validators", () => {
     const record = { recordNature: RECORD_NATURE.SYNTHETIC_TEST, amount: "test-value" };
     normalizeRecordNature(record);
     assert.equal(isSyntheticTestRecord(record), true);
-    assert.equal(shouldApplyFiscalDomainValidation(record), false);
 });
 
 test("RECORD-NATURE-04 rejects unknown nature values rather than silently downgrading", () => {
@@ -48,6 +45,5 @@ test("RECORD-NATURE-04 rejects unknown nature values rather than silently downgr
 test("RECORD-NATURE-05 does not classify legacy/unmarked records as synthetic", () => {
     for (const record of [{}, { isTest: true }, { environment: "QA" }, { recordSource: "TEST" }]) {
         assert.equal(isSyntheticTestRecord(record), false);
-        assert.equal(shouldApplyFiscalDomainValidation(record), true);
     }
 });
