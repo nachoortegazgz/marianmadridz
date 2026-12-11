@@ -1,47 +1,54 @@
 # Plan de pruebas Runtime — Marian Madrid
 
-**Estado:** este documento sustituye el plan histórico de Wix Preview.  
-**Entrada IA:** [AI-CONTEXT](../../docs/AI-CONTEXT.md).  
+**Estado:** workflow Wix Editor Preview versionado; ejecución Runtime pendiente de evidencia.  
 **Política:** [QA-TESTING-POLICY](../../docs/QA-TESTING-POLICY.md).  
 **Estado vivo:** [STATE-NOW](../../docs/STATE-NOW.md).
 
-## 1. Entornos vigentes
+## 1. Entornos
 
 | Capa | Uso | Límite |
 |---|---|---|
 | CI offline | Unitarias, contratos, suites, SDK, lint y análisis estático | No acredita Wix Runtime |
-| Smoke público publicado | Navegación HTTPS anónima read-only | No usa login, cookies ni storage state; no valida TPV autenticado |
-| TPV publicado autenticado | Runner scripts/wix-published-site-tpv-e2e.mjs; modo read-only por defecto | Requiere storage state QA privado; no ejecutado en este corte |
-| Escrituras QA E2E | Modos session-open y e2e del runner | Solo con autorización explícita y guardas externas verificadas |
-| Producción comercial | No habilitada | NO-GO hasta aceptación técnica, fiscal, operativa y hardware |
+| Smoke público LIVE | Navegación HTTPS anónima read-only | No usa login ni storage state |
+| Wix Editor Preview TPV | Runner autenticado read-only sobre CMS Sandbox | Requiere storage state privado; workflow aún no ejecutado en este corte |
+| Escrituras QA E2E | Fuera del workflow actual | Solo Preview, autorización expresa y guardas externas verificadas |
+| LIVE comercial | Operación publicada | No usar para escrituras E2E |
 
-Wix CLI Preview, su workflow y el controlador PTY están retirados para esta fase. No ejecutar ni reintroducir como gate/fallback.
+El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox y que LIVE publicado convive en paralelo. URL de Preview permitida: `https://www.marianmadrid.es/tpv?rc=test-site`.
 
-## 2. Runbooks operativos
+## 2. Workflow Preview
 
+Archivo: `.github/workflows/wix-preview-sandbox-tpv.yml`.
+
+- Disparador manual `workflow_dispatch`; no se ejecuta en PR.
+- Permisos GitHub: `contents: read`.
+- Fija `WIX_TPV_TARGET=preview` y `WIX_TPV_E2E_MODE=read-only`.
+- Requiere secreto privado `WIX_TPV_STORAGE_STATE_JSON`; valida cookies/origins y materializa el archivo con permisos restrictivos.
+- Valida el destino y contratos del runner antes de abrir el navegador.
+- Ejecuta el TPV autenticado sin invocar métodos de negocio mutadores.
+- Elimina el storage state temporal y carga un informe anonimizado como artefacto con retención limitada.
+
+No interpretar un fallo por secreto ausente como fallo funcional de Wix. Tampoco interpretar un workflow en verde como prueba de escrituras o conciliación: revisar siempre el informe y sus operaciones.
+
+## 3. Runbooks y harness
+
+- [Preview Sandbox TPV autenticado](../../docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 - [Smoke público read-only](../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [TPV publicado autenticado](../../docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
 - [Criterios de aceptación](../../docs/RELEASE-READINESS.md).
-- [Plan de cierre](../../docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
 
-## 3. Harness y configuración vigentes
+El runner compartido es `scripts/wix-published-site-tpv-e2e.mjs`; el destino se selecciona explícitamente y el validador separa Preview de LIVE. El workflow versionado solo invoca modo `read-only`. No reintroducir el antiguo controlador PTY/Preview como fallback.
 
-- El runtime de negocio se valida en el sitio publicado mediante `scripts/wix-runtime-site-smoke.mjs` (anónimo/read-only) y `scripts/wix-published-site-tpv-e2e.mjs` (autenticado).
-- No existe suite Playwright para Wix Editor ni Wix CLI Preview. Se retiraron su configuración, setup de sesión y prueba de navegación al editor; no instalar `@playwright/test` para ejecutar los gates del repositorio.
-- `tests/runtime/webhook-claim-concurrency.harness.js` es un harness invocable de forma explícita desde el sitio publicado; su lógica auxiliar se prueba offline desde `webhookClaimConcurrencyProbe.test.mjs`. No es un test Playwright ni forma parte del runner automático Runtime.
-- `tests/runtime/runtime-all.spec.js` y `tests/runtime/caja-concurrency.spec.js` eran harnesses manuales ligados a Preview y sin consumidores activos; se retiran. Los históricos archivados se conservan como evidencia, no como instrucciones.
+## 4. Evidencia obligatoria
 
-## 4. Evidencia requerida
-
-Registrar SHA completo, workflow/run, entorno, caso, identidad técnica cuando aplique, request/response, traceId, testRunId, informe y read-back. Distinguir:
+Registrar SHA completo, workflow/run, entorno, caso, identidad técnica (sin PII), request/response, `traceId`, `testRunId`, informe y read-back. Distinguir:
 
 - [Ejecutado en CI/offline]
 - [Ejecutado en web pública]
 - [Ejecutado en Wix Runtime]
 - [No comprobado]
 
-No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar una sesión preexistente. No hacer cargos bancarios reales ni remisiones AEAT no autorizadas. Cierre Z permanece manual en el flujo de negocio; el runner de pruebas debe identificar claramente cualquier cierre de una sesión que él mismo haya abierto.
+No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar una sesión preexistente. No hacer cargos bancarios reales ni remisiones AEAT no autorizadas. Cierre Z permanece manual en el flujo de negocio.
 
-## 5. Estado
+## 5. Criterio
 
-El smoke público y el runner TPV autenticado están versionados. Ninguno se considera ejecutado por el mero hecho de existir. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el estado y la evidencia del SHA actual.
+La existencia del workflow no es evidencia Runtime. Un resultado read-only acredita únicamente los casos, identidad, bridge, capacidades y lecturas que figuren en su informe. No acredita apertura/cierre de caja, ventas, cobros, reembolsos, exportación, conciliación ni conformidad fiscal. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el SHA y los resultados actuales.
