@@ -893,13 +893,13 @@ export function _toPublicService(service) {
 
     const allowCombine = parseAllowCombine(service.allowCombine);
     if (allowCombine === null) {
-        const error = new Error("Public service DTO has invalid allowCombine");
+        const error = new Error("INVALID_ALLOW_COMBINE: Public service DTO has invalid allowCombine");
         error.code = "INVALID_ALLOW_COMBINE";
         throw error;
     }
     const phase1Duration = readNonNegativeMinutes(service.phase1Duration);
     if (phase1Duration === null) {
-        const error = new Error("Public service DTO has invalid phase1Duration");
+        const error = new Error("INVALID_SERVICE_DURATION: Public service DTO has invalid phase1Duration");
         error.code = "INVALID_SERVICE_DURATION";
         throw error;
     }

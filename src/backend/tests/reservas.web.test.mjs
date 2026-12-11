@@ -225,7 +225,7 @@ function seedService(row, nativeOverrides = {}) {
 }
 
 function baseServiceRow(over = {}) {
-  return {
+  const row = {
     serviceId: guid(),
     slug: null,
     title: 'Peluqueria',
@@ -248,6 +248,13 @@ function baseServiceRow(over = {}) {
     inPersonPayment: true,
     ...over,
   };
+  if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'totalDuration')) {
+    row.totalDuration =
+      Number(row.phase1Duration) +
+      Number(row.exposureDuration) +
+      Number(row.phase2Duration);
+  }
+  return row;
 }
 
 function basePricingPlanRow(over = {}) {
