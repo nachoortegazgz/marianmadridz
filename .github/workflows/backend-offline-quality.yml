@@ -1,4 +1,5 @@
 name: Backend offline quality gates
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.ref_name }}"
 
 on:
   push:
@@ -14,6 +15,10 @@ on:
 permissions:
   contents: read
   statuses: write
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: backend-offline-${{ github.event.pull_request.number || github.ref }}
