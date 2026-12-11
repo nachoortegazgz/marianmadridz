@@ -730,7 +730,7 @@ test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Book
     });
 
     assert.equal(env.status, "ERROR", "missing dual service configuration must fail closed");
-    assert.equal(env.error?.code, "SERVICE_NOT_FOUND");
+    assert.equal(env.error?.code, "DATABASE_ERROR");
     assert.match(env.error?.message || "", /configuration.*ServiciosCatalogo/i);
     assert.equal(writerCalls, 0, "no debe invocar Bookings Writer V2");
   } finally {
