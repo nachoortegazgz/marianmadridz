@@ -37,6 +37,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Verify package and lockfile synchronization
+        id: package-lock
         run: |
           node <<'NODE'
           const fs = require("node:fs");
@@ -72,6 +73,7 @@ jobs:
           NODE
 
       - name: Validate published-site smoke and authenticated TPV runner syntax
+        id: runner-syntax
         run: |
           node --check scripts/wix-runtime-site-smoke.mjs
           node --check scripts/wix-published-site-tpv-e2e.mjs
@@ -83,6 +85,7 @@ jobs:
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
       - name: Verify critical dependencies
+        id: critical-deps
         run: |
           node --input-type=module <<'NODE'
           for (const packageName of ["@wix/ecom", "@wix/bookings", "@wix/crm"]) {
@@ -139,6 +142,7 @@ jobs:
           retention-days: 30
 
       - name: Verify VeriFactu package CommonJS compatibility in Node
+        id: verifactu-compat
         run: |
           npm install --prefix "$RUNNER_TEMP/verifactu-a" --ignore-scripts --no-audit --no-fund --no-save \
             @verifactu-js/core@0.2.1 @verifactu-js/validation@0.1.1 \
@@ -204,6 +208,10 @@ jobs:
         if: always()
         env:
           JOB_RESULT: ${{ job.status }}
+          PACKAGE_LOCK_RESULT: ${{ steps.package-lock.outcome }}
+          RUNNER_SYNTAX_RESULT: ${{ steps.runner-syntax.outcome }}
+          CRITICAL_DEPS_RESULT: ${{ steps.critical-deps.outcome }}
+          VERIFACTU_COMPAT_RESULT: ${{ steps.verifactu-compat.outcome }}
           INSTALL_DEPS_RESULT: ${{ steps.install-deps.outcome }}
           AUDIT_RESULT: ${{ steps.npm-audit.outcome }}
           LAYER1_RESULT: ${{ steps.layer1.outcome }}
@@ -218,7 +226,11 @@ jobs:
         run: |
           node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           const rows = [
+            ["Sincronización package/lockfile", process.env.PACKAGE_LOCK_RESULT],
+            ["Sintaxis de runners Wix", process.env.RUNNER_SYNTAX_RESULT],
+            ["Dependencias críticas", process.env.CRITICAL_DEPS_RESULT],
             ["Instalación npm ci", process.env.INSTALL_DEPS_RESULT],
+            ["Compatibilidad CommonJS VeriFactu", process.env.VERIFACTU_COMPAT_RESULT],
             ["Auditoría npm", process.env.AUDIT_RESULT],
             ["Layer 1", process.env.LAYER1_RESULT],
             ["Layer 2", process.env.LAYER2_RESULT],
