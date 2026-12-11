@@ -32,6 +32,8 @@ El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox 
 
 ### Preview Sandbox TPV
 
+- Workflow `.github/workflows/wix-preview-sandbox-tpv.yml` is `workflow_dispatch` only. It must not auto-run on `push`: Preview needs an explicit Editor URL and private authenticated storage state. Automatic push runs previously created failed workflows with zero jobs and did not call Wix.
+
 Archivo: `.github/workflows/wix-preview-sandbox-tpv.yml`.
 
 - `push` a `main` por cambios TPV/páginas y `workflow_dispatch`; el job fija destino Preview y modo read-only.
