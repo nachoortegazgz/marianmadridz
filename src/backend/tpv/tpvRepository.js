@@ -2050,9 +2050,8 @@ export async function appendTpvAudit({
         return { item: existing, replayed: true };
     }
 
-    const recordMetadata = await createTpvRecordMetadata();
     const record = {
-        ...recordMetadata,
+        recordTimestamp: new Date(),
         _id: eventId,
         controlType: CONTROL_TYPE.TPV_AUDIT_EVENT,
         dedupeKey: key,
