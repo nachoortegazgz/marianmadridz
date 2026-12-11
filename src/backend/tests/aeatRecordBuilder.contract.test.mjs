@@ -168,3 +168,35 @@ test("AEAT-XML-06 escapes XML metacharacters and rejects malformed fiscal values
         /AEAT_RECORD_SIF_ID_INVALID/,
     );
 });
+
+test("AEAT-XML-04 builds R5 rectification for an original F2", () => {
+    const input = altaInput("F2");
+    input.invoice.type = "R5";
+    input.rectification = { type: "I", originalInvoice: { issuerTaxId: issuer.taxId, invoiceNumber: "PRUEBA-F2-0001", issueDate: "07-12-2026", type: "F2" } };
+    const result = buildAeatAltaRecordXml(input);
+    assert.match(result.xml, /<sf:TipoFactura>R5<\/sf:TipoFactura>/);
+    assert.match(result.xml, /<sf:TipoRectificativa>I<\/sf:TipoRectificativa>/);
+    assert.match(result.xml, /<sf:NumSerieFactura>PRUEBA-F2-0001<\/sf:NumSerieFactura>/);
+    assert.doesNotMatch(result.xml, /<sf:Destinatarios>/);
+});
+test("AEAT-XML-05 builds R1 rectification for an original F1 and requires recipient", () => {
+    const input = altaInput("F1");
+    input.invoice.type = "R1";
+    input.rectification = { type: "I", originalInvoice: { issuerTaxId: issuer.taxId, invoiceNumber: "PRUEBA-F1-0001", issueDate: "07-12-2026", type: "F1" } };
+    const result = buildAeatAltaRecordXml(input);
+    assert.match(result.xml, /<sf:TipoFactura>R1<\/sf:TipoFactura>/);
+    assert.match(result.xml, /<sf:TipoRectificativa>I<\/sf:TipoRectificativa>/);
+    assert.match(result.xml, /<sf:NumSerieFactura>PRUEBA-F1-0001<\/sf:NumSerieFactura>/);
+    input.recipient = null;
+    assert.throws(() => buildAeatAltaRecordXml(input), /RECTIFICATION_RECIPIENT_REQUIRED/);
+});
+
+test("AEAT-XML-06 rejects a rectification whose original invoice type does not match R1/R5", () => {
+    const input = altaInput("F2");
+    input.invoice.type = "R5";
+    input.rectification = {
+        type: "I",
+        originalInvoice: { issuerTaxId: issuer.taxId, invoiceNumber: "PRUEBA-F1-0001", issueDate: "07-12-2026", type: "F1" },
+    };
+    assert.throws(() => buildAeatAltaRecordXml(input), /RECTIFICATION_ORIGINAL_TYPE_MISMATCH/);
+});

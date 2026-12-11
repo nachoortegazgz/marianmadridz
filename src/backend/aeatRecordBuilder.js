@@ -2,7 +2,7 @@
 =============================================================================
 MODULE: backend/aeatRecordBuilder.js
 RESPONSIBILITY: Strict, deterministic XML serialization for AEAT TikeV1.0
-RegistroAlta (F1/F2) and RegistroAnulacion records.
+RegistroAlta (F1/F2/R1/R5) and RegistroAnulacion records.
 SAFETY: This module is pure. It does not read Wix/CMS, persist, sign, send,
 or authorize production. PRUEBA_ONLY inputs are explicitly non-submittable.
 =============================================================================
@@ -22,7 +22,9 @@ const HASH_PATTERN = /^[A-F0-9]{64}$/;
 const DATE_PATTERN = /^(\d{2})-(\d{2})-(\d{4})$/;
 const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 const AMOUNT_PATTERN = /^-?\d{1,12}(?:\.\d{1,2})?$/;
-const INVOICE_TYPES = new Set(["F1", "F2"]);
+const INVOICE_TYPES = new Set(["F1", "F2", "R1", "R5"]);
+const ORIGINAL_INVOICE_TYPES = new Set(["F1", "F2"]);
+const RECTIFICATION_TYPES = new Set(["I", "S"]);
 const CLASSIFICATIONS = new Set(["S1", "S2", "N1", "N2"]);
 const EXEMPT_CODES = new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]);
 const TAX_CODES = new Set(["01", "02", "03", "05"]);
@@ -238,6 +240,30 @@ function _breakdownXml(rows) {
     }).join("") + "</sf:Desglose>";
 }
 
+function _rectificationXml(rectification, invoiceType, issuerTaxId) {
+    if (!["R1", "R5"].includes(invoiceType)) {
+        if (rectification !== undefined && rectification !== null) throw new TypeError("AEAT_RECORD_RECTIFICATION_NOT_ALLOWED");
+        return "";
+    }
+    const value = _object(rectification, "rectification");
+    _keys(value, ["type", "originalInvoice"], "rectification");
+    const rectificationType = _enum(value.type, RECTIFICATION_TYPES, "rectification.type");
+    const original = _object(value.originalInvoice, "rectification.originalInvoice");
+    _keys(original, ["issuerTaxId", "invoiceNumber", "issueDate", "type"], "rectification.originalInvoice");
+    const originalType = _enum(original.type, ORIGINAL_INVOICE_TYPES, "rectification.originalInvoice.type");
+    const originalIssuerTaxId = _nif(original.issuerTaxId, "rectification.originalInvoice.issuerTaxId");
+    if (originalIssuerTaxId !== issuerTaxId) throw new TypeError("AEAT_RECORD_RECTIFICATION_ISSUER_MISMATCH");
+    if ((invoiceType === "R1" && originalType !== "F1") || (invoiceType === "R5" && originalType !== "F2")) {
+        throw new TypeError("AEAT_RECORD_RECTIFICATION_ORIGINAL_TYPE_MISMATCH");
+    }
+    return _tag("TipoRectificativa", rectificationType) +
+        "<sf:FacturasRectificadas><sf:IDFacturaRectificada>" +
+        _tag("IDEmisorFactura", originalIssuerTaxId) +
+        _tag("NumSerieFactura", _text(original.invoiceNumber, "rectification.originalInvoice.invoiceNumber", 60)) +
+        _tag("FechaExpedicionFactura", _date(original.issueDate, "rectification.originalInvoice.issueDate")) +
+        "</sf:IDFacturaRectificada></sf:FacturasRectificadas>";
+}
+
 function _rootRecord(element, inner) {
     return '<sf:' + element + ' xmlns:sf="' + AEAT_RECORD_XML_NAMESPACE + '">' +
         inner + "</sf:" + element + ">";
@@ -257,7 +283,7 @@ export function buildAeatAltaRecordXml(input = {}) {
     _environment(input);
     _keys(input, [
         "environment", "fixtureClass", "issuer", "invoice", "systemInfo",
-        "chain", "breakdown", "generatedAt", "recipient",
+        "chain", "breakdown", "generatedAt", "recipient", "rectification",
     ], "input");
     const issuer = _object(input.issuer, "issuer");
     _keys(issuer, ["taxId", "legalName"], "issuer");
@@ -293,10 +319,17 @@ export function buildAeatAltaRecordXml(input = {}) {
         "</sf:IDFactura>" +
         _tag("NombreRazonEmisor", issuerName) +
         _tag("TipoFactura", invoiceType);
+    inner += _rectificationXml(input.rectification, invoiceType, issuerTaxId);
     if (invoice.operationDate !== undefined && invoice.operationDate !== null) {
         inner += _tag("FechaOperacion", _date(invoice.operationDate, "invoice.operationDate"));
     }
     inner += _tag("DescripcionOperacion", description);
+    if (invoiceType === "R1" && (input.recipient === undefined || input.recipient === null)) {
+        throw new TypeError("AEAT_RECORD_RECTIFICATION_RECIPIENT_REQUIRED");
+    }
+    if (invoiceType === "R5" && input.recipient !== undefined && input.recipient !== null) {
+        throw new TypeError("AEAT_RECORD_R5_RECIPIENT_NOT_ALLOWED");
+    }
     if (input.recipient !== undefined && input.recipient !== null) {
         const recipient = _object(input.recipient, "recipient");
         _keys(recipient, ["legalName", "taxId"], "recipient");

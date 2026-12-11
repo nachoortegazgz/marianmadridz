@@ -102,6 +102,62 @@ class AeatXmlValidatorTests(unittest.TestCase):
         )
         self.assertEqual(alta["status"], "PASS", alta["errors"])
 
+
+    def test_r1_and_r5_rectificative_records_validate_against_pinned_xsd(self):
+        fixture_path = Path(__file__).with_name("fixtures") / "aeat-reg-factu-prueba.xml"
+        xml = fixture_path.read_text(encoding="utf-8")
+        root = etree.fromstring(xml.encode("utf-8"))
+        namespace = SCHEMA_SPECS["REGISTRO_ALTA"]["namespace"]
+        record = root.find(f".//{{{namespace}}}RegistroAlta")
+        self.assertIsNotNone(record)
+        original = etree.fromstring(etree.tostring(record))
+
+        tipo_factura = original.find(f"{{{namespace}}}TipoFactura")
+        self.assertIsNotNone(tipo_factura)
+        tipo_factura.text = "R1"
+        rect_type = etree.Element(f"{{{namespace}}}TipoRectificativa")
+        rect_type.text = "I"
+        facturas = etree.Element(f"{{{namespace}}}FacturasRectificadas")
+        rectified = etree.SubElement(facturas, f"{{{namespace}}}IDFacturaRectificada")
+        for tag, value in (
+            ("IDEmisorFactura", "B00000001"),
+            ("NumSerieFactura", "PRUEBA-SERIE-0001"),
+            ("FechaExpedicionFactura", "08-12-2026"),
+        ):
+            etree.SubElement(rectified, f"{{{namespace}}}{tag}").text = value
+        index = list(original).index(tipo_factura)
+        original.insert(index + 1, rect_type)
+        original.insert(index + 2, facturas)
+        for tag, value in (
+            ("BaseImponibleOimporteNoSujeto", "-100.00"),
+            ("CuotaRepercutida", "-21.00"),
+            ("CuotaTotal", "-21.00"),
+            ("ImporteTotal", "-121.00"),
+        ):
+            node = original.find(f".//{{{namespace}}}{tag}")
+            self.assertIsNotNone(node)
+            node.text = value
+        r1 = validate_xml(
+            etree.tostring(original, encoding="unicode"),
+            "REGISTRO_ALTA",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(r1["status"], "PASS", r1["errors"])
+
+        r5_root = etree.fromstring(etree.tostring(original))
+        r5_root.find(f"{{{namespace}}}TipoFactura").text = "R5"
+        recipients = r5_root.find(f"{{{namespace}}}Destinatarios")
+        self.assertIsNotNone(recipients)
+        r5_root.remove(recipients)
+        r5 = validate_xml(
+            etree.tostring(r5_root, encoding="unicode"),
+            "REGISTRO_ALTA",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(r5["status"], "PASS", r5["errors"])
+
     def test_all_supported_xsd_schemas_compile_offline(self):
         for schema_key in SCHEMA_SPECS:
             with self.subTest(schema_key=schema_key):

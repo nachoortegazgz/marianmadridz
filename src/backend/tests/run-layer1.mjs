@@ -29,6 +29,7 @@ const suites = [
   'aeatEnvironment.contract.test.mjs',
   'aeatOfficialIntegrity.contract.test.mjs',
   'aeatRecordBuilder.contract.test.mjs',
+  'aeatFiscalSnapshot.contract.test.mjs',
   'qa-record-marker.test.mjs',
   'tpv.session-open.readback.contract.test.mjs',
   'tpv.write-rate-limit.contract.test.mjs',
