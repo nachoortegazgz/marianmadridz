@@ -111,7 +111,6 @@ export const TPV_RUNTIME_POLICY = Object.freeze({
   LEDGER_VERSION: "TPV_LEDGER_V3",
   SCHEMA_VERSION: 3,
   TAX_COUNTRY: "ES",
-  CUSTOMER_NOTIFICATIONS_ENABLED: false,
   HARDWARE_ENABLED: false,
   CASH_REGISTER_SOURCE: TPV_LEDGER_SOURCE,
 });
@@ -249,6 +248,26 @@ export const SDK_CONFIG = Object.freeze({
   }),
 
 });
+
+/**
+ * External customer-facing effects stay disabled before the production cutover.
+ * The site timezone is authoritative for the 2027-01-01 boundary.
+ */
+export const PRODUCTION_CUTOVER_DATE = "2027-01-01";
+
+export function isProductionDate(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: SDK_CONFIG.TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const localDate = fields.year + "-" + fields.month + "-" + fields.day;
+  return localDate >= PRODUCTION_CUTOVER_DATE;
+}
 
 export const BOOKING_STATUS = Object.freeze({
   CREATED: "CREATED",
