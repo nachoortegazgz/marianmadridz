@@ -22,9 +22,9 @@ test("Wix Preview Sandbox workflow requires authenticated state and performs rea
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.match(workflow, /WIX_PREVIEW_URL: \\$\{\\{ inputs\\.preview_url \\}\\}/);
+    assert.ok(workflow.includes('WIX_PREVIEW_URL: ${{ inputs.preview_url }}'));
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
-    assert.match(workflow, /secrets\.WIX_PREVIEW_STORAGE_STATE_JSON/);
+    assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
     assert.match(workflow, /Remove private Preview storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
