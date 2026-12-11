@@ -673,10 +673,10 @@ export async function reconcileUnverifiedCajaActual(traceId, { actorId } = {}) {
             throw new Error("TPV_CASH_REGISTER_RECONCILIATION_SCOPE_MISMATCH");
         }
 
-        const hasUnmarkedTransactions = await _hasUnmarkedLedgerRows(
+        const hasUnmarkedTransactions = await _hasNonSyntheticLedgerRows(
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV
         );
-        const hasUnmarkedCashMovements = await _hasUnmarkedLedgerRows(
+        const hasUnmarkedCashMovements = await _hasNonSyntheticLedgerRows(
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA
         );
         if (hasUnmarkedTransactions || hasUnmarkedCashMovements) {
@@ -730,21 +730,6 @@ export async function reconcileUnverifiedCajaActual(traceId, { actorId } = {}) {
     });
 }
 
-async function _hasUnmarkedLedgerRows(collection) {
-    let page = await queryItems({
-        dataCollectionId: collection,
-        limit: 100,
-        offset: 0,
-        consistency: CONSISTENCY.STRONG,
-    });
-    while (page) {
-        if (page.items.some((item) =>
-            !isSyntheticTestRecord(item)
-        )) return true;
-        page = page.hasNext ? await page.next() : null;
-    }
-    return false;
-}
 
 export async function initializeTpvCaja(traceId = null) {
     const bootstrapTraceId = String(traceId || "TPV_CASH_REGISTER_BOOTSTRAP").trim();
