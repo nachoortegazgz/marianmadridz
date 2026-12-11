@@ -1,4 +1,5 @@
 name: Wix Booking Preview Runtime — read-only availability
+# Push trigger is restricted to this diagnostic branch; all browser checks remain read-only.
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
