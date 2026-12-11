@@ -2,7 +2,19 @@
 
 **Corte:** 2026-12-12. **HEAD de `main` comprobado en GitHub para esta auditoría:** `9aad28212d9176f0359f45ed83a035340e2cf47e`. **Último checkpoint funcional de código documentado:** `575edc8f9846cdebe60f7d19723961b94465fd2a`; los commits posteriores incluyen controles Runtime y documentación. **Release:** **NO-GO**.
 
-GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El estado Draft de Wix y las consultas de datos/availability no acreditan publicación ni ejecución del navegador.
+
+## Evidencia online Bookings — 2026-12-12
+
+- **[Ejecutado en Wix Runtime]** Site `188bed94-177c-4bc9-a9f0-35080d874f3e`: estado `Draft`, Wix Bookings activo, zona `Europe/Madrid`, moneda EUR. No se ha publicado el sitio.
+- **[Ejecutado en Wix Runtime]** Lectura de `ServiciosCatalogo`: 95 registros, 94 servicios con `serviceId`; consulta Bookings V2: 94 servicios. Los 24 duales tienen F1/F2 nativos resolubles y los 24 `phase2Duration` coinciden con la `phase1Duration` de su F2 enlazado.
+- **[Ejecutado en Wix Runtime]** Se detectaron 23 discrepancias de duración F1: la duración nativa de Bookings era el total del tratamiento, no `phase1Duration`. Se consultaron reservas futuras antes de modificar; el único F1 con una reserva futura `CONFIRMED` ya tenía la duración correcta y quedó excluido.
+- **[Ejecutado en Wix Runtime]** Se actualizaron los otros 23 servicios mediante Services V2 `Update Service`, con revisión optimista y cambio exclusivo de `schedule.availabilityConstraints.sessionDurations`. Resultado de las 23 llamadas: HTTP 200; el valor calculado `durations` quedó igual a la fase 1 de CMS. No se modificaron precios, personal, ubicación, políticas ni reservas.
+- **[Ejecutado en Wix Runtime]** Relectura completa posterior: 94/94 servicios CMS coinciden con las duraciones calculadas por Bookings; 0 discrepancias y 0 servicios sin correspondencia nativa.
+- **[Ejecutado en Wix Runtime]** Disponibilidad real del dual Babylights, 14-12-2026: F1 09:00–09:50, exposición 40 min, F2 10:30–11:30; mismo recurso humano en el par. La consulta devolvió 82 pares exactos con mismo profesional entre las primeras 100 franjas de F1 y F2.
+- **[No comprobado]** No se crearon reservas durante estas pruebas, no se verificó persistencia E2E de una reserva ni el comportamiento de notificaciones automáticas. El runner de reservas sigue siendo manual y requiere confirmación separada de aislamiento de notificaciones.
+- **[Verificado en código de la PR de esta rama]** Se añade una validación fail-closed: el servicio nativo debe exponer una única duración calculada igual a `ServiciosCatalogo.phase1Duration`; evita que una futura deriva vuelva a desplazar F1 y F2. La prueba contractual de regresión cubre el desajuste.
+- **Release:** continúa **NO-GO** hasta Runtime de navegador autenticado, persistencia de reservas simples/duales, conciliación y aceptación operativa. La corrección de datos de Bookings no equivale a despliegue del código Velo.
 
 ## 0.3 Actualización de PR, limpieza y controles Runtime — 2026-12-11
 
