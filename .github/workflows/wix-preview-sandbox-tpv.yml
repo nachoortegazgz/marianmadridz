@@ -1,6 +1,14 @@
 name: Wix Preview Sandbox — authenticated TPV read-only
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/wix-preview-sandbox-tpv.yml"
+      - "src/backend/tpv/**"
+      - "src/pages/**"
+      - "src/public/**"
+      - "#htmlTPV.txt"
   workflow_dispatch:
     inputs:
       preview_url:
@@ -23,7 +31,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_TPV_TARGET: preview
-      WIX_PREVIEW_URL: ${{ inputs.preview_url }}
+      WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
