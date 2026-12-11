@@ -225,7 +225,7 @@ test("backend offline quality workflow publishes per-check job summary without c
     assert.match(workflow, /name: Publish offline quality summary/);
     assert.ok(workflow.includes("if: always()"));
     assert.ok(workflow.includes("$GITHUB_STEP_SUMMARY"));
-    for (const stepId of ["install-deps", "npm-audit", "layer1", "layer2", "offline-suite", "verify-cart", "verify-transactions", "verify-tpv", "eslint"]) {
+    for (const stepId of ["package-lock", "runner-syntax", "critical-deps", "install-deps", "npm-audit", "verifactu-compat", "layer1", "layer2", "offline-suite", "verify-cart", "verify-transactions", "verify-tpv", "eslint"]) {
         assert.ok(workflow.includes("steps." + stepId + ".outcome"), "missing observed outcome for " + stepId);
     }
     assert.ok(workflow.includes("no ejecuta Wix Preview/Runtime"));
