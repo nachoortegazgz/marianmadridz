@@ -1,5 +1,6 @@
 import { parseTapSummary } from "./tapSummary.mjs";
-// Runner canónico: ejecuta todas las suites con el loader de mocks (--loader).
+// Runner canónico OFFLINE: ejecuta exclusivamente suites *.test.mjs con adaptadores Wix simulados.
+// Los runners de navegador/Runtime viven fuera de este directorio y se invocan desde workflows propios.
 // Uso: node --no-warnings --loader ./src/backend/tests/loader.mjs src/backend/tests/run-all.mjs
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
@@ -11,10 +12,9 @@ const root = join(here, '..', '..', '..');
 // Node interpreta --loader como URL. Convertir rutas absolutas evita que
 // Windows trate "C:\\..." como un esquema URL (ERR_UNSUPPORTED_ESM_URL_SCHEME).
 const loaderUrl = pathToFileURL(join(here, 'loader.mjs')).href;
-// ZC-08: incluye *.test.mjs y runners E2E *.runner.mjs (audit.e2e.runner);
-// el filtro anterior dejaba la auditoria heredada fuera del gate canonico.
+// No incorporar *.runner.mjs: el loader sustituye los módulos Wix por mocks y no puede certificar Runtime.
 const suites = readdirSync(here)
-  .filter((f) => (f.endsWith('.test.mjs') || f.endsWith('.runner.mjs')) && !f.startsWith('_dbg') && f !== 'run-all.mjs')
+  .filter((f) => f.endsWith('.test.mjs') && !f.startsWith('_dbg'))
   .sort();
 
 let totalPass = 0;

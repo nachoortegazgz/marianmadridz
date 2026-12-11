@@ -1,4 +1,5 @@
 name: Backend offline quality gates
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
   push:
@@ -15,6 +16,10 @@ permissions:
   contents: read
   statuses: write
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: backend-offline-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -28,6 +33,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -37,6 +44,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Verify package and lockfile synchronization
+        id: package-lock
         run: |
           node <<'NODE'
           const fs = require("node:fs");
@@ -72,6 +80,7 @@ jobs:
           NODE
 
       - name: Validate published-site smoke and authenticated TPV runner syntax
+        id: runner-syntax
         run: |
           node --check scripts/wix-runtime-site-smoke.mjs
           node --check scripts/wix-published-site-tpv-e2e.mjs
@@ -79,9 +88,11 @@ jobs:
           node --check scripts/published-site-url-guard.mjs
 
       - name: Install locked dependencies
+        id: install-deps
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
       - name: Verify critical dependencies
+        id: critical-deps
         run: |
           node --input-type=module <<'NODE'
           for (const packageName of ["@wix/ecom", "@wix/bookings", "@wix/crm"]) {
@@ -138,6 +149,7 @@ jobs:
           retention-days: 30
 
       - name: Verify VeriFactu package CommonJS compatibility in Node
+        id: verifactu-compat
         run: |
           npm install --prefix "$RUNNER_TEMP/verifactu-a" --ignore-scripts --no-audit --no-fund --no-save \
             @verifactu-js/core@0.2.1 @verifactu-js/validation@0.1.1 \
@@ -149,37 +161,44 @@ jobs:
             node scripts/verify-verifactu-package-compat.cjs
 
       - name: Run Layer 1
+        id: layer1
         run: npm run test:layer1
 
       - name: Run Layer 2
+        id: layer2
         run: npm run test:layer2
 
       - name: Run complete offline suite
+        id: offline-suite
         run: npm test
 
       - name: Verify Wix eCommerce cart SDK
+        id: verify-cart
         run: npm run verify:wix-ecom-cart-v2
 
       - name: Verify Wix eCommerce transactions SDK
+        id: verify-transactions
         run: npm run verify:wix-ecom-order-transactions
 
       - name: Verify Wix TPV SDK
+        id: verify-tpv
         run: npm run verify:wix-tpv-native-sdk
 
       - name: Set up Node 20 for ESLint
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "20.19.0"
 
       - name: Run ESLint
+        id: eslint
         run: npm run lint
 
       - name: Publish required commit status
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          STATUS_STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
-          STATUS_DESCRIPTION: ${{ job.status == 'success' && 'Backend quality gates passed' || 'Backend quality gates failed' }}
+          STATUS_STATE: ${{ job.status == 'success' && 'success' || job.status == 'cancelled' && 'error' || 'failure' }}
+          STATUS_DESCRIPTION: ${{ job.status == 'success' && 'Backend quality gates passed' || job.status == 'cancelled' && 'Backend quality gates cancelled' || 'Backend quality gates failed' }}
           TARGET_SHA: ${{ github.event.pull_request.head.sha }}
           TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -191,3 +210,56 @@ jobs:
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$TARGET_SHA" \
             -d "$payload"
+
+      - name: Publish offline quality summary
+        if: always()
+        env:
+          JOB_RESULT: ${{ job.status }}
+          PACKAGE_LOCK_RESULT: ${{ steps.package-lock.outcome }}
+          RUNNER_SYNTAX_RESULT: ${{ steps.runner-syntax.outcome }}
+          CRITICAL_DEPS_RESULT: ${{ steps.critical-deps.outcome }}
+          VERIFACTU_COMPAT_RESULT: ${{ steps.verifactu-compat.outcome }}
+          INSTALL_DEPS_RESULT: ${{ steps.install-deps.outcome }}
+          AUDIT_RESULT: ${{ steps.npm-audit.outcome }}
+          LAYER1_RESULT: ${{ steps.layer1.outcome }}
+          LAYER2_RESULT: ${{ steps.layer2.outcome }}
+          OFFLINE_SUITE_RESULT: ${{ steps.offline-suite.outcome }}
+          CART_SDK_RESULT: ${{ steps.verify-cart.outcome }}
+          TRANSACTIONS_SDK_RESULT: ${{ steps.verify-transactions.outcome }}
+          TPV_SDK_RESULT: ${{ steps.verify-tpv.outcome }}
+          ESLINT_RESULT: ${{ steps.eslint.outcome }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          const rows = [
+            ["Sincronización package/lockfile", process.env.PACKAGE_LOCK_RESULT],
+            ["Sintaxis de runners Wix", process.env.RUNNER_SYNTAX_RESULT],
+            ["Dependencias críticas", process.env.CRITICAL_DEPS_RESULT],
+            ["Instalación npm ci", process.env.INSTALL_DEPS_RESULT],
+            ["Compatibilidad CommonJS VeriFactu", process.env.VERIFACTU_COMPAT_RESULT],
+            ["Auditoría npm", process.env.AUDIT_RESULT],
+            ["Layer 1", process.env.LAYER1_RESULT],
+            ["Layer 2", process.env.LAYER2_RESULT],
+            ["Suite offline completa", process.env.OFFLINE_SUITE_RESULT],
+            ["Wix eCommerce cart SDK", process.env.CART_SDK_RESULT],
+            ["Wix eCommerce transactions SDK", process.env.TRANSACTIONS_SDK_RESULT],
+            ["Wix TPV SDK", process.env.TPV_SDK_RESULT],
+            ["ESLint", process.env.ESLINT_RESULT],
+          ];
+          const normalize = (value) => value || "not-run";
+          const lines = [
+            "## Backend offline quality gates",
+            "",
+            "| Comprobación | Resultado observado |",
+            "|---|---|",
+            ...rows.map(([name, result]) => "| " + name + " | " + normalize(result) + " |"),
+            "",
+            "- Resultado del job: " + process.env.JOB_RESULT,
+            "- SHA: " + process.env.COMMIT_SHA,
+            "- Ejecución: " + process.env.RUN_URL,
+            "- Alcance: pruebas offline, validadores SDK y lint. Este job no ejecuta Wix Preview/Runtime, no escribe en CMS y no acredita E2E real.",
+            "",
+          ];
+          console.log(lines.join("\n"));
+          NODE

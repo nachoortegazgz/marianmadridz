@@ -1,4 +1,5 @@
 name: Wix Preview Sandbox — authenticated TPV read-only
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
   workflow_dispatch:
@@ -12,13 +13,16 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: wix-preview-sandbox-tpv
   cancel-in-progress: false
 
 jobs:
   preview-authenticated-readonly:
-    if: github.event_name == 'workflow_dispatch'
     name: Wix Editor Preview Sandbox — authenticated TPV read-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -91,12 +95,11 @@ jobs:
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
       - name: Run authenticated read-only TPV checks against Wix Preview Sandbox
-        env:
-          PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}/playwright/node_modules
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
           test "$WIX_TPV_E2E_MODE" = "read-only"
+          test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
 
