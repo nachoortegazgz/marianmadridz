@@ -110,9 +110,10 @@ La intervención elimina seis símbolos muertos y ajusta un contrato offline; ac
 
 ## Revisión M365 SharePoint y Power Automate — 2026-12-11
 
-- [Verificado en navegador autenticado] Las carpetas `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019` heredan permisos. Owners: control total; Members: editar; Visitors: leer.
-- [Verificado en navegador autenticado] `08_Auditoria_y_Trazabilidad` muestra Owners, Members (editar) y Visitors (leer), además del grupo propietario moderno. La herencia de 08 no se comprobó en la página avanzada.
-- [Verificado en navegador autenticado] Power Automate abre en `marianmadrid (default)`. La vista `My flows` no mostró flujos listados. No se crearon ni activaron flujos.
-- [Verificado en esta sesión] El catálogo de conectores Manus no incluye conectores habilitados SharePoint o Power Automate; esto no demuestra el estado de conexiones dentro del tenant Microsoft.
-- [No ejecutado] Los ACL únicos propuestos para 05, 07 y 08 requieren confirmación específica porque implican romper herencia y retirar o rebajar acceso de grupos del sitio. Los destinos de Teams y correo para flujos siguen sin especificar.
-- Dossier: [resolución SharePoint y Power Automate 2026-12-11](integraciones/DOSSIER-RESOLUCION-BLOQUEOS-SHAREPOINT-POWER-AUTOMATE-2026-12-11.md).
+- [Verificado por lectura REST autenticada 2026-12-11] Se aplicó ACL único a `05_Paquetes_Gestoria_Trimestral` (elemento 5): Propietarios Full Control, sin asignación de Members/Visitors.
+- [Ejecutado y verificado por lectura REST autenticada 2026-12-11] Se rompió herencia en `07_Laboral_RD8_2019` (elemento 7), eliminando principals 5 y 4. `HasUniqueRoleAssignments=true`; Propietarios conserva Full Control.
+- [Ejecutado y verificado por lectura REST autenticada 2026-12-11] Se rompió herencia en `08_Auditoria_y_Trazabilidad` (elemento 8), se retiró Visitors y se dejó Members en Read. `HasUniqueRoleAssignments=true`; read-back devolvió Propietarios Full Control e Integrantes Read.
+- [Verificado en Power Automate autenticado 2026-12-11] Entorno `marianmadrid (default)`: **All flows** mostró “You don't have any flows”; Connections mostró “No connections”. No se creó ni activó ningún flujo.
+- [No comprobado] Conexión Wix Runtime, carga de archivo, checksum read-back E2E y acceso de Power Automate a SharePoint/Teams/Outlook. La carpeta `_QA_SINTETICO` no aparecía en el listado raíz; el código Wix puede crearla al ejecutar el transporte.
+- [Pendiente] No hay destino de Teams/correo confirmado. Ningún dato fue enviado a AEAT; Power Automate no está configurado como SIF ni como remitente Veri*Factu.
+- Dossier actualizado con resultados y pasos pendientes: [resolución SharePoint y Power Automate 2026-12-11](integraciones/DOSSIER-RESOLUCION-BLOQUEOS-SHAREPOINT-POWER-AUTOMATE-2026-12-11.md).

@@ -1,66 +1,63 @@
-# Dossier de estado y resolución de bloqueos — SharePoint, Power Automate y Wix
+# Dossier de estado y resolución — SharePoint, Power Automate y Wix
 
-**Fecha de verificación:** 2026-12-11
-**Cuenta observada:** Admin Marian Madrid
-**Entorno Power Automate:** `marianmadrid (default)`
-**Sitio SharePoint:** `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`
-**Biblioteca:** `MarianMadrid_RegistroFiscal`
-**Repositorio:** `nachoortegazgz/marianmadridz`, rama `feat/capa3-sharepoint-auto-sync`
+**Verificación:** 2026-12-11, cuenta observada `Admin Marian Madrid`.
+**Entorno Power Automate:** `marianmadrid (default)`.
+**SharePoint:** `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`, lista `e5041520-5d71-46fa-9553-cb2c74faaf01`.
+**Repositorio:** `nachoortegazgz/marianmadridz`, rama `feat/capa3-sharepoint-auto-sync`.
 
-## Resultado
+## Resultado operativo
 
-Se verificó que las carpetas `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019` heredan los permisos de su elemento padre. Actualmente los grupos estándar del sitio les conceden control total a Owners, edición a Members y lectura a Visitors. La carpeta `08_Auditoria_y_Trazabilidad` muestra esos mismos cuatro grupos; la herencia específica de esta carpeta no se confirmó en la página avanzada.
+Se aplicaron los tres ACL exactos autorizados y se verificaron por lectura REST posterior. Las carpetas ahora tienen permisos únicos. Owners conserva control total; en 05 y 07 no hay asignaciones para Members ni Visitors; en 08 Members tiene lectura y Visitors no tiene asignación.
 
-Power Automate abrió con la cuenta administrativa y mostró el entorno predeterminado. La vista **My flows** no mostró flujos listados. No se creó ni activó ningún flujo en esta revisión. No se tocaron ACL, grupos, archivos, metadatos ni contenido Wix.
+Power Automate muestra cero flujos incluso en el filtro **All flows** y cero conexiones en el entorno `marianmadrid (default)`. No se creó ni activó ningún flujo. Sin conexión SharePoint, sin carpeta QA listada previamente y sin destinos Teams/correo confirmados, no hay una automatización funcional que activar con seguridad. La integración Wix→SharePoint continúa sin prueba Wix Runtime/E2E.
 
-## Acciones y evidencias
+## ACL SharePoint aplicados y comprobados
 
-| Área | Acción | Resultado comprobado |
+| Carpeta | ACL final verificado | Comprobación |
 |---|---|---|
-| Repositorio | Se inspeccionó rama, HEAD y árbol; el remoto autorizado había avanzado y se actualizó el checkout mediante `git merge --ff-only`. | Baseline de trabajo sincronizado en `3f928c83d30dd4017311ff8c65e33a6d01ac9950`; árbol limpio antes de este dossier. No se usó `origin`, que apunta a otro repositorio. |
-| SharePoint 05 | Se abrió Manage Access y luego la página Permissions avanzada. | Banner explícito: la carpeta hereda permisos del padre. La página lista Integrantes — Edit, Propietarios — Full Control y Visitantes — Read. La interfaz también muestra el grupo Owner de Microsoft 365. |
-| SharePoint 07 | Se abrió Manage Access y la página Permissions avanzada. | Banner explícito: la carpeta hereda permisos del padre. Se listan los mismos permisos estándar: Integrantes — Edit, Propietarios — Full Control y Visitantes — Read. |
-| SharePoint 08 | Se revisaron los elementos de la carpeta y los grupos en Manage Access. | Contiene `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema` y `Logs_Integridad_HashChain`. La interfaz muestra los grupos Propietarios (Owner), Visitantes (Can view) e Integrantes (Can edit), además del grupo propietario moderno. No se modificaron permisos. |
-| Power Automate | Se abrió el portal, el selector de entorno y **My flows**. | La cuenta admin aparece en el entorno `marianmadrid (default)`. La vista My flows mostró “Searching for {0} found 0 flows”. No se creó, cambió ni activó automatización. |
-| Conectores de esta sesión | Se buscaron conectores SharePoint y Power Automate. | Ningún conector de esos nombres está habilitado en la sesión Manus. Esto no impidió abrir el portal de Power Automate en el navegador, pero tampoco acredita las conexiones de SharePoint, Teams u Outlook dentro del tenant. |
-| Wix → SharePoint | Se conserva el estado técnico documentado a 2026-12-09. | El código de Capa 3 restringe la ruta de transporte a `_QA_SINTETICO`, crea sin sobrescritura y verifica el contenido mediante read-back SHA-256. No se ejecutó una llamada Wix Runtime o prueba E2E en esta sesión. |
+| `05_Paquetes_Gestoria_Trimestral` (elemento 5) | Propietarios — Full Control. Sin asignaciones Members y Visitors. | `HasUniqueRoleAssignments=true`; asignaciones REST: solo Propietarios — Full Control. Aplicado antes de esta continuación y vuelto a leer. |
+| `07_Laboral_RD8_2019` (elemento 7) | Propietarios — Full Control. Sin asignaciones Members y Visitors. | Herencia rota; eliminación de principal 5 y 4 respondió HTTP 200; read-back: solo Propietarios — Full Control. |
+| `08_Auditoria_y_Trazabilidad` (elemento 8) | Propietarios — Full Control; Integrantes/Members — Read. Sin asignación Visitors. | Herencia rota; eliminación de principales 5 y 4 respondió HTTP 200; adición de Read a principal 5 respondió HTTP 200; read-back: Propietarios — Full Control e Integrantes — Read. |
 
-## Configuración de permisos pendiente de aprobación específica
+La lectura REST confirmó `HasUniqueRoleAssignments=true` para los tres elementos. No se añadieron grupos ni usuarios. El procedimiento de romper herencia y gestionar asignaciones usa la interfaz REST de SharePoint documentada por Microsoft [1]. La pertenencia interna de los grupos no se alteró.
 
-La propuesta recibida pide lo siguiente:
+## Inspección Power Automate
 
-| Carpeta | Configuración propuesta | Operación que implica |
-|---|---|---|
-| `05_Paquetes_Gestoria_Trimestral` | Owners: control total. Members y Visitors: sin acceso. | Romper herencia y retirar a esos grupos del ACL propio de la carpeta. |
-| `07_Laboral_RD8_2019` | Owners: control total. Members y Visitors: sin acceso. | Romper herencia y retirar a esos grupos del ACL propio de la carpeta. |
-| `08_Auditoria_y_Trazabilidad` | Owners: control total. Members: lectura. Visitors: sin acceso. | Romper herencia; reducir Members de edición a lectura y retirar Visitors. |
+En `My flows` y después en **All flows**, el portal mostró el texto “You don't have any flows” y “Searching for {0} found 0 flows”. En **Connections** mostró “No connections” y “You don't have any connections yet”. Estas pantallas describen los flujos disponibles para esta cuenta en el entorno seleccionado; no constituyen inventario administrativo de otros entornos o cuentas.
 
-Estas operaciones crearían permisos únicos en cada carpeta. El cambio puede eliminar acceso efectivo que hoy reciben usuarios por los grupos del sitio. SharePoint documenta que romper la herencia genera un ámbito ACL único y recomienda limitar dichos ámbitos; por eso no se aplicó ningún cambio durante esta revisión [1]. No se añadirán miembros ni grupos nuevos sin verificar su composición.
+El listado raíz de `MarianMadrid_RegistroFiscal` no incluía `_QA_SINTETICO` en la inspección previa. En cambio, el código Wix actual permite crear esa carpeta si falta. El nombre y comportamiento se encuentran en `src/backend/exports/sharePointGraph.js`, constantes `SYNTHETIC_QA_ROOT` y funciones `ensureTargetFolder`/`ensureChildFolder`.
 
-**Confirmación requerida para ejecutar ACL:** confirmar literalmente que se autoriza romper herencia y aplicar los tres ACL de la tabla, incluyendo la retirada de acceso de Members y Visitors en `05` y `07`, y la reducción de Members a lectura y retirada de Visitors en `08`.
+Microsoft documenta **When a file is created (properties only)** como el trigger aplicable para vigilar archivos de SharePoint; el trigger anterior por carpeta figura como obsoleto [2]. Sin una conexión SharePoint de Power Automate no se puede guardar ni ejecutar ese trigger. No hay conector Wix ni flujo observado que lea colecciones CMS directamente. La vía documentada en código es Wix backend → Microsoft Graph → carpeta de SharePoint; Power Automate sería una etapa posterior a la creación del archivo, no el origen de esa transferencia.
 
-## Automatizaciones pendientes de definición
+No se validaron conexiones de Outlook o Teams. El equipo/canal y los destinatarios de correo no están identificados. Por ello no se crearon acciones de notificación ni se enviaron mensajes. Tampoco se configuró un resumen programado.
 
-El borrador propone un aviso al crear archivos y un resumen diario a las 18:00. La documentación oficial recomienda el trigger **When a file is created (properties only)**; el trigger **When a file is created in a folder** está marcado como deprecated [2]. La implementación debe restringir los eventos de Wix a la carpeta `_QA_SINTETICO`, sin reenviar documentos de otras áreas.
+## Alcance del transporte Wix existente
 
-La carpeta `_QA_SINTETICO` no figura en el listado raíz de la biblioteca revisado en esta sesión. Debe existir antes de crear el trigger por carpeta. La política QA del proyecto limita las notificaciones externas al destinatario QA autorizado; no se activarán envíos a equipos, canales o direcciones sin identificar y validar.
+[Verificado en código] `sharePointGraph.js` restringe la clasificación a `SYNTHETIC_TEST`, valida el checksum declarado, solicita token app-only de Graph con los secretos Wix, exige que el drive sea `MarianMadrid_RegistroFiscal`, escribe en `_QA_SINTETICO` sin sobrescribir (`conflictBehavior=fail`) y calcula SHA-256 de una lectura posterior para compararlo con el esperado.
 
-No se pudo completar un flujo porque faltan dos destinos efectivos: el equipo/canal de Teams y el destinatario o lista de correo para Outlook. Tampoco se validaron en el portal las conexiones SharePoint, Teams y Outlook ni la licencia efectiva del usuario/flujo. Microsoft explica que los flujos automatizados y programados usan el contexto de licencia del propietario y que Microsoft 365 admite conectores estándar, mientras que las funciones premium requieren cobertura adicional [3]. El envío a Teams exige seleccionar equipo/canal o chat específico y una conexión válida [4].
+[No comprobado] Adquisición válida del token desde Wix Runtime, carga real de un archivo, read-back de SHA-256 desde Wix Runtime, conexión a colecciones en el entorno Wix, PATCH/read-back de metadatos, señal `C3_PACKAGE_VERIFIED` o ejecución E2E. No se modificaron colecciones CMS ni ledgers.
 
-**Datos necesarios para crear y activar los flujos:** nombre del equipo y canal para alertas y resumen, destinatario(s) de correo para cada notificación, y autorización para activarlos una vez guardados. Mientras falten estos valores, no se enviarán comunicaciones ni se dejarán automatizaciones activas con destinos supuestos.
+## Límite fiscal y laboral
 
-## Decisiones y límites de esta revisión
+El Reglamento aprobado por el RD 1007/2023 exige que el sistema informático que soporta la facturación garantice integridad, conservación, accesibilidad, legibilidad, trazabilidad e inalterabilidad de los registros; contempla además la remisión a la Administración tributaria. La modalidad VERI*FACTU requiere envío efectivo y continuado de registros con las condiciones reglamentarias [3]. Un flujo de archivo SharePoint, una copia SHA-256 o un estado de Power Automate no acredita por sí mismo esos requisitos ni convierte SharePoint en SIF.
 
-- No se cambió la ACL de la biblioteca ni de ninguna carpeta.
-- No se creó, editó, importó ni activó ningún flujo de Power Automate.
-- No se compartieron enlaces de archivo o carpeta ni se enviaron correos o mensajes Teams.
-- No se agregaron miembros o grupos y no se alteraron archivos, metadatos o colecciones Wix.
-- Se mantiene `Sites.Selected` y el grant Wix limitado al sitio objetivo; no se intentó elevar permisos de la aplicación.
-- El estado Wix → SharePoint sigue siendo implementación de código con pruebas offline históricas. La conexión Runtime y la prueba E2E permanecen sin comprobar.
+El RDL 43/2026, publicado el 25-11-2026, modificó los plazos de adaptación del RD 1007/2023 vinculándolos al último plazo de implantación de la factura electrónica obligatoria [4]. Este dossier no calcula el plazo individual de Marian Madrid ni declara cumplimiento fiscal. No se conectó el flujo con AEAT y no se envió ningún registro fiscal.
+
+El ACL de `07_Laboral_RD8_2019` limita el acceso del grupo Members y Visitors conforme a la autorización recibida. Esta actuación no verifica la integridad del registro horario, su retención ni el cumplimiento laboral completo.
+
+## Decisiones y pendientes concretos
+
+- ACL de 05, 07 y 08 aplicados con los niveles autorizados y comprobados; no tocar el ACL de la biblioteca o de otros documentos.
+- No se creó ni activó Power Automate. El entorno seleccionado carece de conexiones y flujos visibles.
+- El próximo paso de automatización es establecer una conexión SharePoint de Power Automate con identidad y permisos definidos, verificar acceso únicamente al sitio objetivo, luego configurar un flujo QA restringido a `_QA_SINTETICO` con trigger vigente y acciones verificables. No asumir aún que Power Automate puede replicar el cálculo SHA-256 del backend.
+- Mantener como alternativa de notificación solo el destinatario QA autorizado por `QA-TESTING-POLICY.md`; Teams/Outlook quedan sin destino validado.
+- La llamada Wix Runtime y la prueba sintética de extremo a extremo siguen pendientes. La conexión directa existente en código no equivale a una conexión operativa.
+- Mantener `Sites.Selected` y grant Wix `write` limitado al sitio objetivo. No elevar permisos ni exponer secretos.
 
 ## Referencias oficiales
 
-[1]: https://learn.microsoft.com/sharepoint/manage-permission-scope "Manage permission scopes in SharePoint"
-[2]: https://learn.microsoft.com/sharepoint/dev/business-apps/power-automate/sharepoint-connector-actions-triggers "SharePoint connector actions and triggers in Power Automate"
-[3]: https://learn.microsoft.com/power-platform/admin/power-automate-licensing/faqs#office-365-license-questions "Power Automate licensing FAQ"
-[4]: https://learn.microsoft.com/power-automate/teams/send-a-message-in-teams "Send a message in Teams using Power Automate"
+[1]: https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/set-custom-permissions-on-a-list-by-using-the-rest-interface "Set custom permissions on a list by using the REST interface".
+[2]: https://learn.microsoft.com/en-us/sharepoint/dev/business-apps/power-automate/sharepoint-connector-actions-triggers "SharePoint connector actions and triggers".
+[3]: https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840 "Real Decreto 1007/2023, texto consolidado; artículos 8 y siguientes".
+[4]: https://www.boe.es/buscar/doc.php?id=BOE-A-2026-24701 "Real Decreto-ley 43/2026, disposición final primera".
+[5]: https://learn.microsoft.com/en-us/power-automate/teams/send-a-message-in-teams "Enviar mensajes a Teams desde Power Automate".
