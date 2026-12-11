@@ -429,3 +429,51 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - Los WebMethods manuales siguen disponibles con autorización de gestor; el guard del transporte limita la entrega a datos sintéticos. El agregador/normalizador heredado sigue existiendo y no queda convertido en raw.
 - Pendiente revisión de writers/callers y contratos en `events.js`, `crons.js`, `refundTransactions.js`, TPV, `cajas.web.js`, `eventLog.js`, `fiscalAggregator.web.js`, `exportCore.js`, `exportContract.js`, outbox y writers de jornada/inventario. Detalle y criterio de aceptación en `RAW-SOURCE-REPOSITORY-ACTION-PLAN.md`.
 - No se ha desplegado ni sincronizado Wix, creado/activado secretos, ejecutado Runtime, modificado SharePoint ni habilitado producción.
+
+
+---
+
+## 14. Consolidación de sesión — 2026-12-11 09:37 CET
+
+**HEAD verificado de `main`:** `18d3af057cd856010179bc6c4045033e5976dff0` (commit #1081, 2026-12-11 08:37:14Z). Este apartado prevalece sobre cualquier estado anterior de PR, Capa 3 o Fase 3 que no coincida con esta lectura.
+
+### Integraciones posteriores al corte anterior
+
+- **PR #1074 — Fase 3 AEAT:** MERGED por squash en `c93d65c5983554918e48a14094cae5e187d6aec2`. Integra gateway FastAPI TEST_EXTERNAL, autenticación HMAC con nonce anti-replay, cola técnica PostgreSQL, cifrado Fernet, worker SOAP mTLS, validación XSD de respuestas, ConsultaLR, reconciliación de resultados inciertos y puente Wix. Wix sigue siendo SSOT del ledger/outbox.
+- **PR #1079 — documentación:** MERGED; registra la integración #1074 y su CI post-merge. El documento específico es `docs/integraciones/AEAT-PHASE3-GATEWAY-STATUS-2026-12-11.md`.
+- **PR #1076 — ADR raw-source Capa 3:** MERGED; define captura de eventos y documentos originales atómicos Wix → SharePoint. No es el gateway fiscal AEAT.
+- **PR #1081 — hardening Capa 3:** MERGED en este HEAD. `sharePointGraph.js` limita la entrega a `SYNTHETIC_TEST`, exige `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY=true`, bloquea `PRODUCTION_CANDIDATE` y `jobs.config` retira los crons automáticos de entrega C3. El exportador agregado heredado no se convierte en capturador raw.
+
+### Fase 3 AEAT — estado real
+
+**[Verificado en código]** Gateway, API, worker, storage, seguridad, validación, bridge Wix y contratos están integrados en `main`.
+
+**[Ejecutado en CI/offline]** Para el HEAD pre-merge de #1074:
+- AEAT validator + gateway run [48744055279](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055279): SUCCESS; 12 tests de validador y 20 de gateway; 6 XSD compilados, 2 operaciones WSDL y compilación Python.
+- Backend run [48744055189](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055189): SUCCESS; 139 suites / 1.219 PASS / 0 FAIL.
+- Gitleaks run [48744061017](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061017): SUCCESS, sin leaks.
+- Post-merge #1074: Gitleaks [48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250) SUCCESS; backend [48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344) SUCCESS, 139 suites / 1.219 PASS / 0 FAIL.
+- No se ha observado evidencia de CI sobre el HEAD actual #1081; no se atribuye el PASS anterior a ese commit.
+
+**[No comprobado / bloqueado]**
+- Wix CMS: la lectura de 2026-12-11 encontró 42 colecciones y no encontró `AeatFiscalLedger` ni `AeatFiscalOutbox`. El contrato de provisión sigue pendiente; sin ambas colecciones no hay writer/bridge operativo.
+- Render: Blueprint `exs-dcdqnqmk1f9s739jn5h0` creado con `autoSync=false`; el plan falló con `need_payment_info`. No se crearon Postgres/API/worker ni se aceptaron costes.
+- Certificado cliente AEAT TEST, Secret Files PEM, mTLS real, secretos Wix `MM_AEAT_GATEWAY_URL` y `MM_AEAT_GATEWAY_HMAC_SECRET`: pendientes.
+- Wix Runtime/Preview, sincronización de WebMethods, cron, envío AEAT y ConsultaLR real: no ejecutados.
+- No se escribió CMS, no se publicó Wix, no se llamó a AEAT y no se habilitó PRODUCTION.
+
+**Resultado:** Fase 3 de software integrada; Fase 3 operativa/external NO-GO. No marcarla como terminada end-to-end.
+
+### PR abiertas observadas en GitHub
+
+- #1052 AEAT mainline integration: abierta, Draft, 246 commits; divergente y 38 commits detrás del main observado en la comparación previa. No fusionar como bloque; el gateway Fase 3 ya está integrado por #1074. Revisar cualquier residuo funcional antes de cerrar.
+- #1053 Runtime QA closeout: abierta, Draft, 50 commits; 38 commits detrás en la comparación previa. CI SUCCESS sobre su SHA, pero no se ejecutó Wix Runtime. No fusionar sin rebase y revisión del diff actualizado.
+- #1060 SharePoint auto sync: abierta y obsoleta respecto a #1076/#1081; su automatización de entrega productiva contradice el ADR raw-source y el hardening fail-closed. No fusionar.
+- #1072 QR SVG TEST_EXTERNAL: abierta, Draft, 6 commits; trabajo de Fase 4, no bloquea la integración Fase 3. No fusionar sin actualizar base, revisar CI y validar el diff.
+
+### Directrices de cierre
+
+- No fusionar PR divergentes ni considerar CI de SHA antiguo como CI del HEAD actual.
+- Mantener Capa 3 SharePoint en modo sintético QA; sin crons de entrega automática ni entrega productiva.
+- Mantener AEAT exclusivamente TEST_EXTERNAL. No provisionar CMS Live, no desplegar Render, no crear costes, no añadir certificados ni configurar secretos sin el gate/autorización correspondiente.
+- No declarar GO comercial/fiscal. Estado global: **NO-GO comercial y fiscal**.

@@ -142,3 +142,12 @@ PR [#1069](https://github.com/nachoortegazgz/marianmadridz/pull/1069) se fusion�
 - Los errores inesperados se normalizan a un código seguro, se registran con `traceId` y `transactionId`, y no exponen `error.message` al cliente.
 - CI #1069: Backend [run 48734542630](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542630) SUCCESS, Layer 1 52 suites/640 PASS, Layer 2 26/289 PASS, total 139 suites/1.219 PASS/0 FAIL; secret scan [run 48734542652](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542652) SUCCESS.
 - **[No comprobado]** Runtime Wix, CMS read-back y remisión AEAT siguen pendientes.
+
+
+---
+
+## Actualización de Fase 3 tras merge #1074 — 2026-12-11 09:37 CET
+
+La Fase 3 de software dejó de estar pendiente de implementación: PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074) se fusionó en `main` por squash en `c93d65c5983554918e48a14094cae5e187d6aec2`. El gateway/worker, el puente Wix, el parser de respuestas y ConsultaLR están integrados en código; sus CI pre-merge y post-merge constan SUCCESS en el informe [AEAT-PHASE3-GATEWAY-STATUS](AEAT-PHASE3-GATEWAY-STATUS-2026-12-11.md).
+
+Persisten los gates operativos: `AeatFiscalLedger` y `AeatFiscalOutbox` no existen en el catálogo Wix leído; Blueprint Render no planificó recursos por `need_payment_info`; certificado mTLS, secretos Wix, sincronización y Runtime no están verificados. No se ha llamado a AEAT. TEST_EXTERNAL exclusivo; PRODUCTION bloqueado; **NO-GO fiscal**.

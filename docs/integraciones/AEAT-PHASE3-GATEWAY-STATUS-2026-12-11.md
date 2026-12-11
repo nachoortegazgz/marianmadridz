@@ -52,3 +52,14 @@ La consulta de solo lectura a Wix Data Collections API devolvió 42 colecciones 
 ## Estado
 
 Fase 3 está integrada en `main`, pero no operativa hasta provisionar las colecciones Wix, completar facturación y aprobar el Blueprint Render, cargar el certificado de pruebas, configurar los dos secretos Wix y superar Runtime/AEAT TEST_EXTERNAL. No declarar GO fiscal antes de esas pruebas.
+
+
+---
+
+## Cierre de integración — 2026-12-11 09:37 CET
+
+PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074) está MERGED en `main` mediante squash commit `c93d65c5983554918e48a14094cae5e187d6aec2`. La actualización documental #1079 también está integrada. El HEAD actual de `main` al cierre de esta sesión es `18d3af057cd856010179bc6c4045033e5976dff0` (incluye #1081, que endurece Capa 3 SharePoint; no altera el gateway AEAT).
+
+El software de Fase 3 está integrado y tiene CI pre-merge y post-merge SUCCESS documentada. **No equivale a operación externa**: siguen pendientes las dos colecciones CMS, infraestructura Render (el Blueprint falló por `need_payment_info`), certificado/Secret Files, secretos Wix, sincronización/Runtime, mTLS real y prueba AEAT TEST_EXTERNAL.
+
+No provisionar CMS ni Render, no aceptar costes ni configurar certificados/secrets desde esta rama. Mantener `PRODUCTION` bloqueado. Resultado: **código Fase 3 integrado; operación NO-GO**.
