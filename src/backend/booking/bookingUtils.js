@@ -88,6 +88,17 @@ export function normalizeExposureDurationMinutes(value) {
     return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
 }
 
+/**
+ * Compare the measured F1/F2 interval with the catalog exposure duration.
+ * Invalid or missing catalog values never match, including a zero-minute gap.
+ */
+export function exposureGapMatches(actualGapMinutes, exposureMinutes) {
+    const expected = normalizeExposureDurationMinutes(exposureMinutes);
+    const actual = Number(actualGapMinutes);
+    if (expected === null || !Number.isFinite(actual)) return false;
+    return actual === expected;
+}
+
 // ============================================================================
 // NORMALIZACION DE COMPARACION (UTILS-15)
 // ============================================================================
