@@ -1723,7 +1723,7 @@ return result;
  * DEDUPE_KEY and LEDGER_IDEMPOTENCY are durable claims and are deliberately
  * excluded from this observational scan. WEBHOOK_EVENT is a separate immutable ledger.
  */
-/** Observa controles terminales caducados; conserva la evidencia y no elimina filas. */
+/** Scans expired terminal controls; preserves evidence and does not delete rows. */
 export async function cleanExpiredBookingControl() {
     const traceId = makeTraceId("cron-booking-control-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
