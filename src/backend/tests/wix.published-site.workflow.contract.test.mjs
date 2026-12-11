@@ -17,13 +17,18 @@ test("published-site smoke runs only on main push or explicit dispatch and never
 });
 
 
-test("Wix Preview Sandbox bridge workflow is manual/push-only, pinned to the test route and read-only", async () => {
+
+test("Wix Preview Sandbox workflow requires authenticated state and performs read-only checks", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
+    assert.match(workflow, /^  workflow_dispatch:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.match(workflow, /WIX_PREVIEW_URL: https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: bridge-smoke/);
+    assert.match(workflow, /WIX_PREVIEW_URL: \\$\{\\{ inputs\\.preview_url \\}\\}/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /secrets\.WIX_PREVIEW_STORAGE_STATE_JSON/);
+    assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
+    assert.match(workflow, /Remove private Preview storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
-    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_STORAGE_STATE_PATH/);
+    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|session-open|e2e/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
