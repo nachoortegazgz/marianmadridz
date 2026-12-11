@@ -655,6 +655,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     if (!nativeService || nativeId !== serviceId) {
         throw new Error("NATIVE_BOOKING_SERVICE_NOT_FOUND");
     }
+    // Prevent a native F1 slot from silently extending the dual phase and shifting F2.
     const nativeDurations = nativeService?.schedule?.availabilityConstraints?.durations;
     if (!Array.isArray(nativeDurations) || nativeDurations.length !== 1) {
         const error = new Error("Wix Bookings service must expose exactly one supported duration for this catalog entry");
