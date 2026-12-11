@@ -739,7 +739,7 @@ async function _hasUnmarkedLedgerRows(collection) {
     });
     while (page) {
         if (page.items.some((item) =>
-            !hasPruebaMarker(item)
+            !isSyntheticTestRecord(item)
         )) return true;
         page = page.hasNext ? await page.next() : null;
     }
