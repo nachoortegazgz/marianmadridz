@@ -44,3 +44,10 @@ Los snapshots fechados, auditorías y handoffs de `archive/` se conservan como e
 ## Auditoría de notificaciones Wix Bookings
 
 - [WIX-NOTIFICATION-SAFETY-2026-12-11](WIX-NOTIFICATION-SAFETY-2026-12-11.md): controles de notificación en Create/Cancel/Reschedule y límites no verificados en Runtime.
+
+
+## Registro fuente externo — decisión vigente
+
+- [ADR: repositorio de datos fuente atómicos](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md)
+- [Plan de acción y criterios de aceptación](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md)
+- [Arquitectura física de SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md)
