@@ -11,6 +11,16 @@
 - Las 6 filas no contienen `meta.nativeStatusReconciliation`.
 - `ControlOperativo`: 128 filas; 0 marcadores `WEBHOOK_EVENT` con `payload.eventType=BOOKING_CANCELED`; 0 alertas `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED`; 0 alertas `BOOKING_PROJECTION_RECONCILIATION_REQUIRED`.
 
+## Revalidación read-only — 2026-12-11
+
+Se repitió la consulta CMS + Bookings Reader V2 por cada `bookingId`:
+- 17/17 proyecciones encontraron su reserva nativa.
+- Se mantienen las mismas 6 divergencias: 2 SIMPLE pagadas, 2 SIMPLE no pagadas y las 2 fases de una pareja DUAL.
+- `ControlOperativo`: 128 registros; 19 marcadores `WEBHOOK_EVENT` totales, 0 con `eventType=BOOKING_CANCELED` y 0 alertas de los dos tipos de reconciliación.
+- Los estados y pagos se leyeron desde los campos `bookingStatus`/`paymentStatus` de CMS y `status`/`paymentStatus` nativos. No se leyeron ni copiaron datos de contacto.
+
+La revalidación confirma que B-05 sigue abierto; no modifica el diagnóstico causal ni autoriza la reconciliación.
+
 ## Código actual
 
 - `src/backend/events.js::wixBookingsV2_onBookingCanceled` existe. Su handler valida el evento Bookings V2, usa idempotencia, lee `CitasF2`, actualiza la proyección y solo después persiste el marcador. Para cancelaciones pagadas sin movimiento fuente único, encola recuperación manual durable; no inventa importes ni escribe un asiento.
