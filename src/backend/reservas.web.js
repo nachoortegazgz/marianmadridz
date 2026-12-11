@@ -637,6 +637,14 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
             error.code = "INVALID_LINKED_PHASES";
             throw error;
         }
+        const linkedPhaseDuration = readNonNegativeMinutes(linkedRes.data.totalDuration);
+        if (linkedPhaseDuration === null || linkedPhaseDuration !== phase2Duration) {
+            const error = new Error(
+                `ServiciosCatalogo linked phase duration (${linkedPhaseDuration}) must equal phase2Duration (${phase2Duration})`
+            );
+            error.code = "INVALID_SERVICE_DURATION";
+            throw error;
+        }
     }
     const nativeService = await withTimeout(
         getNativeServiceElevated(serviceId, {}),
@@ -646,6 +654,21 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const nativeId = _safeTrim(nativeService?._id || nativeService?.id);
     if (!nativeService || nativeId !== serviceId) {
         throw new Error("NATIVE_BOOKING_SERVICE_NOT_FOUND");
+    }
+    // Prevent a native F1 slot from silently extending the dual phase and shifting F2.
+    const nativeDurations = nativeService?.schedule?.availabilityConstraints?.durations;
+    if (!Array.isArray(nativeDurations) || nativeDurations.length !== 1) {
+        const error = new Error("Wix Bookings service must expose exactly one supported duration for this catalog entry");
+        error.code = "INVALID_SERVICE_DURATION";
+        throw error;
+    }
+    const nativeDurationMinutes = readNonNegativeMinutes(nativeDurations[0]?.minutes);
+    if (nativeDurationMinutes === null || nativeDurationMinutes <= 0 || nativeDurationMinutes !== phase1Duration) {
+        const error = new Error(
+            `Wix Bookings duration (${nativeDurationMinutes}) must equal ServiciosCatalogo.phase1Duration (${phase1Duration})`
+        );
+        error.code = "INVALID_SERVICE_DURATION";
+        throw error;
     }
     const nativePrice = nativeService?.payment?.fixed?.price?.value;
     const price = nativeService?.payment?.rateType === "FIXED" &&
