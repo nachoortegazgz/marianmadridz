@@ -7,6 +7,7 @@ import {
     normalizeRecordNature,
     stampRecordNatureForLifecycle,
     getLifecycleRecordNature,
+    assertRecordNatureUnchanged,
 } from "../recordNature.js";
 
 test("RECORD-NATURE-01 identifies only the canonical synthetic marker", () => {
@@ -46,4 +47,13 @@ test("RECORD-NATURE-05 does not classify legacy/unmarked records as synthetic", 
     for (const record of [{}, { isTest: true }, { environment: "QA" }, { recordSource: "TEST" }]) {
         assert.equal(isSyntheticTestRecord(record), false);
     }
+});
+
+test("RECORD-NATURE-06 keeps historical unclassified values unchanged during native Wix sync", () => {
+    const historical = { _id: "legacy-booking", status: "PENDING" };
+    const unchanged = { ...historical, status: "CANCELED" };
+    assert.doesNotThrow(() => assertRecordNatureUnchanged(historical, unchanged));
+    assert.throws(() => assertRecordNatureUnchanged(historical, {
+        ...unchanged, recordNature: "SYNTHETIC_TEST",
+    }), (error) => error.code === "RECORD_NATURE_IMMUTABLE");
 });
