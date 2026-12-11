@@ -314,6 +314,36 @@ test("persisted sale replay uses its stored catalog snapshot after the live cata
     }), true);
 });
 
+
+test("sale replay fingerprint binds the optional fiscal recipient", () => {
+    const fixture = persistedSaleReplayFixture();
+    const fiscalRecipient = { taxId: "12345678Z", legalName: "Cliente de prueba" };
+    const requestFingerprint = createHash("sha256").update(JSON.stringify({
+        sessionId: fixture.sessionId,
+        lineas: fixture.lineas,
+        pagos: validateSaleDraft({ lineas: fixture.lineas, pagos: fixture.pagos }).pagos,
+        operatorResourceId: null,
+        customerContactId: null,
+        fiscalRecipient,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    })).digest("hex");
+    const existing = { ...fixture.existing, requestFingerprint };
+    const input = {
+        sessionId: fixture.sessionId,
+        lineas: fixture.requestLines,
+        pagos: fixture.pagos,
+        operatorResourceId: null,
+        customerContactId: null,
+        fiscalRecipient,
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+    };
+    assert.equal(assertTpvSaleReplayMatches(existing, input), true);
+    assert.throws(() => assertTpvSaleReplayMatches(existing, {
+        ...input,
+        fiscalRecipient: { taxId: "87654321X", legalName: "Otro cliente" },
+    }), /TPV_IDEMPOTENCY_CONFLICT/);
+});
+
 test("sale replay rejects changed line identity, quantity or payment amount", () => {
     const fixture = persistedSaleReplayFixture();
     assert.throws(() => assertTpvSaleReplayMatches(fixture.existing, {
