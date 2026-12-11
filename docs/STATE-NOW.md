@@ -296,3 +296,17 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Añadidos \`operationalReconciliationCore.js\`, \`operationalReconciliation.web.js\` y catorce contratos. El endpoint es SiteMember + requireMarianManager + rate limit; lecturas fuertes, sin escrituras ni PII en el DTO. No está desplegado ni ejecutado en Wix Runtime.
 - La suite de conciliación (14 contratos) se añadió a Layer 2; incluye cruces de movimientos con Bookings/eCommerce y controles de POS/cierre Z. PR #1052 sigue Draft; CI del HEAD final pendiente.
 - No se han cambiado CMS, reservas, pedidos, pagos, facturas, cierres, secretos, permisos, SharePoint, cron ni publicación. Estado: NO-GO producción.
+
+
+## 12. Revisión M365 / AEAT — 2026-12-11
+
+- PR #1052 permanece abierta y Draft; HEAD `a63760e2c22914f5f9bf360cd76293f420e09379`.
+- CI del HEAD: Backend offline quality gates, AEAT XML/XSD y Gitleaks SUCCESS. En los quality gates, npm audit y publicación del informe quedaron SKIPPED.
+- SharePoint delegado responde; sitio y bibliotecas `Documentos` y `MarianMadrid_RegistroFiscal` confirmados. La raíz de la biblioteca fiscal tiene ocho carpetas.
+- Permisos observados en la raíz de la biblioteca: Propietarios `owner`, Integrantes `write`, Visitantes `read`. Revisar grupos y aislar documentación laboral/sensible antes de ingesta amplia.
+- El catálogo de etiquetas de confidencialidad consultado devolvió cero etiquetas; no es prueba de ausencia de licencia/configuración Purview en el tenant.
+- La app Wix mantiene la decisión documentada `Sites.Selected` + grant `write` al sitio. La verificación Graph administrativa fue correcta el 2026-12-09; no se ha repetido en esta sesión. El diagnóstico app-only ya existe en código de la PR, pero no está desplegado ni ejecutado en Wix Runtime.
+- No hay evidencia de retención/records management, DLP, versionado/restauración, auditoría unificada ni automatizaciones Power Automate activas para este flujo.
+- El RDL 43/2026, publicado 25-11-2026, modificó el calendario SIF: adaptación de obligados del artículo 3.1 vinculada al plazo de 24 meses de la letra b) de la DF4 del RD 238/2026. Orden HAC/1028/2026 entró en vigor el 06-10-2026; fecha resultante 06-10-2028, sujeta a validación del ámbito del obligado.
+- La factura electrónica B2B (RD 238/2026 / Orden HAC/1028/2026) es un flujo separado de SIF/VERI*FACTU y requiere EN16931/UBL, copias fieles, estados y pagos. No está implementado por los XSD SIF actuales.
+- Mantener NO-GO producción hasta prueba app-only Wix → SharePoint sintética, control de accesos/retención, modalidad y configuración fiscal aprobadas, pruebas externas AEAT y aceptación profesional.
