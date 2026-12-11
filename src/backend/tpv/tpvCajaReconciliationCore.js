@@ -170,6 +170,43 @@ export function isLegacyUnverifiedCajaActualReconciliable(caja, {
         (sequenceCounters == null || isRecord(sequenceCounters));
 }
 
+
+/**
+ * Read-only cashier readiness. A synthetic QA opening fund requires the
+ * explicit Admin migration path; it must not be advertised as cashier-openable.
+ */
+export function deriveTpvCajaSessionReadiness(caja, {
+    sessionExists = false,
+    closePending = false,
+    canonicalBootstrap = false,
+    legacyOpenable = false,
+    singletonId,
+    singletonKey,
+    expectedOpeningCash = 300,
+} = {}) {
+    const syntheticMigrationRequired = isSyntheticLegacyCajaActualMigratable(caja, {
+        singletonId,
+        singletonKey,
+        expectedOpeningCash,
+    });
+    const legacyUnverifiedCandidate = isLegacyUnverifiedCajaActualReconciliable(caja, {
+        singletonId,
+        singletonKey,
+    });
+    const canStartSession = !closePending &&
+        !syntheticMigrationRequired &&
+        (canonicalBootstrap || legacyOpenable || legacyUnverifiedCandidate);
+    return {
+        canStartSession,
+        canReconcile: !syntheticMigrationRequired && legacyUnverifiedCandidate,
+        requiresAdministrativeMigration: syntheticMigrationRequired ||
+            (!sessionExists && !canonicalBootstrap && !legacyOpenable && !legacyUnverifiedCandidate),
+        migrationReason: syntheticMigrationRequired ? "SYNTHETIC_QA_OPENING_FUND" : null,
+        syntheticMigrationRequired,
+        legacyUnverifiedCandidate,
+    };
+}
+
 /**
  * Single canonical empty CajaActual shape shared by first bootstrap and
  * migration of the unverified legacy singleton.
