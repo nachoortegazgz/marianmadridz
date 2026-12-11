@@ -1,8 +1,18 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD de `main` comprobado en GitHub para esta auditoría:** `7fad82e1eab902262a45b218f750dfe7f8a76b2f`. **Último checkpoint funcional de código documentado:** `575edc8f9846cdebe60f7d19723961b94465fd2a`; los commits posteriores incluyen controles Runtime y documentación. **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD de `main` verificado:** `b6241b01b5ca0cfade3322108ef8162c39bd8770`. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
+
+## Consolidación final de auditoría — 2026-12-12
+
+- **[Verificado en GitHub]** PR #1140 integrada en `bd3553a645e472efe12b000611de5472a323765b`; PR #1143 integrada en `7fad82e1eab902262a45b218f750dfe7f8a76b2f`; PR #1146 actualizó el baseline documental al HEAD anterior. Este documento queda sincronizado con `main` en `b6241b01b5ca0cfade3322108ef8162c39bd8770`.
+- **[Verificado en código de main]** El workflow de reservas exige autorización explícita de escrituras Sandbox y confirmación separada de aislamiento de notificaciones/automatizaciones. Ambas confirmaciones están desactivadas por defecto; el runner comprueba `WIX_BOOKING_NOTIFICATIONS_GUARDED=YES`. No desactiva las notificaciones de Wix.
+- **[Verificado en código]** Los pagos de reservas online mediante `cajas.web.js::registerBookingPayment()` y TPV v3 escriben en la misma colección física `MovimientosCaja`, pero usan contratos distintos. El writer legacy conserva su transacción fiscal/proyección `CajaActual`; TPV v3 emplea su propia secuencia, hash y lock append-only. No hay dos colecciones físicas ni una caja unificada.
+- **[Pendiente de diseño]** La migración del writer de reservas exige definir pagos sin sesión física abierta, idempotencia `bookingId/orderId`, equivalencia fiscal, lock adecuado, recuperación y read-back. No se altera lógica económica ni se migra en este lote.
+- **[Verificado en código]** La limpieza del encabezado de `bookingUtils.js` retira un historial de versiones/parches ya obsoleto y una nota residual sobre `resolveNativeAddOnIds`; no cambia imports, exports ni lógica ejecutable.
+- **[No comprobado]** No se ha ejecutado Wix Editor Preview/Runtime, no se ha verificado read-back CMS, no se ha publicado/sincronizado Velo y el HTTP 404 del smoke público no tiene causa confirmada. Release comercial permanece **NO-GO**.
+- **CI offline** solo acredita el SHA y los checks de GitHub Actions correspondientes; no acredita Runtime ni publicación.
 
 ## 0.3 Actualización de PR, limpieza y controles Runtime — 2026-12-11
 
