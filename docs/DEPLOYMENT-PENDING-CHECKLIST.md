@@ -8,9 +8,11 @@
 ## 1. Código y control de cambios
 
 - [x] PR #1158 fusionada: barrera Capa 3, cuatro pruebas de contrato e informe de auditoría.
-- [x] CI offline y Gitleaks SUCCESS en el HEAD de PR fusionado (runs 48900587989 y 48900588112).
+- [x] PR #1161 fusionada: estado consolidado, checklist/release gates actualizados e inconsistencias documentales de cron corregidas.
+- [x] CI offline y Gitleaks SUCCESS para PR #1158 (runs 48900587989 y 48900588112).
+- [x] CI offline y Gitleaks SUCCESS para PR #1161 (runs 48902029243 y 48902029259); suite completa, capas 1/2, validadores SDK y ESLint.
 - [x] `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo.
-- [ ] Repetir CI después de esta consolidación documental y corrección de comentarios.
+- [ ] Ejecutar CI post-merge si el workflow no se dispara automáticamente para el merge SHA.
 - [ ] Revisar cualquier nuevo diff y checks del SHA exacto antes de integrar.
 - [ ] Mantener fuera de main ramas fiscales divergentes o cambios sin contrato oficial y pruebas suficientes.
 
