@@ -133,3 +133,72 @@ La presente evaluación no constituye certificación AEAT/VeriFactu, auditoría 
 - El workflow Backend offline quality gates del HEAD `656462ee480c489f68b5bf51251ca400792027c1` terminó SUCCESS (run 48763350731). Sus pasos de auditoría de dependencias, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint finalizaron SUCCESS. Secret scanning del mismo HEAD también SUCCESS (run 48763350754).
 - La PR #1090 contiene este informe y ha disparado sus propios workflows; el resultado de esos workflows queda pendiente de su finalización. No se declara CI de #1090 como PASS hasta verificarlo.
 - El HEAD `656462e` y su CI validan código y pruebas offline; no cambian la conclusión sobre la ausencia de pruebas Wix Runtime y SharePoint real.
+
+
+## 10. Verificación del informe de configuración M365 aportado (2026-12-11)
+
+### Identificadores y rutas
+- Sitio real: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- Site ID compuesto: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Biblioteca fiscal: `MarianMadrid_RegistroFiscal`; drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- El documento aportado confunde la biblioteca con la ruta del sitio al usar `/sites/MarianMadrid_RegistroFiscal` y `Documentos_Fiscales`. Son incorrectas; la ruta del sitio es `/sites/MarianMadridCumplimiento` y la biblioteca es `MarianMadrid_RegistroFiscal`.
+
+### Permisos
+- `Sites.Selected` + rol `write` para el principal de Wix es el diseño recomendado de mínimo privilegio.
+- No se ha comprobado el registro de aplicación, el consentimiento admin ni el permiso concedido al service principal. Los scopes de la conexión delegada de ChatGPT no acreditan el permiso app-only de Wix.
+- La API Graph `POST /sites/{siteId}/permissions` requiere `Sites.FullControl.All` como permiso de aplicación; en delegado requiere usuario administrador de SharePoint o superior y miembro del sitio. El cuerpo con `roles: ["write"]` y `grantedToIdentities.application.id` coincide con el ejemplo oficial. La respuesta 201 debe ir seguida de prueba real con token app-only.
+- No existe herramienta administrativa conectada en esta sesión para otorgar el permiso o modificar Entra ID.
+
+### Carpetas y listas
+- La raíz fiscal contiene seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`.
+- No aparecen `_QA_SINTETICO`, `01_Cierres_Diarios_Z`, `02_Transacciones_TPV_Raw`, `03_Reservas_Online_eCom` ni `05_Paquetes_Gestoria_Trimestral`. La carpeta de cierres existente es `03_Cierres_Z_Diarios`; no crear duplicado con otro nombre sin decisión de migración.
+- Las listas del sitio enumeradas son las bibliotecas `Documentos` y `MarianMadrid_RegistroFiscal`, además de la lista de sistema oculta `wte`. No aparecen `Registro_Cierres_Caja_Z` ni `Registro_Operaciones_Fiscales`.
+- Graph documenta `Sites.Manage.All` como permiso de aplicación menos privilegiado para crear listas (y `Sites.ReadWrite.All` como permiso superior). No se ha demostrado que `Sites.Selected` + `write` sea suficiente para ese aprovisionamiento. No ampliar permisos del runtime Wix para crear listas; usar identidad administrativa de setup y retirarla después.
+- El conector permite enumerar listas, pero no ofrece acción para crear listas/columnas. No se crearon.
+
+### ACL
+- La raíz de la biblioteca fiscal muestra `Propietarios` = `owner`, `Visitantes` = `read` e `Integrantes` = `write`.
+- No existe `_QA_SINTETICO`; por tanto no hay ACL aislada verificable. El conector no permite romper herencia ni retirar el grupo general. No se creó la carpeta QA ni se habilitó la bandera sintética.
+
+### Wix y transporte real
+- En `sharePointGraph.js` existen `getSharePointConfigurationStatus()` y `uploadAndVerifySharePointPackage()`; no existe `verifyExternalSharePointConnection()`.
+- `getSharePointConfigurationStatus()` comprueba presencia de secretos y estado de la bandera QA; no obtiene token ni prueba acceso Graph.
+- El método web `deliverExternalRegistryPackage()` exige `artifactId` SHA-256 y permisos de administrador. No acepta `{exportId, targetFolder, allowSynthetic}` del ejemplo del informe aportado.
+- El transporte actual solo acepta `SYNTHETIC_TEST`, escribe en `_QA_SINTETICO`, exige `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY === "true"`, bloquea producción y serializa el paquete trimestral con `serializeQuarterlyRegistryContent`. No es un capturador raw de eventos por dominio.
+- La consulta de solo lectura al CMS `RegistroIntegracion` devuelve dos registros, ambos de `TPV_CUSTOM_QA`, con `deliveryStatus=NOT_SENT` y `deliveryAttempts=0`. No hay evento C3 preparado/verificado entre esos registros. No se modificó ningún dato.
+- Los cinco nombres de secretos Graph aparecieron en la inspección previa de metadatos; no se leyeron sus valores. `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` no aparece configurado. Presencia nominal no acredita credenciales válidas ni acceso efectivo.
+
+### Power Automate, Teams, Outlook y Purview
+- No hay conector de Power Automate ni herramienta de administración de flujos en esta sesión. No se crearon ni activaron `PA-C3-01` o `PA-C3-02`.
+- El trigger “When a file is created in a folder” está obsoleto; usar “When a file is created (properties only)” en la biblioteca. El trigger de carpeta no procesa automáticamente subcarpetas.
+- Outlook continúa bloqueado por `MailboxNotEnabledForRESTAPI`; Teams devolvió 403 al publicar en el canal QA. Las alertas no están aceptadas.
+- El catálogo consultado con `get_sensitivity_labels` devuelve vacío, pero enumera etiquetas de sensibilidad, no etiquetas/políticas de retención. No permite concluir que Purview carezca de retención. No hay herramienta Purview administrativa conectada.
+
+### Retención legal
+- La AEAT indica como regla general seis años desde el último asiento realizado en los libros para conservar libros, correspondencia, documentación y justificantes empresariales (art. 30 del Código de Comercio); no equivale al plazo de prescripción tributaria de cuatro años.
+- Una etiqueta genérica de cinco años desde creación no acredita esa obligación. Diseñar la retención por clase documental y ancla temporal jurídica, con validación fiscal/jurídica.
+- Purview ofrece anclas desde creación, última modificación, etiquetado o evento según política/etiqueta. Algunas capacidades avanzadas (event-based, disposition review y marcar como record/regulatory record) requieren licencias específicas que no se han verificado para este tenant. No afirmar que Business Standard incluye WORM o retención inmutable avanzada.
+
+### Matriz de verificación del informe aportado
+| Punto | Resultado |
+|---|---|
+| Cinco secretos Graph | Nombres presentes en metadatos previos; valores/validez no probados |
+| Transporte Graph app-only | Código presente; runtime no probado |
+| Hardening QA-only | Confirmado en código; bandera QA ausente |
+| Sites.Selected + write | Diseño correcto; concesión real no verificada |
+| `verifyExternalSharePointConnection()` | No existe en el código actual |
+| Biblioteca/rutas del informe | Corregir a sitio `MarianMadridCumplimiento` y biblioteca `MarianMadrid_RegistroFiscal` |
+| Carpetas propuestas | No creadas; algunas duplican o contradicen nombres existentes |
+| Dos listas de indexación | No existen en la enumeración actual |
+| PA-C3-01/02 | No creados ni activados |
+| Retención de cinco años desde creación | No acredita seis años desde último asiento para libros empresariales |
+| Purview WORM/retención | No verificado; requiere comprobación administrativa y de licencias |
+
+**Decisión:** NO-GO para pruebas online de escritura. Se permiten pruebas offline y lecturas de diagnóstico. Habilitar Wix → SharePoint únicamente después de aislar ACL QA, verificar permiso app-only, corregir la firma/health-check del código y demostrar un E2E exclusivamente sintético.
+
+
+### Aclaración adicional de mínimo privilegio por biblioteca
+
+- `Sites.Selected` concede el acceso seleccionado a nivel de colección de sitios; el rol `write` no limita por sí mismo la aplicación a la biblioteca fiscal.
+- Microsoft Graph documenta también permisos seleccionados de nivel inferior: `Lists.SelectedOperations.Selected` para una lista concreta y `Files.SelectedOperations.Selected` para archivos/carpetas o una biblioteca documental. Dado que el destino de negocio es una sola biblioteca, evaluar primero el scope seleccionado de biblioteca/archivos antes de otorgar `Sites.Selected` con `write` a todo el sitio.
+- Cualquier scope seleccionado necesita consentimiento Entra y concesión explícita sobre el recurso; sin los dos pasos no hay acceso. La asignación a lista/archivo/carpeta interrumpe la herencia en ese recurso, por lo que la ACL y sus límites deben revisarse antes de concederla.

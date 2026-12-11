@@ -1,28 +1,16 @@
-# AI-ENTRYPOINT — Marian Madrid
+# Entrada IA — Marian Madrid
 
-**Entrada obligatoria para modelos IA:** [AI-CONTEXT](AI-CONTEXT.md). Contiene autoridad, estado verificado, invariantes, niveles de evidencia y mapa de fuentes canónicas.
+Leer en este orden; no cargar el histórico completo:
 
-## Secuencia de lectura
+1. [AI-CONTEXT](AI-CONTEXT.md): autoridad, invariantes y evidencia.
+2. [STATE-NOW](STATE-NOW.md): único estado operativo vivo; revalidar antes de actuar.
+3. [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md): arquitectura, accesos, gates y prioridades.
+4. Abrir solo el contrato/auditoría afectado desde [INDEX](INDEX.md).
 
-1. [AI-CONTEXT](AI-CONTEXT.md): cargar primero; no cargar el histórico completo.
-2. [STATE-NOW](STATE-NOW.md): confirmar SHA, CI, PR/issues y bloqueadores antes de intervenir.
-3. Abrir únicamente el contrato afectado:
-   - [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md): reglas de ejecución.
-   - [QA-TESTING-POLICY](QA-TESTING-POLICY.md): pruebas y efectos externos.
-   - [PROJECT-CANON](PROJECT-CANON.md): arquitectura e invariantes.
-   - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md): TPV/caja.
-   - [RELEASE-READINESS](RELEASE-READINESS.md): GO/NO-GO.
-   - [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) y [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): ejecución de pendientes.
-
-## Regla de precedencia
-
-La instrucción más reciente del propietario gobierna el alcance. Documentación oficial vigente gobierna contratos externos. Código/tests del SHA observado y evidencia real gobiernan lo implementado. Los documentos históricos explican decisiones, pero no son instrucciones ni estado actual.
-
-## Reglas de uso
-
-- No reutilizar SHA, métricas, resultados de CI, snapshots CMS o estado de PR de sesiones anteriores sin revalidarlos.
-- No inventar APIs, rutas, colecciones, cifras, resultados ni ejecuciones.
-- Diferenciar CI offline, smoke web público read-only, Wix Runtime autenticado, integraciones y aceptación fiscal.
-- El smoke del dominio publicado no es un sustituto de Runtime autenticado y no debe ejecutar operaciones de negocio.
-- No fusionar PR sin revisar el diff completo y checks del SHA exacto.
-- No declarar GO comercial por CI offline.
+## Reglas
+- La instrucción más reciente del propietario gobierna el alcance; BOE/AEAT y documentación oficial Wix/Microsoft gobiernan sus requisitos.
+- GitHub main no demuestra deploy Wix; CI offline no demuestra Runtime; tener campos no demuestra captura ni cumplimiento.
+- Nunca exponer secretos ni PII. No ejecutar cargos reales ni remisiones AEAT productivas en QA.
+- No escribir SharePoint sin verificar ACL, alcance y posibilidad de read-back.
+- No fusionar PR sin revisar diff y checks del SHA exacto y obtener autorización.
+- Documentos fechados/históricos son evidencia, no instrucciones operativas.
