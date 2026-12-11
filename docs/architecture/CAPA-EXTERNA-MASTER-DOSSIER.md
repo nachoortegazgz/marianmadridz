@@ -1,24 +1,24 @@
 # Dossier operativo maestro — Capa Externa
 
 **Proyecto:** Marian Madrid · Wix Classic + Velo  
-**Fecha de revisión:** 2026-11-28  
+**Fecha de revisión:** 2026-12-11  
 **Estado:** OUTBOX + TRANSPORTE GRAPH IMPLEMENTADOS EN CÓDIGO · SECRETOS Y RUNTIME PENDIENTES
 
 > Punto de entrada operativo para SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados y herramientas AEAT. El sitio y la biblioteca de cumplimiento existen; esto no acredita que el transporte Graph, permisos de aplicación, validadores o entregas estén conectados.
 
 ## 1. Resumen ejecutivo
 
-La Capa Externa recibe datos de Wix, los valida, reconcilia, prepara paquetes documentales y los entrega a destinatarios autorizados. Debe conservar evidencia de qué se envió, cuándo, con qué versión y qué respuesta se recibió.
+La Capa Externa conserva copias externas de eventos fuente atómicos y documentos originales de Wix, con procedencia, versión e integridad verificables. No convierte esos datos en asientos, libros, conciliaciones ni conclusiones fiscales. La gestoría accede directamente a las fuentes y elabora los documentos profesionales derivados en una zona separada. Debe conservarse evidencia técnica de cada entrega, intento, lectura posterior y respuesta.
 
-**Arquitectura recomendada:**
-1. Wix Apps + Wix CMS: fuentes autoritativas de hechos operativos, económicos y laborales según el dominio.
-2. Capa 3 backend: lectura, normalización, conciliación, agregación, informes y paquetes versionados. No escribe en capas 1 o 2.
-3. SharePoint: repositorio documental y evidencia secundaria en la biblioteca existente `MarianMadrid_RegistroFiscal`, con metadatos condicionales por tipo documental.
-4. Gestoría: receptor/revisor de paquetes en formato que su software acepte; las correcciones vuelven como observaciones estructuradas, no como escritura directa en Wix.
-5. AEAT: destino normativo para trámites y servicios concretos (SIF/VERI*FACTU, SII y trámites tributarios aplicables). SharePoint no sustituye a AEAT.
-6. Power Automate: opcional para avisos, aprobaciones y tareas documentales; no es fuente de verdad ni debe duplicar el transporte sin decisión técnica.
+**Arquitectura vinculante (ADR 2026-12-11):**
+1. Wix Apps + Wix CMS: fuentes autoritativas de hechos por dominio; cada evento mantiene su identidad y granularidad.
+2. Capa 3: captura técnica, validación de integridad, versionado, minimización, transporte y estado de entrega. No hace interpretación contable/fiscal en el canal fuente.
+3. SharePoint `MarianMadrid_RegistroFiscal`: custodia de eventos fuente atómicos y documentos originales, sin sustitución ni edición de las fuentes.
+4. Gestoría: acceso directo de lectura a fuentes; el gestor produce libros, asientos, conciliaciones, clasificaciones, declaraciones e informes en espacio derivado separado.
+5. AEAT: canal normativo independiente para SIF/VERI*FACTU, SII y trámites aplicables. SharePoint no equivale a presentación.
+6. Power Automate: solo validación de recepción técnica, alertas, tareas y estados auxiliares; no modifica fuentes ni escribe en Wix.
 
-Decisión documental vigente: preservar el sitio `Marian Madrid - Archivo de Cumplimiento` y la biblioteca existente `MarianMadrid_RegistroFiscal`; no crear bibliotecas paralelas ni migrar el histórico. La exportación será unidireccional Wix → SharePoint, con validación condicional por tipo documental, entregas idempotentes, no destructivas y verificadas mediante lectura posterior/checksum.
+Decisión documental vigente: preservar el sitio y la biblioteca existente; no crear bibliotecas paralelas ni migrar el histórico. La ingesta será unidireccional Wix → SharePoint y append-only a nivel de aplicación. Cada hecho se entrega como evento independiente; los documentos originales se conservan byte a byte con SHA-256. Las correcciones son nuevos eventos/documentos relacionados. Los libros y demás elaboraciones de gestoría se guardan aparte y nunca sustituyen la fuente. Las transformaciones/agregaciones de los exportadores históricos no definen el registro fuente.
 
 ## 2. Estado real y evidencias
 
@@ -73,27 +73,30 @@ Los hallazgos son revisión estática del código consultado en main; no son pru
 ## 4. Arquitectura y flujo E2E
 
 ```text
-Wix Apps nativas + Wix CMS (SSOT por dominio)
-                 ↓
-        Readers / DAL backend
-                 ↓
-   Normalización + validación + conciliación
-                 ↓
-      Agregadores / informes derivados
-                 ↓
-   ExportContract + Manifest + SHA-256
-                 ↓
-       Outbox / Registro de entrega
-          ↙                  ↘
- SharePoint                Gestoría
- (custodia)             (revisión/importación)
-          ↓
- Power Automate (avisos, aprobaciones, tareas)
+Wix Apps / Wix CMS — fuente autoritativa por dominio
+             │ eventos y documentos originales
+             ▼
+      Captura raw por proceso
+             │ envelope versionado + IDs + hashes
+             ▼
+      Outbox técnico append-only
+             │ entrega idempotente / read-back
+             ▼
+ SharePoint: MarianMadrid_RegistroFiscal
+       ZONA FUENTE (sin transformación)
+             │ acceso directo de lectura
+             ▼
+       Gestor / contable
+             │ análisis y elaboración profesional
+             ▼
+ SharePoint: ZONA DERIVADOS
+       libros · asientos · conciliaciones · informes
 
-AEAT: canal independiente para SIF/VERI*FACTU, SII y trámites tributarios aplicables.
+Power Automate: recepción técnica, avisos y estados auxiliares.
+AEAT: canal separado para trámites normativos aplicables.
 ```
 
-Flujo: fijar periodo y zona Europe/Madrid → autorizar → leer fuentes canónicas → normalizar solo representaciones equivalentes → reconciliar fuente nativa/ledger/proyección → generar artefacto específico por finalidad → crear manifest y checksum → entregar sin sobrescribir → read-back y verificación → registrar intento/acuse → notificar → guardar aceptación/rechazo de gestoría como evento separado.
+Flujo fuente: identificar evento → preservar ID/tipo/fechas y payload permitido → aplicar minimización versionada → calcular hash → entregar como nuevo artefacto → leer de vuelta y verificar → anexar estado técnico. No normalizar semánticamente, agrupar, redondear, recalcular ni reclasificar. Un evento corregido es un nuevo evento enlazado, nunca una actualización del original. El gestor produce derivados en zona separada, identificando las fuentes utilizadas.
 
 Separar estados: generación (PREPARED, VALIDATION_FAILED, RECONCILIATION_REQUIRED); transporte (PENDING_DELIVERY, DELIVERING, DELIVERED_VERIFIED, RETRYABLE_ERROR, TERMINAL_ERROR, RESPONSE_UNKNOWN); revisión gestoría (NOT_SUBMITTED, SUBMITTED_FOR_REVIEW, ACCEPTED, REJECTED, CORRECTION_REQUESTED). HTTP 2xx no acredita read-back ni aceptación.
 
@@ -130,6 +133,9 @@ La biblioteca contiene documentos heterogéneos. Las columnas SharePoint son opc
 La estructura física debe preservarse. No crear carpetas con la convención alternativa `AAAAMM` ni particionar auditoría por fecha hasta que exista una decisión aprobada. La ingesta Wix → SharePoint no está activada; la dirección inversa SharePoint → Wix está prohibida.
 
 ## 7. PGC español: estructura, códigos y contrato
+
+> **Límite de aplicación:** esta sección es orientación para los documentos derivados que prepare la gestoría. No define metadatos, clasificaciones ni transformaciones del repositorio fuente. Ningún código PGC, deducibilidad, devengo, base/cuota o cuenta contable se calcula o introduce por la aplicación en la zona fuente.
+
 
 Normativa de referencia: RD 1514/2007 (PGC), RD 1515/2007 (PGC PYMES) e ICAC. Confirmar con asesoría si aplica PGC general o PGC PYMES y si concurren exclusiones. PGC PYMES es opcional para entidades elegibles y no se debe mezclar parcialmente con PGC general fuera de supuestos permitidos.
 
