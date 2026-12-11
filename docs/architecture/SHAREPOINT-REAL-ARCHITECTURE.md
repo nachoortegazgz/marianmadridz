@@ -1,6 +1,8 @@
 # Arquitectura documental real de SharePoint — Marian Madrid
 
-> **Actualización de implementación 2026-12-07:** `sharePointGraph.js::ensureTargetFolder()` crea automáticamente todos los segmentos de las dos rutas cerradas que produce `targetFolderPath()`: `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. La creación usa comprobación previa de hijos y `@microsoft.graph.conflictBehavior=fail` en la URL de Graph. No crea bibliotecas ni permite rutas libres. [Ver test contractual](../../src/backend/tests/sharePointGraph.contract.test.mjs). Esta capacidad está verificada en código, no en SharePoint Runtime. El productor de manifest sigue generando solo `SYNTHETIC_TEST`; la ruta `PRODUCTION_CANDIDATE` no tiene productor demostrado. Permiso Graph write, transporte, metadatos y read-back siguen pendientes.
+> **Decisión vinculante 2026-12-11:** esta biblioteca conserva datos fuente atómicos y documentos originales, sin interpretación contable/fiscal por la aplicación. La gestoría produce los derivados en una zona separada. Las rutas históricas de paquetes trimestrales descritas abajo son ubicaciones de entregables derivados; no definen el registro fuente ni autorizan a sustituir los eventos originales. El detalle está en [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y [plan de acción](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+>
+> **Nota técnica histórica 2026-12-07:** el código de aquella revisión contemplaba creación de carpetas cerradas `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. Esa capacidad se verificó estáticamente, no en Runtime; no implica que dichos paquetes cumplan el nuevo contrato raw-source. La entrega productiva sigue deshabilitada hasta superar gates.
 
 
 **Estado:** estructura física identificada; integración Wix → SharePoint diseñada, no activada.  
@@ -14,8 +16,8 @@
 - **Biblioteca documental:** `MarianMadrid_RegistroFiscal`.
 - **Microsoft Graph site ID:** `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
 - **Microsoft Graph drive ID de la biblioteca:** `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
-- **Naturaleza:** repositorio documental corporativo histórico y operativo estructurado; no es un repositorio temporal de pruebas.
-- **Alcance:** facturación emitida y recibida, cierres Z, libros de registro AEAT, paquetes de gestoría, inventario/stock, documentación laboral y auditoría/trazabilidad.
+- **Naturaleza:** repositorio de custodia de eventos fuente atómicos y documentos originales, junto con un área diferenciada para derivados profesionales; no es un registro contable transformado ni un repositorio temporal de pruebas.
+- **Alcance:** evidencias originales de facturación y proveedores, eventos de caja/cierres, fuentes de inventario y laboral, trazabilidad técnica y entregables derivados separados.
 
 La consulta de Microsoft Graph confirmó el sitio y devolvió dos bibliotecas: `Documentos` y `MarianMadrid_RegistroFiscal`. Se enumeró la raíz de la biblioteca de cumplimiento y se recorrieron sus ocho áreas y las subcarpetas descritas en el árbol siguiente. La estructura de primer y segundo nivel queda contrastada con el inventario facilitado por el propietario.
 
@@ -75,12 +77,12 @@ El informe de inventario propone estudiar `AAAAMM` (por ejemplo, `202610`) como 
 | `02_Facturacion_Recibida_Proveedores` | Albaranes de recepción y facturas de proveedor |
 | `03_Cierres_Z_Diarios` | Evidencias y documentación de cierres Z diarios |
 | `04_Libros_Registro_AEAT` | Libros de bienes de inversión, facturas expedidas y recibidas |
-| `05_Paquetes_Gestoria_Trimestral` | Paquetes trimestrales, acuses, mayor contable y resúmenes |
+| `05_Paquetes_Gestoria_Trimestral` | Entregables derivados preparados por gestoría: paquetes, acuses, mayor y resúmenes; nunca sustituye fuentes atómicas |
 | `06_Inventario_y_Stock` | Actas de ajuste/recuento y cierres anuales de inventario |
 | `07_Laboral_RD8_2019` | Registros horarios mensuales |
 | `08_Auditoria_y_Trazabilidad` | ADRs, alertas del sistema y logs de integridad/hash-chain |
 
-La enumeración Graph confirma la existencia de las ocho carpetas raíz, las carpetas `2026/10` de facturación y cierres, las subcarpetas de libros, paquetes, inventario, laboral y auditoría, así como el ADR en su ubicación indicada. La carpeta `03_Cierres_Z_Diarios/2026/10` aparece sin hijos en la lectura consultada. El inventario facilitado también menciona `Plantillas de formulario` y `Páginas del sitio`; Graph no las devolvió como elementos raíz de esta biblioteca, por lo que se consideran recursos del sitio/elementos de interfaz y no carpetas confirmadas de `MarianMadrid_RegistroFiscal`. La ubicación de un artefacto no cambia su naturaleza ni lo convierte por sí sola en factura emitida, asiento contable, presentación AEAT o registro laboral legalmente validado. La SSOT transaccional permanece en Wix y sus aplicaciones nativas según el dominio; SharePoint custodia documentos y evidencias.
+La enumeración Graph confirma la existencia de las ocho carpetas raíz, las carpetas `2026/10` de facturación y cierres, las subcarpetas de libros, paquetes, inventario, laboral y auditoría, así como el ADR histórico de metadatos en su ubicación indicada. La existencia física de una carpeta o documento no acredita que su contenido sea fuente original ni que esté correctamente clasificado bajo el nuevo modelo. La carpeta `03_Cierres_Z_Diarios/2026/10` aparece sin hijos en la lectura consultada. El inventario facilitado también menciona `Plantillas de formulario` y `Páginas del sitio`; Graph no las devolvió como elementos raíz de esta biblioteca, por lo que se consideran recursos del sitio/elementos de interfaz y no carpetas confirmadas de `MarianMadrid_RegistroFiscal`. La ubicación de un artefacto no cambia su naturaleza ni lo convierte por sí sola en factura emitida, asiento contable, presentación AEAT o registro laboral legalmente validado. La SSOT transaccional permanece en Wix y sus aplicaciones nativas según el dominio; SharePoint conserva copias fuente sin alteración y derivados en área separada. El gestor tendrá lectura sobre fuentes y escritura solo en derivados. No mover ni reclasificar el histórico hasta inventariar contenido y aprobar un plan.
 
 ## 4. ADR de metadatos condicionales
 
@@ -168,10 +170,12 @@ La presencia de código de transporte en el repositorio no demuestra que las cre
 
 ## 8. Referencias y precedencia
 
-1. ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` en la biblioteca `MarianMadrid_RegistroFiscal`: autoridad específica para metadatos condicionales.
-2. Este documento: referencia consolidada de la identidad, árbol documental real conocido, reglas de ingesta y estado de capacidades.
-3. Dossiers Capa Externa/Capa 3: detalle técnico de exportación, outbox, transporte y correspondencia; deben permanecer alineados con este documento.
-4. `docs/STATE-NOW.md`: evidencia y estado operativo fechado.
+1. [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md): autoridad sobre naturaleza del dato fuente, responsabilidades, integridad y separación de derivados.
+2. [RAW-SOURCE-REPOSITORY-ACTION-PLAN](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md): plan y gates de ejecución.
+3. ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` en la biblioteca: antecedente específico de columnas/metadatos condicionales; no define la naturaleza del dato.
+4. Este documento: identidad, árbol físico conocido y estado de capacidades.
+5. Dossiers Capa Externa/Capa 3: detalle técnico, subordinado al ADR raw-source.
+6. `docs/STATE-NOW.md`: evidencia y estado operativo fechado.
 
 **Esquemas sustituidos:** quedan descartadas como diseños vigentes las propuestas de sitio `MarianMadrid-Administracion`, biblioteca `MarianMadrid-Evidencias`, bibliotecas paralelas `01-Fiscal`…`05-Auditoria-Sistema` y el árbol `Archivo Documental/Documentos` como destino alternativo. No deben reaparecer en documentos activos ni usarse para crear estructura duplicada.
 
@@ -228,3 +232,12 @@ El gestor/contable accede a las fuentes y genera libros, asientos, clasificacion
 Se preserva el árbol histórico. No mover, renombrar ni reclasificar documentos existentes sin inventario y aprobación. El gestor tendrá lectura sobre fuentes y escritura solo en derivados; los permisos reales, versionado, auditoría, retención y protección contra eliminación siguen pendientes de prueba. Append-only de aplicación no equivale a WORM de SharePoint.
 
 **Impacto:** los exportadores actuales que preparan paquetes agregados no se consideran canal suficiente para cumplir esta decisión. Antes de habilitar entregas debe inventariarse cobertura por writer/proceso, definir contratos raw versionados por dominio, probar igualdad/round-trip y read-back SHA-256, y separar claramente fuente, ledger de entrega y derivados profesionales. Ningún cambio activa por sí mismo Graph Runtime, crons, Power Automate, remisión AEAT o producción.
+
+
+## Decisión raw-source — corrección de alcance (2026-12-11)
+
+La biblioteca no es un registro contable preparado por Wix. Es custodia de fuentes: cada hecho de cada proceso se conserva como evento independiente con su ID original, tipo, payload permitido, procedencia, versión, fechas y hash; los documentos originales se conservan byte a byte. Una corrección genera otro evento/documento enlazado, nunca sobrescribe el original. No convertir reservas en facturas, pedidos en cobros, cobros en ingresos, devoluciones en rectificativas ni agenda en fichajes.
+
+La gestoría accede directamente en lectura a la zona fuente y elabora los libros, asientos, clasificaciones, conciliaciones, informes y declaraciones en zona derivada separada. Los campos PGC, deducibilidad, devengo, IVA calculado o interpretación fiscal no pertenecen a los metadatos de fuente. Power Automate se limita a validar recepción, avisar y mantener estados auxiliares; no modifica el registro fuente ni escribe en Wix.
+
+Las carpetas existentes se preservan como árbol histórico. `05_Paquetes_Gestoria_Trimestral` es para derivados/entregables, no para la fuente. La clasificación funcional definitiva de cada documento requiere inventario; no mover ni renombrar contenido en esta fase. Append-only de aplicación no equivale a WORM de SharePoint: versionado, retención, auditoría y protección contra eliminación deben verificarse en el tenant.
