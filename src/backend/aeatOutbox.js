@@ -1,4 +1,5 @@
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { isSyntheticTestRecord } from "backend/recordNature";
 import {
     CONSISTENCY,
     getItem,
