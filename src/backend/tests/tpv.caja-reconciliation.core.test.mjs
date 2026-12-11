@@ -264,6 +264,7 @@ test("synthetic QA opening fund migrates only under the explicit 300 EUR predica
     assert.equal(migrated.cashAmount, 0);
     assert.equal(migrated.expectedCash, 0);
     assert.equal(runtime.legacyProjection.migrationType, "SYNTHETIC_QA_OPENING_FUND");
+    assert.equal(runtime.legacyProjection.recordNature, "SYNTHETIC_TEST");
     assert.equal(runtime.legacyProjection.legacySource.openingCashAmount, 300);
     assert.equal(runtime.legacyProjection.legacySource.cashAmount, 300);
     assert.equal(runtime.legacyProjection.legacySource.expectedCash, 300);
