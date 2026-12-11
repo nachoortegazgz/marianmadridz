@@ -188,7 +188,7 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.confirm_sandbox_writes == true/);
     assert.match(workflow, /confirm_sandbox_writes:/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.confirm_sandbox_writes == true/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
