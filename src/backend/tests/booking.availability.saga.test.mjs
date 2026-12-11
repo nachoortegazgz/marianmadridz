@@ -661,3 +661,21 @@ test("BOOKING-AVAILABILITY-01 bounds each availability attempt to twenty seconds
   const calendarSource = readFileSync(new URL("../../pages/Calendario de reservas 2.q39h6.js", import.meta.url), "utf8");
   assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000/);
 });
+
+
+test("BUTIL-EXPOSURE-01 exposureDuration accepts non-negative minutes and rejects missing or invalid values", () => {
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(30), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes("30"), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(0), 0);
+  for (const invalid of [null, undefined, "", " ", "invalid", -1, Infinity, NaN, true, {}]) {
+    assert.strictEqual(BU.normalizeExposureDurationMinutes(invalid), null);
+  }
+});
+
+test("BSAGA-EXPOSURE-01 dual saga validates the F1 exposure gap before deriving or validating F2", () => {
+  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
+  assert.match(sagaSource, /normalizeExposureDurationMinutes\(\s*serviceConfig\.exposureDuration\s*\)/);
+  assert.match(sagaSource, /exposureDurationMinutes === null/);
+  assert.doesNotMatch(sagaSource, /Number\(serviceConfig\.exposureDuration\s*\|\|\s*0\)/);
+  assert.match(sagaSource, /serviceRes\.status !== "SUCCESS" \|\| !serviceRes\.data/);
+});
