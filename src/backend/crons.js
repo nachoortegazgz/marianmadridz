@@ -1726,7 +1726,7 @@ return result;
  * DEDUPE_KEY and LEDGER_IDEMPOTENCY are durable claims and are deliberately
  * excluded from this 24h purge. WEBHOOK_EVENT is a separate immutable ledger.
  */
-export async function cleanExpiredBookingControl() {
+/** Observa controles terminales caducados; conserva la evidencia y no elimina filas. */\nexport async function cleanExpiredBookingControl() {
     const traceId = makeTraceId("cron-booking-control-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
     try {
@@ -1803,7 +1803,7 @@ export async function cleanExpiredBookingControl() {
 * caches tienen su propio ciclo de vida (cleanExpiredLocks/DualCache/DaysCache)
 * y quedan fuera de este job.
 */
-export async function cleanAuditLogs() {
+/** Cuenta candidatos de retención; no purga ni modifica evidencia persistida. */\nexport async function cleanAuditLogs() {
     const traceId = makeTraceId("cron-audit-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
     try {
