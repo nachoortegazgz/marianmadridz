@@ -8,6 +8,21 @@
 
 Este archivo separa el estado vigente del historial. La sección 0 es la actualización más reciente y prevalece sobre snapshots anteriores de las secciones históricas. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline.
 
+## 0.2 Corrección Bookings dual y revalidación de slots — 2026-12-11
+
+**Esta actualización prevalece sobre el preflight inicial de 0.1 en todo lo relativo a duración F1/F2.**
+
+- **[Verificado en Wix]** F1 `Coloración Raíces Perfectas` pasó de duración nativa Bookings `100` a `30` minutos mediante `Update Service` V2. Respuesta HTTP 200; revisión `24 → 25`; `sessionDurations=[30]`.
+- **Precondición comprobada:** consulta de reservas nativas por serviceId: F1 12 registros, todos `CANCELED`; F2 4 registros, todos `CANCELED`; cero reservas activas o futuras.
+- **Configuración preservada F1:** `hidden=false`, `onlineBooking.enabled=true`, precio fijo 42 EUR, pagos online/presencial habilitados y tres recursos asociados.
+- **[Verificado en Wix]** `ServiciosCatalogo` F1: `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, `price=42`, `clientHidden=false`, `onlinePayment=true`.
+- **[Verificado en Wix]** F2 CMS: `clientHidden=true`, `price=0`, `onlinePayment=false`; Bookings F2 `hidden=true`, duración 40 min, `payment.rateType=NO_FEE`, `payment.options.online=false`. F2 no se expone para reserva directa al cliente.
+- **[Verificado en Wix, consulta de disponibilidad]** 2026-12-12: F1 08:30–09:00 y F2 09:30–10:10; gap exacto 30 min (`exposureDuration`); ambos slots `bookable=true`; los dos devuelven MARIAN MADRID, ALBA STAFF y ANDREA STAFF como recursos disponibles.
+- **[Verificado en código]** `bookingSaga.js` crea F1 con `phase1Duration`; deriva F2 de `F1.end + exposureDuration`; valida el gap exacto; crea F2 con `selectedPaymentOption=OFFLINE`. Cart V2 checkout se genera solo para F1. La suite offline dual verifica F2 con importe cero. No es prueba Runtime.
+- **No ejecutado:** no se creó F1/F2, no se abrió checkout, no se escribió CMS/CRM/Orders/Payments, no se modificaron notificaciones ni se ejecutaron automatizaciones/jobs/crons.
+- **Estado de campaña:** el bloqueo de duración dual queda resuelto para la franja consultada. Sigue **NO-GO para escrituras Runtime** por falta de acreditación del SHA desplegado en Wix, aislamiento completo de notificaciones nativas y verificación privada de la sesión QA.
+- **PR #1093:** sigue abierta en Draft; se actualizó su auditoría con el cambio y el read-back. CI del nuevo HEAD documental aún no está acreditado; no reutilizar los SUCCESS de un SHA anterior.
+
 ## 0.1 Actualización — preflight Runtime QA y CI PR #1093 (2026-12-11)
 
 - **Main observado:** `d0346492032dd7600807933df87d50ebc584efbf` [Verificado en GitHub por compare].
