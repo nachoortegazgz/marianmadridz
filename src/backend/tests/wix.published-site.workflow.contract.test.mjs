@@ -321,7 +321,9 @@ test("project index and Runtime runbook accurately describe current read-only en
     assert.match(runbook, /wix preview/);
     assert.doesNotMatch(runbook, /Wix CLI Preview y su workflow han sido retirados del repositorio/);
 
-    assert.match(state, /HEAD de `main` verificado:\*\* `[a-f0-9]{40}`/);
+    const functionalHead = state.match(/HEAD funcional de `main` verificado:\*\* `([a-f0-9]{40})`/);
+    assert.ok(functionalHead, "STATE-NOW must identify the verified functional baseline");
+    assert.equal(functionalHead[1], "31d186a4633a458c3de8ff6d8736d31dbc6ed59d");
     assert.match(state, /misma colección física `MovimientosCaja`/);
     assert.match(state, /No hay dos colecciones físicas ni una caja unificada/);
     assert.match(state, /Release comercial permanece \*\*NO-GO\*\*/);
