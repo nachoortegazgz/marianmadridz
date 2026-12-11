@@ -8,7 +8,7 @@ import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparation
 import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
 import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
-import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
+import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
@@ -1155,7 +1155,7 @@ export const registrarCobroVentaPendiente = webMethod(
             if (!UUID_V4.test(saleId)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
-            return await withTpvSessionLock(sessionId, traceId, async () => {
+            return await withTpvSaleLock(saleId, traceId, async () => {
                 const activeSession = await latestOpenTpvSession();
                 if (!activeSession || activeSession.sessionId !== sessionId) {
                     throw new Error("TPV_SESSION_NOT_OPEN");
@@ -1342,7 +1342,7 @@ export const registrarCobroVentaPendiente = webMethod(
                     resolutionErrorCode,
                     traceId,
                 });
-            });
+            }, sessionId);
         } catch (error) {
             const errorCode = _safeTpvErrorCode(error, "TPV_PENDING_SALE_PAYMENT_FAILED");
             return tpvError(
