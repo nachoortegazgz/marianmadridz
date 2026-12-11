@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD de `main`:** `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d` (commit documental); último HEAD funcional: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.  
+**HEAD de `main`:** `beef0c12995e49a37785d34081bed0091c792472`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -325,13 +325,15 @@ Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta 
 
 ### GitHub — integración funcional y documental
 
-- HEAD actual de `main`: `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d` (documentación únicamente); HEAD funcional: `a74f38718d5d281ef0ab7f91763e94210dfafd41`.
+- HEAD actual y funcional de `main`: `beef0c12995e49a37785d34081bed0091c792472`.
 - PR [#1064](https://github.com/nachoortegazgz/marianmadridz/pull/1064): MERGED; commit `f6a3ec4c36521a1d3ea644a32c1f19ac6f49ead7`. Integra el lock de venta compartido en cobros parciales, con orden sesión → venta.
 - PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063): MERGED; commit `76e265bd657785ed238fa018985125907bef8215`. Integra Fase AEAT 2B-1b.
+- PR [#1069](https://github.com/nachoortegazgz/marianmadridz/pull/1069): MERGED; commit `beef0c12995e49a37785d34081bed0091c792472`. Ordena el writer AEAT después de validar pago/ledger y exige auditoría persistida.
 - PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065): MERGED por squash; commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`. Desactiva notificaciones de participantes y recordatorios SMS en los writers Bookings V2 de creación, cancelación compensatoria y reprogramación.
 - PR [#1059](https://github.com/nachoortegazgz/marianmadridz/pull/1059): MERGED; Fase 2B-1a, commit `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`.
 - PR [#1061](https://github.com/nachoortegazgz/marianmadridz/pull/1061) y [#1062](https://github.com/nachoortegazgz/marianmadridz/pull/1062): consolidación documental y cierre, ya integrados antes de este corte.
-- PR [#1067](https://github.com/nachoortegazgz/marianmadridz/pull/1067): MERGED; consolidación documental de Fase 2B-1b y estado de Fases 3/4, commit `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d`.
+- PR [#1067](https://github.com/nachoortegazgz/marianmadridz/pull/1067): MERGED; estado de Fases 2B-1b, 3 y 4, commit `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d`.
+- PR [#1068](https://github.com/nachoortegazgz/marianmadridz/pull/1068): MERGED; reconciliación documental de #1064 y evidencia CI, commit `036f487110b74b54e10606efb4d90c63e9559983`.
 
 ### PR abiertas — consulta actual
 
@@ -339,24 +341,26 @@ Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta 
 - [#1053 Runtime QA closeout](https://github.com/nachoortegazgz/marianmadridz/pull/1053): Draft; runner, documentación y writers de reservas. La parte de flags de notificación ya se integró selectivamente mediante #1065; el resto no acredita ejecución Runtime y no se fusiona como bloque.
 - [#1060 Capa 3 SharePoint auto sync](https://github.com/nachoortegazgz/marianmadridz/pull/1060): abierta; incluye `crons.js`, `jobs.config` y transporte/exportación SharePoint. No fusionar sin reconciliar permisos Graph, destino, clasificación de datos, jobs programados y prueba de upload/read-back; no se ha ejecutado SharePoint real.
 
-PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas). PR #1054 cerrada como sustituida por #1064; el cambio de lock parcial está integrado mediante #1064. PR #1066 cerrada como redundante tras la actualización documental en el commit `c4e2a474...`. No reabrir ni duplicar cambios.
+PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 sustituida por #1064; #1066 redundante tras #1067. No reabrir ni duplicar cambios.
 
 ### Fase AEAT — estado funcional
 
 - **[Verificado en código] Fase 2B-1a:** ledger/outbox fiscal separado, lock, secuencia, idempotencia y builder atómico integrados en #1059.
-- **[Verificado en código] Fase 2B-1b:** #1063 conecta la venta TPV confirmada al ledger TEST_EXTERNAL, persiste `confirmedAt` en la transición real, congela destinatario fiscal en el fingerprint y emite F1/F2 de forma idempotente y no bloqueante. Sin destinatario para total superior a 3.000 EUR queda diferido; las limitaciones de NIF-IVA UE y configuración incompleta también se reportan como diferidas. No se altera MovimientosCaja ni sus hashes.
+- **[Verificado en código] Fase 2B-1b:** #1063 conecta la venta TPV confirmada al ledger TEST_EXTERNAL, persiste `confirmedAt` en la transición real, congela destinatario fiscal en el fingerprint y emite F1/F2 de forma idempotente y no bloqueante. #1069 valida primero el total pagado y el ledger, exige auditoría persistida y solo entonces llama al writer; los errores inesperados se registran con `traceId` y código saneado. Sin destinatario para total superior a 3.000 EUR queda diferido; las limitaciones de NIF-IVA UE y configuración incompleta también se reportan como diferidas. No se altera MovimientosCaja ni sus hashes.
 - **[Verificado en código] Fase 3 — solo cimientos:** existen XSD/WSDL fijados, validador aislado, builders XML/SOAP y política de estados del outbox. `aeatSoap.js` declara expresamente que no ejecuta HTTP, mTLS, parsing de respuestas ni retries. No existe un worker/transporte operativo integrado a `AeatFiscalOutbox`, ni conciliación real de respuestas AEAT.
 - **[Verificado en código] Fase 4 — parcial:** `aeatQr.js` genera una URL de validación AEAT en TEST_EXTERNAL. No se localizó generador QR ISO/IEC 18004 SVG integrado, control de nivel M, tamaño físico ni prueba de lectura/impresión.
 - **[No comprobado]** No hay transporte AEAT, firma real, respuesta del servicio, reintentos runtime, ConsultaLR operativa, QR impreso ni lectura de verificación.
 - `TEST_EXTERNAL` es el único entorno fiscal permitido. `PRODUCTION` continúa bloqueado. No almacenar certificados .p12 en el repositorio.
 
-### CI offline — #1063, #1064 y #1065
+### CI offline — #1063, #1064, #1065 y #1069
 
 - #1063, HEAD `9385bba61db2d94eebd19b1a4cf052d6d3f1ea84`: Backend [run 48732309918](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309918) SUCCESS (Layer 1 51/625 PASS; Layer 2 26/289 PASS; total 139 suites/1.206 PASS/0 FAIL); AEAT XML validator [run 48732309936](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309936) SUCCESS; secret scan [run 48732309954](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309954) SUCCESS.
 - #1064, HEAD `2194be39e3649c56b8d1b16a35084dd671945079`: Backend [run 48732614661](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732614661) SUCCESS (Layer 1 51/633 PASS; Layer 2 26/289 PASS; total 139 suites/1.214 PASS/0 FAIL); secret scan [run 48732614180](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732614180) SUCCESS.
 - #1065, HEAD `2a521c267f2899858c1b67155bf013b5eea5643e`: Backend [run 48733183790](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183790) SUCCESS (Layer 1 52/638 PASS; Layer 2 26/289 PASS; total 139 suites/1.217 PASS/0 FAIL); secret scan [run 48733183868](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733183868) SUCCESS.
 - Post-merge #1065, commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`: Secret scanning [run 48733392130](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392130) SUCCESS; Backend offline quality gates [run 48733392037](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392037) SUCCESS.
-- No se ejecutó el workflow AEAT XML validator en #1065 porque el cambio no afectó las rutas de ese workflow.
+
+- #1069, HEAD `e813285240fe75ac28eb239f7d55104814ca2448`: Backend [run 48734542630](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542630) SUCCESS (Layer 1 52/640 PASS; Layer 2 26/289 PASS; total 139 suites/1.219 PASS/0 FAIL); secret scan [run 48734542652](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542652) SUCCESS.
+- No se ejecutó el workflow AEAT XML validator en #1065 ni #1069 porque los cambios no afectaron sus rutas filtradas.
 
 ### Wix, CMS y release
 
