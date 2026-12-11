@@ -102,30 +102,25 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
 
 
-## Acceso TPV: control nativo de página Wix — 2026-12-07
+## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-11
 
-La página TPV está protegida exclusivamente por la configuración nativa de roles/permisos de página de Wix. Los dos roles habilitados por decisión del propietario son:
+La página TPV debe usar exclusivamente la configuración nativa de Wix Members para decidir qué miembros pueden abrirla. Los únicos roles autorizados en esa configuración son:
 
-- `PROPIETARIO MIEMBROS ROL`
-- `STAFF MIEMBROS ROL`
+- `ROL MIEMBROS STAFF`
+- `ROL MIEMBROS PROPIETARIO`
 
-Ambos roles tienen acceso a la página y permiso funcional para operar todos los botones y funciones TPV implementados. Los miembros que no tengan uno de esos roles no deben acceder a la página.
+No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
 
-**Regla de implementación:** Wix decide quién entra en la página y qué roles tienen acceso. El backend TPV no vuelve a decidir qué ficha de personal o rol puede operar.
+- Los WebMethods TPV v3 conservan `Permissions.Anyone` y validan un token Wix activo `USER` o `MEMBER` mediante `getTpvIdentityContext()`. Esta comprobación autentica y atribuye la llamada; no replica el filtro funcional de roles.
+- `MapaStaff` solo aporta nombre visible opcional. No concede ni deniega acceso.
+- Los límites GCRA son protección de abuso/capacidad, no RBAC.
+- Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
+- `isCajero/requireCajero` se conservan únicamente para sus consumidores legacy ajenos al flujo TPV v3. No importarlos como guards TPV.
+- `registerManualTransaction()` y otros writers legacy no se eliminan por similitud nominal: mantienen consumidores y contratos separados que requieren migración explícita antes de cualquier retirada.
 
-- Los diez módulos WebMethod TPV v3 usan `Permissions.Anyone`; no usan `Permissions.SiteMember`/`Permissions.Admin` ni guards de rol.
-- `getMyCajeroContext()` exige únicamente un token Wix activo de tipo `USER` o `MEMBER` para autenticar la llamada y atribuirla. No consulta staff ni exige un rol de `MapaStaff`. Un visitante anónimo o token no resuelto no es una identidad de operador.
-- `resolveTpvContext()` añade los datos técnicos comunes del ledger y del rate limit; no autoriza por rol.
-- `MapaStaff` puede aportar un nombre visible opcional; nunca concede ni deniega permisos TPV.
-- Los límites GCRA son protección de abuso/capacidad, no RBAC ni autorización por operador.
-- Los botones pueden permanecer deshabilitados por precondiciones de negocio (sesión de caja, datos/importe válidos, confirmación externa, función no soportada o estado de conciliación), nunca por identidad o rol.
-- Los helpers legacy `isCajero/requireCajero` pertenecen a módulos de caja/fiscalidad ajenos al flujo TPV v3; no deben importarse ni reutilizarse como guards TPV. El wrapper redundante `requireTpvOperator` se retira por no tener consumidores.
+**Límite técnico aceptado:** Wix no propaga los roles de visibilidad de página a WebMethods. Con `Permissions.Anyone`, una identidad Wix activa `USER/MEMBER` que conozca el contrato puede intentar invocar directamente un WebMethod aunque no pueda abrir la página. Esta limitación está aceptada por el propietario. No afirmar que los endpoints heredan la visibilidad de la página.
 
-**Límite técnico explícito:** Wix no propaga los roles de visibilidad de página a WebMethods. Con `Permissions.Anyone`, cualquier identidad Wix activa USER/MEMBER que conozca el contrato puede intentar invocar directamente un WebMethod aunque no pueda abrir la página. Esta exposición es consecuencia de la decisión del propietario de usar exclusivamente la visibilidad nativa de página; no afirmar que los endpoints heredan esos permisos.
-
-No usar el HTML como frontera de autorización. El iframe conserva el protocolo de mensajes, allowlist, nonce, bridgeId, versión y correlación; estos controles protegen el canal y la integridad del bridge, no sustituyen los permisos de página Wix.
-
-**Verificación offline:** en SHA `3b00c53f08ddc602798090443f30ad7a30b94ab5`, Backend offline quality gates run [47962188442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47962188442) SUCCESS: Layer 1 40 suites / 548 PASS / 0 FAIL; Layer 2 21 suites / 271 PASS / 0 FAIL; suite completa 123 suites / 1.101 PASS / 0 FAIL; verificadores SDK y ESLint SUCCESS. Gitleaks full-history run [47962188456](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47962188456) SUCCESS. `npm audit` y carga del informe SKIPPED. Esta evidencia acredita CI offline en ese SHA; no acredita sincronización Wix, Runtime ni configuración efectiva de roles.
+El HTML no es frontera de autorización. El iframe conserva allowlist de origen, nonce, bridgeId, versión y correlación; estos controles protegen el canal, no sustituyen la configuración nativa de acceso.
 
 ## Comunicación HTML TPV ↔ Velo ↔ WebMethods — 2026-12-07
 
@@ -247,34 +242,6 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
 
-
-## Acceso TPV: control nativo de página Wix — 2026-12-07
-
-La página TPV está protegida exclusivamente por la configuración nativa de roles/permisos de página de Wix. Los dos roles habilitados por decisión del propietario son:
-
-- `PROPIETARIO MIEMBROS ROL`
-- `STAFF MIEMBROS ROL`
-
-Ambos roles tienen acceso a la página y permiso funcional para operar todos los botones y funciones TPV implementados. Los miembros que no tengan uno de esos roles no deben acceder a la página.
-
-**Regla de implementación:** Wix decide quién entra en la página y qué roles tienen acceso. El backend TPV no vuelve a decidir qué ficha de personal o rol puede operar. No añadir comprobaciones de autorización por usuario, rol, `memberId`, `contactId`, `siteId`, colaborador, `MapaStaff` o `rolWebsite`. La única comprobación técnica de identidad es exigir token Wix activo `USER`/`MEMBER` para autenticar la llamada y atribuirla; no concede ni deniega acceso por rol.
-
-- Los diez módulos WebMethod TPV v3 usan `Permissions.Anyone`; no usan `Permissions.SiteMember`/`Permissions.Admin` ni guards de rol `requireAdmin`, `requireCajero`, `isAdmin` o `isCajero`.
-- `getMyCajeroContext()` exige token Wix activo `USER`/`MEMBER`; si no existe o no se resuelve, devuelve error de autenticación. No consulta ficha de staff ni exige rol. `resolveTpvContext()` añade atribución técnica y rate limit.
-- `MapaStaff` puede aportar un nombre visible opcional; nunca concede, deniega ni modifica permisos TPV.
-- Los límites GCRA son protección de abuso/capacidad, no RBAC ni autorización por operador.
-- Los botones pueden permanecer deshabilitados por precondiciones de negocio (sesión de caja, datos/importe válidos, confirmación externa, función no soportada o estado de conciliación), nunca por identidad o rol.
-- Los helpers legacy `isCajero/requireCajero` de `security.js` siguen perteneciendo a módulos de caja/fiscalidad ajenos al flujo TPV v3; no deben importarse ni reutilizarse como guards TPV.
-
-**Límite técnico explícito:** Wix no propaga los roles de visibilidad de página a WebMethods. Al declarar `Permissions.Anyone` y no duplicar RBAC en código, una persona que conozca el contrato puede intentar invocar directamente un WebMethod aunque no pueda abrir la página. Esta exposición es consecuencia de la decisión de usar exclusivamente la visibilidad nativa de página; no afirmar que los endpoints heredan esa visibilidad.
-
-No usar el HTML como frontera de autorización. El iframe conserva el protocolo de mensajes, allowlist, nonce, bridgeId, versión y correlación; estos controles protegen el canal y la integridad del bridge, no sustituyen los permisos de página Wix.
-
-**Verificación estática:** los diez módulos TPV v3 fueron inspeccionados en el HEAD base `04b68ff05b75f7761747ad0be742f56609364260`: todos declaran `Permissions.Anyone` y ninguno invoca guards de usuario/rol. Se añade una prueba contractual que mantiene esta regla. La configuración efectiva de roles en Wix y el acceso de ambas cuentas siguen pendientes de comprobación autenticada en Runtime.
- 
-.
-- Si no hay CSPRNG, la interfaz muestra error de conexión segura y no envía `MM_READY`.
-- El fallback `Math.random` permanece únicamente en el generador de IDs/compatibilidad, nunca en el nonce.
 
 ### Reintentos y esperas
 

@@ -32,6 +32,8 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - Proteger secretos, tokens y datos personales: nunca incluirlos en el repositorio, fixtures versionados, logs, capturas o artefactos.
 
 ## 4. Efectos externos y seguridad
+- **TPV — roles nativos:** los únicos roles permitidos para la página TPV son `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Esta lista vive exclusivamente en la configuración nativa de Wix Members; no duplicarla en código, CMS, HTML ni WebMethods.
+
 - No ejecutar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni comunicaciones a terceros durante QA.
 - Simular éxito, rechazo, error, timeout, respuesta parcial y recuperación de proveedores externos con contratos fieles.
 - Revisar automatizaciones y destinatario efectivo antes de provocar eventos; aplicar la política de QA para el único contacto autorizado.
