@@ -168,6 +168,7 @@ function normalizeSort(sort) {
 const elevatedGet = auth.elevate(items.get);
 const elevatedInsert = auth.elevate(items.insert);
 const elevatedUpdate = auth.elevate(items.update);
+const elevatedRemove = auth.elevate(items.remove);
 const elevatedSave = auth.elevate(items.save);
 const elevatedQuery = auth.elevate(items.query);
 const elevatedBulkPatch = auth.elevate(items.bulkPatch);
@@ -370,8 +371,14 @@ export function insertItem(collection, item) {
     return elevatedInsert(collection, item);
 }
 
-export function updateItem(collection, item) {
-    assertUpdateAllowed(collection, item);
+export async function updateItem(collection, item) {
+    const existing = LIFECYCLE_CLASSIFIED_COLLECTIONS.has(collection)
+        ? await getItem(collection, item?._id, CONSISTENCY.STRONG)
+        : null;
+    if (LIFECYCLE_CLASSIFIED_COLLECTIONS.has(collection) && !existing) {
+        throw dataAccessError("UPDATE_TARGET_NOT_FOUND");
+    }
+    assertUpdateAllowed(collection, item, existing);
     return elevatedUpdate(collection, item);
 }
 
@@ -440,7 +447,10 @@ export async function removeById(collection, idOrItem, options = {}) {
         }
     }
 
-    assertRemoveAllowed(collection, id);
+    assertRemoveAllowed(collection, id, options.expectedControlType, existing);
+    if (LIFECYCLE_CLASSIFIED_COLLECTIONS.has(collection)) {
+        return elevatedRemove(collection, id);
+    }
     throw dataAccessError("CMS_DELETE_PROHIBITED");
 }
 
