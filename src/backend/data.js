@@ -887,15 +887,16 @@ function _validateServiciosCatalogoSchema(item = {}) {
 
     const serviceId = _safeTrim(item.serviceId || item._id);
     const linkedPhases = _safeTrim(item.linkedPhases);
-    const allowCombine = parseAllowCombine(item.allowCombine);
+    const isServiceCatalogEntry = catalogEntryType === CATALOG_ENTRY_TYPE.SERVICE;
+    const allowCombine = isServiceCatalogEntry ? parseAllowCombine(item.allowCombine) : false;
 
-    if (allowCombine === null) {
+    if (isServiceCatalogEntry && allowCombine === null) {
         _schemaError("allowCombine debe ser booleano true/false o el texto true");
     }
-    item.allowCombine = allowCombine;
+    if (isServiceCatalogEntry) item.allowCombine = allowCombine;
 
     if (item.serviceId && !isValidGuid(item.serviceId)) _schemaError("serviceId debe ser un GUID valido");
-    if (allowCombine && !linkedPhases) _schemaError("Servicio dual requiere linkedPhases");
+    if (isServiceCatalogEntry && allowCombine && !linkedPhases) _schemaError("Servicio dual requiere linkedPhases");
     if (linkedPhases && !isValidGuid(linkedPhases)) _schemaError("linkedPhases debe ser un GUID valido");
     if (linkedPhases && linkedPhases === serviceId) _schemaError("linkedPhases no puede referenciar al propio servicio");
 
@@ -905,45 +906,47 @@ function _validateServiciosCatalogoSchema(item = {}) {
     const taxCode = _safeTrim(item.codigoImpuesto).toUpperCase();
     if (taxCode && !VALID_TAX_CODES.has(taxCode)) _schemaError("codigoImpuesto invalido");
 
-    const phase1Duration = readNonNegativeMinutes(item.phase1Duration);
-    if (phase1Duration === null) {
-        _schemaError("phase1Duration debe ser explicito y no negativo");
-    }
-    item.phase1Duration = phase1Duration;
+    if (isServiceCatalogEntry) {
+        const phase1Duration = readNonNegativeMinutes(item.phase1Duration);
+        if (phase1Duration === null) {
+            _schemaError("phase1Duration debe ser explicito y no negativo");
+        }
+        item.phase1Duration = phase1Duration;
 
-    if (allowCombine) {
-        const exposureDuration = readNonNegativeMinutes(item.exposureDuration);
-        const phase2Duration = readNonNegativeMinutes(item.phase2Duration);
-        const totalDuration = readNonNegativeMinutes(item.totalDuration);
-        if (exposureDuration === null || phase2Duration === null || totalDuration === null) {
-            _schemaError("Servicio dual requiere phase1Duration, exposureDuration, phase2Duration y totalDuration explicitos y no negativos");
+        if (allowCombine) {
+            const exposureDuration = readNonNegativeMinutes(item.exposureDuration);
+            const phase2Duration = readNonNegativeMinutes(item.phase2Duration);
+            const totalDuration = readNonNegativeMinutes(item.totalDuration);
+            if (exposureDuration === null || phase2Duration === null || totalDuration === null) {
+                _schemaError("Servicio dual requiere phase1Duration, exposureDuration, phase2Duration y totalDuration explicitos y no negativos");
+            }
+            const expectedDuration = phase1Duration + exposureDuration + phase2Duration;
+            if (totalDuration !== expectedDuration) {
+                _schemaError(
+                    `totalDuration (${totalDuration}) debe coincidir exactamente con la suma de fases (${expectedDuration})`
+                );
+            }
+            item.exposureDuration = exposureDuration;
+            item.phase2Duration = phase2Duration;
+            item.totalDuration = totalDuration;
+        } else {
+            const hasTotalDuration =
+                item.totalDuration !== undefined &&
+                item.totalDuration !== null &&
+                item.totalDuration !== "";
+            const storedTotalDuration = hasTotalDuration
+                ? readNonNegativeMinutes(item.totalDuration)
+                : null;
+            if (hasTotalDuration && storedTotalDuration === null) {
+                _schemaError("totalDuration debe ser numerico finito no negativo");
+            }
+            if (storedTotalDuration !== null && storedTotalDuration > 0 && storedTotalDuration !== phase1Duration) {
+                _schemaError("totalDuration de un servicio simple debe coincidir con phase1Duration");
+            }
+            item.totalDuration = phase1Duration;
+            delete item.exposureDuration;
+            delete item.phase2Duration;
         }
-        const expectedDuration = phase1Duration + exposureDuration + phase2Duration;
-        if (totalDuration !== expectedDuration) {
-            _schemaError(
-                `totalDuration (${totalDuration}) debe coincidir exactamente con la suma de fases (${expectedDuration})`
-            );
-        }
-        item.exposureDuration = exposureDuration;
-        item.phase2Duration = phase2Duration;
-        item.totalDuration = totalDuration;
-    } else {
-        const hasTotalDuration =
-            item.totalDuration !== undefined &&
-            item.totalDuration !== null &&
-            item.totalDuration !== "";
-        const storedTotalDuration = hasTotalDuration
-            ? readNonNegativeMinutes(item.totalDuration)
-            : null;
-        if (hasTotalDuration && storedTotalDuration === null) {
-            _schemaError("totalDuration debe ser numerico finito no negativo");
-        }
-        if (storedTotalDuration !== null && storedTotalDuration > 0 && storedTotalDuration !== phase1Duration) {
-            _schemaError("totalDuration de un servicio simple debe coincidir con phase1Duration");
-        }
-        item.totalDuration = phase1Duration;
-        delete item.exposureDuration;
-        delete item.phase2Duration;
     }
     return item;
 }
