@@ -458,7 +458,7 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 **[No comprobado / bloqueado]**
 - Wix CMS: la lectura de 2026-12-11 encontró 42 colecciones y no encontró `AeatFiscalLedger` ni `AeatFiscalOutbox`. El contrato de provisión sigue pendiente; sin ambas colecciones no hay writer/bridge operativo.
 - Render: Blueprint `exs-dcdqnqmk1f9s739jn5h0` creado con `autoSync=false`; el plan falló con `need_payment_info`. No se crearon Postgres/API/worker ni se aceptaron costes.
-- Certificado cliente AEAT TEST, Secret Files PEM, mTLS real, secretos Wix `MM_AEAT_GATEWAY_URL` y `MM_AEAT_GATEWAY_HMAC_SECRET): pendientes.
+- Certificado cliente AEAT TEST, Secret Files PEM, mTLS real, secretos Wix `MM_AEAT_GATEWAY_URL` y `MM_AEAT_GATEWAY_HMAC_SECRET`: pendientes.
 - Wix Runtime/Preview, sincronización de WebMethods, cron, envío AEAT y ConsultaLR real: no ejecutados.
 - No se escribió CMS, no se publicó Wix, no se llamó a AEAT y no se habilitó PRODUCTION.
 
