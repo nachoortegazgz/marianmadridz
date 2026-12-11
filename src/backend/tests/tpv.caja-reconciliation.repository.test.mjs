@@ -189,7 +189,7 @@ test("synthetic 300 EUR legacy CajaActual migration preserves snapshot and never
     }]);
     wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [{
         _id: "SIMULACRO-TX-99",
-        recordNature: "SIMULACRO",
+        recordNature: "SYNTHETIC_TEST",
         schemaVersion: "SIMULACRO-1",
         totalVenta: 99,
         traceId: "SIM-20261208-NACHO-001",
