@@ -112,6 +112,7 @@ jobs:
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Result: " + report.result);
           console.log("- Pages checked: " + report.pageCount);
+          console.log("- Booking widget status: " + report.bookingWidgetStatus);
           console.log("- Booking widgets checked: " + report.bookingWidgetChecks.length);
           console.log("- Booking failures: " + report.bookingFailures.length);
           console.log("- Navigation failures: " + report.navigationFailures.length);
