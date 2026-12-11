@@ -15,6 +15,7 @@
 - La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página.
 - Los WebMethods TPV v3 declaran `Permissions.Anyone` en la frontera Wix y, dentro del handler, exigen `getTpvIdentityContext()`, que valida un token Wix activo `USER` o `MEMBER`. Las identidades anónimas/no resueltas se rechazan. No se aplican guards adicionales por siteId, rol, staff o `MapaStaff`; `auth.getTokenInfo()` es obligatorio para resolver el contexto de identidad y atribución.
 - `MapaStaff` puede aportar datos de directorio y nombre visible; nunca concede ni bloquea acceso a la TPV.
+- **Writer de reservas online:** `cajas.web.js::registerBookingPayment()` conserva el contrato fiscal legacy y escribe en la colección física `MovimientosCaja`; no es el writer TPV v3. La recuperación `FISCAL_LEDGER` en `crons.js` aún depende de esa ruta. No migrar ni reintentar compensaciones sin contrato de servidor, idempotencia, secuencia/lock, equivalencia fiscal y read-back. Detalle y gates en [PREDEPLOY-RECOVERED-WORK-2026-12-12](../../docs/PREDEPLOY-RECOVERED-WORK-2026-12-12.md).
 - **Riesgo explícito:** la visibilidad nativa de página no se transmite a WebMethods. Cualquier identidad Wix activa `USER` o `MEMBER` que conozca el contrato puede invocar directamente un WebMethod aunque no tenga acceso a la página. El backend sí rechaza identidades anónimas/no resueltas, pero no replica los roles de página. Esta exposición residual está aceptada por decisión del propietario.
 
 ## 2.1 Separación de escritores de caja — deuda abierta
