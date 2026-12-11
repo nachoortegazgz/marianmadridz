@@ -34,6 +34,7 @@
 - [Preview Sandbox TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md) — procedimiento manual/read-only del runner TPV; no equivale a GO.
 - [Preview Sandbox reservas simples/duales](../.github/workflows/wix-booking-preview-runtime.yml) — workflow manual con escritura sintética explícitamente autorizada; no se ejecuta en PR ni por push.
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
+- [Auditoría de preparación read-only Capa 3](audits/2026-12-12-READONLY-ECOSYSTEM-RELEASE-GATE.md) — PR #1158 fusionada; barrera externa activa y límites de certificación.
 - [Auditorías y evidencias fechadas](audits/) — evidencia de una ejecución concreta, nunca sustituto del estado live.
 
 ## Históricos

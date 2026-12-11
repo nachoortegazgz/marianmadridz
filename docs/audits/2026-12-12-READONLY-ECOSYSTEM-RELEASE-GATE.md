@@ -1,10 +1,10 @@
 # Hito: preparación segura para pruebas online read-only
 
 Fecha de auditoría: 2026-12-12  
-Rama: `safety/readonly-ecosystem-audit-20261212`  
+Main tras merge: `b302d6f5c13172d0dfe4bab2e0be065e5fa7ec25`  
 Repositorio: `nachoortegazgz/marianmadridz`  
-PR: [#1158](https://github.com/nachoortegazgz/marianmadridz/pull/1158)  
-Estado: **barreras Capa 3 + CI + sondeos online GET-only completados; certificación de solo lectura global del ecosistema bloqueada por cron jobs de negocio activos y permisos que requieren reconciliación.**
+PR fusionada: [#1158](https://github.com/nachoortegazgz/marianmadridz/pull/1158)  
+Estado: **PR #1158 fusionada; barrera Capa 3 activa; CI de PR y sondeos online GET-only completados; certificación de solo lectura global bloqueada por cron jobs y permisos pendientes.**
 
 ## Alcance y regla de seguridad
 
@@ -16,15 +16,15 @@ La barrera `EXTERNAL_INTEGRATION_READ_ONLY = true` sigue activa. Bloquea, antes 
 
 ## Código y CI
 
-Cambios en la rama:
-1. `src/backend/internalConfig.js`: latch global Capa 3 activado.
+Cambios fusionados en main mediante PR #1158:
+1. `src/backend/internalConfig.js`: latch Capa 3 activado.
 2. `src/backend/exports/exportCore.js`: `prepareExternalRegistryPackageInternal` y `deliverExternalRegistryPackageInternal` fallan con `C3_READ_ONLY_MODE` antes de efectos laterales.
 3. `src/backend/tests/readonly-ecosystem-gate.test.mjs`: cuatro pruebas de contrato.
-4. Este informe de auditoría.
+4. Informe de auditoría y actualización del estado operativo.
 
 Verificación de ejecución:
-- Backend offline quality gates: **success** (run [48899896103](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48899896103)).
-- Secret scanning / Gitleaks full-history: **success** (run [48899896131](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48899896131)).
+- Backend offline quality gates: **success** (run [48900587989](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900587989), HEAD de PR fusionado).
+- Secret scanning / Gitleaks full-history: **success** (run [48900588112](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900588112), HEAD de PR fusionado).
 - Runner canónico: `run-all.mjs` descubre `*.test.mjs`; la suite offline completa pasó.
 - Layer 1, Layer 2, validación de compatibilidad VeriFactu, dependencias críticas, validadores Wix eCommerce/TPV y ESLint: **success**.
 - Auditoría npm: **skipped** por configuración del workflow en evento pull request; no se interpreta como auditoría de vulnerabilidades superada.
@@ -90,7 +90,7 @@ Se confirma la existencia de bibliotecas distintas, no una carpeta duplicada equ
 
 No se ejecutó ningún cron manualmente. No se desactivaron los cron jobs: hacerlo podría interrumpir reservas, pagos, conciliación o controles operativos de producción. En consecuencia, el sondeo realizado fue GET-only, pero **no se certifica que el sitio completo permanezca globalmente sin escrituras en segundo plano mientras los cron jobs estén activos**. Las pruebas online read-only deben limitarse a endpoints de lectura y programarse sin invocar jobs; cualquier prueba que requiera congelación global de escrituras exige una ventana controlada y un plan de continuidad aprobado.
 
-Hallazgo de consistencia documental: el código de `cleanAuditLogs` y `cleanExpiredBookingControl` actualmente consulta y contabiliza registros retenidos; no realiza la purga que sugieren algunos comentarios. No se cambió ese comportamiento durante esta auditoría. Revisar y alinear comentarios, nombres y política de retención en un cambio independiente.
+Hallazgo de consistencia documental corregido en main: `cleanAuditLogs` y `cleanExpiredBookingControl` consultan y contabilizan registros retenidos, sin borrarlos. Se alinearon sus comentarios en `src/backend/crons.js`; no se cambió el comportamiento ni la política de retención. La eliminación física sigue deliberadamente fuera del alcance hasta validar retención, hooks y obligaciones de conservación.
 
 ## Resultado de la fase
 
@@ -119,4 +119,4 @@ Hallazgo de consistencia documental: el código de `cleanAuditLogs` y `cleanExpi
 
 ## Regla de salida
 
-Mantener `EXTERNAL_INTEGRATION_READ_ONLY = true`. No habilitar preparación/entrega Capa 3, no fusionar ni desplegar este PR y no cambiar permisos/configuraciones hasta cerrar los gates correspondientes. El estado actual permite pruebas de lectura acotadas, no certifica un E2E de solo lectura global ni una puesta en producción.
+Mantener `EXTERNAL_INTEGRATION_READ_ONLY = true`. No habilitar preparación/entrega Capa 3 ni desplegar Wix; no cambiar permisos/configuraciones hasta cerrar los gates correspondientes. PR #1158 ya está fusionada en GitHub. El estado actual permite pruebas de lectura acotadas, no certifica un E2E de solo lectura global ni una puesta en producción.
