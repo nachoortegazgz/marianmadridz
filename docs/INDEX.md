@@ -26,10 +26,11 @@
 ## Runtime y pruebas
 
 - [Preview Sandbox TPV runbook](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+- [Preflight Wix Runtime QA — reservas simples/duales y automatizaciones, 2026-12-11](audits/2026-12-11-wix-runtime-qa-preflight.md).
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público](../scripts/wix-runtime-site-smoke.mjs): HTTPS anónimo/read-only; no es E2E autenticado.
-- [Workflow Preview](../.github/workflows/wix-preview-sandbox-tpv.yml): manual y read-only.
+- [Workflow Preview](../.github/workflows/wix-preview-sandbox-tpv.yml): push a main por cambios TPV y dispatch manual; read-only.
 
 ## Históricos
 
