@@ -49,7 +49,6 @@ import {
 import { makeTraceId, _safeTrim, _roundMoney, withTimeout } from "public/mmUtils";
 import { requireCajero, requireAdmin, rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
-import { RECORD_NATURE } from "backend/recordNature";
 import { createActionableError } from "backend/errors/actionableError";
 
 import { _toPublicError } from "backend/responseUtils";
@@ -240,7 +239,6 @@ async function _fetchQuarterMovements(months, options = {}) {
     dalQuery(MOVIMIENTOS_CAJA_COL)
       .hasSome("fiscalPeriod", months)
       .gt("sequenceNumber", 0)
-      .eq("recordNature", RECORD_NATURE.SYNTHETIC_TEST)
       .ne("recordSource", TPV_LEDGER_SOURCE)
       .ascending("sequenceNumber")
       .limit(pageSize)
