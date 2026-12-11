@@ -18,6 +18,7 @@
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
+- [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; sin writer/ACL/creación de carpetas.
 - [WIX-DESTINATION-SOURCE-FIELD-LINEAGE](audits/WIX-DESTINATION-SOURCE-FIELD-LINEAGE-2026-12-11.md).
 - [MONTHLY-FOLDER-ROUTING](audits/MONTHLY-FOLDER-ROUTING-PREDEPLOY-2026-12-11.md).
 - [AEAT Phase 2B status](integraciones/AEAT-PHASE2B-STATUS-2026-12-11.md).
@@ -33,7 +34,7 @@
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público](../scripts/wix-runtime-site-smoke.mjs): HTTPS anónimo/read-only; no es E2E autenticado.
-- [Workflow Preview](../.github/workflows/wix-preview-sandbox-tpv.yml): push a main por cambios TPV y dispatch manual; read-only.
+- [Workflow Preview](../.github/workflows/wix-preview-sandbox-tpv.yml): dispatch manual solamente; destino Sandbox y read-only.
 
 ## Históricos
 
