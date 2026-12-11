@@ -1,47 +1,41 @@
 # Guía operativa rápida — Marian Madrid
 
-**Revisión:** 2026-12-11. Estado con evidencias: [STATE-NOW](STATE-NOW.md).
+**Revisión:** 2026-12-12. Estado con evidencias: [STATE-NOW](STATE-NOW.md).
 
-## Autoridad
-- Wix es SSOT de datos y operaciones; Wix Apps gobierna reservas, pedidos, pagos, catálogo e inventario nativos.
-- Wix CMS gobierna entidades propias y proyecciones.
-- SharePoint custodia copias/evidencias; no origina ni corrige operaciones.
-- GitHub main gobierna código versionado, no deploy Wix.
+## Autoridad y arquitectura
 
-## Sitios y almacenamiento
-- Wix MetaSite: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
-- SharePoint: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
-- Biblioteca fiscal independiente: `MarianMadrid_RegistroFiscal`.
-- Carpeta auditoría: `08_Auditoria_y_Trazabilidad`.
-- No confundir la biblioteca con la carpeta de igual nombre dentro de `Documentos`.
+- Wix es SSOT de operaciones y datos nativos: Bookings, Stores, Payments, Invoices, catálogo y CMS.
+- Wix CMS contiene entidades propias, ledger y proyecciones. Los esquemas no prueban que todos los datos legales se capturen.
+- SharePoint es la capa externa de archivo/consulta y evidencia; no origina ni corrige operaciones Wix.
+- GitHub `main` gobierna el código versionado, no el despliegue Velo ni el estado de Wix.
 
-## Gates SharePoint
-No escribir hasta demostrar ACL efectiva, separación laboral, permiso app/token, ruta allowlist, idempotencia, read-back y hash. La raíz fiscal muestra grupo Integrantes con escritura; ACL QA aislada no acreditada. No activar flag sintético por inferencia.
+## Estado técnico verificado
 
-## Enrutamiento mensual
-El exportador Graph heredado es trimestral y apunta a `_QA_SINTETICO`; no crea `AAAA/MM`. PR #1104 solo resuelve ruta por fecha fuente/zona IANA; aún no crea carpetas ni conecta F00/F12. Mes = fecha del evento y zona declarada, nunca reloj del worker. Reutilizar carpeta existente; crear solo si falta; rechazar fecha/zona inválida.
+- Main tras PR #1158: `b302d6f5c13172d0dfe4bab2e0be065e5fa7ec25`.
+- Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado devuelto: `Draft`; EUR; `Europe/Madrid`.
+- Inventario online: 9 apps nativas y 42 colecciones CMS.
+- Colecciones operativas críticas incluyen `MovimientosCaja`, `LibroAsientosContablesDetalle`, `TransaccionesTPV`, `CajaActual`, `CitasF2`, `ControlOperativo` y `RegistroIntegracion`.
+- Capa 3: `EXTERNAL_INTEGRATION_READ_ONLY=true`. No preparar outbox ni entregar paquetes a Graph/SharePoint.
+- SharePoint: sitio `MarianMadridCumplimiento`; bibliotecas `MarianMadrid_RegistroFiscal` y `Documentos`. La identidad efectiva Graph y los permisos efectivos siguen pendientes de verificación.
+- `jobs.config` declara 15 tareas. Varios cron jobs escriben operaciones/proyecciones; no certificar solo lectura global.
 
-## Modelo fiscal
-- `MovimientosCaja` es ledger económico/fiscal propio; `CajaActual` es proyección.
-- `LibroAsientosContablesDetalle` no equivale al libro de facturas ni al libro IVA; writer sin mapeo PGC automático.
-- `AeatFiscalLedger`/`AeatFiscalOutbox` diseñados pero ausentes en CMS live.
-- `MapaStaff.CONFIG_SISTEMA_FISCAL`: consulta live 0 registros.
-- Facturas recibidas, bancos/PSP, coste histórico inventario y acuses AEAT requieren fuentes adicionales.
-- Campo en esquema ≠ dato capturado: cada campo necesita productor, fuente y prueba.
+## Reglas de seguridad
 
-## Evidencia
-Separar: **código**, **CI/offline**, **Wix Runtime**, **proveedor/acuse**. No elevar evidencia por inferencia. Usar IDs/traceId, no PII/secretos. En QA no ejecutar cargos bancarios ni AEAT productivo.
+- No ejecutar cron jobs manualmente como test.
+- No desactivar automatizaciones/notificaciones de negocio sin ventana aprobada y plan de continuidad.
+- No tratar Wix Preview como sandbox sin verificar datos y efectos.
+- No escribir CMS/SharePoint, crear reservas/pedidos/pagos/facturas, ni enviar datos AEAT durante pruebas read-only.
+- No exponer secretos, storage state ni datos personales en logs/evidencias.
+- Mantener `TEST_EXTERNAL` aislado; `PRODUCTION` no aprobado.
+- La retención de `ControlOperativo` es observacional: `cleanAuditLogs` y `cleanExpiredBookingControl` cuentan candidatos, no purgan filas.
 
-## M365
-SharePoint/Teams conectados; conexión ChatGPT no implica permisos Graph/Entra ni ACL. Teams canal QA devolvió 403; Outlook REST no habilitado. Power Automate/Purview Admin no conectados en esta sesión.
+## Próximas prioridades
 
-## Prioridad
-1. Configuración fiscal emisor.
-2. CMS AEAT ledger/outbox e índices/permisos.
-3. Writers raw Wix y Graph.
-4. ACL SharePoint/retención, incluida área laboral.
-5. Fuentes proveedores/bancos/inventario.
-6. Reglas PGC y jornada laboral.
-7. Tests Runtime y AEAT TEST/mTLS antes de GO.
+1. Reconciliar permisos CMS y SharePoint/Graph por identidad y operación.
+2. Auditar cron jobs, webhooks, Wix Automations, apps nativas y notificaciones.
+3. Completar matriz de campos Wix→SharePoint y evidencias legales.
+4. Acreditar publicación/Preview y SHA Velo; resolver el HTTP 404 público sin inferir su causa.
+5. Validar AEAT/Veri*Factu contra contratos oficiales en TEST_EXTERNAL, sin activar producción.
+6. Diseñar por separado la migración de pagos de reservas al contrato TPV v3.
 
-Consultar auditorías específicas desde [INDEX](INDEX.md). Esta guía no sustituye contratos ni normativa oficial.
+Consultar [INDEX](INDEX.md) para contratos y auditorías especializadas. No usar snapshots históricos como estado actual.
