@@ -1,17 +1,6 @@
 name: Wix Published Site Runtime — Read Only
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/wix-runtime-site-smoke.mjs"
-      - ".github/workflows/wix-published-site-runtime.yml"
-      - "src/backend/booking/**"
-      - "src/backend/reservas.web.js"
-      - "src/backend/tpv/**"
-      - "src/pages/**"
-      - "src/public/**"
-      - "#htmlTPV.txt"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +12,6 @@ concurrency:
 
 jobs:
   published-site-smoke:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     name: Published Marian Madrid website — read-only smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
