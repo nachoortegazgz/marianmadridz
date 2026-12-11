@@ -1,63 +1,63 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11 · **Main observado:** `eb9f0a12e77ee28eb9b5b20ba34bab049681e46f` · **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Main verificado antes de esta actualización:** `0a0c52e6ae70e6e1ec215339ffcfbfab15758385`. **Release:** **NO-GO**.
 
-> Única fuente de estado actual. Revalidar SHA, PR, CI, CMS y Runtime antes de cada cambio; no reutilizar snapshots históricos.
+Este documento es el resumen operativo. La evidencia histórica conserva su fecha; no equivale a una lectura actual de Wix, CMS, SharePoint o Runtime.
 
-## Autoridad
-- Wix `www.marianmadrid.es` (MetaSite `188bed94-177c-4bc9-a9f0-35080d874f3e`) es SSOT de operaciones.
-- Wix Apps gobierna Bookings, Orders, Payments, Stores/Catalog e Invoices; CMS gobierna entidades propias y proyecciones.
-- SharePoint es custodia/evidencia, no origen ni corrector de operaciones.
-- GitHub `main` es SSOT del código versionado; no acredita deploy Wix.
+## Autoridad y límites
 
-## Estado verificado
+- GitHub `main` es SSOT del código versionado; un merge no acredita despliegue Wix.
+- Wix publicado/LIVE y Wix Editor Preview/Sandbox conviven según la configuración confirmada por el propietario. Preview usa la URL QA exacta `https://www.marianmadrid.es/tpv?rc=test-site`; no confundirla con LIVE.
+- Wix Apps gobiernan sus dominios nativos; CMS gobierna entidades y proyecciones propias. SharePoint conserva evidencias/exportaciones, no corrige operaciones.
+- MVP operativo y fiscalidad son alcances separados. Veri*Factu permanece fuera de este ciclo operativo.
 
-### Wix / CMS
-- 42 colecciones: 13 NATIVE y 29 WIX_APP.
-- Lectura live (11-12): `MovimientosCaja` 1; `TransaccionesTPV` 1; `LibroAsientosContablesDetalle` 3; `RegistrosHorariosStaff` 0.
-- `MapaStaff`: 0 registros `CONFIG_SISTEMA`; writer fiscal bloqueado por ausencia de configuración.
-- `AeatFiscalLedger` y `AeatFiscalOutbox` no existen en CMS live.
-- El writer contable persiste solo un subconjunto de los 103 campos del esquema; no existe mapeo PGC automático aprobado.
-- Writer de jornada devuelve `CLOCKING_WRITES_DISABLED`; no se acredita captura persistida.
-- `HistoricoCierresZ` conserva gates de configuración/`recordDomain`.
-- 161 automatizaciones observadas; 40 USER/APPLICATION INACTIVE. No activar en bloque.
-- Secretos Graph existen por nombre; no leer/copiar valores. Falta `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY`; presencia de secretos no prueba conectividad.
+## Código y CI
 
-### SharePoint / M365
-- Sitio `/sites/MarianMadridCumplimiento`; biblioteca fiscal independiente `MarianMadrid_RegistroFiscal`.
-- Drive fiscal: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
-- Carpetas presentes: 01 facturación emitida, 02 recibida/proveedores, 03 cierres Z, 04 libros AEAT, 06 inventario, 08 auditoría. Faltan 05 paquetes gestoría y 07 laboral; no crearlas hasta definir permisos.
-- La raíz fiscal muestra grupos Propietarios/Visitantes/Integrantes con owner/read/write. ACL aislada QA, retención y WORM no están acreditadas.
-- No se ha escrito paquete sintético ni verificado read-back. No escribir hasta verificar ACL y alcance.
-- SharePoint/Teams conectados; Teams canal QA: 403/licencia. Outlook: `MailboxNotEnabledForRESTAPI`. Power Automate y Purview Admin no conectados en esta sesión.
+Main `0a0c52e6ae70e6e1ec215339ffcfbfab15758385` incorpora las PR #1102, #1103, #1105, #1106, #1111 y #1112, además de las fusiones previas #1107 y #1108.
 
-### Código e integraciones
-- Exportador Graph heredado es trimestral y solo enruta a `_QA_SINTETICO`; no implementa `AAAA/MM`.
-- PR #1104 propone resolvedor puro por fecha fuente/zona horaria; aún no crea carpetas ni escribe Graph.
-- AEAT: XSD/WSDL y validador offline; ledger/outbox y gateway parcialmente integrados en código. Runtime, CMS destino, certificado mTLS, secretos y aceptación AEAT no verificados. QR SVG pendiente de pruebas físicas.
-- Veri*Factu: solo `TEST_EXTERNAL`; producción bloqueada.
-- Captura raw F00–F15 sigue siendo diseño; writers por dominio y conexión runtime pendientes.
+**CI del SHA anterior a esta actualización:**
+- Backend quality gates: SUCCESS — run [48825232226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48825232226).
+- Gitleaks full-history scan: SUCCESS — run [48825232128](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48825232128).
 
-## PRs abiertas relevantes (no fusionadas)
-- [#1103](https://github.com/nachoortegazgz/marianmadridz/pull/1103): auditoría documental router mensual heredado.
-- [#1104](https://github.com/nachoortegazgz/marianmadridz/pull/1104): resolvedor raw calendario `AAAA/MM`; sin transporte Graph.
-- [#1105](https://github.com/nachoortegazgz/marianmadridz/pull/1105): trazabilidad campos destino ↔ fuentes Wix.
-- [#1102](https://github.com/nachoortegazgz/marianmadridz/pull/1102): checklist M365; revalidar estado y mergeabilidad.
-- No declarar CI PASS sin runs del SHA exacto. No fusionar sin diff/checks y autorización.
+La PR #1113 traslada a la línea actual la protección de reservas duales de #1099: lookup de catálogo obligatorio, gap F1 validado y ausencia de fallback silencioso a cero. Está pendiente de CI/merge; no forma parte del SHA main anterior.
 
-## Bloqueadores P0
-1. Crear/verificar configuración fiscal única en Wix con datos contrastados.
-2. Provisionar `AeatFiscalLedger`/`AeatFiscalOutbox`, índices y permisos backend.
-3. Completar productores raw por dominio; conectar F00 y Graph F12.
-4. Verificar ACL SharePoint, separación laboral y retención.
-5. Incorporar fuentes para facturas recibidas, bancos/PSP, coste inventario y respuestas AEAT.
-6. Aprobar reglas PGC; activar writers solo tras pruebas de balance, idempotencia y read-back.
-7. Probar Runtime Wix y AEAT TEST/mTLS antes de cualquier GO.
+## Wix Runtime y pruebas
 
-## Protocolo
-Leer [AI-CONTEXT](AI-CONTEXT.md) y [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md). Consultar solo contrato afectado. Distinguir código, CI offline, Runtime y proveedor. No inventar fuentes ni rellenar campos con defaults. No borrar/sobrescribir ledgers, cierres ni evidencia; rectificar append-only.
+- [Verificado en código] Existe el workflow manual `.github/workflows/wix-preview-sandbox-tpv.yml`: destino Preview explícito, URL exacta de TPV, storage state privado y modo `read-only`. No se dispara en PR.
+- [No comprobado] No se ha ejecutado ese workflow contra Wix Preview en esta consolidación. La existencia del workflow no acredita autenticación, bridge, capabilities, persistencia ni read-back.
+- [No comprobado] No se ha ejecutado E2E autenticado contra LIVE ni se ha modificado Wix, CMS, SharePoint o pasarela.
+- El smoke público LIVE es anónimo/read-only. Las escrituras E2E quedan fuera del workflow Preview actual y requieren autorización y guardas externas verificadas.
+- La identidad QA y sus credenciales permanecen en secretos privados; nunca en documentación ni artefactos versionados.
 
-## Auditorías vigentes
-- [Correspondencia destino ↔ fuentes Wix](audits/WIX-DESTINATION-SOURCE-FIELD-LINEAGE-2026-12-11.md).
-- [Enrutamiento mensual SharePoint](audits/MONTHLY-FOLDER-ROUTING-PREDEPLOY-2026-12-11.md).
-- [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+## Estado de PR
+
+- Integradas: #1102, #1103, #1105, #1106, #1107, #1108, #1111 y #1112.
+- #1113: corrección de gap dual trasladada a mainline en una PR nueva; CI pendiente.
+- #1100: su cobertura de venta/reembolso se ha trasladado selectivamente a #1112; la PR antigua queda obsoleta.
+- #1099: su corrección funcional se ha trasladado selectivamente a #1113; no reutilizar su documentación histórica.
+- #1098: evidencia documental pendiente de reconciliar/cerrar como supersedida por este estado.
+- #1101: smoke Runtime publicado read-only; requiere rebase y revisión independiente antes de integrar.
+- #1104: propuesta de routing raw mensual; CI anterior falló. No fusionar hasta corregir y revalidar.
+- #1093 y #1053: documentación/harnesses antiguos; revisar si aportan algo no cubierto y cerrar si están supersedidos.
+- #1052 y #1072: fiscal/Veri*Factu; aparcadas. No integrar en el MVP operativo sin reabrir expresamente ese alcance.
+
+## Evidencia Wix/M365 anterior
+
+La auditoría documental de 2026-12-11 registró, entre otros, ausencia de configuración fiscal completa y de colecciones AEAT en CMS LIVE, writers de jornada deshabilitados y verificaciones SharePoint pendientes. Son observaciones fechadas de esa auditoría, no una lectura live realizada en este corte. Consultar los informes específicos antes de actuar.
+
+## Gates para avanzar
+
+1. Ejecutar y revisar CI de #1113; fusionar solo con ambos gates SUCCESS y diff final inspeccionado.
+2. Ejecutar el workflow manual de Preview con storage state QA vigente; conservar run, SHA, informe anonimizado y read-back.
+3. Resolver/revisar #1101 y #1104 de forma independiente, sin importar ramas históricas enteras.
+4. Mantener fiscalidad, conectividad externa y efectos irreversibles bloqueados hasta su autorización y validación específica.
+5. No declarar GO comercial sin Runtime, persistencia, conciliación, seguridad, fiscalidad y aceptación operativa acreditadas.
+
+## Convención de certeza
+
+- `[Verificado en código]`: contenido del repositorio en SHA identificado.
+- `[Ejecutado en CI/offline]`: run y SHA concretos.
+- `[Ejecutado en Wix Runtime]`: ejecución real con request/response y read-back.
+- `[No comprobado]`: no existe evidencia suficiente.
+
+Leer [AI-CONTEXT](AI-CONTEXT.md), [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tests/runtime/RUNTIME-TEST-PLAN.md). Los históricos se consultan solo para trazabilidad.
