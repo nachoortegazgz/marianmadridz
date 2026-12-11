@@ -435,7 +435,7 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 ## 14. Consolidación de sesión — 2026-12-11 09:37 CET
 
-**HEAD verificado de `main`:** `18d3af057cd856010179bc6c4045033e5976dff0` (commit #1081, 2026-12-11 08:37:14Z). Este apartado prevalece sobre cualquier estado anterior de PR, Capa 3 o Fase 3 que no coincida con esta lectura.
+**HEAD verificado antes del cierre documental:** `18d3af057cd856010179bc6c4045033e5976dff0` (commit #1081, 2026-12-11 08:37:14Z). **HEAD resultante tras merge documental #1082:** `5f4706a03d679c53fca071c2cabb59544971204e`. Este apartado prevalece sobre cualquier estado anterior de PR, Capa 3 o Fase 3 que no coincida con esta lectura.
 
 ### Integraciones posteriores al corte anterior
 
@@ -468,8 +468,9 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 - #1052 AEAT mainline integration: abierta, Draft, 246 commits; divergente y 38 commits detrás del main observado en la comparación previa. No fusionar como bloque; el gateway Fase 3 ya está integrado por #1074. Revisar cualquier residuo funcional antes de cerrar.
 - #1053 Runtime QA closeout: abierta, Draft, 50 commits; 38 commits detrás en la comparación previa. CI SUCCESS sobre su SHA, pero no se ejecutó Wix Runtime. No fusionar sin rebase y revisión del diff actualizado.
-- #1060 SharePoint auto sync: abierta y obsoleta respecto a #1076/#1081; su automatización de entrega productiva contradice el ADR raw-source y el hardening fail-closed. No fusionar.
-- #1072 QR SVG TEST_EXTERNAL: abierta, Draft, 6 commits; trabajo de Fase 4, no bloquea la integración Fase 3. No fusionar sin actualizar base, revisar CI y validar el diff.
+- #1060 SharePoint auto sync: CERRADA sin merge como obsoleta respecto a #1076/#1081; su automatización de entrega productiva contradice el ADR raw-source y el hardening fail-closed. No recuperar su código/jobs.
+- #1072 QR SVG TEST_EXTERNAL: abierta, Draft; trabajo de Fase 4, no bloquea la integración Fase 3. Su descripción se corrigió para reflejar que Fase 3 de software ya está integrada. No fusionar sin actualizar base, revisar CI y validar el diff.
+- #1082 consolidación documental Fase 3/cierre: MERGED por squash en `5f4706a03d679c53fca071c2cabb59544971204e`; CI Gitleaks y Backend quality gates SUCCESS sobre su HEAD `05f6df82f3e677979e4b64b54593b0cfa4e37517`.
 
 ### Directrices de cierre
 
