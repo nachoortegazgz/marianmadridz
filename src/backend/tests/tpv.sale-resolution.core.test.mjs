@@ -203,6 +203,27 @@ test("legacy unstarted payment intents recover with the sale UUID", () => {
     assert.equal(recovered.payment.paymentIntentId, undefined);
 });
 
+test("legacy payment intent with absent writeStatus recovers only by exact sale UUID", () => {
+    const legacySale = {
+        ...pendingSale,
+        paymentSelection: [{
+            medioPago: "EFECTIVO",
+            importe: 5,
+            importeAplicado: 5,
+            importeCambio: 0,
+            confirmed: false,
+        }],
+    };
+    const recovered = prepareTpvPendingSalePayment(legacySale, {
+        paymentIntentId: legacySale._id,
+        method: "EFECTIVO",
+        amount: 5,
+        cashReceivedConfirmed: true,
+    });
+    assert.equal(recovered.isNew, false);
+    assert.equal(recovered.payment.paymentIntentId, undefined);
+});
+
 test("legacy unstarted payment intent recovery rejects a different sale UUID", () => {
     const legacySale = {
         ...pendingSale,
