@@ -182,7 +182,7 @@ test("synthetic 300 EUR legacy CajaActual migration preserves snapshot and never
     wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, [caja]);
     wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
         _id: "SIMULACRO-MOV-99",
-        recordNature: "SIMULACRO",
+        recordNature: "SYNTHETIC_TEST",
         schemaVersion: "SIMULACRO-1",
         amount: 99,
         traceId: "SIM-20261208-NACHO-001",
