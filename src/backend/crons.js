@@ -21,10 +21,10 @@ autenticado en TPV v3. No crea cierres ni escribe en CajaActual.
 AUDIT-FISCAL-RECOVERY-01 (P1): la compensacion FISCAL_LEDGER aun delega en
 cajas.web.registerBookingPayment; es una dependencia legacy pendiente de
 migracion y no debe reutilizarse como writer ordinario TPV v3.
-AUDIT-WEBHOOK-01 (P0): cleanAuditLogs está declarado y exportado, pero es
+AUDIT-WEBHOOK-01 (P0): cleanAuditLogs esta declarado y exportado, pero es
 observacional: cuenta candidatos terminales vencidos sin borrarlos. FAILED y
 WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es append-only (ADR-05). La
-retención física requiere política aprobada y revisión de hooks.
+retencion fisica requiere politica aprobada y revision de hooks.
 CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (autorizacion TPV)
 y TransaccionesTPV (registro de transacciones), ademas del ledger y agenda.
 
@@ -1642,9 +1642,9 @@ return result;
 // =============================================================================
 /**
  * AUDIT-NZ-01: tarea implementada y observacional respecto al cierre Z.
- * Comprueba el día natural anterior (Europe/Madrid) por lectura fuerte; si
- * falta el cierre, registra una ALERT deduplicada para intervención manual.
- * No crea ni firma cierres Z y no modifica CajaActual.
+ * Checks the previous local day (Europe/Madrid) with a strong read; if the
+ * closing is missing, it records a deduplicated ALERT for manual intervention.
+ * It does not create/sign Z closings or modify CajaActual.
  */
 export async function verifyNightlyZClosing() {
 const traceId = makeTraceId("cron-nightly-z");
@@ -1792,12 +1792,12 @@ export async function cleanExpiredBookingControl() {
 // CRON 8: cleanAuditLogs - 0 3 * * 0 (AUDIT-WEBHOOK-01, P0 parity)
 // =============================================================================
 /**
- * AUDIT-WEBHOOK-01: job observacional de retención. Cuenta filas ALERT
- * terminales y COMPENSATION EXECUTED anteriores al umbral; no elimina ni
- * modifica filas. FAILED y WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es
- * append-only (ADR-05). SLOT_LOCK y caches tienen ciclo de vida independiente.
+ * AUDIT-WEBHOOK-01: observational retention job. Counts terminal ALERT rows
+ * and EXECUTED COMPENSATION rows older than the threshold; it does not delete
+ * or modify rows. FAILED and WEBHOOK_EVENT are retained; WEBHOOK_EVENT is
+ * append-only (ADR-05). SLOT_LOCK and caches have independent lifecycles.
  */
-/** Cuenta candidatos de retención; no purga ni modifica evidencia persistida. */
+/** Counts retention candidates; does not purge or modify persisted evidence. */
 export async function cleanAuditLogs() {
     const traceId = makeTraceId("cron-audit-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
