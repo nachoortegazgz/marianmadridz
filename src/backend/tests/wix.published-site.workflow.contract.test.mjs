@@ -265,3 +265,27 @@ test("security and offline quality commit statuses distinguish cancellation from
     assert.match(backendQuality, /job\.status == 'cancelled' && 'error'/);
     assert.match(backendQuality, /Backend quality gates cancelled/);
 });
+
+
+test("Wix Runtime workflows propagate the isolated Playwright module path through GITHUB_ENV", async () => {
+    const paths = [
+        "../../../.github/workflows/wix-booking-preview-runtime.yml",
+        "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
+        "../../../.github/workflows/wix-published-site-runtime.yml",
+    ];
+    for (const relativePath of paths) {
+        const workflow = await readFile(new URL(relativePath, import.meta.url), "utf8");
+        assert.ok(
+            workflow.includes('echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"'),
+            relativePath + " must export the isolated Playwright path between steps",
+        );
+        assert.ok(
+            !workflow.includes("PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}"),
+            relativePath + " must not redeclare the runner path in a step env expression",
+        );
+        assert.ok(
+            workflow.includes('test -n "${PLAYWRIGHT_MODULE_ROOT:-}"') || relativePath.includes("wix-booking-preview-runtime"),
+            relativePath + " must fail clearly if the propagated Playwright path is missing",
+        );
+    }
+});
