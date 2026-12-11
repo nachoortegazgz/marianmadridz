@@ -16,8 +16,9 @@
 
 - `DATA_LIFECYCLE_MODE` es el único interruptor: `FASE_DESARROLLO` → `SYNTHETIC_TEST`; `ACTIVIDAD_REAL` → `OPERATIONAL`.
 - El backend estampa la marca; el cliente no puede imponerla ni cambiarla en update.
-- En desarrollo solo se permite mantenimiento/borrado de filas explícitamente sintéticas en ledgers propios autorizados. Filas operativas, no clasificadas, outbox y objetos internos de Wix Apps permanecen protegidos.
-- En actividad real, los ledgers son append-only. Cambiar el modo no migra ni elimina históricos ni resetea caja o contadores.
+- La marca sintética no desactiva append-only en caja, contabilidad, cierres, jornada ni outbox. Las pruebas completas se ejecutan creando filas sintéticas nuevas por los mismos writers y contratos.
+- No se permite borrado directo de reservas, transacciones TPV ni ledgers. El borrado/reset de fixtures persistidos necesita un servicio separado con verificación de referencias y cadena; aún no está habilitado.
+- Cambiar el modo no migra ni elimina históricos ni resetea caja o contadores.
 - Wix Bookings/Stores/Payments/Invoices siguen usando APIs nativas; no se escriben directamente sus colecciones internas.
 - La matriz de conflictos y precedencia oficial está en [AEAT-WIX-ADAPTER-BOUNDARY-2026-12-11](integraciones/AEAT-WIX-ADAPTER-BOUNDARY-2026-12-11.md).
 
