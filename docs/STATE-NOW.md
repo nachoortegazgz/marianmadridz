@@ -371,3 +371,15 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - No se ha ejecutado Wix Runtime/Preview, Playwright real, read-back CMS, transporte AEAT, Portal AEAT ni SharePoint real en esta intervención.
 - No se ha publicado Wix, escrito CMS Live, activado PRODUCTION ni remitido información a AEAT.
 - **Release: NO-GO comercial y fiscal.** La supresión de notificaciones cubre únicamente los writers documentados; no prueba ausencia de notificaciones internas Wix ni cubre `ConfirmOrDeclineBooking`.
+
+
+## 6. Registro fuente externo — decisión y documentación vigente (2026-12-11)
+
+- PR [#1076](https://github.com/nachoortegazgz/marianmadridz/pull/1076) fusionada por squash. Commit de merge: `4053f017dc4024b1da12ea3f6b841b1d044d6ea5`.
+- Contrato vinculante: [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md). Plan de ejecución: [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+- La biblioteca `MarianMadrid_RegistroFiscal` conserva eventos fuente atómicos y documentos originales, no registros contables/fiscales transformados por Wix. Wix Apps/CMS sigue siendo SSOT por dominio; SharePoint es custodia complementaria.
+- Gestor/contable accede a las fuentes en lectura y genera libros, asientos, clasificaciones, conciliaciones, informes y declaraciones en zona derivada separada. No se modifican fuentes; correcciones mediante nuevos eventos/documentos relacionados.
+- Se han corregido `PROJECT-CANON`, `INDEX`, `CAPA-EXTERNA-MASTER-DOSSIER`, `CAPA3-REGISTRO-EXTERNO-DOSSIER` y `SHAREPOINT-REAL-ARCHITECTURE`. `CAPA_EXTERNA_PLAN.md` queda como redirect histórico al modelo vigente. Informes de 27-11, 07-12 y 09-12 se conservan como evidencia histórica, con aviso explícito de supersesión.
+- Los exportadores de paquetes contables anteriores se consideran flujo derivado legado; no acreditan captura completa de eventos fuente. Requiere inventario de writers por dominio y contratos raw antes de cualquier ingesta.
+- **No comprobado:** E2E Wix Runtime → Graph app-only → SharePoint, hash read-back, permisos efectivos del gestor, retención/Records Management, auditoría y aceptación profesional. No se habilita producción por la fusión documental.
+- CI de la cabeza de PR #1076 antes de merge: `Backend quality gates` SUCCESS y `Gitleaks full-history scan` SUCCESS. No hubo cambios de código de ejecución ni despliegue Wix.
