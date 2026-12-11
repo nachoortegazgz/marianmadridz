@@ -203,18 +203,18 @@ jobs:
       - name: Publish offline quality summary
         if: always()
         env:
-          JOB_RESULT: \${{ job.status }}
-          INSTALL_DEPS_RESULT: \${{ steps.install-deps.outcome }}
-          AUDIT_RESULT: \${{ steps.npm-audit.outcome }}
-          LAYER1_RESULT: \${{ steps.layer1.outcome }}
-          LAYER2_RESULT: \${{ steps.layer2.outcome }}
-          OFFLINE_SUITE_RESULT: \${{ steps.offline-suite.outcome }}
-          CART_SDK_RESULT: \${{ steps.verify-cart.outcome }}
-          TRANSACTIONS_SDK_RESULT: \${{ steps.verify-transactions.outcome }}
-          TPV_SDK_RESULT: \${{ steps.verify-tpv.outcome }}
-          ESLINT_RESULT: \${{ steps.eslint.outcome }}
-          COMMIT_SHA: \${{ github.sha }}
-          RUN_URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}
+          JOB_RESULT: ${{ job.status }}
+          INSTALL_DEPS_RESULT: ${{ steps.install-deps.outcome }}
+          AUDIT_RESULT: ${{ steps.npm-audit.outcome }}
+          LAYER1_RESULT: ${{ steps.layer1.outcome }}
+          LAYER2_RESULT: ${{ steps.layer2.outcome }}
+          OFFLINE_SUITE_RESULT: ${{ steps.offline-suite.outcome }}
+          CART_SDK_RESULT: ${{ steps.verify-cart.outcome }}
+          TRANSACTIONS_SDK_RESULT: ${{ steps.verify-transactions.outcome }}
+          TPV_SDK_RESULT: ${{ steps.verify-tpv.outcome }}
+          ESLINT_RESULT: ${{ steps.eslint.outcome }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { appendFile } from "node:fs/promises";
