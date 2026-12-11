@@ -1,3 +1,4 @@
+// C3 administrative access and transport safety contracts; no live Graph calls.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
