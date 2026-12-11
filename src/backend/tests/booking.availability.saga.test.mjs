@@ -258,6 +258,24 @@ test('SAGA-ADDON-01 rejects unlisted add-ons, including when the native catalog 
     ),
     (error) => error && error.code === 'INVALID_PAYLOAD'
   );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: ['not-a-guid'] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-malformed'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: GUID_1 },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-non-array'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
 });
 
 // ---------------------------------------------------------------------------
