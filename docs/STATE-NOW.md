@@ -394,3 +394,10 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Los cuatro webMethods de administración C3 (preparación, lectura Outbox, entrega manual y diagnóstico Graph) quedan restringidos por Permissions.Admin además de mantener requireMarianManager y rate limit.
 - Se añade contrato estático para asegurar el nivel Wix Admin en los cuatro métodos.
 - La validación CI debe repetirse sobre el nuevo HEAD; no se atribuye SUCCESS a ejecuciones previas.
+
+
+## Addendum CI final gate — 2026-12-11
+
+- Se corrigió el contrato estático de permisos para comparar el salto de línea real en el código de los cuatro webMethods C3.
+- La última ejecución del commit previo detectó una única aserción errónea en el test de paginación (contaba el POST de OAuth como si fuera POST Graph); se corrigió para contar únicamente llamadas a graph.microsoft.com.
+- El HEAD actual debe obtener ejecuciones nuevas; los resultados previos de c92c94f no se atribuyen al commit final.
