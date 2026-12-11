@@ -195,8 +195,8 @@ jobs:
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          STATUS_STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
-          STATUS_DESCRIPTION: ${{ job.status == 'success' && 'Backend quality gates passed' || 'Backend quality gates failed' }}
+          STATUS_STATE: ${{ job.status == 'success' && 'success' || job.status == 'cancelled' && 'error' || 'failure' }}
+          STATUS_DESCRIPTION: ${{ job.status == 'success' && 'Backend quality gates passed' || job.status == 'cancelled' && 'Backend quality gates cancelled' || 'Backend quality gates failed' }}
           TARGET_SHA: ${{ github.event.pull_request.head.sha }}
           TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
