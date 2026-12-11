@@ -21,10 +21,10 @@ autenticado en TPV v3. No crea cierres ni escribe en CajaActual.
 AUDIT-FISCAL-RECOVERY-01 (P1): la compensacion FISCAL_LEDGER aun delega en
 cajas.web.registerBookingPayment; es una dependencia legacy pendiente de
 migracion y no debe reutilizarse como writer ordinario TPV v3.
-AUDIT-WEBHOOK-01 (P0): cleanAuditLogs implementado (declurado sin export).
-Purga ALERT terminales (COMPLETED/CLOSED/RESOLVED) y COMPENSATION
-EXECUTED pasados AUDIT_RETENTION_DAYS. FAILED y WEBHOOK_EVENT JAMAS
-(ADR-05 append-only, doble filtro defensivo).
+AUDIT-WEBHOOK-01 (P0): cleanAuditLogs está declarado y exportado, pero es
+observacional: cuenta candidatos terminales vencidos sin borrarlos. FAILED y
+WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es append-only (ADR-05). La
+retención física requiere política aprobada y revisión de hooks.
 CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (autorizacion TPV)
 y TransaccionesTPV (registro de transacciones), ademas del ledger y agenda.
 
@@ -1641,15 +1641,11 @@ return result;
 // CRON 7: verifyNightlyZClosing - 30 2 * * * (AUDIT-NZ-01, P0 parity)
 // =============================================================================
 /**
-* AUDIT-NZ-01 (P0): Declurado en jobs.config pero NO implementado (la suite
-* crons.jobsConfigParity fallaba en PARITY-01/02). Verifica que el dia natural
-* anterior (Europe/Madrid) tiene cierre Z firmado o pendiente de firma.
-* Estrategia fail-open para el runner (no lanza: evitaria reintentos infinitos
-* del scheduler por condicion que requiere accion humana) y fail-closed para
-* la trazabilidad: si falta el Z Y no se puede ni verificar/crear, se levanta
-* una ALERT deduplicada NIGHTLY_Z_CLOSING_MANUAL_REQUIRED en ControlOperativo.
-* Idempotencia: si el Z ya existe (cierre manual del cajero), sale sin alertar.
-*/
+ * AUDIT-NZ-01: tarea implementada y observacional respecto al cierre Z.
+ * Comprueba el día natural anterior (Europe/Madrid) por lectura fuerte; si
+ * falta el cierre, registra una ALERT deduplicada para intervención manual.
+ * No crea ni firma cierres Z y no modifica CajaActual.
+ */
 export async function verifyNightlyZClosing() {
 const traceId = makeTraceId("cron-nightly-z");
 const result = { checkedDate: null, closed: false, alerted: false, errors: [] };
@@ -1718,15 +1714,16 @@ return result;
  * 24 hours after their last update, then removes them. CMS _updatedDate is the
  * terminal timestamp because the terminal state transition updates the row.
  *
- * Strict allow-list:
+ * Strict allow-list for the 24h retention scan:
  * - IDEMPOTENCY: COMPLETED, FAILED_FINAL.
- * - SYSTEM_FLAG: COMPLETED, RECONCILED.
+ * - SYSTEM_FLAG: COMPLETED, RECONCILED, RESOLVED.
  * IN_PROGRESS, FAILED_RETRYABLE, RESULT_UNKNOWN, COMPLETION_RETRY_REQUIRED,
  * REPAIR_REQUIRED and all other states remain available to recovery.
  * DEDUPE_KEY and LEDGER_IDEMPOTENCY are durable claims and are deliberately
- * excluded from this 24h purge. WEBHOOK_EVENT is a separate immutable ledger.
+ * excluded from this observational scan. WEBHOOK_EVENT is a separate immutable ledger.
  */
-/** Observa controles terminales caducados; conserva la evidencia y no elimina filas. */\nexport async function cleanExpiredBookingControl() {
+/** Observa controles terminales caducados; conserva la evidencia y no elimina filas. */
+export async function cleanExpiredBookingControl() {
     const traceId = makeTraceId("cron-booking-control-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
     try {
@@ -1794,16 +1791,13 @@ return result;
 // CRON 8: cleanAuditLogs - 0 3 * * 0 (AUDIT-WEBHOOK-01, P0 parity)
 // =============================================================================
 /**
-* AUDIT-WEBHOOK-01 (P0): Declurado en jobs.config pero NO implementado.
-* Purga exclusivamente filas TERMINALES de retencion vencida:
-*  - ALERT con status COMPLETED/CLOSED/RESOLVED y _createdDate > retencion.
-*  - COMPENSATION solo EXECUTED; FAILED puede requerir recuperacion manual.
-* NUNCA purga WEBHOOK_EVENT (ledger append-only, ADR-05; ademas el hook
-* ControlOperativo_beforeRemove lo bloquea en runtime real). SLOT_LOCK y
-* caches tienen su propio ciclo de vida (cleanExpiredLocks/DualCache/DaysCache)
-* y quedan fuera de este job.
-*/
-/** Cuenta candidatos de retención; no purga ni modifica evidencia persistida. */\nexport async function cleanAuditLogs() {
+ * AUDIT-WEBHOOK-01: job observacional de retención. Cuenta filas ALERT
+ * terminales y COMPENSATION EXECUTED anteriores al umbral; no elimina ni
+ * modifica filas. FAILED y WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es
+ * append-only (ADR-05). SLOT_LOCK y caches tienen ciclo de vida independiente.
+ */
+/** Cuenta candidatos de retención; no purga ni modifica evidencia persistida. */
+export async function cleanAuditLogs() {
     const traceId = makeTraceId("cron-audit-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
     try {
