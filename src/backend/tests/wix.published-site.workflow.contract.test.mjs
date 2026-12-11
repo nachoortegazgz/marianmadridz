@@ -231,3 +231,32 @@ test("backend offline quality workflow publishes per-check job summary without c
     assert.ok(workflow.includes("no ejecuta Wix Preview/Runtime"));
     assert.ok(workflow.includes("no escribe en CMS"));
 });
+
+test("active non-fiscal workflows use explicit Bash, traceable run names and immutable action refs", async () => {
+    const paths = [
+        "../../../.github/workflows/backend-offline-quality.yml",
+        "../../../.github/workflows/wix-booking-preview-runtime.yml",
+        "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
+        "../../../.github/workflows/wix-published-site-runtime.yml",
+        "../../../.github/workflows/secret-scan.yml",
+    ];
+    for (const relativePath of paths) {
+        const workflow = await readFile(new URL(relativePath, import.meta.url), "utf8");
+        assert.match(workflow, /^run-name: /m, relativePath + " must identify each run");
+        assert.match(workflow, /^defaults:\n  run:\n    shell: bash$/m, relativePath + " must use explicit Bash with pipefail");
+        assert.doesNotMatch(workflow, /^  pull_request_target:/m, relativePath + " must not use privileged pull_request_target");
+        const actionLines = workflow.match(/^\s+uses:\s+[^\n]+$/gm) || [];
+        assert.ok(actionLines.length > 0, relativePath + " must declare its external actions");
+        for (const actionLine of actionLines) {
+            assert.match(actionLine, /@[0-9a-f]{40}(?:\s+#.*)?$/, "action must be pinned to a full commit SHA: " + actionLine.trim());
+        }
+    }
+});
+
+test("secret scanning publishes a result summary and distinguishes cancellation from failure", async () => {
+    const workflow = await readFile(new URL("../../../.github/workflows/secret-scan.yml", import.meta.url), "utf8");
+    assert.match(workflow, /name: Publish secret scanning summary/);
+    assert.match(workflow, /\$GITHUB_STEP_SUMMARY/);
+    assert.match(workflow, /steps\.gitleaks\.outcome/);
+    assert.match(workflow, /job\.status == 'cancelled' && 'error'/);
+});
