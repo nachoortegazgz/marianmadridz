@@ -8,6 +8,18 @@
 
 Este archivo separa el estado vigente del historial. La sección 0 es la actualización más reciente y prevalece sobre snapshots anteriores de las secciones históricas. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline.
 
+## 0.1 Actualización — preflight Runtime QA y CI PR #1093 (2026-12-11)
+
+- **Main observado:** `d0346492032dd7600807933df87d50ebc584efbf` [Verificado en GitHub por compare].
+- **PR #1093:** [preflight Runtime QA](https://github.com/nachoortegazgz/marianmadridz/pull/1093), rama `docs/runtime-qa-preflight-20261211`, HEAD inicial auditado `f563a9218e344335353ce702e83374643bf68d8c`; rama 2 commits ahead, 0 behind del main observado. Solo documentación: `docs/INDEX.md` y auditoría Runtime QA.
+- **CI #1093:** Backend offline quality gates run [48775413387](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413387) SUCCESS; Secret scanning run [48775413372](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413372) SUCCESS. En backend gates, los pasos Audit dependencies y Upload npm audit report fueron SKIPPED. No se declaran métricas de tests que no constan en la salida de jobs consultada.
+- **Wix:** GetSiteContext sigue devolviendo Draft, Editor Clásico, Velo habilitado, zona Europe/Madrid y EUR; última actualización indicada por Wix: 2026-12-09. No hay evidencia de que el SHA de GitHub esté desplegado/sincronizado. No se publicó ni modificó Wix.
+- **Runtime QA:** no se creó ni modificó agenda, CMS, CRM, Orders, Payments ni caja. No se ejecutaron automatizaciones, jobs ni crons. No se invocó PSP.
+- **Reserva simple:** disponibilidad consultada previamente para Corte Clásico 2026-12-12 08:30–09:00 devolvió `bookable=true`; fue solo precheck, no reserva. No repetir como disponibilidad actual sin reconsulta.
+- **Reserva dual:** bloqueada por el contrato de duración. Bookings nativo F1 100 min vs `phase1Duration` 30 min; `exposureDuration` 30 min; F2 40 min. El código calcula F2 desde el final F1 + gap y valida gap exacto. No cambiar unilateralmente el servicio público ni el writer: debe decidirse cómo separar duración pública total y slots internos F1/F2 sin solapamiento de recurso.
+- **Siguiente gate:** sincronización/acreditación de SHA ejecutado en Wix; control de notificaciones nativas de Bookings y triggers externos; decisión explícita de contrato de duración dual; después sesión QA privada y nueva consulta de disponibilidad antes de cualquier escritura.
+- **Documento de evidencia:** [auditoría Runtime QA 2026-12-11](audits/2026-12-11-runtime-qa-preflight.md).
+
 ## 0. Actualización vigente — 2026-12-11 (posterior a PR #1088)
 
 - **Main:** `b2b41af45d7949ae56537495df41927b1d651843` [Verificado en GitHub].
