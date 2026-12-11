@@ -1,5 +1,4 @@
 name: Wix Booking Preview Runtime — read-only availability
-# Diagnostic branch probe uses the same default Preview URL as manual dispatch and remains read-only.
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
@@ -18,9 +17,6 @@ on:
         description: "Optional exact dual-booking service URL; leave blank for discovery"
         required: false
         type: string
-  push:
-    branches:
-      - fix/offline-runner-isolation-20261211
 
 permissions:
   contents: read
