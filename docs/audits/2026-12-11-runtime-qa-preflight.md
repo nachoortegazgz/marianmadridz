@@ -70,13 +70,13 @@ La consulta inicial detectó F1 nativo 100 min frente a `ServiciosCatalogo.phase
 |---|---|
 | F1 Bookings | 30 min, visible, online habilitado, 42 EUR |
 | Gap | 30 min según `ServiciosCatalogo.exposureDuration` |
-| F2 Bookings | 40 min, `hidden=true`, `NO_FEE`, pago online desactivado |
+| F2 Bookings | 40 min, `hidden=true`, `onlineBooking.enabled=false`, `NO_FEE`, pago online desactivado |
 | CMS F1 | `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, `price=42` |
 | CMS F2 | `clientHidden=true`, `price=0`, `onlinePayment=false` |
 
 Consulta de slots para el 2026-12-12: F1 08:30–09:00 y F2 09:30–10:10; ambos `bookable=true`. El gap resultante es exactamente 30 minutos. Ambos slots devolvieron los mismos tres recursos: MARIAN MADRID, ALBA STAFF y ANDREA STAFF.
 
-**Contrato de código verificado:** `bookingSaga.js` construye F1 con `phase1Duration`, calcula F2 desde `F1.end + exposureDuration` y valida el gap exacto. Crea F2 con `selectedPaymentOption=OFFLINE`; Cart V2 checkout se crea únicamente para F1. La suite offline dual verifica dos bookings nativos independientes, mismo recurso y F2 con importe cero. F2 permanece oculta y no se reserva directamente por el cliente.
+**Contrato de código verificado:** `bookingSaga.js` construye F1 con `phase1Duration`, calcula F2 desde `F1.end + exposureDuration` y valida el gap exacto. Crea F2 con `selectedPaymentOption=OFFLINE`; Cart V2 checkout se crea únicamente para F1. La suite offline dual verifica dos bookings nativos independientes, mismo recurso y F2 con importe cero. F2 permanece oculta y `onlineBooking.enabled=false`; la consulta interna devuelve `bookable=false` únicamente por `bookOnlineDisabled=true`, estado que el backend acepta solo para F2 interna.
 
 **RT-BK-02: PRECHECK PASS / BOOKING NOT EXECUTED.** La incompatibilidad de duración queda corregida en Wix y la combinación F1-gap-F2 es bookable para la franja consultada. No se creó ninguna reserva ni se abrió checkout. Los gates Runtime generales siguen bloqueando escrituras.
 
@@ -151,11 +151,13 @@ La decisión funcional queda fijada: el servicio público F1 representa el servi
 **Read-back y disponibilidad tras la actualización:**
 
 - F1: 30 min, visible, reserva online habilitada, precio 42 EUR.
-- F2: 40 min, oculta, `NO_FEE`, pago online desactivado; item CMS oculto, precio 0 y `onlinePayment=false`.
+- F2: 40 min, `hidden=true`, `onlineBooking.enabled=false`, `NO_FEE`, pago online desactivado; item CMS oculto, precio 0 y `onlinePayment=false`.
 - CMS F1: `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, `price=42`.
-- Slots consultados para 2026-12-12: F1 08:30–09:00 y F2 09:30–10:10; gap exacto 30 min; ambos `bookable=true`.
+- Slots consultados para 2026-12-12: F1 08:30–09:00 (`bookable=true`) y F2 09:30–10:10 (`bookable=false`, `bookOnlineDisabled=true`, resto de violaciones temporales `false`); gap exacto 30 min.
 - Recursos comunes de ambos slots: MARIAN MADRID, ALBA STAFF y ANDREA STAFF.
 
 **Contrato de código verificado:** `bookingSaga.js` construye F1 con `phase1Duration`, calcula F2 desde `F1.end + exposureDuration` y valida el gap exacto. Crea F2 con pago `OFFLINE`; el checkout Cart V2 se crea únicamente para F1. El test offline dual verifica dos bookings nativos separados, mismo recurso y F2 con importe cero. Esto no sustituye un E2E Runtime.
 
-**Resultado dual:** PRECHECK PASS para la franja consultada; reserva no ejecutada. Los gates Runtime generales (SHA desplegado, notificaciones nativas y sesión QA) siguen bloqueando escrituras. No se modificó el código ni se creó agenda.
+**Corrección adicional de F2:** el read-back nativo detectó `onlineBooking.enabled=true`, aunque F2 estaba oculta y sin pago online. El test dual y el contrato backend esperan F2 con reserva online desactivada. Se actualizó el servicio F2 con `Update Service`: revisión `17 → 18`, `onlineBooking.enabled=false`; se preservaron `hidden=true`, 40 min, `NO_FEE`, pago online false y recursos. Reconsulta de disponibilidad interna devuelve F2 con `bookable=false` y únicamente `bookOnlineDisabled=true`, que `_isUsableAvailabilitySlotForContext(..., true)` admite para fase interna; F1 sigue bookable. Ambos conservan los mismos tres recursos y el gap de 30 min.
+
+**Resultado dual:** PRECHECK PASS para la franja consultada; F1 reservable por cliente, F2 no reservable online y disponible para el writer interno. Reserva no ejecutada. Los gates Runtime generales (SHA desplegado, notificaciones nativas y sesión QA) siguen bloqueando escrituras. No se creó agenda.
