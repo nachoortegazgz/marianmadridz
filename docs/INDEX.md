@@ -27,6 +27,9 @@
 
 - [Preview Sandbox TPV runbook](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 - [Preflight Wix Runtime QA — reservas simples/duales y automatizaciones, 2026-12-11](audits/2026-12-11-wix-runtime-qa-preflight.md).
+- [Read-back fixtures QA Bookings, 2026-12-11](audits/2026-12-11-wix-runtime-qa-fixture-readback.md).
+- [TPV Caja y Cierre Z — auditoría read-only, 2026-12-11](audits/2026-12-11-tpv-caja-runtime-readonly.md).
+- [Revisión de seguridad del workflow Wix propuesto, 2026-12-11](audits/2026-12-11-wix-runtime-workflow-proposal-review.md).
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público](../scripts/wix-runtime-site-smoke.mjs): HTTPS anónimo/read-only; no es E2E autenticado.
