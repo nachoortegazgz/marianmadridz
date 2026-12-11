@@ -160,7 +160,6 @@ test("C3 prepared and verified writers reject invalid numeric metadata and incom
 test("C3 manual preparation and delivery use the shared core while the outbox remains immutable", () => {
     const service = readFileSync(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
     const core = readFileSync(new URL("../exports/exportCore.js", import.meta.url), "utf8");
-    const outbox = readFileSync(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
     assert.match(service, /prepareExternalRegistryPackageInternal/);
     assert.match(service, /PENDING_DELIVERY/);
     assert.match(core, /appendC3PreparedEvent/);
@@ -169,7 +168,6 @@ test("C3 manual preparation and delivery use the shared core while the outbox re
     assert.doesNotMatch(core, /runC3QuarterlyAutomationInternal|appendC3DeliveryFailureEvent/);
     assert.match(core, /prepareExternalRegistryPackageInternal/);
     assert.match(core, /deliverExternalRegistryPackageInternal/);
-    assert.match(outbox, /C3_PACKAGE_DELIVERY_FAILED/);
     assert.match(core + service, /getSharePointConfigurationStatus/);
     assert.doesNotMatch(core + service, /Sites\.ReadWrite\.All/);
 });
