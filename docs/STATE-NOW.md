@@ -486,7 +486,7 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 ## 15. Limpieza en dos pasadas de módulos AEAT/Capa 3 — 2026-12-11
 
-**HEAD de `main`:** `56db9783bb26aaf0033210919804b12902442251` · PR [#1084](https://github.com/nachoortegazgz/marianmadridz/pull/1084) integrada por squash.
+**HEAD tras merge #1084:** `56db9783bb26aaf0033210919804b12902442251` · **HEAD actual tras merge documental #1085:** `dfdc96f891262da891291b19786afb7d43a350b8` · PR [#1084](https://github.com/nachoortegazgz/marianmadridz/pull/1084) integrada por squash.
 
 ### Primera pasada — inventario y trazabilidad
 
@@ -507,6 +507,7 @@ Se revisaron los cambios ejecutables de #1074 (gateway AEAT) y #1081 (hardening 
 - Backend offline quality gates: SUCCESS [run 48749939124](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48749939124).
 - Gitleaks full-history scan: SUCCESS [run 48749939140](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48749939140).
 - Primera ejecución CI falló únicamente por una aserción de test obsoleta que esperaba el writer eliminado; se corrigió el test y la segunda ejecución completa terminó SUCCESS.
-- CI post-merge del HEAD `56db9783bb26aaf0033210919804b12902442251`: iniciado, todavía sin resultado final en el momento de esta actualización.
+- CI post-merge del HEAD `56db9783bb26aaf0033210919804b12902442251`: ejecución Backend cancelada al entrar el siguiente commit documental; Gitleaks SUCCESS.
+- CI post-merge del HEAD final `dfdc96f891262da891291b19786afb7d43a350b8`: Backend offline quality gates SUCCESS [run 48750291822](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48750291822); Gitleaks SUCCESS [run 48750291694](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48750291694).
 
 **[No comprobado]** No se ejecutó Wix Runtime/Preview, CMS, SharePoint, AEAT ni Render. Esta limpieza no habilita operaciones externas ni cambia los gates de producción.
