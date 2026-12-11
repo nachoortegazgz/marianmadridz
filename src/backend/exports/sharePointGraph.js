@@ -6,7 +6,6 @@ import { SECRETS } from "backend/mmSecrets";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
-const PRODUCTION_PACKAGE_ROOT = "05_Paquetes_Gestoria_Trimestral";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 
 /** Checks secret presence without returning or logging any secret value. */
@@ -18,17 +17,24 @@ export async function getSharePointConfigurationStatus() {
         SECRETS.GRAPH_SITE_ID,
         SECRETS.GRAPH_DRIVE_ID,
     ];
-    const checks = await Promise.all(requiredNames.map(async (name) => {
-        try {
-            const value = await getSecretValue(name);
-            return typeof value === "string" && value.trim().length > 0;
-        } catch (_) {
-            return false;
-        }
-    }));
+    const [checks, qaDeliveryFlag] = await Promise.all([
+        Promise.all(requiredNames.map(async (name) => {
+            try {
+                const value = await getSecretValue(name);
+                return typeof value === "string" && value.trim().length > 0;
+            } catch (_) {
+                return false;
+            }
+        })),
+        getSecretValue(SECRETS.GRAPH_QA_DELIVERY_ENABLED).catch(() => null),
+    ]);
+    const qaDeliveryEnabled = qaDeliveryFlag === "true";
+    const missingSecrets = requiredNames.filter((name, index) => !checks[index]);
+    if (!qaDeliveryEnabled) missingSecrets.push(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
     return {
-        configured: checks.every(Boolean),
-        missingSecrets: requiredNames.filter((name, index) => !checks[index]),
+        configured: checks.every(Boolean) && qaDeliveryEnabled,
+        qaDeliveryEnabled,
+        missingSecrets,
     };
 }
 
@@ -85,11 +91,10 @@ function targetFolderPath(manifest) {
     if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
         throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
     }
-    if (manifest.dataClassification === "SYNTHETIC_TEST") return SYNTHETIC_QA_ROOT;
-    if (manifest.dataClassification === "PRODUCTION_CANDIDATE") {
-        return `${PRODUCTION_PACKAGE_ROOT}/${year}-T${quarter}`;
+    if (manifest.dataClassification !== "SYNTHETIC_TEST") {
+        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
-    throw fail("C3_GRAPH_DATA_CLASSIFICATION_INVALID");
+    return SYNTHETIC_QA_ROOT;
 }
 
 async function listFolderChildren(driveId, parentId, token) {
@@ -160,9 +165,8 @@ async function ensureTargetFolder(driveId, folderPath, token) {
     const segments = String(folderPath).split("/").filter(Boolean);
     let parentId = String(root.body.id);
     for (const segment of segments) {
-        // targetFolderPath() returns only the two approved integration paths.
-        // Every missing segment in those allowlisted paths may be created:
-        // both the synthetic QA root and the production root/period folders.
+        // targetFolderPath() returns only the isolated synthetic QA root.
+        // No production path is writable through this integration yet.
         parentId = await ensureChildFolder(driveId, parentId, segment, token, true);
     }
     return parentId;
@@ -170,6 +174,11 @@ async function ensureTargetFolder(driveId, folderPath, token) {
 
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
+    if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
+        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
+    }
+    const qaDeliveryFlag = await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
+    if (qaDeliveryFlag !== "true") throw fail("C3_GRAPH_QA_DELIVERY_DISABLED");
 
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
