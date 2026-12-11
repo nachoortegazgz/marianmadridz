@@ -38,6 +38,7 @@ Esto acredita CI offline sobre el commit de GitHub, no ejecución de Velo ni Run
 - `src/backend/crons.js` contiene `reconcileMissingConfirmedBookingProjections`; consulta Bookings Reader V2 en estados CONFIRMED y CANCELED. Para CANCELED actualiza solo el estado de la proyección y metadatos de reconciliación; los pagos PAID/PARTIALLY_PAID/REFUNDED generan revisión financiera, sin escribir movimientos ni asientos.
 - `src/backend/jobs.config` declara el cron `reconcileMissingConfirmedBookingProjections` a los minutos 15 y 45 de cada hora, zona `Europe/Madrid`.
 - Las pruebas offline incluyen replay idempotente, reserva pagada cancelada sin movimiento fiscal y cancelación de ambas fases duales solo cuando ambas reservas nativas están canceladas.
+- **Contrato oficial Wix Velo:** [Bookings V2 — onBookingCanceled](https://dev.wix.com/docs/velo/events-service-plugins/bookings/events/on-booking-canceled) confirma el nombre exportado `wixBookingsV2_onBookingCanceled`, el payload `event.metadata.id` + `event.data.booking._id`, y marca el evento como Developer Preview. Wix indica que los backend events no funcionan en Preview. La coincidencia del export en GitHub no acredita su registro ni entrega en el sitio publicado.
 
 ## Hallazgo Runtime B-05 — sin cambios
 
