@@ -1,6 +1,6 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage } from "../exports/exportContract.js";
-import { withPruebaPrefix } from "../qaRecordMarker.js";
+import { isSyntheticTestRecord, getLifecycleRecordNature } from "../recordNature.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -785,7 +785,8 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         hashCompleto: "a".repeat(64),
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "tx-0001",
-        concepto: "PRUEBA-20261001-ABC1234 must not be exported",
+        recordNature: "SYNTHETIC_TEST",
+        concepto: "Operación sintética no exportable como real",
         customerName: "must not be exported",
     }];
     const input = {
@@ -813,7 +814,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.equal(futurePeriod.manifest.dataClassification, "SYNTHETIC_TEST");
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
-        rows: [{ ...rows[0], concepto: "unmarked operation" }],
+        rows: [{ ...rows[0], recordNature: undefined, concepto: "PRUEBA-20261001-ABC1234 operation" }],
     }), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
     assert.equal(first.manifest.artifactPurpose, "ACCOUNTING_REVIEW_DRAFT");
     assert.equal(first.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
@@ -837,33 +838,34 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
 });
 
 
-test("PRUEBA classification uses the explicit canonical marker and never a date boundary", () => {
-    const marker = "PRUEBA-20261204-00A1B2C";
-    assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
-    assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
-    assert.equal(withPruebaPrefix("Corte y peinado", ""), "Corte y peinado");
-    assert.equal(withPruebaPrefix("", marker, "RESERVA"), marker + " RESERVA");
-    assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-BAD"), /QA_RECORD_MARKER_INVALID/);
-    assert.throws(
-        () => withPruebaPrefix("PRUEBA-20261203-00A1B2C Reserva", marker),
-        /QA_RECORD_MARKER_CONFLICT/
-    );
+test("recordNature is the sole canonical synthetic classifier", () => {
+    assert.equal(getLifecycleRecordNature(), "SYNTHETIC_TEST");
+    assert.equal(isSyntheticTestRecord({ recordNature: "SYNTHETIC_TEST" }), true);
+    for (const legacy of [
+        { recordNature: "PRUEBA" },
+        { recordNature: "SIMULACRO" },
+        { recordSource: "SMOKE_TEST" },
+        { schemaVersion: "SIMULACRO-1" },
+        { recordType: "SYNTHETIC" },
+        { concepto: "PRUEBA-20261204-00A1B2C operación" },
+    ]) {
+        assert.equal(isSyntheticTestRecord(legacy), false);
+    }
 });
 
-test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
-    const [booking, sales, repository, marker] = await Promise.all([
+test("booking and TPV writers no longer use text markers and DAL stamps canonical nature", async () => {
+    const [booking, sales, repository, dataAccess] = await Promise.all([
         source("booking/bookingSaga.js"),
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
-        source("qaRecordMarker.js"),
+        source("dataAccess.js"),
     ]);
-    assert.match(booking, /withPruebaPrefix\([\s\S]*?recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, venta\?\.recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, input\?\.recordMarker/);
-    assert.match(repository, /const traceId = String\(record\.traceId \|\| ""\)\.trim\(\) \|\|/);
-    assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
-    assert.match(marker, /PRUEBA_MARKER_PATTERN/);
-    assert.doesNotMatch(marker, /2027-01-01T00:00:00\.000Z|QA_TEST_CUTOFF_MS/);
+    assert.doesNotMatch(booking, /withPruebaPrefix|recordMarker/);
+    assert.doesNotMatch(sales, /withPruebaPrefix|recordMarker/);
+    assert.match(repository, /recordNature: getLifecycleRecordNature\(\)/);
+    assert.match(repository, /!isSyntheticTestRecord\(item\)/);
+    assert.match(dataAccess, /stampRecordNatureForLifecycle\(item\)/);
+    assert.match(dataAccess, /LIFECYCLE_CLASSIFIED_COLLECTIONS/);
 });
 
 test("Capa 3 export rejects incomplete fiscal source rows", () => {
