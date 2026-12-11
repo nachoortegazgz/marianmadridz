@@ -14,7 +14,12 @@ import {
     SDK_CONFIG,
     CONTROL_TYPE,
     OPERATIONAL_COLLECTIONS,
+    DATA_LIFECYCLE_MODE,
 } from "../internalConfig.js";
+import {
+    assertSyntheticLifecycleMutationAllowed,
+    assertRecordNatureUnchanged,
+} from "../recordNature.js";
 import {
     normalizeClientIdempotencyKey,
     normalizeIdempotencyKey,
@@ -482,4 +487,63 @@ test("TPV locks preserve CajaActual integrity; only session opening can supersed
     assert.ok(legacyProjection.includes('snapshotSource === "MOVIMIENTOS_CAJA_RECONCILIADOS"'));
     assert.ok(legacyProjection.includes('String(caja?.traceId || "") === "0"'));
     assert.ok(legacyProjection.includes('!String(state?.sessionId || "").trim()'));
+});
+
+
+test("single lifecycle switch permits maintenance only for explicit synthetic ledger rows", () => {
+    assert.equal(DATA_LIFECYCLE_MODE, "FASE_DESARROLLO");
+    const synthetic = { _id: "synthetic-row", recordNature: "SYNTHETIC_TEST" };
+    const operational = { _id: "operational-row", recordNature: "OPERATIONAL" };
+    const unclassified = { _id: "legacy-row" };
+
+    assert.equal(assertSyntheticLifecycleMutationAllowed(synthetic, "UPDATE"), true);
+    assert.equal(assertSyntheticLifecycleMutationAllowed(synthetic, "REMOVE"), true);
+    assert.throws(() => assertSyntheticLifecycleMutationAllowed(operational, "UPDATE"), {
+        code: "LEDGER_APPEND_ONLY",
+    });
+    assert.throws(() => assertSyntheticLifecycleMutationAllowed(operational, "REMOVE"), {
+        code: "CMS_DELETE_PROHIBITED",
+    });
+    assert.throws(() => assertSyntheticLifecycleMutationAllowed(unclassified, "REMOVE"), {
+        code: "CMS_DELETE_PROHIBITED",
+    });
+    assert.throws(() => assertRecordNatureUnchanged(synthetic, {
+        ...synthetic, recordNature: "OPERATIONAL",
+    }), { code: "RECORD_NATURE_IMMUTABLE" });
+});
+
+test("lifecycle DAL policy maintains synthetic ledger rows without unlocking fiscal records", () => {
+    const synthetic = { _id: "synthetic-ledger", recordNature: "SYNTHETIC_TEST" };
+    const operational = { _id: "operational-ledger", recordNature: "OPERATIONAL" };
+    const syntheticUpdate = { ...synthetic, concept: "QA correction" };
+
+    assert.doesNotThrow(() => assertUpdateAllowed(
+        "MovimientosCaja", syntheticUpdate, synthetic
+    ));
+    assert.doesNotThrow(() => assertRemoveAllowed(
+        "MovimientosCaja", synthetic._id, undefined, synthetic
+    ));
+    assert.throws(() => assertUpdateAllowed(
+        "MovimientosCaja", operational, operational
+    ), { code: "LEDGER_APPEND_ONLY" });
+    assert.throws(() => assertRemoveAllowed(
+        "MovimientosCaja", operational._id, undefined, operational
+    ), { code: "CMS_DELETE_PROHIBITED" });
+    assert.throws(() => assertUpdateAllowed(
+        "MovimientosCaja", syntheticUpdate, undefined
+    ), { code: "LEDGER_APPEND_ONLY" });
+});
+
+test("booking and TPV update policies keep the stored lifecycle nature immutable", () => {
+    const syntheticBooking = {
+        _id: "booking-projection-qa",
+        bookingId: "native-booking-qa",
+        recordNature: "SYNTHETIC_TEST",
+    };
+    assert.doesNotThrow(() => assertUpdateAllowed(
+        "CitasF2", { ...syntheticBooking, status: "CONFIRMED" }, syntheticBooking
+    ));
+    assert.throws(() => assertUpdateAllowed(
+        "CitasF2", { ...syntheticBooking, recordNature: "OPERATIONAL" }, syntheticBooking
+    ), { code: "RECORD_NATURE_IMMUTABLE" });
 });
