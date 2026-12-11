@@ -66,7 +66,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` solo se usa para atribución opcional; no autoriza ni bloquea lectura/escritura.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. Los WebMethods TPV declaran `Permissions.Anyone`, pero `getTpvIdentityContext()` exige un token Wix activo `USER` o `MEMBER` y rechaza identidades anónimas/no resueltas. No añade filtros de rol, staff, siteId ni `MapaStaff`; la visibilidad/roles de página siguen siendo configuración nativa Wix.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
@@ -207,7 +207,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` solo se usa para atribución opcional; no autoriza ni bloquea lectura/escritura.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. Los WebMethods TPV declaran `Permissions.Anyone`, pero `getTpvIdentityContext()` exige un token Wix activo `USER` o `MEMBER` y rechaza identidades anónimas/no resueltas. No añade filtros de rol, staff, siteId ni `MapaStaff`; la visibilidad/roles de página siguen siendo configuración nativa Wix.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
