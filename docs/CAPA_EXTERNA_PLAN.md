@@ -8,7 +8,9 @@ La arquitectura documental vigente está consolidada en:
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [Dossier operativo maestro Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md).
 - [Dossier técnico Capa 3](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md).
-- [ADR de metadatos condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md).
+- [ADR raw-source vinculante (2026-12-11)](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md).
+- [Plan de acción raw-source](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+- [ADR de metadatos condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md), solo como antecedente de columnas opcionales.
 
 La biblioteca de cumplimiento existente es `MarianMadrid_RegistroFiscal`, dentro del sitio `Marian Madrid - Archivo de Cumplimiento`. Debe preservarse; no crear bibliotecas paralelas ni migrar el histórico. La biblioteca `Documentos` existe en el sitio, pero no sustituye a la biblioteca de cumplimiento.
 
