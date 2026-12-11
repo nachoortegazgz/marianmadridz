@@ -412,3 +412,16 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 **Separación obligatoria respecto al ADR #1076:** este gateway solo transporta registros SIF/VERI*FACTU desde el ledger fiscal Wix a AEAT TEST_EXTERNAL. No es el canal Capa 3 → SharePoint; no envía eventos fuente, documentos originales ni derivados de gestoría. Render conserva solo la cola técnica cifrada; Wix sigue siendo SSOT del ledger/outbox fiscal.
 
 **No se ha escrito CMS, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código candidato integrado en PR; operación externa NO-GO hasta CMS, Render, certificado y Runtime. PRODUCTION permanece bloqueado.**
+
+
+## 9. Registro fuente raw y corrección de entrega C3 — 2026-12-11
+
+- Decisión vigente: la biblioteca de fuentes conserva eventos y documentos originales atómicos; gestoría produce derivados separados. Ver ADR y plan raw-source.
+- Inventario inicial de reservas, pedidos, pagos, TPV, caja, facturas, refunds, stock, jornada y documentos: `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`.
+- Contratos de evento: `docs/architecture/RAW-SOURCE-EVENT-CONTRACTS.md`; matriz de acceso: `docs/architecture/RAW-SOURCE-ACCESS-MATRIX.md`.
+- Hallazgo: exportador C3 actual consume agregados fiscales y normaliza/convierte/ordena/agrega. No satisface el contrato raw y no debe reutilizarse como capturador de fuentes.
+- Corrección de código preparada en PR Draft: transporte SharePoint C3 solo acepta `SYNTHETIC_TEST`, exige `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY=true`, elimina la ruta productiva y retira los crons automáticos C3. Tests contractuales y offline actualizados.
+- Archivos de código: `src/backend/exports/sharePointGraph.js`, `src/backend/mmSecrets.js`, `src/backend/jobs.config`, `src/backend/tests/sharePointGraph.contract.test.mjs`, `src/backend/tests/sharePointGraph.offline.integration.test.mjs`.
+- Los WebMethods manuales siguen disponibles con autorización de gestor; el guard del transporte limita la entrega a datos sintéticos. El agregador/normalizador heredado sigue existiendo y no queda convertido en raw.
+- Pendiente revisión de writers/callers y contratos en `events.js`, `crons.js`, `refundTransactions.js`, TPV, `cajas.web.js`, `eventLog.js`, `fiscalAggregator.web.js`, `exportCore.js`, `exportContract.js`, outbox y writers de jornada/inventario. Detalle y criterio de aceptación en `RAW-SOURCE-REPOSITORY-ACTION-PLAN.md`.
+- No se ha desplegado ni sincronizado Wix, creado/activado secretos, ejecutado Runtime, modificado SharePoint ni habilitado producción.
