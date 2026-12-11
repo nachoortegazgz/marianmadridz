@@ -10,8 +10,8 @@
 | Capa | Uso | Límite |
 |---|---|---|
 | CI offline | Unitarias, contratos, suites, SDK, lint y análisis estático | No acredita Wix Runtime |
-| Smoke público publicado | Navegación HTTPS anónima read-only | No usa login, cookies ni storage state; no valida TPV autenticado |
-| TPV publicado autenticado | Runner scripts/wix-published-site-tpv-e2e.mjs; modo read-only por defecto | Requiere storage state QA privado; no ejecutado en este corte |
+| Smoke público publicado | Navegación HTTPS anónima read-only | No usa login, cookies ni storage state; no valida TPV Preview Sandbox autenticado |
+| TPV Preview Sandbox autenticado | Runner scripts/wix-published-site-tpv-e2e.mjs; modo read-only por defecto | Requiere storage state QA privado; no ejecutado en este corte |
 | Escrituras QA E2E | Modos session-open y e2e del runner | Solo con autorización explícita y guardas externas verificadas |
 | Producción comercial | No habilitada | NO-GO hasta aceptación técnica, fiscal, operativa y hardware |
 
@@ -20,7 +20,7 @@ Wix CLI Preview, su workflow y el controlador PTY están retirados para esta fas
 ## 2. Runbooks operativos
 
 - [Smoke público read-only](../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [TPV publicado autenticado](../../docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
+- [TPV Preview Sandbox autenticado](../../docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 - [Criterios de aceptación](../../docs/RELEASE-READINESS.md).
 - [Plan de cierre](../../docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
 
@@ -44,4 +44,4 @@ No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar un
 
 ## 5. Estado
 
-El smoke público y el runner TPV autenticado están versionados. Ninguno se considera ejecutado por el mero hecho de existir. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el estado y la evidencia del SHA actual.
+El smoke público y el runner TPV Preview Sandbox autenticado están versionados. Ninguno se considera ejecutado por el mero hecho de existir. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el estado y la evidencia del SHA actual.
