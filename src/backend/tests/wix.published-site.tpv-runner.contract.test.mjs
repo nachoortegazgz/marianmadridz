@@ -101,5 +101,5 @@ test("session-open mode cannot adopt a pre-existing session and requires canonic
     assert.match(source, /ownedSessionId = sessionId/);
     assert.match(source, /projectionStatus, "CANONICAL"/);
     assert.match(source, /report\.result = "PASS_SESSION_OPEN"/);
-    assert.match(source, /if \\(executionMode !== "e2e" \\|\\| !ownedSessionId/);
+    assert.match(source, /if \(executionMode !== "e2e" \|\| !ownedSessionId/);
 });
