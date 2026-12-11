@@ -12,7 +12,7 @@ Este archivo es el único estado vivo. El historial anterior se conserva en [STA
 - CMS `ServiciosCatalogo`: F1 `exposureDuration=30`, `phase1Duration=30`, `phase2Duration=40`, `totalDuration=100`, vínculo a F2. F2 tiene `exposureDuration=0` y no es la fuente del gap.
 - Time Slots V2: 67 franjas F1 y 65 F2; 53 pares candidatos con mismo profesional y gap exacto de 30 min. F1 reservable; F2 no reservable online por diseño.
 - La prueba valida configuración y disponibilidad nativas, no ejecuta la saga ni crea reservas. Sin escrituras CMS, reservas, carritos, pagos, notificaciones ni crons.
-- B-05 sigue abierto: 6 proyecciones CitasF2 divergentes; 2 casos SIMPLE PAID requieren conciliación financiera. Ver [auditoría de cancelaciones](audits/2026-12-11-citasf2-native-cancellation-drift.md).
+- B-05 sigue abierto: revalidación read-only 17/17 IDs encontrados, 6 divergencias (2 SIMPLE pagadas, 2 SIMPLE no pagadas y una pareja DUAL), 19 eventos webhook en ControlOperativo y 0 marcadores BOOKING_CANCELED/alertas de reconciliación. Ver [auditoría de cancelaciones](audits/2026-12-11-citasf2-native-cancellation-drift.md). Los 2 casos SIMPLE PAID requieren conciliación financiera.
 
 ## GitHub y CI
 
