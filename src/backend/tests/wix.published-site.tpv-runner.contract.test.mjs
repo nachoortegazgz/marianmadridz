@@ -3,19 +3,20 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
     validatePublishedSiteUrl,
+    validateWixPreviewUrl,
     isAllowedPublishedSiteOrigin,
 } from "../../../scripts/published-site-url-guard.mjs";
 
 const runnerUrl = new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url);
 
-test("published TPV runner accepts only the Marian Madrid HTTPS apex and www origins", () => {
+test("published TPV target accepts only the Marian Madrid HTTPS apex and www origins", () => {
     assert.equal(validatePublishedSiteUrl("https://www.marianmadrid.es").origin, "https://www.marianmadrid.es");
     assert.equal(validatePublishedSiteUrl("https://marianmadrid.es/").origin, "https://marianmadrid.es");
     assert.equal(isAllowedPublishedSiteOrigin("https://www.marianmadrid.es"), true);
     assert.equal(isAllowedPublishedSiteOrigin("https://marianmadrid.es"), true);
 });
 
-test("published TPV runner rejects Preview, foreign, insecure and non-root targets", () => {
+test("published TPV target rejects Preview routes and unsafe URL forms", () => {
     const rejected = [
         "",
         "not-a-url",
@@ -33,16 +34,44 @@ test("published TPV runner rejects Preview, foreign, insecure and non-root targe
     }
 });
 
-test("authenticated TPV runner uses the published runtime URL and has no Preview fallback", async () => {
-    const source = await readFile(runnerUrl, "utf8");
-    assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
-    assert.doesNotMatch(source, /WIX_PREVIEW_URL|wix\.to|WIX_EDITOR_PREVIEW|previewOrigin|previewHost/i);
-    assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
-    assert.ok(source.includes("isAllowedPublishedSiteOrigin(runtimeOrigin)"));
-    assert.ok(source.includes('runtimeTarget: "PUBLISHED_SITE"'));
+test("Preview target accepts only the explicit test-site route on the approved host", () => {
+    const preview = validateWixPreviewUrl("https://www.marianmadrid.es/tpv?rc=test-site");
+    assert.equal(preview.origin, "https://www.marianmadrid.es");
+    assert.equal(preview.pathname, "/tpv");
+    assert.equal(preview.search, "?rc=test-site");
 });
 
-test("published TPV runner preserves native service workers and does not intercept all requests", async () => {
+test("Preview target rejects live, foreign, insecure and ambiguous URLs", () => {
+    const rejected = [
+        "",
+        "https://www.marianmadrid.es/",
+        "https://www.marianmadrid.es/tpv",
+        "https://www.marianmadrid.es/tpv?rc=live",
+        "https://www.marianmadrid.es/tpv?rc=test-site&other=1",
+        "https://www.marianmadrid.es/tpv?rc=test-site&rc=test-site",
+        "https://marianmadrid.es/tpv?rc=test-site",
+        "http://www.marianmadrid.es/tpv?rc=test-site",
+        "https://evil.example/tpv?rc=test-site",
+        "https://www.marianmadrid.es:8443/tpv?rc=test-site",
+        "https://user:pass@www.marianmadrid.es/tpv?rc=test-site",
+        "https://www.marianmadrid.es/tpv?rc=test-site#fragment",
+    ];
+    for (const value of rejected) {
+        assert.throws(() => validateWixPreviewUrl(value), undefined, "must reject " + value);
+    }
+});
+
+test("TPV runner keeps published and Preview targets explicit and separate", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
+    assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
+    assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
+    assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
+    assert.ok(source.includes("validateWixPreviewUrl(baseURL)"));
+    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_SANDBOX" : "PUBLISHED_SITE"'));
+});
+
+test("TPV runner preserves native service workers and does not intercept all requests", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes("browser.newContext({ ...(storageState ? { storageState } : {}) })"));
     assert.doesNotMatch(source, /serviceWorkers\s*:\s*["']block["']/);
@@ -57,6 +86,8 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
+    assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
+    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_SANDBOX"));
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
