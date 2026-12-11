@@ -316,7 +316,7 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 
 - Se establece `recordNature` como único clasificador funcional: `SYNTHETIC_TEST` / `OPERATIONAL`.
 - Interruptor backend central: `DATA_LIFECYCLE_MODE = "FASE_DESARROLLO"` en `src/backend/internalConfig.js`. Las inserciones nuevas en CitasF2, TransaccionesTPV, MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff reciben el valor derivado del modo, sin aceptar una clasificación impuesta por el cliente.
-- Los hooks CMS repiten el mismo stamping para escrituras que no atraviesen el DAL. Los validadores fiscales de dominio se omiten solo para registros marcados sintéticos; se mantienen controles estructurales y de seguridad.
+- Los hooks CMS repiten el mismo stamping para escrituras que no atraviesen el DAL. Los registros sintéticos siguen pasando validaciones estructurales y de integridad; el marcador evita su clasificación como operación real y su entrada en el Outbox AEAT.
 - TPV adopta el mismo marcador; se renombra el helper de timestamp a `tpvRecordTimestamp.js`.
 - La cadena fiscal consulta solo la naturaleza activa del interruptor. El agregador conserva su población completa y el contrato de exportación aplica el control de naturaleza del paquete; el inventario histórico separa los registros sin marca sin promoverlos automáticamente.
 - Los movimientos sintéticos no generan eventos de clasificación AEAT en el Outbox.
