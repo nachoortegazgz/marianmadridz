@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD de `main`:** `beef0c12995e49a37785d34081bed0091c792472`.  
+**HEAD funcional de `main`:** `beef0c12995e49a37785d34081bed0091c792472`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -334,6 +334,7 @@ Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta 
 - PR [#1061](https://github.com/nachoortegazgz/marianmadridz/pull/1061) y [#1062](https://github.com/nachoortegazgz/marianmadridz/pull/1062): consolidación documental y cierre, ya integrados antes de este corte.
 - PR [#1067](https://github.com/nachoortegazgz/marianmadridz/pull/1067): MERGED; estado de Fases 2B-1b, 3 y 4, commit `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d`.
 - PR [#1068](https://github.com/nachoortegazgz/marianmadridz/pull/1068): MERGED; reconciliación documental de #1064 y evidencia CI, commit `036f487110b74b54e10606efb4d90c63e9559983`.
+- PR [#1070](https://github.com/nachoortegazgz/marianmadridz/pull/1070): MERGED; cierre documental del gate final AEAT, commit `a349e6e405789461a41bb4beb076e6d8508b1742`.
 
 ### PR abiertas — consulta actual
 
@@ -360,6 +361,8 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - Post-merge #1065, commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`: Secret scanning [run 48733392130](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392130) SUCCESS; Backend offline quality gates [run 48733392037](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48733392037) SUCCESS.
 
 - #1069, HEAD `e813285240fe75ac28eb239f7d55104814ca2448`: Backend [run 48734542630](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542630) SUCCESS (Layer 1 52/640 PASS; Layer 2 26/289 PASS; total 139 suites/1.219 PASS/0 FAIL); secret scan [run 48734542652](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542652) SUCCESS.
+- #1070 documental, HEAD `433a5e4d1cf84ade11cdc476478296618a8e8068`: Backend [run 48734859599](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734859599) SUCCESS (Layer 1 52/640 PASS; Layer 2 26/289 PASS; total 139 suites/1.219 PASS/0 FAIL); secret scan [run 48734859611](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734859611) SUCCESS.
+- Post-merge #1069, main commit `beef0c12995e49a37785d34081bed0091c792472`: Backend [run 48734741092](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734741092) SUCCESS; secret scan [run 48734741095](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734741095) SUCCESS.
 - No se ejecutó el workflow AEAT XML validator en #1065 ni #1069 porque los cambios no afectaron sus rutas filtradas.
 
 ### Wix, CMS y release
