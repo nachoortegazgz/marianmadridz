@@ -1,14 +1,13 @@
-name: Wix Preview Sandbox — TPV bridge smoke
+name: Wix Preview Sandbox — authenticated TPV read-only
 
 on:
-  push:
-    branches:
-      - feat/wix-preview-sandbox-tpv-runtime-20261211
-    paths:
-      - "scripts/wix-published-site-tpv-e2e.mjs"
-      - "scripts/published-site-url-guard.mjs"
-      - ".github/workflows/wix-preview-sandbox-tpv.yml"
   workflow_dispatch:
+    inputs:
+      preview_url:
+        description: "URL copied from the Wix Editor Preview button"
+        required: true
+        type: string
+        default: "https://www.marianmadrid.es/tpv?rc=test-site"
 
 permissions:
   contents: read
@@ -18,16 +17,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  preview-bridge-smoke:
-    name: Wix Editor Preview Sandbox — TPV bridge smoke (read-only)
+  preview-authenticated-readonly:
+    name: Wix Editor Preview Sandbox — authenticated TPV read-only
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       WIX_TPV_TARGET: preview
-      WIX_PREVIEW_URL: https://www.marianmadrid.es/tpv?rc=test-site
+      WIX_PREVIEW_URL: ${{ inputs.preview_url }}
       WIX_TPV_PAGE_PATH: /tpv
-      WIX_TPV_E2E_MODE: bridge-smoke
+      WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
+      WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/storage-state.json
+      WIX_PREVIEW_STORAGE_STATE_JSON: ${{ secrets.WIX_PREVIEW_STORAGE_STATE_JSON }}
+      WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
+      WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
       PLAYWRIGHT_CHANNEL: msedge
 
     steps:
@@ -51,6 +54,26 @@ jobs:
           node --check scripts/wix-published-site-tpv-e2e.mjs
           node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
 
+      - name: Validate and materialize private Preview storage state
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${WIX_PREVIEW_STORAGE_STATE_JSON:-}" ]; then
+            echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_PREVIEW_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          mkdir -p "$(dirname "$WIX_STORAGE_STATE_PATH")"
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { writeFile } from "node:fs/promises";
+          const raw = process.env.WIX_PREVIEW_STORAGE_STATE_JSON;
+          const state = JSON.parse(raw);
+          assert.ok(Array.isArray(state.cookies), "PREVIEW_STORAGE_STATE_COOKIES_REQUIRED");
+          assert.ok(Array.isArray(state.origins), "PREVIEW_STORAGE_STATE_ORIGINS_REQUIRED");
+          await writeFile(process.env.WIX_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
+          console.log("PREVIEW_STORAGE_STATE=VALIDATED");
+          NODE
+
       - name: Install isolated Playwright and Microsoft Edge
         timeout-minutes: 15
         run: |
@@ -61,16 +84,19 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Run read-only bridge smoke against Wix Preview Sandbox
+      - name: Run authenticated read-only TPV checks against Wix Preview Sandbox
         env:
           PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}/playwright/node_modules
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
-          test "$WIX_PREVIEW_URL" = "https://www.marianmadrid.es/tpv?rc=test-site"
-          test "$WIX_TPV_E2E_MODE" = "bridge-smoke"
+          test "$WIX_TPV_E2E_MODE" = "read-only"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
+
+      - name: Remove private Preview storage state
+        if: always()
+        run: rm -f "$WIX_STORAGE_STATE_PATH"
 
       - name: Upload anonymized Preview evidence
         if: always()
@@ -88,7 +114,7 @@ jobs:
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile("wix-preview-tpv-e2e-report.json", "utf8"));
-          console.log("## Wix Preview Sandbox — TPV bridge smoke");
+          console.log("## Wix Preview Sandbox — authenticated TPV read-only");
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Result: " + report.result);
           console.log("- HTTP: " + report.tpvPageHttpStatus);
@@ -96,6 +122,6 @@ jobs:
           console.log("- Session open / sale / payment / refund / Z: none");
           NODE
           else
-            echo "## Wix Preview Sandbox — TPV bridge smoke" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Preview Sandbox — authenticated TPV read-only" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
