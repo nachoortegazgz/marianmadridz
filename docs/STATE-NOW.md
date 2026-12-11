@@ -322,6 +322,6 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Los movimientos sintéticos no generan eventos de clasificación AEAT en el Outbox.
 - Eliminados `qaRecordMarker.js`, su suite, los prefijos `PRUEBA-...` en escritores de reservas/TPV y los marcadores textuales del E2E. `hasPruebaMarker` deja de ser un clasificador.
 - Los discriminadores técnicos `recordSource=TPV_LEDGER`, entornos de transporte AEAT y correlación `testRunId/traceId` permanecen porque no representan naturaleza. Alias históricos `SIMULATED_TPV_*` y el valor antiguo `PRUEBA` se conservan solo para lectura/migración acotada; no autorizan escrituras nuevas.
-- `docs/ESQUEMA_CMS.md` declara el campo de texto en las colecciones nativas pertinentes. **Pendiente**: verificar/añadir físicamente el campo en Wix para CitasF2, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff antes de ejecutar Runtime; no se modificó el esquema remoto.
+- El inventario físico confirma `recordNature` en MovimientosCaja y TransaccionesTPV; falta verificar/añadir el campo opcional en CitasF2, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff antes de Runtime. No se modificó el esquema remoto.
 - No se migraron ni borraron registros históricos, no se reseteó CajaActual y no se cambió ningún permiso. El modo ACTIVIDAD_REAL, sus bloqueos de edición/borrado y el gate de publicación aún requieren implementación y validación específica.
 - La rama PR #1052 continúa Draft. No hay CI asociado al HEAD de estos cambios; no se declara PASS.
