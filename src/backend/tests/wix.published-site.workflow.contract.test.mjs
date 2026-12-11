@@ -181,8 +181,11 @@ const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-ru
 test("booking Runtime E2E is manual-only and requires explicit sandbox-write approval", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.match(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
+    assert.match(workflow, /runtime-contract:/);
+    assert.match(workflow, /if: github\.event_name == 'push'/);
+    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.confirm_sandbox_writes == true/);
     assert.match(workflow, /confirm_sandbox_writes:/);
     assert.match(workflow, /default: false/);
     assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true/);
