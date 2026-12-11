@@ -4,6 +4,7 @@ import { access, readFile } from "node:fs/promises";
 
 const workflowUrl = new URL("../../../.github/workflows/wix-published-site-runtime.yml", import.meta.url);
 const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
+const previewWorkflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
 test("published-site smoke runs only on main push or explicit dispatch and never invokes Wix Preview", async () => {
@@ -13,6 +14,22 @@ test("published-site smoke runs only on main push or explicit dispatch and never
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
+});
+
+
+
+test("Wix Preview Sandbox workflow requires authenticated state and performs read-only checks", async () => {
+    const workflow = await readFile(previewWorkflowUrl, "utf8");
+    assert.match(workflow, /^  workflow_dispatch:/m);
+    assert.match(workflow, /WIX_TPV_TARGET: preview/);
+    assert.ok(workflow.includes('WIX_PREVIEW_URL: ${{ inputs.preview_url }}'));
+    assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
+    assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
+    assert.match(workflow, /Remove private Preview storage state/);
+    assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
+    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_TPV_E2E_MODE: (?!read-only)/);
+    assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
 test("obsolete Wix Preview workflow is absent", async () => {
