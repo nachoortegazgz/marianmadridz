@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Main HEAD verificado:** `924a6784f7667928729b74054ca3b68d69704d02`. **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Último checkpoint de código verificado:** `924a6784f7667928729b74054ca3b68d69704d02` (PR #1127 posterior: documentación solamente). **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
 
@@ -8,7 +8,7 @@ GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza 
 
 Esta sección prevalece sobre los estados de PR y workflows descritos en los cortes históricos siguientes.
 
-**Main actual:** `924a6784f7667928729b74054ca3b68d69704d02`. Release **NO-GO**. No se ha publicado ni sincronizado este SHA en Wix.
+**Último checkpoint de código:** `924a6784f7667928729b74054ca3b68d69704d02`. El HEAD posterior `d16b2e9` corresponde únicamente a documentación de estado/índice. Release **NO-GO**. No se ha publicado ni sincronizado el checkpoint de código en Wix.
 
 ### Integraciones recientes
 
