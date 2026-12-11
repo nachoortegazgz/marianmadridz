@@ -1,0 +1,125 @@
+name: Wix Published TPV Runtime — Authenticated Read Only
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: "Escribe SOLO_LECTURA para confirmar la consulta autenticada"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wix-published-tpv-readonly
+  cancel-in-progress: false
+
+jobs:
+  authenticated-read-only:
+    name: Published TPV — authenticated read-only
+    if: ${{ github.event.inputs.confirmacion == 'SOLO_LECTURA' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      WIX_RUNTIME_URL: https://www.marianmadrid.es
+      WIX_TPV_PAGE_PATH: /tpv
+      WIX_TPV_E2E_MODE: read-only
+      WIX_TPV_ENVIRONMENT: WIX_PUBLISHED_SITE
+      WIX_TPV_DATA_ENVIRONMENT: OWNER_CONFIRMED_SYNTHETIC_QA
+      WIX_TPV_QA_SITE_CONFIRMED: YES
+      PLAYWRIGHT_CHANNEL: msedge
+
+    steps:
+      - name: Checkout selected commit
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+          cache: npm
+
+      - name: Install locked repository dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate TPV runner and offline contracts
+        run: |
+          set -euo pipefail
+          node --check scripts/wix-published-site-tpv-e2e.mjs
+          node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
+          npm test
+
+      - name: Validate private QA session secret
+        env:
+          WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+        run: |
+          set -euo pipefail
+          test -n "$WIX_TPV_STORAGE_STATE_JSON" || {
+            echo "::error::Missing WIX_TPV_STORAGE_STATE_JSON repository/environment secret"
+            exit 1
+          }
+          mkdir -p "$RUNNER_TEMP/mm-tpv"
+          chmod 700 "$RUNNER_TEMP/mm-tpv"
+          printf '%s' "$WIX_TPV_STORAGE_STATE_JSON" > "$RUNNER_TEMP/mm-tpv/storage-state.json"
+          chmod 600 "$RUNNER_TEMP/mm-tpv/storage-state.json"
+          node --input-type=module - "$RUNNER_TEMP/mm-tpv/storage-state.json" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const path = process.argv[2];
+          const state = JSON.parse(await readFile(path, "utf8"));
+          if (!Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
+            throw new Error("INVALID_PLAYWRIGHT_STORAGE_STATE");
+          }
+          if (state.cookies.length === 0 && state.origins.length === 0) {
+            throw new Error("EMPTY_PLAYWRIGHT_STORAGE_STATE");
+          }
+          console.log("QA_STORAGE_STATE_VALID=true");
+          NODE
+          echo "WIX_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-tpv/storage-state.json" >> "$GITHUB_ENV"
+          echo "WIX_TPV_E2E_REPORT=$GITHUB_WORKSPACE/wix-published-site-tpv-readonly-report.json" >> "$GITHUB_ENV"
+
+      - name: Install isolated Playwright and Microsoft Edge
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund playwright@1.65.2
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
+          echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+
+      - name: Run authenticated TPV read-only probe
+        run: |
+          set -euo pipefail
+          node scripts/wix-published-site-tpv-e2e.mjs
+        env:
+          WIX_TPV_E2E_ALLOW_WRITES: ""
+          WIX_TPV_OPENING_CASH: ""
+          WIX_TPV_AUTOMATIONS_GUARDED: ""
+          WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ""
+          WIX_TPV_FICTITIOUS_TRANSACTIONS: ""
+
+      - name: Upload redacted Runtime evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wix-published-tpv-readonly-${{ github.run_id }}
+          path: wix-published-site-tpv-readonly-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove private QA session
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/mm-tpv/storage-state.json"
+          rmdir "$RUNNER_TEMP/mm-tpv" 2>/dev/null || true
+
+  reject-invalid-confirmation:
+    name: Reject missing confirmation
+    if: ${{ github.event.inputs.confirmacion != 'SOLO_LECTURA' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Stop before checkout or Wix access
+        run: |
+          echo "::error::Confirmación inválida. No se ha accedido al sitio Wix."
+          exit 1
