@@ -53,7 +53,6 @@ jobs:
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
-      WIX_BOOKING_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-booking-preview/storage-state.json
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -72,6 +71,12 @@ jobs:
 
       - name: Install locked repository dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+
+      - name: Initialize private QA member state path
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "WIX_BOOKING_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-booking-preview/storage-state.json" >> "$GITHUB_ENV"
 
       - name: Validate private QA member state
         shell: bash
