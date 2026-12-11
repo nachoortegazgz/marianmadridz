@@ -566,7 +566,7 @@ function _generateVerificationQR(numSerieFactura, nifEmisor, fechaExpedicionFact
 async function _getLastMovement() {
     const res = await dalQuery(MOVIMIENTOS_CAJA_COL)
         .gt("sequenceNumber", 0)
-        .ne("recordNature", RECORD_NATURE.SYNTHETIC_TEST)
+        .eq("recordNature", RECORD_NATURE.OPERATIONAL)
         .ne("recordSource", TPV_LEDGER_SOURCE)
         .descending("sequenceNumber")
         .limit(20)
@@ -1601,8 +1601,8 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
     try {
         let movements = await dalQuery(MOVIMIENTOS_CAJA_COL)
             .gt("sequenceNumber", 0)
-            .ne("recordSource", "SMOKE_TEST")
-        .ne("recordSource", TPV_LEDGER_SOURCE)
+            .ne("recordNature", RECORD_NATURE.SYNTHETIC_TEST)
+            .ne("recordSource", TPV_LEDGER_SOURCE)
             .ascending("sequenceNumber")
             .limit(batchSize)
             .find();
@@ -1627,6 +1627,15 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                 checked += 1;
                 const movementId = mov?._id || null;
                 const invoiceNumber = readInvoiceNumber(mov);
+                if (mov?.recordNature !== RECORD_NATURE.OPERATIONAL) {
+                    unverifiable.push({
+                        movementId,
+                        numSerieFactura: invoiceNumber,
+                        reason: "RECORD_NATURE_UNCLASSIFIED",
+                    });
+                    expectedPreviousHash = _safeTrim(mov?.hash).toLowerCase() || expectedPreviousHash;
+                    continue;
+                }
                 const hash = _safeTrim(mov?.hash).toLowerCase();
                 const previousRecordHash = _safeTrim(mov?.previousRecordHash).toLowerCase();
 
