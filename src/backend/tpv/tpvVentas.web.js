@@ -912,6 +912,7 @@ export const registrarVenta = webMethod(
                     _id: idempotencyKey,
                     sessionId,
                     customerContactId,
+                    ...(fiscalRecipient ? { fiscalRecipient } : {}),
                     orderId: null,
                     lineas,
                     subtotalNeto: validated.subtotalNeto,
