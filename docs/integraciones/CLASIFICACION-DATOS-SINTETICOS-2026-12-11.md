@@ -23,7 +23,7 @@ No se infiere el modo a partir de Wix Preview/Live, query strings, fechas, nombr
 - `src/backend/dataAccess.js`: aplica el modo central a `CitasF2`, `TransaccionesTPV`, `MovimientosCaja`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ` y `RegistrosHorariosStaff`.
 - `src/backend/data.js`: replica la misma política en los hooks CMS de inserción para esas colecciones.
 - `src/backend/tpv/tpvRecordTimestamp.js`: genera timestamp TPV y toma la naturaleza del interruptor central.
-- Lectores de cadena fiscal y agregador de borradores filtran por `recordNature`, no por prefijos de texto.
+- La cadena fiscal opera sobre la naturaleza activa del interruptor (sintética en desarrollo, operativa en actividad real); el agregador mantiene su población completa y el contrato de exportación exige naturaleza sintética homogénea para lotes QA.
 - `src/backend/aeatOutbox.js`: no crea eventos de clasificación AEAT para movimientos sintéticos.
 - El exportador exige una población de registros sintéticos clasificada; los registros sin marca o mixtos no se aceptan como lote sintético.
 
@@ -46,7 +46,7 @@ Se conservan porque tienen otra semántica y no deben confundirse con `recordNat
 ## Tratamiento de registros antiguos
 
 - Un registro sin `recordNature` queda sin clasificar. Nunca se convierte automáticamente en sintético.
-- Los lectores fiscales no lo aceptan como operación operativa: la auditoría de cadena lo informa como `RECORD_NATURE_UNCLASSIFIED`.
+- Los lectores de cadena del modo activo no lo mezclan con la población marcada. La revisión de inventario lo mantiene como pendiente de clasificación.
 - La reconciliación de caja considera los registros sin marca como no sintéticos y bloquea una migración/reset si aparecen.
 - No se actualizan registros históricos ni se eliminan filas en esta PR.
 
