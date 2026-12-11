@@ -17,6 +17,9 @@ on:
         description: "Optional exact dual-booking service URL; leave blank for discovery"
         required: false
         type: string
+  push:
+    branches:
+      - fix/offline-runner-isolation-20261211
 
 permissions:
   contents: read
