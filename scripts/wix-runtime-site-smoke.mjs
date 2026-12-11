@@ -98,6 +98,8 @@ async function main() {
     assert.equal(baseURL.pathname, "/", "WIX_RUNTIME_URL_MUST_BE_ROOT");
     assert.ok(!baseURL.search && !baseURL.hash && !baseURL.username && !baseURL.password,
         "WIX_RUNTIME_URL_MUST_NOT_CONTAIN_QUERY_OR_CREDENTIALS");
+    const runtimeTarget = String(process.env.WIX_TPV_TARGET || "published").trim();
+    assert.equal(runtimeTarget, "published", "PUBLISHED_SITE_SMOKE_TARGET_MUST_BE_PUBLISHED");
     assert.equal(process.env.WIX_TPV_E2E_MODE, "read-only", "LIVE_SITE_SMOKE_MUST_BE_READ_ONLY");
 
     const storageStatePath = String(process.env.WIX_STORAGE_STATE_PATH || "").trim();
