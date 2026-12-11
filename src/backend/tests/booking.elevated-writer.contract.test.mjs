@@ -10,7 +10,7 @@ const saga = readFileSync(join(root, "src/backend/booking/bookingSaga.js"), "utf
 
 test("Bookings V2 create writer uses one elevated SDK method for F1 and F2", () => {
     assert.match(saga, /const createBookingElevated = auth\.elevate\(bookings\.createBooking\);/);
-    assert.match(saga, /async function _createBookingElevated\(booking, options\)/);
+    assert.match(saga, /async function _createBookingElevated\(booking, options, phase\)/);
     assert.match(saga, /createBookingElevated\(safeBooking, safeOptions\)/);
     assert.match(saga, /BOOKING_CREATION_TIMEOUT_MS/);
     assert.equal(saga.split("_createBookingElevated(").length - 1, 3,
@@ -33,8 +33,9 @@ test("Bookings V2 create writer disables participant notifications and SMS remin
     const start = saga.indexOf("async function _createBookingElevated(");
     const end = saga.indexOf("\n// =============================================================================", start);
     const writer = saga.slice(start, end);
-    assert.match(writer, /notifyParticipants: false/);
-    assert.match(writer, /safeOptions\.sendSmsReminder = false/);
+    assert.match(writer, /phase === "F1" && isProductionDate\\(\\)/);
+    assert.match(writer, /notifyParticipants: notificationsEnabled/);
+    assert.match(writer, /safeOptions\\.sendSmsReminder = notificationsEnabled/);
     assert.match(writer, /: \{\};/);
 });
 
