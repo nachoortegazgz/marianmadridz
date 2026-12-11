@@ -213,6 +213,12 @@ function seedService(row, nativeOverrides = {}) {
     mainSlug: row.slug ? { name: row.slug } : null,
     addOnDetails: nativeAddonDetails,
     staffMemberIds: Array.isArray(nativeOverrides.staffMemberIds) ? nativeOverrides.staffMemberIds : [],
+    schedule: {
+      availabilityConstraints: {
+        durations: [{ minutes: Number(row.phase1Duration) }],
+        sessionDurations: [Number(row.phase1Duration)],
+      },
+    },
     onlineBooking: { enabled: row.onlineBooking !== false },
     payment: {
       rateType: "FIXED",
@@ -358,6 +364,29 @@ test('RES-MAP-01B preserves a native 20-minute service duration', async () => {
   assert.strictEqual(mapped.totalDuration, 20, 'simple duration comes from phase1Duration');
   assert.ok(!('exposureDuration' in mapped));
   assert.ok(!('phase2Duration' in mapped));
+});
+
+test('RES-MAP-01C rejects Wix native duration drift from ServiciosCatalogo.phase1Duration', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({
+    totalDuration: 30,
+    phase1Duration: 30,
+    phase2Duration: 0,
+    exposureDuration: 0,
+  });
+  seedService(row, {
+    schedule: {
+      availabilityConstraints: {
+        durations: [{ minutes: 150 }],
+        sessionDurations: [150],
+      },
+    },
+  });
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(row),
+    /Wix Bookings duration \(150\) must equal ServiciosCatalogo\.phase1Duration \(30\)/,
+  );
 });
 
 test('RES-MAP-02B rejects inconsistent dual totalDuration', async () => {
