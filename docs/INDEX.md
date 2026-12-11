@@ -47,6 +47,7 @@ Los snapshots fechados, auditorías y handoffs de `archive/` se conservan como e
 
 ## Auditoría de cancelaciones y proyecciones Bookings
 
+- [Seguimiento post-fusión y gate Runtime, 2026-12-11](audits/2026-12-11-post-merge-runtime-followup.md): CI post-fusión, revisión de handler/cron y bloqueo Runtime vigente.
 - [CitasF2 ↔ Bookings V2: desincronización de cancelaciones, 2026-12-11](audits/2026-12-11-citasf2-native-cancellation-drift.md): auditoría Runtime read-only, causa no atribuida y límites de reconciliación.
 
 ## Auditoría de notificaciones Wix Bookings
