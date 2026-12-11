@@ -399,6 +399,9 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
                             function () {
                                 return cancelBookingElevated(bookingId, {
                                     revision: String(currentRevision),
+                                    participantNotification: {
+                                        notifyParticipants: false,
+                                    },
                                 });
                             },
                             API_TIMEOUT_MS,
@@ -511,9 +514,19 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
 // =============================================================================
 async function _createBookingElevated(booking, options) {
     const safeBooking = JSON.parse(JSON.stringify(booking));
-    const safeOptions = options
+    const safeOptions = options && typeof options === "object" && !Array.isArray(options)
         ? JSON.parse(JSON.stringify(options))
-        : options;
+        : {};
+    const notificationOptions = safeOptions.participantNotification &&
+        typeof safeOptions.participantNotification === "object" &&
+        !Array.isArray(safeOptions.participantNotification)
+        ? safeOptions.participantNotification
+        : {};
+    safeOptions.participantNotification = {
+        ...notificationOptions,
+        notifyParticipants: false,
+    };
+    safeOptions.sendSmsReminder = false;
 
     return withTimeout(
         () => createBookingElevated(safeBooking, safeOptions),
