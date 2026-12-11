@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD observado de `main` (corte 2026-12-11 11:23Z):** `b2b41af45d7949ae56537495df41927b1d651843`.  
+**HEAD observado de `main` (corte de esta actualización):** `d0346492032dd7600807933df87d50ebc584efbf`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -11,8 +11,8 @@ Este archivo separa el estado vigente del historial. La sección 0 es la actuali
 ## 0.1 Actualización — preflight Runtime QA y CI PR #1093 (2026-12-11)
 
 - **Main observado:** `d0346492032dd7600807933df87d50ebc584efbf` [Verificado en GitHub por compare].
-- **PR #1093:** [preflight Runtime QA](https://github.com/nachoortegazgz/marianmadridz/pull/1093), rama `docs/runtime-qa-preflight-20261211`, HEAD inicial auditado `f563a9218e344335353ce702e83374643bf68d8c`; rama 2 commits ahead, 0 behind del main observado. Solo documentación: `docs/INDEX.md` y auditoría Runtime QA.
-- **CI #1093:** Backend offline quality gates run [48775413387](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413387) SUCCESS; Secret scanning run [48775413372](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413372) SUCCESS. En backend gates, los pasos Audit dependencies y Upload npm audit report fueron SKIPPED. No se declaran métricas de tests que no constan en la salida de jobs consultada.
+- **PR #1093:** [preflight Runtime QA](https://github.com/nachoortegazgz/marianmadridz/pull/1093), rama `docs/runtime-qa-preflight-20261211`, HEAD inicial auditado `f563a9218e344335353ce702e83374643bf68d8c`; tras la ampliación documental, la rama queda 4 commits ahead, 0 behind del main observado. El HEAD documental final es `ff13b74c03a44b15bb175182a41f3e1c20228464`. Solo documentación: `docs/INDEX.md` y auditoría Runtime QA.
+- **CI #1093:** Backend offline quality gates run [48775413387](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413387) SUCCESS; Secret scanning run [48775413372](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48775413372) SUCCESS. En backend gates, los pasos Audit dependencies y Upload npm audit report fueron SKIPPED. No se declaran métricas de tests que no constan en la salida de jobs consultada. Los runs corresponden al HEAD inicial `f563a...`; la ampliación documental posterior no tenía runs asociados al HEAD final al cierre de esta actualización.
 - **Wix:** GetSiteContext sigue devolviendo Draft, Editor Clásico, Velo habilitado, zona Europe/Madrid y EUR; última actualización indicada por Wix: 2026-12-09. No hay evidencia de que el SHA de GitHub esté desplegado/sincronizado. No se publicó ni modificó Wix.
 - **Runtime QA:** no se creó ni modificó agenda, CMS, CRM, Orders, Payments ni caja. No se ejecutaron automatizaciones, jobs ni crons. No se invocó PSP.
 - **Reserva simple:** disponibilidad consultada previamente para Corte Clásico 2026-12-12 08:30–09:00 devolvió `bookable=true`; fue solo precheck, no reserva. No repetir como disponibilidad actual sin reconsulta.
