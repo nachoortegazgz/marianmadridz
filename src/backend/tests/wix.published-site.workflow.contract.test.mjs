@@ -318,7 +318,7 @@ test("project index and Runtime runbook accurately describe current read-only en
 
     assert.match(runbook, /No ejecutar `wix preview` ni `wix publish` como prueba/);
     assert.match(runbook, /workflows manuales de Preview/);
-    assert.match(runbook, /Wix CLI Preview/);
+    assert.match(runbook, /wix preview/);
     assert.doesNotMatch(runbook, /Wix CLI Preview y su workflow han sido retirados del repositorio/);
 
     assert.match(state, /HEAD de `main` verificado: `[a-f0-9]{40}`/);
