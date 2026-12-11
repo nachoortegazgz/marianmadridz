@@ -79,3 +79,13 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - Se retiraron además `playwright.config.js`, `tests/auth.setup.js`, `tests/wix-editor.spec.js`, `tests/README-playwright.md` y dos harnesses manuales Wix Preview sin consumidores; el helper webhook se renombró `.harness.js`. No se instala `@playwright/test` para los gates.
 - `scripts/playwright-auth.mjs` se conserva solo como utilidad opcional externa de storageState; no es una suite del repo.
 - Limpieza QA integrada en main; Backend offline quality gates del SHA `c084da6` ejecutados en run `47833968750` SUCCESS: 121 suites / 1.094 PASS / 0 FAIL, Layer 1 40/541 y Layer 2 20/276. Ninguna de estas pruebas acredita Wix Runtime.
+
+
+## Consolidación operativa — 2026-12-11
+
+- Se sustituye el estado acumulativo de 62 KB por un `STATE-NOW.md` compacto y fechado. El historial Git conserva el contenido previo; no debe usarse como estado actual.
+- `AI-ENTRYPOINT.md` e `INDEX.md` se reducen a navegación hacia una sola fuente de estado y contratos por materia.
+- Se añade `OPERATIONS-QUICK-REFERENCE.md` como resumen de autoridad, gates, almacenamiento, evidencias y prioridades.
+- Los informes extensos de campo destino/origen Wix y router mensual permanecen como auditorías específicas; no duplicar sus detalles en el estado breve.
+- Se conserva la evidencia histórica, pero se retiran del flujo consultivo por defecto los snapshots, handoffs y checklists fechados. La limpieza no borra evidencia fiscal, registros de negocio ni archivos originales de SharePoint.
+- Corte técnico de esta consolidación: main `eb9f0a12e77ee28eb9b5b20ba34bab049681e46f`; cambios propuestos en PR de documentación. No se modifican Wix CMS/Runtime, secretos, permisos, automatizaciones ni archivos históricos de negocio.
