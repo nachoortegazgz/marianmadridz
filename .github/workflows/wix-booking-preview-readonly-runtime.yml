@@ -75,12 +75,10 @@ jobs:
           node --test src/backend/tests/wix.booking.preview.readonly.contract.test.mjs
 
       - name: Inspect simple and dual booking availability without submitting
-        env:
-          PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}/playwright/node_modules
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_RUNTIME_MODE" = "read-only"
-          export PLAYWRIGHT_MODULE_ROOT
+          export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
           node scripts/wix-booking-preview-readonly-e2e.mjs
 
       - name: Upload anonymized Preview evidence
