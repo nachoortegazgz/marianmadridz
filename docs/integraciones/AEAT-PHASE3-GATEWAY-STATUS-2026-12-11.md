@@ -1,10 +1,10 @@
 # AEAT — Fase 3: gateway, worker e integración Wix TEST_EXTERNAL
 
 **Corte:** 2026-12-11  
-**Rama:** `feat/aeat-phase3-gateway-worker`  
+**Integración en main:** PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074), squash commit `c93d65c5983554918e48a14094cae5e187d6aec2` (rama de origen `feat/aeat-phase3-gateway-worker`)  
 **Base observada:** `main` en `23311cf523fadd953ff7d604aeeae3e81ba5cde2`  
 **Entorno permitido:** `TEST_EXTERNAL`  
-**Estado:** código de transporte e integración Wix implementado; Render/Runtime/AEAT externo pendientes; NO-GO fiscal.
+**Estado:** código de transporte e integración Wix integrado en main; Render/Runtime/AEAT externo pendientes; NO-GO fiscal.
 
 ## Separación de responsabilidades tras ADR #1076
 
@@ -42,6 +42,7 @@ La consulta de solo lectura a Wix Data Collections API devolvió 42 colecciones 
 - CI backend HEAD: run [48744055189](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055189) SUCCESS; Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
 - Gitleaks PR HEAD: run [48744061017](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061017) SUCCESS; salida `No leaks detected`. Los runs PR de Python y Backend [48744061020](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061020) y [48744061254](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061254) también SUCCESS.
 - La suite local anterior no sustituye la CI del HEAD ni acredita Runtime.
+- Post-merge: Gitleaks run [48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250) SUCCESS; Backend offline quality gates run [48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344) SUCCESS: Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
 - No se ha conectado un certificado de pruebas real ni se ha probado mTLS.
 - No se ha ejecutado Wix Runtime/Preview ni se ha sincronizado el nuevo código con Wix. El job de cron no está incluido en `jobs.config` hasta que se provisionen las colecciones.
 - No se ha escrito CMS Live, publicado Wix ni llamado a AEAT TEST_EXTERNAL.
@@ -50,4 +51,4 @@ La consulta de solo lectura a Wix Data Collections API devolvió 42 colecciones 
 
 ## Estado
 
-Fase 3 está desarrollada en código, pero no operativa hasta completar facturación y aprobación del Blueprint Render, cargar el certificado de pruebas, configurar los dos secretos Wix y superar Runtime/AEAT TEST_EXTERNAL. No declarar GO fiscal antes de esas pruebas.
+Fase 3 está integrada en `main`, pero no operativa hasta provisionar las colecciones Wix, completar facturación y aprobar el Blueprint Render, cargar el certificado de pruebas, configurar los dos secretos Wix y superar Runtime/AEAT TEST_EXTERNAL. No declarar GO fiscal antes de esas pruebas.
