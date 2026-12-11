@@ -1,5 +1,17 @@
 # Estado actual — Marian Madrid
 
+## Actualización — interruptor transversal y precedencia AEAT (2026-12-11)
+
+- Se conectó `DATA_LIFECYCLE_MODE` a la política DAL y hooks CMS para colecciones propias: `MovimientosCaja`, `LibroAsientosContablesDetalle`, `HistoricoCierresZ`, `RegistrosHorariosStaff`, `TransaccionesTPV` y `CitasF2`.
+- En `FASE_DESARROLLO`, solo filas ledger con `recordNature=SYNTHETIC_TEST` pueden recibir mantenimiento/borrado cuando la colección está expresamente habilitada. La naturaleza se contrasta con el registro previo y no puede cambiarse durante update.
+- Registros `OPERATIONAL`, no clasificados y `RegistroIntegracion` permanecen protegidos. Wix Bookings y otras Wix Apps conservan sus APIs nativas; el interruptor no concede borrado de colecciones internas.
+- Se añadieron pruebas contractuales de mutaciones sintéticas, bloqueo de operativas/no clasificadas e inmutabilidad de `recordNature`. Pendiente resultado CI del nuevo HEAD.
+- Se añadió [AEAT-WIX-ADAPTER-BOUNDARY-2026-12-11](integraciones/AEAT-WIX-ADAPTER-BOUNDARY-2026-12-11.md): BOE/AEAT prevalecen; los artefactos oficiales fijados por digest no se alteran. Los conflictos se resuelven en adaptadores.
+- Conflictos identificados: hash interno de caja distinto de huella AEAT; QR TPV previo sin equivalencia física demostrada; Outbox técnico no equivale a RegistroEvento SIF; Wix Invoices no acredita SIF; eventos SIF dependen de modalidad; runtime Wix aún pendiente de E2E fiscal.
+- No se han modificado XSD/WSDL oficiales, algoritmo AEAT, generador QR fiscal ni módulos XML AEAT para acomodar Wix. No se han migrado/borrado históricos, cambiado permisos, publicado Wix ni fusionado PR.
+- Estado permanece **NO-GO productivo** hasta superar CI, Runtime Wix, matriz fiscal, QR físico, firma/transporte cuando proceda y evidencia AEAT.
+
+
 **Corte vivo actualizado:** 2026-12-09.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
 **Rama de integración AEAT:** `aeat-mainline-integration-20261209`, HEAD anterior a esta actualización `11fda82e71ae4436e2a84fc2f64ec9794c6041ff`; esta rama contiene 37 commits por delante de `main`, 0 por detrás.  
