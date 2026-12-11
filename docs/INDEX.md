@@ -16,7 +16,7 @@
 8. [SEVEN-MILESTONE-CLOSEOUT-PLAN](SEVEN-MILESTONE-CLOSEOUT-PLAN.md): secuencia de cierre.
 9. [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md): pendientes operativos.
 10. [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md): smoke público anónimo read-only.
-11. [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md): TPV autenticado; consultar STATE-NOW para saber si se ejecutó.
+11. [PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md): TPV Preview Sandbox autenticado; consultar STATE-NOW para saber si se ejecutó.
 12. [ESQUEMA_CMS](ESQUEMA_CMS.md): referencia del esquema; no sustituye lectura CMS actual.
 13. [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md): trazabilidad de hallazgos de auditoría.
 14. [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md): contrato y estado técnico SharePoint.
