@@ -248,6 +248,9 @@ export async function buildAeatMovementPendingEventItem(movement, traceId) {
 }
 
 export async function appendAeatMovementPendingEvent(movement, traceId) {
+    if (isSyntheticTestRecord(movement)) {
+        return { skipped: true, reason: "SYNTHETIC_TEST_RECORD", event: null };
+    }
     return _append(await buildAeatMovementPendingEventItem(movement, traceId));
 }
 
