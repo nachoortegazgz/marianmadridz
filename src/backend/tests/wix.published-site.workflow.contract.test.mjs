@@ -181,36 +181,36 @@ const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-ru
 test("booking Runtime E2E is manual-only and requires explicit sandbox-write approval", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /^  push:/m);
+    assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /runtime-contract:/);
-    assert.match(workflow, /if: github\.event_name == 'push'/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.confirm_sandbox_writes == true/);
     assert.match(workflow, /confirm_sandbox_writes:/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.confirm_sandbox_writes == true/);
+    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
-    assert.match(workflow, /secrets\.WIX_BOOKING_QA_CUSTOMER_NAME/);
-    assert.match(workflow, /secrets\.WIX_BOOKING_QA_CUSTOMER_EMAIL/);
-    assert.match(workflow, /secrets\.WIX_BOOKING_QA_CUSTOMER_PHONE/);
     assert.match(workflow, /Remove private QA member state/);
-    assert.doesNotMatch(workflow, /wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
+    assert.doesNotMatch(workflow, /WIX_BOOKING_QA_CUSTOMER_(NAME|EMAIL|PHONE)|wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
 });
 
-test("booking Runtime runner is Preview-only, pre-2027, in-person and checks both Writer results", async () => {
+test("booking Runtime runner is Preview-only, discovers both service types and uses the QA member profile", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
-    assert.match(runner, /runtimeTarget, "preview"/);
-    assert.match(runner, /executionMode, "sandbox-write"/);
+    assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
+    assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
-    assert.match(runner, /searchParams\.get\("rc"\), "test-site"/);
-    assert.match(runner, /2027-01-01/);
-    assert.match(runner, /channelType.*PRESENCIAL|value="PRESENCIAL"/);
-    assert.match(runner, /message\.type !== "MM_BOOK"/);
+    assert.match(runner, /searchParams\.get\("rc"\), label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
+    assert.match(runner, /async function discoverBookingRoutes/);
+    assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
+    assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
+    assert.match(runner, /window !== window\.parent/);
+    assert.match(runner, /event\.source !== window\.parent/);
     assert.match(runner, /message\.status, "SUCCESS"/);
     assert.match(runner, /message\.bookingIds\.length, testCase\.dual \? 2 : 1/);
     assert.match(runner, /message\.requiresPayment, false/);
+    assert.match(runner, /message\.channelType, "PRESENCIAL"/);
+    assert.match(runner, /_QA_MEMBER_PROFILE_INCOMPLETE/);
+    assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
-    assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
+    assert.doesNotMatch(runner, /WIX_BOOKING_QA_CUSTOMER_|value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
