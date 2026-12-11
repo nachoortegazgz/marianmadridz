@@ -65,11 +65,12 @@ const configuredRuntimeUrl = runtimeTarget === "preview"
     ? validateWixPreviewUrl(baseURL)
     : validatePublishedSiteUrl(baseURL);
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
+assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_SANDBOX");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records on the non-isolated Wix site");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records in Wix Preview Sandbox");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
