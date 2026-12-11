@@ -189,6 +189,11 @@ function _prepared(event) {
  * Only identifiers, hashes and non-PII status metadata are persisted.
  */
 export async function buildAeatMovementPendingEventItem(movement, traceId) {
+    if (!isOperationalRecord(movement)) {
+        throw Object.assign(new Error("AEAT_MOVEMENT_PENDING_SOURCE_NOT_OPERATIONAL"), {
+            code: "AEAT_MOVEMENT_PENDING_SOURCE_NOT_OPERATIONAL",
+        });
+    }
     if (!movement || typeof movement !== "object" ||
         typeof movement._id !== "string" || !movement._id.trim() ||
         typeof movement.transactionId !== "string" || !movement.transactionId.trim() ||
