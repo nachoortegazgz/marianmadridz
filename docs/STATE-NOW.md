@@ -325,3 +325,5 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Se verificó y añadió el campo opcional `recordNature:TEXT` en CitasF2, LibroAsientosContablesDetalle, HistoricoCierresZ y RegistrosHorariosStaff; MovimientosCaja y TransaccionesTPV ya lo tenían. No se modificaron items ni permisos CMS.
 - No se migraron ni borraron registros históricos, no se reseteó CajaActual y no se cambió ningún permiso. El modo ACTIVIDAD_REAL, sus bloqueos de edición/borrado y el gate de publicación aún requieren implementación y validación específica.
 - La rama PR #1052 continúa Draft. No hay CI asociado al HEAD de estos cambios; no se declara PASS.
+
+- Inventario Wix de naturaleza (solo lectura, 2026-12-11): MovimientosCaja 1 sin marca (`SIMULACRO-1`); TransaccionesTPV 1 con valor antiguo `PRUEBA`; CitasF2 17 sin marca; LibroAsientosContablesDetalle 3 sin marca (`TPV-QA-1`); HistoricoCierresZ 1 sin marca; RegistrosHorariosStaff 0. No se migraron ni editaron filas históricas.
