@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { validatePublishedSiteUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
+import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
 
-const baseURL = String(process.env.WIX_RUNTIME_URL || "").trim();
+const runtimeTarget = String(process.env.WIX_TPV_TARGET || "published").trim();
+const baseURL = runtimeTarget === "preview"
+    ? String(process.env.WIX_PREVIEW_URL || "").trim()
+    : String(process.env.WIX_RUNTIME_URL || "").trim();
 const statePath = process.env.WIX_STORAGE_STATE_PATH;
 const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
@@ -56,14 +59,18 @@ function createRecordMarker() {
     return marker;
 }
 
-assert.ok(baseURL && reportPath && moduleRoot, "Missing published-site TPV E2E configuration");
-const configuredRuntimeUrl = validatePublishedSiteUrl(baseURL);
+assert.ok(baseURL && reportPath && moduleRoot, "Missing TPV E2E configuration");
+assert.ok(["published", "preview"].includes(runtimeTarget), "WIX_TPV_TARGET must be published or preview");
+const configuredRuntimeUrl = runtimeTarget === "preview"
+    ? validateWixPreviewUrl(baseURL)
+    : validatePublishedSiteUrl(baseURL);
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
+assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_SANDBOX");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records on the non-isolated Wix site");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records in Wix Preview Sandbox");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
@@ -104,16 +111,16 @@ let runtimeOrigin = null;
 
 const report = {
     result: "FAIL",
-    environment: "WIX_PUBLISHED_SITE",
-    qaEnvironmentClassification: qaSiteConfirmed
-        ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE"
-        : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    dataEnvironment: qaSiteConfirmed
-        ? "PUBLISHED_SITE_SYNTHETIC_QA"
-        : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    cmsDataPlane: qaSiteConfirmed
-        ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS"
-        : "SITE_CMS_NOT_OWNER_CONFIRMED",
+    environment: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_SANDBOX" : "WIX_PUBLISHED_SITE",
+    qaEnvironmentClassification: runtimeTarget === "preview"
+        ? "WIX_PREVIEW_SANDBOX"
+        : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+    dataEnvironment: runtimeTarget === "preview"
+        ? "WIX_PREVIEW_SANDBOX"
+        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+    cmsDataPlane: runtimeTarget === "preview"
+        ? "WIX_PREVIEW_SANDBOX"
+        : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
@@ -128,7 +135,7 @@ const report = {
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: "PUBLISHED_SITE",
+    runtimeTarget: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_SANDBOX" : "PUBLISHED_SITE",
     recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -603,10 +610,12 @@ async function attemptSafeE2eSessionClose() {
 
 async function run() {
     const startUrl = configuredRuntimeUrl;
-    assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
-    report.environment = process.env.WIX_TPV_ENVIRONMENT || "WIX_PUBLISHED_SITE";
+    assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
+    report.environment = process.env.WIX_TPV_ENVIRONMENT ||
+        (runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_SANDBOX" : "WIX_PUBLISHED_SITE");
     report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
+        (runtimeTarget === "preview" ? "WIX_PREVIEW_SANDBOX" :
+            qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
@@ -648,7 +657,7 @@ async function run() {
     });
 
     runtimeOrigin = startUrl.origin;
-    assert.ok(isAllowedPublishedSiteOrigin(runtimeOrigin), "WIX_RUNTIME_URL_HOST_NOT_ALLOWED");
+    assert.ok(isAllowedPublishedSiteOrigin(runtimeOrigin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
 
     // Navigate directly to the TPV route. The published homepage can block
     // domcontentloaded on unrelated Wix assets and is not required for this smoke.
@@ -667,7 +676,7 @@ async function run() {
     report.tpvPageHttpStatus = tpvResponse.status();
 
     const tpvFinalUrl = new URL(page.url());
-    assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the published Marian Madrid site");
+    assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the approved Marian Madrid origin");
     runtimeOrigin = tpvFinalUrl.origin;
     report.siteHost = tpvFinalUrl.hostname;
     report.runtimeHost = tpvFinalUrl.hostname;

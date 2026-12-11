@@ -40,8 +40,10 @@
 
 ### Wix Runtime autenticado
 - Es una categoría de evidencia separada; no confundirla con CI/offline o smoke público.
-- No usar Wix CLI Preview como requisito ni como fallback en esta fase. Los workflows, runbooks y tests históricos que exijan Preview/PTY están supersedidos por esta directriz.
-- Cualquier ejecución Runtime debe ser explícita, autorizada y documentada con SHA desplegado, entorno, identidad técnica, caso, request/response, `traceId` y read-back.
+- **Preview QA:** usar la URL de prueba exacta `https://www.marianmadrid.es/tpv?rc=test-site`. En este proyecto, el propietario confirma que el Editor Preview usa automáticamente CMS Sandbox y que el sitio LIVE publicado continúa funcionando en paralelo. No sustituir esta URL por el dominio publicado sin el parámetro `rc=test-site`.
+- **LIVE:** el sitio publicado permanece separado y no se usa para escrituras E2E. El smoke público sigue siendo anónimo y read-only.
+- La selección del destino es explícita (`WIX_TPV_TARGET=preview|published`); el runner rechaza URLs de Preview en el modo published y rechaza URLs LIVE/ambiguas en el modo Preview.
+- Cualquier ejecución Runtime debe documentarse con SHA de código disponible en Preview, entorno, identidad técnica, caso, request/response, `traceId` y read-back. CI offline no acredita que el código de la rama esté cargado en Preview.
 - No ejecutar efectos externos irreversibles no autorizados.
 
 ## 3. Efectos externos y datos

@@ -37,3 +37,27 @@ export function isAllowedPublishedSiteOrigin(value) {
         return false;
     }
 }
+
+export function validateWixPreviewUrl(value) {
+    const raw = String(value ?? "").trim();
+    if (!raw) throw new Error("WIX_PREVIEW_URL_REQUIRED");
+
+    let url;
+    try {
+        url = new URL(raw);
+    } catch {
+        throw new Error("WIX_PREVIEW_URL_INVALID");
+    }
+
+    if (url.protocol !== "https:") throw new Error("WIX_PREVIEW_URL_MUST_BE_HTTPS");
+    if (url.hostname !== "www.marianmadrid.es") throw new Error("WIX_PREVIEW_URL_HOST_NOT_ALLOWED");
+    if (url.port !== "" || url.username || url.password || url.hash) {
+        throw new Error("WIX_PREVIEW_URL_AUTH_PORT_OR_FRAGMENT_NOT_ALLOWED");
+    }
+    if (url.pathname !== "/tpv" || url.searchParams.size !== 1 ||
+        url.searchParams.get("rc") !== "test-site" || url.searchParams.getAll("rc").length !== 1) {
+        throw new Error("WIX_PREVIEW_URL_MUST_BE_EXACT_TEST_SITE_ROUTE");
+    }
+
+    return url;
+}
