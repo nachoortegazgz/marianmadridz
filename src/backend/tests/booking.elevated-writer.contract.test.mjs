@@ -17,6 +17,7 @@ test("Bookings V2 create writer uses one elevated SDK method for F1 and F2", () 
         "one helper declaration and exactly two F1/F2 writer calls are expected");
     assert.doesNotMatch(saga, /_createBookingWithSelectiveElevation/);
     assert.doesNotMatch(saga, /bookings\.createBooking\(safeBooking, safeOptions\)/);
+    assert.doesNotMatch(saga, /bookingBodyF[12]\.internalBusinessNote\s*=/, "booking creation must not request the separately permissioned internal note field");
 });
 
 test("Dual booking saga forwards the selected slot resource to authoritative staff revalidation", () => {
