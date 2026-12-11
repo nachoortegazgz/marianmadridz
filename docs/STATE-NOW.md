@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **Base de `main` inspeccionada:** `31d186a4633a458c3de8ff6d8736d31dbc6ed59d`. **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD de `main` verificado:** `31d186a4633a458c3de8ff6d8736d31dbc6ed59d` (base inspeccionada antes de esta PR). **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El sitio permanece Draft; las consultas API de disponibilidad no acreditan publicación ni persistencia E2E.
 
