@@ -226,6 +226,58 @@ test('BCORE-ADDONBODY-01 _buildBookedAddOns emits root-level addOn array', () =>
   assert.deepStrictEqual(BC._buildBookedAddOns(null), []);
 });
 
+test('SAGA-ADDON-01 rejects unlisted add-ons, including when the native catalog is empty', () => {
+  assert.deepStrictEqual(
+    BS._detectAddons({ addOnIds: [] }, {}, { addOnOptions: [] }, 'trace-addon-empty'),
+    []
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: [GUID_1] },
+      {},
+      { addOnOptions: [] },
+      'trace-addon-no-catalog'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.deepStrictEqual(
+    BS._detectAddons(
+      { addOnIds: [GUID_1, GUID_1] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-valid'
+    ),
+    [GUID_1]
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: [GUID_2] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-foreign'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: ['not-a-guid'] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-malformed'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: GUID_1 },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-non-array'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+});
+
 // ---------------------------------------------------------------------------
 // SAGA: compuertas de validacion fail-closed (PHASE 0)
 // CONTRATO (verificado 2026-10-14): executeBookingSaga NUNCA lanza hacia el

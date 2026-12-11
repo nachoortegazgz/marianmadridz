@@ -62,7 +62,7 @@ import {
     _executeWithRetry,
     withTimeout,
 } from "public/mmUtils";
-import { calculateBookingAmount } from "backend/booking/bookingUtils";
+import { calculateBookingAmount, resolveAddOnIds } from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
 import { logger } from "backend/logger";
 import {
@@ -854,20 +854,38 @@ async function _cancelCitasByPairToken(pairToken, traceId) {
 // =============================================================================
 // BLOCK 11 - ADDONS
 // =============================================================================
-function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
+export function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
     const rawAddons =
-        (unsafePayload && unsafePayload.addOnIds) ||
-        (metaCita && metaCita.addOnIds) ||
-        [];
-    const requested = Array.isArray(rawAddons)
-        ? rawAddons
-            .map(function (id) {
-                return _safeTrim(id);
-            })
-            .filter(function (id) {
-                return _looksLikeGuid(id);
-            })
-        : [];
+        unsafePayload && unsafePayload.addOnIds !== undefined
+            ? unsafePayload.addOnIds
+            : metaCita && metaCita.addOnIds !== undefined
+                ? metaCita.addOnIds
+                : [];
+    const addonValues = rawAddons === null || rawAddons === undefined
+        ? []
+        : rawAddons;
+    if (!Array.isArray(addonValues)) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "addOnIds must be an array of native add-on GUIDs.",
+            { traceId: traceId, receivedType: typeof addonValues }
+        );
+    }
+    const requested = addonValues
+        .map(function (id) {
+            return _safeTrim(id);
+        })
+        .filter(Boolean);
+    const malformed = requested.filter(function (id) {
+        return !_looksLikeGuid(id);
+    });
+    if (malformed.length > 0) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Malformed addOnIds; expected valid GUID values.",
+            { traceId: traceId, invalidCount: malformed.length }
+        );
+    }
     const unique = Array.from(new Set(requested));
 
     if (unique.length > MAX_ADDONS_PER_BOOKING) {
@@ -888,50 +906,25 @@ function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
     const catalogAddons = Array.isArray(serviceConfig && serviceConfig.addOnOptions)
         ? serviceConfig.addOnOptions
         : [];
+    const resolved = resolveAddOnIds(
+        catalogAddons,
+        unique,
+        MAX_ADDONS_PER_BOOKING
+    );
 
-    if (catalogAddons.length === 0) {
-        if (unique.length > 0) {
-            log.info("SAGA-18: addons detected without catalog (passthrough)", {
-                traceId: traceId,
-                addonCount: unique.length,
-                addOnIds: unique,
-            });
-        }
-        return unique;
-    }
-
-    const allowedSet = new Set();
-    for (let c = 0; c < catalogAddons.length; c++) {
-        const addon = catalogAddons[c];
-        const addonId = _safeTrim(
-            (addon && (addon.addonId || addon.addOnId)) ||
-                (addon && typeof addon === "object" && (addon._id || addon.id)) ||
-                ""
-        );
-        if (addonId && _looksLikeGuid(addonId)) allowedSet.add(addonId);
-    }
-
-    if (unique.length === 0) return [];
-
-    const unmapped = [];
-    const validated = [];
-    for (let u = 0; u < unique.length; u++) {
-        if (allowedSet.has(unique[u])) validated.push(unique[u]);
-        else unmapped.push(unique[u]);
-    }
-
-    if (unmapped.length > 0) {
+    if (resolved.rejectedAddOnIds.length > 0) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
-            "Requested addOnIds not in catalog: " + unmapped.join(", "),
+            "Requested addOnIds not in the native service catalog.",
             {
                 traceId: traceId,
-                unmapped: unmapped,
-                catalogSize: allowedSet.size,
+                unmapped: resolved.rejectedAddOnIds,
+                catalogSize: catalogAddons.length,
             }
         );
     }
-    return validated;
+
+    return resolved.addOnIds;
 }
 
 // =============================================================================

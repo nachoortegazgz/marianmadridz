@@ -71,7 +71,7 @@
 | B-01 | Cita F2 huérfana cuando checkout ONLINE queda abandonado | `bookingSaga.js`, `crons.js`, compensaciones |
 | B-02 | Dependencias legacy en crons, salud del sistema y colecciones/cierres | `crons.js`, `cajas.web.js`, `HISTORICO_CIERRES_Z`, `MapaStaff` |
 | B-03 | Identidad/contacto que `cartV2.createCart` no enlaza síncronamente en Preview | `bookingCore.js`, checkout |
-| B-04 | Normalización de duraciones, fuente de phase2Duration y GUIDs de add-ons | `reservas.web.js`, `bookingUtils.js`, `bookingSaga.js` |
+| B-04 | Normalización de duraciones, fuente de phase2Duration y GUIDs de add-ons | `reservas.web.js`, `bookingUtils.js`, `bookingSaga.js` — **REVISADO**: `phase2Duration` procede de F1; el helper contradictorio `resolveLinkedPhase2Duration` ya no existe; los add-ons se resuelven desde `addOnDetails` nativos. Esta rama elimina el último passthrough fail-open cuando el catálogo nativo está vacío y prueba rechazo de IDs no listados. Duraciones CMS NUMBER verificadas; Runtime de selección/cobro de add-ons pendiente. |
 | B-05 | Proyecciones CitasF2 desfasadas respecto a Bookings nativo y ejecución de crons | `CitasF2`, `events.js`, `crons.js` |
 | B-06 | Momento de autenticación/login para reservas SERVICE frente a PRICING_PLAN | página de servicio y `citasManager.web.js` |
 
