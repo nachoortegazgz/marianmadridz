@@ -30,18 +30,9 @@ import { CONSISTENCY, getItem } from "backend/dataAccess";
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
-import { stampRecordNatureForLifecycle, assertSyntheticLifecycleMutationAllowed, assertRecordNatureUnchanged } from "backend/recordNature";
+import { stampRecordNatureForLifecycle, assertRecordNatureUnchanged } from "backend/recordNature";
 
 const log = logger;
-async function _assertSyntheticLifecycleHookMutation(collection, itemId, operation) {
-    const id = _safeTrim(itemId);
-    if (!id) _schemaError("LIFECYCLE_MUTATION_ID_REQUIRED");
-    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
-    if (!existing) _schemaError("LIFECYCLE_MUTATION_TARGET_NOT_FOUND");
-    assertSyntheticLifecycleMutationAllowed(existing, operation);
-    return existing;
-}
-
 
 // =============================================================================
 // HELPERS SSOT-KEYFIELD-02 (2026-10-20) — LECTURA CANONICA DE CAMPOS HISTORICOS
@@ -551,15 +542,12 @@ export function MovimientosCaja_beforeInsert(item) {
     return item;
 }
 
-export async function MovimientosCaja_beforeUpdate(item) {
-    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, item?._id, "UPDATE");
-    assertRecordNatureUnchanged(existing, item);
-    return MovimientosCaja_beforeInsert(item);
+export function MovimientosCaja_beforeUpdate() {
+    _schemaError("MOVIMIENTOS_CAJA_APPEND_ONLY");
 }
 
-export async function MovimientosCaja_beforeRemove(itemId) {
-    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, itemId, "REMOVE");
-    return itemId;
+export function MovimientosCaja_beforeRemove() {
+    _schemaError("MOVIMIENTOS_CAJA_APPEND_ONLY");
 }
 
 export function LibroAsientosContablesDetalle_beforeInsert(item) {
@@ -572,17 +560,12 @@ export function LibroAsientosContablesDetalle_beforeInsert(item) {
     return item;
 }
 
-export async function LibroAsientosContablesDetalle_beforeUpdate(item) {
-    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, item?._id, "UPDATE");
-    assertRecordNatureUnchanged(existing, item);
-    _normalizeCmsDateTime(item, "recordTimestamp");
-    assertAccountingLedgerRecord(item);
-    return item;
+export function LibroAsientosContablesDetalle_beforeUpdate() {
+    _schemaError("ACCOUNTING_LEDGER_APPEND_ONLY");
 }
 
-export async function LibroAsientosContablesDetalle_beforeRemove(itemId) {
-    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, itemId, "REMOVE");
-    return itemId;
+export function LibroAsientosContablesDetalle_beforeRemove() {
+    _schemaError("ACCOUNTING_LEDGER_APPEND_ONLY");
 }
 
 // =============================================================================
@@ -598,17 +581,12 @@ export function HistoricoCierresZ_beforeInsert(item) {
 }
 
 // Wix Data beforeUpdate hook: https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update
-export async function HistoricoCierresZ_beforeUpdate(item) {
-    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, item?._id, "UPDATE");
-    assertRecordNatureUnchanged(existing, item);
-    _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
-    assertHistoricoCierresZ(item);
-    return item;
+export function HistoricoCierresZ_beforeUpdate() {
+    _schemaError("HISTORICO_CIERRES_Z_APPEND_ONLY");
 }
 
-export async function HistoricoCierresZ_beforeRemove(itemId) {
-    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, itemId, "REMOVE");
-    return itemId;
+export function HistoricoCierresZ_beforeRemove() {
+    _schemaError("HISTORICO_CIERRES_Z_APPEND_ONLY");
 }
 
 // =============================================================================
@@ -623,17 +601,12 @@ export function RegistrosHorariosStaff_beforeInsert(item) {
     return item;
 }
 
-export async function RegistrosHorariosStaff_beforeUpdate(item) {
-    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF, item?._id, "UPDATE");
-    assertRecordNatureUnchanged(existing, item);
-    _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
-    assertRegistrosHorariosStaff(item);
-    return item;
+export function RegistrosHorariosStaff_beforeUpdate() {
+    _schemaError("STAFF_TIME_LEDGER_APPEND_ONLY");
 }
 
-export async function RegistrosHorariosStaff_beforeRemove(itemId) {
-    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF, itemId, "REMOVE");
-    return itemId;
+export function RegistrosHorariosStaff_beforeRemove() {
+    _schemaError("STAFF_TIME_LEDGER_APPEND_ONLY");
 }
 
 // =============================================================================
@@ -1164,8 +1137,7 @@ export async function TransaccionesTPV_beforeRemove(itemId) {
         _schemaError("TransaccionesTPV remove target not found");
     }
 
-    assertSyntheticLifecycleMutationAllowed(existing, "REMOVE");
-    return id;
+    _schemaError("TPV_TRANSACTIONS_APPEND_ONLY");
 }
 
 export function ControlOperativo_beforeInsert(item) {
