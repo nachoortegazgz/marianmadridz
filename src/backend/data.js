@@ -542,12 +542,41 @@ export function MovimientosCaja_beforeInsert(item) {
     return item;
 }
 
-export function MovimientosCaja_beforeUpdate() {
-    _schemaError("MOVIMIENTOS_CAJA_APPEND_ONLY");
+export function MovimientosCaja_beforeUpdate(item) {
+    throw createActionableError({
+        code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
+        userMessage: "No se puede modificar un movimiento de caja.",
+        technicalDetail: "MovimientosCaja es un ledger append-only.",
+        remediation: [
+            "Registrar una devolución o ajuste compensatorio.",
+            "Usar el flujo TPV correspondiente.",
+            "Conservar el registro histórico original.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function MovimientosCaja_beforeRemove() {
-    _schemaError("MOVIMIENTOS_CAJA_APPEND_ONLY");
+    throw createActionableError({
+        code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
+        userMessage: "No se puede borrar un movimiento de caja.",
+        technicalDetail: "MovimientosCaja es un ledger append-only.",
+        remediation: [
+            "Registrar una devolución o ajuste compensatorio.",
+            "Usar el flujo TPV correspondiente.",
+            "Conservar el registro histórico original.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 export function LibroAsientosContablesDetalle_beforeInsert(item) {
@@ -560,12 +589,39 @@ export function LibroAsientosContablesDetalle_beforeInsert(item) {
     return item;
 }
 
-export function LibroAsientosContablesDetalle_beforeUpdate() {
-    _schemaError("ACCOUNTING_LEDGER_APPEND_ONLY");
+export function LibroAsientosContablesDetalle_beforeUpdate(item) {
+    throw createActionableError({
+        code: "ACCOUNTING_LEDGER_APPEND_ONLY",
+        userMessage: "No se puede modificar un asiento contable.",
+        technicalDetail: "El libro contable es append-only.",
+        remediation: [
+            "Registrar una rectificación formal.",
+            "No modificar el asiento original.",
+            "Consultar el traceId en los registros técnicos.",
+        ],
+        contextSnapshot: {
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function LibroAsientosContablesDetalle_beforeRemove() {
-    _schemaError("ACCOUNTING_LEDGER_APPEND_ONLY");
+    throw createActionableError({
+        code: "ACCOUNTING_LEDGER_APPEND_ONLY",
+        userMessage: "No se puede borrar un asiento contable.",
+        technicalDetail: "El libro contable es append-only.",
+        remediation: [
+            "Registrar una rectificación formal.",
+            "No modificar el asiento original.",
+            "Consultar el traceId en los registros técnicos.",
+        ],
+        contextSnapshot: {
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
@@ -581,12 +637,41 @@ export function HistoricoCierresZ_beforeInsert(item) {
 }
 
 // Wix Data beforeUpdate hook: https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update
-export function HistoricoCierresZ_beforeUpdate() {
-    _schemaError("HISTORICO_CIERRES_Z_APPEND_ONLY");
+export function HistoricoCierresZ_beforeUpdate(item) {
+    throw createActionableError({
+        code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
+        userMessage: "Los cierres Z históricos son append-only y no se pueden modificar.",
+        technicalDetail: "HistoricoCierresZ es un registro de cierre append-only.",
+        remediation: [
+            "Conservar el cierre original y su evidencia.",
+            "Registrar cualquier corrección mediante un asiento o evento rectificativo trazable.",
+            "No alterar importes, firma ni fecha del cierre original.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function HistoricoCierresZ_beforeRemove() {
-    _schemaError("HISTORICO_CIERRES_Z_APPEND_ONLY");
+    throw createActionableError({
+        code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
+        userMessage: "Los cierres Z históricos son append-only y no se pueden borrar.",
+        technicalDetail: "HistoricoCierresZ conserva la evidencia de cierre y su cadena de auditoría.",
+        remediation: [
+            "Conservar el cierre original y su evidencia.",
+            "Registrar cualquier corrección mediante un asiento o evento rectificativo trazable.",
+            "No eliminar ni reconstruir el cierre histórico.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
@@ -601,12 +686,41 @@ export function RegistrosHorariosStaff_beforeInsert(item) {
     return item;
 }
 
-export function RegistrosHorariosStaff_beforeUpdate() {
-    _schemaError("STAFF_TIME_LEDGER_APPEND_ONLY");
+export function RegistrosHorariosStaff_beforeUpdate(item) {
+    throw createActionableError({
+        code: "STAFF_TIME_LEDGER_APPEND_ONLY",
+        userMessage: "Los registros horarios son append-only y no se pueden modificar.",
+        technicalDetail: "RegistrosHorariosStaff es un ledger laboral append-only.",
+        remediation: [
+            "Registrar una rectificación horaria trazable.",
+            "Conservar el registro original y su firma.",
+            "No sobrescribir la evidencia de jornada.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function RegistrosHorariosStaff_beforeRemove() {
-    _schemaError("STAFF_TIME_LEDGER_APPEND_ONLY");
+    throw createActionableError({
+        code: "STAFF_TIME_LEDGER_APPEND_ONLY",
+        userMessage: "Los registros horarios son append-only y no se pueden borrar.",
+        technicalDetail: "RegistrosHorariosStaff conserva la evidencia laboral de jornada.",
+        remediation: [
+            "Registrar una rectificación horaria trazable.",
+            "Conservar el registro original y su firma.",
+            "No sobrescribir ni eliminar la evidencia de jornada.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
@@ -1137,7 +1251,22 @@ export async function TransaccionesTPV_beforeRemove(itemId) {
         _schemaError("TransaccionesTPV remove target not found");
     }
 
-    _schemaError("TPV_TRANSACTIONS_APPEND_ONLY");
+    throw createActionableError({
+        code: "TPV_TRANSACTIONS_APPEND_ONLY",
+        userMessage: "No se puede borrar una transacción TPV.",
+        technicalDetail: "TransaccionesTPV conserva la intención comercial y su trazabilidad.",
+        remediation: [
+            "Registrar una devolución formal cuando corresponda.",
+            "No eliminar la transacción original.",
+            "Usar el flujo TPV de devoluciones.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+            operation: "REMOVE",
+            recordId: id,
+        },
+        retryable: false,
+    });
 }
 
 export function ControlOperativo_beforeInsert(item) {
