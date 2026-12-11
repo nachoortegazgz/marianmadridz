@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD observado de `main`:** `23311cf523fadd953ff7d604aeeae3e81ba5cde2`.  
+**HEAD observado de `main`:** `c93d65c5983554918e48a14094cae5e187d6aec2`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -388,7 +388,7 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 ## 13. Fase 3 AEAT — gateway TEST_EXTERNAL (actualización 2026-12-11)
 
-**Rama:** `feat/aeat-phase3-gateway-worker` · **PR:** [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074), abierta y con CI completo SUCCESS en HEAD `c777a389a11f2ec4ebda7a815c2724e26e152d5c`.
+**Integración:** PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074) MERGED por squash en `c93d65c5983554918e48a14094cae5e187d6aec2`; código integrado desde HEAD `c777a389a11f2ec4ebda7a815c2724e26e152d5c`.
 
 ### Código candidato implementado
 - Gateway FastAPI autenticado con HMAC-SHA256, timestamp y nonce anti-replay.
@@ -411,4 +411,9 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 **Separación obligatoria respecto al ADR #1076:** este gateway solo transporta registros SIF/VERI*FACTU desde el ledger fiscal Wix a AEAT TEST_EXTERNAL. No es el canal Capa 3 → SharePoint; no envía eventos fuente, documentos originales ni derivados de gestoría. Render conserva solo la cola técnica cifrada; Wix sigue siendo SSOT del ledger/outbox fiscal.
 
-**No se ha escrito CMS, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código candidato integrado en PR; operación externa NO-GO hasta CMS, Render, certificado y Runtime. PRODUCTION permanece bloqueado.**
+**No se ha escrito CMS, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código integrado en main; operación externa NO-GO hasta CMS, Render, certificado y Runtime. PRODUCTION permanece bloqueado.**
+
+### CI post-merge de #1074
+- Gitleaks post-merge [run 48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250): SUCCESS.
+- Backend offline quality gates [run 48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344): IN_PROGRESS en la última consulta; no se declara PASS.
+- La suite AEAT Python y Backend del HEAD pre-merge `c777a389...` pasó en los runs indicados arriba. No se afirma un run Python post-merge si no existe evidencia.
