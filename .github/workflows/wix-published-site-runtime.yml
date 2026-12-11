@@ -1,10 +1,15 @@
 name: Wix Published Site Runtime — Read Only
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.ref_name }}"
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: wix-published-site-runtime
