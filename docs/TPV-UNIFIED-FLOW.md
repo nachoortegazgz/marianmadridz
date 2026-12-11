@@ -73,7 +73,7 @@ El frontend muestra mensaje y remediation, conserva código/`traceId` para sopor
 ## 6. Fiscalidad y fixtures
 
 - `recordTimestamp` UTC lo genera backend; no usar etiquetas genéricas de entorno para clasificar negocio.
-- Las lecturas fiscales distinguen por `recordNature`; los registros sintéticos se excluyen. `recordSource=TPV_LEDGER` conserva solo su significado de origen técnico. Los registros históricos sin naturaleza quedan sin clasificar y no se promueven automáticamente.
+- La verificación de integridad de la cadena procesa movimientos sintéticos y operativos con el mismo algoritmo. El Outbox AEAT admite solo `recordNature=OPERATIONAL`; el contrato C3 admite solo lotes homogéneos `SYNTHETIC_TEST`. `recordSource=TPV_LEDGER` conserva solo su significado de origen técnico. Los registros históricos sin naturaleza quedan sin clasificar y no se promueven automáticamente.
 - No confundir hash interno con hash AEAT. El mapping de alta/anulación, serie/número, fecha, importes, hash previo y campos CMS debe contrastarse con especificación oficial.
 - No recalcular ni alterar históricos.
 
