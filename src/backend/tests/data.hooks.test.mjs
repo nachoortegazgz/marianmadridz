@@ -40,7 +40,7 @@ test('HOOK-SVC-DUAL-01 requires explicit numeric exposureDuration', () => {
 // SSOT 15.2: CitasF2 schema guard is retained at the CMS boundary.
 // -----------------------------------------------------------------------------
 
-test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', () => {
+test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', async () => {
   const valid = {
     bookingId: '11111111-1111-4111-8111-111111111111',
     scheduleId: '22222222-2222-4222-8222-222222222222',
@@ -56,7 +56,9 @@ test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', () => {
     traceId: 'trace-citas-001',
   };
   assert.doesNotThrow(() => H.CitasF2_beforeInsert({ ...valid }));
-  assert.doesNotThrow(() => H.CitasF2_beforeUpdate({ ...valid }));
+  const existing = { ...valid, _id: 'citas-hook-update-001' };
+  wixDataMock._store.set(IC.BUSINESS_COLLECTIONS.CITAS_F2, [existing]);
+  await assert.doesNotReject(() => H.CitasF2_beforeUpdate({ ...existing }));
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, bookingStatus: 'INVALID' }), /bookingStatus/);
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, bookingType: 'DUAL_F1' }), /pairToken/);
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, traceId: '' }), /traceId/);
