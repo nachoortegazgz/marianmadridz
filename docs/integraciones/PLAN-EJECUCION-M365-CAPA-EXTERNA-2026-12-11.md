@@ -209,3 +209,37 @@ NO-GO para producción mientras falte cualquiera:
 ## 8. Registro de cambios de este plan
 
 Este documento es un plan de ejecución y una fotografía del estado comprobado al 2026-12-11. No certifica que las fases pendientes se hayan ejecutado. Cada avance deberá actualizar [STATE-NOW.md](../STATE-NOW.md) con fecha, SHA, evidencia y resultado real.
+
+
+## Addendum de verificación operativa — 2026-12-11 03:23 CET
+
+### Lecturas realizadas en esta sesión
+- SharePoint `get_profile` confirma sesión delegada `admin@marianmadrid.es`.
+- `get_site` confirma `MarianMadridCumplimiento` en el host `marianmadrid.sharepoint.com`.
+- `list_site_drives` devuelve exactamente las bibliotecas `Documentos` y `MarianMadrid_RegistroFiscal`. El drive fiscal coincide con el ID fijado en este plan.
+- La raíz de `MarianMadrid_RegistroFiscal` devuelve las ocho carpetas funcionales previstas. En `08_Auditoria_y_Trazabilidad` se confirman `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema` y `Logs_Integridad_HashChain`; las dos últimas tienen `childCount=0`.
+- La lectura de permisos del root de la biblioteca fiscal confirma grupos Propietarios=`owner`, Integrantes=`write` y Visitantes=`read`. No se inspeccionó la pertenencia individual de los grupos ni se modificó ningún permiso.
+- No se ha ejecutado carga, creación de carpeta, modificación de metadatos ni escritura en SharePoint durante esta sesión.
+
+### Estado actualizado de código y pruebas
+- PR #1052: abierta, Draft, sin merge; HEAD consultado `a0b94c27dfb063f6c3139f3e4de30981a81aed94`.
+- Workflows para ese HEAD: Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, verificaciones SDK Wix y ESLint); AEAT XML/XSD SUCCESS; Secret scanning SUCCESS.
+- `npm audit` y carga del informe de auditoría aparecen como SKIPPED en el workflow backend; no deben contabilizarse como pruebas superadas.
+- Los tests actuales de `sharePointGraph.js` son principalmente contractuales/estáticos. No prueban el token app-only real, la carga, el read-back ni el SHA-256 contra SharePoint desde Wix Runtime.
+
+### Decisión de ejecución
+- No se ha encontrado una herramienta conectada para crear/editar flujos Power Automate en este entorno. Por tanto PA-C3-01 y PA-C3-02 siguen pendientes; no se afirma que estén creados.
+- La conexión SharePoint disponible es delegada. No equivale al client-credentials app-only que debe usar Wix.
+- No crear una lista SharePoint adicional para el Outbox. El estado PREPARED/VERIFIED y los reintentos permanecen en Wix `RegistroIntegracion`.
+- No desplegar ni fusionar PR para desbloquear la prueba: antes se requiere revisión final del diff y decisión de despliegue. La prueba app-only se ejecutará desde Wix Draft cuando el diagnóstico esté desplegado de forma autorizada.
+- No utilizar el área laboral para documentos reales hasta comprobar miembros efectivos y aislamiento. No aplicar retenciones ni declarar WORM con la evidencia actual.
+
+### Siguiente secuencia de trabajo
+1. Revisar la PR y aislar un conjunto mínimo de cambios Capa 3 que no dependa de la integración AEAT aún no aprobada.
+2. Revalidar desde Entra el grant `Sites.Selected` al sitio exacto y verificar de forma segura la coherencia de los cinco secretos de Wix sin revelar sus valores.
+3. Desplegar únicamente el diagnóstico de lectura en Wix Draft mediante el proceso autorizado; ejecutar `verifyExternalSharePointConnection` y registrar resultado sanitizado.
+4. Solo con `READ_ACCESS_VERIFIED`, ejecutar una prueba sintética controlada en `_QA_SINTETICO`: crear, cargar sin sobrescritura, leer, comparar SHA-256 y registrar PREPARED/VERIFIED en Wix.
+5. Configurar manualmente PA-C3-01 y PA-C3-02 en Power Automate con conectores estándar SharePoint/Teams/Outlook, sin HTTP Premium; probar historial y destinatarios antes de activar.
+6. Revisar versionado, Audit Standard, papelera/restauración, uso compartido y grupos efectivos. Separar laboral antes de cualquier dato real.
+
+El resultado de esta sesión es **acceso delegado confirmado y CI offline confirmado; integración app-only, flujos y custodia E2E todavía NO demostrados**. La decisión productiva sigue siendo NO-GO.
