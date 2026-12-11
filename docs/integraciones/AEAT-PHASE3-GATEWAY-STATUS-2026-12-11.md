@@ -2,9 +2,13 @@
 
 **Corte:** 2026-12-11  
 **Rama:** `feat/aeat-phase3-gateway-worker`  
-**Base observada:** `main` en `83791d875ee60cc790cdcfefb5c325f961922bb3`  
+**Base observada:** `main` en `23311cf523fadd953ff7d604aeeae3e81ba5cde2`  
 **Entorno permitido:** `TEST_EXTERNAL`  
 **Estado:** código de transporte e integración Wix implementado; Render/Runtime/AEAT externo pendientes; NO-GO fiscal.
+
+## Separación de responsabilidades tras ADR #1076
+
+Este gateway es exclusivamente el canal SIF/VERI*FACTU Wix → AEAT `TEST_EXTERNAL`. No implementa ni sustituye la Capa 3 de captura fuente Wix → SharePoint. No exporta eventos raw, documentos originales de procesos ni derivados de gestoría. Render conserva una cola técnica cifrada; Wix conserva el ledger y la outbox fiscal autoritativos. El ADR raw-source y su plan de acción gobiernan la integración SharePoint de forma independiente.
 
 ## Implementado en código
 
@@ -34,10 +38,10 @@ La consulta de solo lectura a Wix Data Collections API devolvió 42 colecciones 
 
 ## Verificación y límites
 
-- La suite local de seguridad y parser se ejecutó en una copia de trabajo aislada; los tests de parser usaron sustitutos para DB/validador en esa ejecución. No equivale a Runtime.
-- CI Python: último run observado tras las correcciones de worker y consulta: 12 tests del validador y 11 tests del gateway SUCCESS; bundle XSD y compilación Python SUCCESS.
-- CI backend: último run completo anterior a las correcciones recientes: Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; suite completa 139 suites/1.219 PASS/0 FAIL; ESLint SUCCESS. El run posterior a los cambios más recientes está en curso y no se marca aún como PASS.
-- Gitleaks full-history scan SUCCESS.
+- CI Python HEAD `c777a389a11f2ec4ebda7a815c2724e26e152d5c`: run [48744055279](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055279) SUCCESS; 12 tests del validador + 20 tests del gateway, 6 XSD compilados, 2 operaciones WSDL y compilación Python SUCCESS.
+- CI backend HEAD: run [48744055189](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055189) SUCCESS; Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
+- Gitleaks PR HEAD: run [48744061017](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061017) SUCCESS; salida `No leaks detected`. Los runs PR de Python y Backend [48744061020](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061020) y [48744061254](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061254) también SUCCESS.
+- La suite local anterior no sustituye la CI del HEAD ni acredita Runtime.
 - No se ha conectado un certificado de pruebas real ni se ha probado mTLS.
 - No se ha ejecutado Wix Runtime/Preview ni se ha sincronizado el nuevo código con Wix. El job de cron no está incluido en `jobs.config` hasta que se provisionen las colecciones.
 - No se ha escrito CMS Live, publicado Wix ni llamado a AEAT TEST_EXTERNAL.
