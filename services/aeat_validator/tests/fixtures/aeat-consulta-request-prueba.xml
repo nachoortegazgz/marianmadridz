@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<q:ConsultaFactuSistemaFacturacion xmlns:q="https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/ConsultaLR.xsd"
+ xmlns:sf="https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroInformacion.xsd">
+  <q:Cabecera>
+    <sf:IDVersion>1.0</sf:IDVersion>
+    <sf:ObligadoEmision>
+      <sf:NombreRazon>PRUEBA EMISOR</sf:NombreRazon>
+      <sf:NIF>B00000001</sf:NIF>
+    </sf:ObligadoEmision>
+  </q:Cabecera>
+  <q:FiltroConsulta>
+    <q:PeriodoImputacion>
+      <sf:Ejercicio>2026</sf:Ejercicio>
+      <sf:Periodo>12</sf:Periodo>
+    </q:PeriodoImputacion>
+    <q:NumSerieFactura>TEST-2026-00001</q:NumSerieFactura>
+    <q:FechaExpedicionFactura>
+      <sf:FechaExpedicionFactura>11-12-2026</sf:FechaExpedicionFactura>
+    </q:FechaExpedicionFactura>
+  </q:FiltroConsulta>
+</q:ConsultaFactuSistemaFacturacion>
