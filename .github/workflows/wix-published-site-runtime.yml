@@ -6,6 +6,12 @@ on:
     paths:
       - "scripts/wix-runtime-site-smoke.mjs"
       - ".github/workflows/wix-published-site-runtime.yml"
+      - "src/backend/booking/**"
+      - "src/backend/reservas.web.js"
+      - "src/backend/tpv/**"
+      - "src/pages/**"
+      - "src/public/**"
+      - "#htmlTPV.txt"
   workflow_dispatch:
 
 permissions:
