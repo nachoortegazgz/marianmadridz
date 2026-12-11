@@ -62,7 +62,7 @@ import {
     _executeWithRetry,
     withTimeout,
 } from "public/mmUtils";
-import { calculateBookingAmount, resolveAddOnIds } from "backend/booking/bookingUtils";
+import { calculateBookingAmount, normalizeExposureDurationMinutes, resolveAddOnIds } from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
 import { logger } from "backend/logger";
 import {
@@ -1288,6 +1288,19 @@ export async function executeBookingSaga(unsafePayload) {
                 parentLocationId,
                 traceId
             );
+            const exposureDurationMinutes = normalizeExposureDurationMinutes(
+                serviceConfig.exposureDuration
+            );
+            if (exposureDurationMinutes === null) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Dual booking requires a valid ServiciosCatalogo.exposureDuration on F1.",
+                    {
+                        traceId: traceId,
+                        exposureDuration: serviceConfig.exposureDuration,
+                    }
+                );
+            }
 
             if (!f2LocalStart) {
                 const f1EndUtc = getUtcDateFromMadridLocal(f1LocalEnd);
@@ -1298,8 +1311,7 @@ export async function executeBookingSaga(unsafePayload) {
                         { traceId: traceId }
                     );
                 }
-                const exposureMs =
-                    Math.max(0, Number(serviceConfig.exposureDuration || 0)) * 60 * 1000;
+                const exposureMs = exposureDurationMinutes * 60 * 1000;
                 const linkedPhase2Ms =
                     Number(linkedValidation.phase2Duration) * 60 * 1000;
                 const f2StartUtc = new Date(f1EndUtc.getTime() + exposureMs);
@@ -1312,7 +1324,7 @@ export async function executeBookingSaga(unsafePayload) {
                 f1LocalEnd,
                 f2LocalStart,
                 traceId,
-                serviceConfig.exposureDuration
+                exposureDurationMinutes
             );
         }
 
