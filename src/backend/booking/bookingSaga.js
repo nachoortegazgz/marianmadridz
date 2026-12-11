@@ -65,6 +65,7 @@ import {
 import {
     calculateBookingAmount,
     normalizeExposureDurationMinutes,
+    exposureGapMatches,
     resolveAddOnIds,
 } from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
@@ -662,19 +663,18 @@ function _validateDualGap(f1LocalEnd, f2LocalStart, traceId, minimumGapMinutes) 
             }
         );
     }
-    const rawDiffMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
-    if (rawDiffMinutes < 0) {
+    const gapMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
+    if (gapMinutes < 0) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "Dual gap validation: F2 starts before F1 ends (" +
-                rawDiffMinutes.toFixed(2) +
+                gapMinutes.toFixed(2) +
                 " min)",
-            { traceId: traceId, gapMinutes: rawDiffMinutes }
+            { traceId: traceId, gapMinutes: gapMinutes }
         );
     }
-    const gapMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
-    const expectedGapMinutes = Number(minimumGapMinutes);
-    if (!Number.isFinite(expectedGapMinutes) || expectedGapMinutes < 0) {
+    const expectedGapMinutes = normalizeExposureDurationMinutes(minimumGapMinutes);
+    if (expectedGapMinutes === null) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "Dual gap validation: ServiciosCatalogo.exposureDuration is invalid",
@@ -684,7 +684,7 @@ function _validateDualGap(f1LocalEnd, f2LocalStart, traceId, minimumGapMinutes) 
             }
         );
     }
-    if (gapMinutes !== expectedGapMinutes) {
+    if (!exposureGapMatches(gapMinutes, expectedGapMinutes)) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "Dual gap validation: actual gap must exactly match ServiciosCatalogo.exposureDuration",
