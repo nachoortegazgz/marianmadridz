@@ -1,8 +1,8 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD de `main` verificado:** `31d186a4633a458c3de8ff6d8736d31dbc6ed59d` (base inspeccionada antes de esta PR). **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD funcional de `main` verificado:** `31d186a4633a458c3de8ff6d8736d31dbc6ed59d`. **Release:** **NO-GO**.
 
-GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El sitio permanece Draft; las consultas API de disponibilidad no acreditan publicación ni persistencia E2E.
+GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. Wix informa estado `Draft`; no se ha publicado código Velo ni se ha acreditado ejecución de navegador autenticado.
 
 ## Evidencia online Bookings — 2026-12-12
 
@@ -13,12 +13,12 @@ GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza 
 - **[Ejecutado en Wix Runtime]** Read-back completo posterior: 94/94 servicios CMS coinciden con las duraciones calculadas por Bookings; 0 discrepancias y 0 servicios sin correspondencia nativa.
 - **[Ejecutado en Wix Runtime]** Disponibilidad futura: 23/23 servicios F1 actualizados devolvieron slots cuya duración efectiva coincide con `phase1Duration`. Para Babylights, F1 09:00–09:50, exposición 40 min y F2 10:30–11:30; mismo recurso humano. Se encontraron 82 pares exactos con mismo profesional entre las primeras 100 franjas de F1 y F2.
 - **[No comprobado]** No se crearon reservas, no se verificó persistencia E2E ni el comportamiento de notificaciones automáticas. No se publicó ni sincronizó código Velo.
-- **[Verificado en código de la PR de esta rama]** Se añade validación fail-closed de duración nativa F1/F2 y de correspondencia entre `phase2Duration` y la duración del F2 enlazado.
+- **[Verificado en código de PR #1157, pendiente de CI]** Se añade validación fail-closed de duración nativa F1/F2 y de correspondencia entre `phase2Duration` y la duración del F2 enlazado.
 - **Release:** permanece **NO-GO** hasta ejecución de navegador autenticada, persistencia de reservas simples/duales, conciliación y aceptación operativa.
 
 ## Consolidación final de auditoría — 2026-12-12
 
-- **[Verificado en GitHub]** PR #1140 integrada en `bd3553a645e472efe12b000611de5472a323765b`; PR #1143 integrada en `7fad82e1eab902262a45b218f750dfe7f8a76b2f`; PR #1146 actualizó el baseline documental al HEAD anterior. Este documento queda sincronizado con `main` en `7736e633fdc637fd879d304dcec17ce81521c525`.
+- **[Verificado en GitHub]** PR #1140 integrada en `bd3553a645e472efe12b000611de5472a323765b`; PR #1143 integrada en `7fad82e1eab902262a45b218f750dfe7f8a76b2f`; PR #1146 actualizó el baseline documental al HEAD anterior. El baseline funcional auditado es `31d186a4633a458c3de8ff6d8736d31dbc6ed59d`; los cambios documentales/test posteriores no alteran la lógica funcional.
 - **[Verificado en código de main]** El workflow de reservas exige autorización explícita de escrituras Sandbox y confirmación separada de aislamiento de notificaciones/automatizaciones. Ambas confirmaciones están desactivadas por defecto; el runner comprueba `WIX_BOOKING_NOTIFICATIONS_GUARDED=YES`. No desactiva las notificaciones de Wix.
 - **[Verificado en código]** Los pagos de reservas online mediante `cajas.web.js::registerBookingPayment()` y TPV v3 escriben en la misma colección física `MovimientosCaja`, pero usan contratos distintos. El writer legacy conserva su transacción fiscal/proyección `CajaActual`; TPV v3 emplea su propia secuencia, hash y lock append-only. No hay dos colecciones físicas ni una caja unificada.
 - **[Pendiente de diseño]** La migración del writer de reservas exige definir pagos sin sesión física abierta, idempotencia `bookingId/orderId`, equivalencia fiscal, lock adecuado, recuperación y read-back. No se altera lógica económica ni se migra en este lote.
