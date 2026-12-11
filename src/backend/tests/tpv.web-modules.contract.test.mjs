@@ -915,7 +915,7 @@ test("Capa 3 preparation and SharePoint delivery are separate, manager-authorize
     const graph = await source("exports/sharePointGraph.js");
     const aggregator = await source("fiscalAggregator.web.js");
     const exportContract = await source("exports/exportContract.js");
-    assert.match(exportContract, /hasPruebaMarker/);
+    assert.match(exportContract, /isSyntheticTestRecord/);
     assert.match(exportContract, /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
     assert.doesNotMatch(exportContract, /year < 2027|2027-01-01/);
     assert.doesNotMatch(aggregator, /requireRealRecords|recordNature !== "REAL"/);
