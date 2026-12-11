@@ -1297,7 +1297,10 @@ export function CitasF2_beforeInsert(item) {
     return _validateCitasF2Write(item, { insert: true });
 }
 
-export function CitasF2_beforeUpdate(item) {
+export async function CitasF2_beforeUpdate(item) {
+    const existing = await getItem(BUSINESS_COLLECTIONS.CITAS_F2, item?._id, CONSISTENCY.STRONG);
+    if (!existing) _schemaError("CITAS_F2_UPDATE_TARGET_NOT_FOUND");
+    assertRecordNatureUnchanged(existing, item);
     return _validateCitasF2Write(item);
 }
 
