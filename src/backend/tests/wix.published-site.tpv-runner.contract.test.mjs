@@ -62,3 +62,44 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes('if (executionMode === "read-only")'));
     assert.ok(source.includes("noBusinessWritesInvoked"));
 });
+
+
+test("authenticated TPV Runtime workflow is manual, confirmed and read-only only", async () => {
+    const workflow = await readFile(new URL("../../../.github/workflows/wix-published-site-tpv-readonly.yml", import.meta.url), "utf8");
+    assert.match(workflow, /workflow_dispatch:/);
+    assert.doesNotMatch(workflow, /^\s{2}push:/m);
+    assert.doesNotMatch(workflow, /^\s{2}pull_request:/m);
+    assert.match(workflow, /confirmacion == 'SOLO_LECTURA'/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /WIX_TPV_RUNTIME_URL|WIX_RUNTIME_URL/);
+    assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
+    assert.match(workflow, /persist-credentials: false/);
+    assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES: ""/);
+    assert.match(workflow, /WIX_TPV_OPENING_CASH: ""/);
+    assert.doesNotMatch(workflow, /WIX_TPV_E2E_MODE: (session-open|e2e)/);
+    assert.doesNotMatch(workflow, /WIX_QA_CUSTOMER_(NAME|EMAIL|PHONE)/);
+    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES: YES/);
+    assert.match(workflow, /Remove private QA session/);
+    assert.match(workflow, /Upload redacted Runtime evidence/);
+});
+
+test("read-only TPV runner returns before any session-open or transaction method", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    const readOnlyStart = source.indexOf('if (executionMode === "read-only")');
+    const readOnlyEnd = source.indexOf('let testCustomerContactId = null;', readOnlyStart);
+    assert.ok(readOnlyStart >= 0);
+    assert.ok(readOnlyEnd > readOnlyStart);
+    const readOnlyBlock = source.slice(readOnlyStart, readOnlyEnd);
+    assert.match(readOnlyBlock, /return;/);
+    assert.doesNotMatch(readOnlyBlock, /SESSION_OPEN|CASH_MOVEMENT|TPV_SALE|TICKET_X|TICKET_Z|REFUND|PAYMENT/);
+});
+
+test("session-open mode cannot adopt a pre-existing session and requires canonical Caja read-back", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    assert.match(source, /state\.operationalStatus === "ABIERTA"[\\s\\S]*?PREEXISTING_OPEN_SESSION_NOT_TOUCHED/);
+    assert.match(source, /state\.canOpenSession !== true/);
+    assert.match(source, /ownedSessionId = sessionId/);
+    assert.match(source, /projectionStatus, "CANONICAL"/);
+    assert.match(source, /report\.result = "PASS_SESSION_OPEN"/);
+    assert.match(source, /if \\(executionMode !== "e2e" \\|\\| !ownedSessionId/);
+});
