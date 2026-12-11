@@ -64,8 +64,11 @@ export function normalizeRecordNature(item) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
         throw Object.assign(new Error("RECORD_NATURE_ITEM_INVALID"), { code: "RECORD_NATURE_ITEM_INVALID" });
     }
-    if (!VALID_NATURES.includes(item.recordNature)) {
+    if (item.recordNature === undefined || item.recordNature === null || item.recordNature === "") {
         throw Object.assign(new Error("RECORD_NATURE_REQUIRED"), { code: "RECORD_NATURE_REQUIRED" });
+    }
+    if (!VALID_NATURES.includes(item.recordNature)) {
+        throw Object.assign(new Error("RECORD_NATURE_INVALID"), { code: "RECORD_NATURE_INVALID" });
     }
     return item;
 }
