@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { assertTransaccionesTPVRecord } from "../validation.js";
 import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
+import { TransaccionesTPV_beforeInsert, TransaccionesTPV_beforeUpdate } from "../data.js";
+import { wixDataMock } from "./loader.mjs";
 
 function transactionRecord(overrides = {}) {
     const timestamp = new Date("2026-12-06T10:00:00.000Z");
@@ -91,4 +93,46 @@ test("TransaccionesTPV writer supplies every required CMS business field", async
     assert.ok(keys.has("operatorResourceId"), "operatorResourceId must remain explicitly represented");
     assert.match(block, /createdAt:\s*recordMetadata\.recordTimestamp/);
     assert.match(block, /subtotalNetoMinor:\s*toMinorUnits\(validated\.subtotalNeto,\s*"SALE_SUBTOTAL"\)/);
+});
+
+test("TransaccionesTPV keeps optional fiscal metadata backward compatible and validates supplied recipient", () => {
+    const legacy = transactionRecord();
+    assert.equal(TransaccionesTPV_beforeInsert(legacy).confirmedAt, undefined);
+    assert.equal(legacy.fiscalRecipient, undefined);
+
+    const enriched = transactionRecord({
+        confirmedAt: "2026-12-11T05:30:00.000Z",
+        fiscalRecipient: { taxId: "12345678Z", legalName: "Cliente de prueba" },
+    });
+    const normalized = TransaccionesTPV_beforeInsert(enriched);
+    assert.ok(normalized.confirmedAt instanceof Date);
+    assert.equal(normalized.confirmedAt.toISOString(), "2026-12-11T05:30:00.000Z");
+    assert.deepEqual(normalized.fiscalRecipient, { taxId: "12345678Z", legalName: "Cliente de prueba" });
+
+    assert.throws(() => TransaccionesTPV_beforeInsert(transactionRecord({
+        fiscalRecipient: { taxId: "12345678A", legalName: "Cliente inválido" },
+    })), /TPV_FISCAL_RECIPIENT_INVALID/);
+});
+
+test("TransaccionesTPV fiscalRecipient is immutable and confirmedAt can only be set once", async () => {
+    wixDataMock._reset();
+    const original = transactionRecord({
+        fiscalRecipient: { taxId: "12345678Z", legalName: "Cliente de prueba" },
+        confirmedAt: new Date("2026-12-11T05:30:00.000Z"),
+    });
+    wixDataMock._seed("TransaccionesTPV", [original]);
+    await assert.rejects(
+        () => TransaccionesTPV_beforeUpdate({
+            ...original,
+            fiscalRecipient: { taxId: "12345678Z", legalName: "Nombre alterado" },
+        }),
+        /TPV_TRANSACTION_IMMUTABLE_FIELD:fiscalRecipient/
+    );
+    await assert.rejects(
+        () => TransaccionesTPV_beforeUpdate({
+            ...original,
+            confirmedAt: new Date("2026-12-11T05:31:00.000Z"),
+        }),
+        /TPV_CONFIRMED_AT_IMMUTABLE/
+    );
 });
