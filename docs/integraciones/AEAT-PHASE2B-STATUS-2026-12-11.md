@@ -42,16 +42,17 @@ La PR no conectó todavía los writers TPV:
 - No se conecta envío, firma, respuesta, consulta o reintentos externos.
 - No se modifica ni recalcula ningún hash histórico de `MovimientosCaja`.
 
-## 4. Fase 2B-1b — criterios pendientes
+## 4. Fase 2B-1b — integrada en PR #1063
 
-1. Validar y normalizar `fiscalRecipient` en `registrarVenta()`; incluirlo en fingerprint idempotente.
-2. Persistir `confirmedAt` solo en la transición confirmada, después de la conciliación TPV/MovimientosCaja y sin backfill de históricos.
-3. Ejecutar emisión AEAT como efecto secundario idempotente y no bloqueante, después de persistir el cobro y la venta confirmada.
-4. Resolver F1/F2 y umbral legal con elegibilidad acreditada por backend; si falta destinatario obligatorio, diferir con código estructurado sin revertir el cobro.
-5. Ante configuración fiscal ausente, colección CMS no disponible, mapping de impuesto incompleto o fallo outbox, devolver metadata fiscal pendiente y mantener el resultado económico ya persistido.
-6. Extender el contexto de builder para recuperar y validar el registro anterior bajo el mismo lock, sin alterar registros existentes.
-7. Resolver los formatos de identificación VAT UE contra el XSD AEAT oficial; no forzar un VAT UE al campo NIF.
-8. Tests de F1/F2, umbral, timestamp, replay, destinatario conflictivo, configuración ausente, fallo de CMS, mapping 0 % y outbox parcial.
+PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063) se fusionó por squash en `76e265bd657785ed238fa018985125907bef8215`.
+
+- `registrarVenta()` valida y persiste `fiscalRecipient` opcional y lo incluye en fingerprint idempotente.
+- `persistSaleOfflinePayment()` persiste `confirmedAt` en la transición real a venta pagada, después de registrar el movimiento.
+- Tras conciliación y auditoría, el writer AEAT crea un registro F1/F2 en `TEST_EXTERNAL` como efecto idempotente y no bloqueante.
+- La fecha de expedición se resuelve en `Europe/Madrid`; el registro anterior se consulta/verifica bajo `AEAT_LEDGER_LOCK`.
+- Falta de destinatario obligatorio, configuración fiscal, clasificación tributaria, formato VAT UE no soportado o fallo outbox genera estado diferido/pending. No se revierten cobros ni se modifican hashes históricos de `MovimientosCaja`.
+
+Los límites operativos, códigos diferidos y evidencia CI de 2B-1b se detallan en la [actualización de la sección 7](#7-actualización-tras-fase-2b-1b-y-pr-1065).
 
 ## 5. Fases 3 y 4
 
