@@ -1,9 +1,9 @@
 # AEAT — estado de integración Fase 2B
 
-**Corte:** 2026-12-11 06:39 CET  
+**Corte:** 2026-12-11 07:05 CET  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Main tras merge #1059:** `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`  
-**Estado:** Fase 2B-1a integrada; 2B-1b, Fase 3 y Fase 4 pendientes.
+**Main:** `a74f38718d5d281ef0ab7f91763e94210dfafd41`  
+**Estado:** Fases 2B-1a y 2B-1b integradas; Fase 3 y Fase 4 pendientes.
 
 ## 1. Alcance de Fase 2B-1a
 
@@ -42,16 +42,39 @@ La PR no conectó todavía los writers TPV:
 - No se conecta envío, firma, respuesta, consulta o reintentos externos.
 - No se modifica ni recalcula ningún hash histórico de `MovimientosCaja`.
 
-## 4. Fase 2B-1b — criterios pendientes
+## 4. Fase 2B-1b — integrada en PR #1063
 
-1. Validar y normalizar `fiscalRecipient` en `registrarVenta()`; incluirlo en fingerprint idempotente.
-2. Persistir `confirmedAt` solo en la transición confirmada, después de la conciliación TPV/MovimientosCaja y sin backfill de históricos.
-3. Ejecutar emisión AEAT como efecto secundario idempotente y no bloqueante, después de persistir el cobro y la venta confirmada.
-4. Resolver F1/F2 y umbral legal con elegibilidad acreditada por backend; si falta destinatario obligatorio, diferir con código estructurado sin revertir el cobro.
-5. Ante configuración fiscal ausente, colección CMS no disponible, mapping de impuesto incompleto o fallo outbox, devolver metadata fiscal pendiente y mantener el resultado económico ya persistido.
-6. Extender el contexto de builder para recuperar y validar el registro anterior bajo el mismo lock, sin alterar registros existentes.
-7. Resolver los formatos de identificación VAT UE contra el XSD AEAT oficial; no forzar un VAT UE al campo NIF.
-8. Tests de F1/F2, umbral, timestamp, replay, destinatario conflictivo, configuración ausente, fallo de CMS, mapping 0 % y outbox parcial.
+PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063) se fusionó por squash en `76e265bd657785ed238fa018985125907bef8215`.
+
+### Contrato implementado
+
+1. `registrarVenta()` acepta `fiscalRecipient` opcional `{taxId, legalName}`; valida con `isValidNifOrEuVat()`, normaliza, persiste en `TransaccionesTPV` y lo incluye en fingerprint idempotente. El destinatario queda inmutable.
+2. `persistSaleOfflinePayment()` guarda `confirmedAt` cuando el pago completa la venta y se persiste el movimiento. No hace backfill de ventas históricas.
+3. Tras reconciliar pago, movimiento y auditoría, el sobre de éxito invoca `appendAeatFiscalRecordForTpvSale()`. La emisión es idempotente y no modifica `MovimientosCaja`, sus hashes ni revierte el resultado económico.
+4. Fecha de expedición: `Europe/Madrid`, resuelta desde `confirmedAt`.
+5. F1 con destinatario. F2 sin destinatario hasta 3.000 EUR para servicios de peluquería/belleza. Más de 3.000 EUR sin destinatario: diferido `AEAT_RECIPIENT_REQUIRED_F1`. Referencia legal: [RD 1619/2012, art. 4.2.h — BOE](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696).
+6. La configuración se obtiene de `MapaStaff.CONFIG_SISTEMA_FISCAL`. Ausencia de registro/colección o datos incompletos produce estado diferido; no bloquea la venta.
+7. Si el adaptador no puede clasificar una tasa (incluida tasa 0 % no configurada), devuelve diferido `AEAT_TAX_MAPPING_MISSING`.
+8. El VAT UE que no encaje en NIF español de 9 caracteres se difiere explícitamente; el builder actual no lo transforma en NIF ni inventa `IDOtro`.
+9. `AEAT_OUTBOX_ENQUEUE_PENDING` se devuelve como `PENDING_OUTBOX` cuando ledger persiste y outbox no.
+10. `aeatFiscalLedger.js` consulta y verifica el registro anterior bajo `AEAT_LEDGER_LOCK`; si no encuentra metadatos de factura/hash, falla cerrado.
+
+### Pruebas y estado
+
+- Tests puros de F1/F2, umbral 3.000 EUR y fecha Madrid.
+- Contrato offline de configuración ausente, error de lectura CMS, tasa no clasificada y outbox parcial.
+- Test de fingerprint idempotente con destinatario diferente.
+- Test de contexto del registro anterior bajo lock.
+- CI PR #1063: Backend [run 48732309918](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309918) SUCCESS; Layer 1 51 suites/625 PASS; Layer 2 26/289 PASS; total 139 suites/1.206 PASS/0 FAIL. AEAT XML validator [run 48732309936](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309936) SUCCESS; secret scan [run 48732309954](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48732309954) SUCCESS.
+- **[No comprobado]** Integración Wix Runtime/Preview, lectura real de MapaStaff, read-back CMS, concurrencia real, envío AEAT, firma o respuesta AEAT.
+
+### Estados no bloqueantes expuestos
+
+- `AEAT_TPV_SALE_NOT_FINALIZED`, `AEAT_CONFIRMED_AT_MISSING`, `AEAT_RECIPIENT_REQUIRED_F1`.
+- `AEAT_RECIPIENT_TAX_ID_FORMAT_UNSUPPORTED`.
+- `AEAT_FISCAL_CONFIG_COLLECTION_UNAVAILABLE`, `AEAT_FISCAL_CONFIG_MISSING_OR_INCOMPLETE`.
+- `AEAT_TAX_MAPPING_MISSING`, `AEAT_OUTBOX_ENQUEUE_PENDING`.
+- Otros errores de builder/ledger devuelven estado diferido con `traceId`; no revierten la venta.
 
 ## 5. Fases 3 y 4
 
