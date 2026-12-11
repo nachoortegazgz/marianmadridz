@@ -448,12 +448,6 @@ export function MovimientosCaja_beforeInsert(item) {
 
     // Los datos de prueba recorren el mismo CMS y los mismos procesos,
     // pero no se interpretan como documentos fiscales reales.
-    if (isSyntheticTestRecord(item)) {
-        _normalizeMovimientosCajaObjectFields(item);
-        _normalizeMovimientosCajaPhysicalFields(item, true);
-        return item;
-    }
-
     const recordSource = _safeTrim(item.recordSource);
     if (recordSource === TPV_LEDGER_SOURCE) {
         normalizeMovementKeys(item);
@@ -591,7 +585,6 @@ export function LibroAsientosContablesDetalle_beforeInsert(item) {
     }
     stampRecordNatureForLifecycle(item);
     _normalizeCmsDateTime(item, "recordTimestamp");
-    if (isSyntheticTestRecord(item)) return item;
     assertAccountingLedgerRecord(item);
     return item;
 }
@@ -1044,7 +1037,6 @@ export function TransaccionesTPV_beforeInsert(item) {
     const normalized = { ...item };
     try {
         stampRecordNatureForLifecycle(normalized);
-        if (isSyntheticTestRecord(normalized)) return normalized;
         assertTransaccionesTPVRecord(normalized);
         return normalized;
     } catch (error) {
