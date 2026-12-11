@@ -223,11 +223,11 @@ test("backend offline quality workflow publishes per-check job summary without c
     const workflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /name: Publish offline quality summary/);
-    assert.match(workflow, /if: always\\(\\)/);
-    assert.match(workflow, /\\$GITHUB_STEP_SUMMARY/);
+    assert.ok(workflow.includes("if: always()"));
+    assert.ok(workflow.includes("$GITHUB_STEP_SUMMARY"));
     for (const stepId of ["install-deps", "npm-audit", "layer1", "layer2", "offline-suite", "verify-cart", "verify-transactions", "verify-tpv", "eslint"]) {
         assert.ok(workflow.includes("steps." + stepId + ".outcome"), "missing observed outcome for " + stepId);
     }
-    assert.match(workflow, /no ejecuta Wix Preview\\/Runtime/);
-    assert.match(workflow, /no escribe en CMS/);
+    assert.ok(workflow.includes("no ejecuta Wix Preview/Runtime"));
+    assert.ok(workflow.includes("no escribe en CMS"));
 });
