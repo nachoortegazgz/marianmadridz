@@ -96,7 +96,7 @@ test("read-only TPV runner returns before any session-open or transaction method
 
 test("session-open mode cannot adopt a pre-existing session and requires canonical Caja read-back", async () => {
     const source = await readFile(runnerUrl, "utf8");
-    assert.match(source, /state\.operationalStatus === "ABIERTA"[\\s\\S]*?PREEXISTING_OPEN_SESSION_NOT_TOUCHED/);
+    assert.match(source, /state\.operationalStatus === "ABIERTA"[\s\S]*?PREEXISTING_OPEN_SESSION_NOT_TOUCHED/);
     assert.match(source, /state\.canOpenSession !== true/);
     assert.match(source, /ownedSessionId = sessionId/);
     assert.match(source, /projectionStatus, "CANONICAL"/);
