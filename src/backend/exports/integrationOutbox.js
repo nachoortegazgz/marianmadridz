@@ -295,5 +295,3 @@ export async function appendC3VerifiedEvent({ manifest, delivery, traceId } = {}
         return { created: false, duplicate: true, event: safeEvent(existing) };
     }
 }
-
-/** Appends a sanitized, immutable delivery-attempt result for automatic retries. */
