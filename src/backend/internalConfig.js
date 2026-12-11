@@ -253,6 +253,14 @@ export const SDK_CONFIG = Object.freeze({
  * External customer-facing effects stay disabled before the production cutover.
  * The site timezone is authoritative for the 2027-01-01 boundary.
  */
+/**
+ * Global safety latch for Capa 3 while preparing online read-only tests.
+ * Keep true until a separate synthetic tenant/library and explicit write-test
+ * approval have been verified. This blocks Wix outbox persistence and Graph
+ * delivery at the domain boundary (including cron/internal callers).
+ */
+export const EXTERNAL_INTEGRATION_READ_ONLY = true;
+
 export const PRODUCTION_CUTOVER_DATE = "2027-01-01";
 
 export function isProductionDate(value = new Date()) {
