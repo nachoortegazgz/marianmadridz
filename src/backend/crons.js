@@ -3,7 +3,7 @@
 MODULE: backend/crons.js
 VERSION: v5012-DUAL-PAIR-STRICT-RECONCILIATION
 BASE: v5010-TELEMETRY-ATOMIC + correcciones auditoria P0 (jobs huerfanos)
-RESPONSIBILITY: Jobs programados (cron). 9 jobs wired en jobs.config + 2 de
+RESPONSIBILITY: Jobs programados (cron). 15 jobs wired en jobs.config + 2 de
 reconciliacion interna (reconcileUnknownTransactions / InconsistentDualPairs).
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 
@@ -85,7 +85,6 @@ import {
 
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
-import { runC3QuarterlyAutomationInternal } from "backend/exports/exportCore";
 
 const log = logger;
 const API_TIMEOUT_MS =
@@ -2538,68 +2537,6 @@ export async function reconcileMissingConfirmedBookingProjections() {
             reconciled: result.reconciled,
             reviewRequired: result.reviewRequired,
             failed: result.failed,
-            traceId,
-        });
-        throw error;
-    }
-}
-
-/** Prepares the latest closed-quarter review draft after a five-day grace period. */
-export async function prepareC3QuarterlyPackage() {
-    const traceId = makeTraceId("cron-c3-prepare");
-    try {
-        const result = await runC3QuarterlyAutomationInternal({
-            traceId,
-            prepareDueQuarter: true,
-            deliverPending: false,
-        });
-        log.info("prepareC3QuarterlyPackage completed", {
-            period: result.period,
-            prepared: result.prepared,
-            status: result.status,
-            errors: result.errors,
-            traceId,
-        });
-        return result;
-    } catch (error) {
-        log.error("prepareC3QuarterlyPackage failed", {
-            code: error?.code || "C3_AUTO_PREPARATION_FAILED",
-            traceId,
-        });
-        throw error;
-    }
-}
-
-/** Delivers pending C3 artifacts with append-only retry evidence and hash verification. */
-export async function deliverPendingC3Packages() {
-    const traceId = makeTraceId("cron-c3-delivery");
-    try {
-        const result = await runC3QuarterlyAutomationInternal({
-            traceId,
-            prepareDueQuarter: false,
-            deliverPending: true,
-        });
-        const logPayload = {
-            period: result.period,
-            deliveryAttempts: result.deliveryAttempts,
-            delivered: result.delivered,
-            alreadyVerified: result.alreadyVerified,
-            retryDeferred: result.retryDeferred,
-            terminalFailures: result.terminalFailures,
-            failed: result.failed,
-            missingSecrets: result.missingSecrets,
-            errors: result.errors,
-            traceId,
-        };
-        if (result.status !== "SUCCESS" || result.missingSecrets.length > 0) {
-            log.warn("deliverPendingC3Packages completed with pending work", logPayload);
-        } else {
-            log.info("deliverPendingC3Packages completed", logPayload);
-        }
-        return result;
-    } catch (error) {
-        log.error("deliverPendingC3Packages failed", {
-            code: error?.code || "C3_AUTO_DELIVERY_FAILED",
             traceId,
         });
         throw error;

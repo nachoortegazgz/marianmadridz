@@ -39,7 +39,7 @@ async function readPair(ledgerRecordId) {
     return { ledger, outbox };
 }
 async function updateOutbox(outbox, patch) {
-    return updateItem(OUTBOX, { ...outbox, ...patch,  });
+    return updateItem(OUTBOX, { ...outbox, ...patch });
 }
 async function withLedgerLock(ledgerRecordId, traceId, callback) {
     const lock = await acquireAeatFiscalLedgerLock(traceId, { waitMs: 10000 });

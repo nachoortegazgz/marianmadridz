@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const graphSource = await readFile(new URL("../exports/sharePointGraph.js", import.meta.url), "utf8");
 const secretsSource = await readFile(new URL("../mmSecrets.js", import.meta.url), "utf8");
 const jobsSource = await readFile(new URL("../jobs.config", import.meta.url), "utf8");
+const cronsSource = await readFile(new URL("../crons.js", import.meta.url), "utf8");
 const serviceSource = await readFile(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
@@ -36,8 +37,8 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
     assert.match(graphSource, /C3_GRAPH_QA_DELIVERY_DISABLED/);
     assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
     assert.match(graphSource, /qaDeliveryFlag !== "true"/);
-    assert.match(graphSource, /ensureChildFolder\(driveId, parentId, segment, token, true\)/);
-    assert.doesNotMatch(graphSource, /allowCreate\s*=\s*syntheticPath\s*\|\|\s*index\s*>\s*0/);
+    assert.match(graphSource, /ensureChildFolder\(driveId, parentId, segment, token\)/);
+    assert.doesNotMatch(graphSource, /allowCreate/);
     assert.match(graphSource, /method: "POST"/);
     assert.match(graphSource, /children\?%40microsoft\.graph\.conflictBehavior=fail/);
     assert.doesNotMatch(graphSource, /"@microsoft\.graph\.conflictBehavior": "fail"/);
@@ -53,8 +54,9 @@ test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified 
     assert.match(coreSource, /appendC3VerifiedEvent/);
     assert.match(outboxSource, /eventType: "C3_PACKAGE_VERIFIED"/);
     assert.match(outboxSource, /deliveryStatus: "VERIFIED"/);
-    assert.match(coreSource, /runC3QuarterlyAutomationInternal/);
-    assert.match(coreSource, /appendC3DeliveryFailureEvent/);
+    assert.match(coreSource, /prepareExternalRegistryPackageInternal/);
+    assert.match(coreSource, /deliverExternalRegistryPackageInternal/);
+    assert.doesNotMatch(coreSource, /runC3QuarterlyAutomationInternal|appendC3DeliveryFailureEvent/);
     assert.doesNotMatch(coreSource + serviceSource, /Sites\.ReadWrite\.All/);
 });
 
@@ -69,6 +71,7 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
 test("C3 automatic preparation and delivery crons remain disabled until manual synthetic E2E acceptance", () => {
     assert.doesNotMatch(jobsSource, /"name": "prepareC3QuarterlyPackage"/);
     assert.doesNotMatch(jobsSource, /"name": "deliverPendingC3Packages"/);
+    assert.doesNotMatch(cronsSource, /prepareC3QuarterlyPackage|deliverPendingC3Packages|runC3QuarterlyAutomationInternal/);
     assert.match(serviceSource, /export const prepareExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /await requireMarianManager\(traceId\)/);
