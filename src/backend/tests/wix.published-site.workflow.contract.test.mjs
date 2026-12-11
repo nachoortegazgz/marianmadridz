@@ -47,6 +47,9 @@ test("Wix Preview Sandbox workflow is manual-only, read-only and supports an exp
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
+    assert.match(workflow, /Initialize private Preview storage path/);
+    assert.match(workflow, /WIX_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-preview\/storage-state\.json/);
+    assert.doesNotMatch(workflow, /WIX_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
     assert.match(workflow, /Remove private Preview storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
     assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_TPV_E2E_MODE: (?!read-only)/);
@@ -191,6 +194,9 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(workflow, /Remove private QA member state/);
+    assert.match(workflow, /Initialize private QA member state path/);
+    assert.match(workflow, /WIX_BOOKING_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-booking-preview\/storage-state\.json/);
+    assert.doesNotMatch(workflow, /WIX_BOOKING_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
     assert.doesNotMatch(workflow, /WIX_BOOKING_QA_CUSTOMER_(NAME|EMAIL|PHONE)|wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
 });
 
