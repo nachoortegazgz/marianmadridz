@@ -1,12 +1,12 @@
 # Recuperación de revisiones y paquete predespliegue — 2026-12-12
 
-**HEAD documental de `main`:** `00f24f56be8212c29e71ccef5eb359d2445e6181`. **Último merge funcional TPV:** `7fad82e1eab902262a45b218f750dfe7f8a76b2f`.
+**HEAD documental de `main`:** `00f24f56be8212c29e71ccef5eb359d2445e6181`. **Último merge funcional de correcciones TPV:** PR #1140, `bd3553a645e472efe12b000611de5472a323765b`. **Último merge documental TPV:** PR #1143, `7fad82e1eab902262a45b218f750dfe7f8a76b2f`.
 **Estado:** código preparado para validación offline; **NO-GO** para sincronización/publicación Wix, operaciones económicas y pruebas de escritura Runtime.
 **Alcance:** operativo TPV/Bookings/SharePoint. Veri*Factu, SIF, QR y PR fiscales quedan fuera.
 
 ## 1. Baseline y correcciones ya integradas
 
-PR #1140 y su sustitución limpia #1143 están fusionadas. #1142 quedó cerrada como duplicada/sustituida. El merge #1143 es `7fad82e1eab902262a45b218f750dfe7f8a76b2f`; los commits posteriores hasta `00f24f56...` son de documentación/contratos y no cambian la lógica de negocio.
+PR #1140 fusionó las correcciones funcionales (`bd3553a645e472efe12b000611de5472a323765b`). PR #1143 añadió dos precisiones documentales y se fusionó en `7fad82e1eab902262a45b218f750dfe7f8a76b2f`. #1142 quedó cerrada como duplicada/sustituida. Los commits posteriores hasta `00f24f56...` son de documentación/contratos y no cambian la lógica de negocio.
 
 Correcciones verificadas en el diff de #1143:
 - `docs/STATE-NOW.md`: corrección de un SHA histórico de estado.
