@@ -2183,7 +2183,7 @@ export async function executeBookingSaga(unsafePayload) {
                             f2End: f2LocalEnd || null,
                             checkoutUrl: resolvedCheckoutUrl,
                             // Exact Cart V2 identity is the join key for Wix abandoned-checkout reconciliation.
-                            cartId: resolvedCartId,
+                            ...(resolvedCartId ? { cartId: resolvedCartId } : {}),
                             addOnIds: detectedAddonIds,
                             channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                             locationType: "OWNER_BUSINESS",
