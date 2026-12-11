@@ -107,6 +107,8 @@ import {
     _rankResourcesByLoad as _rankResourcesByLoadShared,
     normalizeExposureDurationMinutes,
     exposureGapMatches,
+    readNonNegativeMinutes,
+    parseAllowCombine,
 } from "backend/booking/bookingUtils";
 import { logger } from "backend/logger";
 import { rateLimiter } from "backend/security";
@@ -516,8 +518,13 @@ export async function _getServiceBySlugOrIdInternal(slugOrId, externalTraceId = 
         return {
             status: "ERROR", data: null,
             error: {
-                code: e?.code === "INVALID_EXPOSURE_DURATION"
-                    ? "INVALID_EXPOSURE_DURATION"
+                code: [
+                    "INVALID_EXPOSURE_DURATION",
+                    "INVALID_ALLOW_COMBINE",
+                    "INVALID_SERVICE_DURATION",
+                    "INVALID_LINKED_PHASES",
+                ].includes(e?.code)
+                    ? e.code
                     : "DATABASE_ERROR",
                 message: e?.message || "Error al consultar la base de datos.",
                 traceId,
@@ -573,55 +580,64 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         throw new Error("ServiciosCatalogo invalid: serviceId missing or not a GUID");
     }
     const clientHidden = _readField(service, "clientHidden") === true;
-    /* ALLOW-COMBINE-01: el CMS puede devolver "true" (string) si la columna
-       es texto. Aceptamos ambos formatos para no desactivar el dual. */
     const rawAllowCombineValue = _readField(service, "allowCombine");
-    const rawAllowCombine =
-        rawAllowCombineValue === true ||
-        rawAllowCombineValue === "true";
+    const parsedAllowCombine = parseAllowCombine(rawAllowCombineValue);
+    if (parsedAllowCombine === null) {
+        const error = new Error("ServiciosCatalogo invalid: allowCombine must be boolean true/false or the string true");
+        error.code = "INVALID_ALLOW_COMBINE";
+        throw error;
+    }
+    const rawAllowCombine = parsedAllowCombine;
     const allowCombine = !clientHidden && rawAllowCombine;
     const linkedPhases = _safeTrim(_readField(service, "linkedPhases"));
     if (rawAllowCombine && !_looksLikeGuid(linkedPhases)) {
-        throw new Error("ServiciosCatalogo invalid: linkedPhases missing or not a GUID");
+        const error = new Error("ServiciosCatalogo invalid: linkedPhases missing or not a GUID");
+        error.code = "INVALID_LINKED_PHASES";
+        throw error;
     }
+
     const rawPhase1Duration = _readField(service, "phase1Duration");
     const rawExposureDuration = _readField(service, "exposureDuration");
     const rawPhase2Duration = _readField(service, "phase2Duration");
     const rawTotalDuration = _readField(service, "totalDuration");
+    const phase1Duration = readNonNegativeMinutes(rawPhase1Duration);
+    if (phase1Duration === null) {
+        const error = new Error("ServiciosCatalogo invalid: phase1Duration must be explicit and non-negative");
+        error.code = "INVALID_SERVICE_DURATION";
+        throw error;
+    }
+
+    let exposureDuration;
+    let phase2Duration;
+    let totalDuration = phase1Duration;
     if (rawAllowCombine) {
-        const dualDurations = [
-            ["phase1Duration", rawPhase1Duration],
-            ["exposureDuration", rawExposureDuration],
-            ["phase2Duration", rawPhase2Duration],
-            ["totalDuration", rawTotalDuration],
-        ];
-        for (const [field, value] of dualDurations) {
-            if (field === "exposureDuration") {
-                if (normalizeExposureDurationMinutes(value) === null) {
-                    const error = new Error(
-                        "ServiciosCatalogo invalid: dual service exposureDuration must be an explicit non-negative number of minutes"
-                    );
-                    error.code = "INVALID_EXPOSURE_DURATION";
-                    throw error;
-                }
-                continue;
-            }
-            if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-                throw new Error(`ServiciosCatalogo invalid: dual service ${field} must be an explicit non-negative number`);
-            }
+        exposureDuration = readNonNegativeMinutes(rawExposureDuration);
+        if (exposureDuration === null) {
+            const error = new Error("ServiciosCatalogo invalid: dual service exposureDuration must be explicit and non-negative");
+            error.code = "INVALID_EXPOSURE_DURATION";
+            throw error;
         }
+        phase2Duration = readNonNegativeMinutes(rawPhase2Duration);
+        const storedTotalDuration = readNonNegativeMinutes(rawTotalDuration);
+        if (phase2Duration === null || storedTotalDuration === null) {
+            const error = new Error("ServiciosCatalogo invalid: dual service phase2Duration and totalDuration must be explicit and non-negative");
+            error.code = "INVALID_SERVICE_DURATION";
+            throw error;
+        }
+        const expectedTotalDuration = phase1Duration + exposureDuration + phase2Duration;
+        if (storedTotalDuration !== expectedTotalDuration) {
+            const error = new Error("ServiciosCatalogo invalid: totalDuration must equal phase1Duration + exposureDuration + phase2Duration");
+            error.code = "INVALID_SERVICE_DURATION";
+            throw error;
+        }
+        totalDuration = storedTotalDuration;
         const linkedRes = await _getServiceBySlugOrIdInternal(linkedPhases, traceId, visited);
         if (linkedRes?.status !== "SUCCESS" || !linkedRes.data) {
-            throw new Error("ServiciosCatalogo invalid: linked service unavailable or unresolvable");
+            const error = new Error("ServiciosCatalogo invalid: linked service unavailable or unresolvable");
+            error.code = "INVALID_LINKED_PHASES";
+            throw error;
         }
     }
-    const phase1Duration = Number(rawPhase1Duration) || 0;
-    const exposureDuration = Number(rawExposureDuration) || 0;
-    const phase2Duration = Number(rawPhase2Duration) || 0;
-    const storedTotalDuration = Number(rawTotalDuration) || 0;
-    const calculatedDuration = allowCombine ? phase1Duration + exposureDuration + phase2Duration : phase1Duration;
-    const durationCandidate = Math.max(storedTotalDuration, calculatedDuration);
-    const estimatedTotal = durationCandidate > 0 ? durationCandidate : 30;
     const nativeService = await withTimeout(
         getNativeServiceElevated(serviceId, {}),
         WATCHDOG_TIMEOUT_MS,
@@ -670,10 +686,9 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         location,
         locationId,
         mainMedia,
-        totalDuration: estimatedTotal,
+        totalDuration,
         phase1Duration,
-        phase2Duration,
-        exposureDuration,
+        ...(rawAllowCombine ? { phase2Duration, exposureDuration } : {}),
         allowCombine,
         linkedPhases: allowCombine ? linkedPhases : null,
         clientHidden: clientHidden || nativeService.hidden === true,
@@ -876,21 +891,59 @@ export function _toPublicService(service) {
         };
     }
 
+    const allowCombine = parseAllowCombine(service.allowCombine);
+    if (allowCombine === null) {
+        const error = new Error("Public service DTO has invalid allowCombine");
+        error.code = "INVALID_ALLOW_COMBINE";
+        throw error;
+    }
+    const phase1Duration = readNonNegativeMinutes(service.phase1Duration);
+    if (phase1Duration === null) {
+        const error = new Error("Public service DTO has invalid phase1Duration");
+        error.code = "INVALID_SERVICE_DURATION";
+        throw error;
+    }
+
+    let totalDuration = phase1Duration;
+    let dualDurationFields = {};
+    let linkedPhases = null;
+    if (allowCombine) {
+        const exposureDuration = readNonNegativeMinutes(service.exposureDuration);
+        const phase2Duration = readNonNegativeMinutes(service.phase2Duration);
+        const dualTotalDuration = readNonNegativeMinutes(service.totalDuration);
+        if (exposureDuration === null) {
+            const error = new Error("Public service DTO has invalid exposureDuration");
+            error.code = "INVALID_EXPOSURE_DURATION";
+            throw error;
+        }
+        if (
+            phase2Duration === null ||
+            dualTotalDuration === null ||
+            dualTotalDuration !== phase1Duration + exposureDuration + phase2Duration
+        ) {
+            const error = new Error("Public dual service DTO has inconsistent phase durations");
+            error.code = "INVALID_SERVICE_DURATION";
+            throw error;
+        }
+        linkedPhases = _looksLikeGuid(service.linkedPhases) ? _safeTrim(service.linkedPhases) : null;
+        if (!linkedPhases) {
+            const error = new Error("Public dual service DTO has invalid linkedPhases");
+            error.code = "INVALID_LINKED_PHASES";
+            throw error;
+        }
+        totalDuration = dualTotalDuration;
+        dualDurationFields = { exposureDuration, phase2Duration };
+    }
+
     return {
         ...common,
         serviceId: _looksLikeGuid(service.serviceId) ? _safeTrim(service.serviceId) : "",
-        totalDuration: finiteNonNegative(service.totalDuration),
+        totalDuration,
         addOnOptions,
-        /* ALLOW-COMBINE-01: normalizar el DTO público igual que el interno. */
-        allowCombine:
-            service.allowCombine === true ||
-            service.allowCombine === "true",
-        phase1Duration: finiteNonNegative(service.phase1Duration),
-        exposureDuration: finiteNonNegative(service.exposureDuration),
-        phase2Duration: finiteNonNegative(service.phase2Duration),
-        linkedPhases: _looksLikeGuid(service.linkedPhases)
-            ? _safeTrim(service.linkedPhases)
-            : null,
+        allowCombine,
+        phase1Duration,
+        ...dualDurationFields,
+        linkedPhases,
         onlinePayment: service.onlinePayment !== false,
         inPersonPayment: service.inPersonPayment !== false,
     };
@@ -1573,15 +1626,21 @@ export async function _resolveStaffForSlotInternal(params) {
         const svcRes = await _getServiceBySlugOrIdInternal(resolvedServiceId, traceId);
         const serviceCfg = svcRes?.data;
         if (!serviceCfg) {
-            const invalidExposure = svcRes?.error?.code === "INVALID_EXPOSURE_DURATION";
+            const catalogErrorCodes = [
+                "INVALID_EXPOSURE_DURATION",
+                "INVALID_ALLOW_COMBINE",
+                "INVALID_SERVICE_DURATION",
+                "INVALID_LINKED_PHASES",
+            ];
+            const catalogErrorCode = catalogErrorCodes.includes(svcRes?.error?.code)
+                ? svcRes.error.code
+                : null;
             return {
                 status: "ERROR",
                 data: null,
                 error: {
-                    code: invalidExposure ? "INVALID_EXPOSURE_DURATION" : "SERVICE_CONFIG_MISSING",
-                    message: invalidExposure
-                        ? svcRes.error.message
-                        : "Service not in catalog",
+                    code: catalogErrorCode || "SERVICE_CONFIG_MISSING",
+                    message: catalogErrorCode ? svcRes.error.message : "Service not in catalog",
                     traceId,
                 },
             };
@@ -1590,7 +1649,22 @@ export async function _resolveStaffForSlotInternal(params) {
             return { status: "ERROR", data: null, error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." } };
         }
         const linkedServiceId = _safeTrim(serviceCfg.linkedPhases || "");
-        const isDual = serviceCfg.allowCombine === true && _looksLikeGuid(linkedServiceId);
+        const allowCombine = parseAllowCombine(serviceCfg.allowCombine);
+        if (allowCombine === null) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: { code: "INVALID_ALLOW_COMBINE", message: "Invalid ServiciosCatalogo.allowCombine value.", traceId },
+            };
+        }
+        if (allowCombine && !_looksLikeGuid(linkedServiceId)) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: { code: "INVALID_LINKED_PHASES", message: "Dual service requires a valid linkedPhases GUID.", traceId },
+            };
+        }
+        const isDual = allowCombine;
         const exposureMinutes = isDual
             ? normalizeExposureDurationMinutes(serviceCfg.exposureDuration)
             : null;
@@ -1885,15 +1959,21 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
     }
     const serviceRes = await _getServiceBySlugOrIdInternal(resolvedServiceId, traceId);
     if (!serviceRes || serviceRes.status !== "SUCCESS" || !serviceRes.data) {
-        const invalidExposure = serviceRes?.error?.code === "INVALID_EXPOSURE_DURATION";
+        const catalogErrorCodes = [
+            "INVALID_EXPOSURE_DURATION",
+            "INVALID_ALLOW_COMBINE",
+            "INVALID_SERVICE_DURATION",
+            "INVALID_LINKED_PHASES",
+        ];
+        const catalogErrorCode = catalogErrorCodes.includes(serviceRes?.error?.code)
+            ? serviceRes.error.code
+            : null;
         return {
             status: "ERROR",
             data: null,
             error: {
-                code: invalidExposure ? "INVALID_EXPOSURE_DURATION" : "SERVICE_NOT_FOUND",
-                message: invalidExposure
-                    ? serviceRes.error.message
-                    : "Service catalog missing",
+                code: catalogErrorCode || "SERVICE_NOT_FOUND",
+                message: catalogErrorCode ? serviceRes.error.message : "Service catalog missing",
                 traceId,
             },
         };
@@ -1904,12 +1984,30 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
     }
     const addonContext = _resolveAddonContext(service, requestedAddonIds);
     const linkedServiceId = _safeTrim(service.linkedPhases || "");
-    /* ALLOW-COMBINE-01: normalización defensiva por si el DTO no pasó por
-       _mapServiceToDTO (por ejemplo, cache antigua). */
-    const allowCombine =
-        service.allowCombine === true ||
-        service.allowCombine === "true";
-    const isDual = allowCombine && _looksLikeGuid(linkedServiceId);
+    const allowCombine = parseAllowCombine(service.allowCombine);
+    if (allowCombine === null) {
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: "INVALID_ALLOW_COMBINE",
+                message: "Invalid ServiciosCatalogo.allowCombine value.",
+                traceId,
+            },
+        };
+    }
+    if (allowCombine && !_looksLikeGuid(linkedServiceId)) {
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: "INVALID_LINKED_PHASES",
+                message: "Dual service requires a valid linkedPhases GUID.",
+                traceId,
+            },
+        };
+    }
+    const isDual = allowCombine;
     const exposureMinutes = isDual
         ? normalizeExposureDurationMinutes(service.exposureDuration)
         : null;
