@@ -285,15 +285,10 @@ test('SAGA-ADDON-01 rejects unlisted add-ons, including when the native catalog 
 // createBookingError del Phase 0) y lo devuelve como envelope
 // { status:'ERROR', data:null, error:{ code, message } }. Los tests de la
 // version inicial asumian throw -> 4 falsos negativos (hallazgo LH-08/T).
-// Ademas, bookingSaga importa los internos de reservas.web.js; bajo el stub
-// generico del loader esos internos devuelven MOCK_NO_HANDLER, por lo que
-// para las compuertas posteriores a email/RGPD hay que registrar overrides
-// minimos (LH-08 webMethods.register) que simulen el contrato real:
-//   _resolveServiceIdInternal(slug) -> id o '' si desconocido
-//   _getServiceBySlugOrIdInternal(id) -> { status:'OK', data: servicio }
+// bookingSaga imports the real internal catalog functions from reservas.web.js.
+// Seed ServiciosCatalogo and mock only native Wix SDK boundaries; webMethods
+// overrides apply to exported webMethod handlers, not ordinary internal exports.
 // ---------------------------------------------------------------------------
-
-const RESERVAS_SPEC = 'backend/reservas.web.js';
 
 function seedPaymentTestService(serviceId, overrides = {}) {
   const row = {
@@ -355,36 +350,23 @@ test('BSAGA-VAL-02 missing RGPD consent rejected (LOPD gate)', async () => {
 
 test('BSAGA-VAL-03 unknown service slug rejected SERVICE_NOT_FOUND', async () => {
   wixDataMock._reset();
-  // Override: slug desconocido -> resolucion vacia (contrato reservas.web.js)
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal', async (raw) => raw === GUID_1 ? GUID_1 : '');
-  try {
-    const env = await sagaEnvelope({
-      email: 'a@b.com', rgpdConsent: true, serviceId: 'slug-inexistente',
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-3',
-    });
-    assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'a@b.com', rgpdConsent: true, serviceId: 'slug-inexistente',
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-3',
+  });
+  assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
 });
 
 test('BSAGA-VAL-04 inverted F1 dates rejected INVALID_DATES', async () => {
   wixDataMock._reset();
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal', async (raw) => raw === GUID_1 ? GUID_1 : '');
-  mocks.webMethods.register(RESERVAS_SPEC, '_getServiceBySlugOrIdInternal', async () => ({
-    status: 'OK', data: { _id: GUID_1, allowCombine: false }, error: null,
-  }));
-  try {
-    const env = await sagaEnvelope({
-      email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
-      slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
-      traceId: 'tr-4',
-    });
-    assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  seedPaymentTestService(GUID_1);
+  const env = await sagaEnvelope({
+    email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
+    slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
+    traceId: 'tr-4',
+  });
+  assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
 });
 
 test('BSAGA-VAL-05 contract freeze: saga returns envelope, never throws', async () => {
@@ -424,14 +406,6 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
       throw new Error('Writer must not be called when native online booking is disabled');
     },
   };
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal',
-    async (raw) => raw === serviceId ? serviceId : '');
-  mocks.webMethods.register(RESERVAS_SPEC, '_getServiceBySlugOrIdInternal',
-    async () => ({
-      status: 'OK',
-      data: { _id: serviceId, allowCombine: false, onlinePayment: true, inPersonPayment: true },
-      error: null,
-    }));
   try {
     const env = await sagaEnvelope({
       email: 'client@example.com',
@@ -451,7 +425,7 @@ test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer'
   } finally {
     mocks.sdk['@wix/bookings::services'] = previousServicesMock;
     mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
-    mocks.webMethods.clear();
+
   }
 });
 
@@ -470,7 +444,7 @@ test('BSAGA-PAY-01 online channel is rejected when service disables online payme
     });
     assertRejected(env, 'INVALID_PAYLOAD|online payment is disabled', 'online desactivado debe rechazarse');
   } finally {
-    mocks.webMethods.clear();
+
   }
 });
 
@@ -489,7 +463,7 @@ test('BSAGA-PAY-02 in-person channel is rejected when service disables in-person
     });
     assertRejected(env, 'INVALID_PAYLOAD|in-person payment is disabled', 'presencial desactivado debe rechazarse');
   } finally {
-    mocks.webMethods.clear();
+
   }
 });
 
@@ -508,7 +482,7 @@ test('BSAGA-PAY-03 rejects unknown channel values instead of treating them as in
     });
     assertRejected(env, 'INVALID_PAYLOAD|invalid payment channel', 'canal desconocido debe rechazarse');
   } finally {
-    mocks.webMethods.clear();
+
   }
 });
 
@@ -681,7 +655,6 @@ test("BSAGA-EXPOSURE-01 dual saga consumes the validated F1 exposureDuration wit
 
 test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Bookings writer call", async () => {
   wixDataMock._reset();
-  mocks.webMethods.clear();
 
   const f1ServiceId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
   const f2ServiceId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -735,6 +708,6 @@ test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Book
     assert.equal(writerCalls, 0, "no debe invocar Bookings Writer V2");
   } finally {
     mocks.sdk["@wix/bookings::bookings"] = previousBookingsMock;
-    mocks.webMethods.clear();
+
   }
 });
