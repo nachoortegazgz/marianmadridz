@@ -62,7 +62,11 @@ import {
     _executeWithRetry,
     withTimeout,
 } from "public/mmUtils";
-import { calculateBookingAmount, resolveAddOnIds } from "backend/booking/bookingUtils";
+import {
+    calculateBookingAmount,
+    normalizeExposureDurationMinutes,
+    resolveAddOnIds,
+} from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
 import { logger } from "backend/logger";
 import {
@@ -1160,7 +1164,22 @@ export async function executeBookingSaga(unsafePayload) {
         }
 
         const serviceRes = await _getServiceBySlugOrIdInternal(serviceId, traceId);
-        const serviceConfig = (serviceRes && serviceRes.data) || {};
+        if (!serviceRes || serviceRes.status !== "SUCCESS" || !serviceRes.data) {
+            const serviceLookupCode = _safeTrim(serviceRes?.error?.code);
+            const failureCode = serviceLookupCode === ERROR_CODES.SERVICE_NOT_FOUND
+                ? ERROR_CODES.SERVICE_NOT_FOUND
+                : ERROR_CODES.DATABASE_ERROR;
+            throw createBookingError(
+                failureCode,
+                "Service configuration could not be loaded from ServiciosCatalogo.",
+                {
+                    traceId: traceId,
+                    serviceId: serviceId,
+                    serviceLookupCode: serviceLookupCode || null,
+                }
+            );
+        }
+        const serviceConfig = serviceRes.data;
 
         // The public SiteMember writer must honor the native Bookings service
         // onlineBooking flag. ServiciosCatalogo.onlinePayment is a payment
@@ -1267,6 +1286,7 @@ export async function executeBookingSaga(unsafePayload) {
 
         let f2LocalStart = "";
         let f2LocalEnd = "";
+        let exposureDurationMinutes = null;
         if (isDual) {
             f2LocalStart = _normalizeLocalIsoStr(
                 slotF2Input.localStartDate || metaCita.f2Start
@@ -1288,6 +1308,19 @@ export async function executeBookingSaga(unsafePayload) {
                 parentLocationId,
                 traceId
             );
+            exposureDurationMinutes = normalizeExposureDurationMinutes(
+                serviceConfig.exposureDuration
+            );
+            if (exposureDurationMinutes === null) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Dual booking requires a valid ServiciosCatalogo.exposureDuration on F1.",
+                    {
+                        traceId: traceId,
+                        exposureDuration: serviceConfig.exposureDuration,
+                    }
+                );
+            }
 
             if (!f2LocalStart) {
                 const f1EndUtc = getUtcDateFromMadridLocal(f1LocalEnd);
@@ -1299,7 +1332,7 @@ export async function executeBookingSaga(unsafePayload) {
                     );
                 }
                 const exposureMs =
-                    Math.max(0, Number(serviceConfig.exposureDuration || 0)) * 60 * 1000;
+                    exposureDurationMinutes * 60 * 1000;
                 const linkedPhase2Ms =
                     Number(linkedValidation.phase2Duration) * 60 * 1000;
                 const f2StartUtc = new Date(f1EndUtc.getTime() + exposureMs);
@@ -1312,7 +1345,7 @@ export async function executeBookingSaga(unsafePayload) {
                 f1LocalEnd,
                 f2LocalStart,
                 traceId,
-                serviceConfig.exposureDuration
+                exposureDurationMinutes
             );
         }
 
