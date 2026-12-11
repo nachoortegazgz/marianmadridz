@@ -718,6 +718,7 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
       f2Start: '2026-10-15T11:15:00',
       f2End: '2026-10-15T12:15:00',
       addOnIds: ['addon-1'],
+      cartId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
     },
   }), 'tr-dual-f1');
   const f2 = await BC._persistBooking(baseParams({
@@ -750,6 +751,8 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
   assert.strictEqual(persistedF2.traceId, 'tr-dual-f2');
   assert.strictEqual(persistedF1.meta.f1Start, '2026-10-15T10:00:00');
   assert.deepStrictEqual(persistedF1.meta.addOnIds, ['addon-1']);
+  assert.strictEqual(persistedF1.meta.cartId, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
+  assert.strictEqual(persistedF2.meta.cartId, undefined, 'Cart V2 identity belongs only to F1');
   assert.strictEqual(persistedF2.meta.linkedF1BookingId, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
   assert.strictEqual(persistedF2.meta.noFee, true);
   assert.ok(persistedF1.slotStart instanceof Date);

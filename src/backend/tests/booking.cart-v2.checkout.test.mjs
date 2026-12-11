@@ -407,3 +407,17 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs to the isol
     /createBookingCartCheckout\(\s*bookingF1Id,\s*traceId,\s*\{\s*memberId:\s*sessionMemberId,\s*contactId:\s*sessionContactId/
   );
 });
+
+test('CARTV2-16 persists the exact Cart V2 ID only in the F1 CitasF2 projection', async () => {
+  const sagaSource = await readFile(
+    new URL('../booking/bookingSaga.js', import.meta.url),
+    'utf8'
+  );
+  const f1Start = sagaSource.indexOf('const persistedF1 = await _persistBooking(');
+  const f2Start = sagaSource.indexOf('if (isDual && bookingF2Id)', f1Start);
+  assert.ok(f1Start >= 0, 'F1 CitasF2 persistence must exist');
+  assert.ok(f2Start > f1Start, 'F2 persistence must follow F1 persistence');
+  const f1Projection = sagaSource.slice(f1Start, f2Start);
+  assert.match(f1Projection, /\.\.\.\(resolvedCartId \? \{ cartId: resolvedCartId \} : \{\}\)/);
+  assert.match(sagaSource, /const resolvedCartId =\s*\(checkoutStepResult && checkoutStepResult\.cartId\) \|\| null;/);
+});
