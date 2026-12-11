@@ -12,6 +12,7 @@ const suites = [
   'crons.jobsConfigParity.test.mjs',
   'sharePointGraph.contract.test.mjs',
   'sharePointGraph.offline.integration.test.mjs',
+  'rawSharePointRouting.test.mjs',
   'tpv.caja-reconciliation.core.test.mjs',
   'compensation.qa-synthetic-disposition.test.mjs',
   'tpv.admin-migrations.contract.test.mjs',
