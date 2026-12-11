@@ -14,6 +14,7 @@ Object.assign(secretState._map, {
     MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
     MM_GRAPH_SITE_ID: "site-qa",
     MM_GRAPH_DRIVE_ID: "drive-qa",
+    MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY: "true",
 });
 
 const content = { issuer: { issuerTaxId: "B00000000" }, records: [] };
@@ -124,4 +125,29 @@ test("SharePoint upload fails closed when downloaded bytes do not match the prep
         uploadAndVerifySharePointPackage(artifact),
         { code: "C3_GRAPH_READBACK_CHECKSUM_MISMATCH" },
     );
+});
+
+
+test("SharePoint upload rejects production classifications before requesting Graph credentials", async () => {
+    const productionArtifact = {
+        ...artifact,
+        manifest: { ...artifact.manifest, dataClassification: "PRODUCTION_CANDIDATE" },
+    };
+    await assert.rejects(
+        uploadAndVerifySharePointPackage(productionArtifact),
+        { code: "C3_GRAPH_PRODUCTION_DELIVERY_DISABLED" },
+    );
+});
+
+test("SharePoint upload requires the explicit synthetic QA secret flag", async () => {
+    const previous = secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY;
+    delete secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY;
+    try {
+        await assert.rejects(
+            uploadAndVerifySharePointPackage(artifact),
+            { code: "C3_GRAPH_QA_DELIVERY_DISABLED" },
+        );
+    } finally {
+        secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY = previous;
+    }
 });
