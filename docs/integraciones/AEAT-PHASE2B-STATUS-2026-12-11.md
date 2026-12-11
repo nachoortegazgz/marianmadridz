@@ -118,3 +118,14 @@ PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065) MERGED por
 - #1060: automatización Capa 3/SharePoint, jobs y cron; no integrar hasta verificar permisos/destino y pruebas externas de entrega/read-back.
 
 **Estado:** 2B-1a y 2B-1b integradas; Fase 3 y Fase 4 siguen parciales. TEST_EXTERNAL only; PRODUCTION bloqueado; NO-GO fiscal.
+
+
+### Detalle operativo y límites de F1/F2
+
+- La decisión F1/F2 usa céntimos enteros y total bruto: con destinatario válido → F1; sin destinatario y total ≤ 3.000 EUR → F2; sin destinatario y total > 3.000 EUR → `AEAT_RECIPIENT_REQUIRED_F1`.
+- El umbral de 3.000 EUR para peluquería e institutos de belleza está contemplado en el art. 4.2.h del [RD 1619/2012 (BOE)](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696). No extrapolar ese límite a actividades ajenas a las categorías del artículo.
+- El builder XML actual solo acepta identificador fiscal español de 9 caracteres en el campo NIF. El VAT UE con prefijo/longitud distinta se difiere como `AEAT_RECIPIENT_TAX_ID_FORMAT_UNSUPPORTED`; no se transforma en NIF ni se inventa el bloque `IDOtro`.
+- El estado de configuración se lee desde `MapaStaff.CONFIG_SISTEMA_FISCAL`. Los códigos visibles incluyen `AEAT_FISCAL_CONFIG_COLLECTION_UNAVAILABLE` y `AEAT_FISCAL_CONFIG_MISSING_OR_INCOMPLETE`.
+- La falta de clasificación tributaria (incluida tasa 0 % no configurada) se difiere como `AEAT_TAX_MAPPING_MISSING`. Si el ledger persiste y la outbox no, se expone `PENDING_OUTBOX` / `AEAT_OUTBOX_ENQUEUE_PENDING`.
+- Estos estados son metadatos de la venta confirmada: no revierten cobro, no mutan `MovimientosCaja` y no recalculan hashes históricos.
+- CI de #1063 sobre HEAD de PR: 139 suites/1.206 PASS/0 FAIL; AEAT validator y secret scan SUCCESS. No equivale a Runtime ni a aceptación fiscal.
