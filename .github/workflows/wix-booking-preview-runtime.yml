@@ -22,6 +22,11 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_notifications_guarded:
+        description: "Confirm Wix booking notifications and automations are disabled or isolated for QA; this workflow cannot disable them"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +42,7 @@ concurrency:
 jobs:
   skipped-without-explicit-approval:
     timeout-minutes: 2
-    if: inputs.confirm_sandbox_writes != true
+    if: inputs.confirm_sandbox_writes != true || inputs.confirm_notifications_guarded != true
     name: Booking Runtime — not authorized
     runs-on: ubuntu-latest
     steps:
@@ -48,13 +53,14 @@ jobs:
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
 
   booking-preview-sandbox:
-    if: inputs.confirm_sandbox_writes == true
+    if: inputs.confirm_sandbox_writes == true && inputs.confirm_notifications_guarded == true
     name: Wix Editor Preview Sandbox — simple and dual booking
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       WIX_BOOKING_TARGET: preview
       WIX_BOOKING_E2E_MODE: sandbox-write
+      WIX_BOOKING_NOTIFICATIONS_GUARDED: YES
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
@@ -118,6 +124,7 @@ jobs:
           set -euo pipefail
           test "$WIX_BOOKING_TARGET" = "preview"
           test "$WIX_BOOKING_E2E_MODE" = "sandbox-write"
+          test "$WIX_BOOKING_NOTIFICATIONS_GUARDED" = "YES"
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-booking-preview-runtime-e2e.mjs

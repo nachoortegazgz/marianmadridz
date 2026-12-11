@@ -14,6 +14,11 @@ const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).repla
 
 assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
 assert.equal(executionMode, "sandbox-write", "BOOKING_RUNTIME_MODE_MUST_BE_SANDBOX_WRITE");
+assert.equal(
+    String(process.env.WIX_BOOKING_NOTIFICATIONS_GUARDED || "").trim(),
+    "YES",
+    "BOOKING_RUNTIME_NOTIFICATIONS_MUST_BE_GUARDED",
+);
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 
