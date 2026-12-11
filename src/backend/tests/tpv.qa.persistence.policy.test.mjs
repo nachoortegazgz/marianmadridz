@@ -17,7 +17,7 @@ import {
     DATA_LIFECYCLE_MODE,
 } from "../internalConfig.js";
 import {
-    assertSyntheticLifecycleMutationAllowed,
+    stampRecordNatureForLifecycle,
     assertRecordNatureUnchanged,
 } from "../recordNature.js";
 import {
@@ -490,51 +490,32 @@ test("TPV locks preserve CajaActual integrity; only session opening can supersed
 });
 
 
-test("single lifecycle switch permits maintenance only for explicit synthetic ledger rows", () => {
+test("single lifecycle switch stamps synthetic rows and never bypasses append-only ledger integrity", () => {
     assert.equal(DATA_LIFECYCLE_MODE, "FASE_DESARROLLO");
-    const synthetic = { _id: "synthetic-row", recordNature: "SYNTHETIC_TEST" };
+    const synthetic = stampRecordNatureForLifecycle({ _id: "synthetic-row" });
+    assert.equal(synthetic.recordNature, "SYNTHETIC_TEST");
+
     const operational = { _id: "operational-row", recordNature: "OPERATIONAL" };
     const unclassified = { _id: "legacy-row" };
 
-    assert.equal(assertSyntheticLifecycleMutationAllowed(synthetic, "UPDATE"), true);
-    assert.equal(assertSyntheticLifecycleMutationAllowed(synthetic, "REMOVE"), true);
-    assert.throws(() => assertSyntheticLifecycleMutationAllowed(operational, "UPDATE"), {
-        code: "LEDGER_APPEND_ONLY",
-    });
-    assert.throws(() => assertSyntheticLifecycleMutationAllowed(operational, "REMOVE"), {
-        code: "CMS_DELETE_PROHIBITED",
-    });
-    assert.throws(() => assertSyntheticLifecycleMutationAllowed(unclassified, "REMOVE"), {
-        code: "CMS_DELETE_PROHIBITED",
-    });
+    assert.throws(() => stampRecordNatureForLifecycle({
+        _id: "spoofed-row", recordNature: "OPERATIONAL",
+    }), { code: "RECORD_NATURE_CLIENT_OVERRIDE_DENIED" });
     assert.throws(() => assertRecordNatureUnchanged(synthetic, {
         ...synthetic, recordNature: "OPERATIONAL",
     }), { code: "RECORD_NATURE_IMMUTABLE" });
+
+    for (const row of [synthetic, operational, unclassified]) {
+        assert.throws(() => assertUpdateAllowed(
+            "MovimientosCaja", row, row
+        ), { code: "LEDGER_APPEND_ONLY" });
+        assert.throws(() => assertRemoveAllowed(
+            "MovimientosCaja", row._id, undefined, row
+        ), { code: "LEDGER_APPEND_ONLY" });
+    }
 });
 
-test("lifecycle DAL policy maintains synthetic ledger rows without unlocking fiscal records", () => {
-    const synthetic = { _id: "synthetic-ledger", recordNature: "SYNTHETIC_TEST" };
-    const operational = { _id: "operational-ledger", recordNature: "OPERATIONAL" };
-    const syntheticUpdate = { ...synthetic, concept: "QA correction" };
-
-    assert.doesNotThrow(() => assertUpdateAllowed(
-        "MovimientosCaja", syntheticUpdate, synthetic
-    ));
-    assert.doesNotThrow(() => assertRemoveAllowed(
-        "MovimientosCaja", synthetic._id, undefined, synthetic
-    ));
-    assert.throws(() => assertUpdateAllowed(
-        "MovimientosCaja", operational, operational
-    ), { code: "LEDGER_APPEND_ONLY" });
-    assert.throws(() => assertRemoveAllowed(
-        "MovimientosCaja", operational._id, undefined, operational
-    ), { code: "CMS_DELETE_PROHIBITED" });
-    assert.throws(() => assertUpdateAllowed(
-        "MovimientosCaja", syntheticUpdate, undefined
-    ), { code: "LEDGER_APPEND_ONLY" });
-});
-
-test("booking and TPV update policies keep the stored lifecycle nature immutable", () => {
+test("mutable booking projections preserve nature and cannot delete native-linked records", () => {
     const syntheticBooking = {
         _id: "booking-projection-qa",
         bookingId: "native-booking-qa",
@@ -546,4 +527,22 @@ test("booking and TPV update policies keep the stored lifecycle nature immutable
     assert.throws(() => assertUpdateAllowed(
         "CitasF2", { ...syntheticBooking, recordNature: "OPERATIONAL" }, syntheticBooking
     ), { code: "RECORD_NATURE_IMMUTABLE" });
+    assert.throws(() => assertRemoveAllowed(
+        "CitasF2", syntheticBooking._id, undefined, syntheticBooking
+    ), { code: "CMS_DELETE_PROHIBITED" });
+});
+
+test("TPV transaction nature is immutable and deletion remains prohibited", () => {
+    const syntheticTransaction = {
+        _id: "tpv-intent-qa",
+        recordNature: "SYNTHETIC_TEST",
+    };
+    assert.throws(() => assertUpdateAllowed(
+        "TransaccionesTPV",
+        { ...syntheticTransaction, recordNature: "OPERATIONAL" },
+        syntheticTransaction
+    ), { code: "RECORD_NATURE_IMMUTABLE" });
+    assert.throws(() => assertRemoveAllowed(
+        "TransaccionesTPV", syntheticTransaction._id, undefined, syntheticTransaction
+    ), { code: "CMS_DELETE_PROHIBITED" });
 });
