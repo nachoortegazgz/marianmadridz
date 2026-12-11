@@ -1,12 +1,12 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD de `main` verificado:** `7736e633fdc637fd879d304dcec17ce81521c525`. **Release:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD funcional de `main` verificado:** `31d186a4633a458c3de8ff6d8736d31dbc6ed59d`. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
 
 ## Consolidación final de auditoría — 2026-12-12
 
-- **[Verificado en GitHub]** PR #1140 integrada en `bd3553a645e472efe12b000611de5472a323765b`; PR #1143 integrada en `7fad82e1eab902262a45b218f750dfe7f8a76b2f`; PR #1146 actualizó el baseline documental al HEAD anterior. Este documento queda sincronizado con `main` en `7736e633fdc637fd879d304dcec17ce81521c525`.
+- **[Verificado en GitHub]** PR #1140 integrada en `bd3553a645e472efe12b000611de5472a323765b`; PR #1143 integrada en `7fad82e1eab902262a45b218f750dfe7f8a76b2f`; PR #1146 actualizó el baseline documental al HEAD anterior. El baseline funcional auditado es `31d186a4633a458c3de8ff6d8736d31dbc6ed59d`; los cambios documentales/test posteriores no alteran la lógica funcional.
 - **[Verificado en código de main]** El workflow de reservas exige autorización explícita de escrituras Sandbox y confirmación separada de aislamiento de notificaciones/automatizaciones. Ambas confirmaciones están desactivadas por defecto; el runner comprueba `WIX_BOOKING_NOTIFICATIONS_GUARDED=YES`. No desactiva las notificaciones de Wix.
 - **[Verificado en código]** Los pagos de reservas online mediante `cajas.web.js::registerBookingPayment()` y TPV v3 escriben en la misma colección física `MovimientosCaja`, pero usan contratos distintos. El writer legacy conserva su transacción fiscal/proyección `CajaActual`; TPV v3 emplea su propia secuencia, hash y lock append-only. No hay dos colecciones físicas ni una caja unificada.
 - **[Pendiente de diseño]** La migración del writer de reservas exige definir pagos sin sesión física abierta, idempotencia `bookingId/orderId`, equivalencia fiscal, lock adecuado, recuperación y read-back. No se altera lógica económica ni se migra en este lote.
