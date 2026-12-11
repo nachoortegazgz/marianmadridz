@@ -30,7 +30,7 @@ test("Booking Preview read-only Runtime workflow is manual-only and least-privil
 });
 
 test("Booking Preview read-only runner never submits or mutates a booking", () => {
-    assert.match(runner, /WIX_BOOKING_RUNTIME_MODE",\s*"read-only"/);
+    assert.match(runner, /WIX_BOOKING_RUNTIME_MODE,\s*"read-only"/);
     assert.match(runner, /bookingSubmissionAttempted:\s*false/);
     assert.match(runner, /businessWritesInvoked:\s*false/);
     assert.match(runner, /bookingCreateRequestsObserved/);
@@ -48,5 +48,5 @@ test("Booking Preview read-only summary reports observed write boundaries", () =
     assert.match(workflow, /Booking submission attempted:/);
     assert.match(workflow, /Booking create requests observed:/);
     assert.match(workflow, /Business writes invoked:/);
-    assert.match(workflow, /no customer form submission, booking creation, cancellation, payment or notification operation/);
+    assert.match(workflow, /no customer form submission, booking creation, cancellation, payment or notification request/);
 });
