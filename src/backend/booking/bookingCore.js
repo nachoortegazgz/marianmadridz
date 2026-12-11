@@ -1,30 +1,9 @@
 /*
-MODULE: backend/booking/bookingCore.js
-VERSION: v5022-CONTROL-SERVICE-ID
-BASE: v5020-CART-V2-ITEM-VALIDATION
-RESPONSIBILITY: Primitivas atomicas de reserva (simple y dual con gap),
-Bookings Writer V2, checkout Cart V2 de F1, locks, idempotencia,
-persistencia CitasF2, proyeccion de slots y traduccion de enums en frontera.
-
-CORRECCIONES V5022 — SDK Bookings V2:
-  BOOKINGS-SDK-ID-01 (P0): BookedSlot del SDK usa resource._id y
-    location._id. _resolveWriteLocation y _forceStaffInPristineSlot
-    construyen ese shape; la forma REST id no se acepta en writers SDK.
-  LOG-NOISE-01 (P2): eliminado el log.warn de thirdPartyId en
-    _persistBooking. El campo es OPCIONAL en Bookings Writer V2.
-
-CORRECCIONES v5017-STRONG-QUERY:
-  CORE-52 (P0): elevatedQueryFind llamaba q.find() sin consistencyMode,
-    degradando TODAS las queries a eventual. Ahora find({consistencyMode:"strong"}).
-
-CART-01: Cart V2 solo entrega checkout si el carrito calculado contiene
-    exactamente la reserva F1 esperada y no declara el item como no disponible.
-FIXES HEREDADOS v5016: CORE-50/51 (CANCELED canonical).
-FIXES HEREDADOS v5015: CORE-46..CORE-49.
-FIXES HEREDADOS v5014: CORE-39..CORE-45.
-FIXES HEREDADOS v5013: CORE-30..CORE-38.
-=============================================================================
-*/
+ * Booking core: Wix Bookings Writer V2, Cart V2 checkout for F1, slot locks,
+ * idempotency, CitasF2 projections, slot validation and SDK boundary mapping.
+ * Cart V2 checkout is accepted only when the cart contains the expected F1.
+ * SDK BookedSlot resource/location identifiers use the SDK _id shape.
+ */
 
 import { bookings } from "@wix/bookings";
 import { cartV2 } from "@wix/ecom";
@@ -38,7 +17,7 @@ import {
     removeById as dalRemove
 } from "backend/dataAccess";
 import { getStaffEventsScheduleId } from "backend/staff";
-// MATRIZ v15: helper de lectura dual del payload canonico de ControlOperativo.
+// Canonical parser for ControlOperativo payloads.
 import { readControlPayload } from "backend/data";
 import { logger } from "backend/logger";
 import { assertValidEnum } from "backend/validation";
