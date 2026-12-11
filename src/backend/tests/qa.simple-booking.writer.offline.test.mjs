@@ -85,12 +85,24 @@ mocks.sdk['@wix/bookings::bookings'] = {
 };
 
 mocks.sdk['@wix/bookings::services'] = {
-  getService: async (serviceId) => ({
-    _id: serviceId,
-    name: "QA Corte Simple",
-    payment: { rateType: "FIXED", fixed: { price: { value: "50", currency: "EUR" } }, options: { online: true, inPerson: true } },
-    onlineBooking: { enabled: true },
-  }),
+  getService: async (serviceId) => {
+    const catalogRow = (wixDataMock._store.get("ServiciosCatalogo") || [])
+      .find((row) => String(row.serviceId) === String(serviceId));
+    const duration = Number(catalogRow?.phase1Duration);
+    const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
+    return {
+      _id: serviceId,
+      name: "QA Corte Simple",
+      schedule: {
+        availabilityConstraints: {
+          durations: [{ minutes: nativeDuration }],
+          sessionDurations: [nativeDuration],
+        },
+      },
+      payment: { rateType: "FIXED", fixed: { price: { value: "50", currency: "EUR" } }, options: { online: true, inPerson: true } },
+      onlineBooking: { enabled: true },
+    };
+  },
 };
 
 const { executeBookingSaga } = await import('backend/booking/bookingSaga.js');
