@@ -230,7 +230,12 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF1.bookedEntity.slot.resource.id || bodyF1.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.bookedEntity.slot.resource.id || bodyF2.bookedEntity.slot.resource._id, RESOURCE_ID);
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
-  assert.equal(writerCalls[1].options, undefined, 'native availability validation remains enabled for F2');
+  assert.equal(writerCalls[1].options.participantNotification.notifyParticipants, false,
+    'F2 creation must suppress customer notifications');
+  assert.equal(writerCalls[1].options.sendSmsReminder, false,
+    'F2 creation must suppress native SMS reminders');
+  assert.notEqual(writerCalls[1].options.flowControlSettings?.skipAvailabilityValidation, true,
+    'native availability validation remains enabled for F2');
   assert.deepEqual(nativeServiceLookups, [F2_SERVICE_ID, F1_SERVICE_ID],
     'native metadata is loaded for linked F2 before the public parent F1');
   assert.equal(nativeServiceLookups.includes(F2_SERVICE_ID), true,
