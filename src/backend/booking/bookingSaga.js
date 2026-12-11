@@ -47,7 +47,6 @@ import {
     COMPENSATION_STATUS,
     BOOKING_FIELDS,
 } from "backend/internalConfig";
-import { RECORD_NATURE } from "backend/recordNature";
 import {
     makeTraceId,
     _safeTrim,
