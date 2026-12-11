@@ -30,7 +30,7 @@ import { CONSISTENCY, getItem } from "backend/dataAccess";
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
-import { isSyntheticTestRecord, stampRecordNatureForLifecycle } from "backend/recordNature";
+import { stampRecordNatureForLifecycle } from "backend/recordNature";
 
 const log = logger;
 
@@ -632,7 +632,6 @@ export function HistoricoCierresZ_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
     stampRecordNatureForLifecycle(item);
     _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
-    if (isSyntheticTestRecord(item)) return item;
     assertHistoricoCierresZ(item);
     return item;
 }
