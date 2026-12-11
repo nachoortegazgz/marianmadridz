@@ -409,3 +409,12 @@ PR #1063 conecta `saleSuccessEnvelope()` con `appendAeatFiscalRecordForTpvSale()
 La serie `TEST-YYYY-NNNNN` es técnica de pruebas, no una serie comercial acreditada. No declarar factura legalmente emitida ni cumplimiento SIF a partir del ledger de pruebas.
 
 **Límite:** no se ejecutó Wix Runtime/Preview, CMS read-back ni remisión AEAT. El estado global está en [STATE-NOW](STATE-NOW.md).
+
+
+## 16. Gate final antes de invocar el writer AEAT — PR #1069
+
+El sobre de éxito valida antes `salePaymentSummary()`: el importe pagado debe coincidir con el total, y pago y ledger deben estar persistidos. Solo después se invoca `appendAeatFiscalRecordForTpvSale()`, y únicamente si `auditPersisted === true`.
+
+Si la auditoría no está persistida, no se crea registro fiscal (`AEAT_TPV_AUDIT_NOT_PERSISTED`). Los errores inesperados se registran con `traceId` y código saneado, sin exponer mensajes internos.
+
+La corrección no cambia el estado económico de la venta ni los hashes de `MovimientosCaja`. CI offline #1069: 139 suites, 1.219 PASS, 0 FAIL. Runtime Wix y remisión AEAT no comprobados.

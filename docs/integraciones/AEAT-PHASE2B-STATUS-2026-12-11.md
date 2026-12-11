@@ -48,7 +48,7 @@ PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063) se fusion�
 
 - `registrarVenta()` valida y persiste `fiscalRecipient` opcional y lo incluye en fingerprint idempotente.
 - `persistSaleOfflinePayment()` persiste `confirmedAt` en la transición real a venta pagada, después de registrar el movimiento.
-- Tras conciliación y auditoría, el writer AEAT crea un registro F1/F2 en `TEST_EXTERNAL` como efecto idempotente y no bloqueante.
+- Tras validar que el total pagado coincide con la venta, que pago/ledger están persistidos y que la auditoría se ha guardado, el writer AEAT crea un registro F1/F2 en `TEST_EXTERNAL` como efecto idempotente y no bloqueante. #1069 ordena expresamente estas comprobaciones antes de invocar el writer.
 - La fecha de expedición se resuelve en `Europe/Madrid`; el registro anterior se consulta/verifica bajo `AEAT_LEDGER_LOCK`.
 - Falta de destinatario obligatorio, configuración fiscal, clasificación tributaria, formato VAT UE no soportado o fallo outbox genera estado diferido/pending. No se revierten cobros ni se modifican hashes históricos de `MovimientosCaja`.
 
@@ -130,3 +130,15 @@ PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065) MERGED por
 - La falta de clasificación tributaria (incluida tasa 0 % no configurada) se difiere como `AEAT_TAX_MAPPING_MISSING`. Si el ledger persiste y la outbox no, se expone `PENDING_OUTBOX` / `AEAT_OUTBOX_ENQUEUE_PENDING`.
 - Estos estados son metadatos de la venta confirmada: no revierten cobro, no mutan `MovimientosCaja` y no recalculan hashes históricos.
 - CI de #1063 sobre HEAD de PR: 139 suites/1.206 PASS/0 FAIL; AEAT validator y secret scan SUCCESS. No equivale a Runtime ni a aceptación fiscal.
+
+
+### Corrección de orden y error handling — PR #1069
+
+PR [#1069](https://github.com/nachoortegazgz/marianmadridz/pull/1069) se fusionó en `beef0c12995e49a37785d34081bed0091c792472`.
+
+- `saleSuccessEnvelope()` valida primero `salePaymentSummary()`: importe total pagado, persistencia de pago y ledger.
+- Solo después invoca `appendAeatFiscalRecordForTpvSale()`.
+- El writer requiere `auditPersisted === true`; si no, no emite y devuelve `AEAT_TPV_AUDIT_NOT_PERSISTED`.
+- Los errores inesperados se normalizan a un código seguro, se registran con `traceId` y `transactionId`, y no exponen `error.message` al cliente.
+- CI #1069: Backend [run 48734542630](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542630) SUCCESS, Layer 1 52 suites/640 PASS, Layer 2 26/289 PASS, total 139 suites/1.219 PASS/0 FAIL; secret scan [run 48734542652](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48734542652) SUCCESS.
+- **[No comprobado]** Runtime Wix, CMS read-back y remisión AEAT siguen pendientes.
