@@ -61,13 +61,13 @@ jobs:
     env:
       WIX_BOOKING_TARGET: preview
       WIX_BOOKING_E2E_MODE: sandbox-write
-      WIX_BOOKING_SIMPLE_URL: \${{ inputs.simple_booking_url }}
-      WIX_BOOKING_DUAL_URL: \${{ inputs.dual_booking_url }}
-      WIX_BOOKING_STORAGE_STATE_JSON: \${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
-      WIX_BOOKING_QA_CUSTOMER_NAME: \${{ secrets.WIX_BOOKING_QA_CUSTOMER_NAME }}
-      WIX_BOOKING_QA_CUSTOMER_EMAIL: \${{ secrets.WIX_BOOKING_QA_CUSTOMER_EMAIL }}
-      WIX_BOOKING_QA_CUSTOMER_PHONE: \${{ secrets.WIX_BOOKING_QA_CUSTOMER_PHONE }}
-      WIX_BOOKING_STORAGE_STATE_PATH: \${{ runner.temp }}/mm-booking-preview/storage-state.json
+      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
+      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
+      WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
+      WIX_BOOKING_QA_CUSTOMER_NAME: ${{ secrets.WIX_BOOKING_QA_CUSTOMER_NAME }}
+      WIX_BOOKING_QA_CUSTOMER_EMAIL: ${{ secrets.WIX_BOOKING_QA_CUSTOMER_EMAIL }}
+      WIX_BOOKING_QA_CUSTOMER_PHONE: ${{ secrets.WIX_BOOKING_QA_CUSTOMER_PHONE }}
+      WIX_BOOKING_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-booking-preview/storage-state.json
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -91,10 +91,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "\${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_MEMBER_STORAGE_STATE_JSON is missing."; exit 1; }
-          test -n "\${WIX_BOOKING_QA_CUSTOMER_NAME:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer name secret is missing."; exit 1; }
-          test -n "\${WIX_BOOKING_QA_CUSTOMER_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer email secret is missing."; exit 1; }
-          test -n "\${WIX_BOOKING_QA_CUSTOMER_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer phone secret is missing."; exit 1; }
+          test -n "${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_MEMBER_STORAGE_STATE_JSON is missing."; exit 1; }
+          test -n "${WIX_BOOKING_QA_CUSTOMER_NAME:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer name secret is missing."; exit 1; }
+          test -n "${WIX_BOOKING_QA_CUSTOMER_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer email secret is missing."; exit 1; }
+          test -n "${WIX_BOOKING_QA_CUSTOMER_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer phone secret is missing."; exit 1; }
           mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
@@ -121,7 +121,7 @@ jobs:
 
       - name: Run simple and dual bookings in Wix Preview Sandbox
         env:
-          PLAYWRIGHT_MODULE_ROOT: \${{ runner.temp }}/playwright/node_modules
+          PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}/playwright/node_modules
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_TARGET" = "preview"
@@ -137,7 +137,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: wix-booking-preview-runtime-\${{ github.run_id }}
+          name: wix-booking-preview-runtime-${{ github.run_id }}
           path: wix-booking-preview-runtime-report.json
           if-no-files-found: warn
           retention-days: 7
