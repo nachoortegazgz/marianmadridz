@@ -48,7 +48,7 @@
 
 ## 4. Interruptor transversal
 
-La única fuente es `DATA_LIFECYCLE_MODE` en `src/backend/internalConfig.js`:
+La única fuente es `DATA_LIFECYCLE_MODE` en `src/backend/internalConfig.js`. Actualmente es una constante de backend revisada en Git, no un control editable desde el frontend ni un interruptor de administración Wix:
 
 - `FASE_DESARROLLO`: nuevas escrituras propias clasificadas reciben `SYNTHETIC_TEST` en servidor. Se aplican validaciones estructurales y contratos de dominio; las dependencias externas irreversibles se sustituyen por adaptadores de prueba.
 - `ACTIVIDAD_REAL`: nuevas escrituras reciben `OPERATIONAL`; los ledgers fiscales, de caja, cierre, contabilidad y jornada conservan append-only. El modo nunca desactiva estas garantías, ni siquiera para filas sintéticas.
