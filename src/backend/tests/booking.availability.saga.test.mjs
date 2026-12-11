@@ -360,13 +360,23 @@ test('BSAGA-VAL-03 unknown service slug rejected SERVICE_NOT_FOUND', async () =>
 
 test('BSAGA-VAL-04 inverted F1 dates rejected INVALID_DATES', async () => {
   wixDataMock._reset();
-  seedPaymentTestService(GUID_1);
-  const env = await sagaEnvelope({
-    email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
-    slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
-    traceId: 'tr-4',
-  });
-  assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
+  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal',
+    async (raw) => raw === GUID_1 ? GUID_1 : '');
+  mocks.webMethods.register(RESERVAS_SPEC, '_getServiceBySlugOrIdInternal', async () => ({
+    status: 'SUCCESS',
+    data: { _id: GUID_1, allowCombine: false },
+    error: null,
+  }));
+  try {
+    const env = await sagaEnvelope({
+      email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
+      slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
+      traceId: 'tr-4',
+    });
+    assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
+  } finally {
+    mocks.webMethods.clear();
+  }
 });
 
 test('BSAGA-VAL-05 contract freeze: saga returns envelope, never throws', async () => {
