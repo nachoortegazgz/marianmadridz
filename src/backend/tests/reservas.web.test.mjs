@@ -1899,13 +1899,13 @@ test('RES-CONTRACT-01 exports surface frozen (v10)', () => {
 });
 
 
-test('RES-RECHECK-02 exact internal F2 revalidation uses GetAvailabilityTimeSlot and permits only online-disabled policy', async () => {
+test('RES-RECHECK-02 exact internal F2 revalidation uses ListAvailabilityTimeSlots and permits only online-disabled policy', async () => {
   resetState();
   const row = baseServiceRow({ clientHidden: true });
   const staffResourceId = guid();
   seedService(row);
-  slotsState.getResponse = {
-    timeSlot: availSlot('2026-10-20T12:00:00', '2026-10-20T12:40:00', [staffResourceId], {
+  slotsState.responses.set(row.serviceId, [
+    availSlot('2026-10-20T12:00:00', '2026-10-20T12:40:00', [staffResourceId], {
       bookable: false,
       bookingPolicyViolations: {
         bookOnlineDisabled: true,
@@ -1913,7 +1913,7 @@ test('RES-RECHECK-02 exact internal F2 revalidation uses GetAvailabilityTimeSlot
         tooLateToBook: false,
       },
     }),
-  };
+  ]);
 
   const result = await RW.revalidateExactAvailabilitySlot({
     serviceId: row.serviceId,
@@ -1923,13 +1923,19 @@ test('RES-RECHECK-02 exact internal F2 revalidation uses GetAvailabilityTimeSlot
     internalPhase: true,
   });
 
-  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
   assert.strictEqual(result.data.resourceId, staffResourceId);
   assert.deepStrictEqual(result.data.candidateResourceIds, [staffResourceId]);
-  assert.strictEqual(slotsState.getCalls.length, 1);
-  assert.strictEqual(slotsState.getCalls[0][0], row.serviceId);
-  assert.strictEqual(slotsState.getCalls[0][5].resourceTypes[0].resourceIds[0], staffResourceId);
-  assert.strictEqual(slotsState.calls.length, 0, 'detailed Get API is used before resource fallback');
+  assert.strictEqual(slotsState.calls.length, 1, 'hidden F2 must be revalidated through the list endpoint');
+  assert.strictEqual(slotsState.calls[0].serviceId, row.serviceId);
+  assert.strictEqual(slotsState.calls[0].bookable, undefined, 'internal F2 must not require online bookability');
+  assert.deepStrictEqual(slotsState.calls[0].bookingPolicyViolations, {
+    tooEarlyToBook: false,
+    tooLateToBook: false,
+  });
+  assert.deepStrictEqual(slotsState.calls[0].includeResourceTypeIds, [STAFF_TYPE]);
+  assert.deepStrictEqual(slotsState.calls[0].resourceTypes[0].resourceIds, [staffResourceId]);
+  assert.strictEqual(slotsState.getCalls.length, 0, 'GetAvailabilityTimeSlot cannot resolve online-disabled hidden F2 slots');
 });
 
 test('RES-STAFF-04 empty availableResources resolves assigned service resource and revalidates it', async () => {
