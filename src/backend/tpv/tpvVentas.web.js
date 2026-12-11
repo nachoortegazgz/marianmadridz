@@ -312,12 +312,18 @@ async function salePendingEnvelope(record, {
 }
 
 async function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
-    const aeatResult = await appendAeatFiscalRecordForTpvSale(record, traceId);
     const summary = salePaymentSummary(record);
     if (summary.amountPaidMinor !== Number(record.totalVentaMinor) ||
         summary.paymentPersisted !== true || summary.ledgerPersisted !== true) {
         throw new Error("TPV_SALE_PAYMENT_NOT_FULLY_RECONCILED");
     }
+    const aeatResult = auditPersisted === true
+        ? await appendAeatFiscalRecordForTpvSale(record, traceId)
+        : {
+            status: "DEFERRED",
+            code: "AEAT_TPV_AUDIT_NOT_PERSISTED",
+            traceId,
+        };
     const payment = summary.lastPayment;
     return tpvOk({
         saleId: record._id,
