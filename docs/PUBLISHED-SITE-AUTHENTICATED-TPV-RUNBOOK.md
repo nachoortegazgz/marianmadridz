@@ -19,7 +19,7 @@ Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethod
 
 ## 2. Ejecución read-only
 
-Requisitos: Node/npm instalados, dependencias del repositorio y un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio.
+Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Editor Preview porque no llevaba sesión autenticada.
 
 PowerShell:
 ```powershell
