@@ -53,6 +53,6 @@ Registrar SHA completo, workflow/run, entorno, caso, identidad técnica cuando a
 
 No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar una sesión preexistente. No hacer cargos bancarios reales ni remisiones AEAT no autorizadas. Cierre Z permanece manual en el flujo de negocio; el runner de pruebas debe identificar claramente cualquier cierre de una sesión que él mismo haya abierto.
 
-## 5. Estado
+## 6. Estado
 
 El smoke público y el runner TPV autenticado están versionados. Ninguno se considera ejecutado por el mero hecho de existir. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el estado y la evidencia del SHA actual.
