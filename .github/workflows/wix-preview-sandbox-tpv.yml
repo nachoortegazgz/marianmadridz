@@ -96,12 +96,11 @@ jobs:
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
       - name: Run authenticated read-only TPV checks against Wix Preview Sandbox
-        env:
-          PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}/playwright/node_modules
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
           test "$WIX_TPV_E2E_MODE" = "read-only"
+          test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
 
