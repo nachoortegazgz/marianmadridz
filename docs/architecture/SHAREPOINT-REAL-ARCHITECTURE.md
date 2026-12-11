@@ -215,3 +215,30 @@ Hallazgo pendiente: el constructor de manifest inspeccionado en `src/backend/exp
 - [Pendiente] Confirmar los cinco secretos Wix, resolver clasificación productiva y metadatos, y ejecutar upload/read-back SHA-256 desde Wix Runtime con datos sintéticos. No activar cron antes de completar la prueba.
 
 La sesión administrativa y la lectura del conector no han modificado SharePoint ni Entra. El acceso delegado del conector no demuestra acceso app-only de Wix.
+
+
+## 9. Revisión de seguridad M365 y acceso efectivo — 2026-12-11
+
+Lectura en vivo mediante el conector delegado de SharePoint:
+
+- Sitio resuelto: `MarianMadridCumplimiento`, con el Site ID canónico ya registrado.
+- Bibliotecas visibles: `Documentos` y `MarianMadrid_RegistroFiscal`; no se ha creado una biblioteca adicional.
+- La raíz de `MarianMadrid_RegistroFiscal` devuelve ocho carpetas.
+- Permisos efectivos consultados en la raíz de la biblioteca:
+  - Propietarios: `owner`.
+  - Integrantes: `write`.
+  - Visitantes: `read`.
+- El catálogo de etiquetas de confidencialidad consultado mediante el conector devolvió una lista vacía. Esto solo acredita que no se devolvieron etiquetas a esta conexión; no demuestra por sí solo que el tenant carezca de licencias o de configuraciones Purview.
+
+### Hallazgos de seguridad que bloquean la activación general
+
+1. La biblioteca contiene áreas fiscales, contables y laborales, pero los permisos observados en su raíz permiten lectura a Visitantes y escritura a Integrantes. Debe revisarse la pertenencia real de esos grupos y separar el acceso laboral y cualquier otra categoría sensible mediante biblioteca separada o permisos únicos aprobados. No se modificaron permisos.
+2. La aplicación Wix usa `Sites.Selected` con grant `write` a nivel del sitio. El código limita la biblioteca mediante allowlist y valida el drive ID, pero el alcance de autorización de Graph es el sitio seleccionado, no únicamente la biblioteca. Evaluar una asignación más granular `Lists.SelectedOperations.Selected` para la biblioteca fiscal, siempre que los endpoints y operaciones usados queden cubiertos y se prueben antes de retirar el grant actual. Referencia: https://learn.microsoft.com/graph/permissions-selected-overview
+3. No se ha verificado versionado, retención, bloqueo de registros, restauración, auditoría unificada, DLP ni políticas de eDiscovery. No declarar SharePoint como archivo inmutable o backup regulatorio hasta verificar esos controles.
+4. El conector disponible permite operaciones SharePoint delegadas, pero no ofrece en esta sesión acciones administrativas de Entra, Purview o Power Automate. La ausencia de esas acciones no demuestra que los servicios no estén licenciados o configurados en el tenant.
+
+### Estado de la integración app-only
+
+El código de la rama contiene `verifyExternalSharePointConnection`, un método administrativo de solo lectura que delega en `verifySharePointAppOnlyConnection`; no devuelve secretos ni tokens. La función comprueba presencia de configuración, adquisición de token, acceso al sitio y coincidencia de biblioteca. Sin embargo, ese código sigue en GitHub/PR y no está desplegado en Wix Runtime. Por tanto, la lectura delegada de este conector no sustituye la prueba app-only desde Wix.
+
+No se leyeron valores de secretos, no se cambió Entra, no se modificaron permisos ni bibliotecas, no se crearon carpetas y no se cargaron documentos.
