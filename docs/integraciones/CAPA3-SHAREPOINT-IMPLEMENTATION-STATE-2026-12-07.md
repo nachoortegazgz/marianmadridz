@@ -1,5 +1,7 @@
 # Capa 3 — estado de integración Wix → SharePoint (evidencia 2026-12-07)
 
+> **Cambio de criterio 2026-12-11:** este documento es evidencia histórica de una implementación anterior orientada a paquetes contables/fiscales. No debe utilizarse como contrato vigente del contenido que se conserva en `MarianMadrid_RegistroFiscal`. La decisión actual exige eventos fuente atómicos y documentos originales, sin transformación contable/fiscal por la aplicación; gestoría elabora derivados en zona separada. Véanse [ADR raw-source](../architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [plan de acción](../architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md) y [estado actual](../STATE-NOW.md).
+
 > **Nota de vigencia 2026-12-07:** este documento conserva una captura de evidencia externa y código anterior. Para estado actual consultar [STATE-NOW](../STATE-NOW.md) y [arquitectura SharePoint](../architecture/SHAREPOINT-REAL-ARCHITECTURE.md). En main se corrigió `ensureTargetFolder()` para crear todos los segmentos de las rutas allowlist y se movió `@microsoft.graph.conflictBehavior=fail` a la query URL de creación de carpetas. [Ver código](../../src/backend/exports/sharePointGraph.js) y [test contractual](../../src/backend/tests/sharePointGraph.contract.test.mjs). No hay prueba Runtime de escritura ni read-back.
 
 
