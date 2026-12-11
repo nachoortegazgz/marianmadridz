@@ -358,7 +358,7 @@ test('RES-MAP-02 dual service requires exact explicit durations and accepts nume
   await invalidateStaffCache();
   const f2 = baseServiceRow({ clientHidden: true, phase1Duration: 40, totalDuration: 40 });
   const f1 = baseServiceRow({
-    allowCombine: true,
+    allowCombine: 'true',
     linkedPhases: f2.serviceId,
     phase1Duration: '30',
     exposureDuration: '0',
@@ -876,7 +876,7 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   }
 
   const dual = RW._toPublicService({
-    serviceId: GID, title: 'D', linkedPhases: GID, allowCombine: true,
+    serviceId: GID, title: 'D', linkedPhases: GID, allowCombine: 'true',
     phase1Duration: 30, exposureDuration: 0, phase2Duration: 40, totalDuration: 70,
     staffOptions: [{ x: 1 }],
   });
