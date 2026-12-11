@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-11. **Main HEAD:** `607d8b7321997dbe92fb848b69147355735bc9dd`. **Release:** **NO-GO**.
+**Corte:** 2026-12-11. **Main HEAD verificado:** `333d4f4ed7750a8fad8f3373b3e82ac139b0ff45`. **Release:** **NO-GO**.
 
 GitHub `main` es SSOT del código versionado. Un merge no publica ni sincroniza automáticamente el código Velo de Wix. El smoke LIVE de este corte inspeccionó el sitio publicado anterior; no ejecutó el nuevo código.
 
@@ -36,6 +36,20 @@ Contratos que permanecen: Bookings V2 es autoridad de reservas; una reserva simp
 
 La suite offline completa, capas 1 y 2, verificadores SDK y ESLint terminaron en SUCCESS en la PR #1117. Esto no acredita Wix Runtime.
 
+**PR #1115 — workflows read-only y cierre de auditoría**
+- Fusionada en `main`: merge commit `f3296d4e57770b6e2eb891ca94647a9a497d6c8b`; 13 archivos modificados.
+- Automatiza smoke público LIVE anónimo/read-only y runner autenticado Preview/Sandbox read-only, mantiene `WIX_TPV_STORAGE_STATE_JSON` fuera del repo, añade guardas de job, redacción de evidencia y estado independiente del widget Bookings.
+- Añade regresión contractual: Cierre Z no calcula ni persiste el cierre cuando existen refunds pendientes.
+- Integra auditorías QA sanitizadas de reservas, TPV/Caja y revisión del workflow. No incorpora el workflow autenticado contra LIVE de #1101.
+- CI post-merge: Backend offline SUCCESS [run 48854908337](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854908337); Gitleaks SUCCESS [run 48854908681](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854908681).
+
+**Endurecimiento del catálogo y DTO — commits `e4245d2` y `333d4f4`**
+- Lector común de minutos no negativos y parser estricto de `allowCombine`; las duraciones ausentes no se convierten silenciosamente en cero.
+- Servicios simples: `phase1Duration` obligatorio; `totalDuration` se normaliza a F1 y se eliminan campos F2/exposición de la proyección.
+- Servicios duales: las cuatro duraciones deben estar presentes y `totalDuration` debe ser exactamente F1 + exposición + F2.
+- Mapper DTO y endpoints conservan errores tipados para `INVALID_ALLOW_COMBINE`, `INVALID_SERVICE_DURATION` e `INVALID_LINKED_PHASES`; pruebas ajustadas para `linkedPhases` y fixtures duales coherentes.
+- CI de `e4245d2`: Backend SUCCESS [run 48857799060](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857799060); Gitleaks SUCCESS [run 48857798908](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857798908). El CI específico de `333d4f4` no se ha consultado en este cierre.
+
 ## Wix Runtime y publicación
 
 **Smoke público LIVE read-only:** [run 48855574291](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855574291), SHA `607d8b7`.
@@ -45,8 +59,11 @@ La suite offline completa, capas 1 y 2, verificadores SDK y ESLint terminaron en
 - `pageCount=1`; `bookingWidgetStatus=NOT_DETECTED`; un fallo de navegación y un error de consola; cero errores de página, fallos de recursos y fallos del widget.
 - El informe confirma modo `READ_ONLY` y cero escrituras de negocio.
 - Es un crawl anónimo del sitio publicado LIVE, no una prueba del calendario autenticado ni del código nuevo de GitHub. No se ha desplegado el commit.
+- Smoke post-merge #1115 [run 48854908641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854908641) y repetición en el HEAD `e4245d2` [run 48857798842](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857798842): ambos fallaron en navegación. El último informe registró `FAIL_SITE_SMOKE`, una página, widget `NOT_DETECTED`, un fallo de navegación y un error de consola; cero errores de página/recursos. Ambos fueron read-only, sin escrituras de negocio.
 
-**Preview Sandbox TPV:** `.github/workflows/wix-preview-sandbox-tpv.yml` requiere `workflow_dispatch`, URL Preview aprobada y storage state privado; modo `read-only`. No se ejecutó en este corte. La entrada push [run 48855570465](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855570465) tuvo cero jobs y no constituye una prueba Preview.
+**Preview Sandbox TPV:** `.github/workflows/wix-preview-sandbox-tpv.yml` declara `push` a main por cambios TPV/páginas y `workflow_dispatch`; requiere URL Preview y storage state privado, modo `read-only`.
+- Post-merge #1115 [run 48854905623](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854905623) y push posterior [run 48857796384](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857796384): failure con cero jobs.
+- No se validó el secreto, no se abrió navegador y no hubo llamada a Wix. Causa del job vacío no determinada.
 
 No se ha publicado Wix ni modificado CMS, SharePoint, pasarela, automatizaciones o secretos. No se han ejecutado reservas, ventas, cobros, reembolsos, apertura de caja ni Cierre Z.
 
@@ -58,7 +75,7 @@ No se ha publicado Wix ni modificado CMS, SharePoint, pasarela, automatizaciones
 4. Mantener separado el puerto de pago de reservas hacia TPV v3 y la deuda de las dos cajas.
 5. Fiscalidad/Veri*Factu permanece fuera del lote operativo.
 
-**PRs abiertas verificadas en este corte:** #1101 (smoke público read-only), #1104 (routing raw, draft), #1093 (documentación QA, draft), #1053 (harness runtime, draft), #1052 y #1072 (fiscal/Veri*Factu, draft). No se han integrado ni cerrado en esta intervención.
+**Integradas:** #1115 (workflows read-only, auditorías y regresión Cierre Z); #1116 y #1117 (refactor dual); #1104 (routing raw). **Siguen abiertas:** #1101 (workflow autenticado contra LIVE, no portado), #1093 (preflight QA ya resumido en auditoría de #1115), #1053 (harness antiguo) y #1052/#1072 (fiscal/Veri*Factu, fuera de alcance). No se han cerrado PRs adicionales en este cierre.
 
 ## Convención de certeza
 
