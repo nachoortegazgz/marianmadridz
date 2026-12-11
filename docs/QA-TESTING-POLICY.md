@@ -14,7 +14,7 @@
 
 ## 2. Interruptor de ciclo de vida y mutaciones
 
-- `DATA_LIFECYCLE_MODE` es el único interruptor: `FASE_DESARROLLO` → `SYNTHETIC_TEST`; `ACTIVIDAD_REAL` → `OPERATIONAL`.
+- `DATA_LIFECYCLE_MODE` es el único interruptor y actualmente se cambia mediante revisión de código en backend (no desde UI ni frontend): `FASE_DESARROLLO` → `SYNTHETIC_TEST`; `ACTIVIDAD_REAL` → `OPERATIONAL`.
 - El backend estampa la marca; el cliente no puede imponerla ni cambiarla en update.
 - La marca sintética no desactiva append-only en caja, contabilidad, cierres, jornada ni outbox. Las pruebas completas se ejecutan creando filas sintéticas nuevas por los mismos writers y contratos.
 - No se permite borrado directo de reservas, transacciones TPV ni ledgers. El borrado/reset de fixtures persistidos necesita un servicio separado con verificación de referencias y cadena; aún no está habilitado.
