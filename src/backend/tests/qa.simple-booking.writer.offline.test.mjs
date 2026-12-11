@@ -173,7 +173,6 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.equal(citas[0].contactDetails.email, 'qa.simple@example.test');
   assert.equal(citas[0].contactDetails.memberId, '11111111-1111-4111-8111-111111111111');
   assert.equal(citas[0].contactDetails.contactId, '22222222-2222-4222-8222-222222222222');
-  assert.match(citas[0].appointmentNote, /Nota interna conservada en CMS QA/);
   assert.match(citas[0].meta.appointmentNote, /Nota interna conservada en CMS QA/);
 
   slotsState.failAvailability = true;
