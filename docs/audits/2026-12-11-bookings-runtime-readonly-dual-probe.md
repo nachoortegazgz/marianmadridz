@@ -57,3 +57,25 @@ Muestra confirmada: F1 08:30–09:00 → F2 09:30–10:10; otras franjas consecu
 Esta repetición confirma la compatibilidad nativa de disponibilidad, no la ejecución del código de `bookingSaga.js`. `writesPerformed=false`; no se crearon ni modificaron entidades. El sitio continúa en Draft y el SHA de código no está acreditado como sincronizado.
 
 **Método:** POST de consulta `https://www.wixapis.com/_api/service-availability/v2/time-slots` para ambos servicios, con `timeZone=Europe/Madrid`, fecha 2026-12-12 y límite de 1000 resultados.
+
+## Revalidación de servicio nativo y proyección CMS — 2026-12-11
+
+Se ejecutaron GET read-only de Bookings Services V2 y Wix Data Items para los dos IDs conocidos. Ambos pares de respuestas devolvieron HTTP 200.
+
+| Campo | F1 nativo | F1 CMS | F2 nativo | F2 CMS |
+|---|---|---|---|---|
+| hidden / clientHidden | false | false | true | true |
+| onlineBooking.enabled / onlinePayment | true | true | false | false |
+| Duración | 30 min | 30 min | 40 min | 40 min |
+| Tarifa | FIXED, 42 EUR | 42 EUR | NO_FEE | 0 EUR |
+| payment.options.online | true | true | false | false |
+| payment.options.inPerson | true | true | true | false |
+| Staff configurado | 3 | — | 3 | — |
+
+CMS F1 confirma `exposureDuration=30`, `phase1Duration=30`, `phase2Duration=40`, `totalDuration=100` y `linkedPhases=F2`. CMS F2 conserva `exposureDuration=0`, `phase1Duration=40`, `phase2Duration=0`, `totalDuration=40`.
+
+**Discrepancia confirmada:** F2 tiene `payment.options.inPerson=true` en Bookings V2, mientras CMS mantiene `inPersonPayment=false`. Su tarifa nativa es `NO_FEE`, su reserva online está deshabilitada y el CMS indica precio cero. No se ha modificado ninguna fuente. La diferencia coincide con la clase de discrepancia histórica documentada en la issue #522; no debe normalizarse automáticamente sin resolver la autoridad del campo. El código de la saga crea F2 con `selectedPaymentOption=OFFLINE`; esta consulta no ejecuta esa creación ni demuestra su resultado.
+
+**Duración nativa:** procede de `schedule.availabilityConstraints.durations[0].minutes` y `sessionDurations[0]`; no del campo `durationInMinutes` en la respuesta.
+
+**Seguridad:** cuatro GET de lectura; `hasMutations=false`. Sin reservas, carritos, checkout, pedidos, pagos, notificaciones, CMS writes, jobs ni crons.
