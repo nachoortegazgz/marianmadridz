@@ -218,3 +218,16 @@ test("canonical npm test discovers offline test files only and never executes Ru
     assert.ok(runAll.includes("loaderUrl"));
     assert.ok(runAll.includes("No incorporar *.runner.mjs"));
 });
+
+test("backend offline quality workflow publishes per-check job summary without claiming Wix Runtime", async () => {
+    const workflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.match(workflow, /name: Publish offline quality summary/);
+    assert.match(workflow, /if: always\\(\\)/);
+    assert.match(workflow, /\\$GITHUB_STEP_SUMMARY/);
+    for (const stepId of ["install-deps", "npm-audit", "layer1", "layer2", "offline-suite", "verify-cart", "verify-transactions", "verify-tpv", "eslint"]) {
+        assert.ok(workflow.includes("steps." + stepId + ".outcome"), "missing observed outcome for " + stepId);
+    }
+    assert.match(workflow, /no ejecuta Wix Preview\\/Runtime/);
+    assert.match(workflow, /no escribe en CMS/);
+});
