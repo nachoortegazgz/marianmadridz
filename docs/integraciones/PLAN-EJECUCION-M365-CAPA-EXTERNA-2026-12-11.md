@@ -243,3 +243,19 @@ Este documento es un plan de ejecución y una fotografía del estado comprobado 
 6. Revisar versionado, Audit Standard, papelera/restauración, uso compartido y grupos efectivos. Separar laboral antes de cualquier dato real.
 
 El resultado de esta sesión es **acceso delegado confirmado y CI offline confirmado; integración app-only, flujos y custodia E2E todavía NO demostrados**. La decisión productiva sigue siendo NO-GO.
+
+
+## Addendum de endurecimiento C3 — 2026-12-11
+
+### Cambio aplicado en la rama de integración
+- `src/backend/exports/sharePointGraph.js`: la entrega a SharePoint ahora falla cerrada antes de leer secretos o llamar a Graph si el manifiesto no declara simultáneamente `dataClassification=SYNTHETIC_TEST`, `artifactPurpose=ACCOUNTING_REVIEW_DRAFT` y `legalUseStatus=INTERNAL_DRAFT_ONLY`.
+- Se elimina la ruta de escritura `PRODUCTION_CANDIDATE` hacia `05_Paquetes_Gestoria_Trimestral`. El transporte C3 solo puede crear/usar `_QA_SINTETICO` hasta que exista aprobación fiscal, pruebas Runtime completas y autorización formal de producción.
+- El diagnóstico app-only conserva en su resultado sanitizado los hitos `tokenAcquired` y `siteAccessible` incluso si falla una fase posterior; evita informar falsamente que el token no se obtuvo cuando el rechazo sucede al consultar el sitio.
+- `src/backend/tests/sharePointGraph.contract.test.mjs` incorpora contratos para la restricción sintética, la prohibición de los marcadores de borrador y la fidelidad de los hitos de diagnóstico.
+- Commits de cambio: `69bf7fe3704c0fd9ecf9d94a5489952db3db73f4` (código) y `48274e8dd0a86fd9fc141e0ec4a871d50a95a692` (test). HEAD PR: `48274e8dd0a86fd9fc141e0ec4a871d50a95a692`.
+
+### Validación y límites
+- Se verificó por lectura posterior que ambos archivos contienen los cambios y que PR #1052 sigue Draft, abierta y sin merge.
+- No se recibió todavía ningún workflow de CI asociado al nuevo HEAD; por tanto este cambio **no se declara probado por CI**. Los workflows SUCCESS del HEAD anterior no validan estos commits nuevos.
+- No se ejecutó Node/Velo Runtime en Wix ni llamada Graph app-only; no se escribió en SharePoint.
+- El endurecimiento reduce el riesgo de una futura entrega accidental a la ruta de gestoría, pero no sustituye revisión completa de PR ni E2E.
