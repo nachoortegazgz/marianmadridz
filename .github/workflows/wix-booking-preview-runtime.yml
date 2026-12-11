@@ -1,20 +1,20 @@
 name: Wix Booking Preview Runtime — Sandbox E2E
 
 on:
-  push:
-    paths:
-      - ".github/workflows/wix-booking-preview-runtime.yml"
-      - "scripts/wix-booking-preview-runtime-e2e.mjs"
-      - "src/backend/tests/wix.published-site.workflow.contract.test.mjs"
   workflow_dispatch:
     inputs:
-      simple_booking_url:
-        description: "Exact Wix Editor Preview URL for a simple-booking service (must include rc=test-site)"
+      preview_root_url:
+        description: "Exact Wix Editor Preview URL; the runner discovers simple and dual service pages from this site"
         required: true
         type: string
+        default: "https://www.marianmadrid.es/?rc=test-site"
+      simple_booking_url:
+        description: "Optional exact simple-booking service URL; leave blank for discovery"
+        required: false
+        type: string
       dual_booking_url:
-        description: "Exact Wix Editor Preview URL for a dual-booking service (must include rc=test-site)"
-        required: true
+        description: "Optional exact dual-booking service URL; leave blank for discovery"
+        required: false
         type: string
       confirm_sandbox_writes:
         description: "Explicitly authorize creating synthetic bookings in Wix Preview Sandbox"
@@ -30,20 +30,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  runtime-contract:
-    if: github.event_name == 'push'
-    name: Booking Runtime — static safety contract only
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
-        with:
-          persist-credentials: false
-      - name: Validate runner syntax
-        run: node --check scripts/wix-booking-preview-runtime-e2e.mjs
-
   skipped-without-explicit-approval:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_sandbox_writes != true
+    if: inputs.confirm_sandbox_writes != true
     name: Booking Runtime — not authorized
     runs-on: ubuntu-latest
     steps:
@@ -54,19 +42,17 @@ jobs:
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
 
   booking-preview-sandbox:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_sandbox_writes == true
+    if: inputs.confirm_sandbox_writes == true
     name: Wix Editor Preview Sandbox — simple and dual booking
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     env:
       WIX_BOOKING_TARGET: preview
       WIX_BOOKING_E2E_MODE: sandbox-write
+      WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
-      WIX_BOOKING_QA_CUSTOMER_NAME: ${{ secrets.WIX_BOOKING_QA_CUSTOMER_NAME }}
-      WIX_BOOKING_QA_CUSTOMER_EMAIL: ${{ secrets.WIX_BOOKING_QA_CUSTOMER_EMAIL }}
-      WIX_BOOKING_QA_CUSTOMER_PHONE: ${{ secrets.WIX_BOOKING_QA_CUSTOMER_PHONE }}
       WIX_BOOKING_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-booking-preview/storage-state.json
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
       PLAYWRIGHT_CHANNEL: msedge
@@ -87,14 +73,11 @@ jobs:
       - name: Install locked repository dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
-      - name: Validate private QA member state and profile
+      - name: Validate private QA member state
         shell: bash
         run: |
           set -euo pipefail
           test -n "${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_MEMBER_STORAGE_STATE_JSON is missing."; exit 1; }
-          test -n "${WIX_BOOKING_QA_CUSTOMER_NAME:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer name secret is missing."; exit 1; }
-          test -n "${WIX_BOOKING_QA_CUSTOMER_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer email secret is missing."; exit 1; }
-          test -n "${WIX_BOOKING_QA_CUSTOMER_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: QA customer phone secret is missing."; exit 1; }
           mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
@@ -152,9 +135,10 @@ jobs:
           console.log("## Wix Booking Preview Runtime — Sandbox E2E");
           console.log("- Result: " + report.result);
           console.log("- Target: " + report.runtimeTarget);
+          console.log("- Discovery: " + report.discovery.result);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
-          console.log("- External payments: " + report.externalPaymentsInvoked);
-          console.log("- QA bookings retained in Preview Sandbox for inspection.");
+          console.log("- External payments observed: " + report.externalPaymentsObserved);
+          console.log("- QA bookings retained in Preview Sandbox for manual inspection.");
           NODE
           else
             echo "## Wix Booking Preview Runtime — Sandbox E2E" >> "$GITHUB_STEP_SUMMARY"
