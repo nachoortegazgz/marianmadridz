@@ -30,6 +30,7 @@ import { CONSISTENCY, getItem } from "backend/dataAccess";
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
+import { isSyntheticTestRecord } from "backend/recordNature";
 
 const log = logger;
 
@@ -444,6 +445,14 @@ export function MovimientosCaja_beforeInsert(item) {
     // back to the exact CMS field IDs at the end of this hook.
     _normalizeMovimientosCajaPhysicalFields(item, false);
 
+    // Los datos de prueba recorren el mismo CMS y los mismos procesos,
+    // pero no se interpretan como documentos fiscales reales.
+    if (isSyntheticTestRecord(item)) {
+        _normalizeMovimientosCajaObjectFields(item);
+        _normalizeMovimientosCajaPhysicalFields(item, true);
+        return item;
+    }
+
     const recordSource = _safeTrim(item.recordSource);
     if (recordSource === TPV_LEDGER_SOURCE) {
         normalizeMovementKeys(item);
@@ -580,6 +589,7 @@ export function LibroAsientosContablesDetalle_beforeInsert(item) {
         _schemaError("LibroAsientosContablesDetalle item invalido");
     }
     _normalizeCmsDateTime(item, "recordTimestamp");
+    if (isSyntheticTestRecord(item)) return item;
     assertAccountingLedgerRecord(item);
     return item;
 }
@@ -626,6 +636,7 @@ export function LibroAsientosContablesDetalle_beforeRemove() {
 export function HistoricoCierresZ_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
     _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
+    if (isSyntheticTestRecord(item)) return item;
     assertHistoricoCierresZ(item);
     return item;
 }
@@ -675,6 +686,7 @@ export function HistoricoCierresZ_beforeRemove() {
 export function RegistrosHorariosStaff_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
     _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
+    if (isSyntheticTestRecord(item)) return item;
     assertRegistrosHorariosStaff(item);
     return item;
 }
