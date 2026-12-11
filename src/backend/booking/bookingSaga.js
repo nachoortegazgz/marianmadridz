@@ -1271,6 +1271,7 @@ export async function executeBookingSaga(unsafePayload) {
 
         let f2LocalStart = "";
         let f2LocalEnd = "";
+        let exposureDurationMinutes = null;
         if (isDual) {
             f2LocalStart = _normalizeLocalIsoStr(
                 slotF2Input.localStartDate || metaCita.f2Start
@@ -1292,7 +1293,7 @@ export async function executeBookingSaga(unsafePayload) {
                 parentLocationId,
                 traceId
             );
-            const exposureDurationMinutes = normalizeExposureDurationMinutes(
+            exposureDurationMinutes = normalizeExposureDurationMinutes(
                 serviceConfig.exposureDuration
             );
             if (exposureDurationMinutes === null) {
@@ -1502,7 +1503,7 @@ export async function executeBookingSaga(unsafePayload) {
                 _normalizeLocalIsoStr(validatedSlotF1.localEndDate || f1LocalEnd),
                 _normalizeLocalIsoStr(validatedSlotF2.localStartDate || f2LocalStart),
                 traceId,
-                serviceConfig.exposureDuration
+                exposureDurationMinutes
             );
         }
 
