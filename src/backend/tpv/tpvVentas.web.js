@@ -11,7 +11,6 @@ import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordTimestamp";
-import { RECORD_NATURE } from "backend/recordNature";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -875,7 +874,6 @@ export const registrarVenta = webMethod(
                 }
 
                 const recordMetadata = createTpvRecordMetadata({
-                    recordNature: RECORD_NATURE.OPERATIONAL,
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                     createdAt: operationTimestamp,
                     traceId,
