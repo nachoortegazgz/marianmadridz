@@ -551,41 +551,15 @@ export function MovimientosCaja_beforeInsert(item) {
     return item;
 }
 
-export function MovimientosCaja_beforeUpdate(item) {
-    throw createActionableError({
-        code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
-        userMessage: "No se puede modificar un movimiento de caja.",
-        technicalDetail: "MovimientosCaja es un ledger append-only.",
-        remediation: [
-            "Registrar una devolución o ajuste compensatorio.",
-            "Usar el flujo TPV correspondiente.",
-            "Conservar el registro histórico original.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-            operation: "UPDATE",
-            recordId: _safeTrim(item?._id) || null,
-        },
-        retryable: false,
-    });
+export async function MovimientosCaja_beforeUpdate(item) {
+    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, item?._id, "UPDATE");
+    assertRecordNatureUnchanged(existing, item);
+    return MovimientosCaja_beforeInsert(item);
 }
 
-export function MovimientosCaja_beforeRemove() {
-    throw createActionableError({
-        code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
-        userMessage: "No se puede borrar un movimiento de caja.",
-        technicalDetail: "MovimientosCaja es un ledger append-only.",
-        remediation: [
-            "Registrar una devolución o ajuste compensatorio.",
-            "Usar el flujo TPV correspondiente.",
-            "Conservar el registro histórico original.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-            operation: "REMOVE",
-        },
-        retryable: false,
-    });
+export async function MovimientosCaja_beforeRemove(itemId) {
+    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, itemId, "REMOVE");
+    return itemId;
 }
 
 export function LibroAsientosContablesDetalle_beforeInsert(item) {
@@ -598,39 +572,17 @@ export function LibroAsientosContablesDetalle_beforeInsert(item) {
     return item;
 }
 
-export function LibroAsientosContablesDetalle_beforeUpdate(item) {
-    throw createActionableError({
-        code: "ACCOUNTING_LEDGER_APPEND_ONLY",
-        userMessage: "No se puede modificar un asiento contable.",
-        technicalDetail: "El libro contable es append-only.",
-        remediation: [
-            "Registrar una rectificación formal.",
-            "No modificar el asiento original.",
-            "Consultar el traceId en los registros técnicos.",
-        ],
-        contextSnapshot: {
-            operation: "UPDATE",
-            recordId: _safeTrim(item?._id) || null,
-        },
-        retryable: false,
-    });
+export async function LibroAsientosContablesDetalle_beforeUpdate(item) {
+    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, item?._id, "UPDATE");
+    assertRecordNatureUnchanged(existing, item);
+    _normalizeCmsDateTime(item, "recordTimestamp");
+    assertAccountingLedgerRecord(item);
+    return item;
 }
 
-export function LibroAsientosContablesDetalle_beforeRemove() {
-    throw createActionableError({
-        code: "ACCOUNTING_LEDGER_APPEND_ONLY",
-        userMessage: "No se puede borrar un asiento contable.",
-        technicalDetail: "El libro contable es append-only.",
-        remediation: [
-            "Registrar una rectificación formal.",
-            "No modificar el asiento original.",
-            "Consultar el traceId en los registros técnicos.",
-        ],
-        contextSnapshot: {
-            operation: "REMOVE",
-        },
-        retryable: false,
-    });
+export async function LibroAsientosContablesDetalle_beforeRemove(itemId) {
+    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, itemId, "REMOVE");
+    return itemId;
 }
 
 // =============================================================================
@@ -646,41 +598,17 @@ export function HistoricoCierresZ_beforeInsert(item) {
 }
 
 // Wix Data beforeUpdate hook: https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update
-export function HistoricoCierresZ_beforeUpdate(item) {
-    throw createActionableError({
-        code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
-        userMessage: "Los cierres Z históricos son append-only y no se pueden modificar.",
-        technicalDetail: "HistoricoCierresZ es un registro de cierre append-only.",
-        remediation: [
-            "Conservar el cierre original y su evidencia.",
-            "Registrar cualquier corrección mediante un asiento o evento rectificativo trazable.",
-            "No alterar importes, firma ni fecha del cierre original.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
-            operation: "UPDATE",
-            recordId: _safeTrim(item?._id) || null,
-        },
-        retryable: false,
-    });
+export async function HistoricoCierresZ_beforeUpdate(item) {
+    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, item?._id, "UPDATE");
+    assertRecordNatureUnchanged(existing, item);
+    _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
+    assertHistoricoCierresZ(item);
+    return item;
 }
 
-export function HistoricoCierresZ_beforeRemove() {
-    throw createActionableError({
-        code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
-        userMessage: "Los cierres Z históricos son append-only y no se pueden borrar.",
-        technicalDetail: "HistoricoCierresZ conserva la evidencia de cierre y su cadena de auditoría.",
-        remediation: [
-            "Conservar el cierre original y su evidencia.",
-            "Registrar cualquier corrección mediante un asiento o evento rectificativo trazable.",
-            "No eliminar ni reconstruir el cierre histórico.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
-            operation: "REMOVE",
-        },
-        retryable: false,
-    });
+export async function HistoricoCierresZ_beforeRemove(itemId) {
+    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, itemId, "REMOVE");
+    return itemId;
 }
 
 // =============================================================================
@@ -695,41 +623,17 @@ export function RegistrosHorariosStaff_beforeInsert(item) {
     return item;
 }
 
-export function RegistrosHorariosStaff_beforeUpdate(item) {
-    throw createActionableError({
-        code: "STAFF_TIME_LEDGER_APPEND_ONLY",
-        userMessage: "Los registros horarios son append-only y no se pueden modificar.",
-        technicalDetail: "RegistrosHorariosStaff es un ledger laboral append-only.",
-        remediation: [
-            "Registrar una rectificación horaria trazable.",
-            "Conservar el registro original y su firma.",
-            "No sobrescribir la evidencia de jornada.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
-            operation: "UPDATE",
-            recordId: _safeTrim(item?._id) || null,
-        },
-        retryable: false,
-    });
+export async function RegistrosHorariosStaff_beforeUpdate(item) {
+    const existing = await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF, item?._id, "UPDATE");
+    assertRecordNatureUnchanged(existing, item);
+    _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
+    assertRegistrosHorariosStaff(item);
+    return item;
 }
 
-export function RegistrosHorariosStaff_beforeRemove() {
-    throw createActionableError({
-        code: "STAFF_TIME_LEDGER_APPEND_ONLY",
-        userMessage: "Los registros horarios son append-only y no se pueden borrar.",
-        technicalDetail: "RegistrosHorariosStaff conserva la evidencia laboral de jornada.",
-        remediation: [
-            "Registrar una rectificación horaria trazable.",
-            "Conservar el registro original y su firma.",
-            "No sobrescribir ni eliminar la evidencia de jornada.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
-            operation: "REMOVE",
-        },
-        retryable: false,
-    });
+export async function RegistrosHorariosStaff_beforeRemove(itemId) {
+    await _assertSyntheticLifecycleHookMutation(BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF, itemId, "REMOVE");
+    return itemId;
 }
 
 // =============================================================================
@@ -1199,6 +1103,7 @@ export async function TransaccionesTPV_beforeUpdate(item) {
         CONSISTENCY.STRONG
     );
     if (!original) _schemaError("TransaccionesTPV update target not found");
+    assertRecordNatureUnchanged(original, item);
 
     for (const field of TPV_TRANSACTION_IMMUTABLE_FIELDS) {
         if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
@@ -1259,22 +1164,8 @@ export async function TransaccionesTPV_beforeRemove(itemId) {
         _schemaError("TransaccionesTPV remove target not found");
     }
 
-    throw createActionableError({
-        code: "TPV_TRANSACTIONS_APPEND_ONLY",
-        userMessage: "No se puede borrar una transacción TPV.",
-        technicalDetail: "TransaccionesTPV conserva la intención comercial y su trazabilidad.",
-        remediation: [
-            "Registrar una devolución formal cuando corresponda.",
-            "No eliminar la transacción original.",
-            "Usar el flujo TPV de devoluciones.",
-        ],
-        contextSnapshot: {
-            collection: BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
-            operation: "REMOVE",
-            recordId: id,
-        },
-        retryable: false,
-    });
+    assertSyntheticLifecycleMutationAllowed(existing, "REMOVE");
+    return id;
 }
 
 export function ControlOperativo_beforeInsert(item) {
