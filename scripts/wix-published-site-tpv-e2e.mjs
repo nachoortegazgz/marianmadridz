@@ -482,14 +482,18 @@ function countedByPaymentMethodFromMovements(items) {
     return Object.fromEntries(TPV_Z_PAYMENT_METHODS.map((method) => [method, totalsMinor[method] / 100]));
 }
 
-async function attemptSafeE2eSessionClose() {
+async function inspectOwnedE2eSessionAfterFailure() {
     if (executionMode !== "e2e" || !ownedSessionId || !frame || report.ticketZInvoked === true) return;
+
     try {
         const stateEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
-        const state = assertSuccess(stateEnvelope, "CASHIER_STATE_SAFE_CLEANUP");
+        const state = assertSuccess(stateEnvelope, "CASHIER_STATE_AFTER_FAILED_E2E_READ_ONLY");
+
         if (state.sessionId !== ownedSessionId) {
             report.cleanup = {
                 attempted: true,
+                readOnly: true,
+                writerInvoked: false,
                 closed: false,
                 reason: "SESSION_NOT_OWNED",
                 observedSessionId: state.sessionId || null,
@@ -501,108 +505,35 @@ async function attemptSafeE2eSessionClose() {
         if (state.operationalStatus === "CERRADA") {
             report.cleanup = {
                 attempted: true,
+                readOnly: true,
+                writerInvoked: false,
                 closed: true,
-                reason: "SESSION_ALREADY_CLOSED_BY_E2E",
+                reason: "SESSION_ALREADY_CLOSED",
                 sessionId: ownedSessionId,
             };
             return;
         }
 
-        const pendingClose = state.closePending === true ||
-            state.operationalStatus === "CIERRE_PENDIENTE";
-        if (!pendingClose && state.operationalStatus !== "ABIERTA") {
-            report.cleanup = {
-                attempted: true,
-                closed: false,
-                reason: "SESSION_NOT_OPEN",
-                observedSessionId: state.sessionId || null,
-                observedStatus: state.operationalStatus || null,
-            };
-            return;
-        }
-
-        const ledgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", {
-            sessionId: ownedSessionId,
-        });
-        const ledger = assertSuccess(ledgerEnvelope, "CASH_MOVEMENTS_EXPORT_SAFE_CLEANUP");
-        const ledgerItems = Array.isArray(ledger.items) ? ledger.items : [];
-        const countedByPaymentMethod = countedByPaymentMethodFromMovements(ledgerItems);
-        const expectedCash = countedByPaymentMethod.EFECTIVO;
-        if (!Number.isFinite(expectedCash) || expectedCash < 0) {
-            throw new Error("SAFE_CLEANUP_EXPECTED_CASH_INVALID");
-        }
-
-        let countAttempt = 1;
-        let cleanupReason = "AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE";
-        if (pendingClose) {
-            const auditEnvelope = await invokeWidget(frame, "AUDIT_LIST", {
-                sessionId: ownedSessionId,
-                limit: 100,
-            });
-            const audit = assertSuccess(auditEnvelope, "AUDIT_LIST_SAFE_CLEANUP");
-            const auditItems = Array.isArray(audit.items) ? audit.items : [];
-            const openingAudit = auditItems.find((item) =>
-                item.action === "APERTURA_CAJA" && item.entityId === ownedSessionId
-            );
-            const firstCountAudit = auditItems.find((item) =>
-                item.action === "TICKET_Z_COUNT_ATTEMPT_1" && item.entityId === ownedSessionId
-            );
-            if (
-                !openingAudit?.actorId ||
-                !firstCountAudit?.actorId ||
-                openingAudit.actorId !== firstCountAudit.actorId
-            ) {
-                report.cleanup = {
-                    attempted: true,
-                    closed: false,
-                    reason: "OWNED_RECOUNT_AUDIT_NOT_VERIFIED",
-                    sessionId: ownedSessionId,
-                };
-                return;
-            }
-            countAttempt = 2;
-            cleanupReason = "COMPLETE_OWNED_RECOUNT_AFTER_E2E_FAILURE";
-        }
-
-        const closeEnvelope = await invokeWidget(frame, "TICKET_Z", {
-            sessionId: ownedSessionId,
-            idempotencyKey: randomUUID(),
-            countAttempt,
-            countedByPaymentMethod,
-            cashWithdrawn: 0,
-            differenceReason: "",
-        });
-        const closeData = assertSuccess(closeEnvelope, "TICKET_Z_SAFE_CLEANUP");
-        assert.equal(closeData.sessionId, ownedSessionId);
-        if (closeData.closed !== true) {
-            report.cleanup = {
-                attempted: true,
-                closed: false,
-                reason: "SAFE_CLEANUP_RECOUNT_REQUIRED",
-                countAttempt: closeData.countAttempt || countAttempt,
-                differenceByPaymentMethod: closeData.differenceByPaymentMethod || null,
-            };
-            return;
-        }
-        report.ticketZInvoked = true;
         report.cleanup = {
             attempted: true,
-            closed: true,
-            reason: cleanupReason,
+            readOnly: true,
+            writerInvoked: false,
+            closed: false,
+            reason: state.closePending === true || state.operationalStatus === "CIERRE_PENDIENTE"
+                ? "MANUAL_TICKET_Z_RECOUNT_REQUIRED"
+                : "MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E",
             sessionId: ownedSessionId,
-            reportId: closeData.reportId || null,
-            countAttempt,
-            expectedCash,
-            cashWithdrawn: closeData.cashWithdrawn ?? 0,
-            fundCash: closeData.fundCash ?? expectedCash,
+            observedStatus: state.operationalStatus || null,
         };
     } catch (error) {
         report.cleanup = {
             attempted: true,
+            readOnly: true,
+            writerInvoked: false,
             closed: false,
             error: {
-                code: error?.code || "SAFE_CLEANUP_FAILED",
-                message: String(error?.message || error).slice(0, 500),
+                code: error?.code || "FAILED_E2E_READ_ONLY_RECONCILIATION_FAILED",
+                message: "READ_ONLY_SESSION_INSPECTION_FAILED",
             },
         };
     }
@@ -1714,7 +1645,7 @@ try {
     await run();
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
-    await attemptSafeE2eSessionClose();
+    await inspectOwnedE2eSessionAfterFailure();
     if (report.result !== "BLOCKED") report.result = "FAIL";
     report.failedPhase = phase;
     report.error = {

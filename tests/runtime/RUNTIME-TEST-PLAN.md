@@ -85,7 +85,7 @@ Registrar SHA completo, workflow/run, entorno, caso, identidad técnica (sin PII
 - [Ejecutado en Wix Runtime]
 - [No comprobado]
 
-No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar una sesión preexistente. No hacer cargos bancarios reales ni remisiones AEAT no autorizadas. Cierre Z permanece manual en el flujo de negocio.
+No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar una sesión preexistente. No hacer cargos bancarios reales ni remisiones AEAT no autorizadas. Si una batería E2E falla después de abrir su propia sesión, el runner solo consulta `CASHIER_STATE`: no ejecuta Cierre Z ni fabrica un arqueo. El Ticket Z de esa sesión requiere intervención manual y recuento real. Cierre Z permanece manual en el flujo de negocio.
 
 ## 6. Criterio
 
