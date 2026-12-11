@@ -259,3 +259,13 @@ El resultado de esta sesión es **acceso delegado confirmado y CI offline confir
 - No se recibió todavía ningún workflow de CI asociado al nuevo HEAD; por tanto este cambio **no se declara probado por CI**. Los workflows SUCCESS del HEAD anterior no validan estos commits nuevos.
 - No se ejecutó Node/Velo Runtime en Wix ni llamada Graph app-only; no se escribió en SharePoint.
 - El endurecimiento reduce el riesgo de una futura entrega accidental a la ruta de gestoría, pero no sustituye revisión completa de PR ni E2E.
+
+
+## Addendum — cierre de deuda offline C3 — 2026-12-11
+
+- Se corrige el fixture de integración Graph para incluir artifactPurpose=ACCOUNTING_REVIEW_DRAFT y legalUseStatus=INTERNAL_DRAFT_ONLY, requeridos por el bloqueo fail-closed. No se relaja la política sintética.
+- sharePointGraph.js limita cada paquete C3 a 4 MiB antes de recuperar secretos o invocar Graph.
+- Las lecturas Graph idempotentes (GET) reintentan hasta dos veces ante 429/500/502/503/504 y respetan Retry-After hasta 1 segundo. No se reintentan automáticamente operaciones POST o PUT, para evitar duplicados cuando el resultado remoto sea incierto.
+- Se añaden pruebas offline para token obtenido + 403 de sitio, retry 429, seguimiento de @odata.nextLink, upload 413, respuesta 201 sin item.id y límite de tamaño.
+- Se añade prueba de Outbox que acredita eventos append-only PENDING y VERIFIED para el mismo artefacto sin actualizar el evento inicial.
+- Pendiente: ejecutar Actions sobre el commit resultante y corregir cualquier fallo observado. Ningún test offline sustituye la prueba Wix Runtime → Graph real.

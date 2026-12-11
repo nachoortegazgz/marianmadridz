@@ -371,3 +371,11 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Commits `69bf7fe3704c0fd9ecf9d94a5489952db3db73f4` y `48274e8dd0a86fd9fc141e0ec4a871d50a95a692`. PR #1052 continúa Draft/no merge.
 - La lectura posterior confirma los archivos actualizados, pero no hay todavía workflow CI en el nuevo HEAD; no declarar los nuevos cambios validados. CI del HEAD anterior no los cubre.
 - Sin cambios en Wix Runtime, SharePoint, secretos, permisos, datos, Power Automate o producción. La entrega E2E app-only y los flujos siguen pendientes.
+
+
+## Addendum C3 — endurecimiento Graph y pruebas HTTP simuladas — 2026-12-11
+
+- Se incorporan límites de paquete (4 MiB), reintentos acotados solo para GET idempotentes y respeto de Retry-After; no se reejecutan POST/PUT por ambigüedad de resultado.
+- Se amplían pruebas de HTTP simulado Graph y consistencia Outbox PENDING/VERIFIED. Se mantienen los tres marcadores obligatorios de manifiesto sintético y la ruta exclusiva _QA_SINTETICO.
+- La validación CI debe asociarse al nuevo SHA; el estado previo no cubre este cambio.
+- Sin cambios en AEAT writers, Snapshot Fiscal, TPV/Online writers, permisos Entra, SharePoint real, Wix Runtime ni publicación.

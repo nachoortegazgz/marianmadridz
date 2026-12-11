@@ -10,10 +10,12 @@ import {
     DATA_ACCESS_WRITE_POLICY,
 } from "backend/internalConfig";
 import { readFileSync } from "node:fs";
+import { wixDataMock } from "./loader.mjs";
 import {
     appendC3PreparedEvent,
     appendC3VerifiedEvent,
     appendC3DeliveryFailureEvent,
+    getC3ArtifactEvents,
 } from "backend/exports/integrationOutbox";
 
 const collection = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
@@ -224,4 +226,44 @@ test("C3 export and automatic delivery share an internal core while the outbox r
     assert.match(outbox, /C3_PACKAGE_DELIVERY_FAILED/);
     assert.match(core + service, /getSharePointConfigurationStatus/);
     assert.doesNotMatch(core + service, /Sites\.ReadWrite\.All/);
+});
+
+
+test("C3 Outbox appends immutable PENDING and VERIFIED events for the same artifact", async () => {
+    const previousRows = wixDataMock._store.get(collection);
+    wixDataMock._seed(collection, []);
+    const manifest = {
+        exportId: "MM-C3-ACCOUNTING-2026-Q4-V1",
+        artifactId: "a".repeat(64),
+        contentChecksum: "b".repeat(64),
+        period: { year: 2026, quarter: 4 },
+        recordCount: 0,
+        dataClassification: "SYNTHETIC_TEST",
+        artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
+        legalUseStatus: "INTERNAL_DRAFT_ONLY",
+        reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",
+    };
+    try {
+        const prepared = await appendC3PreparedEvent({ manifest, traceId: "trace-c3-state" });
+        assert.equal(prepared.event.deliveryStatus, "PENDING");
+        const verified = await appendC3VerifiedEvent({
+            manifest,
+            delivery: {
+                itemId: "sharepoint-item-qa",
+                fileName: "MM-C3-ACCOUNTING-2026-Q4-V1-" + manifest.artifactId + ".json",
+                contentChecksum: manifest.contentChecksum,
+                webUrl: "https://sharepoint.example.test/qa",
+            },
+            traceId: "trace-c3-state",
+        });
+        assert.equal(verified.event.deliveryStatus, "VERIFIED");
+        const state = await getC3ArtifactEvents(manifest.artifactId);
+        assert.equal(state.prepared.deliveryStatus, "PENDING");
+        assert.equal(state.verified.deliveryStatus, "VERIFIED");
+        assert.equal(wixDataMock._store.get(collection).length, 2);
+        assert.equal(wixDataMock._calls.filter((call) => call.op === "update" && call.collection === collection).length, 0);
+    } finally {
+        if (previousRows === undefined) wixDataMock._store.delete(collection);
+        else wixDataMock._seed(collection, previousRows);
+    }
 });

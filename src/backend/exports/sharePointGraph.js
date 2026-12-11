@@ -7,6 +7,8 @@ import { SECRETS } from "backend/mmSecrets";
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
+const MAX_C3_UPLOAD_BYTES = 4 * 1024 * 1024;
+const MAX_GRAPH_READ_RETRIES = 2;
 
 /** Checks secret presence without returning or logging any secret value. */
 export async function getSharePointConfigurationStatus() {
@@ -58,18 +60,31 @@ async function readJson(response, errorCode) {
 }
 
 async function graphRequest(url, token, options = {}, errorCode = "C3_GRAPH_REQUEST_FAILED") {
+    const method = String(options.method || "GET").toUpperCase();
     let response;
-    try {
-        response = await wixFetch.fetch(url, {
-            ...options,
-            headers: {
-                Authorization: "Bearer " + token,
-                Accept: "application/json",
-                ...(options.headers || {}),
-            },
-        });
-    } catch (_) {
-        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    for (let attempt = 0; attempt <= MAX_GRAPH_READ_RETRIES; attempt++) {
+        try {
+            response = await wixFetch.fetch(url, {
+                ...options,
+                headers: {
+                    Authorization: "Bearer " + token,
+                    Accept: "application/json",
+                    ...(options.headers || {}),
+                },
+            });
+        } catch (_) {
+            throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+        }
+        // Retry only idempotent reads. POST/PUT delivery is never replayed
+        // automatically because a timeout may leave the remote outcome unknown.
+        const retryable = method === "GET" && [429, 500, 502, 503, 504].includes(response.status);
+        if (!retryable || attempt === MAX_GRAPH_READ_RETRIES) break;
+        const retryAfter = response.headers?.get?.("Retry-After");
+        const retryAfterSeconds = Number(retryAfter);
+        const delayMs = Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0
+            ? Math.min(retryAfterSeconds * 1000, 1000)
+            : Math.min(100 * (attempt + 1), 1000);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
     return { response, body: await readJson(response, errorCode) };
 }
@@ -164,7 +179,7 @@ async function ensureTargetFolder(driveId, folderPath, token) {
     for (const segment of segments) {
         // targetFolderPath() returns only the two approved integration paths.
         // Every missing segment in those allowlisted paths may be created:
-        // both the synthetic QA root and the production root/period folders.
+        // only the synthetic QA root.
         parentId = await ensureChildFolder(driveId, parentId, segment, token, true);
     }
     return parentId;
@@ -179,6 +194,12 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
 
+    const serialized = serializeQuarterlyRegistryContent(artifact.content);
+    const uploadBytes = new TextEncoder().encode(serialized).byteLength;
+    if (uploadBytes > MAX_C3_UPLOAD_BYTES) throw fail("C3_GRAPH_UPLOAD_SIZE_LIMIT_EXCEEDED");
+    const expectedChecksum = await hashSHA256(serialized);
+    if (expectedChecksum !== artifact.manifest.contentChecksum) throw fail("C3_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
+
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
         secret(SECRETS.GRAPH_CLIENT_ID),
@@ -191,10 +212,6 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     if (!normalizedFolderPath || normalizedFolderPath.split("/").some((part) =>
         !part || part === "." || part === ".." || part.includes("\\") || part.includes(":")
     )) throw fail("C3_GRAPH_FOLDER_PATH_INVALID");
-
-    const serialized = serializeQuarterlyRegistryContent(artifact.content);
-    const expectedChecksum = await hashSHA256(serialized);
-    if (expectedChecksum !== artifact.manifest.contentChecksum) throw fail("C3_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
 
     const tokenResponse = await wixFetch.fetch(
         "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
