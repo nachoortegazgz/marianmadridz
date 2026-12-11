@@ -55,8 +55,9 @@ test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified 
     assert.match(coreSource, /appendC3VerifiedEvent/);
     assert.match(outboxSource, /eventType: "C3_PACKAGE_VERIFIED"/);
     assert.match(outboxSource, /deliveryStatus: "VERIFIED"/);
-    assert.match(coreSource, /runC3QuarterlyAutomationInternal/);
-    assert.match(coreSource, /appendC3DeliveryFailureEvent/);
+    assert.match(coreSource, /prepareExternalRegistryPackageInternal/);
+    assert.match(coreSource, /deliverExternalRegistryPackageInternal/);
+    assert.doesNotMatch(coreSource, /runC3QuarterlyAutomationInternal|appendC3DeliveryFailureEvent/);
     assert.doesNotMatch(coreSource + serviceSource, /Sites\.ReadWrite\.All/);
 });
 
