@@ -127,6 +127,37 @@ test("C3 outbox uses deterministic IDs, verifies duplicate hashes and pages olde
 });
 
 
+
+test("C3 prepared and verified writers reject invalid numeric metadata and incomplete read-back", async () => {
+    const manifest = {
+        exportId: "MM-C3-ACCOUNTING-2026-Q4-V1",
+        artifactId: "a".repeat(64),
+        contentChecksum: "b".repeat(64),
+        period: { year: 2026, quarter: 4 },
+        recordCount: 0,
+    };
+    await assert.rejects(
+        appendC3PreparedEvent({ manifest: { ...manifest, recordCount: "not-a-count" }, traceId: "trace-c3-invalid-count" }),
+        { code: "C3_OUTBOX_PERIOD_INVALID" }
+    );
+    await assert.rejects(
+        appendC3VerifiedEvent({
+            manifest: { ...manifest, period: { year: "not-a-year", quarter: 4 } },
+            delivery: { itemId: "sp-item-1", fileName: "package.json", contentChecksum: manifest.contentChecksum },
+            traceId: "trace-c3-invalid-period",
+        }),
+        { code: "C3_OUTBOX_PERIOD_INVALID" }
+    );
+    await assert.rejects(
+        appendC3VerifiedEvent({
+            manifest,
+            delivery: { itemId: "sp-item-1", contentChecksum: manifest.contentChecksum },
+            traceId: "trace-c3-missing-filename",
+        }),
+        { code: "C3_OUTBOX_DELIVERY_INVALID" }
+    );
+});
+
 test("C3 manual preparation and delivery use the shared core while the outbox remains immutable", () => {
     const service = readFileSync(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
     const core = readFileSync(new URL("../exports/exportCore.js", import.meta.url), "utf8");
