@@ -2,9 +2,9 @@
 
 **DIRECTRIZ DE ORO:** `www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio QA accesible por el dominio público, sin clientes reales, sin actividad comercial y sin registros operativos reales. Todos los datos operativos son QA/sintéticos. No añadir cautelas por actividad comercial real ni inferirla del dominio o del estado Published. Solo el propietario puede cambiar esta condición.
 
-**Última revisión GitHub:** 2026-12-09 (rama autorizada; sin cambios en main)
+**Última revisión GitHub:** 2026-12-11 (rama autorizada; sin cambios en main)
 **Repositorio:** `nachoortegazgz/marianmadridz`
-**HEAD main observado en remoto:** `d19e47a7313082f51a29b522287782d73720c47e` — solo lectura el 08-12-2026; no se modificó `main`.
+**HEAD main observado en remoto:** `2f49e541c83c4208e38be776be885fa6809cb058` — solo lectura el 11-12-2026; no se modificó `main`.
 **CI histórico verificado:** backend quality gates SUCCESS (run `47392643190`): `119 suites / 1.062 PASS / 0 FAIL`; ESLint SUCCESS; secret scanning SUCCESS (run `47392643122`). No se afirma aquí que ese run corresponda al HEAD actual de `main`.
 **Decisión:** **NO-GO comercial**. El código integrado supera CI offline; la aceptación Wix Runtime, la conciliación operativa y la habilitación fiscal no están acreditadas.
 
@@ -117,3 +117,4 @@ La intervención elimina seis símbolos muertos y ajusta un contrato offline; ac
 - [No comprobado] Conexión Wix Runtime, carga de archivo, checksum read-back E2E y acceso de Power Automate a SharePoint/Teams/Outlook. La carpeta `_QA_SINTETICO` no aparecía en el listado raíz; el código Wix puede crearla al ejecutar el transporte.
 - [Pendiente] No hay destino de Teams/correo confirmado. Ningún dato fue enviado a AEAT; Power Automate no está configurado como SIF ni como remitente Veri*Factu.
 - Dossier actualizado con resultados y pasos pendientes: [resolución SharePoint y Power Automate 2026-12-11](integraciones/DOSSIER-RESOLUCION-BLOQUEOS-SHAREPOINT-POWER-AUTOMATE-2026-12-11.md).
+- Resumen de sesión y acciones para cerrar Capa externa: [plan de cierre Capa externa 2026-12-11](integraciones/RESUMEN-SESION-PLAN-CIERRE-CAPA-EXTERNA-2026-12-11.md). Al comienzo de esta actualización, `main` estaba 451 commits por delante y la rama autorizada 22 commits por delante; comparación del 2026-12-11.
