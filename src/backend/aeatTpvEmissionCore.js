@@ -19,6 +19,9 @@ export function resolveAeatTpvInvoiceType({ totalMinor, fiscalRecipient } = {}) 
 }
 
 export function resolveAeatMadridIssueDate(value) {
+    if (value === null || value === undefined || value === "") {
+        return Object.freeze({ status: "DEFERRED", code: "AEAT_CONFIRMED_AT_INVALID" });
+    }
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) {
         return Object.freeze({ status: "DEFERRED", code: "AEAT_CONFIRMED_AT_INVALID" });
