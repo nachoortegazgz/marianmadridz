@@ -28,7 +28,7 @@ test("Wix Preview Sandbox workflow requires authenticated state and performs rea
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
     assert.match(workflow, /Remove private Preview storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
-    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|session-open|e2e/);
+    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_TPV_E2E_MODE: (?!read-only)/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
