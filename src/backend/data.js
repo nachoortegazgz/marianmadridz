@@ -1025,8 +1025,27 @@ export function readControlPayload(doc) {
         : {};
 }
 
+function _assertTpvFiscalOptionalFields(item) {
+    if (item.confirmedAt !== undefined && item.confirmedAt !== null) {
+        const date = item.confirmedAt instanceof Date ? item.confirmedAt : new Date(item.confirmedAt);
+        if (Number.isNaN(date.getTime())) _schemaError("TPV_CONFIRMED_AT_INVALID");
+        item.confirmedAt = date;
+    }
+    if (item.fiscalRecipient !== undefined && item.fiscalRecipient !== null) {
+        const recipient = item.fiscalRecipient;
+        if (!recipient || typeof recipient !== "object" || Array.isArray(recipient) ||
+            typeof recipient.taxId !== "string" || !recipient.taxId.trim() ||
+            typeof recipient.legalName !== "string" || !recipient.legalName.trim() ||
+            !_isValidNifOrEuVat(recipient.taxId.trim())) {
+            _schemaError("TPV_FISCAL_RECIPIENT_INVALID");
+        }
+        item.fiscalRecipient = { taxId: recipient.taxId.trim().toUpperCase(), legalName: recipient.legalName.trim() };
+    }
+}
+
 export function TransaccionesTPV_beforeInsert(item) {
     const normalized = { ...item };
+    _assertTpvFiscalOptionalFields(normalized);
     try {
         assertTransaccionesTPVRecord(normalized);
         return normalized;
@@ -1039,13 +1058,13 @@ const TPV_TRANSACTION_IMMUTABLE_FIELDS = Object.freeze([
     "_id", "sessionId", "customerContactId", "lineas",
     "subtotalNeto", "subtotalNetoMinor", "impuestosTotal", "impuestosTotalMinor",
     "totalVenta", "totalVentaMinor", "operatorId", "operatorResourceId",
-    "createdAt", "sourceType", "recordTimestamp", "requestFingerprint",
+    "createdAt", "sourceType", "recordTimestamp", "requestFingerprint", "fiscalRecipient",
     "currency", "traceId",
 ]);
 
 const TPV_TRANSACTION_MUTABLE_FIELDS = new Set([
     "orderId", "orderPaymentStatus", "paymentSelection", "medioPago",
-    "status", "requiresReconciliation", "draftOrderReason", "cancelledAt",
+    "status", "requiresReconciliation", "draftOrderReason", "cancelledAt", "confirmedAt",
     "_updatedDate", "updatedAt",
 ]);
 
@@ -1190,6 +1209,11 @@ export async function TransaccionesTPV_beforeUpdate(item) {
             _schemaError("TPV_TRANSACTION_IMMUTABLE_FIELD:" + field);
         }
     }
+    const previousConfirmedAt = original.confirmedAt == null ? null : _serializeTpvImmutableValue(original.confirmedAt);
+    const nextConfirmedAt = item?.confirmedAt == null ? null : _serializeTpvImmutableValue(item.confirmedAt);
+    if (previousConfirmedAt !== null && nextConfirmedAt !== previousConfirmedAt) {
+        _schemaError("TPV_CONFIRMED_AT_IMMUTABLE");
+    }
     const fields = new Set([...Object.keys(original), ...Object.keys(item || {})]);
     for (const field of fields) {
         if (field === "paymentSelection" || TPV_TRANSACTION_IMMUTABLE_FIELDS.includes(field) ||
@@ -1216,6 +1240,7 @@ export async function TransaccionesTPV_beforeUpdate(item) {
     _assertTpvOrderPaymentTransition(original.orderPaymentStatus, item.orderPaymentStatus);
     _assertTpvPaymentSelectionTransition(original.paymentSelection, item.paymentSelection, original.status);
 
+    _assertTpvFiscalOptionalFields(item);
     try {
         assertTransaccionesTPVRecord(item);
         return item;

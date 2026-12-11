@@ -1,4 +1,5 @@
 import { createActionableError } from "backend/errors/actionableError";
+import { isValidNifOrEuVat } from "backend/validation";
 import {
     DATA_ACCESS_BULK_PATCH_POLICY,
     DATA_ACCESS_WRITE_POLICY,
@@ -40,6 +41,21 @@ function _policyError(code) {
 
 function _isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function _assertTpvFiscalOptionalFields(item) {
+    if (item.confirmedAt !== undefined && item.confirmedAt !== null) {
+        const date = item.confirmedAt instanceof Date ? item.confirmedAt : new Date(item.confirmedAt);
+        if (Number.isNaN(date.getTime())) throw _policyError("TPV_CONFIRMED_AT_INVALID");
+    }
+    if (item.fiscalRecipient !== undefined && item.fiscalRecipient !== null) {
+        const recipient = item.fiscalRecipient;
+        if (!_isRecord(recipient) || typeof recipient.taxId !== "string" ||
+            !recipient.taxId.trim() || typeof recipient.legalName !== "string" ||
+            !recipient.legalName.trim() || !isValidNifOrEuVat(recipient.taxId.trim())) {
+            throw _policyError("TPV_FISCAL_RECIPIENT_INVALID");
+        }
+    }
 }
 
 
@@ -127,6 +143,7 @@ export function assertInsertAllowed(collection, item) {
 
     if (collection === AEAT_LEDGER_COLLECTION) assertAeatFiscalLedgerRecord(item);
     if (collection === AEAT_OUTBOX_COLLECTION) assertAeatFiscalOutboxInsert(item);
+    if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) _assertTpvFiscalOptionalFields(item);
     if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
         _assertControlRecord(
             item,
@@ -216,6 +233,7 @@ export function assertUpdateAllowed(collection, item) {
         if (!item._id) {
             throw _policyError("CMS_UPDATE_ID_REQUIRED");
         }
+        _assertTpvFiscalOptionalFields(item);
     } else if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
         if (!item._id) {
             throw _policyError("CMS_UPDATE_ID_REQUIRED");
