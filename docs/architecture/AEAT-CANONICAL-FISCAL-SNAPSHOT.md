@@ -29,6 +29,7 @@ Todos los importes son céntimos enteros seguros. `grossAmountCents` es el impor
 - Reembolso de factura F1 emitida: rectificativa R1.
 - Ambas se marcan `TipoRectificativa=I` y referencian la factura original. El importe rectificativo se representa con signo negativo.
 - `RegistroAnulacion` solo se produce mediante `FORMAL_CANCELLATION` con `formalCancellation=true` y referencia a factura emitida.
+- `originalInvoice.operationDate` se conserva de forma opcional en `canceledInvoice` cuando la fuente la aporta. ConsultaLR utiliza esa fecha para `PeriodoImputacion`; si no existe, aplica el fallback AEAT a `issueDate`.
 - Aperturas, cambios, retiradas, cierres Z, movimientos internos y registros QA se excluyen.
 
 ## Inmutabilidad y límites
