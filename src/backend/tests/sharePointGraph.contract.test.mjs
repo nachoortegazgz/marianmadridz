@@ -82,7 +82,7 @@ test("C3 administrative web methods require Wix Admin before the backend role gu
         "deliverExternalRegistryPackage",
         "verifyExternalSharePointConnection",
     ]) {
-        const marker = "export const " + method + " = webMethod(\\n    Permissions.Admin,";
+        const marker = "export const " + method + " = webMethod(\n    Permissions.Admin,";
         assert.ok(serviceSource.includes(marker), method + " must require Permissions.Admin");
     }
 });
