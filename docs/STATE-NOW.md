@@ -6,7 +6,7 @@
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
-Este archivo separa el estado vigente del historial. La sección 0 es la actualización más reciente y prevalece sobre snapshots anteriores de las secciones históricas. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline.
+Este archivo separa el estado vigente del historial. Las actualizaciones 0.x se ordenan por fecha y hora; la de corte más reciente prevalece sobre las anteriores y sobre los snapshots históricos. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline.
 
 ## 0.1 Estado post-fusión — 2026-12-11 13:22Z
 
