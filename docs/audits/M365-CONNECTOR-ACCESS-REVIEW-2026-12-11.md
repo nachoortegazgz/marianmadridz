@@ -75,3 +75,53 @@ Bibliotecas encontradas:
 ## Estado
 
 **NO-GO para automatización de producción y cambios de permisos del tenant.** Las conexiones delegadas permiten inspección y algunas operaciones acotadas, pero no se ha demostrado administración M365 suficiente para aplicar con seguridad las correcciones de ACL, Purview o Entra. El sitio Wix sigue siendo SSOT; SharePoint es la capa externa de custodia, no el generador de registros fiscales.
+
+
+## Addendum de verificación operativa Wix ↔ SharePoint — 2026-12-11 10:36 CET
+
+### Decisión del propietario: una única biblioteca para QA y producción
+
+La biblioteca canónica para desarrollo, QA y futura producción es **MarianMadrid_RegistroFiscal**, en el sitio MarianMadridCumplimiento. No se creará una segunda biblioteca ni se trasladará el destino a Documentos. QA y producción se separarán mediante rutas y permisos dentro de esta misma biblioteca. La carpeta de QA propuesta por el código es **_QA_SINTETICO**; debe tener permisos únicos y restringidos antes de habilitar cargas.
+
+### Inventario real de la biblioteca
+
+- La raíz devuelve seis carpetas: 01_Facturacion_Emitida, 02_Facturacion_Recibida_Proveedores, 03_Cierres_Z_Diarios, 04_Libros_Registro_AEAT, 06_Inventario_y_Stock y 08_Auditoria_y_Trazabilidad.
+- En las rutas inspeccionadas de facturación emitida/recibida, cierres Z, libros e inventario no se encontraron archivos fiscales.
+- 08_Auditoria_y_Trazabilidad/ADRs_Decisiones_Arquitectura contiene un único documento: ADR-2026-10-04-001-Metadatos-Condicionales.md (1.713 bytes).
+- La búsqueda exacta de _QA_SINTETICO no devolvió resultados.
+- Por tanto, en el contenido visible de esta biblioteca no se identificó un lote QA previo que reiniciar. El ADR es evidencia de arquitectura, no un artefacto de prueba; se conserva. No se borran registros Wix ni se resetea CMS.
+
+### ACL observada — bloqueo P0
+
+La lectura de permisos del elemento raíz de la biblioteca y de 01_Facturacion_Emitida devuelve estos grupos:
+
+| Grupo SharePoint | Rol observado |
+|---|---|
+| Propietarios Marian Madrid - Archivo de Cumplimiento | owner |
+| Visitantes de la Marian Madrid - Archivo de Cumplimiento | read |
+| Integrantes de la Marian Madrid - Archivo de Cumplimiento | write |
+
+El grupo general Integrantes conserva escritura. No se ha acreditado aislamiento de _QA_SINTETICO, ni permisos únicos en la biblioteca, ni una matriz de acceso por identidad. No habilitar carga sintética mientras este permiso siga sin revisar. El conector disponible permite leer permisos, pero no ofrece una operación para romper herencia, retirar grupos o administrar ACL; la corrección requiere SharePoint Admin/Owner en el centro de administración o una conexión administrativa autorizada.
+
+### Wix — CMS, automatizaciones y secretos (lectura)
+
+- Sitio: MetaSite 188bed94-177c-4bc9-a9f0-35080d874f3e; estado devuelto por el contexto Wix: Draft; Velo activo.
+- CMS: 42 colecciones, 13 NATIVE y 29 WIX_APP. La consulta de las 13 colecciones nativas devuelve estos recuentos: CajaActual 1; CitasF2 17; ComplementosCatalogo 36; ConfigRegistroJornada 1; ControlOperativo 128; HistoricoCierresZ 1; LibroAsientosContablesDetalle 3; MapaStaff 7; MovimientosCaja 1; RegistroIntegracion 2; RegistrosHorariosStaff 0; ServiciosCatalogo 95; TransaccionesTPV 1. Estos recuentos no clasifican por sí solos todos los registros como reales o sintéticos.
+- Los dos elementos de RegistroIntegracion observados proceden de TPV_CUSTOM_QA, tienen deliveryStatus=NOT_SENT y cero intentos. CajaActual contiene un registro PRUEBA; TransaccionesTPV contiene un registro SANDBOX/PRUEBA/SIMULATED; HistoricoCierresZ está marcado SIMULATED y NOT_SENT; los tres elementos de LibroAsientosContablesDetalle están marcados SIMULATED_ONLY y NOT_SENT. Se conservan.
+- La consulta devuelve 161 automatizaciones; las automatizaciones propias de origen USER o APPLICATION se encuentran inactivas. No se creó, editó ni activó ninguna automatización.
+- Secrets Manager se consultó solo por metadatos: están presentes los nombres MM_GRAPH_TENANT_ID, MM_GRAPH_CLIENT_ID, MM_GRAPH_CLIENT_SECRET, MM_GRAPH_SITE_ID y MM_GRAPH_DRIVE_ID. Falta MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY; también existe el nombre adicional MM_GRAPH_FOLDER_PATH. No se leyó ningún valor secreto.
+- La ausencia de la bandera QA mantiene bloqueada la ruta de carga sintética. No crearla ni establecerla en true hasta restringir y verificar las ACL de la biblioteca/ruta QA.
+
+### Código de integración y alcance
+
+- src/backend/exports/sharePointGraph.js usa autenticación app-only de Microsoft Graph, valida que el drive sea MarianMadrid_RegistroFiscal, restringe la ruta actual a _QA_SINTETICO, exige SYNTHETIC_TEST y la bandera MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY=true, y realiza read-back con SHA-256.
+- El exportador heredado (exportContract.js) prepara un paquete trimestral normalizado/agregado; no es el canal raw-source aprobado por el ADR. No habilitarlo como captura de eventos atómicos.
+- No hay evidencia de sincronización del código a Wix Runtime, de un grant Graph app-only Sites.Selected con rol efectivo write sobre el sitio, ni de upload/read-back real.
+- Los conectores ChatGPT SharePoint, Teams y Outlook Email permanecen en Allow read actions: lectura sin preguntar y confirmación antes de cambios. Las conexiones registran Files.ReadWrite.All y Sites.Read.All, pero no Sites.ReadWrite.All; esto no acredita administración de permisos del sitio.
+- No se encontró una conexión administrativa utilizable para Entra ID, Purview o Power Automate. No se modificaron flujos, ACL, app registrations, consentimientos, secretos, Wix CMS ni archivos SharePoint.
+
+### Estado y gate de salida
+
+**NO-GO para carga QA y producción.** Antes de cualquier prueba de escritura: (1) SharePoint Admin/Owner debe restringir la biblioteca y configurar permisos únicos para _QA_SINTETICO; (2) verificar que el principal app-only de Wix tiene solo el permiso site-specific necesario y que el drive ID apunta a esta biblioteca; (3) crear la bandera QA únicamente en el entorno de desarrollo; (4) ejecutar una carga sintética no destructiva, comprobar ausencia de sobrescritura, read-back y SHA-256; (5) probar idempotencia y recuperación. Producción seguirá bloqueada hasta que exista un canal raw-source por dominio, ACL y controles de retención/auditoría verificados, y aceptación operativa.
+
+La decisión de usar una única biblioteca no autoriza a compartir sus permisos de QA con toda la membresía del sitio. El acceso de ChatGPT en producción debe permanecer de solo lectura; el servicio Wix debe limitarse a la operación de archivo estrictamente necesaria, sin modificar ni borrar las fuentes originales.
