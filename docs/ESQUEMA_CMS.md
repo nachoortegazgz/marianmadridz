@@ -26,17 +26,17 @@ El snapshot detallado de esta sección devolvió 41 colecciones: 12 NATIVE y 29 
 | Colección | Tipo | Revisión | Campos | Items |
 |---|---:|---:|---:|---:|
 | CajaActual | NATIVE | 20 | 83 | 1 |
-| CitasF2 | NATIVE | 60 | 29 | 12 |
+| CitasF2 | NATIVE | 61 | 30 | 17 |
 | ComplementosCatalogo | NATIVE | 144 | 17 | 36 |
 | ControlOperativo | NATIVE | 95 | 34 | 81 |
-| HistoricoCierresZ | NATIVE | 44 | 66 | 1 |
-| LibroAsientosContablesDetalle | NATIVE | 9 | 103 | 3 |
+| HistoricoCierresZ | NATIVE | 48 | 67 | 1 |
+| LibroAsientosContablesDetalle | NATIVE | 10 | 104 | 3 |
 | MapaStaff | NATIVE | 144 | 52 | 7 LIVE (08-12; 5 SANDBOX adicionales) |
-| MovimientosCaja | NATIVE | 110 | 114 | 5 |
+| MovimientosCaja | NATIVE | 119 | 118 | 1 |
 | RegistroIntegracion | NATIVE | 5 | 21 | 3 |
-| RegistrosHorariosStaff | NATIVE | 2 | 47 | 0 |
+| RegistrosHorariosStaff | NATIVE | 3 | 48 | 0 |
 | ServiciosCatalogo | NATIVE | 206 | 43 | 95 |
-| TransaccionesTPV | NATIVE | 7 | 27 | 0 |
+| TransaccionesTPV | NATIVE | 8 | 27 | 1 |
 | **Total NATIVE (agregado histórico 27-11)** | | | **628** | **242** |
 
 > El agregado conserva exclusivamente el snapshot del 27-11-2026. No es una suma actualizada ni debe interpretarse como recuento live de todas las colecciones.
@@ -141,7 +141,7 @@ displayName:TEXT, productionActivationAt:DATETIME, phoneFiscal:TEXT, phonePerson
 **Campos añadidos y verificados el 08-12-2026:** `sistemaInformaticoNombre:TEXT`, `idSistemaInformatico:TEXT`, `numeroInstalacion:TEXT`, `tipoUsoPosibleSoloVerifactu:BOOLEAN` e `indicadorMultiplesOT:BOOLEAN`. Los cinco existen físicamente en Wix y son opcionales (`required=false`, `encrypted=false`, `readOnly=false`). `tipoUsoPosibleMultiOT` ya existía y no se sustituye por `indicadorMultiplesOT`. `verifactuVersion`, `taxId`, `legalName` y `fechaInicioVerifactu` también existían. La lectura actual confirmó revisión 144, 52 campos y permisos ADMIN. Una consulta consistente posterior devolvió 7 items y ningún registro con `recordType=CONFIG_SISTEMA`; la consulta solo proyectó `_id`, `recordType` y `schemaVersion`, sin leer datos fiscales personales.
 
 ### MovimientosCaja — MOVIMIENTOS_CAJA
-Revisión 110 · 114 campos · 5 items · permisos CMS ADMIN para read/insert/update/remove.
+Revisión 119 · 118 campos · 1 item · permisos CMS ADMIN para read/insert/update/remove.
 
 ~~~text
 resourceId:TEXT, recordNature:TEXT, workDate:DATE, memberId:TEXT, laborRecordId:TEXT, cashDenominationBreakdown:OBJECT, nextCashBalance:NUMBER, previousCashBalance:NUMBER, cashOperationType:TEXT, cashMovementType:TEXT, documentType:TEXT, payee:TEXT, userRole:TEXT, approvedByUserId:TEXT, correctionRequestedBy:TEXT, reviewedByUserId:TEXT, authorizedByUserId:TEXT, confirmedByUserId:TEXT, createdByUserId:TEXT, closedAt:DATETIME, confirmedAt:DATETIME, journalEntryId:TEXT, incidentId:TEXT, cashCountId:TEXT, openingId:TEXT, auditEventId:TEXT, documentId:TEXT, payloadAEAT:OBJECT, NIFEmisor:TEXT, NIFDestinatario:TEXT, IRPFWithholdingRate:NUMBER, IRPFWithholdingAmount:NUMBER, baseImponibleOImporteNoSujeto:NUMBER, signatureAlgorithm:TEXT, hashAlgorithm:TEXT, verificationQR:TEXT, digitalSignature:TEXT, generationTimestamp:DATETIME, serviceIdRedeemed:TEXT, giftCardOperation:TEXT, giftCardId:TEXT, accountingSign:NUMBER, lineItems:OBJECT, recordSource:TEXT, desgloseDetallado:OBJECT, bankReconciliationReference:TEXT, vatAccrualStatus:TEXT, linkedAdvanceId:TEXT, article20Exempt:BOOLEAN, cashBasisRegime:BOOLEAN, nonSubjectReason:TEXT, issuerThirdPartyTaxId:TEXT, thirdPartyLegalName:TEXT, issuedByThirdPartyOrRecipient:TEXT, isB2B:BOOLEAN, issuerLegalName:TEXT, correctionAmount:NUMBER, issuerInvoiceNumber:TEXT, previousInvoiceIssueDate:DATE, previousInvoiceNumber:TEXT, correctionReason:TEXT, withholdingBase:NUMBER, surchargeRate:NUMBER, linkedBookingIds:ARRAY_STRING, bookingId:TEXT, hash:TEXT!, amount:NUMBER!, taxAmount:NUMBER, taxBase:NUMBER, numSerieFactura:TEXT!, sequenceNumber:NUMBER!, transactionId:TEXT!, previousRecordHash:TEXT!, recordTimestamp:DATETIME!, schemaVersion:TEXT!, traceId:TEXT!, movementType:TEXT!, totalAmount:NUMBER!, paymentMethod:TEXT!, channelType:TEXT!, operationDescription:TEXT!, staffResourceId:TEXT!, tipoFactura:TEXT!, fechaExpedicionFactura:DATE!, fechaOperacion:DATE, tipoImpositivo:NUMBER!, recipientLegalName:TEXT, recipientAddress:OBJECT, payloadFiscal:OBJECT, sistemaInformatico:OBJECT, estadoEnvioAEAT:TEXT, csvAEAT:TEXT, fechaEnvioAEAT:DATETIME, tipoRectificativa:TEXT, previousInvoiceId:TEXT, claveRegimen:TEXT, calificacionOperacion:TEXT, operacionExenta:BOOLEAN, inversionSujetoPasivo:BOOLEAN, surchargeAmount:NUMBER, fiscalRole:TEXT, eventType:TEXT, thirdPartyId:TEXT, catalogId:TEXT, pairToken:TEXT, orderId:TEXT, refundId:TEXT, fiscalPeriod:TEXT!, accountingAmount:NUMBER, projectionStatus:TEXT, _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT
@@ -169,7 +169,7 @@ sessionCount:NUMBER, staffMembers:MULTI_REFERENCE->MapaStaff, pricingPlanId:TEXT
 ~~~
 
 ### TransaccionesTPV — TRANSACCIONES_TPV
-Revisión 7 · 27 campos · 0 items · permisos CMS ADMIN para read/insert/update/remove.
+Revisión 8 · 27 campos · 1 item · permisos CMS ADMIN para read/insert/update/remove.
 
 ~~~text
 recordNature:TEXT, recordTimestamp:DATETIME, sessionId:TEXT!, orderId:TEXT, lineas:ARRAY!<OBJECT>, subtotalNeto:NUMBER!, subtotalNetoMinor:NUMBER!, impuestosTotal:NUMBER!, impuestosTotalMinor:NUMBER!, totalVenta:NUMBER!, totalVentaMinor:NUMBER!, medioPago:TEXT, paymentSelection:ARRAY!<OBJECT>, operatorResourceId:TEXT!, operatorId:TEXT!, createdAt:DATETIME!, status:TEXT!, sourceType:TEXT!, requiresReconciliation:BOOLEAN!, draftOrderReason:TEXT, requestFingerprint:TEXT!, currency:TEXT!, traceId:TEXT!, _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT
@@ -182,6 +182,16 @@ recordNature:TEXT, recordTimestamp:DATETIME, sessionId:TEXT!, orderId:TEXT, line
 - Las demás relaciones de negocio representadas mediante campos TEXT/ID no son referencias CMS tipadas en este esquema.
 
 ## 5. Datos observados y calidad
+
+**Actualización de lectura Wix — 2026-12-11 (metadatos y recuentos, sin mutaciones):**
+- CitasF2: 17 registros, todos con `bookingId` ya conciliados con Bookings; naturaleza histórica sin clasificar.
+- MovimientosCaja: 1 registro sin `recordNature`, con `schemaVersion=SIMULACRO-1`.
+- TransaccionesTPV: 1 registro con el valor histórico no canónico `recordNature=PRUEBA`.
+- LibroAsientosContablesDetalle: 3 registros sin `recordNature`, con `schemaVersion=TPV-QA-1`.
+- HistoricoCierresZ: 1 registro sin `recordNature`; se conserva sin modificar.
+- RegistrosHorariosStaff: 0 registros.
+- Los valores antiguos y los registros sin marca no se migraron ni se borraron. Los recuentos anteriores de esta sección corresponden al snapshot 2026-11-27 y quedan supersedidos para estas seis colecciones.
+
 
 Los recuentos y resúmenes se obtuvieron leyendo items de cada colección NATIVE con consistentRead=true. No se han exportado datos personales ni payloads completos.
 
