@@ -1,6 +1,6 @@
 # Plan de pruebas Runtime — Marian Madrid
 
-**Estado:** gates read-only versionados; ejecución Wix Preview autenticada pendiente de run y read-back.  
+**Estado:** CI offline del refactor dual en SUCCESS; smoke público LIVE read-only ejecutado y fallido por HTTP 404; Preview Sandbox autenticado pendiente.  
 **Política:** [QA-TESTING-POLICY](../../docs/QA-TESTING-POLICY.md).  
 **Estado vivo:** [STATE-NOW](../../docs/STATE-NOW.md).
 
@@ -19,14 +19,14 @@ El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox 
 
 ## 2. Wix Git Integration y Local Editor
 
-- [Verificado en código] `wix.config.json` contiene el `siteId` de Marian Madrid y `uiVersion=15941`; el `siteId` coincide con el contexto Wix. Es evidencia de configuración del proyecto, no read-back del SHA cargado en el Editor.
-- Wix documenta el flujo Local Editor para sitios Wix Editor/Classic: clonar el repo, Node.js `24.22.1+`, instalar `@wix/cli` globalmente, autenticar con una API key que tenga permiso **Wix CLI - Git Integration** y ejecutar `wix dev`. En cloud IDE se usa `wix dev --tunnel`.
+- [Verificado en código] `wix.config.json` contiene el `siteId` de Marian Madrid y `uiVersion=15941`; coincide con el contexto Wix consultado. No acredita qué SHA está cargado en el Editor.
+- Wix documenta el flujo Local Editor para sitios Wix Editor/Classic: clonar el repo, Node.js `24.22.1+`, instalar `@wix/cli`, autenticar con una API key con permiso **Wix CLI - Git Integration** y ejecutar `wix dev`. En cloud IDE se usa `wix dev --tunnel`.
 - El botón Preview del Local Editor ejecuta el código local. Los archivos de código se editan desde el IDE; no desde el Local Editor.
 - No modificar campos de colecciones durante QA: Wix documenta que esos cambios pueden reflejarse en LIVE inmediatamente, antes de publicar.
 - `wix preview` crea una vista compartible, no un Test Site, y usa HTTP Functions LIVE. No sustituye a Editor Preview/Sandbox.
 - `wix publish` publica en producción. No usarlo para pruebas.
 
-[No comprobado] No hay read-back del SHA Velo cargado en Wix ni ejecución de `wix dev` en esta sesión. El contexto Wix devuelve Draft, Editor clásico y Velo habilitado. El contenedor actual usa Node 22.16.0 y no dispone de Wix CLI/API key. La integración GitHub disponible no permite leer o modificar los secretos `WIX_CLI_API_KEY` ni `WIX_TPV_STORAGE_STATE_JSON`.
+[No comprobado] No hay read-back del SHA Velo cargado en Wix ni ejecución de `wix dev` en esta intervención. No se ha leído ni modificado `WIX_CLI_API_KEY` ni `WIX_TPV_STORAGE_STATE_JSON`.
 
 ## 3. Workflows read-only
 
@@ -34,12 +34,13 @@ El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox 
 
 Archivo: `.github/workflows/wix-preview-sandbox-tpv.yml`.
 
-- Push a `main` cuando cambian TPV/páginas; también admite `workflow_dispatch`.
+- Solo `workflow_dispatch`; no se ejecutó en este corte.
 - Fija `WIX_TPV_TARGET=preview` y `WIX_TPV_E2E_MODE=read-only`.
 - Usa la URL Preview aprobada por defecto; el dispatch permite override explícito.
 - Requiere `WIX_TPV_STORAGE_STATE_JSON`; valida cookies/origins, materializa el JSON temporal con permisos restrictivos y lo elimina en `always()`.
 - Si falta el secreto, falla antes de abrir el navegador.
 - No abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z.
+- El evento push [run 48855570465](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855570465) tuvo cero jobs: no validó secretos, no abrió navegador y no llamó a Wix.
 
 ### Smoke público LIVE
 
@@ -49,6 +50,13 @@ Archivo: `.github/workflows/wix-published-site-runtime.yml`.
 - Navegación HTTPS anónima, sin cookies ni storage state y sin acciones de escritura.
 - Informa por separado el estado del widget de reservas: `READY`, `NOT_DETECTED` o `FAIL`. `NOT_DETECTED` no demuestra que el widget esté roto ni que funcione; un widget detectado con errores sí hace fallar el smoke.
 - No acredita que el SHA de GitHub esté sincronizado con Velo ni sustituye al runner autenticado Preview.
+
+**Última ejecución:** [run 48855574291](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855574291), SHA `607d8b7321997dbe92fb848b69147355735bc9dd`.
+- `FAIL_SITE_SMOKE`; `/` respondió HTTP 404.
+- Una página recorrida; cero contenedores Wix detectados; widget `NOT_DETECTED`; un fallo de navegación y un error de consola.
+- Cero errores de página, fallos de recursos y fallos del widget.
+- Modo read-only; cero escrituras de negocio.
+- No prueba el nuevo código Velo: el commit de GitHub no se ha desplegado.
 
 No interpretar un fallo por secreto ausente como fallo funcional de Wix. Tampoco interpretar un workflow en verde como prueba de escrituras o conciliación: revisar siempre el informe y sus operaciones.
 
