@@ -19,6 +19,7 @@ const suites = [
   'wix.published-site.workflow.contract.test.mjs',
   'wix.published-site.tpv-runner.contract.test.mjs',
   'data.hooks.test.mjs',
+  'aeatFiscalLedger.test.mjs',
   'tpv.physical-ledger.contract.test.mjs',
   'tpv.session-summary.core.test.mjs',
   'dto.whitelist.test.mjs',

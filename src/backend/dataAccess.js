@@ -31,6 +31,7 @@ import {
     assertRemoveAllowed,
     assertBulkUpdateAllowed,
     assertBulkMutationDisabled,
+    assertAeatFiscalOutboxUpdate,
 } from "backend/dataAccessPolicy";
 
 const DATA_ACCESS_ERROR = "DATA_ACCESS_ERROR";
@@ -346,8 +347,15 @@ export function insertItem(collection, item) {
     return elevatedInsert(collection, item);
 }
 
-export function updateItem(collection, item) {
+export async function updateItem(collection, item) {
     assertUpdateAllowed(collection, item);
+    if (collection === "AeatFiscalOutbox") {
+        const previous = await getItem(collection, item?._id, CONSISTENCY.STRONG);
+        if (!previous) throw dataAccessError("AEAT_FISCAL_OUTBOX_UPDATE_TARGET_NOT_FOUND");
+        const next = { ...previous, ...item };
+        assertAeatFiscalOutboxUpdate(previous, next);
+        return elevatedUpdate(collection, next);
+    }
     return elevatedUpdate(collection, item);
 }
 

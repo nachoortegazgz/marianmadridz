@@ -51,6 +51,7 @@ const suites = [
   'controlOperativo.hooks.test.mjs',
   'fiscalLedgerWriters.locking.test.mjs',
   'fiscalLedgerLock.test.mjs',
+  'aeatFiscalLedger.test.mjs',
   'serviciosCatalogo.hooks.test.mjs',
   'events.backend-events.contract.test.mjs',
   'reservas.web.test.mjs',
