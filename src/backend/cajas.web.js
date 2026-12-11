@@ -69,7 +69,6 @@ import {
 } from "public/mmUtils";
 
 import { logger } from "backend/logger";
-import { getLifecycleRecordNature } from "backend/recordNature";
 import { normalizeError } from "backend/booking/bookingCore";
 import { _toPublicError } from "backend/responseUtils";
 import { logAuditEvent } from "backend/audit";
@@ -566,7 +565,6 @@ function _generateVerificationQR(numSerieFactura, nifEmisor, fechaExpedicionFact
 async function _getLastMovement() {
     const res = await dalQuery(MOVIMIENTOS_CAJA_COL)
         .gt("sequenceNumber", 0)
-        .eq("recordNature", getLifecycleRecordNature())
         .ne("recordSource", TPV_LEDGER_SOURCE)
         .descending("sequenceNumber")
         .limit(20)
@@ -1601,7 +1599,6 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
     try {
         let movements = await dalQuery(MOVIMIENTOS_CAJA_COL)
             .gt("sequenceNumber", 0)
-            .eq("recordNature", getLifecycleRecordNature())
             .ne("recordSource", TPV_LEDGER_SOURCE)
             .ascending("sequenceNumber")
             .limit(batchSize)
@@ -1627,15 +1624,6 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                 checked += 1;
                 const movementId = mov?._id || null;
                 const invoiceNumber = readInvoiceNumber(mov);
-                if (mov?.recordNature !== getLifecycleRecordNature()) {
-                    unverifiable.push({
-                        movementId,
-                        numSerieFactura: invoiceNumber,
-                        reason: "RECORD_NATURE_UNCLASSIFIED",
-                    });
-                    expectedPreviousHash = _safeTrim(mov?.hash).toLowerCase() || expectedPreviousHash;
-                    continue;
-                }
                 const hash = _safeTrim(mov?.hash).toLowerCase();
                 const previousRecordHash = _safeTrim(mov?.previousRecordHash).toLowerCase();
 
