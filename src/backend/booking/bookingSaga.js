@@ -1142,7 +1142,18 @@ export async function executeBookingSaga(unsafePayload) {
         }
 
         const serviceRes = await _getServiceBySlugOrIdInternal(serviceId, traceId);
-        const serviceConfig = (serviceRes && serviceRes.data) || {};
+        if (!serviceRes || serviceRes.status !== "SUCCESS" || !serviceRes.data) {
+            throw createBookingError(
+                ERROR_CODES.SERVICE_NOT_FOUND,
+                "Service configuration could not be loaded from ServiciosCatalogo.",
+                {
+                    traceId: traceId,
+                    serviceId: serviceId,
+                    serviceLookupCode: serviceRes?.error?.code || null,
+                }
+            );
+        }
+        const serviceConfig = serviceRes.data;
 
         // The public SiteMember writer must honor the native Bookings service
         // onlineBooking flag. ServiciosCatalogo.onlinePayment is a payment
