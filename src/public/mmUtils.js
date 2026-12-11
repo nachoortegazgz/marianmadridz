@@ -38,7 +38,6 @@ export const CURRENCY_CONFIG = Object.freeze({
 export const SLOT_SEARCH = Object.freeze({
     DIAS_LIMITE: 15,
     MINUTOS_TOLERANCIA: 120,
-    MINUTOS_MAX_HUECO_DUAL: 120
 });
 
 export const BOOKINGS_ADDON_CONFIG = Object.freeze({
@@ -335,18 +334,6 @@ export function toUtcRange(startLocal, endLocal) {
     return Object.freeze({ startUtc, endUtc });
 }
 
-export function computeGapMinutes(firstEndUtc, secondStartUtc) {
-    if (!(firstEndUtc instanceof Date) || !(secondStartUtc instanceof Date)) return null;
-    if (Number.isNaN(firstEndUtc.getTime()) || Number.isNaN(secondStartUtc.getTime())) return null;
-    const gap = Math.round((secondStartUtc.getTime() - firstEndUtc.getTime()) / MS_PER_MINUTE);
-    return Number.isFinite(gap) ? gap : null;
-}
-
-export function isDualGapWithinLimit(gapMinutes) {
-    if (!Number.isFinite(Number(gapMinutes))) return false;
-    const gap = Number(gapMinutes);
-    return gap >= 0 && gap <= SLOT_SEARCH.MINUTOS_MAX_HUECO_DUAL;
-}
 
 /* --------------------------------------------------------------------------
  * Duraciones y slots
