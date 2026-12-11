@@ -182,6 +182,35 @@ function numberOrZero(value, minimum = 0) {
     return Number.isFinite(parsed) && parsed >= floor ? parsed : 0;
 }
 
+/**
+ * Read an explicit, finite, non-negative duration in minutes.
+ * Missing, blank, unsupported and invalid values are never coerced to zero.
+ */
+export function readNonNegativeMinutes(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        (typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && value.trim() === "")
+    ) {
+        return null;
+    }
+    const minutes = Number(value);
+    return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
+}
+
+/**
+ * Parse the catalog dual-service flag without inferring it from linkedPhases.
+ * Boolean false is the explicit simple-service value; only true and "true"
+ * enable dual service. Any other supplied representation is invalid.
+ */
+export function parseAllowCombine(value) {
+    if (value === undefined || value === null) return false;
+    if (value === true || value === "true") return true;
+    if (value === false) return false;
+    return null;
+}
+
 export function _roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
     const validType = typeof value === "number" || typeof value === "string";
     const nonEmptyString = typeof value !== "string" || value.trim().length > 0;
@@ -340,11 +369,18 @@ export function resolveExpectedSlotMinutes(serviceConfig = {}) {
 }
 
 export function computeTotalDuration(serviceConfig = {}) {
-    const phase1 = numberOrZero(serviceConfig.phase1Duration);
-    const exposure = numberOrZero(serviceConfig.exposureDuration);
-    const phase2 = numberOrZero(serviceConfig.phase2Duration);
-    const sum = phase1 + exposure + phase2;
-    return sum > 0 ? sum : null;
+    const allowCombine = parseAllowCombine(serviceConfig.allowCombine);
+    const phase1 = readNonNegativeMinutes(serviceConfig.phase1Duration);
+    if (allowCombine === null || phase1 === null) return null;
+    if (!allowCombine) return phase1;
+
+    const exposure = readNonNegativeMinutes(serviceConfig.exposureDuration);
+    const phase2 = readNonNegativeMinutes(serviceConfig.phase2Duration);
+    const total = readNonNegativeMinutes(serviceConfig.totalDuration);
+    if (exposure === null || phase2 === null || total === null) return null;
+
+    const expectedTotal = phase1 + exposure + phase2;
+    return total === expectedTotal ? expectedTotal : null;
 }
 
 export function validateSlotDuration({ serviceConfig = {}, startLocal, endLocal } = {}) {

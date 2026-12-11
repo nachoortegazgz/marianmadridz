@@ -19,7 +19,7 @@ const IC = await import('backend/internalConfig');
 // ServiciosCatalogo dual: exposureDuration is mandatory and may explicitly be 0.
 // -----------------------------------------------------------------------------
 
-test('HOOK-SVC-DUAL-01 requires explicit numeric exposureDuration', () => {
+test('HOOK-SVC-DUAL-01 requires explicit non-negative exposureDuration and normalizes numeric strings', () => {
   const dualBase = {
     serviceId: 'a90462eb-dae7-4180-82ae-89aaa9cbb394',
     linkedPhases: '87b13644-36b4-4679-b15b-307100ad3cae',
@@ -30,8 +30,12 @@ test('HOOK-SVC-DUAL-01 requires explicit numeric exposureDuration', () => {
   };
   assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase }), /exposureDuration explicito/);
   assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: '' }), /exposureDuration explicito/);
-  assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: '40' }), /exposureDuration explicito/);
   assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: -1 }), /exposureDuration explicito/);
+
+  const numericString = { ...dualBase, exposureDuration: '40' };
+  assert.doesNotThrow(() => H.ServiciosCatalogo_beforeInsert(numericString));
+  assert.equal(numericString.exposureDuration, 40);
+
   assert.doesNotThrow(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: 40 }));
   assert.doesNotThrow(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: 0, totalDuration: 110 }));
 });
