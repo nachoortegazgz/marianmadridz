@@ -31,6 +31,12 @@ La gestoría tiene acceso directo de lectura al repositorio fuente y produce lib
 
 ## 2. Fuentes de autoridad y precedencia
 
+1. ADR `ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md`: decisión vinculante sobre datos fuente atómicos, documentos originales y derivados de gestoría.
+2. `RAW-SOURCE-REPOSITORY-ACTION-PLAN.md`: gates y fases de implementación.
+3. `PROJECT-CANON.md`: principios generales y precedencia arquitectónica.
+4. ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md`: solo metadatos/columnas condicionales; no define la semántica del registro.
+5. Este dossier: detalle técnico subordinado al contrato raw-source.
+
 1. Normativa española vigente y especificaciones oficiales del organismo competente (BOE, AEAT, normativa laboral y contable aplicable).
 2. Documentación oficial Wix y contratos oficiales de Microsoft/otros proveedores.
 3. `docs/PROJECT-CANON.md`, `docs/STATE-NOW.md`, `docs/RELEASE-READINESS.md`.
