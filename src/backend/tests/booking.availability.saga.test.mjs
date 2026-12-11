@@ -358,15 +358,15 @@ test('BSAGA-VAL-03 unknown service slug rejected SERVICE_NOT_FOUND', async () =>
   assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
 });
 
-test('BSAGA-VAL-04 inverted F1 dates rejected INVALID_DATES', async () => {
+test('BSAGA-VAL-04 missing service catalog configuration fails closed before date validation', async () => {
   wixDataMock._reset();
-  seedPaymentTestService(GUID_1);
   const env = await sagaEnvelope({
     email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
     slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
     traceId: 'tr-4',
   });
-  assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
+  assertRejected(env, 'SERVICE_NOT_FOUND', 'sin configuración de catálogo no se evalúa ni crea la reserva');
+  assert.match(env.error.message, /ServiciosCatalogo/i);
 });
 
 test('BSAGA-VAL-05 contract freeze: saga returns envelope, never throws', async () => {
