@@ -24,6 +24,8 @@
 - [AEAT Phase 2B status](integraciones/AEAT-PHASE2B-STATUS-2026-12-11.md).
 - [Seguimiento post-fusión y gate Runtime (evidencia histórica, 2026-12-11)](audits/2026-12-11-post-merge-runtime-followup.md).
 
+- [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas, deuda de writer y paquete de pruebas predespliegue.
+
 ## Runtime y pruebas
 
 - [Preview Sandbox TPV runbook](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
