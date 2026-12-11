@@ -284,7 +284,7 @@ test("Wix Runtime workflows propagate the isolated Playwright module path throug
             relativePath + " must not redeclare the runner path in a step env expression",
         );
         assert.ok(
-            workflow.includes('test -n "${PLAYWRIGHT_MODULE_ROOT:-}"') || relativePath.includes("wix-booking-preview-runtime"),
+            workflow.includes('test -n "${PLAYWRIGHT_MODULE_ROOT:-}"'),
             relativePath + " must fail clearly if the propagated Playwright path is missing",
         );
     }
