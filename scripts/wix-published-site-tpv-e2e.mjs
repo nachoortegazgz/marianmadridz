@@ -20,6 +20,7 @@ const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim()
 const testCustomerPhone = String(process.env.WIX_QA_CUSTOMER_PHONE || "").trim();
 const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
 const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
+const noCustomerNotificationsConfirmed = process.env.WIX_TPV_NO_CUSTOMER_NOTIFICATIONS === "YES";
 const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
 
 function parseOpeningCash(value) {
@@ -72,7 +73,8 @@ if (writeMode) {
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records in Wix Preview Sandbox");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
-    assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after disabling or scoping Wix Automations");
+    assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
+    assert.ok(noCustomerNotificationsConfirmed, "E2E writes require WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES after verifying native Wix and app notifications are disabled or scoped to the QA identity; this flag does not disable notifications");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
     if (executionMode === "e2e") {
         assert.ok(testCustomerName, "E2E writes require WIX_QA_CUSTOMER_NAME in private secrets");
@@ -127,10 +129,11 @@ const report = {
     qaSiteConfirmed,
     externalEffectsGuarded,
     automationsGuarded,
+    noCustomerNotificationsConfirmed,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && externalEffectsGuarded &&
-        automationsGuarded && fictitiousTransactionsConfirmed &&
+        automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,

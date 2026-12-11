@@ -85,6 +85,9 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes("WIX_TPV_QA_SITE_CONFIRMED"));
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
+    assert.ok(source.includes("WIX_TPV_NO_CUSTOMER_NOTIFICATIONS"));
+    assert.ok(source.includes("this flag does not disable notifications"));
+    assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
     assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
     assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_SANDBOX"));
