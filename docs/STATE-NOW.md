@@ -351,3 +351,14 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Se retiraron los clasificadores por prefijo y los módulos auxiliares duplicados. Los alias `SIMULATED_TPV_*` y el valor histórico `PRUEBA` se conservan solo para lectura/migración; no son clasificadores de nuevas escrituras.
 - No se migraron registros antiguos, no se borró ni reinició CajaActual, no se modificaron permisos ni se publicó Wix.
 - `DATA_LIFECYCLE_MODE` permanece en `FASE_DESARROLLO`. La activación de bloqueos CRUD en `ACTIVIDAD_REAL`, el procedimiento de limpieza selectiva y el gate de publicación son trabajo separado y siguen pendientes.
+
+
+## Addendum — verificación M365 y CI offline — 2026-12-11 03:23 CET
+
+- Relectura en vivo de SharePoint con `admin@marianmadrid.es`: sitio `MarianMadridCumplimiento` accesible y bibliotecas `Documentos` / `MarianMadrid_RegistroFiscal` presentes. El drive fiscal coincide con el ID fijado en `PLAN-EJECUCION-M365-CAPA-EXTERNA-2026-12-11.md`.
+- La raíz fiscal contiene las ocho carpetas funcionales. En `08_Auditoria_y_Trazabilidad` se observan `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema` y `Logs_Integridad_HashChain`; Alertas y Logs están vacías.
+- Permisos leídos en la raíz: Propietarios `owner`, Integrantes `write`, Visitantes `read`. No se modificaron permisos ni se comprobó membresía individual.
+- PR #1052 sigue abierta Draft, HEAD observado `a0b94c27dfb063f6c3139f3e4de30981a81aed94`. Para ese HEAD: Backend offline quality gates SUCCESS, AEAT XML/XSD SUCCESS y Secret scanning SUCCESS. `npm audit` y el upload del informe permanecen SKIPPED.
+- No hay ejecución de app-only Wix Runtime, carga sintética ni read-back SHA-256 acreditados. El conector disponible es delegado y no prueba la identidad de aplicación Wix.
+- No se encontró herramienta conectada para administrar Power Automate; PA-C3-01/02 siguen sin crear/verificar. No se ha escrito ningún archivo en SharePoint en esta sesión.
+- Se actualiza el plan de ejecución M365 con la evidencia, límites y secuencia pendiente. No se fusionó PR, no se desplegó Wix, no se alteraron datos ni permisos y el estado productivo continúa NO-GO.
