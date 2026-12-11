@@ -1846,7 +1846,6 @@ export async function executeBookingSaga(unsafePayload) {
                     contactDetails: contactDetails,
                     totalParticipants: 1,
                 };
-                if (appointmentNote) bookingBodyF1.internalBusinessNote = appointmentNote;
                 if (bookedAddOns.length > 0) bookingBodyF1.bookedAddOns = bookedAddOns;
                 bookingBodyF1.selectedPaymentOption = isOnline
                     ? BOOKING_PAYMENT_OPTION.ONLINE
@@ -1935,7 +1934,6 @@ export async function executeBookingSaga(unsafePayload) {
                         totalParticipants: 1,
                         selectedPaymentOption: BOOKING_PAYMENT_OPTION.OFFLINE,
                     };
-                    if (appointmentNote) bookingBodyF2.internalBusinessNote = appointmentNote;
                     const f2IntentStarted = await updateBookingWriterIntent(
                         pairToken, "F2", "INTENT",
                         { writerCallStartedAt: new Date().toISOString() },
