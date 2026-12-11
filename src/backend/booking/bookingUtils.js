@@ -51,9 +51,7 @@ import {
     readDurationRange,
     resolveExpectedSlotMinutes,
     computeTotalDuration,
-    validateSlotDuration,
-    readNonNegativeMinutes,
-    parseAllowCombine
+    validateSlotDuration
 } from "public/mmUtils";
 
 // ============================================================================
@@ -68,9 +66,7 @@ export {
     readDurationRange,
     resolveExpectedSlotMinutes,
     computeTotalDuration,
-    validateSlotDuration,
-    readNonNegativeMinutes,
-    parseAllowCombine
+    validateSlotDuration
 
 };
 

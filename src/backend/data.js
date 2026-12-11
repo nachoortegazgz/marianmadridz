@@ -31,7 +31,7 @@ import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatF
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
-import { readNonNegativeMinutes, parseAllowCombine } from "backend/booking/bookingUtils";
+import { readNonNegativeMinutes, parseAllowCombine } from "public/mmUtils";
 
 const log = logger;
 
