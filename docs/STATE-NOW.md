@@ -408,3 +408,13 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - En la ejecución del commit 517006c, las nueve pruebas Graph offline pasaron; falló una aserción estática nueva por el literal de salto de línea del test. El contrato se ha corregido en el HEAD posterior.
 - El test de paginación también quedó corregido para contar exclusivamente los POST a Graph, no la solicitud POST de OAuth.
 - Revalidar todos los workflows sobre el commit que resulte de este cambio documental.
+
+
+## M365 — revalidación posterior del 2026-12-11
+
+- SharePoint delegado autenticado como `admin@marianmadrid.es`; sitio y drive fiscal confirmados. Esto no sustituye la prueba app-only desde Wix Runtime.
+- ACL efectivas observadas en 05, 07 y 08: grupo Integrantes con `write`, Visitantes con `read`, Propietarios con `owner`. No se modificaron ni se auditaron miembros individuales. Bloquear datos laborales/reales hasta revisión de grupos y aislamiento.
+- `_QA_SINTETICO` no existe y no se creó: la acción disponible de creación no garantiza seleccionar el drive fiscal exacto. No se escribieron archivos ni carpetas.
+- Purview: catálogo de etiquetas accesible devolvió cero; licencias, retención y Records Management no quedan demostrados. Power Automate: no se encontró conector administrable; flujos PA-C3-01/02 pendientes de creación en portal.
+- PR #1052 sigue abierta Draft/no merge, HEAD `8e1eba8b548235f357bf62ffdb100839f0220cfc`; GitHub reporta `mergeable=false`. Cuatro workflows de ese HEAD: SUCCESS. No equivale a validación Runtime ni conformidad AEAT.
+- Sin cambios en Wix, Entra, secretos, permisos, datos ni producción. NO-GO para ingesta real.
