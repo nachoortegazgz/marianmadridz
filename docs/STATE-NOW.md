@@ -384,3 +384,28 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - **No comprobado:** E2E Wix Runtime → Graph app-only → SharePoint, hash read-back, permisos efectivos del gestor, retención/Records Management, auditoría y aceptación profesional. No se habilita producción por la fusión documental.
 - CI de la cabeza de PR #1076 antes de merge: `Backend quality gates` SUCCESS y `Gitleaks full-history scan` SUCCESS. No hubo cambios de código de ejecución ni despliegue Wix.
 - **SharePoint — ubicación ADR pendiente:** se comprobó que la copia `ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md` quedó en la biblioteca genérica `Documentos`, dentro de una carpeta con nombre `MarianMadrid_RegistroFiscal`; no está en la biblioteca fiscal real. El intento de carga en la biblioteca correcta devolvió 403 Access denied. El intento de retirar la copia mal ubicada no pudo resolverse con el conector (404); requiere limpieza manual por administrador. No confundir esa copia con publicación correcta del ADR en la biblioteca fiscal.
+
+
+## 13. Fase 3 AEAT — gateway TEST_EXTERNAL (actualización 2026-12-11)
+
+**Rama:** `feat/aeat-phase3-gateway-worker` · **PR:** [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074), abierta y sin fusionar.
+
+### Código candidato implementado
+- Gateway FastAPI autenticado con HMAC-SHA256, timestamp y nonce anti-replay.
+- Postgres como cola técnica durable, leases, reclamación concurrente y pacing global de al menos 60 segundos, respetando `TiempoEsperaEnvio`.
+- XML, XML original de ConsultaLR e identidad legal del obligado cifrados con Fernet; huella HMAC para idempotencia. Resumen AEAT minimizado: sin CSV ni descripciones libres.
+- Worker mTLS SOAP 1.1 en endpoint oficial TEST, TLS 1.2+, sin configuración PRODUCTION.
+- Parser de remisión y ConsultaLR contra XSD fijados. Resultado de transporte separado del estado fiscal; resultados inciertos requieren ConsultaLR y nunca provocan reenvío ciego.
+- Puente Wix con HMAC, WebMethods y transición de outbox condicionada a conciliación. El cron no se activa mientras falten las colecciones CMS.
+
+### Verificaciones
+- Python CI del gateway: SUCCESS, 12 tests de validador y 18 tests de gateway; compilación Python y bundle XSD offline.
+- Backend offline Wix: última ejecución completa todavía pendiente de resultado final tras cambios en snapshot y puente; no marcar PASS.
+- No hay ejecución Wix Runtime/Preview, mTLS real ni envío AEAT.
+
+### Bloqueos externos que impiden declarar Fase 3 operativa
+- La lectura Wix Data Collections devolvió 42 colecciones y no encontró `AeatFiscalLedger` ni `AeatFiscalOutbox`. El contrato pendiente está en `docs/integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md`.
+- Blueprint Render `exs-dcdqnqmk1f9s739jn5h0` creado con `autoSync=false`; el plan falló con `need_payment_info`. No hay servicios ni Postgres nuevos. El servicio existente `nacho-prueba-repository` no se reutiliza.
+- Falta certificado cliente AEAT de pruebas y sus Secret Files.
+
+**No se ha escrito CMS Live, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código candidato; integración operativa NO-GO. PRODUCTION permanece bloqueado.**
