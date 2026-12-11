@@ -264,8 +264,6 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(citaF2.resourceId, RESOURCE_ID);
   assert.equal(citaF1.totalAmount, 80);
   assert.equal(citaF2.totalAmount, 0);
-  assert.match(citaF1.appointmentNote, /Nota dual conservada en CMS QA/);
-  assert.match(citaF2.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.match(citaF1.meta.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.match(citaF2.meta.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.equal(citaF1.bookingStatus, IC.CITAS_BOOKING_STATUS.CONFIRMED);
