@@ -69,6 +69,7 @@ import {
 } from "public/mmUtils";
 
 import { logger } from "backend/logger";
+import { RECORD_NATURE } from "backend/recordNature";
 import { normalizeError } from "backend/booking/bookingCore";
 import { _toPublicError } from "backend/responseUtils";
 import { logAuditEvent } from "backend/audit";
@@ -565,7 +566,7 @@ function _generateVerificationQR(numSerieFactura, nifEmisor, fechaExpedicionFact
 async function _getLastMovement() {
     const res = await dalQuery(MOVIMIENTOS_CAJA_COL)
         .gt("sequenceNumber", 0)
-        .ne("recordSource", "SMOKE_TEST")
+        .ne("recordNature", RECORD_NATURE.SYNTHETIC_TEST)
         .ne("recordSource", TPV_LEDGER_SOURCE)
         .descending("sequenceNumber")
         .limit(20)
