@@ -137,3 +137,19 @@ No se ha publicado Wix ni modificado CMS, SharePoint, pasarela, automatizaciones
 - `[No comprobado]`: evidencia insuficiente.
 
 Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [RUNTIME-TEST-PLAN](../tests/runtime/RUNTIME-TEST-PLAN.md). Las auditorías históricas son evidencia fechada, no lecturas live actuales.
+
+
+---
+
+## Actualización AEAT QR tras merge #1129 — 2026-12-11
+
+**Main:** `575edc8f9846cdebe60f7d19723961b94465fd2a`. **Release:** **NO-GO fiscal y comercial**.
+
+- PR #1129 fusionada por squash en main. Port selectivo de la antigua #1072: generador SVG QR para URL AEAT ya construida, TEST_EXTERNAL-only, allowlist de host/rutas de pruebas, corrección M, zona silenciosa de cuatro módulos, tamaño predeterminado 35 mm (rango 30–40 mm), dependencia `qrcode==7.4.2`, tests y workflow de validador/gateway.
+- CI PR #1129: Backend offline quality gates SUCCESS [run 48865094126]; total 143 suites / 1.261 PASS / 0 FAIL; Layer 1, Layer 2, verificadores SDK y ESLint SUCCESS. `npm audit` SKIPPED.
+- AEAT validator + gateway SUCCESS [run 48865094002]: validador 16 tests OK; gateway 20 tests OK; seis XSD compilados; bundle SHA-256 `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`. Gitleaks PR SUCCESS [run 48865094016].
+- PR #1072 cerrada como supersedida por #1129; no se fusionó su rama antigua (98 commits detrás de main).
+- PR #1052 permanece abierta en Draft y sin merge. Comparación observada contra main: 246 commits ahead / 119 behind, 76 archivos con cambios cruzados en backend AEAT, políticas de acceso, TPV/Caja, Bookings, SharePoint y documentación. No es seguro fusionarla en bloque; requiere inventario y extracción selectiva por módulo/contrato.
+- Límites: el SVG no está integrado en factura/PDF Wix; no hay decodificación óptica, prueba de impresión, ejecución Wix Runtime, llamadas AEAT ni aceptación fiscal. PRODUCTION sigue bloqueado.
+- No se han modificado CMS, secretos, Render, SharePoint, pasarela ni publicación Wix. El merge GitHub no sincroniza ni publica código Velo en Wix.
+- Tras el merge, el workflow Gitleaks push está en ejecución. El workflow Preview Sandbox asociado al push terminó con cero jobs; no constituye prueba Runtime ni fallo del QR. El CI de PR anterior sí quedó SUCCESS.
