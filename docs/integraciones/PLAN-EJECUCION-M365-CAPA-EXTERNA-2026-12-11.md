@@ -269,3 +269,16 @@ El resultado de esta sesión es **acceso delegado confirmado y CI offline confir
 - Se añaden pruebas offline para token obtenido + 403 de sitio, retry 429, seguimiento de @odata.nextLink, upload 413, respuesta 201 sin item.id y límite de tamaño.
 - Se añade prueba de Outbox que acredita eventos append-only PENDING y VERIFIED para el mismo artefacto sin actualizar el evento inicial.
 - Pendiente: ejecutar Actions sobre el commit resultante y corregir cualquier fallo observado. Ningún test offline sustituye la prueba Wix Runtime → Graph real.
+
+
+## Revalidación operativa M365 — 2026-12-11 (sesión posterior)
+
+- Identidad delegada del conector SharePoint confirmada: `admin@marianmadrid.es`. Esta sesión acredita acceso delegado, no la identidad app-only de Wix.
+- Sitio `MarianMadridCumplimiento` y biblioteca `MarianMadrid_RegistroFiscal` resueltos de nuevo. El ID de biblioteca coincide con el configurado en la arquitectura; `Documentos` es un drive distinto y no debe usarse como destino alternativo.
+- La raíz de la biblioteca vuelve a mostrar las ocho carpetas funcionales. No existe `_QA_SINTETICO`; no se ha creado porque la acción de creación disponible no permite fijar inequívocamente el drive fiscal y podría resolver contra la biblioteca predeterminada del sitio.
+- Lectura de permisos efectivos en `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`: Propietarios = owner, Integrantes = write, Visitantes = read. No se expandió la membresía de grupos. Mantener bloqueada la ingesta de información laboral y evitar datos reales en 05 hasta aislar permisos y revisar miembros.
+- En `05_Paquetes_Gestoria_Trimestral` solo se observó la subcarpeta `2026-T4`; en `07_Laboral_RD8_2019`, `2026`. En `08_Auditoria_y_Trazabilidad` existen las carpetas ADRs, Alertas y Logs; Alertas y Logs están vacías. La carpeta ADRs contiene un archivo Markdown con historial 1.0 y 2.0; esto acredita historial de versiones de ese archivo, no la política de versionado/retención de toda la biblioteca.
+- El catálogo Graph de etiquetas de sensibilidad devolvió cero etiquetas. Es resultado del catálogo accesible al conector, no prueba de ausencia de licencia o de configuración completa de Purview.
+- Búsqueda del complemento Power Automate no encontró una integración instalable/operable desde esta sesión. No hay herramienta conectada para crear o administrar cloud flows; PA-C3-01/02 siguen pendientes de creación manual en el portal Power Automate.
+- GitHub PR #1052: abierta, Draft, sin merge; HEAD `8e1eba8b548235f357bf62ffdb100839f0220cfc`; 244 commits y 76 archivos cambiados. GitHub devuelve `mergeable=false`, por lo que requiere diagnóstico del estado de merge antes de cualquier revisión final. Los cuatro workflows del HEAD consultado figuran SUCCESS.
+- Sin escritura de archivos en SharePoint, cambios de ACL, cambios de secretos/Entra, configuración Purview, creación de flujos, despliegue Wix ni envío AEAT. Estado operativo: NO-GO para datos reales.
