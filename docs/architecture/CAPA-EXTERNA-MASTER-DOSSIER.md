@@ -318,3 +318,15 @@ Orden óptimo: (1) corregir y probar FINDING-001/002; (2) obtener software, plan
 - Estado de entrega devuelto por la aplicación: `PENDING_CONFIGURATION`. Esto significa evento en cola, no archivo subido. El adaptador Microsoft Graph, la consulta de configuración de secretos y la lectura de vuelta SHA-256 están implementados en código; su ejecución real sigue pendiente de credenciales y permisos de SharePoint.
 - La lectura de la colección se mantiene protegida por `requireMarianManager`; el acceso Wix SiteMember no sustituye la autorización de rol.
 - La validación en Wix Preview y la escritura real de un evento aún deben ejecutarse antes de considerar el flujo E2E validado.
+
+## Addendum vinculante — repositorio de fuentes atómicas (2026-12-11)
+
+La decisión actualizada está definida en [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y su ejecución en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md). Esta decisión prevalece sobre cualquier descripción anterior de la biblioteca como destino de registros contables/fiscales ya agregados o transformados.
+
+`MarianMadrid_RegistroFiscal` conservará hechos fuente independientes y documentos originales, con sus IDs, procedencia, fechas diferenciadas, versiones y hashes. No se infieren hechos ni se convierten reservas, pedidos, pagos, devoluciones, facturas, fichajes o movimientos en otros tipos de hecho. Las correcciones son nuevos eventos/documentos relacionados. Wix Apps/CMS sigue siendo SSOT de cada dominio; SharePoint es custodia complementaria y no escribe de vuelta en Wix.
+
+El gestor/contable accede a las fuentes y genera libros, asientos, clasificaciones, conciliaciones, declaraciones e informes en zona derivada separada. La aplicación no decide cuentas PGC, deducibilidad, devengo ni tratamiento fiscal en el registro fuente. Power Automate se limita a validar recepción, alertar y mantener estados auxiliares; no modifica la fuente ni los ledgers Wix.
+
+Se preserva el árbol histórico. No mover, renombrar ni reclasificar documentos existentes sin inventario y aprobación. El gestor tendrá lectura sobre fuentes y escritura solo en derivados; los permisos reales, versionado, auditoría, retención y protección contra eliminación siguen pendientes de prueba. Append-only de aplicación no equivale a WORM de SharePoint.
+
+**Impacto:** los exportadores actuales que preparan paquetes agregados no se consideran canal suficiente para cumplir esta decisión. Antes de habilitar entregas debe inventariarse cobertura por writer/proceso, definir contratos raw versionados por dominio, probar igualdad/round-trip y read-back SHA-256, y separar claramente fuente, ledger de entrega y derivados profesionales. Ningún cambio activa por sí mismo Graph Runtime, crons, Power Automate, remisión AEAT o producción.
