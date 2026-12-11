@@ -331,7 +331,7 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 
 ## Validación final de clasificación unificada — 2026-12-11
 
-- HEAD de PR #1052: `ea7f56c3d422959f9d679b60aff616b56cfc5c5a`; PR abierta en Draft, sin merge ni despliegue.
+- Último HEAD funcional validado en CI: `ea7f56c3d422959f9d679b60aff616b56cfc5c5a`; después solo se añadieron notas/documentación. PR #1052 sigue abierta en Draft, sin merge ni despliegue.
 - Backend offline quality gates: SUCCESS — 137 suites / 1.194 tests / 0 fallos; Layer 1: 41 suites / 555 tests; Layer 2: 24 suites / 291 tests.
 - AEAT XML/XSD: SUCCESS. Gitleaks: SUCCESS. npm audit y publicación del informe siguen SKIPPED por configuración del workflow.
 - El campo `recordNature:TEXT` opcional está verificado en las seis colecciones nativas clasificadas. Cuatro campos se añadieron en Wix; no se modificaron items ni permisos.
