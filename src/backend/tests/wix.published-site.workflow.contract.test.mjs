@@ -253,10 +253,14 @@ test("active non-fiscal workflows use explicit Bash, traceable run names and imm
     }
 });
 
-test("secret scanning publishes a result summary and distinguishes cancellation from failure", async () => {
-    const workflow = await readFile(new URL("../../../.github/workflows/secret-scan.yml", import.meta.url), "utf8");
-    assert.match(workflow, /name: Publish secret scanning summary/);
-    assert.match(workflow, /\$GITHUB_STEP_SUMMARY/);
-    assert.match(workflow, /steps\.gitleaks\.outcome/);
-    assert.match(workflow, /job\.status == 'cancelled' && 'error'/);
+test("security and offline quality commit statuses distinguish cancellation from failure", async () => {
+    const secretScan = await readFile(new URL("../../../.github/workflows/secret-scan.yml", import.meta.url), "utf8");
+    assert.match(secretScan, /name: Publish secret scanning summary/);
+    assert.match(secretScan, /\$GITHUB_STEP_SUMMARY/);
+    assert.match(secretScan, /steps\.gitleaks\.outcome/);
+    assert.match(secretScan, /job\.status == 'cancelled' && 'error'/);
+
+    const backendQuality = await readFile(new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url), "utf8");
+    assert.match(backendQuality, /job\.status == 'cancelled' && 'error'/);
+    assert.match(backendQuality, /Backend quality gates cancelled/);
 });
