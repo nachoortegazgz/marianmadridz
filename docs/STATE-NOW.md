@@ -331,6 +331,7 @@ Este corte sustituye los estados anteriores de PR, SHA y fase AEAT. La consulta 
 - PR [#1065](https://github.com/nachoortegazgz/marianmadridz/pull/1065): MERGED por squash; commit `a74f38718d5d281ef0ab7f91763e94210dfafd41`. Desactiva notificaciones de participantes y recordatorios SMS en los writers Bookings V2 de creación, cancelación compensatoria y reprogramación.
 - PR [#1059](https://github.com/nachoortegazgz/marianmadridz/pull/1059): MERGED; Fase 2B-1a, commit `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`.
 - PR [#1061](https://github.com/nachoortegazgz/marianmadridz/pull/1061) y [#1062](https://github.com/nachoortegazgz/marianmadridz/pull/1062): consolidación documental y cierre, ya integrados antes de este corte.
+- PR [#1067](https://github.com/nachoortegazgz/marianmadridz/pull/1067): MERGED; consolidación documental de Fase 2B-1b y estado de Fases 3/4, commit `c4e2a4747962cc25af0870d4cafbd9d0c76a2f3d`.
 
 ### PR abiertas — consulta actual
 
