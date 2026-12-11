@@ -7,22 +7,44 @@ const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.ym
 const previewWorkflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 const smokeUrl = new URL("../../../scripts/wix-runtime-site-smoke.mjs", import.meta.url);
 
-test("published-site smoke runs only on main push or explicit dispatch and never invokes Wix Preview", async () => {
+test("published-site smoke runs read-only on main after booking and TPV code changes", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
+    assert.match(workflow, /branches: \[main\]/);
+    for (const path of [
+        "src/backend/booking/**",
+        "src/backend/reservas.web.js",
+        "src/backend/tpv/**",
+        "src/pages/**",
+        "src/public/**",
+        "#htmlTPV.txt",
+    ]) {
+        assert.ok(workflow.includes(path), "published smoke trigger must include " + path);
+    }
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
 
 
-test("Wix Preview Sandbox workflow requires authenticated state and performs read-only checks", async () => {
+test("Wix Preview Sandbox workflow runs read-only on main TPV changes and supports manual URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
+    assert.match(workflow, /^  push:/m);
+    assert.match(workflow, /branches: \[main\]/);
     assert.match(workflow, /^  workflow_dispatch:/m);
+    for (const path of [
+        ".github/workflows/wix-preview-sandbox-tpv.yml",
+        "src/backend/tpv/**",
+        "src/pages/**",
+        "src/public/**",
+        "#htmlTPV.txt",
+    ]) {
+        assert.ok(workflow.includes(path), "Preview trigger must include " + path);
+    }
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.ok(workflow.includes('WIX_PREVIEW_URL: ${{ inputs.preview_url }}'));
+    assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
