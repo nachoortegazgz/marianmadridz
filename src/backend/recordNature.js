@@ -64,11 +64,12 @@ export function shouldApplyFiscalDomainValidation(item) {
 
 
 export function assertRecordNatureUnchanged(previous, next) {
-    if (!previous || !next || previous.recordNature !== next.recordNature ||
-        !VALID_NATURES.includes(previous.recordNature)) {
+    if (!previous || !next || previous.recordNature !== next.recordNature) {
         throw Object.assign(new Error("RECORD_NATURE_IMMUTABLE"), {
             code: "RECORD_NATURE_IMMUTABLE",
         });
     }
+    // Historical/unclassified Wix projections remain unclassified on update.
+    // This preserves native sync without silently migrating the old record.
     return next;
 }
