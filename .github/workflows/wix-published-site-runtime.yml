@@ -90,11 +90,10 @@ jobs:
           NODE
 
       - name: Run read-only smoke against the published website
-        env:
-          PLAYWRIGHT_MODULE_ROOT: ${{ runner.temp }}/playwright/node_modules
         run: |
           set -euo pipefail
           test "$WIX_RUNTIME_URL" = "https://www.marianmadrid.es"
+          test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-runtime-site-smoke.mjs
 
