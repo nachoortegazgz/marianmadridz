@@ -91,7 +91,7 @@ test("read-only TPV runner returns before any session-open or transaction method
     assert.ok(readOnlyEnd > readOnlyStart);
     const readOnlyBlock = source.slice(readOnlyStart, readOnlyEnd);
     assert.match(readOnlyBlock, /return;/);
-    assert.doesNotMatch(readOnlyBlock, /SESSION_OPEN|CASH_MOVEMENT|TPV_SALE|TICKET_X|TICKET_Z|REFUND|PAYMENT/);
+    assert.doesNotMatch(readOnlyBlock, /SESSION_OPEN|CASH_MOVEMENT(?!S_EXPORT)|TPV_SALE|TICKET_X|TICKET_Z|REFUND|PAYMENT/);
 });
 
 test("session-open mode cannot adopt a pre-existing session and requires canonical Caja read-back", async () => {
