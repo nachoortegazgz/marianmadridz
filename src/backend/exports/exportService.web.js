@@ -25,7 +25,7 @@ function errorResult(code, traceId, message) {
  * integration outbox; this does not upload to SharePoint or send email.
  */
 export const prepareExternalRegistryPackage = webMethod(
-    Permissions.SiteMember,
+    Permissions.Admin,
     async (period = {}) => {
         const traceId = makeTraceId("c3-export");
         try {
@@ -72,7 +72,7 @@ export const prepareExternalRegistryPackage = webMethod(
 
 /** Admin-only read of the C3 append-only outbox. */
 export const getExternalIntegrationEvents = webMethod(
-    Permissions.SiteMember,
+    Permissions.Admin,
     async (options = {}) => {
         const traceId = makeTraceId("c3-outbox-list");
         try {
@@ -95,7 +95,7 @@ export const getExternalIntegrationEvents = webMethod(
 
 /** Admin-only direct retry, using the same idempotent backend core as cron. */
 export const deliverExternalRegistryPackage = webMethod(
-    Permissions.SiteMember,
+    Permissions.Admin,
     async (request = {}) => {
         const traceId = makeTraceId("c3-delivery");
         try {
@@ -131,7 +131,7 @@ export const deliverExternalRegistryPackage = webMethod(
 
 /** Admin-only, read-only Graph app-only diagnostic. Never returns secrets or tokens. */
 export const verifyExternalSharePointConnection = webMethod(
-    Permissions.SiteMember,
+    Permissions.Admin,
     async () => {
         const traceId = makeTraceId("c3-graph-health");
         try {

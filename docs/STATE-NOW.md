@@ -386,3 +386,11 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Se amplía el workflow AEAT XML validator tests para ejecutarse en pull_request contra main y en workflow_dispatch, además de su push de la rama de validación.
 - Objetivo: que la suite Python/XSD del validador oficial también se ejecute en la PR de integración, no solo el workflow combinado XML/XSD.
 - La ejecución se considera acreditada únicamente si aparece asociada al HEAD final de PR #1052.
+
+
+## Addendum C3 — ajuste final de autorización y test pagination — 2026-12-11
+
+- Se corrige el test de paginación para excluir el POST OAuth de login.microsoftonline.com al contar los POST de Graph; la prueba debe verificar que la búsqueda paginada no crea la carpeta si ya existe en la página siguiente.
+- Los cuatro webMethods de administración C3 (preparación, lectura Outbox, entrega manual y diagnóstico Graph) quedan restringidos por Permissions.Admin además de mantener requireMarianManager y rate limit.
+- Se añade contrato estático para asegurar el nivel Wix Admin en los cuatro métodos.
+- La validación CI debe repetirse sobre el nuevo HEAD; no se atribuye SUCCESS a ejecuciones previas.

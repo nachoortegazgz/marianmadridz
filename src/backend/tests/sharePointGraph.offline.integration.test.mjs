@@ -163,7 +163,7 @@ test("Graph folder listing follows nextLink and discovers the QA folder on page 
     const result = await uploadAndVerifySharePointPackage(artifact);
     assert.equal(result.itemId, "file-qa");
     assert.ok(calls.some((call) => call.search.includes("page=2")));
-    assert.equal(calls.filter((call) => call.method === "POST").length, 0);
+    assert.equal(calls.filter((call) => call.host === "graph.microsoft.com" && call.method === "POST").length, 0);
 });
 
 test("Graph upload maps an HTTP 413 response to a stable failure without read-back", async () => {
