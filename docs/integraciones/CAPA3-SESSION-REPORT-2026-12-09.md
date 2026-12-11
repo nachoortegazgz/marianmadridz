@@ -1,5 +1,7 @@
 # Informe de avance — Capa 3 Wix → SharePoint
 
+> **Corte histórico 2026-12-09:** las verificaciones y métricas siguientes describen el estado observado ese día. No acreditan el modelo raw-source aprobado el 2026-12-11, la cobertura por evento, permisos actuales ni pruebas Runtime posteriores. Para las decisiones vigentes consultar [ADR raw-source](../architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [plan](../architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md) y [STATE-NOW](../STATE-NOW.md).
+
 Fecha de corte: 2026-12-09  
 Repositorio: nachoortegazgz/marianmadridz
 
