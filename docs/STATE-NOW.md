@@ -23,7 +23,7 @@ Main integra #1102, #1103, #1105, #1106, #1107, #1108, #1111, #1112 y #1113, ade
 
 **CI de PR #1113:** Backend quality gates SUCCESS — [run 48827372704](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827372704); Gitleaks SUCCESS — [run 48827372707](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827372707).
 
-**CI post-merge del checkpoint #1113:** Gitleaks SUCCESS — [run 48827659900](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827659900); Backend quality gates estaba IN_PROGRESS en la última consulta — [run 48827659975](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827659975). No declarar CI post-merge completo hasta que termine.
+**CI post-merge del checkpoint #1113:** Gitleaks SUCCESS — [run 48827659900](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827659900); Backend quality gates SUCCESS — [run 48827659975](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48827659975).
 
 ## Wix Runtime y pruebas
 
