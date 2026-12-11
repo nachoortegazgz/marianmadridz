@@ -516,7 +516,9 @@ export async function _getServiceBySlugOrIdInternal(slugOrId, externalTraceId = 
         return {
             status: "ERROR", data: null,
             error: {
-                code: e?.code || "DATABASE_ERROR",
+                code: e?.code === "INVALID_EXPOSURE_DURATION"
+                    ? "INVALID_EXPOSURE_DURATION"
+                    : "DATABASE_ERROR",
                 message: e?.message || "Error al consultar la base de datos.",
                 traceId,
             },
