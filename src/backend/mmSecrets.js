@@ -37,6 +37,8 @@ export const SECRETS = Object.freeze({
     GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
     GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
     GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
+    // Explicit opt-in for synthetic-only SharePoint delivery tests.
+    GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY",
     // SharePoint paths derive from the verified library schema in sharePointGraph.js.
 
     // CERO-DEUDA ZC-07: eliminados AUTH_JWT_KEY (securityEngine ya no

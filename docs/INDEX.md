@@ -51,3 +51,8 @@ Los snapshots fechados, auditorías y handoffs de `archive/` se conservan como e
 - [ADR: repositorio de datos fuente atómicos](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md)
 - [Plan de acción y criterios de aceptación](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md)
 - [Arquitectura física de SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md)
+
+- [Inventario P0 de fuentes y writers](audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md)
+- [Contratos de eventos raw por dominio](architecture/RAW-SOURCE-EVENT-CONTRACTS.md)
+- [Matriz de acceso fuentes/derivados](architecture/RAW-SOURCE-ACCESS-MATRIX.md)
+- [Preparación QA sintética SharePoint](integraciones/CAPA3-SAFE-QA-READINESS-2026-12-11.md)
