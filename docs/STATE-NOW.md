@@ -401,3 +401,10 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Se corrigió el contrato estático de permisos para comparar el salto de línea real en el código de los cuatro webMethods C3.
 - La última ejecución del commit previo detectó una única aserción errónea en el test de paginación (contaba el POST de OAuth como si fuera POST Graph); se corrigió para contar únicamente llamadas a graph.microsoft.com.
 - El HEAD actual debe obtener ejecuciones nuevas; los resultados previos de c92c94f no se atribuyen al commit final.
+
+
+## Nota de seguimiento de CI — 2026-12-11
+
+- En la ejecución del commit 517006c, las nueve pruebas Graph offline pasaron; falló una aserción estática nueva por el literal de salto de línea del test. El contrato se ha corregido en el HEAD posterior.
+- El test de paginación también quedó corregido para contar exclusivamente los POST a Graph, no la solicitud POST de OAuth.
+- Revalidar todos los workflows sobre el commit que resulte de este cambio documental.
