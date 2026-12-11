@@ -515,7 +515,11 @@ export async function _getServiceBySlugOrIdInternal(slugOrId, externalTraceId = 
         log.error("Error in getServiceBySlugOrId", { error: e?.message, traceId });
         return {
             status: "ERROR", data: null,
-            error: { code: "DATABASE_ERROR", message: e?.message || "Error al consultar la base de datos." },
+            error: {
+                code: e?.code || "DATABASE_ERROR",
+                message: e?.message || "Error al consultar la base de datos.",
+                traceId,
+            },
         };
     }
 }
@@ -590,6 +594,16 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
             ["totalDuration", rawTotalDuration],
         ];
         for (const [field, value] of dualDurations) {
+            if (field === "exposureDuration") {
+                if (normalizeExposureDurationMinutes(value) === null) {
+                    const error = new Error(
+                        "ServiciosCatalogo invalid: dual service exposureDuration must be an explicit non-negative number of minutes"
+                    );
+                    error.code = "INVALID_EXPOSURE_DURATION";
+                    throw error;
+                }
+                continue;
+            }
             if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
                 throw new Error(`ServiciosCatalogo invalid: dual service ${field} must be an explicit non-negative number`);
             }
@@ -1557,7 +1571,18 @@ export async function _resolveStaffForSlotInternal(params) {
         const svcRes = await _getServiceBySlugOrIdInternal(resolvedServiceId, traceId);
         const serviceCfg = svcRes?.data;
         if (!serviceCfg) {
-            return { status: "ERROR", data: null, error: { code: "SERVICE_CONFIG_MISSING", message: "Service not in catalog" } };
+            const invalidExposure = svcRes?.error?.code === "INVALID_EXPOSURE_DURATION";
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: invalidExposure ? "INVALID_EXPOSURE_DURATION" : "SERVICE_CONFIG_MISSING",
+                    message: invalidExposure
+                        ? svcRes.error.message
+                        : "Service not in catalog",
+                    traceId,
+                },
+            };
         }
         if (serviceCfg.clientHidden === true) {
             return { status: "ERROR", data: null, error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." } };
@@ -1858,7 +1883,18 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
     }
     const serviceRes = await _getServiceBySlugOrIdInternal(resolvedServiceId, traceId);
     if (!serviceRes || serviceRes.status !== "SUCCESS" || !serviceRes.data) {
-        return { status: "ERROR", data: null, error: { code: "SERVICE_NOT_FOUND", message: "Service catalog missing" } };
+        const invalidExposure = serviceRes?.error?.code === "INVALID_EXPOSURE_DURATION";
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: invalidExposure ? "INVALID_EXPOSURE_DURATION" : "SERVICE_NOT_FOUND",
+                message: invalidExposure
+                    ? serviceRes.error.message
+                    : "Service catalog missing",
+                traceId,
+            },
+        };
     }
     const service = serviceRes.data;
     if (service.clientHidden === true) {
