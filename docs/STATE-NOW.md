@@ -106,3 +106,13 @@ La intervención elimina seis símbolos muertos y ajusta un contrato offline; ac
 - La documentación Capa 3 se corrigió para distinguir el drive de RegistroFiscal del drive Documentos y para reflejar el estado real de los secretos y runtime.
 
 **Siguiente criterio de cierre:** reconciliar la rama con el HEAD vigente de `main`; ejecutar gates offline en esa base; comprobar desde el backend Wix instalado (no desde el conector delegado) la adquisición de token app-only; después ejecutar una única prueba sintética no sobrescribible en `_QA_SINTETICO` y comprobar read-back SHA-256 + outbox. Mantener el sitio y los datos en QA hasta aceptación explícita.
+
+
+## Revisión M365 SharePoint y Power Automate — 2026-12-11
+
+- [Verificado en navegador autenticado] Las carpetas `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019` heredan permisos. Owners: control total; Members: editar; Visitors: leer.
+- [Verificado en navegador autenticado] `08_Auditoria_y_Trazabilidad` muestra Owners, Members (editar) y Visitors (leer), además del grupo propietario moderno. La herencia de 08 no se comprobó en la página avanzada.
+- [Verificado en navegador autenticado] Power Automate abre en `marianmadrid (default)`. La vista `My flows` no mostró flujos listados. No se crearon ni activaron flujos.
+- [Verificado en esta sesión] El catálogo de conectores Manus no incluye conectores habilitados SharePoint o Power Automate; esto no demuestra el estado de conexiones dentro del tenant Microsoft.
+- [No ejecutado] Los ACL únicos propuestos para 05, 07 y 08 requieren confirmación específica porque implican romper herencia y retirar o rebajar acceso de grupos del sitio. Los destinos de Teams y correo para flujos siguen sin especificar.
+- Dossier: [resolución SharePoint y Power Automate 2026-12-11](integraciones/DOSSIER-RESOLUCION-BLOQUEOS-SHAREPOINT-POWER-AUTOMATE-2026-12-11.md).
