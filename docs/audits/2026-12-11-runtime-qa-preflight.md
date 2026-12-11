@@ -158,3 +158,33 @@ La lectura del código de `src/backend/booking/bookingSaga.js` en `main` confirm
 La discrepancia no se resuelve cambiando únicamente el número del writer: la duración nativa de Bookings gobierna la aceptación de slots. Tampoco se debe cambiar a ciegas el servicio público, porque su duración visible y el bloqueo de disponibilidad pueden tener un contrato distinto al de las fases internas. Antes de modificar Wix hay que decidir si el servicio público seguirá mostrando el proceso completo (100 min) mientras los writers reservan fases internas separadas (30 + 40), o si la ficha pública pasará a representar F1 (30 min) y la duración total se mostrará desde el frontend. La implementación elegida debe permitir F1 y F2 con el mismo recurso sin solapamiento, manteniendo el gap libre y sin doble cobro.
 
 **Resultado dual actualizado: BLOCKED — decisión de modelado requerida; no se alteró servicio, código ni agenda.**
+
+## Aclaración del propietario y contraste con API oficial — 2026-12-11
+
+### Contrato funcional confirmado
+
+La aclaración expresa del propietario fija el contrato de la reserva dual:
+
+- F1 es la fase visible que el cliente selecciona y reserva desde el flujo público.
+- F2 es un servicio oculto: no debe aparecer como opción reservable online ni poder reservarse directamente por el cliente.
+- Al procesar F1, el backend crea F2 como parte de la misma operación lógica, vinculada al mismo profesional/recurso.
+- El campo de F1 que define el intervalo entre ambas fases es `ServiciosCatalogo.exposureDuration` (en el CMS/código actual; no `exposureDuracion`).
+- La duración de F2 procede de `phase2Duration` configurada en F1; `linkedPhases` identifica el servicio nativo F2.
+- El checkout cobra únicamente F1. F2 se crea sin coste (`noFee: true`) y no genera un segundo cargo.
+- La duración total de la experiencia se calcula como `phase1Duration + exposureDuration + phase2Duration`; el gap no es una reserva ni un cargo.
+
+### Contraste con Wix Bookings V2
+
+La documentación oficial de Wix para [Create Multi Service Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-multi-service-booking) declara que las reservas incluidas deben ser secuenciales y **sin gaps entre citas**. Por tanto, ese endpoint no implementa el contrato Marian Madrid cuando `exposureDuration > 0`; no debe sustituirse la saga actual por una multi-service booking como atajo.
+
+La API oficial indica también que el precio del paquete es la suma de los servicios incluidos y que el checkout se realiza usando los IDs de las reservas individuales. No ofrece, en el contrato documentado consultado, una excepción para omitir el precio de F2 mientras se mantiene un gap. El modelo actual de dos reservas coordinadas por backend sigue siendo el candidato coherente con el gap y el cobro solo de F1, sujeto a resolver la duración nativa.
+
+### Corrección del diagnóstico anterior
+
+Se descarta la alternativa documental que planteaba convertir F1 en una única reserva nativa de 100 minutos. Esa reserva abarcaría también el intervalo de espera y el periodo de F2, por lo que no representa el contrato de dos fases con gap libre y puede interferir con la segunda reserva del mismo recurso.
+
+Permanece el conflicto técnico comprobado: el servicio nativo F1 exige 100 minutos, mientras el writer solicita 30 minutos para F1; F2 requiere 40 minutos y se inicia exactamente 30 minutos después del final F1. No se debe cambiar solo el writer a 100 ni cambiar la duración nativa sin verificar el recorrido público y la disponibilidad del recurso.
+
+**Corrección aplicada a la auditoría:** el modelo multi-service de Wix queda descartado para este caso con gap; la solución debe conservar dos bookings nativos coordinados, F1 facturable y F2 gratuita, sin hacer F2 visible ni reservable por el cliente.
+
+**Código/configuración no modificados en esta actualización documental.** No se ha ejecutado ninguna reserva ni escritura Wix. El bloqueo Runtime permanece vigente.
