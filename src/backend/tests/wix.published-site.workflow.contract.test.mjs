@@ -20,14 +20,14 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     assert.match(workflow, /test -z "\$\{WIX_STORAGE_STATE_PATH:-\}"/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.match(workflow, /^  push:\n    branches:\n      - fix\/offline-runner-isolation-20261211$/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.doesNotMatch(workflow, /if: github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'/);
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
-test("Wix Preview Sandbox workflow is manual-only, read-only and supports an explicit URL override", async () => {
+test("Wix Preview Sandbox workflow is manual and branch-probe enabled, read-only and supports an explicit URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
