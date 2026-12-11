@@ -21,6 +21,8 @@ on:
       - src/backend/aeatSchemaRegistry.js
       - src/backend/aeatRecordBuilder.js
       - src/backend/tests/aeatRecordBuilder.contract.test.mjs
+      - src/backend/aeatFiscalLedger.js
+      - src/backend/tests/aeatFiscalLedger.test.mjs
 
 permissions:
   contents: read
