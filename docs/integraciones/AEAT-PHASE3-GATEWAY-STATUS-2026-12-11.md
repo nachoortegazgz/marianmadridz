@@ -42,7 +42,7 @@ La consulta de solo lectura a Wix Data Collections API devolvió 42 colecciones 
 - CI backend HEAD: run [48744055189](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744055189) SUCCESS; Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
 - Gitleaks PR HEAD: run [48744061017](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061017) SUCCESS; salida `No leaks detected`. Los runs PR de Python y Backend [48744061020](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061020) y [48744061254](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48744061254) también SUCCESS.
 - La suite local anterior no sustituye la CI del HEAD ni acredita Runtime.
-- Post-merge: Gitleaks run [48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250) SUCCESS; Backend offline quality gates run [48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344) seguía IN_PROGRESS en la última consulta.
+- Post-merge: Gitleaks run [48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250) SUCCESS; Backend offline quality gates run [48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344) SUCCESS: Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
 - No se ha conectado un certificado de pruebas real ni se ha probado mTLS.
 - No se ha ejecutado Wix Runtime/Preview ni se ha sincronizado el nuevo código con Wix. El job de cron no está incluido en `jobs.config` hasta que se provisionen las colecciones.
 - No se ha escrito CMS Live, publicado Wix ni llamado a AEAT TEST_EXTERNAL.
