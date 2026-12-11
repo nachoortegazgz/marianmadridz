@@ -7,7 +7,7 @@
 ## 1. Clasificación y lógica única
 
 - Todo dato operativo del proyecto es QA/sintético conforme a la designación del propietario.
-- El marcador canónico es `PRUEBA-AAAAMMDD-0000XXX`. No clasificar por fecha, URL, estado Published, entorno ni por inferencia.
+- El clasificador único es `recordNature=SYNTHETIC_TEST`, estampado por backend durante `FASE_DESARROLLO`. No clasificar por prefijos de texto, fecha, URL, estado Published, entorno ni por flags del cliente.
 - Pruebas y operativa ejecutan la misma lógica de dominio. Prohibidas ramas paralelas que cambien reglas, validaciones, estados, persistencia, permisos, idempotencia o auditoría.
 - Fixtures/adaptadores sustituyen únicamente dependencias externas no disponibles o efectos externos irreversibles; no simulan el resultado de la lógica que se está probando.
 - No usar datos de clientas reales ni identidades alternativas para suplir la identidad QA autorizada.
