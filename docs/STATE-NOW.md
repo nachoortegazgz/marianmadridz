@@ -6,7 +6,19 @@
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
-Este archivo registra el último estado comprobado de GitHub y Wix. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline. Los snapshots anteriores se conservan como evidencia histórica, no como estado actual.
+Este archivo separa el estado vigente del historial. La sección 0 es la actualización más reciente y prevalece sobre snapshots anteriores de las secciones históricas. No deducir despliegue, Runtime, persistencia ni aceptación operativa a partir de CI offline.
+
+## 0. Actualización vigente — 2026-12-11 (posterior a PR #1089)
+
+- **Main:** `656462ee480c489f68b5bf51251ca400792027c1` [Verificado en GitHub].
+- **PR #1089:** integrada por squash. Corrige notificaciones de Bookings: F1 puede notificar desde el corte productivo `2027-01-01` en `Europe/Madrid`; F2 y las operaciones compensatorias/reprogramaciones permanecen sin notificación. `CUSTOMER_NOTIFICATIONS_ENABLED` fue retirado por no tener consumidores. La política temporal se centraliza en `PRODUCTION_CUTOVER_DATE` / `isProductionDate()`.
+- **CI de #1089:** la ejecución pre-merge reportó 1.225 pruebas offline, 140 suites y 0 fallos; ESLint, Gitleaks y verificación SDK SUCCESS. El workflow post-merge del SHA actual estaba `in_progress` en la última consulta disponible; no se declara cerrado. No se ha ejecutado Wix Runtime ni Preview.
+- **TPV / acceso:** Wix Members es la única configuración funcional de acceso a la página. Los roles permitidos deben ser exactamente `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Los WebMethods TPV v3 conservan `Permissions.Anyone` y exigen token activo `USER`/`MEMBER` solo para autenticación y atribución; no replican roles, staff ni `MapaStaff`. La invocación directa con identidad Wix activa es una limitación conocida y aceptada; no describirla como protegida por la visibilidad de página.
+- **Configuración de código:** `internalConfig.js` no contiene `FISCAL_RUNTIME_POLICY`, `LEDGER_WRITES_ENABLED`, `ACCOUNTING_LEDGER_WRITES_ENABLED`, `ALLOW_SIMULATION_RECORDS` ni `CUSTOMER_NOTIFICATIONS_ENABLED`. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false` siguen vigentes por falta de serialización/idempotencia laboral completa; no son bloqueos del TPV.
+- **Writers de movimientos:** `cajas.web.js::registerManualTransaction()` sigue siendo consumido por `registerBookingPayment()` y por una ruta de caja/booking legacy; `eventLog.js::registrarEventoEconomico()` sigue siendo usado por webhooks de pedidos y rectificaciones. No son duplicados eliminables sin migrar esos consumidores y reconciliar contratos, firma/QR y persistencia. No se unifican en esta limpieza.
+- **PR abiertas observadas:** #1090, #1088, #1087, #1053, #1052 y #1072. No se fusionan automáticamente: documentación M365, runtime y AEAT requieren revisión/aceptación separada.
+- **Wix/CMS/SharePoint:** no modificados en esta intervención. Sincronización del SHA con Wix, configuración efectiva de roles, CMS read-back, ejecución de jobs, SharePoint write/read-back y Runtime siguen [No comprobado].
+- **Resultado de doble pasada:** se actualizarán los documentos rectores obsoletos y se retirará duplicidad documental comprobada. No se elimina código con consumidores vigentes ni se alteran writers fiscales, legacy, hooks, WebMethods o datos sin contrato de migración verificado.
 
 ## 1. GitHub y CI
 
