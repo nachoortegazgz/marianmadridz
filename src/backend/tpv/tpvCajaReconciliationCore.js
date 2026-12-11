@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { RECORD_NATURE } from "backend/recordNature";
 
 function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -92,7 +93,7 @@ export function isSyntheticLegacyCajaActualMigratable(caja, {
         });
     return String(caja._id || "") === String(singletonId) &&
         String(caja.singletonKey || "") === String(singletonKey) &&
-        String(caja.recordNature || "").toUpperCase() === "PRUEBA" &&
+        ["PRUEBA", RECORD_NATURE.SYNTHETIC_TEST].includes(String(caja.recordNature || "").toUpperCase()) &&
         caja.cashRegisterStatus === "OPEN" &&
         caja.snapshotSource === "ONLINE" &&
         caja.lastOperationType === "INITIAL_STATE" &&
@@ -122,7 +123,7 @@ export function buildCanonicalSyntheticLegacyCajaProjection(caja, {
     }
     const legacyProjection = {
         migrationType: "SYNTHETIC_QA_OPENING_FUND",
-        recordNature: "PRUEBA",
+        recordNature: RECORD_NATURE.SYNTHETIC_TEST,
         expectedOpeningCash: Number(expectedOpeningCash),
         migratedAt: timestamp,
         migrationTraceId: String(traceId),
