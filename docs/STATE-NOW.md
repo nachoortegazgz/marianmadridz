@@ -415,5 +415,5 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 ### CI post-merge de #1074
 - Gitleaks post-merge [run 48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250): SUCCESS.
-- Backend offline quality gates [run 48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344): IN_PROGRESS en la última consulta; no se declara PASS.
+- Backend offline quality gates [run 48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344): SUCCESS. Salida literal: Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
 - La suite AEAT Python y Backend del HEAD pre-merge `c777a389...` pasó en los runs indicados arriba. No se afirma un run Python post-merge si no existe evidencia.
