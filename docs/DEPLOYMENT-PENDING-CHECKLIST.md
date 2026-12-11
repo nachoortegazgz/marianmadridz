@@ -1,52 +1,51 @@
 # Checklist de despliegue y aceptación — Marian Madrid
 
-**Estado y evidencia:** [STATE-NOW](STATE-NOW.md).  
-**Gates de liberación:** [RELEASE-READINESS](RELEASE-READINESS.md).  
-**Backlog TPV detallado:** [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
+**Estado rector:** [STATE-NOW](STATE-NOW.md).
+**Gates de liberación:** [RELEASE-READINESS](RELEASE-READINESS.md).
+**Auditoría de limpieza y baseline:** [CODEBASE-CLEANUP-BASELINE](CODEBASE-CLEANUP-BASELINE.md).
 
-Esta checklist contiene solo gates operativos. Los 22 hallazgos AUD-TPV, sus IDs y criterios técnicos permanecen en el backlog consolidado; no duplicarlos aquí. Marcar una tarea como completada únicamente con SHA, run, entorno, resultado y read-back verificables.
+## 1. Código offline y control de cambios
 
-## 1. Código y control de cambios
+- [x] Fase 0 Veri*Factu: gate Velo, aislamiento TEST_EXTERNAL y producción no habilitada. PR #1057 integrada.
+- [x] Fase 1b: snapshot fiscal canónico inmutable, mapping TPV/eCom/Bookings, importes en céntimos y pruebas de contrato. PR #1057 integrada.
+- [x] Fase 2A: ledger AEAT independiente, outbox, append idempotente, lock/secuencia y reconciliación. PR #1058 integrada.
+- [x] CI Fase 0/1b: backend offline SUCCESS (Layer 1: 46 suites / 597 tests; Layer 2: 25 suites / 282 tests; total: 134 suites / 1.176 tests; 0 fallos), tres verificadores Wix SDK y ESLint SUCCESS. AEAT XML validator: 12 tests SUCCESS. Secret scanning SUCCESS.
+- [x] CI Fase 2A: Backend offline quality gates SUCCESS y Secret scanning SUCCESS en merge SHA `2f49e541c83c4208e38be776be885fa6809cb058`. Layer 1, Layer 2, suite completa, verificadores Wix SDK y ESLint figuran SUCCESS. No se atribuye una cifra de tests no extraída del log.
+- [x] CI de limpieza en SHA `be43a58affdb2682615d9ce790feac8a02bb6795`: Backend offline quality gates SUCCESS (Layer 1 52/642/0; Layer 2 26/293/0; suite completa 140/1.227/0), AEAT XML validator and gateway tests SUCCESS (12 + 20 tests) y Secret scanning SUCCESS.
+- [ ] Mantener revisión de diff, tests de contrato y CI sobre el SHA exacto antes de integrar.
+- [ ] No editar `docs/STATE-NOW.md` mientras siga incluido en PRs abiertas #1093 y #1098; actualizarlo después de resolver esas PRs.
 
-- [x] Integrada PR [#1039](https://github.com/nachoortegazgz/marianmadridz/pull/1039) en `main` por squash (`bddfbbea906bd914f7785668d64b97c91120b4e2`): retirado el filtro backend adicional de staff/rol para MEMBER en TPV v3; se mantiene autenticación técnica con token activo USER/MEMBER. Pendiente comprobarlo en Wix Runtime.
-- [x] Diff completo y contratos/tests revisados antes de integrar PR #1039; CI pre-merge SUCCESS en SHA documentado en STATE-NOW.
-- [ ] Mantener CI offline y secret scanning verdes en el SHA exacto que se integre.
-- [ ] Revisar la regla ESLint `@wix/cli/no-invalid-backend-import`, actualmente desactivada, y habilitarla solo tras resolver cualquier incompatibilidad real.
+## 2. Wix Runtime, CMS y publicación — pendientes
 
-## 2. Wix y despliegue
+- [ ] Confirmar sincronización del SHA aprobado con Wix Draft/Preview.
+- [ ] Ejecutar pruebas Runtime para autenticación de colaboradores USER y miembros MEMBER autorizados.
+- [ ] Ejecutar reserva simple y dual con gap, cancelación, idempotencia y reconciliación; verificar read-back en Bookings V2 y CMS.
+- [ ] Ejecutar TPV autenticado: apertura, venta, pagos, devolución, movimientos, Ticket X, arqueo por medio, segundo conteo y Cierre Z manual; verificar read-back y trazabilidad.
+- [ ] Comprobar locks, reintentos, idempotencia y compensaciones en Runtime sin reescribir ledgers ni cierres append-only.
+- [ ] Confirmar configuración de colecciones requeridas por ledger/outbox AEAT y read-back en entorno autorizado; no crear ni modificar CMS Live sin autorización.
+- [ ] Verificar firma, hash AEAT, QR, XML y outbox por separado; mantener producción y remisiones AEAT deshabilitadas hasta validación y autorización.
+- [ ] Ejecutar smoke público HTTPS read-only y guardar URL, SHA, informe y errores.
+- [ ] Publicar solo con autorización expresa y tras revisar diff, CI y gates de aceptación.
 
-- [ ] Verificar qué código está sincronizado con el sitio Wix Draft; GitHub `main` no acredita sincronización.
-- [ ] Publicar solo con autorización expresa y tras revisar el diff/CI.
-- [ ] Ejecutar smoke público HTTPS read-only; guardar URL, SHA, informe y errores.
-- [ ] Ejecutar preflight TPV autenticado read-only con sesión QA privada; no incluir storageState ni datos personales en Git.
+## 3. M365 / SharePoint — pendientes, fuera de esta rama
 
-## 3. Reservas y TPV Runtime
+- [ ] Confirmar permisos Graph site-specific efectivos en el tenant autorizado.
+- [ ] Ejecutar exportación, upload y read-back SharePoint con checksum; conservar evidencia y correlación.
+- [ ] Validar rutas de año/mes, ACL, cuarentena e idempotencia con las PRs de alineación activas.
+- [ ] No modificar archivos de Capa 3 incluidos en PRs abiertas de alineación.
 
-- [ ] Probar reserva simple y dual con gap, idempotencia, cancelación y reconciliación; read-back en Bookings V2 y CMS.
-- [ ] Probar TPV: apertura, venta, medios de pago, devolución, movimientos, Ticket X, arqueo por medio, segundo conteo y Cierre Z manual.
-- [ ] Correlacionar cada operación con su sesión, IDs nativos, ledger, traceId y auditoría.
-- [ ] Ejecutar pruebas de escritura sintética únicamente con aislamiento de efectos externos confirmado y autorización expresa.
-- [ ] Verificar reintentos, locks e idempotencia sin reescribir ledgers ni cierres append-only.
+## 4. Fiscalidad y configuración legal — pendientes
 
-## 4. Fiscalidad y Veri*Factu
+- [ ] Obtener y validar datos reales del emisor y del SIF con el responsable competente.
+- [ ] Completar configuración fiscal operativa y verificar read-back; no escribir placeholders en registros productivos.
+- [ ] Configurar el firmador externo con credenciales reales y custodia segura, o aprobar formalmente una alternativa.
+- [ ] Mantener TEST_EXTERNAL separado de PRODUCTION; no remitir datos ficticios ni activar producción desde CI.
 
-- [ ] Configurar `FISCAL_SIGNER_ENDPOINT` y `FISCAL_SIGNER_BEARER` con los datos reales del servicio de firma, o aprobar formalmente su sustitución.
-- [ ] Obtener NIF, razón social, identidad SIF, versión, instalación, indicadores y fecha efectiva desde fuentes/responsables competentes.
-- [ ] Crear `CONFIG_SISTEMA_FISCAL` mediante el seeder Admin y comprobar read-back; no escribir placeholders ni datos ficticios en el registro operativo.
-- [ ] Verificar firma, hash AEAT, QR, XML y outbox por separado; no inferir conformidad legal desde CI.
-- [ ] Mantener la activación productiva y las remisiones AEAT como gates independientes con aprobación expresa.
+## 5. Hardware y aceptación — pendientes
 
-## 5. Integraciones y hardware
+- [ ] Probar impresora, cajón y terminal físico definitivos.
+- [ ] Verificar notificaciones y automatizaciones externas antes de E2E con escrituras.
+- [ ] Obtener aceptación operativa y fiscal del responsable.
+- [ ] Cambiar NO-GO a GO únicamente cuando se cumplan los gates de [RELEASE-READINESS](RELEASE-READINESS.md).
 
-- [ ] Confirmar permiso Graph site-specific y ejecutar upload/read-back SharePoint con checksum en el tenant autorizado.
-- [ ] Probar impresora, cajón y terminal físico en el hardware definitivo; registrar modelos, conexión y resultado.
-- [ ] Verificar automatizaciones y notificaciones externas antes de cualquier E2E con escrituras.
-
-## 6. Cierre
-
-- [ ] Registrar evidencias actualizadas en [STATE-NOW](STATE-NOW.md).
-- [ ] Cerrar hallazgos del backlog solo cuando exista evidencia primaria.
-- [ ] Obtener aceptación operativa y fiscal de los responsables correspondientes.
-- [ ] Cambiar NO-GO a GO únicamente cuando se cumplan los gates aplicables de [RELEASE-READINESS](RELEASE-READINESS.md).
-
-**Estado vigente:** NO-GO comercial. La presencia de scripts, mocks, CI verde o colecciones CMS no sustituye pruebas Wix Runtime ni aceptación operativa.
+**Estado vigente:** NO-GO comercial. El CI offline acredita únicamente el código probado en el SHA indicado; no acredita sincronización Wix, Runtime, persistencia CMS Live, SharePoint, conformidad fiscal ni aceptación operativa.
