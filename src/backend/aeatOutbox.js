@@ -1,5 +1,5 @@
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
-import { isSyntheticTestRecord } from "backend/recordNature";
+import { isOperationalRecord } from "backend/recordNature";
 import {
     CONSISTENCY,
     getItem,
@@ -249,8 +249,14 @@ export async function buildAeatMovementPendingEventItem(movement, traceId) {
 }
 
 export async function appendAeatMovementPendingEvent(movement, traceId) {
-    if (isSyntheticTestRecord(movement)) {
-        return { skipped: true, reason: "SYNTHETIC_TEST_RECORD", event: null };
+    if (!isOperationalRecord(movement)) {
+        return {
+            skipped: true,
+            reason: movement?.recordNature === "SYNTHETIC_TEST"
+                ? "SYNTHETIC_TEST_RECORD"
+                : "RECORD_NATURE_UNCLASSIFIED",
+            event: null,
+        };
     }
     return _append(await buildAeatMovementPendingEventItem(movement, traceId));
 }
