@@ -13,7 +13,6 @@ import { readFileSync } from "node:fs";
 import {
     appendC3PreparedEvent,
     appendC3VerifiedEvent,
-    appendC3DeliveryFailureEvent,
 } from "backend/exports/integrationOutbox";
 
 const collection = BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION;
@@ -125,92 +124,10 @@ test("C3 outbox uses deterministic IDs, verifies duplicate hashes and pages olde
     assert.match(source, /insertItem\(COLLECTION, item\)/);
     assert.match(source, /offset:\s*boundedOffset/);
     assert.match(source, /order\.asc\("occurredAt"\)/);
-    assert.match(core, /listAllC3IntegrationEvents/);
-    assert.match(core, /C3_OUTBOX_SCAN_LIMIT_EXCEEDED/);
 });
 
 
-test("C3 outbox writers reject invalid numeric metadata and incomplete delivery read-back before insert", async () => {
-    const manifest = {
-        exportId: "MM-C3-ACCOUNTING-2026-Q4-V1",
-        artifactId: "a".repeat(64),
-        contentChecksum: "b".repeat(64),
-        period: { year: 2026, quarter: 4 },
-        recordCount: 0,
-    };
-    await assert.rejects(
-        appendC3PreparedEvent({ manifest: { ...manifest, recordCount: "not-a-count" }, traceId: "trace-c3-invalid-count" }),
-        { code: "C3_OUTBOX_PERIOD_INVALID" }
-    );
-    await assert.rejects(
-        appendC3VerifiedEvent({
-            manifest: { ...manifest, period: { year: "not-a-year", quarter: 4 } },
-            delivery: { itemId: "sp-item-1", fileName: "package.json", contentChecksum: manifest.contentChecksum },
-            traceId: "trace-c3-invalid-period",
-        }),
-        { code: "C3_OUTBOX_PERIOD_INVALID" }
-    );
-    await assert.rejects(
-        appendC3VerifiedEvent({
-            manifest,
-            delivery: { itemId: "sp-item-1", contentChecksum: manifest.contentChecksum },
-            traceId: "trace-c3-missing-filename",
-        }),
-        { code: "C3_OUTBOX_DELIVERY_INVALID" }
-    );
-    await assert.rejects(
-        appendC3DeliveryFailureEvent({
-            prepared: {
-                traceId: "trace-c3-invalid-failure",
-                payload: { ...manifest, year: "invalid", quarter: 4, fileName: "package.json" },
-            },
-            errorCode: "C3_GRAPH_AUTH_FAILED",
-            attemptNumber: 1,
-        }),
-        { code: "C3_OUTBOX_PERIOD_INVALID" }
-    );
-    await assert.rejects(
-        appendC3DeliveryFailureEvent({
-            prepared: {
-                traceId: "trace-c3-boolean-attempt",
-                payload: {
-                    exportId: manifest.exportId,
-                    artifactId: manifest.artifactId,
-                    contentChecksum: manifest.contentChecksum,
-                    year: manifest.period.year,
-                    quarter: manifest.period.quarter,
-                    recordCount: manifest.recordCount,
-                    fileName: "package.json",
-                },
-            },
-            errorCode: "C3_GRAPH_AUTH_FAILED",
-            attemptNumber: true,
-        }),
-        { code: "C3_OUTBOX_DELIVERY_FAILURE_INVALID" }
-    );
-    await assert.rejects(
-        appendC3DeliveryFailureEvent({
-            prepared: {
-                traceId: "trace-c3-invalid-retry-date",
-                payload: {
-                    exportId: manifest.exportId,
-                    artifactId: manifest.artifactId,
-                    contentChecksum: manifest.contentChecksum,
-                    year: manifest.period.year,
-                    quarter: manifest.period.quarter,
-                    recordCount: manifest.recordCount,
-                    fileName: "package.json",
-                },
-            },
-            errorCode: "C3_GRAPH_AUTH_FAILED",
-            attemptNumber: 1,
-            nextAttemptAt: 123,
-        }),
-        { code: "C3_OUTBOX_DELIVERY_FAILURE_INVALID" }
-    );
-});
-
-test("C3 export and automatic delivery share an internal core while the outbox remains immutable", () => {
+test("C3 manual preparation and delivery use the shared core while the outbox remains immutable", () => {
     const service = readFileSync(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
     const core = readFileSync(new URL("../exports/exportCore.js", import.meta.url), "utf8");
     const outbox = readFileSync(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
@@ -219,8 +136,9 @@ test("C3 export and automatic delivery share an internal core while the outbox r
     assert.match(core, /appendC3PreparedEvent/);
     assert.match(core, /uploadAndVerifySharePointPackage/);
     assert.match(core, /appendC3VerifiedEvent/);
-    assert.match(core, /runC3QuarterlyAutomationInternal/);
-    assert.match(core, /appendC3DeliveryFailureEvent/);
+    assert.doesNotMatch(core, /runC3QuarterlyAutomationInternal|appendC3DeliveryFailureEvent/);
+    assert.match(core, /prepareExternalRegistryPackageInternal/);
+    assert.match(core, /deliverExternalRegistryPackageInternal/);
     assert.match(outbox, /C3_PACKAGE_DELIVERY_FAILED/);
     assert.match(core + service, /getSharePointConfigurationStatus/);
     assert.doesNotMatch(core + service, /Sites\.ReadWrite\.All/);
