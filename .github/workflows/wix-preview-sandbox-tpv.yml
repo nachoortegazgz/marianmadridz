@@ -9,6 +9,9 @@ on:
         required: true
         type: string
         default: "https://www.marianmadrid.es/tpv?rc=test-site"
+  push:
+    branches:
+      - fix/offline-runner-isolation-20261211
 
 permissions:
   contents: read
@@ -23,7 +26,7 @@ concurrency:
 
 jobs:
   preview-authenticated-readonly:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     name: Wix Editor Preview Sandbox — authenticated TPV read-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
