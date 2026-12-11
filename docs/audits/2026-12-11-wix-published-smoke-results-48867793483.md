@@ -7,7 +7,7 @@
 
 ## Resultado
 
-<badge>FAIL_SITE_SMOKE</badge>
+**Resultado: `FAIL_SITE_SMOKE`**
 
 La infraestructura de test se instaló y arrancó correctamente:
 - Node/npm y dependencias bloqueadas: SUCCESS.
