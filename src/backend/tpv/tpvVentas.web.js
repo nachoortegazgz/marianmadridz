@@ -10,7 +10,7 @@ import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, 
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
-import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
+import { createTpvRecordMetadata } from "backend/tpv/tpvRecordTimestamp";
 import { RECORD_NATURE } from "backend/recordNature";
 import { createHash } from "node:crypto";
 import { logger } from "backend/logger";
