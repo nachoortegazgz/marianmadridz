@@ -30,7 +30,7 @@ import { CONSISTENCY, getItem } from "backend/dataAccess";
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
-import { isSyntheticTestRecord } from "backend/recordNature";
+import { isSyntheticTestRecord, stampRecordNatureForLifecycle } from "backend/recordNature";
 
 const log = logger;
 
@@ -437,6 +437,7 @@ function _validateFiscalPayload(item) {
 
 export function MovimientosCaja_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
+    stampRecordNatureForLifecycle(item);
 
     _normalizeCmsDateTimes(item, ["generationTimestamp", "recordTimestamp", "fechaEnvioAEAT"]);
 
@@ -588,6 +589,7 @@ export function LibroAsientosContablesDetalle_beforeInsert(item) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
         _schemaError("LibroAsientosContablesDetalle item invalido");
     }
+    stampRecordNatureForLifecycle(item);
     _normalizeCmsDateTime(item, "recordTimestamp");
     if (isSyntheticTestRecord(item)) return item;
     assertAccountingLedgerRecord(item);
@@ -635,6 +637,7 @@ export function LibroAsientosContablesDetalle_beforeRemove() {
 
 export function HistoricoCierresZ_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
+    stampRecordNatureForLifecycle(item);
     _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
     if (isSyntheticTestRecord(item)) return item;
     assertHistoricoCierresZ(item);
@@ -685,6 +688,7 @@ export function HistoricoCierresZ_beforeRemove() {
 
 export function RegistrosHorariosStaff_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
+    stampRecordNatureForLifecycle(item);
     _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
     if (isSyntheticTestRecord(item)) return item;
     assertRegistrosHorariosStaff(item);
@@ -1039,6 +1043,8 @@ export function readControlPayload(doc) {
 export function TransaccionesTPV_beforeInsert(item) {
     const normalized = { ...item };
     try {
+        stampRecordNatureForLifecycle(normalized);
+        if (isSyntheticTestRecord(normalized)) return normalized;
         assertTransaccionesTPVRecord(normalized);
         return normalized;
     } catch (error) {
@@ -1397,6 +1403,7 @@ function _blockCitasF2Remove() {
 
 // Production/historical collection ID.
 export function CitasF2_beforeInsert(item) {
+    stampRecordNatureForLifecycle(item);
     return _validateCitasF2Write(item, { insert: true });
 }
 
