@@ -89,7 +89,7 @@ test("read-only TPV runner returns before any session-open or transaction method
     const readOnlyEnd = source.indexOf('let testCustomerContactId = null;', readOnlyStart);
     assert.ok(readOnlyStart >= 0);
     assert.ok(readOnlyEnd > readOnlyStart);
-    const readOnlyBlock = source.slice(readOnlyStart, readOnlyEnd);
+    const readOnlyBlock = source.slice(readOnlyStart, readOnlyEnd).replace(/\/\/.*$/gm, "");
     assert.match(readOnlyBlock, /return;/);
     assert.doesNotMatch(readOnlyBlock, /SESSION_OPEN|CASH_MOVEMENT(?!S_EXPORT)|TPV_SALE|TICKET_X|TICKET_Z|REFUND|PAYMENT/);
 });
