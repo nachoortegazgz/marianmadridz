@@ -40,7 +40,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned validator and gateway dependencies
-        run: python -m pip install --disable-pip-version-check -r services/aeat_gateway/requirements.txt
+        run: python -m pip install --disable-pip-version-check -r services/aeat_gateway/requirements.txt -r services/aeat_validator/requirements-qr.txt
       - name: Verify pinned schema bundle and compile XSDs offline
         run: python scripts/validate_aeat_xsd_bundle.py
       - name: Run validator contract tests
