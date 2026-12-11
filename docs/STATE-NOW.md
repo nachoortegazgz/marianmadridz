@@ -466,11 +466,13 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 ### PR abiertas observadas en GitHub
 
-- #1052 AEAT mainline integration: abierta, Draft, 246 commits; divergente y 38 commits detrás del main observado en la comparación previa. No fusionar como bloque; el gateway Fase 3 ya está integrado por #1074. Revisar cualquier residuo funcional antes de cerrar.
-- #1053 Runtime QA closeout: abierta, Draft, 50 commits; 38 commits detrás en la comparación previa. CI SUCCESS sobre su SHA, pero no se ejecutó Wix Runtime. No fusionar sin rebase y revisión del diff actualizado.
+- #1052 AEAT mainline integration: abierta, Draft; divergente y 42 commits detrás del main observado tras #1083. No fusionar como bloque; revisar residuos selectivamente. No fusionar como bloque; el gateway Fase 3 ya está integrado por #1074. Revisar cualquier residuo funcional antes de cerrar.
+- #1053 Runtime QA closeout: abierta, Draft; divergente y 42 commits detrás del main observado tras #1083. CI SUCCESS sobre su SHA, pero no se ejecutó Wix Runtime. No fusionar sin rebase y revisión del diff actualizado.
 - #1060 SharePoint auto sync: CERRADA sin merge como obsoleta respecto a #1076/#1081; su automatización de entrega productiva contradice el ADR raw-source y el hardening fail-closed. No recuperar su código/jobs.
 - #1072 QR SVG TEST_EXTERNAL: abierta, Draft; trabajo de Fase 4, no bloquea la integración Fase 3. Su descripción se corrigió para reflejar que Fase 3 de software ya está integrada. No fusionar sin actualizar base, revisar CI y validar el diff.
 - #1082 consolidación documental Fase 3/cierre: MERGED por squash en `5f4706a03d679c53fca071c2cabb59544971204e`; CI Gitleaks y Backend quality gates SUCCESS sobre su HEAD `05f6df82f3e677979e4b64b54593b0cfa4e37517`.
+- #1083 corrección documental de HEAD/inventario: MERGED en `25fd924bbaa3698e393c8d5a4f8969f42fe7f62f`.
+- #1084 limpieza en dos pasadas: MERGED en `56db9783bb26aaf0033210919804b12902442251`; Backend quality gates y Gitleaks SUCCESS sobre HEAD `61dcb181bbeeb2234b5a028aaade28d2f7301407`.
 
 ### Directrices de cierre
 
@@ -478,3 +480,33 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - Mantener Capa 3 SharePoint en modo sintético QA; sin crons de entrega automática ni entrega productiva.
 - Mantener AEAT exclusivamente TEST_EXTERNAL. No provisionar CMS Live, no desplegar Render, no crear costes, no añadir certificados ni configurar secretos sin el gate/autorización correspondiente.
 - No declarar GO comercial/fiscal. Estado global: **NO-GO comercial y fiscal**.
+
+
+---
+
+## 15. Limpieza en dos pasadas de módulos AEAT/Capa 3 — 2026-12-11
+
+**HEAD de `main`:** `56db9783bb26aaf0033210919804b12902442251` · PR [#1084](https://github.com/nachoortegazgz/marianmadridz/pull/1084) integrada por squash.
+
+### Primera pasada — inventario y trazabilidad
+
+Se revisaron los cambios ejecutables de #1074 (gateway AEAT) y #1081 (hardening SharePoint), junto con sus callers, jobs, WebMethods y tests. Se confirmó que los WebMethods Capa 3 manuales tienen consumidor en `ZONA MARIAN.gn7mx.js`; no son código muerto. También se confirmó que las funciones automáticas C3 de `crons.js` ya no tenían entradas en `jobs.config`.
+
+### Segunda pasada — limpieza aplicada
+
+- `src/backend/crons.js`: eliminados `prepareC3QuarterlyPackage` y `deliverPendingC3Packages`, además del import huérfano de `runC3QuarterlyAutomationInternal`.
+- `src/backend/exports/exportCore.js`: eliminada la orquestación automática sin callers, con su calendario trimestral, paginador global y backoff/reintentos. Se conservan `prepareExternalRegistryPackageInternal` y `deliverExternalRegistryPackageInternal`, utilizados por WebMethods manuales.
+- `src/backend/exports/integrationOutbox.js`: eliminado el writer `appendC3DeliveryFailureEvent`, que solo consumía la orquestación automática retirada. Se conserva la aceptación de eventos históricos `C3_PACKAGE_DELIVERY_FAILED` en la política CMS para no invalidar registros anteriores.
+- `src/backend/exports/sharePointGraph.js`: eliminado el argumento `allowCreate` y su rama muerta de `ensureChildFolder`. La única ruta sigue siendo la carpeta QA sintética.
+- `src/backend/aeatGatewayBridge.js`: eliminada una coma final redundante.
+- Tests contractuales actualizados para impedir la reintroducción de crons/orquestación huérfanos y mantener validación de los writers activos.
+
+### Verificación
+
+**[Ejecutado en CI/offline]** PR #1084, HEAD `61dcb181bbeeb2234b5a028aaade28d2f7301407`:
+- Backend offline quality gates: SUCCESS [run 48749939124](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48749939124).
+- Gitleaks full-history scan: SUCCESS [run 48749939140](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48749939140).
+- Primera ejecución CI falló únicamente por una aserción de test obsoleta que esperaba el writer eliminado; se corrigió el test y la segunda ejecución completa terminó SUCCESS.
+- CI post-merge del HEAD `56db9783bb26aaf0033210919804b12902442251`: iniciado, todavía sin resultado final en el momento de esta actualización.
+
+**[No comprobado]** No se ejecutó Wix Runtime/Preview, CMS, SharePoint, AEAT ni Render. Esta limpieza no habilita operaciones externas ni cambia los gates de producción.
