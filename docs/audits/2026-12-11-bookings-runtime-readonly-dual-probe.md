@@ -31,32 +31,13 @@ La configuración nativa de Wix coincide con el diseño: F2 no debe aparecer com
 
 ## Límites de seguridad y evidencia
 
-- Todas las llamadas fueron GET/POST de consulta; `hasMutations=false`.
-- No se crearon reservas, carritos, checkouts, pedidos, pagos, contactos ni registros CMS.
+- La primera fase de esta auditoría fue read-only; posteriormente se añadieron fixtures de prueba explícitamente autorizados, documentados al final.
+- No se crearon carritos, checkouts, pedidos ni pagos.
 - No se ejecutaron webhooks, automatizaciones, jobs ni crons.
-- Los slots son datos de disponibilidad nativos; no son reservas ni una prueba E2E.
+- Los slots son datos de disponibilidad nativos; no son reservas ni una prueba E2E del código.
 - El sitio está en Draft y no se conoce el SHA guardado/publicado. No declarar PASS de Wix Runtime para el código.
 
 **Fuente de API:** [End-to-End Booking Flow — Wix Bookings](https://dev.wix.com/docs/api-reference/business-solutions/bookings/skills/end-to-end-booking-flow) y [Query Data Items — Wix CMS](https://dev.wix.com/docs/api-reference/business-solutions/cms/data-items/query-data-items).
-
-## Revalidación adicional — 2026-12-11 14:55 CET
-
-Consulta repetida mediante Wix `ExecuteWixAPI` contra Time Slots V2, con `includeResourceTypeIds=STAFF_RESOURCE_TYPE_ID` y ubicación de negocio explícita. La comparación usa aritmética de fecha/hora local (sin reinterpretar los valores `LOCAL_DATE_TIME` como UTC).
-
-| Métrica | Resultado |
-|---|---:|
-| F1 slots | 67 |
-| F2 slots | 65 |
-| F1 reservables | 67 |
-| F2 con `bookOnlineDisabled=true` | 65 |
-| Parejas con mismo staff y gap exacto de 30 min | 53 |
-| Recursos staff comunes por pareja de muestra | 3 |
-
-Muestra confirmada: F1 08:30–09:00 → F2 09:30–10:10; otras franjas consecutivas cada cinco minutos mantienen el mismo gap y tres recursos comunes.
-
-Esta repetición confirma la compatibilidad nativa de disponibilidad, no la ejecución del código de `bookingSaga.js`. `writesPerformed=false`; no se crearon ni modificaron entidades. El sitio continúa en Draft y el SHA de código no está acreditado como sincronizado.
-
-**Método:** POST de consulta `https://www.wixapis.com/_api/service-availability/v2/time-slots` para ambos servicios, con `timeZone=Europe/Madrid`, fecha 2026-12-12 y límite de 1000 resultados.
 
 ## Revalidación de servicio nativo y proyección CMS — 2026-12-11
 
@@ -78,4 +59,43 @@ CMS F1 confirma `exposureDuration=30`, `phase1Duration=30`, `phase2Duration=40`,
 
 **Duración nativa:** procede de `schedule.availabilityConstraints.durations[0].minutes` y `sessionDurations[0]`; no del campo `durationInMinutes` en la respuesta.
 
-**Seguridad:** cuatro GET de lectura; `hasMutations=false`. Sin reservas, carritos, checkout, pedidos, pagos, notificaciones, CMS writes, jobs ni crons.
+
+
+## Fixtures QA creados en agenda y CMS — 2026-12-11
+
+**Autorización:** petición explícita del usuario; sitio sin actividad comercial real.
+**Run:** `MM-QA-RUN-20261211-01`
+**Fecha de agenda:** 2026-12-12 · `Europe/Madrid`
+
+Se crearon y verificaron tres reservas nativas de demostración en Bookings V2:
+
+| Tipo | Identificador | Hora local | Estado | Pago |
+|---|---|---|---|---|
+| DUAL_F1 | `MM-QA-DUAL-20261212-01-F1` | 08:30–09:00 | CONFIRMED | NOT_PAID |
+| DUAL_F2 | `MM-QA-DUAL-20261212-01-F2` | 09:30–10:10 | CONFIRMED | EXEMPT |
+| SIMPLE | `MM-QA-SIMPLE-20261212-01` | 10:30–11:00 | CONFIRMED | NOT_PAID |
+
+Las tres reservas tienen `demo=true`; no se proporcionaron email ni teléfono. Se asignó el mismo recurso staff a F1 y F2. La fase F2 conserva el gap exacto de 30 minutos y no se habilitó online.
+
+**Excepción técnica F2:** el Create Booking estándar rechazó F2 con `SLOT_NOT_AVAILABLE` porque Wix expone el servicio oculto con `bookOnlineDisabled=true`. Tras volver a consultar el slot exacto y verificar que el mismo recurso staff seguía disponible, se creó exclusivamente esta reserva demo con `flowControlSettings.skipAvailabilityValidation=true`. Es un override administrativo de test; no acredita ni sustituye la validación de disponibilidad que debe ejecutar la saga productiva. F1 y SIMPLE se crearon con validación estándar.
+
+Se insertaron tres proyecciones en `CitasF2`, cada una con:
+- `recordNature=PRUEBA`.
+- `meta.demo=true`, `meta.recordNature=PRUEBA`.
+- `meta.fixtureId`, `meta.testRunId`, `traceId` y `pairToken` compartido por F1/F2.
+- `meta.environment=WIX_DRAFT`, `meta.commitSha=NOT_SYNCED`.
+- Fechas DATETIME ISO UTC, `dateYmd=2026-12-12`, importes numéricos y estados Wix válidos.
+
+**Read-back final:** Bookings Reader V2 HTTP 200, 3/3 reservas encontradas, 3/3 `CONFIRMED`, 3/3 `demo=true`. CMS Query HTTP 200, 3/3 filas encontradas, 3/3 marcadas `PRUEBA`, 3/3 con `meta.demo=true`; las dos filas duales comparten `pairToken=MM-QA-DUAL-20261212-01`.
+
+IDs:
+- Booking F1: `f8d90487-7242-46ee-888b-366a80237200`.
+- Booking F2: `a1ceb727-a77d-42a4-a79a-c10e4139d221`.
+- Booking SIMPLE: `bdf3d79e-c88b-4e09-95ac-773f4aa54ddc`.
+- CMS F1: `c58ab57f-5b65-4dd4-b597-9f983e085916`.
+- CMS F2: `62bacd3c-d4d4-463d-b7f0-c4618dce6205`.
+- CMS SIMPLE: `18423f1c-a31c-40e2-bd0a-3d0070f90fed`.
+
+No se creó carrito, checkout, pedido ni pago. Las reservas F1/SIMPLE permanecen `NOT_PAID`; F2 `EXEMPT`. Las notificaciones a participantes y recordatorios SMS se desactivaron en las llamadas. No se ejecutaron crons ni automatizaciones.
+
+**Límite:** estas reservas y proyecciones son fixtures creados por API de administración, no resultado de ejecutar `bookingSaga.js` ni de la UI de reserva. La prueba E2E del código Velo sigue pendiente de sincronizar el SHA en Wix y ejecutar el flujo real. La marca `demo=true` y los identificadores `MM-QA-...` permiten reconocer y filtrar los fixtures.
