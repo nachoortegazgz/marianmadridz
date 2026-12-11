@@ -22,8 +22,8 @@ Esta sección prevalece sobre los estados de PR y workflows descritos en los cor
 |---|---|---|
 | PR #1123 — Backend offline | SUCCESS | [run 48861781514](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48861781514) |
 | PR #1123 — Gitleaks | SUCCESS | [run 48861781532](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48861781532) |
-| Main `f803471` — Backend | SUCCESS | [run 48862810519](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862810519) |
-| Main `f803471` — Gitleaks | SUCCESS | [run 48862810458](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862810458) |
+| Main `f803471` — Backend | SUCCESS | [run 48862105482](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862105482) |
+| Main `f803471` — Gitleaks | SUCCESS | [run 48862105556](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862105556) |
 | PR #1125 — Backend offline | SUCCESS | [run 48862515267](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862515267) |
 | PR #1125 — Gitleaks | SUCCESS | [run 48862515022](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862515022) |
 | Main `9cd505e` — Backend | SUCCESS | [run 48862810519](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48862810519) |
