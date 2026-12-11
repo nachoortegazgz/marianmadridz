@@ -1093,6 +1093,7 @@ export const registrarVenta = webMethod(
                                 pagos: Array.isArray(input.pagos) ? input.pagos : [],
                                 operatorResourceId,
                                 customerContactId,
+                                fiscalRecipient,
                                 sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                             });
                             return resumeExistingSale(current, {
