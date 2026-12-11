@@ -17,7 +17,7 @@ import {
     CONTROL_TYPE as T,
     RECORD_TYPE,
     DATA_ACCESS_WRITE_POLICY,
-    TPV_LEGACY_EVENT_MOVEMENT_TYPES,
+    TPV_HISTORICAL_EVENT_MOVEMENT_TYPES,
     BOOKING_TYPE,
     CITAS_BOOKING_STATUS,
     CITAS_PAYMENT_STATUS,
@@ -244,8 +244,8 @@ test("TransaccionesTPV validates backend-priced records and permits validated ed
     }), /state or metadata invalid/);
 });
 
-test("MovimientosCaja accepts legacy movement aliases without environment classification", () => {
-    for (const movementType of new Set(Object.values(TPV_LEGACY_EVENT_MOVEMENT_TYPES))) {
+test("MovimientosCaja accepts historical movement aliases without environment classification", () => {
+    for (const movementType of new Set(Object.values(TPV_HISTORICAL_EVENT_MOVEMENT_TYPES))) {
         assert.doesNotThrow(() => assertInsertAllowed(C.MOVIMIENTOS_CAJA, {
             recordSource: "TPV_LEDGER",
             movementType,
