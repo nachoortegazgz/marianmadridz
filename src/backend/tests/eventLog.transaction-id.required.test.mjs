@@ -5,6 +5,21 @@ import { wixDataMock } from "./loader.mjs";
 
 const { registrarEventoEconomico } = await import("../eventLog.js");
 
+test("fiscal event writer rejects CIERRE_Z and identifies the TPV v3 canonical ledger", async () => {
+  wixDataMock._reset();
+
+  const result = await registrarEventoEconomico({
+    eventType: "CIERRE_Z",
+    traceId: "test-cierre-z-writer",
+  });
+
+  assert.equal(result.status, "ERROR");
+  assert.equal(result.error.code, "Z_CLOSING_REQUIRES_CANONICAL_WRITER");
+  assert.match(result.error.message, /TPV v3.*MovimientosCaja/);
+  assert.equal((wixDataMock._store.get("MovimientosCaja") || []).length, 0);
+  assert.equal((wixDataMock._store.get("HistoricoCierresZ") || []).length, 0);
+});
+
 test("fiscal event writer rejects missing transactionId before any ledger access", async () => {
   wixDataMock._reset();
 
