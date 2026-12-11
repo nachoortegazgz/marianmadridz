@@ -17,7 +17,7 @@ import {
     queryItems,
     wql,
 } from "backend/dataAccess";
-import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
+import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_HISTORICAL_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
@@ -333,7 +333,7 @@ function _isTpvLedgerItem(item) {
 
     const logicalCollection = String(envelope.logicalCollection || "");
     const expectedMovementType = TPV_EVENT_MOVEMENT_TYPES[logicalCollection] ||
-        TPV_LEGACY_EVENT_MOVEMENT_TYPES[logicalCollection];
+        TPV_HISTORICAL_EVENT_MOVEMENT_TYPES[logicalCollection];
     const sequenceNumber = Number(item.sequenceNumber);
     const recordTimestamp = item.recordTimestamp instanceof Date
         ? item.recordTimestamp
