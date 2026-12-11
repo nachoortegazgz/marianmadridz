@@ -239,6 +239,7 @@ async function _fetchQuarterMovements(months, options = {}) {
     dalQuery(MOVIMIENTOS_CAJA_COL)
       .hasSome("fiscalPeriod", months)
       .gt("sequenceNumber", 0)
+      .eq("recordNature", RECORD_NATURE.SYNTHETIC_TEST)
       .ne("recordSource", TPV_LEDGER_SOURCE)
       .ascending("sequenceNumber")
       .limit(pageSize)
