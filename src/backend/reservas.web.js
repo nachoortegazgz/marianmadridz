@@ -1908,6 +1908,20 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
         service.allowCombine === true ||
         service.allowCombine === "true";
     const isDual = allowCombine && _looksLikeGuid(linkedServiceId);
+    const exposureMinutes = isDual
+        ? normalizeExposureDurationMinutes(service.exposureDuration)
+        : null;
+    if (isDual && exposureMinutes === null) {
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: "INVALID_EXPOSURE_DURATION",
+                message: "ServiciosCatalogo.exposureDuration must be an explicit non-negative number of minutes.",
+                traceId,
+            },
+        };
+    }
     const rankedCandidateCache = new Map();
 
     const selectedResourceId = _safeTrim(resourceId) && _looksLikeGuid(resourceId) ? _safeTrim(resourceId) : null;
@@ -2044,18 +2058,6 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
         return { status: "SUCCESS", data: out, error: null };
     }
 
-    const exposureMinutes = normalizeExposureDurationMinutes(service.exposureDuration);
-    if (exposureMinutes === null) {
-        return {
-            status: "ERROR",
-            data: null,
-            error: {
-                code: "INVALID_EXPOSURE_DURATION",
-                message: "ServiciosCatalogo.exposureDuration must be an explicit non-negative number of minutes.",
-                traceId,
-            },
-        };
-    }
     const exposureMs = exposureMinutes * 60 * 1000;
     const pairs = [];
 

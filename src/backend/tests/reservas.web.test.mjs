@@ -913,6 +913,7 @@ test('RES-DUAL-02B invalid dual exposure fails closed with INVALID_EXPOSURE_DURA
   );
   assert.strictEqual(availability.status, 'ERROR');
   assert.strictEqual(availability.error.code, 'INVALID_EXPOSURE_DURATION');
+  assert.strictEqual(slotsState.calls.length, 0, 'invalid catalog exposure is rejected before Wix availability queries');
 
   resetState();
   await invalidateStaffCache();
