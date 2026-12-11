@@ -30,6 +30,8 @@ Antes de automatizar cancelaciones, el propietario debe fijar el periodo de grac
 ## Verificación
 
 - [Verificado en código] `cartId` se obtiene de Cart V2 y se añade a la metadata de F1 en esta rama.
-- [No comprobado] Ejecución de pruebas offline y CI de esta rama hasta que finalicen los gates.
-- [No comprobado] Runtime Wix, permisos de lectura de abandoned checkouts y despliegue.
+- [Verificado en CI] Backend offline quality gates SUCCESS (run `48784409607`): Layer 1, Layer 2, suite offline completa, tres verificadores SDK y ESLint SUCCESS. `npm audit` y su carga de informe quedaron SKIPPED.
+- [Verificado en Runtime read-only] Query Abandoned Checkouts devolvió 1 checkout `ABANDONED`; su `cartId` no coincide con ningún `meta.cartId` en los 17 registros de `CitasF2` consultados. Sin PII devuelta.
+- [Verificado en Runtime read-only] Bookings V2 F1/F2 conservan visibilidad, online booking, precio y `NO_FEE`; los slots de ambas fases comparten los mismos tres recursos. F1 08:30–09:00 y F2 09:30–10:10 mantienen el gap exacto de 30 min; F2 permanece no reservable online.
+- [No comprobado] Despliegue del HEAD de GitHub en Wix, ejecución de los handlers SDK en Runtime y compensación de abandono.
 - No se ejecutan reservas, pagos, crons ni automatizaciones en esta intervención.
