@@ -22,7 +22,7 @@ function validateTimestamp(value) {
  if (!match) throw invalid("RAW_ROUTE_OCCURRED_AT_INVALID");
  const [, y, mo, d, h, mi, s, , offset] = match;
  const year = Number(y), month = Number(mo), day = Number(d), hour = Number(h), minute = Number(mi), second = Number(s);
- const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+ const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);\n const monthDays = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];\n const days = monthDays[month - 1] || 0;
  if (year < 1 || month < 1 || month > 12 || day < 1 || day > days || hour > 23 || minute > 59 || second > 59) throw invalid("RAW_ROUTE_OCCURRED_AT_INVALID");
  if (offset !== "Z") { const [oh, om] = offset.slice(1).split(":").map(Number); if (oh > 14 || om > 59 || (oh === 14 && om !== 0)) throw invalid("RAW_ROUTE_OCCURRED_AT_INVALID"); }
  const instant = new Date(value);
