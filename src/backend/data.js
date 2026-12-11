@@ -918,7 +918,7 @@ function _validateServiciosCatalogoSchema(item = {}) {
             const phase2Duration = readNonNegativeMinutes(item.phase2Duration);
             const totalDuration = readNonNegativeMinutes(item.totalDuration);
             if (exposureDuration === null || phase2Duration === null || totalDuration === null) {
-                _schemaError("Servicio dual requiere phase1Duration, exposureDuration, phase2Duration y totalDuration explicitos y no negativos");
+                _schemaError("Servicio dual requiere phase1Duration, exposureDuration explicito, phase2Duration y totalDuration explicitos y no negativos");
             }
             const expectedDuration = phase1Duration + exposureDuration + phase2Duration;
             if (totalDuration !== expectedDuration) {

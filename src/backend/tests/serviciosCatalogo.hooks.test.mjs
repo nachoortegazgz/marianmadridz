@@ -73,7 +73,7 @@ test("CATALOG-DURATION-01 accepts an exact sum of dual service phases", () => {
 test("CATALOG-DURATION-02 requires totalDuration on dual services", () => {
   assert.throws(
     () => ServiciosCatalogo_beforeInsert(dualService({ totalDuration: undefined })),
-    /requiere phase1Duration, exposureDuration, phase2Duration y totalDuration explicitos/
+    /requiere .*totalDuration explicitos/
   );
 });
 
