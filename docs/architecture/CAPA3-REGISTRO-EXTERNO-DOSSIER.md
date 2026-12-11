@@ -14,15 +14,18 @@
 
 ## 1. Objetivo y alcance
 
-Definir una arquitectura trazable para preparar, entregar, registrar y conservar fuera de Wix la documentación estructurada que corresponda a las obligaciones fiscales, contables, laborales y de auditoría de Marian Madrid.
+Definir una arquitectura trazable para capturar y conservar fuera de Wix copias de eventos fuente atómicos y documentos originales, de modo que el gestor/contable pueda trabajar directamente sobre ellos y elaborar los documentos profesionales derivados en un espacio separado.
 
 La Capa 3:
-- Lee datos y evidencias de las capas operativas mediante interfaces backend autorizadas.
-- Reconcilia origen, ledger/proyección y artefacto exportado.
-- Prepara paquetes estructurados, minimizados, versionados y verificables.
-- Entrega copias documentales a un repositorio externo aprobado.
-- Conserva estado de entrega, identificadores, checksums, intentos y errores.
-- No modifica, gobierna ni reescribe Capa 1 ni Capa 2.
+- Captura hechos independientes desde los writers/fuentes autoritativas de cada dominio, sin inferir otros hechos.
+- Conserva IDs originales, tipo de evento, payload permitido, procedencia, versiones y fechas diferenciadas.
+- Conserva los bytes originales de documentos y verifica SHA-256 antes/después.
+- Entrega nuevas evidencias de forma idempotente y no destructiva, con estado técnico separado.
+- Aplica minimización versionada y controles de acceso.
+- No normaliza semánticamente, agrega, reconcilia ni convierte datos fuente en asientos, libros o conclusiones fiscales.
+- No modifica ni reescribe Capa 1/Capa 2 ni permite retorno desde SharePoint a Wix.
+
+La gestoría tiene acceso directo de lectura al repositorio fuente y produce libros, asientos, conciliaciones, informes y demás resultados en una zona derivada separada.
 
 **Distinción normativa esencial:** SharePoint es un repositorio de custodia y evidencia documental. No es, por sí mismo, un registro oficial de la AEAT, un sistema de facturación verificable, un libro contable legalizado ni el sistema de registro horario exigido por la legislación laboral. Cuando una norma exige comunicación a un organismo, conservación de registros o disponibilidad documental, el destino, formato, plazo, firma, inalterabilidad y procedimiento deben determinarse para esa obligación concreta. No se debe presentar una subida a SharePoint como cumplimiento de una remisión oficial.
 
@@ -176,7 +179,7 @@ La identidad del sitio, la biblioteca existente, el árbol documental y el ADR s
 
 - Sitio: **Marian Madrid - Archivo de Cumplimiento**.
 - Biblioteca: **`MarianMadrid_RegistroFiscal`**.
-- Naturaleza: archivo documental corporativo histórico y estructurado; preservar sin migración ni duplicación.
+- Naturaleza: repositorio de custodia de eventos fuente atómicos y documentos originales, más zona separada para derivados profesionales; preservar histórico sin migración ni duplicación.
 - El inventario del propietario describe ocho áreas funcionales: facturación emitida, facturación recibida/proveedores, cierres Z, libros AEAT, paquetes de gestoría, inventario/stock, laboral y auditoría/trazabilidad.
 - El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` declara 13 columnas opcionales, siete índices y la vista `All Documents`. La obligatoriedad se valida en la ingesta por tipo documental.
 - El ADR está aplicado provisionalmente; los validadores automáticos siguen pendientes.
@@ -312,9 +315,11 @@ La exportación laboral deberá conservar los datos exigibles, identidad del tra
 
 ## 15. Conclusión ejecutiva
 
-La Capa 3 dispone de una base backend para preparar un paquete JSON contable/fiscal minimizado, determinista y verificable. El sitio y la biblioteca SharePoint existentes están identificados, pero no existe evidencia de transporte externo operativo. Siguen pendientes los permisos de aplicación, la ingesta, los validadores automáticos, Power Automate, retención, DLP y aceptación por asesoría. El mapeo PGC automático no está aprobado. La remisión AEAT/SIF es un flujo normativo separado y no debe confundirse con el archivo documental. El registro laboral requiere su propio contrato y controles.
+La decisión vigente no es preparar un paquete JSON contable/fiscal como contenido del registro fuente. El repositorio externo debe conservar eventos fuente atómicos y documentos originales sin interpretación profesional de la aplicación. La gestoría trabaja directamente con esas fuentes y genera libros, asientos, conciliaciones, declaraciones e informes en una zona derivada separada.
 
-**Estado final:** preparación de exportación IMPLEMENTADA; automatización y transporte externo PENDIENTES; registro normativo oficial NO HABILITADO; aceptación E2E NO ACREDITADA.
+El código de exportación/paquetes anterior es un antecedente técnico y no demuestra cobertura del contrato raw-source. Debe auditarse por writer y proceso antes de considerarlo canal válido. El sitio y la biblioteca SharePoint existen, pero siguen sin acreditarse permisos app-only desde Wix Runtime, ingesta raw, read-back real, controles de retención/records management, DLP ni aceptación de gestoría. El mapeo PGC automático no forma parte del canal fuente. La remisión AEAT/SIF es un flujo normativo independiente; el registro laboral requiere contrato y controles propios.
+
+**Estado vigente:** ADR y plan de acción documentados; cobertura raw por dominio, contratos, transporte Runtime, permisos, retención y E2E pendientes. La preparación de paquetes contables histórica no equivale a integración del repositorio fuente.
 
 
 ## Addendum vinculante — repositorio de fuentes atómicas (2026-12-11)
