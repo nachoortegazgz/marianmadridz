@@ -195,6 +195,8 @@ recordNature:TEXT, recordTimestamp:DATETIME, sessionId:TEXT!, orderId:TEXT, line
 
 Los recuentos y resúmenes se obtuvieron leyendo items de cada colección NATIVE con consistentRead=true. No se han exportado datos personales ni payloads completos.
 
+### Snapshot histórico 2026-11-27 (supersedido para recuentos por la lectura 2026-12-11)
+
 | Colección | Observación de contenido |
 |---|---|
 | CajaActual | 1 singleton ABIERTA. Apertura 300 EUR; cashAmount/expectedCash 320 EUR; countedCash 0; difference 0; salesCount 2. snapshotSource=MOVIMIENTOS_CAJA_RECONCILIADOS. |
