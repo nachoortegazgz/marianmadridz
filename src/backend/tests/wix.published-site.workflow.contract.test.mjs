@@ -225,9 +225,9 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
 test("canonical npm test discovers offline test files only and never executes Runtime runners through Wix mocks", async () => {
     const runAllUrl = new URL("./run-all.mjs", import.meta.url);
     const runAll = await readFile(runAllUrl, "utf8");
-    assert.match(runAll, /OFFLINE: ejecuta exclusivamente suites \\*\\.test\\.mjs/);
-    assert.match(runAll, /f\\.endsWith\\('\.test\\.mjs'\)/);
-    assert.doesNotMatch(runAll, /f\\.endsWith\\('\.runner\\.mjs'\)/);
-    assert.match(runAll, /loaderUrl/);
-    assert.match(runAll, /No incorporar \\*\\.runner\\.mjs/);
+    assert.ok(runAll.includes("OFFLINE: ejecuta exclusivamente suites *.test.mjs"));
+    assert.ok(runAll.includes("f.endsWith('.test.mjs')"));
+    assert.ok(!runAll.includes("f.endsWith('.runner.mjs')"));
+    assert.ok(runAll.includes("loaderUrl"));
+    assert.ok(runAll.includes("No incorporar *.runner.mjs"));
 });
