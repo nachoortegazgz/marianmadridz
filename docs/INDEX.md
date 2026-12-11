@@ -25,6 +25,7 @@
 ## Auditorías recientes
 
 - [Reserva dual: trazabilidad de checkout abandonado](audits/2026-12-11-dual-checkout-abandonment.md).
+- [Bookings F1/F2: prueba Runtime read-only de gap y recursos](audits/2026-12-11-bookings-runtime-readonly-dual-probe.md).
 
 ## Código y pruebas
 
