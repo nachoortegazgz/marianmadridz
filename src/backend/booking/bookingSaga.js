@@ -1143,13 +1143,17 @@ export async function executeBookingSaga(unsafePayload) {
 
         const serviceRes = await _getServiceBySlugOrIdInternal(serviceId, traceId);
         if (!serviceRes || serviceRes.status !== "SUCCESS" || !serviceRes.data) {
+            const serviceLookupCode = _safeTrim(serviceRes?.error?.code);
+            const failureCode = serviceLookupCode === ERROR_CODES.SERVICE_NOT_FOUND
+                ? ERROR_CODES.SERVICE_NOT_FOUND
+                : ERROR_CODES.DATABASE_ERROR;
             throw createBookingError(
-                ERROR_CODES.SERVICE_NOT_FOUND,
+                failureCode,
                 "Service configuration could not be loaded from ServiciosCatalogo.",
                 {
                     traceId: traceId,
                     serviceId: serviceId,
-                    serviceLookupCode: serviceRes?.error?.code || null,
+                    serviceLookupCode: serviceLookupCode || null,
                 }
             );
         }
