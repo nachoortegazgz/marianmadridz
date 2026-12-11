@@ -1,12 +1,12 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD actual de `main`:** `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3`. **HEAD funcional de `main` verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (baseline funcional previo a la barrera Capa 3). **Release comercial/fiscal:** **NO-GO**.
+**Corte:** 2026-12-12. **Último HEAD de código revisado en `main`:** `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3` (PR #1162 contiene solo documentación).. **HEAD funcional de `main` verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (baseline funcional previo a la barrera Capa 3). **Release comercial/fiscal:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento. GitHub `main` es SSOT del código versionado; un merge no publica ni sincroniza automáticamente código Velo de Wix.
 
 ## Consolidación vigente — PR #1158 y PR #1161 integradas
 
-- **[Verificado en GitHub]** PR [#1158](https://github.com/nachoortegazgz/marianmadridz/pull/1158) fusionada en `b302d6f5c13172d0dfe4bab2e0be065e5fa7ec25`; PR [#1161](https://github.com/nachoortegazgz/marianmadridz/pull/1161) fusionada en `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3`. La búsqueda posterior al merge devuelve cero PR abiertas.
+- **[Verificado en GitHub]** PR [#1158](https://github.com/nachoortegazgz/marianmadridz/pull/1158) fusionada en `b302d6f5c13172d0dfe4bab2e0be065e5fa7ec25`; PR [#1161](https://github.com/nachoortegazgz/marianmadridz/pull/1161) fusionada en `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3`. La consolidación de este estado se registra en la PR documental #1162.
 - **[Verificado en CI para PR #1161]** Backend offline quality gates SUCCESS [run 48902029243](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48902029243); Gitleaks SUCCESS [run 48902029259](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48902029259). Layer 1, Layer 2, suite offline completa, tres verificadores Wix SDK y ESLint SUCCESS. `npm audit` omitido en pull_request. No se localizó un run post-merge asociado al SHA 45c141d.
 - **[Verificado en CI sobre el HEAD de PR]** Backend offline quality gates SUCCESS: [run 48900587989](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900587989). Secret scanning/Gitleaks SUCCESS: [run 48900588112](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48900588112). El HEAD de PR coincide con el árbol incorporado; no se ha localizado run post-merge asociado al merge SHA. `npm audit` fue omitido por configuración del workflow para `pull_request`.
 - **[Verificado en código]** `EXTERNAL_INTEGRATION_READ_ONLY = true` bloquea las dos operaciones Capa 3 de preparación del paquete y entrega Graph/SharePoint antes de cualquier efecto lateral. No es un interruptor global de solo lectura para Wix.
