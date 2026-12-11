@@ -125,3 +125,11 @@ Un test offline que simula Microsoft Graph no demuestra conectividad real, ACL, 
 El desarrollo de software y la arquitectura tienen una base sólida y varias pruebas offline satisfactorias, pero la integración externa real no está acreditada. El cierre solo podrá cambiar a **DESARROLLO COMPLETADO — QA ACEPTADA** después de P0, P1 y P2, con evidencias reproducibles y sin excepciones de seguridad.
 
 La presente evaluación no constituye certificación AEAT/VeriFactu, auditoría legal, validación de protección de datos ni aceptación de producción.
+
+
+## 8. Verificaciones adicionales posteriores al primer borrador
+
+- Se volvió a enumerar la raíz de la biblioteca fiscal correcta. La lista visible contiene las carpetas históricas `01`, `02`, `03`, `04`, `06` y `08`; no aparece `_QA_SINTETICO` ni la zona raw propuesta. No se crearon carpetas durante esta evaluación.
+- El workflow Backend offline quality gates del HEAD `656462ee480c489f68b5bf51251ca400792027c1` terminó SUCCESS (run 48763350731). Sus pasos de auditoría de dependencias, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint finalizaron SUCCESS. Secret scanning del mismo HEAD también SUCCESS (run 48763350754).
+- La PR #1090 contiene este informe y ha disparado sus propios workflows; el resultado de esos workflows queda pendiente de su finalización. No se declara CI de #1090 como PASS hasta verificarlo.
+- El HEAD `656462e` y su CI validan código y pruebas offline; no cambian la conclusión sobre la ausencia de pruebas Wix Runtime y SharePoint real.
