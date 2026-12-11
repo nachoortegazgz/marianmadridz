@@ -24,6 +24,10 @@
 
 ## Auditorías recientes
 
+- [Wix Runtime: read-back de fixtures QA y configuración dual, 2026-12-11](audits/2026-12-11-wix-runtime-qa-fixture-readback.md).
+- [TPV Caja y Cierre Z: auditoría Wix Runtime read-only, 2026-12-11](audits/2026-12-11-tpv-caja-runtime-readonly.md).
+- [Revisión del workflow Wix Runtime propuesto, 2026-12-11](audits/2026-12-11-wix-runtime-workflow-proposal-review.md).
+
 - [Reserva dual: trazabilidad de checkout abandonado](audits/2026-12-11-dual-checkout-abandonment.md).
 
 ## Código y pruebas

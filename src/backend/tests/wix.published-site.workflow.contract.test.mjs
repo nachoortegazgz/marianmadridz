@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
+import { deriveSmokeOutcome, redactText } from "../../../scripts/wix-runtime-site-smoke.mjs";
 
 const workflowUrl = new URL("../../../.github/workflows/wix-published-site-runtime.yml", import.meta.url);
 const legacyWorkflowUrl = new URL("../../../.github/workflows/wix-tpv-preview.yml", import.meta.url);
@@ -61,4 +62,77 @@ test("published-site smoke is HTTPS-only, allowlisted and does not use authentic
     assert.match(smoke, /assert\.equal\(storageStatePath, "", "PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE"\)/);
     assert.doesNotMatch(smoke, /storageState\s*:/);
     assert.doesNotMatch(smoke, /WIX_EDITOR_PREVIEW|WIX_PREVIEW_URL/);
+});
+
+
+test("public site smoke does not fail merely because the booking widget selector is not detected", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [],
+        bookingFailures: [],
+    });
+    assert.deepEqual(outcome, {
+        result: "PASS_SITE_SMOKE",
+        bookingWidgetStatus: "NOT_DETECTED",
+    });
+});
+
+test("detected booking widget failures remain a smoke failure", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [{ route: "/reservas" }],
+        bookingFailures: [{ reason: "BOOKING_WIDGET_NOT_READY" }],
+    });
+    assert.deepEqual(outcome, {
+        result: "FAIL_SITE_SMOKE",
+        bookingWidgetStatus: "FAIL",
+    });
+});
+
+test("detected and ready booking widget is reported separately from site navigation", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [{ route: "/reservas" }],
+        bookingFailures: [],
+    });
+    assert.deepEqual(outcome, {
+        result: "PASS_SITE_SMOKE",
+        bookingWidgetStatus: "READY",
+    });
+});
+
+test("runtime evidence redacts credentials, email addresses and URL query strings", () => {
+    const evidence = redactText(
+        "Bearer eyJhbGciOi.test user@example.com sk_live_123456 https://example.test/path?token=secret"
+    );
+    assert.doesNotMatch(evidence, /eyJhbGciOi\.test|user@example\.com|sk_live_123456|token=secret/);
+    assert.match(evidence, /\[REDACTED_AUTH\]/);
+    assert.match(evidence, /\[REDACTED_EMAIL\]/);
+    assert.match(evidence, /\[REDACTED_KEY\]/);
+    assert.match(evidence, /\[REDACTED_URL\]/);
+});
+
+
+test("booking widget probe errors fail even when readiness check could not be recorded", () => {
+    const outcome = deriveSmokeOutcome({
+        pageCount: 1,
+        pageErrors: [],
+        navigationFailures: [],
+        resourceFailures: [],
+        bookingWidgetChecks: [],
+        bookingFailures: [{ reason: "BOOKING_WIDGET_CHECK_FAILED" }],
+    });
+    assert.deepEqual(outcome, {
+        result: "FAIL_SITE_SMOKE",
+        bookingWidgetStatus: "FAIL",
+    });
 });

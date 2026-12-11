@@ -10,10 +10,13 @@ const BODY_TIMEOUT_MS = 10000;
 const SKIP_PATH = /\/(?:logout|signout|cancel|delete|remove|refund|checkout|payment|pay|unsubscribe|tpv|cart)(?:\/|$)/i;
 const SENSITIVE_QUERY_KEY = /(?:email|phone|contact.?id|member.?id|order.?id|booking.?id|payment.?id|token|code|state|session.?id|auth|redirect|return.?url)/i;
 
-function redactText(value) {
-    return String(value || "")
+export function redactText(value) {
+    return String(value ?? "")
+        .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_AUTH]")
         .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
         .replace(/\+?\d[\d\s().-]{7,}\d/g, "[REDACTED_PHONE]")
+        .replace(/\b(?:sk|pk)_(?:live|test)_[A-Za-z0-9]+\b/gi, "[REDACTED_KEY]")
+        .replace(/https?:\/\/[^\s"'<>]+/gi, "[REDACTED_URL]")
         .slice(0, 500);
 }
 
@@ -62,6 +65,24 @@ export function normalizeInternalLink(href, currentUrl, runtimeOrigin) {
     return url.toString();
 }
 
+export function deriveSmokeOutcome(report) {
+    const bookingWidgetStatus = report.bookingFailures.length > 0
+        ? "FAIL"
+        : report.bookingWidgetChecks.length === 0
+            ? "NOT_DETECTED"
+            : "READY";
+    const siteSmokePassed = report.pageCount > 0 &&
+        report.pageErrors.length === 0 &&
+        report.navigationFailures.length === 0 &&
+        report.resourceFailures.length === 0;
+    return {
+        result: siteSmokePassed && bookingWidgetStatus !== "FAIL"
+            ? "PASS_SITE_SMOKE"
+            : "FAIL_SITE_SMOKE",
+        bookingWidgetStatus,
+    };
+}
+
 async function main() {
     const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
     assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
@@ -83,6 +104,7 @@ async function main() {
     assert.equal(storageStatePath, "", "PUBLISHED_SITE_SMOKE_MUST_NOT_USE_AUTHENTICATED_STORAGE_STATE");
     const report = {
         result: "RUNNING",
+        bookingWidgetStatus: "NOT_CHECKED",
         startedAt: new Date().toISOString(),
         runtimeHost: baseURL.hostname,
         mode: "READ_ONLY",
@@ -177,7 +199,9 @@ async function main() {
                         message: "PUBLISHED_DOM_RENDER_TIMEOUT:" + redactText(error?.message || error),
                     });
                 });
-                await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+                await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {
+                    // Wix may keep network activity open; networkidle is diagnostic, not a pass gate.
+                });
             } catch (error) {
                 report.navigationFailures.push({
                     route: activeRoute,
@@ -325,18 +349,14 @@ async function main() {
         }
 
         report.truncated = queue.length > 0;
-        report.result = report.pageCount > 0 &&
-            report.pageErrors.length === 0 &&
-            report.bookingWidgetChecks.length > 0 &&
-            report.bookingFailures.length === 0 &&
-            report.navigationFailures.length === 0 &&
-            report.resourceFailures.length === 0
-            ? "PASS_SITE_SMOKE"
-            : "FAIL_SITE_SMOKE";
+        const outcome = deriveSmokeOutcome(report);
+        report.result = outcome.result;
+        report.bookingWidgetStatus = outcome.bookingWidgetStatus;
         report.completedAt = new Date().toISOString();
         await writeFile(REPORT_FILE, JSON.stringify(report, null, 2) + "\n", "utf8");
         console.log(JSON.stringify({
             result: report.result,
+            bookingWidgetStatus: report.bookingWidgetStatus,
             pageCount: report.pageCount,
             pageErrors: report.pageErrors.length,
             bookingWidgets: report.bookingWidgetChecks.length,

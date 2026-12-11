@@ -160,3 +160,35 @@ test("Cierre Z remains manual and does not add a scheduled or automatic close pa
         "legacy Preview workflow must remain removed; no scheduled close path is defined there",
     );
 });
+
+
+test("Cierre Z blocks a session with pending refunds before calculating or persisting a new close", async () => {
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+    const start = cierres.indexOf("export const generarCierreZ");
+    assert.ok(start >= 0, "Cierre Z WebMethod must exist");
+    const closeFlow = cierres.slice(start);
+    const lockBody = closeFlow.indexOf("const activeSession = await latestTpvSession()");
+    const pendingRead = closeFlow.indexOf(
+        "const pendingRefunds = await getPendingTpvRefunds(session.sessionId)",
+        lockBody,
+    );
+    const pendingGuard = closeFlow.indexOf(
+        'if (pendingRefunds.length > 0) throw new Error("TPV_PENDING_REFUNDS_PREVENT_CLOSE")',
+        pendingRead,
+    );
+    const summaryRead = closeFlow.indexOf(
+        "const totals = await buildTpvSessionSummary(activeSession)",
+        pendingGuard,
+    );
+    const closeFinalize = closeFlow.indexOf("return await finalizeTpvZClose({", pendingGuard);
+    const finalizeHelperStart = cierres.indexOf("async function finalizeTpvZClose(");
+    const finalizeHelperEnd = cierres.indexOf("\n}\n", finalizeHelperStart);
+    const finalizeHelper = cierres.slice(finalizeHelperStart, finalizeHelperEnd);
+
+    assert.ok(lockBody >= 0, "Cierre Z must re-read the session under its lock");
+    assert.ok(pendingRead > lockBody, "pending refunds must be checked under the session lock");
+    assert.ok(pendingGuard > pendingRead, "a pending refund must reject the close");
+    assert.ok(summaryRead > pendingGuard, "the close summary must not be built before the refund guard");
+    assert.ok(closeFinalize > summaryRead, "new close finalization must follow the refund guard and summary");
+    assert.match(finalizeHelper, /await persistTpvSessionClose\(/);
+});
