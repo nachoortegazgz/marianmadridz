@@ -41,6 +41,10 @@ Los snapshots fechados, auditorías y handoffs de `archive/` se conservan como e
 - No existe un documento activo `TPV-REGISTROS-CHECKLIST.md`; el checklist histórico fue retirado. Usar [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) y [STATE-NOW](STATE-NOW.md).
 
 
+## Auditoría de cancelaciones y proyecciones Bookings
+
+- [CitasF2 ↔ Bookings V2: desincronización de cancelaciones, 2026-12-11](audits/2026-12-11-citasf2-native-cancellation-drift.md): auditoría Runtime read-only, causa no atribuida y límites de reconciliación.
+
 ## Auditoría de notificaciones Wix Bookings
 
 - [WIX-NOTIFICATION-SAFETY-2026-12-11](WIX-NOTIFICATION-SAFETY-2026-12-11.md): controles de notificación en Create/Cancel/Reschedule y límites no verificados en Runtime.
