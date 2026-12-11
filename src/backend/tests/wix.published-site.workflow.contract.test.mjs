@@ -220,3 +220,14 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
     assert.doesNotMatch(runner, /WIX_BOOKING_QA_CUSTOMER_|value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
+
+
+test("canonical npm test discovers offline test files only and never executes Runtime runners through Wix mocks", async () => {
+    const runAllUrl = new URL("./run-all.mjs", import.meta.url);
+    const runAll = await readFile(runAllUrl, "utf8");
+    assert.match(runAll, /OFFLINE: ejecuta exclusivamente suites \\*\\.test\\.mjs/);
+    assert.match(runAll, /f\\.endsWith\\('\.test\\.mjs'\)/);
+    assert.doesNotMatch(runAll, /f\\.endsWith\\('\.runner\\.mjs'\)/);
+    assert.match(runAll, /loaderUrl/);
+    assert.match(runAll, /No incorporar \\*\\.runner\\.mjs/);
+});
