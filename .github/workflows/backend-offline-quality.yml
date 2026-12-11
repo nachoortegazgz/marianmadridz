@@ -79,6 +79,7 @@ jobs:
           node --check scripts/published-site-url-guard.mjs
 
       - name: Install locked dependencies
+        id: install-deps
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
       - name: Verify critical dependencies
@@ -149,21 +150,27 @@ jobs:
             node scripts/verify-verifactu-package-compat.cjs
 
       - name: Run Layer 1
+        id: layer1
         run: npm run test:layer1
 
       - name: Run Layer 2
+        id: layer2
         run: npm run test:layer2
 
       - name: Run complete offline suite
+        id: offline-suite
         run: npm test
 
       - name: Verify Wix eCommerce cart SDK
+        id: verify-cart
         run: npm run verify:wix-ecom-cart-v2
 
       - name: Verify Wix eCommerce transactions SDK
+        id: verify-transactions
         run: npm run verify:wix-ecom-order-transactions
 
       - name: Verify Wix TPV SDK
+        id: verify-tpv
         run: npm run verify:wix-tpv-native-sdk
 
       - name: Set up Node 20 for ESLint
@@ -172,6 +179,7 @@ jobs:
           node-version: "20.19.0"
 
       - name: Run ESLint
+        id: eslint
         run: npm run lint
 
       - name: Publish required commit status
@@ -191,3 +199,49 @@ jobs:
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$TARGET_SHA" \
             -d "$payload"
+
+      - name: Publish offline quality summary
+        if: always()
+        env:
+          JOB_RESULT: \${{ job.status }}
+          INSTALL_DEPS_RESULT: \${{ steps.install-deps.outcome }}
+          AUDIT_RESULT: \${{ steps.npm-audit.outcome }}
+          LAYER1_RESULT: \${{ steps.layer1.outcome }}
+          LAYER2_RESULT: \${{ steps.layer2.outcome }}
+          OFFLINE_SUITE_RESULT: \${{ steps.offline-suite.outcome }}
+          CART_SDK_RESULT: \${{ steps.verify-cart.outcome }}
+          TRANSACTIONS_SDK_RESULT: \${{ steps.verify-transactions.outcome }}
+          TPV_SDK_RESULT: \${{ steps.verify-tpv.outcome }}
+          ESLINT_RESULT: \${{ steps.eslint.outcome }}
+          COMMIT_SHA: \${{ github.sha }}
+          RUN_URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}
+        run: |
+          node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { appendFile } from "node:fs/promises";
+          const rows = [
+            ["Instalación npm ci", process.env.INSTALL_DEPS_RESULT],
+            ["Auditoría npm", process.env.AUDIT_RESULT],
+            ["Layer 1", process.env.LAYER1_RESULT],
+            ["Layer 2", process.env.LAYER2_RESULT],
+            ["Suite offline completa", process.env.OFFLINE_SUITE_RESULT],
+            ["Wix eCommerce cart SDK", process.env.CART_SDK_RESULT],
+            ["Wix eCommerce transactions SDK", process.env.TRANSACTIONS_SDK_RESULT],
+            ["Wix TPV SDK", process.env.TPV_SDK_RESULT],
+            ["ESLint", process.env.ESLINT_RESULT],
+          ];
+          const normalize = (value) => value || "not-run";
+          const lines = [
+            "## Backend offline quality gates",
+            "",
+            "| Comprobación | Resultado observado |",
+            "|---|---|",
+            ...rows.map(([name, result]) => "| " + name + " | " + normalize(result) + " |"),
+            "",
+            "- Resultado del job: " + process.env.JOB_RESULT,
+            "- SHA: " + process.env.COMMIT_SHA,
+            "- Ejecución: " + process.env.RUN_URL,
+            "- Alcance: pruebas offline, validadores SDK y lint. Este job no ejecuta Wix Preview/Runtime, no escribe en CMS y no acredita E2E real.",
+            "",
+          ];
+          await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"), "utf8");
+          NODE
