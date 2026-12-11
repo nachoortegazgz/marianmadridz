@@ -17,7 +17,29 @@ Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethod
 - El modo por defecto es `read-only`. No abre caja, registra ventas, cobra, devuelve ni genera Ticket X/Z.
 - Los modos con escrituras requieren confirmaciones independientes; no se deben habilitar por defecto ni en CI de PR.
 
-## 2. Ejecución read-only
+## 2. Wix Git Integration y Local Editor
+
+[Verificado en código] `wix.config.json` contiene el `siteId` de Marian Madrid (`188bed94-177c-4bc9-a9f0-35080d874f3e`) y `uiVersion=15941`. Coincide con el contexto devuelto por Wix. Esto acredita que el repositorio está configurado para ese sitio; no acredita por sí solo que el último SHA de GitHub ya esté cargado en el Editor.
+
+La vía oficial para probar código de Wix Editor/Classic sin publicar es Git Integration + Local Editor:
+
+1. Clonar este repositorio en un IDE local o cloud IDE.
+2. Usar Node.js `24.22.1` o superior e instalar `@wix/cli` globalmente.
+3. Autenticar el CLI con una API key Wix que tenga el permiso **Wix CLI - Git Integration**. Si se usa GitHub Actions, guardarla como secreto `WIX_CLI_API_KEY`; nunca introducirla en código ni en el chat.
+4. Ejecutar `wix dev`. En un cloud IDE como GitHub Codespaces, ejecutar `wix dev --tunnel`.
+5. Abrir el Local Editor y pulsar **Preview**. El código local se sincroniza con el Local Editor; los cambios de código llegan al Regular Editor al hacer push a GitHub.
+
+Límites relevantes:
+- Los archivos de código son de solo lectura en Local Editor: se editan desde el IDE.
+- No modificar campos de colecciones durante QA: Wix documenta que esos cambios se reflejan inmediatamente en LIVE, incluso antes de publicar.
+- `wix preview` crea una vista compartible, pero no es un Test Site y usa las versiones LIVE de las HTTP Functions. No sustituye a Editor Preview/Sandbox.
+- `wix publish` publica en producción. No ejecutarlo como método de prueba.
+
+[No comprobado] No hay lectura de vuelta que confirme qué SHA está cargado ahora mismo en el Editor. El contexto Wix consultado muestra el sitio en estado Draft, Editor clásico y Velo habilitado. Este entorno de ejecución tiene Node `22.16.0`, no tiene Wix CLI instalado ni una API key Wix disponible; no se ha ejecutado `wix dev`.
+
+La API de integración GitHub disponible en esta sesión no permite leer ni modificar secretos. El secreto Playwright `WIX_TPV_STORAGE_STATE_JSON` y la API key `WIX_CLI_API_KEY` no se han inspeccionado ni modificado. No compartir sus valores por chat.
+
+## 3. Ejecución read-only
 
 Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Editor Preview porque no llevaba sesión autenticada.
 
@@ -46,7 +68,7 @@ Resultado esperado: `PASS_READ_ONLY`. El informe debe confirmar:
 
 El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket X ni Ticket Z.
 
-## 3. Modos con escrituras — bloqueados hasta autorización explícita
+## 4. Modos con escrituras — bloqueados hasta autorización explícita
 
 El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview`. El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back del entorno Preview.
 
@@ -63,7 +85,7 @@ Requisitos acumulativos:
 
 No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E se limitan a Preview Sandbox. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
 
-## 4. Interpretación de resultados
+## 5. Interpretación de resultados
 
 - `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Preview Sandbox.
 - `PASS_SESSION_OPEN`: acredita apertura sintética y read-back de la sesión.
