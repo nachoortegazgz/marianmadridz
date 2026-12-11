@@ -18,7 +18,7 @@ Este archivo es el único estado vivo. El historial anterior se conserva en [STA
 
 - #1095, #1096 y #1097 integradas en main. CI post-merge: Layer 1 52 suites/642 PASS; Layer 2 26/293; suite completa 140/1.227; SDK, ESLint y Gitleaks SUCCESS.
 - PR #1098 está abierta, no fusionada; checks Backend quality gates y Gitleaks SUCCESS en HEAD `9901d0149639ad9ca75d00fd7a9edc69ad5c2559`.
-- PR #1099 está abierta Draft; último HEAD `86a8cbe2ba2caf07df5a87417c5c479e97d7d72a`. CI offline SUCCESS: Layer 1 52 suites/645 PASS; Layer 2 26/293; suite completa 140/1.230; verificadores SDK, ESLint y Gitleaks SUCCESS. `npm audit` SKIPPED. No equivale a Wix Runtime.
+- PR #1099 está abierta Draft. CI offline del HEAD actual SUCCESS: Layer 1 52 suites/645 PASS; Layer 2 26/293; suite completa 140/1.230; verificadores SDK, ESLint y Gitleaks SUCCESS. `npm audit` SKIPPED. No equivale a Wix Runtime.
 - Rama `fix/dual-exposure-gap-fail-closed-20261211`: valida `exposureDuration` de F1, bloquea errores de carga de `ServiciosCatalogo` sin degradar una reserva dual a simple y añade prueba de saga sin llamada al Writer. Se retiraron mocks ineficaces sobre funciones internas de `reservas.web.js`.
 - PRs abiertas adicionales: #1093 (Draft QA preflight), #1052 (Draft AEAT), #1053 (Draft Runtime), #1072 (Draft QR). No reutilizar su CI si cambia su HEAD.
 
