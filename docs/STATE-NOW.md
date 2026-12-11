@@ -379,3 +379,10 @@ Rama: `fix/mvp-hardening-aeat-20261208`, creada directamente desde HEAD `main` `
 - Se amplían pruebas de HTTP simulado Graph y consistencia Outbox PENDING/VERIFIED. Se mantienen los tres marcadores obligatorios de manifiesto sintético y la ruta exclusiva _QA_SINTETICO.
 - La validación CI debe asociarse al nuevo SHA; el estado previo no cubre este cambio.
 - Sin cambios en AEAT writers, Snapshot Fiscal, TPV/Online writers, permisos Entra, SharePoint real, Wix Runtime ni publicación.
+
+
+## Addendum CI — validador AEAT conectado a PR — 2026-12-11
+
+- Se amplía el workflow AEAT XML validator tests para ejecutarse en pull_request contra main y en workflow_dispatch, además de su push de la rama de validación.
+- Objetivo: que la suite Python/XSD del validador oficial también se ejecute en la PR de integración, no solo el workflow combinado XML/XSD.
+- La ejecución se considera acreditada únicamente si aparece asociada al HEAD final de PR #1052.

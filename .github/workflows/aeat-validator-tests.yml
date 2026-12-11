@@ -4,11 +4,22 @@ on:
   push:
     branches:
       - fix/aeat-xsd-validation-20261208
+      - aeat-mainline-integration-20261209
     paths:
       - services/aeat_validator/**
       - scripts/validate_aeat_xsd_bundle.py
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - src/backend/aeatSchemaRegistry.js
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/aeat-validator-tests.yml
+      - services/aeat_validator/**
+      - scripts/validate_aeat_xsd_bundle.py
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
+      - src/backend/aeatSchemaRegistry.js
+  workflow_dispatch:
 
 permissions:
   contents: read
