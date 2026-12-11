@@ -12,6 +12,15 @@ function hashRecord(type,fields){if(type==="ALTA")return computeAeatAltaHash(fie
 function validate(i,t){if(!i||typeof i!=="object"||Array.isArray(i)||i.environment!=="TEST_EXTERNAL"||!["ALTA","ANULACION"].includes(i.recordType)||![i.transactionId,i.numSerie,i.ledgerRecordId].every(v=>typeof v==="string"&&v.trim())||!i.snapshot||typeof i.snapshot!=="object"||Array.isArray(i.snapshot)||!i.aeatHashFields||typeof i.aeatHashFields!=="object"||Array.isArray(i.aeatHashFields)||typeof i.payloadXml!=="string"||!i.payloadXml.trim())raise("AEAT_FISCAL_LEDGER_INPUT_INVALID",t);if(!i.aeatHashFields.generatedAt||Number.isNaN(new Date(i.aeatHashFields.generatedAt).getTime()))raise("AEAT_FISCAL_LEDGER_GENERATED_AT_INVALID",t);}
 async function findLedger(tx,serie){const r=await queryItems({dataCollectionId:LEDGER,filter:{$and:[{transactionId:{$eq:tx}},{numSerie:{$eq:serie}}]},limit:2,consistency:CONSISTENCY.STRONG});if(r.items.length>1)raise("AEAT_FISCAL_LEDGER_DUPLICATE_TRANSACTION",null);return r.items[0]||null;}
 async function findLedgerByTransaction(tx,t){const r=await queryItems({dataCollectionId:LEDGER,filter:{transactionId:{$eq:tx}},limit:2,consistency:CONSISTENCY.STRONG});if(r.items.length>1)raise("AEAT_FISCAL_LEDGER_DUPLICATE_TRANSACTION",t);return r.items[0]||null;}
+async function findPreviousRecord(sequenceNumber,expectedHash,t){
+ if(sequenceNumber===1)return null;
+ const r=await queryItems({dataCollectionId:LEDGER,filter:{sequenceNumber:{$eq:sequenceNumber-1}},limit:2,consistency:CONSISTENCY.STRONG});
+ if(r.items.length!==1)raise("AEAT_FISCAL_PREVIOUS_RECORD_NOT_FOUND",t,{sequenceNumber:sequenceNumber-1});
+ const prior=r.items[0],fields=prior.aeatHashFields||{};
+ if(prior.recordHash!==expectedHash||!fields.issuerTaxId||!fields.invoiceNumber||!fields.issueDate)
+  raise("AEAT_FISCAL_PREVIOUS_RECORD_METADATA_INVALID",t,{sequenceNumber:sequenceNumber-1});
+ return{issuerTaxId:fields.issuerTaxId,invoiceNumber:fields.invoiceNumber,issueDate:fields.issueDate,hash:prior.recordHash};
+}
 function ledgerRow(i,seq,t){const at=new Date(i.aeatHashFields.generatedAt),fields={...i.aeatHashFields,previousHash:seq.previousRecordHash,isFirstRecord:seq.sequenceNumber===1,generatedAt:at.toISOString()},snapshot=canonical(i.snapshot);return{_id:"AEAT_LEDGER_"+sha(i.transactionId+"|"+i.numSerie).slice(0,40),sequenceNumber:seq.sequenceNumber,transactionId:i.transactionId,numSerie:i.numSerie,ledgerRecordId:i.ledgerRecordId,environment:"TEST_EXTERNAL",recordType:i.recordType,previousRecordHash:seq.previousRecordHash,recordHash:hashRecord(i.recordType,fields),snapshotHash:snapshotHash(snapshot),payloadHash:sha(i.payloadXml),snapshot,aeatHashFields:canonical(fields),payloadXml:i.payloadXml,generatedAt:at,traceId:t,createdAt:new Date()};}
 
 function outboxId(r){return"AEAT_OUTBOX_"+sha(r.ledgerRecordId+"|"+r.transactionId).slice(0,40);}
@@ -43,7 +52,8 @@ export async function appendAeatFiscalRecordFromBuilder(input={}) {
    const year=Number(input.seriesYear??new Date().getFullYear());
    if(!Number.isInteger(year)||year<2000||year>9999)raise("AEAT_FISCAL_SERIES_YEAR_INVALID",t);
    const numSerie="TEST-"+String(year)+"-"+String(seq.sequenceNumber).padStart(5,"0");
-   const built=await input.buildRecord({sequenceNumber:seq.sequenceNumber,numSerie,previousRecordHash:seq.previousRecordHash,isFirstRecord:seq.sequenceNumber===1,traceId:t});
+   const previousRecord=await findPreviousRecord(seq.sequenceNumber,seq.previousRecordHash,t);
+   const built=await input.buildRecord({sequenceNumber:seq.sequenceNumber,numSerie,previousRecordHash:seq.previousRecordHash,previousRecord,isFirstRecord:seq.sequenceNumber===1,traceId:t});
    if(!built||typeof built!=="object"||Array.isArray(built))raise("AEAT_FISCAL_LEDGER_BUILDER_RESULT_INVALID",t);
    const prepared={...built,environment:"TEST_EXTERNAL",transactionId,numSerie,recordType:input.recordType||built.recordType,ledgerRecordId:String(built.ledgerRecordId||("AEAT_LEDGER_"+sha(transactionId+"|"+numSerie).slice(0,40))),traceId:t,aeatHashFields:{...(built.aeatHashFields||{}),previousHash:seq.previousRecordHash,isFirstRecord:seq.sequenceNumber===1}};
    validate(prepared,t);

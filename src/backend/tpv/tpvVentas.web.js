@@ -13,6 +13,8 @@ import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
+import { isValidNifOrEuVat } from "backend/validation";
+import { appendAeatFiscalRecordForTpvSale } from "backend/aeatTpvEmission";
 import { logger } from "backend/logger";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { resolveTpvContact } from "backend/tpv/tpvNativeDirectory";
@@ -309,7 +311,8 @@ async function salePendingEnvelope(record, {
     });
 }
 
-function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
+async function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
+    const aeatResult = await appendAeatFiscalRecordForTpvSale(record, traceId);
     const summary = salePaymentSummary(record);
     if (summary.amountPaidMinor !== Number(record.totalVentaMinor) ||
         summary.paymentPersisted !== true || summary.ledgerPersisted !== true) {
@@ -358,6 +361,9 @@ function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {
         requiresReconciliation: false,
         replayed,
         sourceType: record.sourceType,
+        confirmedAt: record.confirmedAt || null,
+        aeatStatus: aeatResult.status,
+        aeatResult,
     }, { traceId });
 }
 
@@ -520,6 +526,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
             status: saleIsPaid ? "CONFIRMADA" : "PENDING_PAYMENT",
             requiresReconciliation: deferReconciliationClear,
             draftOrderReason: deferReconciliationClear ? "TPV_PAYMENT_AUDIT_PENDING" : null,
+            ...(saleIsPaid && !current.confirmedAt ? { confirmedAt: new Date() } : {}),
         }, { consistency: CONSISTENCY.STRONG });
         return { record: current, errorCode: null };
     } catch (error) {
@@ -654,7 +661,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
 
     if (current.status === "CONFIRMADA" && current.requiresReconciliation !== true &&
         auditPersisted && current.paymentSelection?.length > 0 && current.paymentSelection.every((payment) => payment.ledgerMovementId)) {
-        return saleSuccessEnvelope(current, { replayed, auditPersisted, traceId });
+        return await saleSuccessEnvelope(current, { replayed, auditPersisted, traceId });
     }
     return salePendingEnvelope(current, {
         replayed,
@@ -795,6 +802,14 @@ export const registrarVenta = webMethod(
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
+            const fiscalRecipient = input.fiscalRecipient == null ? null : (() => {
+                const taxId = String(input.fiscalRecipient.taxId || "").trim().toUpperCase();
+                const legalName = String(input.fiscalRecipient.legalName || "").trim();
+                if (!isValidNifOrEuVat(taxId) || !legalName || legalName.length > 120) {
+                    throw new Error("TPV_FISCAL_RECIPIENT_INVALID");
+                }
+                return { taxId, legalName };
+            })();
             customerContactId = input.contactId ? String(input.contactId).trim() : null;
             if (customerContactId && !GUID.test(customerContactId)) {
                 throw new Error("TPV_CUSTOMER_CONTACT_ID_INVALID");
@@ -814,6 +829,7 @@ export const registrarVenta = webMethod(
                         pagos: pagosInput,
                         operatorResourceId,
                         customerContactId,
+                        fiscalRecipient,
                         sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                     });
                     return resumeExistingSale(existing, {
@@ -850,6 +866,7 @@ export const registrarVenta = webMethod(
                 pagos: validated.pagos,
                 operatorResourceId,
                 customerContactId,
+                ...(fiscalRecipient ? { fiscalRecipient } : {}),
                 sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
             })).digest("hex");
 
@@ -862,6 +879,7 @@ export const registrarVenta = webMethod(
                         pagos: pagosInput,
                         operatorResourceId,
                         customerContactId,
+                        fiscalRecipient,
                         sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                     });
                     return resumeExistingSale(existing, {
@@ -894,6 +912,7 @@ export const registrarVenta = webMethod(
                     _id: idempotencyKey,
                     sessionId,
                     customerContactId,
+                    ...(fiscalRecipient ? { fiscalRecipient } : {}),
                     orderId: null,
                     lineas,
                     subtotalNeto: validated.subtotalNeto,
@@ -1044,7 +1063,7 @@ export const registrarVenta = webMethod(
 
                 if (saved.status === "CONFIRMADA" && saved.requiresReconciliation !== true &&
                     auditPersisted && salePaymentSummary(saved).paymentPersisted && salePaymentSummary(saved).ledgerPersisted) {
-                    return saleSuccessEnvelope(saved, {
+                    return await saleSuccessEnvelope(saved, {
                         replayed: false,
                         auditPersisted,
                         traceId,
@@ -1075,6 +1094,7 @@ export const registrarVenta = webMethod(
                                 pagos: Array.isArray(input.pagos) ? input.pagos : [],
                                 operatorResourceId,
                                 customerContactId,
+                                fiscalRecipient,
                                 sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                             });
                             return resumeExistingSale(current, {
@@ -1237,7 +1257,7 @@ export const registrarCobroVentaPendiente = webMethod(
                         });
                     }
                     if (saleIsPaid) {
-                        return saleSuccessEnvelope(current, {
+                        return await saleSuccessEnvelope(current, {
                             replayed: true,
                             auditPersisted: true,
                             traceId,
@@ -1308,7 +1328,7 @@ export const registrarCobroVentaPendiente = webMethod(
                     current.requiresReconciliation !== true &&
                     salePaymentSummary(current).paymentPersisted &&
                     salePaymentSummary(current).ledgerPersisted) {
-                    return saleSuccessEnvelope(current, {
+                    return await saleSuccessEnvelope(current, {
                         replayed: !prepared.isNew,
                         auditPersisted,
                         traceId,

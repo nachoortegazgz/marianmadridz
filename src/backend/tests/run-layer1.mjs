@@ -32,6 +32,8 @@ const suites = [
   'aeatRecordBuilder.test.mjs',
   'aeatWixAdapter.test.mjs',
   'aeatFiscalSnapshot.contract.test.mjs',
+  'aeatTpvEmission.core.test.mjs',
+  'aeatTpvEmission.contract.test.mjs',
   'qa-record-marker.test.mjs',
   'tpv.session-open.readback.contract.test.mjs',
   'tpv.write-rate-limit.contract.test.mjs',
