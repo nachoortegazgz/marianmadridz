@@ -15,6 +15,7 @@ test("Booking Preview read-only Runtime workflow is manual and branch-probe enab
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.match(workflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
+    assert.ok(workflow.includes("WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}"));
     assert.match(workflow, /permissions:\n  contents: read/);
     assert.match(workflow, /defaults:\n  run:\n    shell: bash/);
     assert.match(workflow, /persist-credentials: false/);
