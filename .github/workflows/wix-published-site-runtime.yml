@@ -1,5 +1,5 @@
 name: Wix Published Site Runtime — Read Only
-run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.ref_name }}"
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
   workflow_dispatch:
