@@ -96,8 +96,9 @@ async function buildLifecycle(mode = "NO_VERIFACTU") {
     return { prepared, validated, signingRequested, signed };
 }
 
-test("AEAT-OUTBOX-00 captures every Wix ledger movement as pending classification metadata", async () => {
+test("AEAT-OUTBOX-00 captures operational Wix ledger movements as pending classification metadata", async () => {
     const movement = {
+        recordNature: "OPERATIONAL",
         _id: "movement-qa-001",
         transactionId: "transaction-qa-001",
         hash: "a".repeat(64),
@@ -118,6 +119,10 @@ test("AEAT-OUTBOX-00 captures every Wix ledger movement as pending classificatio
     assert.equal(pending.payload.fiscalSnapshotStatus, "MISSING");
     assert.equal(pending.payload.blockingReasonCode, "FISCAL_SNAPSHOT_MISSING");
     assert.equal(pending.payload.movementSequenceNumber, 7);
+    await assert.rejects(
+        () => buildAeatMovementPendingEventItem({ ...movement, recordNature: "SYNTHETIC_TEST" }, traceId),
+        /AEAT_MOVEMENT_PENDING_SOURCE_NOT_OPERATIONAL/,
+    );
     assert.equal(Object.prototype.hasOwnProperty.call(pending.payload, "transactionId"), false);
     assert.equal(Object.prototype.hasOwnProperty.call(pending.payload, "xml"), false);
     assert.doesNotThrow(() => assertInsertAllowed(BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION, pending));
