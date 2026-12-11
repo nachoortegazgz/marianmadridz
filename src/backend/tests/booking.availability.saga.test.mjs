@@ -19,6 +19,7 @@ const BU = await import('backend/booking/bookingUtils.js');
 const BC = await import('backend/booking/bookingCore.js');
 const BS = await import('backend/booking/bookingSaga.js');
 const IC = await import('backend/internalConfig');
+const RESERVAS_SPEC = 'backend/reservas.web.js';
 const MU = await import('public/mmUtils');
 const nativePaymentOptions = new Map();
 mocks.sdk['@wix/bookings::services'] = {
