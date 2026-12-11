@@ -14,7 +14,7 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods usan `Permissions.Anyone`; `auth.getTokenInfo()` exige token activo USER/MEMBER para autenticar y atribuir la llamada. No se aplica filtro por rol, staff, siteId o MapaStaff; un siteId distinto no bloquea la operativa.
+Frontend presenta/orquesta. El acceso a la página TPV se controla mediante permisos nativos de página en Wix. Los WebMethods declaran `Permissions.Anyone` en la frontera Wix, pero autentican obligatoriamente en servidor mediante `getTpvIdentityContext()` directamente o a través de `getTpvOperatorContext()` / `resolveTpvContext()`, exigiendo token activo `USER` o `MEMBER`. No se replica el filtro de rol/página ni se aplican guards adicionales por staff, siteId o `MapaStaff`.
 
 ## 2. Bloqueos
 
@@ -155,7 +155,7 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods usan `Permissions.Anyone` y no replican ese filtro en backend, controlador o HTML. `auth.getTokenInfo()` se usa solo para atribución opcional; la ausencia de token o un siteId distinto no bloquean la operativa.
+Frontend presenta/orquesta. El acceso a la página TPV se controla mediante permisos nativos de página en Wix. Los WebMethods declaran `Permissions.Anyone` en la frontera Wix, pero autentican obligatoriamente en servidor mediante `getTpvIdentityContext()` directamente o a través de `getTpvOperatorContext()` / `resolveTpvContext()`, exigiendo token activo `USER` o `MEMBER`. No se replica el filtro de rol/página ni se aplican guards adicionales por staff, siteId o `MapaStaff`.
 
 ## 2. Bloqueos
 
@@ -293,7 +293,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` sin guard de identidad/rol; MapaStaff solo aporta nombre visible opcional.
+- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` en transporte y exigen identidad activa `USER`/`MEMBER` en servidor; no hay guard de rol. `MapaStaff` solo aporta nombre visible opcional.
 - `TransaccionesTPV.operatorResourceId` y `MovimientosCaja.staffResourceId` son opcionales en CMS: el TPV no debe fabricar un resourceId. `MovimientosCaja` conserva `staffResourceId=null` cuando no existe asignación; los movimientos fiscales no TPV siguen exigiendo su atribución en el hook backend.
 - `CajaActual.salesCount` cuenta ventas completadas, no pagos parciales. Cada evento `TPV_PAYMENT` persiste `saleCompleted`; solo el parcial que deja el pedido pagado incrementa el contador, y el ledger idempotente impide duplicarlo.
 
