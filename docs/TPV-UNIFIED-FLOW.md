@@ -14,15 +14,15 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods usan `Permissions.Anyone`; `auth.getTokenInfo()` exige token activo USER/MEMBER para autenticar y atribuir la llamada. No se aplica filtro por rol, staff, siteId o MapaStaff; un siteId distinto no bloquea la operativa.
+Frontend presenta/orquesta. El acceso a la página TPV se controla mediante permisos nativos de página en Wix. Los WebMethods declaran `Permissions.Anyone` en la frontera Wix, pero autentican obligatoriamente en servidor mediante `getTpvIdentityContext()` directamente o a través de `getTpvOperatorContext()` / `resolveTpvContext()`, exigiendo token activo `USER` o `MEMBER`. No se replica el filtro de rol/página ni se aplican guards adicionales por staff, siteId o `MapaStaff`.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera nativa:** el acceso y los roles de la página TPV los controla exclusivamente la configuración nativa de Wix. Los WebMethods usan `Permissions.Anyone`; el backend exige un token activo USER/MEMBER para autenticar y atribuir, pero no filtra por staff, rol, siteId o MapaStaff.
-- **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
+- **Frontera nativa:** Wix controla exclusivamente la visibilidad y los roles de la página TPV. Los WebMethods usan `Permissions.Anyone`; el backend exige token activo USER/MEMBER para autenticar y atribuir la llamada, pero no filtra por staff, rol, siteId o MapaStaff.
+- **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
 Un fallo de precondición devuelve error estructurado y recuperable para la operación afectada; no deshabilita módulos ajenos. Norma de oro del asistente: pausa única ante el obstáculo concreto, comunica efecto y alternativa y, tras confirmación del propietario, continúa por la alternativa compatible sin repetir el mismo bloqueo.
@@ -39,7 +39,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-XXXXXXX` o `QA-AAAAMMDD-XXXXXXX`, validados por el helper compartido definido en QA-TESTING-POLICY y propagados a conceptos y referencias correlacionadas. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
@@ -66,7 +66,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` solo se usa para atribución opcional; no autoriza ni bloquea lectura/escritura.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. Los WebMethods TPV declaran `Permissions.Anyone`, pero `getTpvIdentityContext()` exige un token Wix activo `USER` o `MEMBER` y rechaza identidades anónimas/no resueltas. No añade filtros de rol, staff, siteId ni `MapaStaff`; la visibilidad/roles de página siguen siendo configuración nativa Wix.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
@@ -99,8 +99,7 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
-[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
-
+[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow Wix Editor Preview disponible es read-only y no ejecuta estos cierres.
 
 ## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-11
 
@@ -145,104 +144,6 @@ Corrección aplicada en esta rama:
 
 **Vigencia:** 2026-12-06. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
-## Backlog de cierre derivado de auditoría — 2026-12-07
-
-La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo mediante [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md). Este backlog ordena los 22 hallazgos AUD-TPV-001…022 en seis fases: baseline/reconciliación, ledger-caja-Cierre Z, Orders/pagos/refunds, Bookings/CitasF2/dual, fiscalidad-privacidad-jornada y Runtime/interfaz/hardware. La lista detallada con IDs y evidencia de origen permanece en [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md).
-
-**Regla de precedencia:** este documento mantiene el contrato técnico; el backlog ordena el trabajo pendiente; STATE-NOW acredita lo realmente integrado/ejecutado. No marcar una tarea como resuelta por CI offline ni por snapshots históricos. No crear un segundo ledger ni reimportar operaciones históricas.
-
-## 1. Runtime único
-
-Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
-
-Frontend presenta/orquesta. El acceso a la página TPV se controla exclusivamente mediante permisos nativos de página en Wix. Los WebMethods usan `Permissions.Anyone` y no replican ese filtro en backend, controlador o HTML. `auth.getTokenInfo()` se usa solo para atribución opcional; la ausencia de token o un siteId distinto no bloquean la operativa.
-
-## 2. Bloqueos
-
-No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
-
-- **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera nativa:** Wix controla exclusivamente la visibilidad y los roles de la página TPV. Los WebMethods usan `Permissions.Anyone`; el backend exige token activo USER/MEMBER para autenticar y atribuir la llamada, pero no filtra por staff, rol, siteId o MapaStaff.
-- **Preview/Runtime:** mismo dominio con fixture aislado y efectos externos interceptados. Persistencia solo mediante writer canónico en ámbito de prueba inequívoco.
-- **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
-
-Un fallo de precondición devuelve error estructurado y recuperable para la operación afectada; no deshabilita módulos ajenos. Norma de oro del asistente: pausa única ante el obstáculo concreto, comunica efecto y alternativa y, tras confirmación del propietario, continúa por la alternativa compatible sin repetir el mismo bloqueo.
-
-## 3. Datos y persistencia
-
-| Colección | Función |
-|---|---|
-| `TransaccionesTPV` | Intención comercial; no acredita cobro ni movimiento físico. |
-| `MovimientosCaja` | Ledger físico canónico. |
-| `ControlOperativo` | Locks, idempotencia técnica y auditoría. |
-| `CajaActual` | Proyección de sesión. |
-| `HistoricoCierresZ` | Colección heredada; no es el writer canónico del Cierre Z v3. |
-
-No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
-
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
-
-Identidad transaccional:
-- PR #650 exige `transactionId` en el writer fiscal manual.
-- PR #667 exige `transactionId` (1–128 caracteres) en `registrarEventoEconomico()`, y lo usa para deduplicación y recuperación de insert incierto. Se eliminaron fallbacks por secuencia y recuperación por `traceId`.
-- El resto de writers se clasificará en una matriz por dominio: transactionId, clave de idempotencia propia o no aplicabilidad justificada. No imponer una regla ciega a eventos no económicos.
-
-## 4. Integridad y no-borrado
-
-- `bulkRemove` y `assertBulkRemoveAllowed` deniegan borrado físico.
-- `removeById` solo permite retirada lógica CAS para cachés, tokens, locks y rate limits autorizados; no elimina filas.
-- Crons retiran lógicamente esos controles efímeros. Idempotencia, flags y evidencia de auditoría se conservan; no se purgan físicamente.
-- Intenciones comerciales/proyecciones operativas admiten actualización validada y autorizada.
-- Movimientos físicos, ledgers fiscales/contables contabilizados, jornada y cierres son append-only. Rectificar mediante nuevos eventos/registros trazables.
-- No modificar ni reclasificar históricos durante QA. No reutilizar la caja singleton ABIERTA.
-
-## 5. Errores explícitos
-
-El normalizador común integrado en `main` es `src/backend/tpv/tpvError.js`. Su contrato se mantiene independiente de la validación Runtime.
-
-Contrato público:
-- `status`, `data`, `error` y `traceId`.
-- Error estable: `code`, mensaje público seguro y remediation accionable.
-- Metadatos cuando apliquen: `retryable`, `persisted`, `recoverable`, `auditPersisted` y código de fallo de auditoría.
-- `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
-- Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
-- No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `auth.getTokenInfo()` solo se usa para atribución opcional; no autoriza ni bloquea lectura/escritura.
-
-El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
-
-## 6. Fiscalidad y fixtures
-
-- `recordTimestamp` UTC lo genera backend; no usar etiquetas genéricas de entorno para clasificar negocio.
-- Solo marcadores explícitos de smoke/fixture (p. ej. `SMOKE_TEST`, movement types de simulación, `SIMULATED_ONLY` o la triple marca legacy QA) se excluyen de lecturas fiscales/recibos cuando el contrato lo requiere. Un campo genérico `synthetic` o `sourceType` por sí solo no clasifica un registro.
-- No confundir hash interno con hash AEAT. El mapping de alta/anulación, serie/número, fecha, importes, hash previo y campos CMS debe contrastarse con especificación oficial.
-- No recalcular ni alterar históricos.
-
-## 7. Venta y medios
-
-El backend vuelve a resolver catálogo, precio e impuestos; el navegador no es autoridad. Intención comercial, pago verificado, movimiento físico y registro fiscal son etapas separadas. Medios no soportados por el contrato V1 se rechazan explícitamente.
-
-Contrato de pagos V1 (PR #957; endurecimiento PR #958):
-- Una única venta y un único pedido Wix por operación comercial.
-- Cada operación de cobro registra un solo parcial y un único medio; los parciales sucesivos se acumulan en la misma venta/pedido mediante `registrarCobroVentaPendiente` y `orderTransactions.addPayments`.
-- Cada parcial tiene `paymentIntentId`, referencia de pago Wix, movimiento ledger TPV y evento de auditoría propios. La venta permanece `PENDING_PAYMENT` con `PARTIALLY_PAID` hasta que la suma conciliada alcanza el total; solo entonces pasa a `CONFIRMADA`/`PAID`.
-- No se envían varios medios en un único array: ese lote se rechaza con `TPV_PAYMENT_BATCH_UNSUPPORTED`. No equivale a bloquear los parciales secuenciales.
-- Efectivo: el operador confirma la recepción física; el exceso sobre el saldo pendiente se devuelve como cambio y solo el importe aplicado se añade al pedido.
-- Tarjeta: el cliente paga en datáfono externo; se exige referencia y confirmación de aprobación antes de registrar el parcial offline en Wix.
-- Bizum: el cliente completa el pago fuera del TPV; se exige referencia y confirmación antes de registrar el parcial offline en Wix.
-- Los tres medios se anotan en Wix mediante `orderTransactions.addPayments` con `offlinePayment: true`, estado/readback nativo y ledger `PAGOS`. La referencia externa y la confirmación del operador se conservan en `TransaccionesTPV` y `PAGOS`.
-- Si el pago y el ledger ya están confirmados pero falla la auditoría, la recuperación relee el pedido y reintenta solo la auditoría; no vuelve a llamar a `addPayments` ni solicita otro cobro.
-- **Límite esencial:** Wix `Add Payments` añade un registro de pago al pedido; no ejecuta un cargo, no autoriza la tarjeta ni verifica por sí mismo el datáfono/Bizum. La confirmación externa es una atestación del operador, no una autorización bancaria emitida por Wix. No se almacenan PAN, caducidad ni CVV.
-- Las devoluciones TPV de esta fase se limitan a efectivo y requieren confirmación explícita de que el efectivo se ha devuelto físicamente. Devoluciones externas de tarjeta/Bizum quedan pendientes de un flujo específico.
-- El Cierre Z desglosa EFECTIVO, TARJETA, BIZUM, BONO, TARJETA_REGALO y OTROS por separado. El primer conteo discrepante exige un segundo conteo completo; si el segundo sigue discrepando, requiere motivo y el cierre conserva el segundo conteo declarado como definitivo. Gift cards, bonos y otros medios siguen deshabilitados para cobro V1 hasta disponer de su contrato completo.
-
-## 8. Evidencia
-
-CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
-
-[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E en Wix Preview/Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada.
-
-
 ### Reintentos y esperas
 
 - Handshake: backoff exponencial `250 → 500 → 1.000 → 2.000 → 4.000 ms`, con techo de 4.000 ms. Presupuesto total de 60 s; el watchdog del controlador es 65 s, por lo que queda un margen de 5 s. La conexión normal no espera el backoff: el primer `MM_READY` se envía inmediatamente y el retraso solo se aplica a reintentos.
@@ -256,7 +157,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 [Verificado en código de la rama] La validación HTML comprueba `event.source`, origen HTTPS permitido, versión, bridgeId, nonce y correlación. El controlador usa `requireNonce: true`, `usePeerBridgeId: true`, allowlist explícita y watchdog de 65 s. No se utiliza wildcard.
 
-[No comprobado] La ejecución de los nuevos tests/CI queda pendiente del run asociado a la PR. Tampoco se ha probado el handshake en navegador Wix Preview/Published ni se ha verificado que el contenido pegado del HTML Component esté sincronizado con `#htmlTPV.txt`. GitHub no despliega automáticamente el HTML pegado ni demuestra Runtime.
+[No comprobado] La ejecución de los nuevos tests/CI queda pendiente del run asociado a la PR. Tampoco se ha probado el handshake en navegador Wix Editor Preview/Published ni se ha verificado que el contenido pegado del HTML Component esté sincronizado con `#htmlTPV.txt`. GitHub no despliega automáticamente el HTML pegado ni demuestra Runtime.
 
 ## Nota histórica supersedida — 2026-12-02
 
@@ -293,7 +194,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` sin guard de identidad/rol; MapaStaff solo aporta nombre visible opcional.
+- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` en transporte y exigen identidad activa `USER`/`MEMBER` en servidor; no hay guard de rol. `MapaStaff` solo aporta nombre visible opcional.
 - `TransaccionesTPV.operatorResourceId` y `MovimientosCaja.staffResourceId` son opcionales en CMS: el TPV no debe fabricar un resourceId. `MovimientosCaja` conserva `staffResourceId=null` cuando no existe asignación; los movimientos fiscales no TPV siguen exigiendo su atribución en el hook backend.
 - `CajaActual.salesCount` cuenta ventas completadas, no pagos parciales. Cada evento `TPV_PAYMENT` persiste `saleCompleted`; solo el parcial que deja el pedido pagado incrementa el contador, y el ledger idempotente impide duplicarlo.
 
@@ -328,7 +229,7 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - CMS live: TransaccionesTPV 0; MovimientosCaja 0; CajaActual 1 legacy OPEN/ONLINE/PRUEBA sin sessionId; ControlOperativo 123 y 0 locks activos; HistoricoCierresZ 1 legacy SIMULATED sin sessionId/fondo.
 - Payments API: 8 registros históricos correlacionados con #10001, #10017 y #10030–#10034. #10001 (WEB) tiene pago Wix Payments/Order Transaction APPROVED pero `order.paymentStatus=NOT_PAID`; #10017 (POS) está PAID; #10030–#10034 son POS Cash, con #10032/#10033 QA sintéticos confirmados y #10017/#10030/#10031/#10034 sin clasificar. No aparecen en el ledger TPV personalizado; clasificación/conciliación en [issue #972](https://github.com/nachoortegazgz/marianmadridz/issues/972).
 - CI PR #968: 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
-- Wix Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
+- Wix Editor Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
 - CajaActual legacy: `SESSION_OPEN` reconcilia y abre en una operación; la apertura de 300 EUR está autorizada en issue #416 pero no se ha ejecutado. No invocar sin Preview autenticado y orden explícita.
 
 
@@ -375,7 +276,7 @@ PR #1063 conecta `saleSuccessEnvelope()` con `appendAeatFiscalRecordForTpvSale()
 
 La serie `TEST-YYYY-NNNNN` es técnica de pruebas, no una serie comercial acreditada. No declarar factura legalmente emitida ni cumplimiento SIF a partir del ledger de pruebas.
 
-**Límite:** no se ejecutó Wix Runtime/Preview, CMS read-back ni remisión AEAT. El estado global está en [STATE-NOW](STATE-NOW.md).
+**Límite:** no se ejecutó Wix Runtime/Wix Editor Preview, CMS read-back ni remisión AEAT. El estado global está en [STATE-NOW](STATE-NOW.md).
 
 
 ## 16. Gate final antes de invocar el writer AEAT — PR #1069
