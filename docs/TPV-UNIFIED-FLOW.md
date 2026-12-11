@@ -394,3 +394,18 @@ Pendiente de Wix Runtime aislado:
 - devolución parcial de una línea con un único pago EFECTIVO y correlación con `originalPaymentId`.
 
 No se declara completada la validación Runtime ni se autoriza el GO comercial por esta integración.
+
+
+## 15. Emisión fiscal desacoplada tras cobro confirmado — 2026-12-11
+
+PR #1063 conecta `saleSuccessEnvelope()` con `appendAeatFiscalRecordForTpvSale()` después de que el cobro, el movimiento de caja y la auditoría estén persistidos y conciliados.
+
+- `fiscalRecipient` opcional se valida, persiste en `TransaccionesTPV` y forma parte del fingerprint idempotente.
+- `confirmedAt` se fija al completar el pago; la fecha de expedición se calcula con `Europe/Madrid`.
+- F1 con destinatario; F2 sin destinatario hasta 3.000 EUR para peluquería/belleza, conforme al art. 4.2.h del [RD 1619/2012 (BOE)](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696).
+- Configuración fiscal, destinatario obligatorio, VAT UE fuera del formato actual, mapping tributario o outbox incompletos generan estado diferido/pending; no revierten la venta.
+- El writer permanece en `TEST_EXTERNAL`; no implementa transporte ni remisión a AEAT.
+
+La serie `TEST-YYYY-NNNNN` es técnica de pruebas, no una serie comercial acreditada. No declarar factura legalmente emitida ni cumplimiento SIF a partir del ledger de pruebas.
+
+**Límite:** no se ejecutó Wix Runtime/Preview, CMS read-back ni remisión AEAT. El estado global está en [STATE-NOW](STATE-NOW.md).
