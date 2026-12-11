@@ -2,7 +2,7 @@
 
 **Corte de evidencia:** 2026-12-11.  
 **Repositorio:** `nachoortegazgz/marianmadridz`.  
-**HEAD observado de `main`:** `23311cf523fadd953ff7d604aeeae3e81ba5cde2`.  
+**HEAD observado de `main`:** `c93d65c5983554918e48a14094cae5e187d6aec2`.  
 **Sitio Wix:** `www.marianmadrid.es` · **MetaSite:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.  
 **Release:** **NO-GO comercial**.
 
@@ -383,12 +383,12 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 - Los exportadores de paquetes contables anteriores se consideran flujo derivado legado; no acreditan captura completa de eventos fuente. Requiere inventario de writers por dominio y contratos raw antes de cualquier ingesta.
 - **No comprobado:** E2E Wix Runtime → Graph app-only → SharePoint, hash read-back, permisos efectivos del gestor, retención/Records Management, auditoría y aceptación profesional. No se habilita producción por la fusión documental.
 - CI de la cabeza de PR #1076 antes de merge: `Backend quality gates` SUCCESS y `Gitleaks full-history scan` SUCCESS. No hubo cambios de código de ejecución ni despliegue Wix.
-- **SharePoint — ubicación ADR pendiente:** se comprobó que la copia `ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md` quedó en la biblioteca genérica `Documentos`, dentro de una carpeta con nombre `MarianMadrid_RegistroFiscal`; no está en la biblioteca fiscal real. El intento de carga en la biblioteca correcta devolvió 403 Access denied. El intento de retirar la copia mal ubicada no pudo resolverse con el conector (404); requiere limpieza manual por administrador. No confundir esa copia con publicación correcta del ADR en la biblioteca fiscal.
+- **SharePoint — ubicación ADR pendiente:** la comprobación histórica situó la copia `ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md` en la biblioteca genérica `Documentos`, dentro de una carpeta homónima; no es la biblioteca fiscal real. En una nueva lectura Graph del 2026-12-11, la carpeta errónea `Documentos/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/ADRs_Decisiones_Arquitectura` aparece vacía y la búsqueda exacta no devuelve el archivo. En la biblioteca correcta `MarianMadrid_RegistroFiscal` existe `08_Auditoria_y_Trazabilidad/ADRs_Decisiones_Arquitectura`, pero solo contiene `ADR-2026-10-04-001-Metadatos-Condicionales.md`; el ADR raw-source aún no está allí. Los permisos leídos muestran grupo Propietarios como owner y grupo Integrantes con read. No se ha intentado una nueva escritura ni borrado; el intento previo de upload devolvió 403 y la retirada anterior 404. La publicación del ADR correcto sigue pendiente de un propietario con permiso de escritura.
 
 
 ## 13. Fase 3 AEAT — gateway TEST_EXTERNAL (actualización 2026-12-11)
 
-**Rama:** `feat/aeat-phase3-gateway-worker` · **PR:** [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074), abierta y con CI completo SUCCESS en HEAD `c777a389a11f2ec4ebda7a815c2724e26e152d5c`.
+**Integración:** PR [#1074](https://github.com/nachoortegazgz/marianmadridz/pull/1074) MERGED por squash en `c93d65c5983554918e48a14094cae5e187d6aec2`; código integrado desde HEAD `c777a389a11f2ec4ebda7a815c2724e26e152d5c`.
 
 ### Código candidato implementado
 - Gateway FastAPI autenticado con HMAC-SHA256, timestamp y nonce anti-replay.
@@ -411,8 +411,12 @@ PR cerradas sin merge observadas: #1050 y #1055 (duplicadas/sustituidas); #1054 
 
 **Separación obligatoria respecto al ADR #1076:** este gateway solo transporta registros SIF/VERI*FACTU desde el ledger fiscal Wix a AEAT TEST_EXTERNAL. No es el canal Capa 3 → SharePoint; no envía eventos fuente, documentos originales ni derivados de gestoría. Render conserva solo la cola técnica cifrada; Wix sigue siendo SSOT del ledger/outbox fiscal.
 
-**No se ha escrito CMS, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código candidato integrado en PR; operación externa NO-GO hasta CMS, Render, certificado y Runtime. PRODUCTION permanece bloqueado.**
+**No se ha escrito CMS, sincronizado Wix, publicado el sitio ni llamado a AEAT. Fase 3 = código integrado en main; operación externa NO-GO hasta CMS, Render, certificado y Runtime. PRODUCTION permanece bloqueado.**
 
+### CI post-merge de #1074
+- Gitleaks post-merge [run 48745277250](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277250): SUCCESS.
+- Backend offline quality gates [run 48745277344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48745277344): SUCCESS. Salida literal: Layer 1 52 suites/640 PASS/0 FAIL; Layer 2 26 suites/289 PASS/0 FAIL; total 139 suites/1.219 PASS/0 FAIL.
+- La suite AEAT Python y Backend del HEAD pre-merge `c777a389...` pasó en los runs indicados arriba. No se afirma un run Python post-merge si no existe evidencia.
 
 ## 9. Registro fuente raw y corrección de entrega C3 — 2026-12-11
 
