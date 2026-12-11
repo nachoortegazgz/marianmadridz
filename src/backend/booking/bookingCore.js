@@ -1,20 +1,25 @@
 /*
 MODULE: backend/booking/bookingCore.js
-VERSION: v5017-STRONG-QUERY
-BASE: v5016-CMS-CANCELLED + correccion de consistencia de lectura
-RESPONSIBILITY: Primitivas atomicas de reserva (simple y dual con gap) sobre
-Bookings Writer V2: locks, idempotencia, persistencia CitasF2,
-proyeccion de slots y traduccion de enums en frontera.
+VERSION: v5022-CONTROL-SERVICE-ID
+BASE: v5020-CART-V2-ITEM-VALIDATION
+RESPONSIBILITY: Primitivas atomicas de reserva (simple y dual con gap),
+Bookings Writer V2, checkout Cart V2 de F1, locks, idempotencia,
+persistencia CitasF2, proyeccion de slots y traduccion de enums en frontera.
+
+CORRECCIONES V5022 — SDK Bookings V2:
+  BOOKINGS-SDK-ID-01 (P0): BookedSlot del SDK usa resource._id y
+    location._id. _resolveWriteLocation y _forceStaffInPristineSlot
+    construyen ese shape; la forma REST id no se acepta en writers SDK.
+  LOG-NOISE-01 (P2): eliminado el log.warn de thirdPartyId en
+    _persistBooking. El campo es OPCIONAL en Bookings Writer V2.
 
 CORRECCIONES v5017-STRONG-QUERY:
   CORE-52 (P0): elevatedQueryFind llamaba q.find() sin consistencyMode,
-    degradando TODAS las queries a eventual. Afectaba a:
-    _persistBooking (deteccion de duplicados), _updateCitaSafe (read-
-    modify-write), _rankResourcesByLoad (ranking sobre datos potencialmente
-    obsoletos), _getTransactionById/_writeTransaction (idempotencia),
-    _getLock (locks). Ahora find({consistencyMode:"strong"}).
+    degradando TODAS las queries a eventual. Ahora find({consistencyMode:"strong"}).
 
-FIXES HEREDADOS v5016: CORE-50/51 (CANCELLED dos L).
+CART-01: Cart V2 solo entrega checkout si el carrito calculado contiene
+    exactamente la reserva F1 esperada y no declara el item como no disponible.
+FIXES HEREDADOS v5016: CORE-50/51 (CANCELED canonical).
 FIXES HEREDADOS v5015: CORE-46..CORE-49.
 FIXES HEREDADOS v5014: CORE-39..CORE-45.
 FIXES HEREDADOS v5013: CORE-30..CORE-38.
@@ -22,16 +27,17 @@ FIXES HEREDADOS v5013: CORE-30..CORE-38.
 */
 
 import { bookings } from "@wix/bookings";
-import { checkout } from "@wix/ecom";
+import { cartV2 } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 import {
     query as dalQuery,
     getItem as dalGet,
     insertItem as dalInsert,
     updateItem as dalUpdate,
+    bulkPatchItems,
     removeById as dalRemove
 } from "backend/dataAccess";
-import { getStaffScheduleId } from "backend/staff";
+import { getStaffEventsScheduleId } from "backend/staff";
 // MATRIZ v15: helper de lectura dual del payload canonico de ControlOperativo.
 import { readControlPayload } from "backend/data";
 import { logger } from "backend/logger";
@@ -44,12 +50,12 @@ import {
     normalizeBookingType,
     isDualBookingType,
     SDK_CONFIG,
-    SLOT_SEARCH,
     API,
     PAYMENT_STATUS,
     BOOKING_FIELDS,
     CITAS_BOOKING_STATUS,
     CITAS_PAYMENT_STATUS,
+    WIX_CATALOG_APP_IDS,
 } from "backend/internalConfig";
 import {
     _safeTrim,
@@ -62,9 +68,10 @@ import {
     _hashKey,
     _normalizeLocalIsoStr,
     _generateUUID,
+    _executeWithRetry,
+    withTimeout,
 } from "public/mmUtils";
 import {
-    computeGapMinutes,
     getResourceIdsFromSlot,
     normalizeAvailabilitySlot,
     _normalizeGuidForComparison,
@@ -77,16 +84,12 @@ const STAFF_RESOURCE_TYPE_ID = API.STAFF_RESOURCE_TYPE_ID;
 
 const elevatedInsert = dalInsert;
 const elevatedUpdate = dalUpdate;
-const elevatedRemove = dalRemove;
 const elevatedGet = function (collection, id) {
     return dalGet(collection, id, "strong");
 };
 
 /**
- * CORE-52: lectura fuerte obligatoria. v5016 ejecutaba q.find() sin
- * consistencyMode -> eventual. Afecta a _persistBooking (duplicados),
- * _updateCitaSafe (RMw), _rankResourcesByLoad (ranking), y helpers de
- * transacciones. v5017 fuerza strong.
+ * CORE-52: lectura fuerte obligatoria.
  */
 function elevatedQueryFind(collection, queryFn) {
     return Promise.resolve(queryFn(dalQuery(collection))).then(function (q) {
@@ -132,13 +135,7 @@ export const ERROR_CODES = Object.freeze({
 
 // =============================================================================
 // BLOQUE 2 - ENUMS EN FRONTERA
-// CERO-DEUDA ZC-07: eliminados los alias exportados CMS_BOOKING_STATUS /
-// CMS_PAYMENT_STATUS (rebinding de CITAS_* sin consumidores externos).
 // =============================================================================
-const CMS_BOOKING_CANCELLED =
-    (CITAS_BOOKING_STATUS &&
-        (CITAS_BOOKING_STATUS.CANCELLED || CITAS_BOOKING_STATUS.CANCELED)) ||
-    "CANCELLED";
 const CMS_BOOKING_REFUNDED =
     (CITAS_BOOKING_STATUS && CITAS_BOOKING_STATUS.REFUNDED) || "REFUNDED";
 
@@ -149,16 +146,15 @@ const WIX_TO_CMS_BOOKING_STATUS = Object.freeze({
     CONFIRMED: CITAS_BOOKING_STATUS.CONFIRMED,
     UPDATED: CITAS_BOOKING_STATUS.CONFIRMED,
     COMPLETED: CITAS_BOOKING_STATUS.COMPLETED,
-    CANCELED: CMS_BOOKING_CANCELLED,
-    CANCELLED: CMS_BOOKING_CANCELLED,
-    DECLINED: CMS_BOOKING_CANCELLED,
+    CANCELED: CITAS_BOOKING_STATUS.CANCELED,
+    DECLINED: CITAS_BOOKING_STATUS.CANCELED,
     REFUNDED: CMS_BOOKING_REFUNDED,
     NO_SHOW: CITAS_BOOKING_STATUS.NO_SHOW,
     NOSHOW: CITAS_BOOKING_STATUS.NO_SHOW,
     PENDIENTE: CITAS_BOOKING_STATUS.PENDING,
     CONFIRMADO: CITAS_BOOKING_STATUS.CONFIRMED,
     COMPLETADO: CITAS_BOOKING_STATUS.COMPLETED,
-    CANCELADO: CMS_BOOKING_CANCELLED,
+    CANCELADO: CITAS_BOOKING_STATUS.CANCELED,
     REEMBOLSADO: CMS_BOOKING_REFUNDED,
     NO_PRESENTADO: CITAS_BOOKING_STATUS.NO_SHOW,
 });
@@ -239,12 +235,203 @@ function _deriveCmsBookingStatus(cmsPaymentStatus) {
 // BLOQUE 3 - ELEVATED PROXIES
 // =============================================================================
 export const cancelBookingElevated = auth.elevate(bookings.cancelBooking);
-export const createCheckoutElevated = auth.elevate(checkout.createCheckout);
-export const getCheckoutUrlElevated = auth.elevate(checkout.getCheckoutUrl);
+
+export const createCartV2 = cartV2.createCart;
+export const calculateCartV2 = cartV2.calculateCart;
+export const getCartV2CheckoutUrl = cartV2.getCheckoutUrl;
+export const deleteCartV2 = cartV2.deleteCart;
 
 const _confirmOrDeclineElevatedRaw = auth.elevate(
     bookings.confirmOrDeclineBooking
 );
+
+export async function createBookingCartCheckout(bookingId, traceId, memberIdentity) {
+    const normalizedBookingId = _safeTrim(bookingId);
+    if (!_looksLikeGuid(normalizedBookingId)) {
+        throw createBookingError(
+            ERROR_CODES.CHECKOUT_FAILED,
+            "A valid Wix Bookings booking ID is required for Cart V2 checkout.",
+            { traceId: _safeTrim(traceId) }
+        );
+    }
+
+    const expectedMemberId = _safeTrim(memberIdentity?.memberId);
+    const expectedContactId = _safeTrim(memberIdentity?.contactId);
+    if (!_looksLikeGuid(expectedMemberId) || !_looksLikeGuid(expectedContactId)) {
+        throw createBookingError(
+            ERROR_CODES.AUTH_REQUIRED,
+            "Authenticated Wix member and contact IDs are required for booking checkout.",
+            { traceId: _safeTrim(traceId) }
+        );
+    }
+
+    const checkoutTimeoutMs = SDK_CONFIG.TIMEOUTS.CHECKOUT_MS;
+    const apiTimeoutMs = SDK_CONFIG.TIMEOUTS.API_MS;
+
+    const createdCart = await withTimeout(
+        function () {
+            return createCartV2({
+                cart: { source: { channelType: "WEB" } },
+                catalogItems: [
+                    {
+                        catalogReference: {
+                            appId: WIX_CATALOG_APP_IDS.BOOKINGS,
+                            catalogItemId: normalizedBookingId,
+                        },
+                        quantity: 1,
+                    },
+                ],
+            });
+        },
+        checkoutTimeoutMs,
+        "createCartV2"
+    );
+
+    const cartId = _safeTrim(createdCart && createdCart._id);
+    if (!_looksLikeGuid(cartId)) {
+        throw createBookingError(
+            ERROR_CODES.CHECKOUT_FAILED,
+            "Cart V2 did not return a valid cart ID.",
+            { traceId: _safeTrim(traceId) }
+        );
+    }
+
+    try {
+        // Create Cart may return an open-access cart when the caller identity
+        // is not propagated. Never expose a checkout URL unless Wix confirms
+        // that this isolated booking cart belongs to the authenticated member.
+        const customerInfo = createdCart?.customerInfo || {};
+        if (
+            _safeTrim(customerInfo.memberId) !== expectedMemberId ||
+            _safeTrim(customerInfo.contactId) !== expectedContactId ||
+            customerInfo.openAccess === true
+        ) {
+            throw createBookingError(
+                ERROR_CODES.CHECKOUT_FAILED,
+                "Cart V2 is not bound to the authenticated Wix member.",
+                {
+                    traceId: _safeTrim(traceId),
+                    cartId,
+                    memberBound: _safeTrim(customerInfo.memberId) === expectedMemberId,
+                    contactBound: _safeTrim(customerInfo.contactId) === expectedContactId,
+                    openAccess: customerInfo.openAccess === true,
+                }
+            );
+        }
+
+        const calculation = await withTimeout(
+            function () {
+                return calculateCartV2(cartId, { refreshCart: true });
+            },
+            checkoutTimeoutMs,
+            "calculateCartV2"
+        );
+
+        const summary = calculation && calculation.summary;
+        const calculatedCartId = _safeTrim(
+            calculation && calculation.cart && calculation.cart._id
+        );
+        const cartLineItems = Array.isArray(calculation?.cart?.lineItems)
+            ? calculation.cart.lineItems
+            : null;
+        const matchingBookingItems = cartLineItems
+            ? cartLineItems.filter((item) => {
+                  const reference = item?.source?.catalogReference;
+                  return (
+                      reference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS &&
+                      reference?.catalogItemId === normalizedBookingId
+                  );
+              })
+            : [];
+        const bookingItemUnavailable = matchingBookingItems.some(
+            (item) => item?.status != null && item.status !== "IN_STOCK"
+        );
+        const violations = summary && summary.violations;
+        const totalAmount = _safeTrim(
+            summary &&
+                summary.priceSummary &&
+                summary.priceSummary.total &&
+                summary.priceSummary.total.amount
+        );
+        const currencyCode = _safeTrim(
+            calculation &&
+                calculation.cart &&
+                calculation.cart.businessInfo &&
+                calculation.cart.businessInfo.currencyCode
+        );
+
+        if (
+            calculatedCartId !== cartId ||
+            !cartLineItems ||
+            cartLineItems.length !== 1 ||
+            matchingBookingItems.length !== 1 ||
+            bookingItemUnavailable ||
+            (violations != null &&
+                (!Array.isArray(violations) || violations.length > 0)) ||
+            !totalAmount ||
+            !Number.isFinite(Number(totalAmount)) ||
+            Number(totalAmount) < 0 ||
+            !/^[A-Z]{3}$/.test(currencyCode)
+        ) {
+            throw createBookingError(
+                ERROR_CODES.CHECKOUT_FAILED,
+                "Cart V2 calculation is incomplete or contains violations.",
+                {
+                    traceId: _safeTrim(traceId),
+                    cartId: cartId,
+                    violationCount: Array.isArray(violations) ? violations.length : null,
+                }
+            );
+        }
+
+        const checkoutResult = await _executeWithRetry(
+            function () {
+                return withTimeout(
+                    function () {
+                        return getCartV2CheckoutUrl(cartId);
+                    },
+                    apiTimeoutMs,
+                    "getCartV2CheckoutUrl"
+                );
+            },
+            2,
+            300
+        );
+
+        const checkoutUrl = _safeTrim(checkoutResult && checkoutResult.checkoutUrl);
+        if (!/^https:\/\//i.test(checkoutUrl)) {
+            throw createBookingError(
+                ERROR_CODES.CHECKOUT_FAILED,
+                "Cart V2 did not return a valid HTTPS checkout URL.",
+                { traceId: _safeTrim(traceId), cartId: cartId }
+            );
+        }
+
+        return {
+            cartId: cartId,
+            checkoutUrl: checkoutUrl,
+            totalAmount: totalAmount,
+            currencyCode: currencyCode,
+        };
+    } catch (error) {
+        try {
+            await withTimeout(
+                function () {
+                    return deleteCartV2(cartId);
+                },
+                apiTimeoutMs,
+                "deleteCartV2"
+            );
+        } catch (cleanupError) {
+            log.error("CHECKOUT_CART_CLEANUP_FAILED", {
+                traceId: _safeTrim(traceId),
+                cartId,
+                error: cleanupError?.message || String(cleanupError),
+            });
+        }
+        throw error;
+    }
+}
 
 export async function confirmOrDeclineBookingElevated(bookingId, options) {
     let normalizedOptions = options;
@@ -273,32 +460,17 @@ export { logger };
 // =============================================================================
 // BLOQUE 4 - BOOKINGERROR Y NORMALIZACION
 // =============================================================================
-export class BookingError extends Error {
-    constructor(code, message, details) {
-        super(String(message || "Unknown error"));
-        this.name = "BookingError";
-        this.code = String(code || ERROR_CODES.UNKNOWN_ERROR);
-        this.details =
-            details && typeof details === "object"
-                ? details
-                : { details: details };
-        this.timestamp = new Date().toISOString();
-    }
-}
-
 export function createBookingError(code, message, details) {
-    return new BookingError(code, message, details);
+    const error = new Error(String(message || "Unknown error"));
+    error.code = String(code || ERROR_CODES.UNKNOWN_ERROR);
+    error.details =
+        details && typeof details === "object"
+            ? details
+            : { details };
+    return error;
 }
 
 export function normalizeError(err) {
-    if (err && typeof err === "object" && err.name === "BookingError") {
-        return {
-            code: String(err.code || ERROR_CODES.UNKNOWN_ERROR),
-            message: String(err.message || "Unknown error"),
-            stack: err.stack || null,
-            details: err.details || {},
-        };
-    }
     if (err instanceof Error) {
         const legacy = err.code || err.errorCode || null;
         const msgCode =
@@ -359,10 +531,6 @@ export function _handleError(error, context, traceId, logFn) {
 // =============================================================================
 // BLOQUE 5 - HELPERS BAJO NIVEL
 // =============================================================================
-// MATRIZ v15: ControlOperativo usa la clave canonica "payload" (objeto
-// estructurado). payloadJson quedo erradicado como clave fisica; los docs
-// historicos que aun la conservan se leen via readControlPayload (lectura
-// dual con tolerancia, promovida destructivamente en el hook beforeUpdate).
 function _readControlPayload(doc) {
     return readControlPayload(doc);
 }
@@ -387,12 +555,12 @@ function _isRevisionConflictError(error) {
 }
 
 // =============================================================================
-// BLOQUE 6 - SCHEDULEID
+// BLOQUE 6 - STAFF EVENTS SCHEDULE ID
 // =============================================================================
 async function _resolveScheduleIdByResourceId(resourceId) {
     const id = _safeTrim(resourceId);
     if (!id || !_looksLikeGuid(id)) return null;
-    const scheduleId = await getStaffScheduleId(id);
+    const scheduleId = await getStaffEventsScheduleId(id);
     return scheduleId && _looksLikeGuid(scheduleId) ? scheduleId : null;
 }
 
@@ -461,21 +629,28 @@ function _readSlotLocalEnd(slot) {
 
 const CONFIGURED_LOCATION_ID = _safeTrim(SDK_CONFIG && SDK_CONFIG.LOCATION_ID);
 
+/**
+ * WIX-V2-ID-01: BookedSlot.Location usa `_id` en el payload del SDK V2.
+ * Ref: https://dev.wix.com/docs/api-reference/business-solutions/bookings/
+ *      bookings/bookings-writer-v2/create-booking
+ * NOTA: NO usar Object.freeze. El SDK de Wix Bookings V2 muta este objeto
+ * al normalizar el payload (renameKeysFromSDKRequestToRESTRequest).
+ */
 export function _resolveWriteLocation(slotLocation, serviceConfig) {
-    const incoming = _safeTrim(slotLocation && slotLocation.id);
+    const incoming = _safeTrim(slotLocation && slotLocation._id);
     const fromCms = _safeTrim(serviceConfig && serviceConfig.locationId);
     if (incoming) {
         return _looksLikeGuid(incoming)
-            ? Object.freeze({ id: incoming, locationType: "OWNER_BUSINESS" })
+            ? { _id: incoming, locationType: "OWNER_BUSINESS" }
             : null;
     }
     if (fromCms) {
         return _looksLikeGuid(fromCms)
-            ? Object.freeze({ id: fromCms, locationType: "OWNER_BUSINESS" })
+            ? { _id: fromCms, locationType: "OWNER_BUSINESS" }
             : null;
     }
     return _looksLikeGuid(CONFIGURED_LOCATION_ID)
-        ? Object.freeze({ id: CONFIGURED_LOCATION_ID, locationType: "OWNER_BUSINESS" })
+        ? { _id: CONFIGURED_LOCATION_ID, locationType: "OWNER_BUSINESS" }
         : null;
 }
 
@@ -496,8 +671,11 @@ export async function _forceStaffInPristineSlot(
     }
     const resourceCandidate =
         slot.resource && typeof slot.resource === "object" ? slot.resource : {};
+    /* Bookings SDK V2: el recurso del slot usa `_id`, no la forma REST `id`. */
     const resourceIdClean = _safeTrim(
-        resourceId || slot.resourceId || resourceCandidate.id
+        resourceId ||
+            slot.resourceId ||
+            resourceCandidate._id
     );
     if (!resourceIdClean || !_looksLikeGuid(resourceIdClean)) {
         log.error("_forceStaffInPristineSlot: invalid resourceId", {
@@ -547,27 +725,16 @@ export async function _forceStaffInPristineSlot(
         });
         return null;
     }
+    /* BookedSlot.Resource del SDK usa `_id`. */
     return {
         serviceId: serviceId,
         scheduleId: scheduleId,
         startDate: startDate.toISOString(),
         endDate: endDate.toISOString(),
         timezone: _safeTrim(SDK_CONFIG && SDK_CONFIG.TZ) || "Europe/Madrid",
-        resource: { id: resourceIdClean },
+        resource: { _id: resourceIdClean },
         location,
     };
-}
-
-// =============================================================================
-// BLOQUE 8 - CHECKOUT URL HELPER
-// =============================================================================
-export function _extractCheckoutId(checkoutSession) {
-    if (!checkoutSession || typeof checkoutSession !== "object") return null;
-    const nested =
-        checkoutSession.checkout && typeof checkoutSession.checkout === "object"
-            ? checkoutSession.checkout
-            : {};
-    return _safeTrim(nested._id) || _safeTrim(checkoutSession._id) || null;
 }
 
 // =============================================================================
@@ -624,9 +791,22 @@ export function parseResourceIdFromSlotKey(slotKey) {
     return _looksLikeGuid(resourceId) ? resourceId : "";
 }
 
-// CERO-DEUDA ZC-07: canonicaliza a parseResourceIdFromSlotKey (el shadow
-// _parseResourceIdFromSlotKey era un alias sin sentido; el test que lo
-// consumia usa ahora el nombre canonico).
+function _parseSlotRangeFromSlotKey(slotKey) {
+    const parts = String(slotKey || "").split("_");
+    if (parts.length !== 5 || parts[0] !== "slot") return null;
+    const startEpochMin = Number(parts[3]);
+    const endEpochMin = Number(parts[4]);
+    if (
+        !Number.isSafeInteger(startEpochMin) ||
+        !Number.isSafeInteger(endEpochMin) ||
+        endEpochMin <= startEpochMin
+    ) return null;
+    const slotStart = new Date(startEpochMin * 60000);
+    const slotEnd = new Date(endEpochMin * 60000);
+    if (Number.isNaN(slotStart.getTime()) || Number.isNaN(slotEnd.getTime())) return null;
+    return { slotStart, slotEnd };
+}
+
 export const _buildLockKeys = buildLockKeys;
 export function buildLockKeys(phases, resourceId) {
     const keys = (Array.isArray(phases) ? phases : [])
@@ -665,31 +845,39 @@ export function safeLockId(key) {
     return "lk" + _hashKey(k) + k.slice(0, 24);
 }
 
-export function _buildSlotLockControl(slotClave, lockOwnerId, ttlMs, existing) {
+export function _buildSlotLockControl(slotClave, lockOwnerId, ttlMs, serviceId) {
     const resourceId = parseResourceIdFromSlotKey(slotClave);
+    const slotRange = _parseSlotRangeFromSlotKey(slotClave);
+    if (!resourceId || !slotRange) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_DATES,
+            "Slot lock key must contain a valid resourceId and a valid start/end range"
+        );
+    }
+    const resolvedServiceId = _safeTrim(serviceId);
     const ttl = Number(ttlMs);
     const now = new Date();
     const doc = {
         _id: safeLockId(slotClave),
         controlType: CONTROL_TYPE.SLOT_LOCK,
         dedupeKey: String(slotClave),
-        resourceId: resourceId,
-        lockOwnerId: String(lockOwnerId || ""),
-        lockToken: existing && existing.lockToken ? existing.lockToken : _generateUUID(),
+        serviceId: resolvedServiceId,
+        resourceId,
         expiresAt: new Date(
             now.getTime() + (Number.isFinite(ttl) && ttl > 0 ? ttl : MUTEX_TTL_MS)
         ),
-        acquiredAt: now,
         heartbeatAt: now,
+        version: 0,
+        // Slot range and lock metadata are payload; they are not physical CMS columns.
         payload: {
+            ...slotRange,
             lockOwnerId: String(lockOwnerId || ""),
+            lockToken: _generateUUID(),
+            acquiredAt: now,
             lockStatus: "ACTIVE",
         },
-        traceId: _safeTrim(existing && existing.traceId) || makeTraceId("lock"),
+        traceId: makeTraceId("lock"),
     };
-    if (existing && existing._revision !== undefined) {
-        doc._revision = existing._revision;
-    }
     return doc;
 }
 
@@ -699,41 +887,109 @@ async function _getLock(slotClave) {
     const item = await elevatedGet(LOCKS_COL, id).catch(function () {
         return null;
     });
-    if (!item) return null;
+    if (!item || item.controlType !== CONTROL_TYPE.SLOT_LOCK) return null;
     if (item.expiresAt) item.expiresAt = _toDateSafe(item.expiresAt);
     return item;
 }
 
 function _getLockOwnerId(lock) {
     if (!lock || typeof lock !== "object") return "";
-    if (lock.lockOwnerId) return _safeTrim(lock.lockOwnerId);
     const payload = _readControlPayload(lock);
-    return _safeTrim(payload.lockOwnerId) || "";
+    return _safeTrim(payload.lockOwnerId || lock.lockOwnerId) || "";
 }
 
-export async function _lockSlotKeyOrFail(slotClave, lockOwnerId, ttlMs) {
+function _getLockToken(lock) {
+    if (!lock || typeof lock !== "object") return "";
+    const payload = _readControlPayload(lock);
+    return _safeTrim(payload.lockToken || lock.lockToken);
+}
+
+async function _patchSlotLockConditionally(existing, {
+    expiresAt,
+    heartbeatAt,
+    payload,
+    serviceId,
+}) {
+    if (!existing?._id) {
+        return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT };
+    }
+
+    const currentVersion = Number(existing.version);
+    const hasVersion = existing.version !== undefined && existing.version !== null &&
+        existing.version !== "" && Number.isInteger(currentVersion) && currentVersion >= 0;
+    if (!hasVersion && !existing.expiresAt) {
+        // Legacy malformed rows have no safe compare field; fail closed.
+        return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT };
+    }
+    const conditionFilter = {
+        controlType: { $eq: CONTROL_TYPE.SLOT_LOCK },
+        ...(hasVersion
+            ? { version: { $eq: currentVersion } }
+            : { expiresAt: { $eq: existing.expiresAt } }),
+    };
+
+    const modifications = [
+        { fieldPath: "expiresAt", action: "SET_FIELD", value: expiresAt },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: heartbeatAt },
+        { fieldPath: "payload", action: "SET_FIELD", value: payload },
+        {
+            fieldPath: "version",
+            action: hasVersion ? "INCREMENT_FIELD" : "SET_FIELD",
+            value: 1,
+        },
+    ];
+    if (serviceId) {
+        modifications.push({
+            fieldPath: "serviceId",
+            action: "SET_FIELD",
+            value: serviceId,
+        });
+    }
+
+    const result = await bulkPatchItems(
+        LOCKS_COL,
+        [existing._id],
+        [modifications],
+        { condition: { filter: conditionFilter } }
+    );
+
+    if (Array.isArray(result?.errors) && result.errors.length > 0) {
+        const missing = result.errors.every((entry) => entry?.code === "WDE0073");
+        return {
+            ok: false,
+            reason: missing ? "LOCK_NOT_FOUND" : ERROR_CODES.LOCK_RENEWAL_FAILED,
+        };
+    }
+    if (!Array.isArray(result?.updatedItemIds) ||
+        !result.updatedItemIds.includes(existing._id)) {
+        return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT };
+    }
+
+    return {
+        ok: true,
+        newVersion: hasVersion ? currentVersion + 1 : 1,
+    };
+}
+
+export async function _lockSlotKeyOrFail(slotClave, lockOwnerId, ttlMs, serviceId) {
     const k = _safeTrim(slotClave);
     const owner = _safeTrim(lockOwnerId);
-    if (!k || !owner) {
-        return {
-            ok: false,
-            message: ERROR_CODES.LOCK_KEY_OR_OWNER_INVALID,
-        };
+    const service = _safeTrim(serviceId);
+    if (!k || !owner || !_looksLikeGuid(service)) {
+        return { ok: false, message: ERROR_CODES.LOCK_KEY_OR_OWNER_INVALID };
     }
     if (!parseResourceIdFromSlotKey(k)) {
-        return {
-            ok: false,
-            message: ERROR_CODES.LOCK_KEY_OR_OWNER_INVALID,
-        };
+        return { ok: false, message: ERROR_CODES.LOCK_KEY_OR_OWNER_INVALID };
     }
+
     try {
-        const newLock = _buildSlotLockControl(k, owner, ttlMs);
+        const newLock = _buildSlotLockControl(k, owner, ttlMs, service);
         await elevatedInsert(LOCKS_COL, newLock);
         return {
             ok: true,
             acquired: true,
-            revision: newLock._revision,
-            lockToken: newLock.lockToken,
+            version: newLock.version,
+            lockToken: _getLockToken(newLock),
         };
     } catch (error) {
         if (!_isDuplicateItemError(error)) {
@@ -746,46 +1002,67 @@ export async function _lockSlotKeyOrFail(slotClave, lockOwnerId, ttlMs) {
                 message: (error && error.message) || ERROR_CODES.DATABASE_ERROR,
             };
         }
+
         const existing = await _getLock(k);
+        if (!existing || !existing._id) {
+            return { ok: false, message: ERROR_CODES.LOCK_HELD_BY_ANOTHER_OWNER };
+        }
+
         const currentOwner = _getLockOwnerId(existing);
-        if (currentOwner && currentOwner === owner) {
-            const renewed = await _renewLock(k, owner, ttlMs, existing._revision);
+        const expiresAt = _toDateSafe(existing.expiresAt);
+        const expired = !expiresAt || expiresAt.getTime() <= Date.now();
+
+        if (currentOwner === owner && !expired) {
+            const existingToken = _getLockToken(existing);
+            const renewed = await _renewLock(k, owner, ttlMs, {
+                expectedVersion: existing.version,
+                expectedLockToken: existingToken,
+                serviceId: service,
+            });
             return renewed.ok
                 ? {
                     ok: true,
                     renewed: true,
-                    revision: renewed.newRevision,
-                    lockToken: existing.lockToken,
+                    version: renewed.newVersion,
+                    lockToken: renewed.lockToken,
                 }
-                : { ok: false, message: ERROR_CODES.LOCK_RENEWAL_FAILED };
+                : { ok: false, message: renewed.reason || ERROR_CODES.LOCK_RENEWAL_FAILED };
         }
-        const expiresAt = _toDateSafe(existing && existing.expiresAt);
-        const malformed = !expiresAt;
-        const expired = malformed || expiresAt.getTime() <= Date.now();
-        if (malformed) {
-            log.error("CORE-43: Malformed lock found (missing expiresAt)", {
-                slotClave: k,
-                lockId: existing ? existing._id : null,
-            });
-        }
-        if (expired && existing && existing._id) {
+
+        if (expired) {
+            if (!expiresAt) {
+                log.error("CORE-43: Malformed lock found (missing expiresAt)", {
+                    slotClave: k,
+                    lockId: existing._id,
+                });
+            }
+            const reclaimedToken = _generateUUID();
+            const reclaimedPayload = {
+                ..._readControlPayload(existing),
+                lockOwnerId: owner,
+                lockToken: reclaimedToken,
+                acquiredAt: new Date(),
+                lockStatus: "ACTIVE",
+            };
             try {
-                const updated = await elevatedUpdate(
-                    LOCKS_COL,
-                    _buildSlotLockControl(k, owner, ttlMs, existing)
-                );
+                const reclaimed = await _patchSlotLockConditionally(existing, {
+                    expiresAt: new Date(Date.now() + (Number(ttlMs) > 0 ? Number(ttlMs) : MUTEX_TTL_MS)),
+                    heartbeatAt: new Date(),
+                    payload: reclaimedPayload,
+                    serviceId: service,
+                });
+                if (!reclaimed.ok) {
+                    return { ok: false, message: reclaimed.reason || ERROR_CODES.LOCK_RACE };
+                }
                 return {
                     ok: true,
                     acquired: true,
                     reclaimed: true,
-                    revision: updated._revision,
-                    lockToken: updated.lockToken,
+                    version: reclaimed.newVersion,
+                    lockToken: reclaimedToken,
                 };
             } catch (updateError) {
-                if (_isRevisionConflictError(updateError)) {
-                    return { ok: false, message: ERROR_CODES.LOCK_RACE };
-                }
-                log.error("_lockSlotKeyOrFail: update failed", {
+                log.error("_lockSlotKeyOrFail: conditional reclaim failed", {
                     slotClave: k,
                     error: updateError && updateError.message,
                 });
@@ -795,31 +1072,58 @@ export async function _lockSlotKeyOrFail(slotClave, lockOwnerId, ttlMs) {
                 };
             }
         }
+
         return { ok: false, message: ERROR_CODES.LOCK_HELD_BY_ANOTHER_OWNER };
     }
 }
 
-export async function _unlockSlotKey(slotClave, lockOwnerId, expectedRevision) {
+export async function _unlockSlotKey(slotClave, lockOwnerId, options = {}) {
     const owner = _safeTrim(lockOwnerId);
+    const expectedVersion = options?.expectedVersion;
+    const expectedLockToken = _safeTrim(options?.expectedLockToken);
     const existing = await _getLock(slotClave);
     if (!existing) return { ok: true, missing: true };
-    const currentOwner = _getLockOwnerId(existing);
-    if (!owner || currentOwner !== owner) {
-        return {
-            ok: false,
-            reason: ERROR_CODES.LOCK_OWNERSHIP_CHANGED,
-            skipped: true,
-        };
+
+    if (!owner || _getLockOwnerId(existing) !== owner) {
+        return { ok: false, reason: ERROR_CODES.LOCK_OWNERSHIP_CHANGED, skipped: true };
     }
-    if (expectedRevision !== undefined && existing._revision !== expectedRevision) {
+    if (!expectedLockToken || _getLockToken(existing) !== expectedLockToken) {
+        return { ok: false, reason: ERROR_CODES.LOCK_OWNERSHIP_CHANGED, skipped: true };
+    }
+    const currentPayload = _readControlPayload(existing);
+    const currentLockStatus = _safeTrim(
+        currentPayload.lockStatus || existing.lockStatus || ""
+    ).toUpperCase();
+    if (currentLockStatus === "RELEASED") {
+        if (existing.version !== undefined && existing.version !== null && expectedVersion !== existing.version) {
+            return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT, alreadyReleased: true };
+        }
+        return { ok: true, alreadyReleased: true, version: existing.version };
+    }
+    if (existing.version !== undefined && existing.version !== null && expectedVersion !== existing.version) {
         return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT };
     }
+
     try {
-        await elevatedRemove(LOCKS_COL, existing._id);
-        return { ok: true };
+        const now = new Date();
+        const payload = {
+            ..._readControlPayload(existing),
+            lockStatus: "RELEASED",
+            releasedAt: now.toISOString(),
+        };
+        const released = await _patchSlotLockConditionally(existing, {
+            expiresAt: new Date(0),
+            heartbeatAt: now,
+            payload,
+            serviceId: _safeTrim(existing.serviceId),
+        });
+        if (!released.ok) {
+            return { ok: false, reason: released.reason || ERROR_CODES.LOCK_CONFLICT };
+        }
+        return { ok: true, version: released.newVersion };
     } catch (error) {
-        log.warn("_unlockSlotKey: remove failed", {
-            slotClave: slotClave,
+        log.warn("_unlockSlotKey: conditional release failed", {
+            slotClave,
             error: error && error.message,
         });
         return {
@@ -830,31 +1134,52 @@ export async function _unlockSlotKey(slotClave, lockOwnerId, expectedRevision) {
     }
 }
 
-export async function _renewLock(slotClave, lockOwnerId, ttlMs, expectedRevision) {
+export async function _renewLock(slotClave, lockOwnerId, ttlMs, options = {}) {
     const owner = _safeTrim(lockOwnerId);
+    const expectedVersion = options?.expectedVersion;
+    const expectedLockToken = _safeTrim(options?.expectedLockToken);
+    const serviceId = _safeTrim(options?.serviceId);
     try {
         const existing = await _getLock(slotClave);
         if (!existing) return { ok: false, reason: "LOCK_NOT_FOUND" };
         if (!owner || _getLockOwnerId(existing) !== owner) {
             return { ok: false, reason: ERROR_CODES.LOCK_OWNERSHIP_CHANGED };
         }
-        if (expectedRevision !== undefined && existing._revision !== expectedRevision) {
+        if (!expectedLockToken || _getLockToken(existing) !== expectedLockToken) {
+            return { ok: false, reason: ERROR_CODES.LOCK_OWNERSHIP_CHANGED };
+        }
+        if (existing.version !== undefined && existing.version !== null && expectedVersion !== existing.version) {
             return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT };
         }
-        const updated = await elevatedUpdate(
-            LOCKS_COL,
-            _buildSlotLockControl(slotClave, owner, ttlMs, existing)
-        );
+        const expiresAt = _toDateSafe(existing.expiresAt);
+        if (!expiresAt || expiresAt.getTime() <= Date.now()) {
+            return { ok: false, reason: ERROR_CODES.LOCK_EXPIRED_PENDING_CLEANUP };
+        }
+
+        const now = new Date();
+        const payload = {
+            ..._readControlPayload(existing),
+            lockOwnerId: owner,
+            lockToken: expectedLockToken,
+            lockStatus: "ACTIVE",
+        };
+        const renewed = await _patchSlotLockConditionally(existing, {
+            expiresAt: new Date(now.getTime() + (Number(ttlMs) > 0 ? Number(ttlMs) : MUTEX_TTL_MS)),
+            heartbeatAt: now,
+            payload,
+            serviceId: serviceId || _safeTrim(existing.serviceId),
+        });
+        if (!renewed.ok) {
+            return { ok: false, reason: renewed.reason || ERROR_CODES.LOCK_CONFLICT };
+        }
         return {
             ok: true,
-            newRevision: updated._revision,
+            newVersion: renewed.newVersion,
+            lockToken: expectedLockToken,
         };
     } catch (error) {
-        if (_isRevisionConflictError(error)) {
-            return { ok: false, reason: ERROR_CODES.LOCK_CONFLICT };
-        }
         log.error("_renewLock failed", {
-            slotClave: slotClave,
+            slotClave,
             error: error && error.message,
         });
         return { ok: false, reason: ERROR_CODES.LOCK_RENEWAL_FAILED };
@@ -866,7 +1191,7 @@ export async function _renewLock(slotClave, lockOwnerId, ttlMs, expectedRevision
 // =============================================================================
 const TRANSACTIONS_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const TX_DEDUPE_PREFIX = "TX_";
-const TX_PAYLOAD_MAX_CHARS = 900;
+const TX_PAYLOAD_MAX_CHARS = 5000;
 const TRANSACTION_POLL_BASE_MS =
     Number(CONCURRENCY && CONCURRENCY.TRANSACTION_POLL_BASE_MS) || 250;
 const TRANSACTION_MAX_WAIT_MS =
@@ -877,9 +1202,10 @@ const TRANSACTION_LEASE_MS =
 async function _getTransactionById(pairToken) {
     const id = _safeTrim(pairToken);
     if (!id) return null;
-    return await elevatedGet(TRANSACTIONS_COL, id).catch(function () {
-        return null;
+    const result = await elevatedQueryFind(TRANSACTIONS_COL, function (query) {
+        return query.eq("_id", id).limit(1);
     });
+    return result && Array.isArray(result.items) ? result.items[0] || null : null;
 }
 
 function _readTransaction(doc) {
@@ -888,19 +1214,19 @@ function _readTransaction(doc) {
     return {
         doc: doc,
         status: _safeTrim(payload.status || doc.status),
-        payloadHash: _safeTrim(payload.payloadHash || doc.payloadHash),
-        ownerTraceId: _safeTrim(payload.ownerTraceId || doc.ownerTraceId),
-        ownerExecutionId: _safeTrim(
-            payload.ownerExecutionId || doc.ownerExecutionId
-        ),
-        error: _safeTrim(payload.error || doc.error),
+        payloadHash: _safeTrim(payload.payloadHash),
+        ownerTraceId: _safeTrim(payload.ownerTraceId),
+        ownerExecutionId: _safeTrim(payload.ownerExecutionId),
+        error: _safeTrim(payload.error),
         bookingId: _safeTrim(payload.bookingId || doc.bookingId),
-        result: payload.result !== undefined ? payload.result : doc.result,
-        leaseExpiresAt: _toDateSafe(
-            payload.leaseExpiresAt || doc.leaseExpiresAt
-        ),
+        result: payload.result,
+        expiresAt: _toDateSafe(payload.expiresAt || doc.expiresAt),
         heartbeatAt: _toDateSafe(payload.heartbeatAt || doc.heartbeatAt),
-        attempt: Number(payload.attempt || doc.attempt || 0),
+        attempts: Number(payload.attempts || doc.attempts || 0),
+        serviceId: _safeTrim(payload.serviceId || doc.serviceId),
+        writerIntent: payload.writerIntent && typeof payload.writerIntent === "object"
+            ? payload.writerIntent
+            : null,
     };
 }
 
@@ -915,28 +1241,28 @@ function _extractBookingIdFromResult(result) {
 
 function _buildTransactionControl(pairToken, state, existingDoc) {
     const payload = Object.assign({}, state);
-    // MATRIZ v15: "payload" canonico (objeto estructurado). El limite de
-    // tamano se evalua sobre la serializacion; si excede, se recorta el
-    // resultado antes de persistir el objeto.
     if (JSON.stringify(payload).length > TX_PAYLOAD_MAX_CHARS) {
         delete payload.result;
         payload.resultDropped = true;
     }
+    const serviceId = _safeTrim(payload.serviceId || (existingDoc && existingDoc.serviceId));
+    if (serviceId) payload.serviceId = serviceId;
     const now = new Date();
     const doc = {
         _id: String(pairToken),
         controlType: CONTROL_TYPE.IDEMPOTENCY,
+        serviceId: serviceId,
         dedupeKey: TX_DEDUPE_PREFIX + String(pairToken),
         payload: payload,
-        leaseExpiresAt:
-            payload.leaseExpiresAt ||
-            (existingDoc && existingDoc.leaseExpiresAt) ||
+        expiresAt:
+            payload.expiresAt ||
+            (existingDoc && existingDoc.expiresAt) ||
             null,
         heartbeatAt:
             payload.heartbeatAt ||
             (existingDoc && existingDoc.heartbeatAt) ||
             now,
-        attempt: payload.attempt || (existingDoc && existingDoc.attempt) || 1,
+        attempts: payload.attempts || (existingDoc && existingDoc.attempts) || 1,
         traceId:
             _safeTrim(existingDoc && existingDoc.traceId) ||
             _safeTrim(state.ownerTraceId) ||
@@ -998,23 +1324,46 @@ function _evaluatePendingTransaction(current, payloadHash) {
     return null;
 }
 
+export async function _inspectTransactionReplay(pairToken, payloadHash) {
+    const id = _safeTrim(pairToken);
+    if (!id) return { state: "MISSING" };
+    const current = _readTransaction(await _getTransactionById(id));
+    if (!current) return { state: "MISSING" };
+    if (current.payloadHash !== String(payloadHash || "")) {
+        return { state: "PAYLOAD_MISMATCH" };
+    }
+    if (current.status === "COMPLETED") {
+        return { state: "COMPLETED", result: current.result || null };
+    }
+    if (["FAILED", "FAILED_RETRYABLE", "FAILED_FINAL"].includes(current.status)) {
+        return { state: "FAILED", error: current.error || null };
+    }
+    return { state: "IN_PROGRESS", status: current.status || null };
+}
+
 export async function _initTransaction(
     pairToken,
     payloadHash,
     traceId,
-    ownerExecutionId
+    serviceId,
+    ownerExecutionId,
+    writerIntent
 ) {
     const id = _safeTrim(pairToken);
+    const resolvedServiceId = _safeTrim(serviceId);
     if (!id) return { success: false, error: "INVALID_PAIR_TOKEN" };
+    if (!_looksLikeGuid(resolvedServiceId)) return { success: false, error: "INVALID_SERVICE_ID" };
     const now = new Date();
     const state = {
         status: "IN_PROGRESS",
+        serviceId: resolvedServiceId,
         payloadHash: String(payloadHash || ""),
         ownerTraceId: String(traceId || ""),
         ownerExecutionId: String(ownerExecutionId || traceId || ""),
-        leaseExpiresAt: new Date(now.getTime() + TRANSACTION_LEASE_MS),
+        expiresAt: new Date(now.getTime() + TRANSACTION_LEASE_MS),
         heartbeatAt: now,
-        attempt: 1,
+        attempts: 1,
+        writerIntent: writerIntent && typeof writerIntent === "object" ? writerIntent : null,
     };
     try {
         await elevatedInsert(
@@ -1065,6 +1414,61 @@ export async function _initTransaction(
     );
 }
 
+export async function updateBookingWriterIntent(pairToken, phase, status, metadata = {}, traceId) {
+    const id = _safeTrim(pairToken);
+    const phaseKey = _safeTrim(phase).toUpperCase();
+    const nextStatus = _safeTrim(status).toUpperCase();
+    if (!id || !["F1", "F2"].includes(phaseKey) || !nextStatus) {
+        return { ok: false, reason: "INVALID_WRITER_INTENT_INPUT" };
+    }
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+        const doc = await _getTransactionById(id);
+        if (!doc) return { ok: false, reason: "TX_NOT_FOUND" };
+        const payload = _readControlPayload(doc);
+        if (payload.status === "COMPLETED") return { ok: false, reason: "TX_ALREADY_COMPLETED" };
+
+        const writerIntent = payload.writerIntent && typeof payload.writerIntent === "object"
+            ? payload.writerIntent
+            : {};
+        const phases = writerIntent.phases && typeof writerIntent.phases === "object"
+            ? writerIntent.phases
+            : {};
+        const currentPhase = phases[phaseKey] && typeof phases[phaseKey] === "object"
+            ? phases[phaseKey]
+            : {};
+        const updatedWriterIntent = {
+            ...writerIntent,
+            phases: {
+                ...phases,
+                [phaseKey]: {
+                    ...currentPhase,
+                    ...metadata,
+                    status: nextStatus,
+                    updatedAt: new Date().toISOString(),
+                },
+            },
+            updatedAt: new Date().toISOString(),
+        };
+        const nextPayload = { ...payload, writerIntent: updatedWriterIntent };
+        const nextDoc = _buildTransactionControl(id, nextPayload, doc);
+        try {
+            await elevatedUpdate(TRANSACTIONS_COL, nextDoc);
+            return { ok: true, writerIntent: updatedWriterIntent };
+        } catch (error) {
+            if (_isRevisionConflictError(error)) continue;
+            log.error("updateBookingWriterIntent failed", {
+                traceId,
+                pairToken: id,
+                phase: phaseKey,
+                error: error?.message,
+            });
+            return { ok: false, reason: (error && error.message) || "WRITER_INTENT_UPDATE_FAILED" };
+        }
+    }
+    return { ok: false, reason: "WRITER_INTENT_REVISION_CONFLICT" };
+}
+
 export async function claimTransaction(
     pairToken,
     newOwnerExecutionId,
@@ -1082,8 +1486,8 @@ export async function claimTransaction(
         return { ok: false, reason: "ALREADY_COMPLETED" };
     }
 
-    const leaseExpiresAt = tx.leaseExpiresAt;
-    if (leaseExpiresAt && leaseExpiresAt.getTime() > Date.now()) {
+    const expiresAt = tx.expiresAt;
+    if (expiresAt && expiresAt.getTime() > Date.now()) {
         return { ok: false, reason: "LEASE_NOT_EXPIRED" };
     }
 
@@ -1093,10 +1497,12 @@ export async function claimTransaction(
         payloadHash: tx.payloadHash,
         ownerTraceId: String(newTraceId || ""),
         ownerExecutionId: String(newOwnerExecutionId || ""),
-        leaseExpiresAt: new Date(now.getTime() + TRANSACTION_LEASE_MS),
+        expiresAt: new Date(now.getTime() + TRANSACTION_LEASE_MS),
         heartbeatAt: now,
-        attempt: tx.attempt + 1,
+        attempts: tx.attempts + 1,
         bookingId: tx.bookingId,
+        serviceId: tx.serviceId,
+        writerIntent: tx.writerIntent || null,
     };
 
     try {
@@ -1132,11 +1538,13 @@ export async function _completeTransaction(pairToken, result, traceId) {
             id,
             {
                 status: "COMPLETED",
+                serviceId: current ? current.serviceId : "",
                 payloadHash: current ? current.payloadHash : "",
                 ownerTraceId:
                     _safeTrim(traceId) || (current ? current.ownerTraceId : ""),
                 bookingId: _extractBookingIdFromResult(result),
                 result: result === undefined ? null : result,
+                terminalAt: new Date().toISOString(),
             },
             current ? current.doc : null,
             true
@@ -1161,9 +1569,11 @@ export async function _failTransaction(pairToken, errorMessage, retryable) {
         id,
         {
             status: finalStatus,
+            serviceId: current ? current.serviceId : "",
             payloadHash: current ? current.payloadHash : "",
             ownerTraceId: current ? current.ownerTraceId : "",
             error: String(errorMessage || ERROR_CODES.UNKNOWN_ERROR),
+            terminalAt: isRetryable ? null : new Date().toISOString(),
         },
         current ? current.doc : null
     );
@@ -1183,15 +1593,17 @@ function _minimizeContactDetails(contactDetails) {
     const email = _safeTrim(cd.email);
     const phone = _safeTrim(cd.phone || cd.phoneNumber);
     const memberId = _safeTrim(cd.memberId);
+    const contactId = _safeTrim(cd.contactId);
     if (firstName) out.firstName = firstName;
     if (lastName) out.lastName = lastName;
     if (email) out.email = email;
     if (phone) out.phone = phone;
     if (memberId) out.memberId = memberId;
+    if (contactId && _looksLikeGuid(contactId)) out.contactId = contactId;
     return out;
 }
 
-function _normalizeMeta(rawMeta, overrides) {
+function _normalizeMeta(rawMeta) {
     let meta = rawMeta;
     if (typeof meta === "string") {
         try {
@@ -1201,7 +1613,70 @@ function _normalizeMeta(rawMeta, overrides) {
         }
     }
     if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
-    return Object.assign({}, meta, overrides);
+    const normalized = { ...meta };
+    for (const field of [
+        "bookingStatus",
+        "paymentStatus",
+        "orderId",
+        "cashMovementId",
+    ]) {
+        delete normalized[field];
+    }
+    return normalized;
+}
+
+function _isBookingUniqueCollision(error) {
+    const candidates = [
+        error?.code,
+        error?.details?.code,
+        error?.cause?.code,
+        error?.message,
+    ].map((value) => String(value || "").toUpperCase());
+    return candidates.some((value) =>
+        value.includes("WDE0123") || value.includes("WD_ITEM_ALREADY_EXISTS")
+    );
+}
+
+function _assertCompatibleBookingProjection(existingDoc, incomingDoc, traceId) {
+    const fields = [
+        [BOOKING_FIELDS.BOOKING_ID, "bookingId"],
+        [BOOKING_FIELDS.SERVICE_ID, "serviceId"],
+        [BOOKING_FIELDS.RESOURCE_ID, "resourceId"],
+        [BOOKING_FIELDS.SCHEDULE_ID, "scheduleId"],
+    ];
+    for (const [field, label] of fields) {
+        const existingValue = _safeTrim(existingDoc?.[field] || "");
+        const incomingValue = _safeTrim(incomingDoc?.[field] || "");
+        if (existingValue && incomingValue && existingValue !== incomingValue) {
+            throw createBookingError(
+                ERROR_CODES.DATABASE_ERROR,
+                "Conflicting native booking projection; refusing to overwrite a different booking identity.",
+                { bookingId: incomingDoc[BOOKING_FIELDS.BOOKING_ID], field: label, traceId }
+            );
+        }
+    }
+
+    const existingPairToken = _safeTrim(existingDoc?.[BOOKING_FIELDS.PAIR_TOKEN] || "");
+    const incomingPairToken = _safeTrim(incomingDoc?.[BOOKING_FIELDS.PAIR_TOKEN] || "");
+    if (existingPairToken && incomingPairToken && existingPairToken !== incomingPairToken) {
+        throw createBookingError(
+            ERROR_CODES.DATABASE_ERROR,
+            "Booking pairToken conflict; refusing to merge different booking operations.",
+            { bookingId: incomingDoc[BOOKING_FIELDS.BOOKING_ID], traceId }
+        );
+    }
+
+    for (const field of [BOOKING_FIELDS.SLOT_START, BOOKING_FIELDS.SLOT_END]) {
+        const existingDate = _toDateSafe(existingDoc?.[field]);
+        const incomingDate = _toDateSafe(incomingDoc?.[field]);
+        if (existingDate && incomingDate && existingDate.getTime() !== incomingDate.getTime()) {
+            throw createBookingError(
+                ERROR_CODES.DATABASE_ERROR,
+                "Booking slot conflict; refusing to overwrite a different native slot.",
+                { bookingId: incomingDoc[BOOKING_FIELDS.BOOKING_ID], field, traceId }
+            );
+        }
+    }
 }
 
 export async function _persistBooking(params, traceId) {
@@ -1222,6 +1697,13 @@ export async function _persistBooking(params, traceId) {
             ERROR_CODES.INVALID_PAYLOAD,
             "Missing required fields for persistBooking",
             { traceId: traceIdClean, bookingId: bookingId }
+        );
+    }
+    if (!_looksLikeGuid(serviceId) || !_looksLikeGuid(resourceId)) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "serviceId and resourceId must be valid GUIDs for new CitasF2 bookings",
+            { traceId: traceIdClean, bookingId }
         );
     }
     const scheduleIdClean = _safeTrim(p.scheduleId);
@@ -1262,7 +1744,14 @@ export async function _persistBooking(params, traceId) {
             }
         );
     }
-    const bookingType = normalizeBookingType(p.bookingType || p.tipo);
+    const bookingType = normalizeBookingType(p.bookingType ?? p.tipo);
+    if (!bookingType) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "bookingType is required and must be a canonical booking type",
+            { traceId: traceIdClean, bookingId, field: "bookingType" }
+        );
+    }
     const pairToken = _safeTrim(p.pairToken || (p.meta && p.meta.pairToken));
     if (isDualBookingType(bookingType) && !pairToken) {
         throw createBookingError(
@@ -1290,21 +1779,38 @@ export async function _persistBooking(params, traceId) {
         _deriveCmsBookingStatus(paymentStatus);
     assertValidEnum(bookingStatus, CITAS_BOOKING_STATUS, "bookingStatus");
     assertValidEnum(paymentStatus, CITAS_PAYMENT_STATUS, "paymentStatus");
+    /* LOG-NOISE-01: thirdPartyId es opcional en Bookings Writer V2.
+       Su ausencia es esperada; no generamos WARN. */
     const thirdPartyId = _safeTrim(p.thirdPartyId || metaObj.thirdPartyId);
-    if (!thirdPartyId) {
-        log.warn("CitasF2 persisted without thirdPartyId (ADR pendiente)", {
-            traceId: traceIdClean,
-            bookingId: bookingId,
-        });
-    }
     const catalogId = _safeTrim(p.catalogId) || serviceId;
-    const totalAmount = _roundMoney(
-        Number(
-            p.totalAmount !== undefined
-                ? p.totalAmount
-                : metaObj.totalAmount || 0
-        ) || 0
-    );
+    const rawTotalAmount = p.totalAmount !== undefined
+        ? p.totalAmount
+        : metaObj.totalAmount;
+    const validTotalAmountType = typeof rawTotalAmount === "number" ||
+        (typeof rawTotalAmount === "string" && rawTotalAmount.trim() !== "");
+    const parsedTotalAmount = validTotalAmountType ? Number(rawTotalAmount) : Number.NaN;
+    if (!Number.isFinite(parsedTotalAmount) || parsedTotalAmount < 0) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "totalAmount is required and must be a finite non-negative amount",
+            { traceId: traceIdClean, bookingId, field: "totalAmount" }
+        );
+    }
+    const totalAmount = _roundMoney(parsedTotalAmount);
+    const rawRevision = p.revision;
+    const validRevisionType = rawRevision === undefined || rawRevision === null ||
+        typeof rawRevision === "number" ||
+        (typeof rawRevision === "string" && rawRevision.trim() !== "");
+    const revision = rawRevision === undefined || rawRevision === null
+        ? 1
+        : validRevisionType ? Number(rawRevision) : Number.NaN;
+    if (!Number.isSafeInteger(revision) || revision <= 0) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "revision must be a positive safe integer",
+            { traceId: traceIdClean, bookingId, field: "revision" }
+        );
+    }
     const doc = {
         [BOOKING_FIELDS.BOOKING_ID]: bookingId,
         [BOOKING_FIELDS.PAIR_TOKEN]: pairToken,
@@ -1316,61 +1822,153 @@ export async function _persistBooking(params, traceId) {
         [BOOKING_FIELDS.DATE_YMD]: dateYmd,
         [BOOKING_FIELDS.SLOT_START]: startDateObj,
         [BOOKING_FIELDS.SLOT_END]: endDateObj,
-        // SSOT-KEYFIELD v13: canon DUAL_F1/DUAL_F2 con guion (DUALF1 sin
-        // guion es ID legacy erradicada; normalizeBookingType la promueve).
-        [BOOKING_FIELDS.BOOKING_TYPE]: normalizeBookingType(bookingType),
-        [BOOKING_FIELDS.REVISION]: Number(p.revision) || 1,
+        [BOOKING_FIELDS.BOOKING_TYPE]: bookingType,
+        [BOOKING_FIELDS.REVISION]: revision,
         [BOOKING_FIELDS.STATUS]: bookingStatus,
         [BOOKING_FIELDS.PAYMENT_STATUS]: paymentStatus,
         [BOOKING_FIELDS.TOTAL_AMOUNT]: totalAmount,
+        [BOOKING_FIELDS.ORDER_ID]: _safeTrim(p.orderId || metaObj.orderId || "") || null,
+        [BOOKING_FIELDS.CASH_MOVEMENT_ID]: _safeTrim(p.cashMovementId || metaObj.cashMovementId || "") || null,
+        [BOOKING_FIELDS.TIME_ZONE]: SDK_CONFIG.TZ,
         [BOOKING_FIELDS.CONTACT_DETAILS]: _minimizeContactDetails(
             p.contactDetails
         ),
-        [BOOKING_FIELDS.META]: _normalizeMeta(p.meta, {
-            bookingStatus: bookingStatus,
-            paymentStatus: paymentStatus,
-        }),
+        privacyNoticeVersion: _safeTrim(p.privacyNoticeVersion || "") || null,
+        privacyNoticeAcceptedAt: p.privacyNoticeAcceptedAt
+            ? _toDateSafe(p.privacyNoticeAcceptedAt)
+            : null,
+        privacyNoticePurpose: _safeTrim(p.privacyNoticePurpose || "") || null,
+        [BOOKING_FIELDS.META]: _normalizeMeta(p.meta),
         [BOOKING_FIELDS.TRACE_ID]: traceIdClean,
     };
-    const existing = await elevatedQueryFind(CITAS_COL, function (q) {
-        return q.eq(BOOKING_FIELDS.BOOKING_ID, bookingId).limit(1);
-    }).catch(function () {
-        return null;
-    });
-    if (existing && Array.isArray(existing.items) && existing.items.length > 0) {
-        const existingDoc = existing.items[0];
-        // Native Bookings webhooks may race the booking saga. In insert-only
-        // mode, never overwrite a richer custom dual record with a partial
-        // native projection; the caller can update status after this check.
+    const reconcileExisting = async (existingDoc) => {
+        _assertCompatibleBookingProjection(existingDoc, doc, traceIdClean);
         if (p.insertOnly === true) {
-            return { created: false, item: existingDoc, existing: true };
+            return { created: false, item: existingDoc, existing: true, reconciled: false };
         }
+
         const incomingRevision = Number(doc[BOOKING_FIELDS.REVISION]) || 1;
         const currentRevision = Number(existingDoc[BOOKING_FIELDS.REVISION]) || 1;
         if (incomingRevision < currentRevision) {
-            throw new BookingError(
+            throw createBookingError(
                 ERROR_CODES.DATABASE_ERROR,
                 "Booking revision conflict",
                 {
-                    bookingId: bookingId,
-                    currentRevision: currentRevision,
-                    incomingRevision: incomingRevision,
+                    bookingId,
+                    currentRevision,
+                    incomingRevision,
                     traceId: traceIdClean,
                 }
             );
         }
+
         const updated = Object.assign({}, existingDoc, doc);
+        const existingStatus = _safeTrim(existingDoc?.[BOOKING_FIELDS.STATUS] || "").toUpperCase();
+        const incomingStatus = _safeTrim(doc?.[BOOKING_FIELDS.STATUS] || "").toUpperCase();
+        if (
+            ["CONFIRMED", "CANCELED", "COMPLETED", "NO_SHOW"].includes(existingStatus) &&
+            incomingStatus === "PENDING"
+        ) {
+            updated[BOOKING_FIELDS.STATUS] = existingDoc[BOOKING_FIELDS.STATUS];
+        }
+        const existingPayment = _safeTrim(existingDoc?.[BOOKING_FIELDS.PAYMENT_STATUS] || "").toUpperCase();
+        const incomingPayment = _safeTrim(doc?.[BOOKING_FIELDS.PAYMENT_STATUS] || "").toUpperCase();
+        if (["PAID", "PARTIALLY_PAID", "REFUNDED", "PARTIALLY_REFUNDED"].includes(existingPayment) &&
+            !["PAID", "PARTIALLY_PAID", "REFUNDED", "PARTIALLY_REFUNDED"].includes(incomingPayment)) {
+            updated[BOOKING_FIELDS.PAYMENT_STATUS] = existingDoc[BOOKING_FIELDS.PAYMENT_STATUS];
+        }
+
         delete updated._createdDate;
         delete updated._updatedDate;
         delete updated._owner;
-        // SSOT-KEYFIELD-01: "status" es alias legacy ERRADICADO de CitasF2;
-        // la clave canonica es BOOKING_FIELDS.STATUS ("bookingStatus").
         delete updated.status;
         const item = await elevatedUpdate(CITAS_COL, updated);
-        return { created: false, item: item };
+        return { created: false, item, existing: true, reconciled: true };
+    };
+
+    // A failed strong read is not equivalent to "no projection". Fail closed.
+    const existing = await elevatedQueryFind(CITAS_COL, function (q) {
+        return q.eq(BOOKING_FIELDS.BOOKING_ID, bookingId).limit(1);
+    });
+    if (Array.isArray(existing?.items) && existing.items.length > 0) {
+        return reconcileExisting(existing.items[0]);
     }
-    const item = await elevatedInsert(CITAS_COL, doc);
-    return { created: true, item: item };
+
+    try {
+        const item = await elevatedInsert(CITAS_COL, doc);
+        return { created: true, item };
+    } catch (insertError) {
+        if (!_isBookingUniqueCollision(insertError)) throw insertError;
+
+        // Webhook and saga can race on the unique bookingId index. Recover the
+        // winning row and reconcile its identity instead of failing the saga.
+        const winner = await elevatedQueryFind(CITAS_COL, function (q) {
+            return q.eq(BOOKING_FIELDS.BOOKING_ID, bookingId).limit(1);
+        });
+        const winnerDoc = Array.isArray(winner?.items) ? winner.items[0] : null;
+        if (!winnerDoc) throw insertError;
+        return reconcileExisting(winnerDoc);
+    }
+}
+
+export async function _findExistingCitasForSlot(params) {
+    const p = params || {};
+    const serviceId = _safeTrim(p.serviceId);
+    const dateYmd = _safeTrim(p.dateYmd);
+    const startDate = _toDateSafe(p.startDate);
+    const endDate = _toDateSafe(p.endDate);
+    const email = _safeTrim(p.email).toLowerCase();
+    const memberId = _safeTrim(p.memberId);
+    const contactId = _safeTrim(p.contactId);
+
+    if (!serviceId || !dateYmd || !startDate || !endDate || (!email && !memberId && !contactId)) {
+        return [];
+    }
+
+    const result = await elevatedQueryFind(CITAS_COL, function (q) {
+        return q
+            .eq(BOOKING_FIELDS.SERVICE_ID, serviceId)
+            .eq(BOOKING_FIELDS.DATE_YMD, dateYmd)
+            .limit(100);
+    });
+    const items = Array.isArray(result?.items) ? result.items : [];
+    const totalCount = Number(result?.totalCount ?? items.length);
+    if (totalCount > items.length) {
+        throw new Error("LEGACY_SLOT_SCAN_INCOMPLETE: CitasF2 query exceeded the bounded scan");
+    }
+
+    return items.filter(function (item) {
+        const rowStart = _toDateSafe(item && item[BOOKING_FIELDS.SLOT_START]);
+        const rowEnd = _toDateSafe(item && item[BOOKING_FIELDS.SLOT_END]);
+        if (!rowStart || !rowEnd ||
+            rowStart.getTime() !== startDate.getTime() ||
+            rowEnd.getTime() !== endDate.getTime()) return false;
+
+        const status = _safeTrim(
+            item[BOOKING_FIELDS.STATUS] || item.bookingStatus || ""
+        ).toUpperCase();
+        if (["CANCELED", "DECLINED"].includes(status)) return false;
+
+        const details = item[BOOKING_FIELDS.CONTACT_DETAILS] || {};
+        const rowMemberId = _safeTrim(details.memberId);
+        const rowContactId = _safeTrim(details.contactId);
+        const rowEmail = _safeTrim(details.email).toLowerCase();
+        const hasComparableIdentity =
+            (!!memberId && !!rowMemberId) || (!!contactId && !!rowContactId);
+        const identityMatch =
+            (!!memberId && !!rowMemberId && memberId === rowMemberId) ||
+            (!!contactId && !!rowContactId && contactId === rowContactId) ||
+            (!hasComparableIdentity && !!email && rowEmail === email);
+        return identityMatch;
+    }).map(function (item) {
+        return {
+            bookingId: _safeTrim(item[BOOKING_FIELDS.BOOKING_ID]),
+            bookingType: _safeTrim(item[BOOKING_FIELDS.BOOKING_TYPE]),
+            bookingStatus: _safeTrim(item[BOOKING_FIELDS.STATUS] || item.bookingStatus),
+            resourceId: _safeTrim(item[BOOKING_FIELDS.RESOURCE_ID]),
+            pairToken: _safeTrim(item[BOOKING_FIELDS.PAIR_TOKEN]),
+        };
+    });
 }
 
 // =============================================================================
@@ -1436,157 +2034,10 @@ export function _extractResourceIdsFromSlot(slot) {
     return getResourceIdsFromSlot(slot, STAFF_RESOURCE_TYPE_ID);
 }
 
-// =============================================================================
-// BLOQUE 15 - CONTIGUIDAD / GAP
-// CERO-DEUDA ZC-07: eliminado _areSlotsContiguous (0 consumidores en src/ y
-// tests; la contiguidad real se resuelve via computeGapMinutes inline).
-// La logica de gap canonica vive en bookingUtils.computeGapMinutes.
-// =============================================================================
 
 // =============================================================================
-// BLOQUE 16 - PROYECCION SLOTS
-// =============================================================================
-export function _projectCertifiedSlot(slot, resourceId) {
-    const normalized = normalizeAvailabilitySlot(slot);
-    if (!normalized) return null;
-    const serviceId = _safeTrim(normalized.serviceId);
-    if (!serviceId || !_looksLikeGuid(serviceId)) return null;
-    const resourceCandidate =
-        normalized.resource && typeof normalized.resource === "object"
-            ? normalized.resource
-            : {};
-    const resourceIdClean = _safeTrim(
-        resourceId || normalized.resourceId || resourceCandidate.id
-    );
-    if (!resourceIdClean || !_looksLikeGuid(resourceIdClean)) return null;
-    const localStartDate = normalized.localStartDate;
-    const localEndDate = normalized.localEndDate;
-    if (!localStartDate || !localEndDate) return null;
-    const startDateUtc = getUtcDateFromMadridLocal(localStartDate);
-    const endDateUtc = getUtcDateFromMadridLocal(localEndDate);
-    if (
-        !startDateUtc ||
-        !endDateUtc ||
-        endDateUtc.getTime() <= startDateUtc.getTime()
-    ) {
-        return null;
-    }
-    const slotLocation =
-        normalized.location && typeof normalized.location === "object"
-            ? normalized.location
-            : {};
-    const location = _resolveWriteLocation(slotLocation, null);
-    if (!location) return null;
-    const nestedSlot = normalized.slot && typeof normalized.slot === "object" ? normalized.slot : {};
-    return {
-        serviceId: serviceId,
-        resourceId: resourceIdClean,
-        scheduleId: _safeTrim(normalized.scheduleId || nestedSlot.scheduleId),
-        localStartDate: localStartDate,
-        localEndDate: localEndDate,
-        startDate: startDateUtc,
-        endDate: endDateUtc,
-        bookable: normalized.bookable === true,
-        availableResources: _extractResourceIdsFromSlot(normalized),
-        timezone: _safeTrim(SDK_CONFIG && SDK_CONFIG.TZ) || "Europe/Madrid",
-        locationId: location.id,
-        locationName: _safeTrim(slotLocation.name),
-        formattedAddress: _safeTrim(slotLocation.formattedAddress),
-    };
-}
-
-// CERO-DEUDA ZC-07: eliminado _projectWriterSlotFromAvailability
-// (0 consumidores fuera de su propia definicion; el flujo de escritura usa
-// _projectCertifiedSlot directamente).
-
-// =============================================================================
-// BLOQUE 17 - PAIR TOKEN CANONICO
+// BLOQUE 16 - PAIR TOKEN CANONICO
 // =============================================================================
 export { _buildPairFingerprint, _buildPairTokenDeterministic };
 
 // =============================================================================
-// BLOQUE 18 - RANKING POR CARGA
-// =============================================================================
-export async function _rankResourcesByLoad(resourceIds, dateYmd, traceId) {
-    const input = Array.isArray(resourceIds)
-        ? (function () {
-            const seen = new Set();
-            const out = [];
-            for (let i = 0; i < resourceIds.length; i += 1) {
-                const raw = _safeTrim(resourceIds[i]);
-                if (!_looksLikeGuid(raw)) continue;
-                const key = _normalizeGuidForComparison(raw);
-                if (seen.has(key)) continue;
-                seen.add(key);
-                out.push(raw);
-            }
-            return out;
-        })()
-        : [];
-    if (input.length < 2) return input;
-    const day = _safeTrim(dateYmd);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-        log.warn("_rankResourcesByLoad: invalid dateYmd", {
-            dateYmd: day,
-            traceId: traceId,
-        });
-        return input;
-    }
-    const loads = {};
-    input.forEach(function (id, index) {
-        loads[id] = { resourceId: id, load: 0, firstIndex: index };
-    });
-    try {
-        const pageSize = 1000;
-        let skip = 0;
-        let hasMore = true;
-        while (hasMore) {
-            const result = await elevatedQueryFind(CITAS_COL, function (q) {
-                return q
-                    .eq(BOOKING_FIELDS.DATE_YMD, day)
-                    .hasSome(BOOKING_FIELDS.RESOURCE_ID, input)
-                    .limit(pageSize)
-                    .skip(skip);
-            });
-            const items = result && Array.isArray(result.items) ? result.items : [];
-            for (let i = 0; i < items.length; i += 1) {
-                const item = items[i];
-                const itemResourceId = _safeTrim(item && item[BOOKING_FIELDS.RESOURCE_ID]);
-                if (!loads[itemResourceId]) continue;
-                const status = _toCmsBookingStatus(
-                    (item && (item[BOOKING_FIELDS.STATUS] || item.status)) || ""
-                );
-                const payment = _toCmsPaymentStatus(
-                    (item && item[BOOKING_FIELDS.PAYMENT_STATUS]) || ""
-                );
-                const inactive =
-                    status === CMS_BOOKING_CANCELLED ||
-                    status === CMS_BOOKING_REFUNDED ||
-                    status === CITAS_BOOKING_STATUS.NO_SHOW;
-                const refunded = payment === CITAS_PAYMENT_STATUS.REFUNDED;
-                if (!inactive && !refunded) {
-                    loads[itemResourceId].load += 1;
-                }
-            }
-            skip += items.length;
-            hasMore = items.length === pageSize;
-        }
-        return Object.keys(loads)
-            .map(function (key) {
-                return loads[key];
-            })
-            .sort(function (a, b) {
-                return a.load - b.load || a.firstIndex - b.firstIndex;
-            })
-            .map(function (entry) {
-                return entry.resourceId;
-            });
-    } catch (error) {
-        log.warn("_rankResourcesByLoad failed; preserving availability order", {
-            traceId: traceId,
-            dateYmd: day,
-            error: error && error.message,
-        });
-        return input;
-    }
-}

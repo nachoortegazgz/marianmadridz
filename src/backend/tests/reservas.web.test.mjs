@@ -15,9 +15,8 @@ Harness notes:
   - LH-09: overrides for 'mock:@wix/bookings::availabilityTimeSlots' MUST be
     registered BEFORE importing reservas.web.js so the ESM binding captures
     the test function (dynamic named-import returns the live namespace).
-  - Module-level Maps (serviceCatalogRAM / availabilityCache) persist across
-    tests in the same process; fixtures are keyed by unique GUIDs per test to
-    avoid cross-contamination.
+  - The serviceCatalogRAM module cache persists across tests in the same
+    process; fixtures use unique GUIDs to avoid cross-contamination.
 Runs offline via tests/loader.mjs. G10 ASCII strict.
 =============================================================================
 */
@@ -38,34 +37,30 @@ const CONTROL_COL = 'ControlOperativo';
 // Staff fixtures follow the native Wix Bookings Staff Members response.
 const _apiStaff = new Map(); // resourceId -> seed record
 function _toStaffMember(record) {
-  const resourceId = String(record.resourceId || record.id || '');
+  const resourceId = String(record.resourceId || '');
   const scheduleId = String(record.scheduleId || '');
-  const memberId = String(record.memberId || record.userId || '');
+  const contactId = String(record.contactId || '');
   const resource = {
-    id: resourceId,
-    workingHoursSchedules: scheduleId ? [{ id: scheduleId }] : [],
-    ...(scheduleId ? { eventsSchedule: { id: scheduleId } } : {}),
+    _id: resourceId,
+    workingHoursSchedules: scheduleId ? [{ _id: scheduleId }] : [],
+    ...(scheduleId ? { eventsSchedule: { _id: scheduleId } } : {}),
   };
-  const identityId = {};
-  if (memberId) identityId.memberId = memberId;
-  if (record.wixUserId) identityId.wixUserId = String(record.wixUserId);
   return {
-    id: String(record.staffMemberId || guid()),
+    _id: String(record.staffMemberId || guid()),
     resourceId,
-    name: String(record.name || record.displayName || ''),
+    name: String(record.name || ''),
     email: String(record.email || ''),
     serviceProvider: true,
     resource,
     associatedWixIdentity: {
-      identificationData: { id: identityId },
-      connection: { status: memberId ? 'CONNECTED' : 'UNKNOWN' },
+      identificationData: { contactId },
+      connection: { status: contactId ? 'CONNECTED' : 'UNKNOWN' },
     },
-    role: String(record.role || ''), // Test-only field for role consumers outside Layer 1.
   };
 }
 function seedStaffApi(records) {
   for (const record of records) {
-    _apiStaff.set(String(record.resourceId || record.id), record);
+    _apiStaff.set(String(record.resourceId), record);
   }
   mocks.sdk['bookings::staffMembers'] = {
     queryStaffMembers: async (query = {}) => {
@@ -101,7 +96,10 @@ function guid() {
 // Slots API mock state (LH-09 override, mutable per test)
 const slotsState = {
   responses: new Map(), // serviceId -> array of raw timeSlots
-  calls: [],            // payload audit trail
+  calls: [],            // listAvailabilityTimeSlots payload audit trail
+  getCalls: [],         // getAvailabilityTimeSlot positional argument audit trail
+  getResponse: null,
+  filteredResponses: new Map(), // serviceId:resourceId -> exact resource-filtered slots
 };
 
 const nativeBookingsState = { bookings: [], error: null, calls: [] };
@@ -116,23 +114,31 @@ async function listAvailability(payload) {
   let slots = (slotsState.responses.get(svc) || []).slice();
   const reqRes = payload.resourceTypes?.[0]?.resourceIds;
   if (Array.isArray(reqRes) && reqRes.length) {
-    slots = slots.filter((s) => {
-      const groups = (s.availableResources || []).filter((g) => g.resourceTypeId === STAFF_TYPE);
-      if (groups.length === 0) return true;
-      const ids = groups.flatMap((g) => (g.resources || []).map((r) => String(r.id ?? r)));
-      return reqRes.some((rid) => ids.includes(String(rid)));
-    });
+    const filterKey = `${svc}:${reqRes.slice().sort().join(",")}`;
+    if (slotsState.filteredResponses.has(filterKey)) {
+      slots = slotsState.filteredResponses.get(filterKey).slice();
+    } else {
+      slots = slots.filter((s) => {
+        const groups = (s.availableResources || []).filter((g) => g.resourceTypeId === STAFF_TYPE);
+        if (groups.length === 0) return true;
+        const ids = groups.flatMap((g) => (g.resources || []).map((r) => String(r.id ?? r._id ?? r)));
+        return reqRes.some((rid) => ids.includes(String(rid)));
+      });
+    }
   }
   return { timeSlots: slots };
 }
 
-function availSlot(startLocal, endLocal, staffIds) {
+function availSlot(startLocal, endLocal, staffIds, overrides = {}) {
   return {
     localStartDate: startLocal,
     localEndDate: endLocal,
-    bookable: true,
+    bookable: overrides.bookable ?? true,
+    ...(overrides.bookingPolicyViolations
+      ? { bookingPolicyViolations: overrides.bookingPolicyViolations }
+      : {}),
     availableResources: [
-      { resourceTypeId: STAFF_TYPE, resources: staffIds.map((id) => ({ id })) },
+      { resourceTypeId: STAFF_TYPE, resources: staffIds.map((id) => ({ _id: id })) },
     ],
   };
 }
@@ -142,6 +148,13 @@ function availSlot(startLocal, endLocal, staffIds) {
 // stub's availabilityTimeSlots Proxy delegates to the live test function.
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabilityTimeSlots',
   async (payload) => listAvailability(payload));
+mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::getAvailabilityTimeSlot',
+  async (...args) => {
+    slotsState.getCalls.push(args);
+    return typeof slotsState.getResponse === "function"
+      ? slotsState.getResponse(...args)
+      : slotsState.getResponse;
+  });
 mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
   async (query, options) => {
     nativeBookingsState.calls.push({ query, options });
@@ -151,6 +164,15 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
       pagingMetadata: { cursors: {} },
     };
   });
+const nativeServices = new Map();
+const nativeAddOns = new Map();
+mocks.sdk['services::getService'] = async (serviceId) =>
+  nativeServices.get(String(serviceId)) || null;
+mocks.sdk['addOns::queryAddOns'] = async (query) => {
+  const ids = query?.filter?._id?.$in || [];
+  return { addOns: ids.map((id) => nativeAddOns.get(String(id))).filter(Boolean) };
+};
+
 
 const RW = await import('backend/reservas.web.js');
 
@@ -158,20 +180,52 @@ function resetState() {
   wixDataMock._reset();
   slotsState.responses.clear();
   slotsState.calls.length = 0;
+  slotsState.getCalls.length = 0;
+  slotsState.getResponse = null;
+  slotsState.filteredResponses.clear();
   nativeBookingsState.bookings = [];
   nativeBookingsState.error = null;
   nativeBookingsState.calls.length = 0;
+  nativeServices.clear();
+  nativeAddOns.clear();
 }
 
-function seedService(row) {
+function seedService(row, nativeOverrides = {}) {
   const rows = wixDataMock._store.get(SVC_COL) || [];
   rows.push({ _id: row.serviceId, ...row });
   wixDataMock._store.set(SVC_COL, rows);
+  const nativeAddonDetails = (Array.isArray(row.addOnOptions) ? row.addOnOptions : [])
+    .filter((addon) => addon?.addonId)
+    .map((addon) => {
+      nativeAddOns.set(addon.addonId, {
+        _id: addon.addonId,
+        name: addon.name,
+        price: { value: String(addon.price), currency: row.currency || "EUR" },
+      });
+      return { addOnId: addon.addonId };
+    });
+  nativeServices.set(row.serviceId, {
+    _id: row.serviceId,
+    name: row.title,
+    description: row.description,
+    tagLine: row.tagLine,
+    hidden: false,
+    mainSlug: row.slug ? { name: row.slug } : null,
+    addOnDetails: nativeAddonDetails,
+    staffMemberIds: Array.isArray(nativeOverrides.staffMemberIds) ? nativeOverrides.staffMemberIds : [],
+    onlineBooking: { enabled: row.onlineBooking !== false },
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: String(row.price), currency: row.currency } },
+      options: { online: row.onlinePayment !== false, inPerson: row.inPersonPayment !== false },
+    },
+    ...nativeOverrides,
+  });
   return row;
 }
 
 function baseServiceRow(over = {}) {
-  return {
+  const row = {
     serviceId: guid(),
     slug: null,
     title: 'Peluqueria',
@@ -194,6 +248,13 @@ function baseServiceRow(over = {}) {
     inPersonPayment: true,
     ...over,
   };
+  if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'totalDuration')) {
+    row.totalDuration =
+      Number(row.phase1Duration) +
+      Number(row.exposureDuration) +
+      Number(row.phase2Duration);
+  }
+  return row;
 }
 
 function basePricingPlanRow(over = {}) {
@@ -221,6 +282,45 @@ function basePricingPlanRow(over = {}) {
 // CATALOG MAPPING (_mapServiceImport2ToUX)
 // ---------------------------------------------------------------------------
 
+test('RES-MAP-SSOT-02 variable native pricing never falls back to duplicate CMS price', async () => {
+  resetState();
+  const row = baseServiceRow({ price: 60, currency: 'EUR' });
+  seedService(row, {
+    payment: { rateType: "VARIED", options: { online: true, inPerson: true } },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.price, null);
+  assert.strictEqual(mapped.currency, null);
+  const publicDto = RW._toPublicService(mapped);
+  assert.strictEqual(publicDto.price, null);
+  assert.strictEqual(publicDto.currency, null);
+});
+
+test('RES-MAP-SSOT-03 native Bookings add-on price overrides duplicate CMS price', async () => {
+  resetState();
+  const addonId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const row = baseServiceRow({ addOnOptions: [{ addonId, name: 'Tratamiento extra', price: 10 }] });
+  seedService(row);
+  nativeAddOns.set(addonId, { _id: addonId, name: 'Tratamiento extra', price: { value: '15.50', currency: 'EUR' } });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.deepStrictEqual(mapped.addOnOptions, [{ addonId, name: 'Tratamiento extra', price: 15.5, currency: 'EUR' }]);
+});
+
+test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {
+  resetState();
+  const row = baseServiceRow({ price: 60, currency: 'EUR' });
+  seedService(row, {
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: "72.50", currency: "EUR" } },
+      options: { online: true, inPerson: true },
+    },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.price, 72.5);
+  assert.strictEqual(mapped.currency, "EUR");
+});
+
 test('RES-MAP-01 simple service maps canonical keys and durations', async () => {
   resetState();
   await invalidateStaffCache();
@@ -236,6 +336,8 @@ test('RES-MAP-01 simple service maps canonical keys and durations', async () => 
   assert.strictEqual(mapped.totalDuration, 60, 'simple => phase1 only (stored 0)');
   assert.strictEqual(mapped.allowCombine, false);
   assert.strictEqual(mapped.linkedPhases, null);
+  assert.ok(!('exposureDuration' in mapped), 'simple DTO must not fill exposure');
+  assert.ok(!('phase2Duration' in mapped), 'simple DTO must not fill phase 2');
   assert.ok(!('availableStaff' in mapped));
   assert.ok(!('staffOptions' in mapped));
   assert.ok(!('status' in mapped));
@@ -253,39 +355,66 @@ test('RES-MAP-01B preserves a native 20-minute service duration', async () => {
   });
   seedService(row);
   const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.strictEqual(mapped.totalDuration, 20, 'never inflate a valid native duration to 30 minutes');
+  assert.strictEqual(mapped.totalDuration, 20, 'simple duration comes from phase1Duration');
+  assert.ok(!('exposureDuration' in mapped));
+  assert.ok(!('phase2Duration' in mapped));
 });
 
-test('RES-MAP-01C uses the 30-minute fallback only when duration data is absent', async () => {
+test('RES-MAP-02B rejects inconsistent dual totalDuration', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const f2 = baseServiceRow({ clientHidden: true, phase1Duration: 40, totalDuration: 40 });
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2.serviceId,
+    phase1Duration: 30,
+    exposureDuration: 20,
+    phase2Duration: 40,
+    totalDuration: 91,
+  });
+  seedService(f1);
+  seedService(f2);
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(f1),
+    /totalDuration must equal/
+  );
+});
+
+test('RES-MAP-01C rejects a simple service with missing phase1Duration instead of inventing 30 minutes', async () => {
   resetState();
   await invalidateStaffCache();
   const row = baseServiceRow({
     totalDuration: 0,
-    phase1Duration: 0,
+    phase1Duration: undefined,
     phase2Duration: 0,
     exposureDuration: 0,
   });
   seedService(row);
-  const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.strictEqual(mapped.totalDuration, 30, 'fallback applies only when no positive duration exists');
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(row),
+    /phase1Duration must be explicit and non-negative/
+  );
 });
 
-test('RES-MAP-02 dual service computes total=p1+exp+p2 and keeps linkedPhases', async () => {
+test('RES-MAP-02 dual service requires exact total=p1+exp+p2 and keeps linkedPhases', async () => {
   resetState();
   await invalidateStaffCache();
   const linked = guid();
   const row = baseServiceRow({
-    allowCombine: true,
+    allowCombine: 'true',
     linkedPhases: linked,
-    phase1Duration: 60,
-    exposureDuration: 15,
-    phase2Duration: 30,
-    totalDuration: 0,
+    phase1Duration: '60',
+    exposureDuration: '15',
+    phase2Duration: '30',
+    totalDuration: '105',
   });
   seedService(row);
   seedService(baseServiceRow({ serviceId: linked, clientHidden: true, allowCombine: false }));
   const mapped = await RW._mapServiceImport2ToUX(row);
   assert.strictEqual(mapped.allowCombine, true);
+  assert.strictEqual(mapped.phase1Duration, 60);
+  assert.strictEqual(mapped.exposureDuration, 15);
+  assert.strictEqual(mapped.phase2Duration, 30);
   assert.strictEqual(mapped.totalDuration, 105, '60+15+30');
   assert.strictEqual(mapped.linkedPhases, linked);
 });
@@ -374,9 +503,11 @@ test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', asy
   resetState();
   await invalidateStaffCache();
   const s1 = baseServiceRow({ mainMedia: 'https://cdn.example/img.jpg' });
+  seedService(s1);
   const m1 = await RW._mapServiceImport2ToUX(s1);
   assert.match(String(m1.mainMedia), /img\.jpg/);
   const s2 = baseServiceRow({ mainMedia: { url: 'https://cdn.example/obj.png' } });
+  seedService(s2);
   const m2 = await RW._mapServiceImport2ToUX(s2);
   assert.match(String(m2.mainMedia), /obj\.png/);
 });
@@ -412,6 +543,96 @@ test('RES-LOOK-01 slug lookup SUCCESS + DTO contract v10.6 (RES-23 + RES-P1-02)'
   );
   assert.strictEqual(res.data.serviceId, row.serviceId);
 });
+
+test('RES-LOOK-01C GUID lookup resolves by canonical serviceId (case-insensitive)', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({ slug: 'guid-lookup-' + seq });
+  seedService(row);
+  const result = await RW._getServiceBySlugOrIdInternal(row.serviceId.toUpperCase());
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.serviceId, row.serviceId);
+  assert.strictEqual(result.data.title, row.title);
+});
+
+test('RES-LOOK-01D slug lookup trims URL delimiters without changing the slug', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({ slug: 'slug-normalization-' + seq });
+  seedService(row);
+  const result = await RW._getServiceBySlugOrIdInternal('/' + row.slug + '/?source=booking#details');
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.serviceId, row.serviceId);
+  assert.strictEqual(result.data.title, row.title);
+});
+
+test('RES-LOOK-01E strict ASCII title slug resolves the canonical CMS service slug', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({
+    slug: 'corte-pelo-ninos-rapido-divertido',
+    title: 'Corte de Pelo Ni\u00f1os (R\u00e1pido y Divertido)',
+  });
+  seedService(row);
+
+  const asciiLookup = await RW._getServiceBySlugOrIdInternal('corte-de-pelo-ninos-rapido-y-divertido');
+  assert.strictEqual(asciiLookup.status, 'SUCCESS');
+  assert.strictEqual(asciiLookup.data.serviceId, row.serviceId);
+
+  const unicodeInput = await RW._getServiceBySlugOrIdInternal('corte-de-pelo-ni\u00f1os-r\u00e1pido-y-divertido');
+  assert.strictEqual(unicodeInput.status, 'SUCCESS');
+  assert.strictEqual(unicodeInput.data.serviceId, row.serviceId);
+});
+
+test('RES-LOOK-01F ambiguous normalized title lookup fails closed', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const first = baseServiceRow({
+    slug: 'servicio-a-' + seq,
+    title: 'Corte de Pelo Ni\u00f1os (R\u00e1pido y Divertido) Ambiguo',
+  });
+  const second = baseServiceRow({
+    slug: 'servicio-b-' + seq,
+    title: 'Corte de Pelo Ni\u00f1os (R\u00e1pido y Divertido) Ambiguo',
+  });
+  seedService(first);
+  seedService(second);
+
+  const result = await RW._getServiceBySlugOrIdInternal('corte-de-pelo-ninos-rapido-y-divertido-ambiguo');
+  assert.strictEqual(result.status, 'ERROR');
+  assert.strictEqual(result.error.code, 'SERVICE_LOOKUP_AMBIGUOUS');
+});
+test('RES-LOOK-01G Wix numeric dynamic-page suffix resolves one canonical CMS slug', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({
+    slug: 'balayage-signature-degradado-natural',
+    title: 'Balayage Signature',
+  });
+  seedService(row);
+
+  const result = await RW._getServiceBySlugOrIdInternal(row.slug + '-1');
+
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.serviceId, row.serviceId);
+  assert.strictEqual(result.data.slug, row.slug);
+});
+
+test('RES-LOOK-01H Wix numeric suffix with duplicate canonical slugs fails closed', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const canonicalSlug = 'balayage-signature-' + seq;
+  const first = baseServiceRow({ slug: canonicalSlug, title: 'Balayage Signature A' });
+  const second = baseServiceRow({ slug: canonicalSlug, title: 'Balayage Signature B' });
+  seedService(first);
+  seedService(second);
+
+  const result = await RW._getServiceBySlugOrIdInternal(canonicalSlug + '-1');
+
+  assert.strictEqual(result.status, 'ERROR');
+  assert.strictEqual(result.error.code, 'SERVICE_LOOKUP_AMBIGUOUS');
+});
+
 
 test('RES-LOOK-01B dual service: linkedPhases GUID preserved end-to-end (v10.6)', async () => {
   resetState();
@@ -606,10 +827,11 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   const GID = '9f8e7d6c-5b4a-3210-fedc-ba9876543210';
   const addonId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const pub = RW._toPublicService({
-    serviceId: GID, slug: 'corte', linkedPhases: 'y', clientHidden: true,
+    serviceId: GID, slug: 'corte', linkedPhases: 'y', allowCombine: false,
+    phase1Duration: 30, totalDuration: 30, clientHidden: true,
     availableStaff: ['z'], staffOptions: [{ secret: true }], status: 'ACTIVE',
     title: 'T', description: 'Public description', tagLine: 'Public line',
-    location: 'Zaragoza', price: 25, currency: 'EUR', totalDuration: 30,
+    location: 'Zaragoza', price: 25, currency: 'EUR',
     margin: 90, precioCosteBase: 4, internalNotes: 'CONFIDENTIAL',
     ownerEmail: 'private@example.com', arbitraryPrivateField: 'private',
     addOnOptions: [
@@ -622,27 +844,49 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
     Object.keys(pub).sort(),
     [
       'addOnOptions', 'allowCombine', 'catalogEntryType', 'clientHidden',
-      'currency', 'description', 'exposureDuration', 'linkedPhases',
-      'location', 'mainMedia', 'phase1Duration', 'phase2Duration',
-      'price', 'primaryActionLabel', 'recommendations',
-      'serviceId', 'slug', 'tagLine', 'title', 'totalDuration',
+      'currency', 'description', 'inPersonPayment', 'location', 'locationId',
+      'linkedPhases', 'mainMedia', 'onlinePayment', 'phase1Duration', 'price', 'primaryActionLabel',
+      'recommendations', 'serviceId', 'slug', 'tagLine', 'title', 'totalDuration',
     ].sort()
   );
   assert.strictEqual(pub.linkedPhases, null);
+  assert.strictEqual(pub.allowCombine, false);
+  assert.strictEqual(pub.phase1Duration, 30);
+  assert.strictEqual(pub.totalDuration, 30);
   assert.strictEqual(pub.clientHidden, true);
   assert.strictEqual(pub.serviceId, GID);
-  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5 }]);
+  assert.strictEqual(pub.onlinePayment, true);
+  assert.strictEqual(pub.inPersonPayment, true);
+  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5, currency: 'EUR' }]);
   assert.deepStrictEqual(pub.recommendations, ['Public tip']);
   for (const key of ['margin', 'precioCosteBase', 'internalNotes', 'ownerEmail', 'arbitraryPrivateField', 'availableStaff', 'staffOptions', 'status']) {
     assert.ok(!(key in pub), key + ' must never be exposed');
   }
 
   const dual = RW._toPublicService({
-    serviceId: GID, title: 'D', linkedPhases: GID, staffOptions: [{ x: 1 }],
+    serviceId: GID, title: 'D', linkedPhases: GID, allowCombine: 'true',
+    phase1Duration: 30, exposureDuration: 0, phase2Duration: 40, totalDuration: 70,
+    staffOptions: [{ x: 1 }],
   });
   assert.strictEqual(dual.linkedPhases, GID);
+  assert.strictEqual(dual.allowCombine, true);
+  assert.strictEqual(dual.phase1Duration, 30);
+  assert.strictEqual(dual.exposureDuration, 0);
+  assert.strictEqual(dual.phase2Duration, 40);
+  assert.strictEqual(dual.totalDuration, 70);
   assert.strictEqual(dual.clientHidden, false);
+  assert.strictEqual(dual.onlinePayment, true);
+  assert.strictEqual(dual.inPersonPayment, true);
   assert.ok(!('staffOptions' in dual), 'staffOptions must be stripped');
+
+  assert.throws(
+    () => RW._toPublicService({ serviceId: GID, allowCombine: 'false', phase1Duration: 30 }),
+    /INVALID_ALLOW_COMBINE/
+  );
+  assert.throws(
+    () => RW._toPublicService({ serviceId: GID, allowCombine: false }),
+    /INVALID_SERVICE_DURATION/
+  );
 
   assert.strictEqual(RW._toPublicService(null), null);
   assert.strictEqual(RW._toPublicService(undefined), null);
@@ -674,7 +918,7 @@ test('RES-STAFF-01 MapaStaff displayName resolved; non-GUID falls back default',
   resetState();
   await invalidateStaffCache();
   const st = guid();
-  seedStaffApi([{ id: st, name: 'Marta', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: st, name: 'Marta', role: 'STYLIST' }]);
   assert.strictEqual(await RW._getStaffDisplayNamePublic(st), 'Marta');
   // SSOT internalConfig.STAFF_DEFAULT_NAME (RES-24/PEND-06): no 'Equipo'.
   // El fallback generico es la constante SSOT ("STAFF"), no una identidad
@@ -706,13 +950,44 @@ test('RES-DUAL-02 non-GUID resourceId -> INVALID_RESOURCE_ID (C3)', async () => 
   assert.strictEqual(res.error.code, 'INVALID_RESOURCE_ID');
 });
 
+test('RES-DUAL-02B invalid dual exposure fails closed with INVALID_EXPOSURE_DURATION', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const linked = guid();
+  const row = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: linked,
+    exposureDuration: undefined,
+  });
+  seedService(row);
+
+  const availability = await RW._getCertifiedDualSlotsInternal(
+    row.serviceId,
+    '',
+    '2026-10-20',
+  );
+  assert.strictEqual(availability.status, 'ERROR');
+  assert.strictEqual(availability.error.code, 'INVALID_EXPOSURE_DURATION');
+  assert.strictEqual(slotsState.calls.length, 0, 'invalid catalog exposure is rejected before Wix availability queries');
+
+  resetState();
+  await invalidateStaffCache();
+  seedService(row);
+  const staff = await RW._resolveStaffForSlotInternal({
+    serviceId: row.serviceId,
+    f1Start: '2026-10-20T09:00:00',
+  });
+  assert.strictEqual(staff.status, 'ERROR');
+  assert.strictEqual(staff.error.code, 'INVALID_EXPOSURE_DURATION');
+});
+
 test('RES-DUAL-03 simple service -> slotF2 null entries with candidates + pairToken', async () => {
   resetState();
   await invalidateStaffCache();
   const st1 = guid();
   const row = baseServiceRow({ });
   seedService(row);
-  seedStaffApi([{ id: st1, name: 'Ana', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
   slotsState.responses.set(row.serviceId, [availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1])]);
   const res = await RW._getCertifiedDualSlotsInternal(row.serviceId, '', '2026-10-20');
   assert.strictEqual(res.status, 'SUCCESS');
@@ -725,7 +1000,7 @@ test('RES-DUAL-03 simple service -> slotF2 null entries with candidates + pairTo
   assert.strictEqual(pair.serviceId, row.serviceId);
 });
 
-test('RES-DUAL-04 dual pair: exact exposure gap, same staff, DUAL_CACHE persisted (RES-18)', async () => {
+test('RES-DUAL-04 dual pair: exact exposure gap and same staff; no slot snapshot is persisted', async () => {
   resetState();
   await invalidateStaffCache();
   const st1 = guid();
@@ -736,7 +1011,7 @@ test('RES-DUAL-04 dual pair: exact exposure gap, same staff, DUAL_CACHE persiste
   });
   seedService(row);
   seedService(baseServiceRow({ serviceId: f2, clientHidden: true }));
-  seedStaffApi([{ id: st1, name: 'Ana', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
   slotsState.responses.set(row.serviceId, [availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1])]);
   slotsState.responses.set(f2, [availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1])]);
   const res = await RW._getCertifiedDualSlotsInternal(row.serviceId, '', '2026-10-20');
@@ -746,12 +1021,93 @@ test('RES-DUAL-04 dual pair: exact exposure gap, same staff, DUAL_CACHE persiste
   assert.strictEqual(p.slotF1.resourceId, st1);
   assert.strictEqual(p.slotF2.resourceId, st1, 'same-staff pairing');
   assert.strictEqual(p.slotF2.localStartDate, '2026-10-20T10:10:00');
-  const ctrl = (wixDataMock._store.get(CONTROL_COL) || []).find((r) => r.controlType === 'DUAL_CACHE');
-  assert.ok(ctrl, 'DUAL_CACHE record persisted in ControlOperativo');
-  assert.strictEqual(ctrl.dateYmd, '2026-10-20');
-  const payload = ctrl.payload;
-  assert.strictEqual(payload.linkedPhases, f2);
-  assert.strictEqual(payload.f2Start, '2026-10-20T10:10:00');
+  const slotCacheRows = (wixDataMock._store.get(CONTROL_COL) || [])
+    .filter((r) => r.controlType === 'DUAL_CACHE');
+  assert.strictEqual(slotCacheRows.length, 0, 'slot availability is not persisted in ControlOperativo');
+});
+
+test('RES-DUAL-04B customer availability returns only visible slots and persists no slot inventory', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const st1 = guid();
+  const f2 = guid();
+  const row = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2,
+    exposureDuration: 10,
+    phase2Duration: 30,
+  });
+  seedService(row);
+  seedService(baseServiceRow({ serviceId: f2, clientHidden: true }));
+  seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
+
+  slotsState.responses.set(row.serviceId, [
+    availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1]),
+    availSlot('2026-10-20T09:15:00', '2026-10-20T10:15:00', [st1]),
+    availSlot('2026-10-20T09:30:00', '2026-10-20T10:30:00', [st1]),
+    availSlot('2026-10-20T10:00:00', '2026-10-20T11:00:00', [st1]),
+  ]);
+  slotsState.responses.set(f2, [
+    availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1]),
+    availSlot('2026-10-20T10:25:00', '2026-10-20T10:55:00', [st1]),
+    availSlot('2026-10-20T10:40:00', '2026-10-20T11:10:00', [st1]),
+    availSlot('2026-10-20T11:10:00', '2026-10-20T11:40:00', [st1]),
+  ]);
+
+  const result = await RW.getCertifiedDualSlots(row.serviceId, '', '2026-10-20');
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.deepStrictEqual(
+    result.data.map((pair) => pair.slotF1.localStartDate),
+    ['2026-10-20T09:00:00', '2026-10-20T09:30:00', '2026-10-20T10:00:00'],
+    'the customer receives the 30-minute spaced subset only'
+  );
+  const slotCacheRows = (wixDataMock._store.get(CONTROL_COL) || [])
+    .filter((record) => record.controlType === 'DUAL_CACHE');
+  assert.strictEqual(slotCacheRows.length, 0, 'no raw or complete slot inventory is persisted');
+});
+
+test('RES-DUAL-04C hidden F2 with online booking disabled still forms a same-staff pair', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const staffResourceId = guid();
+  const f2ServiceId = guid();
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    exposureDuration: 30,
+  });
+  seedService(f1);
+  seedService(baseServiceRow({ serviceId: f2ServiceId, clientHidden: true }));
+  slotsState.responses.set(f1.serviceId, [
+    availSlot('2026-10-20T09:00:00', '2026-10-20T09:30:00', [staffResourceId]),
+  ]);
+  slotsState.responses.set(f2ServiceId, [
+    availSlot('2026-10-20T10:00:00', '2026-10-20T10:40:00', [staffResourceId], {
+      bookable: false,
+      bookingPolicyViolations: {
+        bookOnlineDisabled: true,
+        tooEarlyToBook: false,
+        tooLateToBook: false,
+      },
+    }),
+  ]);
+
+  const result = await RW._getCertifiedDualSlotsInternal(f1.serviceId, '', '2026-10-20');
+
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.length, 1);
+  assert.strictEqual(result.data[0].slotF2.localStartDate, '2026-10-20T10:00:00');
+  assert.strictEqual(result.data[0].resourceId, staffResourceId);
+  assert.strictEqual(result.data[0].slotF2.resourceId, staffResourceId);
+
+  const f1Call = slotsState.calls.find((call) => call.serviceId === f1.serviceId);
+  const f2Call = slotsState.calls.find((call) => call.serviceId === f2ServiceId);
+  assert.strictEqual(f1Call.bookable, true, 'customer-facing F1 remains strictly bookable online');
+  assert.strictEqual(f2Call.bookable, undefined, 'internal F2 must not require online bookability');
+  assert.deepStrictEqual(f2Call.bookingPolicyViolations, {
+    tooEarlyToBook: false,
+    tooLateToBook: false,
+  });
 });
 
 test('RES-DUAL-05 gap below exposure -> no pair (fail-closed empty)', async () => {
@@ -764,7 +1120,7 @@ test('RES-DUAL-05 gap below exposure -> no pair (fail-closed empty)', async () =
   });
   seedService(row);
   seedService(baseServiceRow({ serviceId: f2, clientHidden: true }));
-  seedStaffApi([{ id: st1, name: 'Ana', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
   slotsState.responses.set(row.serviceId, [availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1])]);
   slotsState.responses.set(f2, [availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1])]);
   const res = await RW._getCertifiedDualSlotsInternal(row.serviceId, '', '2026-10-20');
@@ -839,7 +1195,7 @@ test('RES-RSF-03 exact F1 match success with slotF1 injected serviceId', async (
   const st1 = guid();
   const row = baseServiceRow({ });
   seedService(row);
-  seedStaffApi([{ id: st1, name: 'Ana', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1]),
     availSlot('2026-10-20T12:00:00', '2026-10-20T13:00:00', [st1]),
@@ -918,9 +1274,16 @@ test('RES-RSF-07 dual exact match success: both slots normalized, same staff', a
   });
   seedService(row);
   seedService(baseServiceRow({ serviceId: f2svc, clientHidden: true }));
-  seedStaffApi([{ id: st1, name: 'Ana', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
   slotsState.responses.set(row.serviceId, [availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1])]);
-  slotsState.responses.set(f2svc, [availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1])]);
+  slotsState.responses.set(f2svc, [availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1], {
+    bookable: false,
+    bookingPolicyViolations: {
+      bookOnlineDisabled: true,
+      tooEarlyToBook: false,
+      tooLateToBook: false,
+    },
+  })]);
   const res = await RW._resolveStaffForSlotInternal({
     serviceId: row.serviceId,
     f1Start: '2026-10-20T09:00:00', f1End: '2026-10-20T10:00:00',
@@ -929,6 +1292,12 @@ test('RES-RSF-07 dual exact match success: both slots normalized, same staff', a
   assert.strictEqual(res.status, 'SUCCESS');
   assert.strictEqual(res.data.slotF2.serviceId, f2svc);
   assert.strictEqual(res.data.resourceId, st1);
+  const f2Call = slotsState.calls.find((call) => call.serviceId === f2svc);
+  assert.strictEqual(f2Call.bookable, undefined);
+  assert.deepStrictEqual(f2Call.bookingPolicyViolations, {
+    tooEarlyToBook: false,
+    tooLateToBook: false,
+  });
 });
 
 test('RES-RSF-08 dual F2 on different day -> F2_DIFFERENT_DAY', async () => {
@@ -1023,8 +1392,8 @@ test('RES-BAL-01 least-loaded staff chosen (PENDING counts, Date slotStart/slotE
     slotStart: new Date('2026-10-22T08:00:00Z'), slotEnd: new Date('2026-10-22T09:00:00Z'),
   }]);
   seedStaffApi([
-    { id: stBusy, name: 'Zoe Busy', role: 'STYLIST' },
-    { id: stFree, name: 'Aaron Free', role: 'STYLIST' },
+    { resourceId: stBusy, name: 'Zoe Busy', role: 'STYLIST' },
+    { resourceId: stFree, name: 'Aaron Free', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-22T10:00:00', '2026-10-22T11:00:00', [stBusy, stFree]),
@@ -1047,8 +1416,8 @@ test('RES-BAL-02 CANCELED bookings ignored in load computation', async () => {
     slotStart: new Date('2026-10-23T08:00:00Z'), slotEnd: new Date('2026-10-23T18:00:00Z'),
   }]);
   seedStaffApi([
-    { id: stA, name: 'AAA', role: 'STYLIST' },
-    { id: stB, name: 'BBB', role: 'STYLIST' },
+    { resourceId: stA, name: 'AAA', role: 'STYLIST' },
+    { resourceId: stB, name: 'BBB', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-23T10:00:00', '2026-10-23T11:00:00', [stA, stB]),
@@ -1076,8 +1445,8 @@ test('RES-BAL-03 native Wix bookings count once with custom ledger deduplication
     slotEnd: new Date('2026-10-22T09:00:00Z'),
   }]);
   seedStaffApi([
-    { id: stA, name: 'Ana', role: 'STYLIST' },
-    { id: stB, name: 'Bea', role: 'STYLIST' },
+    { resourceId: stA, name: 'Ana', role: 'STYLIST' },
+    { resourceId: stB, name: 'Bea', role: 'STYLIST' },
   ]);
   nativeBookingsState.bookings = [
     {
@@ -1086,7 +1455,7 @@ test('RES-BAL-03 native Wix bookings count once with custom ledger deduplication
       paymentStatus: 'UNDEFINED',
       startDate: '2026-10-22T08:00:00.000Z',
       endDate: '2026-10-22T09:00:00.000Z',
-      bookedEntity: { slot: { resource: { id: stA } } },
+      bookedEntity: { slot: { resource: { _id: stA } } },
     },
     {
       id: 'native-only-b',
@@ -1094,7 +1463,7 @@ test('RES-BAL-03 native Wix bookings count once with custom ledger deduplication
       paymentStatus: 'UNDEFINED',
       startDate: '2026-10-22T08:00:00.000Z',
       endDate: '2026-10-22T09:30:00.000Z',
-      bookedEntity: { slot: { resource: { id: stB } } },
+      bookedEntity: { slot: { resource: { _id: stB } } },
     },
   ];
   slotsState.responses.set(row.serviceId, [
@@ -1109,6 +1478,132 @@ test('RES-BAL-03 native Wix bookings count once with custom ledger deduplication
   assert.strictEqual(nativeBookingsState.calls.length, 1, 'native Bookings Reader queried once');
   const filter = nativeBookingsState.calls[0].query.filter;
   assert.ok(Array.isArray(filter.$and), 'native query is restricted to the Madrid-day UTC range');
+});
+
+test('RES-BAL-05 native resource overrides stale CitasF2 resource in daily workload', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const stA = guid();
+  const stB = guid();
+  const row = baseServiceRow({});
+  seedService(row);
+  wixDataMock._seed(CITAS_COL, [{
+    _id: 'c-stale',
+    bookingId: 'native-mismatch',
+    dateYmd: '2026-10-24',
+    bookingStatus: 'CONFIRMED',
+    paymentStatus: 'NOT_PAID',
+    resourceId: stA,
+    slotStart: new Date('2026-10-24T08:00:00Z'),
+    slotEnd: new Date('2026-10-24T09:00:00Z'),
+  }]);
+  seedStaffApi([
+    { resourceId: stA, name: 'Ana', role: 'STYLIST' },
+    { resourceId: stB, name: 'Bea', role: 'STYLIST' },
+  ]);
+  nativeBookingsState.bookings = [{
+    id: 'native-mismatch',
+    status: 'CONFIRMED',
+    paymentStatus: 'UNDEFINED',
+    startDate: '2026-10-24T08:00:00.000Z',
+    endDate: '2026-10-24T10:00:00.000Z',
+    bookedEntity: { slot: { resource: { _id: stB } } },
+  }];
+  slotsState.responses.set(row.serviceId, [
+    availSlot('2026-10-24T11:00:00', '2026-10-24T12:00:00', [stA, stB]),
+  ]);
+
+  const result = await RW._getCertifiedDualSlotsInternal(row.serviceId, '', '2026-10-24');
+
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data[0].resourceId, stA,
+    'the native booking contributes 120 minutes to B, not the stale 60-minute CMS row to A');
+});
+
+test('RES-BAL-07 native booking without resource retains its valid CitasF2 staff load', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const stA = guid();
+  const stB = guid();
+  const row = baseServiceRow({});
+  seedService(row);
+  wixDataMock._seed(CITAS_COL, [{
+    _id: 'c-projection-with-resource',
+    bookingId: 'native-resource-omitted',
+    dateYmd: '2026-10-24',
+    bookingStatus: 'CONFIRMED',
+    paymentStatus: 'NOT_PAID',
+    resourceId: stA,
+    slotStart: new Date('2026-10-24T08:00:00Z'),
+    slotEnd: new Date('2026-10-24T09:00:00Z'),
+  }]);
+  seedStaffApi([
+    { resourceId: stA, name: 'Ana', role: 'STYLIST' },
+    { resourceId: stB, name: 'Bea', role: 'STYLIST' },
+  ]);
+  nativeBookingsState.bookings = [
+    {
+      id: 'native-resource-omitted',
+      status: 'CONFIRMED',
+      paymentStatus: 'UNDEFINED',
+      startDate: '2026-10-24T08:00:00.000Z',
+      endDate: '2026-10-24T09:00:00.000Z',
+      bookedEntity: { slot: {} },
+    },
+    {
+      id: 'native-only-b',
+      status: 'CONFIRMED',
+      paymentStatus: 'UNDEFINED',
+      startDate: '2026-10-24T08:00:00.000Z',
+      endDate: '2026-10-24T08:30:00.000Z',
+      bookedEntity: { slot: { resource: { _id: stB } } },
+    },
+  ];
+  slotsState.responses.set(row.serviceId, [
+    availSlot('2026-10-24T11:00:00', '2026-10-24T12:00:00', [stA, stB]),
+  ]);
+
+  const result = await RW._getCertifiedDualSlotsInternal(row.serviceId, '', '2026-10-24');
+
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data[0].resourceId, stB,
+    'A retains 60 projected minutes while B has 30 native minutes');
+});
+
+test('RES-BAL-06 unassigned native booking without staff identity does not bias any candidate load', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const stA = guid();
+  const stB = guid();
+  const row = baseServiceRow({});
+  seedService(row);
+  seedStaffApi([
+    { resourceId: stA, name: 'Ana', role: 'STYLIST' },
+    { resourceId: stB, name: 'Bea', role: 'STYLIST' },
+  ]);
+  nativeBookingsState.bookings = [{
+    id: 'native-unassigned-no-selection',
+    status: 'CONFIRMED',
+    paymentStatus: 'NOT_PAID',
+    startDate: '2026-10-23T08:00:00.000Z',
+    endDate: '2026-10-23T18:00:00.000Z',
+    staffMemberId: null,
+    bookedEntity: {
+      slot: {
+        resourceSelections: [{ selectionMethod: 'NO_SELECTION' }],
+      },
+    },
+  }];
+  slotsState.responses.set(row.serviceId, [
+    availSlot('2026-10-23T10:00:00', '2026-10-23T11:00:00', [stA, stB]),
+  ]);
+
+  const result = await RW._getCertifiedDualSlotsInternal(row.serviceId, '', '2026-10-23');
+
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data[0].resourceId, stA,
+    'the unassigned booking is not retrospectively attributed to either staff member');
+  assert.strictEqual(nativeBookingsState.calls.length, 1);
 });
 
 test('RES-BAL-04 native reader failure refuses assignment with incomplete daily load', async () => {
@@ -1129,8 +1624,8 @@ test('RES-BAL-04 native reader failure refuses assignment with incomplete daily 
     slotEnd: new Date('2026-10-23T09:00:00Z'),
   }]);
   seedStaffApi([
-    { id: stBusy, name: 'Zoe Busy', role: 'STYLIST' },
-    { id: stFree, name: 'Aaron Free', role: 'STYLIST' },
+    { resourceId: stBusy, name: 'Zoe Busy', role: 'STYLIST' },
+    { resourceId: stFree, name: 'Aaron Free', role: 'STYLIST' },
   ]);
   nativeBookingsState.error = new Error('native reader unavailable');
   slotsState.responses.set(row.serviceId, [
@@ -1172,6 +1667,7 @@ test('RES-DAYS-01 payload contract + day extraction + DAYS_CACHE persisted', asy
   assert.strictEqual(call.timeSlotsPerDay, 1);
   const daysRec = (wixDataMock._store.get(CONTROL_COL) || []).find((r) => r.controlType === 'DAYS_CACHE');
   assert.ok(daysRec, 'DAYS_CACHE record written (PEND-09)');
+  assert.ok(typeof daysRec.traceId === 'string' && daysRec.traceId.length > 0, 'DAYS_CACHE record carries traceId');
   const payload = daysRec.payload;
   assert.ok(Array.isArray(payload.emptyDaysYmds));
 });
@@ -1189,35 +1685,44 @@ test('RES-DAYS-02 invalid month -> INVALID_PARAMS', async () => {
 // CACHE INVALIDATION (C2) + expired dual purge
 // ---------------------------------------------------------------------------
 
-test('RES-INV-01 invalidate removes DUAL_CACHE rows for the day', async () => {
+test('RES-INV-01 invalidate retires only target-day DUAL_CACHE rows without deleting evidence', async () => {
   resetState();
   await invalidateStaffCache();
   const row = baseServiceRow();
   seedService(row);
   const ymd = '2026-10-24';
   wixDataMock._seed(CONTROL_COL, [
-    { _id: 'd1', controlType: 'DUAL_CACHE', serviceId: row.serviceId, dateYmd: ymd, resourceId: '', expiresAt: new Date(Date.now() + 60000) },
-    { _id: 'd2', controlType: 'DUAL_CACHE', serviceId: row.serviceId, dateYmd: ymd, resourceId: '', expiresAt: new Date(Date.now() + 60000) },
-    { _id: 'd3', controlType: 'DUAL_CACHE', serviceId: row.serviceId, dateYmd: '2026-10-25', resourceId: '', expiresAt: new Date(Date.now() + 60000) },
+    { _id: 'd1', controlType: 'DUAL_CACHE', dedupeKey: 'dual:d1', traceId: 'trace:d1', payload: {}, serviceId: row.serviceId, dateYmd: ymd, resourceId: '', expiresAt: new Date(Date.now() + 60000) },
+    { _id: 'd2', controlType: 'DUAL_CACHE', dedupeKey: 'dual:d2', traceId: 'trace:d2', payload: {}, serviceId: row.serviceId, dateYmd: ymd, resourceId: '', expiresAt: new Date(Date.now() + 60000) },
+    { _id: 'd3', controlType: 'DUAL_CACHE', dedupeKey: 'dual:d3', traceId: 'trace:d3', payload: {}, serviceId: row.serviceId, dateYmd: '2026-10-25', resourceId: '', expiresAt: new Date(Date.now() + 60000) },
   ]);
   const out = await RW._invalidateCachesInternal(row.serviceId, ymd, '');
   assert.strictEqual(out.ok, true);
   const left = (wixDataMock._store.get(CONTROL_COL) || []).filter((r) => r.controlType === 'DUAL_CACHE');
-  assert.deepStrictEqual(left.map((r) => r._id).sort(), ['d3'], 'only target-day rows removed');
+  assert.deepStrictEqual(left.map((r) => r._id).sort(), ['d1', 'd2', 'd3'], 'all CMS evidence is retained');
+  const retired = left.filter((r) => ['d1', 'd2'].includes(r._id));
+  assert.ok(retired.every((r) => r.status === 'INVALIDATED'));
+  assert.ok(retired.every((r) => new Date(r.expiresAt).getTime() === 0));
+  assert.equal(left.find((r) => r._id === 'd3').status, undefined, 'other day remains active');
 });
 
-test('RES-INV-02 cleanExpiredDualSlots removes expired, keeps alive', async () => {
+test('RES-INV-02 cleanExpiredDualSlots retires expired evidence and keeps alive entries', async () => {
   resetState();
   await invalidateStaffCache();
   wixDataMock._seed(CONTROL_COL, [
-    { _id: 'x1', controlType: 'DUAL_CACHE', expiresAt: new Date(Date.now() - 1000) },
-    { _id: 'x2', controlType: 'DUAL_CACHE', expiresAt: new Date(Date.now() + 600000) },
+    { _id: 'x1', controlType: 'DUAL_CACHE', dedupeKey: 'dual:x1', traceId: 'trace:x1', payload: {}, expiresAt: new Date(Date.now() - 1000) },
+    { _id: 'x2', controlType: 'DUAL_CACHE', dedupeKey: 'dual:x2', traceId: 'trace:x2', payload: {}, expiresAt: new Date(Date.now() + 600000) },
   ]);
   const res = await RW._cleanExpiredDualSlotsInternal({ limit: 10 });
   assert.strictEqual(res.status, 'SUCCESS');
-  assert.strictEqual(res.data.removed, 1);
-  const left = (wixDataMock._store.get(CONTROL_COL) || []).map((r) => r._id);
-  assert.deepStrictEqual(left, ['x2']);
+  assert.strictEqual(res.data.retired, 1);
+  assert.strictEqual(res.data.deleted, 0);
+  const rows = wixDataMock._store.get(CONTROL_COL) || [];
+  assert.deepStrictEqual(rows.map((r) => r._id).sort(), ['x1', 'x2'], 'no CMS row is deleted');
+  const expired = rows.find((r) => r._id === 'x1');
+  assert.equal(expired.status, 'INVALIDATED');
+  assert.equal(new Date(expired.expiresAt).getTime(), 0);
+  assert.ok(new Date(rows.find((r) => r._id === 'x2').expiresAt).getTime() > Date.now());
 });
 
 test('RES-INV-03 invalidate with invalid params is a safe no-op', async () => {
@@ -1316,11 +1821,11 @@ test('RES-DISPLAY-02 whitelist projection: forbidden fiscal fields never leak', 
   assert.ok(!('totalPrice' in res.data) && !('totalAmount' in res.data));
 });
 
-test('RES-DISPLAY-03 CANCELED hidden (NOT_CONFIRMED), legacy CANCELED normalized', async () => {
+test('RES-DISPLAY-03 CANCELED and legacy CANCELED hidden uniformly', async () => {
   resetState();
   await invalidateStaffCache();
   const b1 = GUID_OK;
-  wixDataMock._seed(CITAS_COL, [{ _id: 'r1', bookingId: b1, bookingStatus: 'CANCELLED' }]);
+  wixDataMock._seed(CITAS_COL, [{ _id: 'r1', bookingId: b1, bookingStatus: 'CANCELED' }]);
   // Sin token: AUTH_REQUIRED primero (no se revela que la reserva existe ni su estado).
   const noTok = await RW.getConfirmedBookingForDisplay({ bookingId: b1 });
   assert.strictEqual(noTok.error, 'AUTH_REQUIRED');
@@ -1329,7 +1834,7 @@ test('RES-DISPLAY-03 CANCELED hidden (NOT_CONFIRMED), legacy CANCELED normalized
   const gen = await RW.generateDisplayToken({ bookingId: b1 });
   assert.strictEqual(gen.ok, false);
   assert.strictEqual(gen.error, 'AUTH_REQUIRED');
-  // Via miembro propietario autenticado: la reserva CANCELLED (huerfana o con
+  // Via miembro propietario autenticado: la reserva CANCELED (huerfana o con
   // dueno) jamas obtiene token -> NOT_CONFIRMED sin emitir.
   globalThis.__mmMembersState = globalThis.__mmMembersState || { _current: null };
   globalThis.__mmMembersState._current = { _id: DISPLAY_OWNER_ID };
@@ -1339,20 +1844,20 @@ test('RES-DISPLAY-03 CANCELED hidden (NOT_CONFIRMED), legacy CANCELED normalized
     if (rb1) rb1.contactDetails = { memberId: DISPLAY_OWNER_ID };
     const genAuth = await RW.generateDisplayToken({ bookingId: b1 });
     assert.strictEqual(genAuth.ok, false, 'cancelled booking must never receive a token');
-    assert.strictEqual(genAuth.error, 'NOT_CONFIRMED');
+    assert.strictEqual(genAuth.error, 'TOKEN_UNAVAILABLE');
     // Legacy-only row (campo 'status'): el lector v12 solo conoce bookingStatus,
     // por lo que tampoco es confirmable ni tokenizable.
     const b2 = 'ffffffff-1111-4222-9333-cccccccccccc';
     wixDataMock._store.get(CITAS_COL).push({ _id: 'r2', bookingId: b2, status: 'canceled' });
     const gen2 = await RW.generateDisplayToken({ bookingId: b2 });
     assert.strictEqual(gen2.ok, false, 'legacy canceled must not receive a token');
-    assert.strictEqual(gen2.error, 'NOT_CONFIRMED');
+    assert.strictEqual(gen2.error, 'TOKEN_UNAVAILABLE');
   } finally {
     globalThis.__mmMembersState._current = null;
   }
 });
 
-test('RES-DISPLAY-04 unknown booking -> NOT_FOUND', async () => {
+test('RES-DISPLAY-04 unknown booking -> TOKEN_UNAVAILABLE', async () => {
   resetState();
   await invalidateStaffCache();
   wixDataMock._seed(CITAS_COL, []);
@@ -1368,7 +1873,7 @@ test('RES-DISPLAY-04 unknown booking -> NOT_FOUND', async () => {
   try {
     const gen = await RW.generateDisplayToken({ bookingId: ghost });
     assert.strictEqual(gen.ok, false);
-    assert.strictEqual(gen.error, 'NOT_FOUND');
+    assert.strictEqual(gen.error, 'TOKEN_UNAVAILABLE');
   } finally {
     globalThis.__mmMembersState._current = null;
   }
@@ -1395,16 +1900,19 @@ test('RES-DISPLAY-06 token is single-use: replay after success is rejected', asy
   const bid = GUID_OK;
   await seedConfirmedBooking(bid);
   const token = await issueDisplayToken(bid);
+  const persistedToken = (wixDataMock._store.get(CONTROL_COL) || [])
+    .find((row) => row.controlType === 'DISPLAY_TOKEN');
+  assert.ok(persistedToken, 'DISPLAY_TOKEN record must be persisted');
+  assert.equal(typeof persistedToken.payload, 'object');
+  assert.equal(persistedToken.payload.maxAttempts, IC.DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS);
+  assert.equal(Object.hasOwn(persistedToken, 'maxAttempts'), false,
+    'maxAttempts is not a physical ControlOperativo root field');
   const first = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(first.ok, true);
   const replay = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(replay.ok, false);
-  // v3 delete-atomico (RES-R3-15): el consumo elimina la fila DT_. Un replay
-  // posterior ya no encuentra credencial -> TOKEN_NOT_FOUND. Es el contrato
-  // uniforme anti-enumeracion: no revela si el token existio o fue consumido
-  // (mismo codigo que un token fabricado, RES-DISPLAY-05). El rechazo
-  // concurrente interno usa TOKEN_ALREADY_CONSUMED, pero es observable
-  // identico para el cliente.
+  // El consumo marca la credencial CONSUMED mediante CAS y conserva evidencia.
+  // El replay devuelve TOKEN_NOT_FOUND para mantener el contrato anti-enumeración.
   assert.strictEqual(replay.error, 'TOKEN_NOT_FOUND');
 });
 
@@ -1422,6 +1930,38 @@ test('RES-DISPLAY-07 expired token -> TOKEN_EXPIRED', async () => {
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(res.ok, false);
   assert.strictEqual(res.error, 'TOKEN_EXPIRED');
+});
+
+test('RES-RECHECK-01 getAvailabilityTimeSlot uses the official positional SDK signature and returns staff resources', async () => {
+  resetState();
+  const row = baseServiceRow();
+  const staffResourceId = guid();
+  seedService(row);
+  slotsState.getResponse = {
+    timeSlot: availSlot('2026-10-20T12:00:00', '2026-10-20T13:00:00', [staffResourceId]),
+  };
+
+  const result = await RW.revalidateExactAvailabilitySlot({
+    serviceId: row.serviceId,
+    localStartDate: '2026-10-20T12:00:00',
+    localEndDate: '2026-10-20T13:00:00',
+    resourceId: staffResourceId,
+  });
+
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.resourceId, staffResourceId);
+  assert.strictEqual(slotsState.getCalls.length, 1);
+  const [serviceId, start, end, timeZone, location, options] = slotsState.getCalls[0];
+  assert.strictEqual(serviceId, row.serviceId);
+  assert.strictEqual(start, '2026-10-20T12:00:00');
+  assert.strictEqual(end, '2026-10-20T13:00:00');
+  assert.strictEqual(timeZone, 'Europe/Madrid');
+  assert.strictEqual(location._id, row.locationId);
+  assert.strictEqual(location.locationType, 'BUSINESS');
+  assert.deepStrictEqual(options, {
+    includeResourceTypeIds: [STAFF_TYPE],
+    resourceTypes: [{ resourceTypeId: STAFF_TYPE, resourceIds: [staffResourceId] }],
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1445,6 +1985,147 @@ test('RES-CONTRACT-01 exports surface frozen (v10)', () => {
 });
 
 
+test('RES-RECHECK-02 exact internal F2 revalidation uses ListAvailabilityTimeSlots and permits only online-disabled policy', async () => {
+  resetState();
+  const row = baseServiceRow({ clientHidden: true });
+  const staffResourceId = guid();
+  seedService(row);
+  slotsState.responses.set(row.serviceId, [
+    availSlot('2026-10-20T12:00:00', '2026-10-20T12:40:00', [staffResourceId], {
+      bookable: false,
+      bookingPolicyViolations: {
+        bookOnlineDisabled: true,
+        tooEarlyToBook: false,
+        tooLateToBook: false,
+      },
+    }),
+  ]);
+
+  const result = await RW.revalidateExactAvailabilitySlot({
+    serviceId: row.serviceId,
+    localStartDate: '2026-10-20T12:00:00',
+    localEndDate: '2026-10-20T12:40:00',
+    resourceId: staffResourceId,
+    internalPhase: true,
+  });
+
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.strictEqual(result.data.resourceId, staffResourceId);
+  assert.deepStrictEqual(result.data.candidateResourceIds, [staffResourceId]);
+  assert.strictEqual(slotsState.calls.length, 1, 'hidden F2 must be revalidated through the list endpoint');
+  assert.strictEqual(slotsState.calls[0].serviceId, row.serviceId);
+  assert.strictEqual(slotsState.calls[0].bookable, undefined, 'internal F2 must not require online bookability');
+  assert.deepStrictEqual(slotsState.calls[0].bookingPolicyViolations, {
+    tooEarlyToBook: false,
+    tooLateToBook: false,
+  });
+  assert.deepStrictEqual(slotsState.calls[0].includeResourceTypeIds, [STAFF_TYPE]);
+  assert.deepStrictEqual(slotsState.calls[0].resourceTypes[0].resourceIds, [staffResourceId]);
+  assert.strictEqual(slotsState.getCalls.length, 0, 'GetAvailabilityTimeSlot cannot resolve online-disabled hidden F2 slots');
+});
+
+test('RES-STAFF-04 empty availableResources resolves assigned service resource and revalidates it', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const assignedResourceId = guid();
+  const row = baseServiceRow();
+  seedService(row, { staffMemberIds: [assignedResourceId] });
+  const rawSlot = {
+    localStartDate: '2026-10-20T12:00:00',
+    localEndDate: '2026-10-20T13:00:00',
+    bookable: true,
+    availableResources: [],
+  };
+  slotsState.responses.set(row.serviceId, [rawSlot]);
+  slotsState.getResponse = { timeSlot: rawSlot };
+  slotsState.filteredResponses.set(`${row.serviceId}:${assignedResourceId}`, [rawSlot]);
+
+  const result = await RW._resolveStaffForSlotInternal({
+    serviceId: row.serviceId,
+    f1Start: rawSlot.localStartDate,
+    f1End: rawSlot.localEndDate,
+  });
+
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.strictEqual(result.data.resourceId, assignedResourceId);
+  assert.deepStrictEqual(result.data.candidateResourceIds, [assignedResourceId]);
+  assert.ok(slotsState.getCalls.length >= 1, 'exact slot details are requested from Wix');
+  assert.ok(
+    slotsState.calls.some((payload) =>
+      payload.resourceTypes?.some((group) => group.resourceIds?.includes(assignedResourceId))
+    ),
+    'assigned resource is revalidated through Wix resourceTypes filtering'
+  );
+});
+
+test('RES-DUAL-RESOURCE-01 empty F1/F2 resource arrays resolve each phase from native service assignments', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const assignedResourceId = guid();
+  const f2ServiceId = guid();
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    exposureDuration: 10,
+    phase1Duration: 60,
+    phase2Duration: 30,
+  });
+  const f2 = baseServiceRow({
+    serviceId: f2ServiceId,
+    clientHidden: true,
+    phase1Duration: 30,
+    totalDuration: 30,
+    locationId: f1.locationId,
+  });
+  seedService(f1, { staffMemberIds: [assignedResourceId] });
+  seedService(f2, { staffMemberIds: [assignedResourceId] });
+
+  const f1Slot = {
+    localStartDate: '2026-10-20T09:00:00',
+    localEndDate: '2026-10-20T10:00:00',
+    bookable: true,
+    availableResources: [],
+  };
+  const f2Slot = {
+    localStartDate: '2026-10-20T10:10:00',
+    localEndDate: '2026-10-20T10:40:00',
+    bookable: false,
+    bookingPolicyViolations: {
+      bookOnlineDisabled: true,
+      tooEarlyToBook: false,
+      tooLateToBook: false,
+    },
+    availableResources: [],
+  };
+  slotsState.responses.set(f1.serviceId, [f1Slot]);
+  slotsState.responses.set(f2ServiceId, [f2Slot]);
+  slotsState.filteredResponses.set(`${f1.serviceId}:${assignedResourceId}`, [f1Slot]);
+  slotsState.filteredResponses.set(`${f2ServiceId}:${assignedResourceId}`, [f2Slot]);
+  slotsState.getResponse = async (serviceId, start, end) => ({
+    timeSlot: serviceId === f1.serviceId ? f1Slot : f2Slot,
+  });
+
+  const available = await RW._getCertifiedDualSlotsInternal(f1.serviceId, '', '2026-10-20');
+  assert.strictEqual(available.status, 'SUCCESS');
+  assert.strictEqual(available.data.length, 1);
+  assert.strictEqual(available.data[0].resourceId, assignedResourceId);
+  assert.strictEqual(available.data[0].slotF1.resourceId, assignedResourceId);
+  assert.strictEqual(available.data[0].slotF2.resourceId, assignedResourceId);
+
+  const resolved = await RW._resolveStaffForSlotInternal({
+    serviceId: f1.serviceId,
+    f1Start: f1Slot.localStartDate,
+    f1End: f1Slot.localEndDate,
+    f2Start: f2Slot.localStartDate,
+    f2End: f2Slot.localEndDate,
+  });
+  assert.strictEqual(resolved.status, 'SUCCESS', JSON.stringify(resolved));
+  assert.strictEqual(resolved.data.resourceId, assignedResourceId);
+  assert.deepStrictEqual(resolved.data.candidateResourceIds, [assignedResourceId]);
+  assert.strictEqual(resolved.data.slotF1.serviceId, f1.serviceId);
+  assert.strictEqual(resolved.data.slotF2.serviceId, f2ServiceId);
+});
+
 // ---------------------------------------------------------------------------
 // STAFF SELECTION, LOAD BALANCING, FAIL-CLOSED, AND EXPOSURE GAP REGRESSIONS
 // ---------------------------------------------------------------------------
@@ -1457,8 +2138,8 @@ test('RES-STAFF-01 explicit staff selection is preserved for a simple slot', asy
   const row = baseServiceRow();
   seedService(row);
   seedStaffApi([
-    { id: selected, name: 'Zoe', role: 'STYLIST' },
-    { id: other, name: 'Ana', role: 'STYLIST' },
+    { resourceId: selected, name: 'Zoe', role: 'STYLIST' },
+    { resourceId: other, name: 'Ana', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T12:00:00', '2026-10-20T13:00:00', [other, selected]),
@@ -1503,8 +2184,8 @@ test('RES-STAFF-02 explicit staff selection is preserved for both dual phases', 
     locationId: row.locationId,
   }));
   seedStaffApi([
-    { id: selected, name: 'Zoe', role: 'STYLIST' },
-    { id: other, name: 'Ana', role: 'STYLIST' },
+    { resourceId: selected, name: 'Zoe', role: 'STYLIST' },
+    { resourceId: other, name: 'Ana', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T09:00:00', '2026-10-20T09:30:00', [other, selected]),
@@ -1557,8 +2238,8 @@ test('RES-STAFF-03 selected staff unavailable in F2 is rejected, never auto-swit
     locationId: row.locationId,
   }));
   seedStaffApi([
-    { id: selected, name: 'Zoe', role: 'STYLIST' },
-    { id: other, name: 'Ana', role: 'STYLIST' },
+    { resourceId: selected, name: 'Zoe', role: 'STYLIST' },
+    { resourceId: other, name: 'Ana', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T09:00:00', '2026-10-20T09:30:00', [selected, other]),
@@ -1589,8 +2270,8 @@ test('RES-RANK-01 unselected staff is balanced by booked minutes, not API order'
   const row = baseServiceRow();
   seedService(row);
   seedStaffApi([
-    { id: heavilyBooked, name: 'Ana', role: 'STYLIST' },
-    { id: freeStaff, name: 'Zoe', role: 'STYLIST' },
+    { resourceId: heavilyBooked, name: 'Ana', role: 'STYLIST' },
+    { resourceId: freeStaff, name: 'Zoe', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T12:00:00', '2026-10-20T13:00:00', [heavilyBooked, freeStaff]),
@@ -1623,8 +2304,8 @@ test('RES-RANK-02 failed workload read returns UPSTREAM_UNAVAILABLE, not fake ze
   const row = baseServiceRow();
   seedService(row);
   seedStaffApi([
-    { id: staffA, name: 'Ana', role: 'STYLIST' },
-    { id: staffB, name: 'Zoe', role: 'STYLIST' },
+    { resourceId: staffA, name: 'Ana', role: 'STYLIST' },
+    { resourceId: staffB, name: 'Zoe', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T12:00:00', '2026-10-20T13:00:00', [staffA, staffB]),
@@ -1678,7 +2359,7 @@ test('RES-GAP-01 another simple service can use a slot inside the dual exposure 
   seedService(dual);
   seedService(f2);
   seedService(simple);
-  seedStaffApi([{ id: staff, name: 'Marian', role: 'STYLIST' }]);
+  seedStaffApi([{ resourceId: staff, name: 'Marian', role: 'STYLIST' }]);
   slotsState.responses.set(dual.serviceId, [
     availSlot('2026-10-20T09:00:00', '2026-10-20T09:30:00', [staff]),
   ]);
@@ -1712,8 +2393,8 @@ test('RES-RANK-03 completed appointments count toward daily load balancing', asy
   const row = baseServiceRow();
   seedService(row);
   seedStaffApi([
-    { id: completedStaff, name: 'Ana', role: 'STYLIST' },
-    { id: freeStaff, name: 'Zoe', role: 'STYLIST' },
+    { resourceId: completedStaff, name: 'Ana', role: 'STYLIST' },
+    { resourceId: freeStaff, name: 'Zoe', role: 'STYLIST' },
   ]);
   slotsState.responses.set(row.serviceId, [
     availSlot('2026-10-20T12:00:00', '2026-10-20T12:30:00', [completedStaff, freeStaff]),

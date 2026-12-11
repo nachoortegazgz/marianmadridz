@@ -11,7 +11,7 @@ Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 import test from 'node:test';
 import assert from 'node:assert';
 
-const { wixDataMock } = await import('./loader.mjs');
+const { wixDataMock, mocks } = await import('./loader.mjs');
 // ADR-06 Etapa A: convencion unica backend/<modulo>.web.js (incl. tests)
 const RW = await import('backend/reservas.web.js');
 const CW = await import('backend/cajas.web.js');
@@ -33,6 +33,12 @@ const FORBIDDEN_KEYS = [
 // sesion via __mmMembersState (contrato loader LH-24).
 const OWNER_MEMBER_ID = 'member-owner-dto-0001';
 
+function resetRateLimitRows() {
+  const collection = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+  const rows = wixDataMock._store.get(collection) || [];
+  wixDataMock._store.set(collection, rows.filter((row) => row.controlType !== 'RATE_LIMIT'));
+}
+
 function mockVisitor(memberId) {
   globalThis.__mmMembersState._current = memberId
     ? { _id: memberId }
@@ -40,9 +46,8 @@ function mockVisitor(memberId) {
 }
 
 async function issueToken(bookingId, { ownerId = OWNER_MEMBER_ID } = {}) {
-  // SEC-RATE-RESET: ventana deslizante compartida entre suites -> reset por emision.
-  const SEC = await import('backend/security');
-  SEC._resetRateLimitCacheForTests();
+  // Reset only the persistent RATE_LIMIT test rows; preserve booking fixtures.
+  resetRateLimitRows();
   // Semilla de propiedad fail-closed: la reserva debe tener dueno conocido.
   const rows = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || [];
   const rec = rows.find((r) => r.bookingId === bookingId);
@@ -54,7 +59,7 @@ async function issueToken(bookingId, { ownerId = OWNER_MEMBER_ID } = {}) {
     return gen.token;
   } finally {
     mockVisitor(null);
-    SEC._resetRateLimitCacheForTests();
+    resetRateLimitRows();
   }
 }
 
@@ -84,6 +89,7 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
     bookingId: DTO_GUID_1,
     bookingStatus: 'CONFIRMED',
     paymentStatus: 'PAID',
+    totalAmount: 45,
     pairToken: 'PT-1',
     serviceId: 'SVC-9',
     dateYmd: '2026-10-05',
@@ -96,7 +102,7 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
     internalNotes: 'notas internas',
     tipoImpositivo: 21,
     payloadFiscal: { x: 1 },
-    nifEmisor: 'B12345678',
+    nifEmisor: 'B12345674',
     previousRecordHash: 'abc',
   }]);
   // RES-30/31: la superficie publica de display exige token opaco.
@@ -109,6 +115,12 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
   }
   assert.strictEqual(res.data.bookingId, DTO_GUID_1);
   assert.strictEqual(res.data.bookingStatus, 'CONFIRMED');
+  assert.strictEqual(new Date(res.data.slotStart).toISOString(), '2026-10-05T10:00:00.000Z');
+  assert.strictEqual(res.data.totalAmount, 45);
+  assert.deepStrictEqual(
+    Object.keys(res.data).sort(),
+    ['bookingId', 'bookingStatus', 'slotStart', 'totalAmount'].sort()
+  );
 });
 
 // DTO-02 (actualizado v12): la rama legacy rec.status fue ELIMINADA del
@@ -131,16 +143,13 @@ test('DTO-02 canonical bookingStatus row readable via whitelist projection', asy
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
     _id: 'r2b', bookingId: DTO_GUID_LEGACY, status: 'CONFIRMED',
   }]);
-  // AUDIT-TOKEN-P0-01: el emisor evalua identidad ANTES que estado. Para
-  // llegar a NOT_CONFIRMED hay que autenticar como miembro (cualquiera: la
-  // verificacion de propiedad es posterior al chequeo de estado en el
-  // contrato del emisor). Sin sesion la respuesta correcta y probada en
-  // reservas.web (RES-DISPLAY-03) es AUTH_REQUIRED anti-enumeracion.
+  // Anti-enumeration: an absent or non-confirmed record has the same public
+  // response, and the owner check always precedes the status check.
   mockVisitor(OWNER_MEMBER_ID);
   try {
     const genLegacy = await RW.generateDisplayToken({ bookingId: DTO_GUID_LEGACY });
     assert.strictEqual(genLegacy.ok, false);
-    assert.strictEqual(genLegacy.error, 'NOT_CONFIRMED');
+    assert.strictEqual(genLegacy.error, 'TOKEN_UNAVAILABLE');
   } finally {
     mockVisitor(null);
   }
@@ -171,7 +180,7 @@ test('DTO-07 rejects member when booking has no owner (fail-closed)', async () =
   try {
     const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_1 });
     assert.strictEqual(gen.ok, false);
-    assert.strictEqual(gen.error, 'ACCESS_DENIED');
+    assert.strictEqual(gen.error, 'TOKEN_UNAVAILABLE');
   } finally {
     mockVisitor(null);
   }
@@ -187,13 +196,13 @@ test('DTO-08 rejects member who is not the booking owner', async () => {
   try {
     const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_1 });
     assert.strictEqual(gen.ok, false);
-    assert.strictEqual(gen.error, 'ACCESS_DENIED');
+    assert.strictEqual(gen.error, 'TOKEN_UNAVAILABLE');
   } finally {
     mockVisitor(null);
   }
 });
 
-test('DTO-09 anonymous visitor with valid prior credential can issue', async () => {
+test('DTO-09 anonymous credential issuance is idempotent and reuses the one-time display token', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
     _id: 'r9', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
@@ -207,16 +216,33 @@ test('DTO-09 anonymous visitor with valid prior credential can issue', async () 
   const CONTROL_COL = CWIC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
   wixDataMock._seed(CONTROL_COL, []);
   const list = wixDataMock._store.get(CONTROL_COL);
-  // hash identico al que usa reservas.web (_hashKey de mmUtils)
   const tokenHash = MMU._hashKey(priorCredential);
   list.push({
     _id: `DT_${tokenHash}`, controlType: 'DISPLAY_TOKEN',
-    bookingId: DTO_GUID_1, tokenHash, expiresAt: new Date(Date.now() + 60000),
-    attempts: 0, maxAttempts: 3, consumedAt: null,
+    dedupeKey: `DISPLAY_TOKEN:${tokenHash}`, traceId: 'trace-dto-09',
+    status: 'ACTIVE', version: 0,
+    bookingId: DTO_GUID_1, expiresAt: new Date(Date.now() + 60000),
+    attempts: 0, payload: { maxAttempts: 3 },
   });
-  const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_1, confirmationToken: priorCredential });
-  assert.strictEqual(gen.ok, true, JSON.stringify(gen));
-  assert.ok(typeof gen.token === 'string' && gen.token.length > 10);
+
+  const first = await RW.generateDisplayToken({ bookingId: DTO_GUID_1, confirmationToken: priorCredential });
+  const retry = await RW.generateDisplayToken({ bookingId: DTO_GUID_1, confirmationToken: priorCredential });
+  assert.strictEqual(first.ok, true, JSON.stringify(first));
+  assert.strictEqual(retry.ok, true, JSON.stringify(retry));
+  assert.strictEqual(first.token, priorCredential, 'the existing bearer credential is the display token');
+  assert.strictEqual(retry.token, first.token, 'retry returns the same token after a lost response');
+  assert.ok(first.expiresIn > 0 && first.expiresIn <= 60000, 'remaining TTL is reported, not a fresh TTL');
+  assert.strictEqual(first.maxAttempts, 3, 'the original token policy is preserved');
+
+  const tokenRows = (wixDataMock._store.get(CONTROL_COL) || [])
+    .filter((row) => row.controlType === 'DISPLAY_TOKEN');
+  assert.strictEqual(tokenRows.length, 1, 'issuance must not mint additional bearer records');
+
+  const displayed = await RW.getConfirmedBookingForDisplay({ displayToken: retry.token });
+  assert.strictEqual(displayed.ok, true, JSON.stringify(displayed));
+  const replay = await RW.getConfirmedBookingForDisplay({ displayToken: retry.token });
+  assert.strictEqual(replay.ok, false);
+  assert.strictEqual(replay.error, 'TOKEN_NOT_FOUND');
 });
 
 test('DTO-10 anonymous visitor with wrong credential rejected uniformly', async () => {
@@ -227,7 +253,7 @@ test('DTO-10 anonymous visitor with wrong credential rejected uniformly', async 
   mockVisitor(null);
   const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_1, confirmationToken: 'GUESS-WRONG' });
   assert.strictEqual(gen.ok, false);
-  assert.strictEqual(gen.error, 'ACCESS_DENIED');
+  assert.strictEqual(gen.error, 'TOKEN_UNAVAILABLE');
 });
 
 test('DTO-11 token bound to its booking cannot be replayed cross-booking', async () => {
@@ -263,21 +289,80 @@ test('DTO-03 non-displayable booking states are hidden', async () => {
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
     _id: 'r3', bookingId: DTO_GUID_3, bookingStatus: 'CANCELED',
   }]);
-  // AUDIT-TOKEN-P0-01: identidad antes que estado. Autenticando como miembro
-  // se supera el gate AUTH_REQUIRED y el emisor revela NOT_CONFIRMED (la
-  // reserva existe pero no es mostrable). Sin sesion la respuesta seria
-  // AUTH_REQUIRED (anti-enumeracion, probado en RES-DISPLAY-03).
+  // A non-confirmed record has the same public response as a missing or
+  // non-owned record; the issuer does not reveal booking existence/state.
   mockVisitor(OWNER_MEMBER_ID);
   try {
     const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_3 });
     assert.strictEqual(gen.ok, false);
-    assert.strictEqual(gen.error, 'NOT_CONFIRMED');
+    assert.strictEqual(gen.error, 'TOKEN_UNAVAILABLE');
   } finally {
     mockVisitor(null);
   }
   const res = await RW.getConfirmedBookingForDisplay({ bookingId: DTO_GUID_3 });
   assert.strictEqual(res.ok, false);
   assert.strictEqual(res.error, 'AUTH_REQUIRED');
+});
+
+test('DTO-13 token issuance does not distinguish missing, non-owned or non-confirmed bookings', async () => {
+  wixDataMock._reset();
+  const ownerId = OWNER_MEMBER_ID;
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
+    { _id: 'r13a', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED', contactDetails: { memberId: 'someone-else' } },
+    { _id: 'r13b', bookingId: DTO_GUID_2, bookingStatus: 'CANCELED', contactDetails: { memberId: ownerId } },
+  ]);
+  mockVisitor(ownerId);
+  try {
+    const nonOwned = await RW.generateDisplayToken({ bookingId: DTO_GUID_1 });
+    const missing = await RW.generateDisplayToken({ bookingId: DTO_GUID_3 });
+    const nonConfirmed = await RW.generateDisplayToken({ bookingId: DTO_GUID_2 });
+    assert.deepStrictEqual(
+      [nonOwned.error, missing.error, nonConfirmed.error],
+      ['TOKEN_UNAVAILABLE', 'TOKEN_UNAVAILABLE', 'TOKEN_UNAVAILABLE']
+    );
+  } finally {
+    mockVisitor(null);
+    resetRateLimitRows();
+  }
+});
+
+test('DTO-14 anonymous invalid credential cannot enumerate booking existence', async () => {
+  wixDataMock._reset();
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
+    { _id: 'r14', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED' },
+  ]);
+  mockVisitor(null);
+  const existing = await RW.generateDisplayToken({
+    bookingId: DTO_GUID_1,
+    confirmationToken: 'INVALID-CREDENTIAL-14',
+  });
+  const missing = await RW.generateDisplayToken({
+    bookingId: DTO_GUID_3,
+    confirmationToken: 'INVALID-CREDENTIAL-14',
+  });
+  assert.deepStrictEqual(
+    [existing.error, missing.error],
+    ['TOKEN_UNAVAILABLE', 'TOKEN_UNAVAILABLE']
+  );
+  resetRateLimitRows();
+});
+
+test('DTO-15 display lookup hides missing and non-owned booking IDs uniformly', async () => {
+  wixDataMock._reset();
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
+    { _id: 'r15', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED', contactDetails: { memberId: OWNER_MEMBER_ID } },
+  ]);
+  mockVisitor('member-not-owner-15');
+  try {
+    const nonOwned = await RW.getConfirmedBookingForDisplay({ bookingId: DTO_GUID_1 });
+    const missing = await RW.getConfirmedBookingForDisplay({ bookingId: DTO_GUID_3 });
+    assert.deepStrictEqual(
+      [nonOwned.error, missing.error],
+      ['NOT_AVAILABLE', 'NOT_AVAILABLE']
+    );
+  } finally {
+    mockVisitor(null);
+  }
 });
 
 test('DTO-04 getMovimientoByBooking exposes only receipt-safe fields', async () => {
@@ -305,7 +390,42 @@ test('DTO-04 getMovimientoByBooking exposes only receipt-safe fields', async () 
     internalNotes: 'no publico',
   }];
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, seed);
-  const res = await mod.getMovimientoByBooking({ bookingId: 'BK-80' });
+
+  // SiteMember is not sufficient for fiscal-ledger access. Resolve a real
+  // authorized cashier/admin identity through the same Bookings staff contract.
+  const STAFF_CONTACT_ID = '33333333-3333-4333-8333-333333333333';
+  const MARIAN_RESOURCE_ID = 'e556070a-6d6a-402e-8422-11133033ea76';
+  globalThis.__mmMembersState._current = {
+    _id: 'member-admin-dto-0001',
+    contactId: STAFF_CONTACT_ID,
+  };
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [{
+        _id: '22222222-2222-4222-8222-222222222222',
+        resourceId: MARIAN_RESOURCE_ID,
+        name: 'Marian',
+        serviceProvider: true,
+        resource: { workingHoursSchedules: [] },
+        associatedWixIdentity: {
+          identificationData: { contactId: STAFF_CONTACT_ID, memberId: 'member-admin-dto-0001' },
+          connection: { status: 'CONNECTED' },
+        },
+      }],
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+  const staffModule = await import('../staff.js');
+  staffModule.invalidateStaffCache();
+
+  let res;
+  try {
+    res = await mod.getMovimientoByBooking({ bookingId: 'BK-80' });
+  } finally {
+    globalThis.__mmMembersState._current = null;
+    staffModule.invalidateStaffCache();
+  }
+
   // Envelope canónico de cajas.web.js: {status:'SUCCESS'|'ERROR', meta, data,
   // error:{code,message}}. El test lee el contrato real del módulo (sin alias
   // ok en producción: cero legacy).
@@ -318,7 +438,71 @@ test('DTO-04 getMovimientoByBooking exposes only receipt-safe fields', async () 
   assert.strictEqual(res.data.recordHash, 'HASH1'); // AEAT QR field projected from canonical ledger hash
 });
 
-test('DTO-05 missing bookingId rejected without CMS call', async () => {
+test('DTO-05 authorized stylist reads only receipt-safe fiscal movement fields', async () => {
+  wixDataMock._reset();
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
+    _id: 'm2',
+    linkedBookingIds: 'BK-81',
+    numSerieFactura: 'EM-2026-10-00000002',
+    nifEmisor: 'B99999999',
+    totalAmount: 25,
+    hash: 'HASH-DTO-05',
+    recordTimestamp: new Date('2026-10-05T10:05:00Z'),
+    operationDescription: 'Cobro reserva BK-81',
+    tipoFactura: 'FACTURA_SIMPLIFICADA',
+    payloadFiscal: { firma: 'private' },
+    previousRecordHash: 'PRIVATE-PREVIOUS-HASH',
+    internalNotes: 'private',
+  }]);
+
+  const STYLIST_CONTACT_ID = '55555555-5555-4555-8555-555555555555';
+  const ANDREA_RESOURCE_ID = '07f7344f-e7e4-4c53-854b-47fd82ac8d40';
+  globalThis.__mmMembersState._current = {
+    _id: 'member-stylist-dto-0001',
+    contactId: STYLIST_CONTACT_ID,
+  };
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [{
+        _id: '66666666-6666-4666-8666-666666666666',
+        resourceId: ANDREA_RESOURCE_ID,
+        name: 'Andrea',
+        serviceProvider: true,
+        resource: { workingHoursSchedules: [] },
+        associatedWixIdentity: {
+          identificationData: { contactId: STYLIST_CONTACT_ID, memberId: 'member-stylist-dto-0001' },
+          connection: { status: 'CONNECTED' },
+        },
+      }],
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+  const staffModule = await import('../staff.js');
+  staffModule.invalidateStaffCache();
+
+  let result;
+  try {
+    result = await CW.getMovimientoByBooking({ bookingId: 'BK-81' });
+  } finally {
+    globalThis.__mmMembersState._current = null;
+    staffModule.invalidateStaffCache();
+  }
+
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.strictEqual(result.data._id, 'm2');
+  assert.strictEqual(result.data.recordHash, 'HASH-DTO-05');
+  const keys = _deepKeys(result.data);
+  for (const forbidden of ['payloadFiscal', 'previousRecordHash', 'internalNotes']) {
+    assert.ok(!keys.includes(forbidden), 'leaked: ' + forbidden);
+  }
+  assert.strictEqual(
+    wixDataMock._calls.some((call) => call.collection === IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA),
+    true,
+    'authorized TPV operator must reach the receipt-safe ledger lookup'
+  );
+});
+
+test('DTO-06 missing bookingId rejected without CMS call', async () => {
   wixDataMock._reset();
   const before = wixDataMock._calls.length;
   const a = await RW.getConfirmedBookingForDisplay({});

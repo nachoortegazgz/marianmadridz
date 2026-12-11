@@ -1,53 +1,44 @@
 /*
-=============================================================================
 MODULE: backend/security.js
-VERSION: v5015-ALIGNED
-BASE: v5009-FISCAL-V20.1 + alineacion con internalConfig v12.0-SSOT-FINAL
-      y dataAccess v2.1-UNIFIED
-RESPONSIBILITY: Motor de seguridad. Rate limiter con ventana deslizante,
-verificacion de roles y bloqueo persistente cross-instancia.
-STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
-
-CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
-  ALN-01: COLLECTIONS alias eliminado. MAPA_STAFF no esta declarada en
-          BUSINESS_COLLECTIONS v12.0 (coleccion MUERTA segun nota PEND-DAL).
-          Se declara MAPA_STAFF_COL local = "MapaStaff" por compatibilidad
-          con despliegues historicos. ADR pendiente para migrar la
-          verificacion de roles a la Bookings Staff API.
-  ALN-02: COLLABORATOR_ROLES y STAFF_ACCESS ELIMINADOS en v12.0. Se usa
-          ROL_WEBSITE (ADMIN | GESTION | ESTILISTA) y ALLOWED_STAFF_ROLES
-          local.
-  ALN-03: Campo canonico del rol es rolWebsite (BIBLIA 5.9). Se mantiene
-          fallback legacy a "rol" para datos historicos.
-  ALN-04: Filtro ".eq('active', true)" ELIMINADO: no existe en KEY FIELDS
-          MapaStaff. Si el documento existe en MapaStaff, se considera
-          activo (el alta/baja se gestiona por borrado del registro).
-  ALN-05: wix-members-backend + suppressAuth ELIMINADOS. Se usa
-          @wix/members (SDK v2) con shape defensivo (response?.member ||
-          response). Coherente con citasManager.web.js.
-  ALN-06: wixData.query(...).find({ suppressAuth: true }) -> dalQuery(...)
-          .find(STRONG_READ).
-=============================================================================
+RESPONSIBILITY: legacy site-role helpers plus TPV identity attribution and
+distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
+TPV page access and role visibility are governed exclusively by Wix native
+page permissions. The TPV identity helper accepts active USER/MEMBER tokens
+without a second staff, role, MapaStaff or siteId authorization filter.
+RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
+storage failures fail closed.
 */
 
-import { currentMember } from "@wix/members";
+import { members } from "@wix/members";
+import { auth } from "@wix/essentials";
 
 import {
-    query as dalQuery,
-    insertItem as dalInsert,
-} from "backend/dataAccess";
-
-import {
-    SDK_CONFIG,
+    BUSINESS_COLLECTIONS,
+    CONTROL_STATUS,
+    CONTROL_TYPE,
+    OPERATIONAL_COLLECTIONS,
+    RATE_LIMITS,
+    RECORD_TYPE,
     ROL_WEBSITE,
+    isValidGuid,
 } from "backend/internalConfig";
 
 import {
     findStaffByContactId,
-    invalidateStaffCache as _invalidateStaffCache,
+    findStaffByResourceId,
+    listStaff,
 } from "backend/staff";
 
 import { makeTraceId } from "public/mmUtils";
+import {
+    CONSISTENCY,
+    getItem,
+    insertItem,
+    bulkPatchItems,
+    queryItems,
+    wql,
+} from "backend/dataAccess";
+import { hashSHA256 } from "backend/securityEngine";
 import { logger } from "backend/logger";
 
 const log = logger;
@@ -56,8 +47,7 @@ const log = logger;
 // BLOQUE 1 - CONSTANTES
 // =============================================================================
 
-// La identidad se resuelve por el contactId de una cuenta de staff conectada.
-// Los roles proceden exclusivamente de STAFF.WEBSITE_ROLE_BY_RESOURCE_ID.
+// Estos roles pertenecen a los helpers legacy de personal/website; no autorizan TPV.
 
 // Only canonical roles from internalConfig can reach these guards. No role is
 // inferred from arbitrary fields returned by the Bookings Staff API.
@@ -67,29 +57,17 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
     ROL_WEBSITE.ESTILISTA,
 ]);
 
-const RATE_LIMIT_CACHE = new Map();
+// Legacy cash-role helper for non-v3 cash/fiscal routes; never used by TPV v3.
+const LEGACY_CASHIER_ROLES = Object.freeze([
+    ROL_WEBSITE.ADMIN,
+    ROL_WEBSITE.GESTION,
+    ROL_WEBSITE.ESTILISTA,
+]);
 
-const RATE_LIMIT_MAX_REQUESTS =
-    Number(SDK_CONFIG?.RATE_LIMIT?.MAX_REQUESTS) || 20;
 
-const RATE_LIMIT_WINDOW_MS =
-    Number(SDK_CONFIG?.RATE_LIMIT?.WINDOW_MS) || 5000;
 
-const RATE_LIMIT_CLEANUP_TTL_MS =
-    Number(SDK_CONFIG?.SECURITY?.RATE_LIMIT_CACHE_CLEANUP_TTL_MS) || 60000;
-
-const RATE_LIMIT_CACHE_MAX_ENTRIES =
-    Number(SDK_CONFIG?.SECURITY?.RATE_LIMIT_CACHE_MAX_ENTRIES) || 5000;
-
-const PERSISTENT_BLOCK_THRESHOLD_MULTIPLIER = 3;
-const PERSISTENT_BLOCK_DURATION_MS = 60 * 60 * 1000;
-
-const GUID_PATTERN =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const STRONG_READ = Object.freeze({ consistencyMode: "strong" });
-
-let lastCleanupTime = Date.now();
+const RATE_LIMIT_CAS_ATTEMPTS = 12;
+const RATE_LIMIT_COLLECTION = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 
 // =============================================================================
 // BLOQUE 2 - HELPERS INTERNOS
@@ -102,8 +80,20 @@ function _safeString(value) {
     return String(value).trim();
 }
 
-function _isValidGuid(value) {
-    return GUID_PATTERN.test(_safeString(value));
+const WEBSITE_ROLE_ALIASES = Object.freeze({
+    ADMIN: Object.freeze(["ADMIN", "ROL ADMIN", "ADMIN ROL"]),
+    GESTION: Object.freeze(["GESTION", "ROL GESTION", "GESTION ROL"]),
+    ESTILISTA: Object.freeze(["ESTILISTA", "ROL ESTILISTA", "ESTILISTA ROL"]),
+});
+
+function _normalizeWebsiteRole(value) {
+    const normalized = _safeString(value).toUpperCase().replace(/\s+/g, " ");
+    for (const [canonicalRole, aliases] of Object.entries(WEBSITE_ROLE_ALIASES)) {
+        if (aliases.includes(normalized)) {
+            return canonicalRole;
+        }
+    }
+    return "";
 }
 
 function _normalizeRateLimitPart(value, fallback = "unknown") {
@@ -116,88 +106,76 @@ function _normalizeRateLimitPart(value, fallback = "unknown") {
     return normalized.slice(0, 200);
 }
 
-function _buildRateLimitCacheKey(surface, key) {
-    return `${_normalizeRateLimitPart(surface)}:${_normalizeRateLimitPart(key)}`;
+function _isDuplicateRateLimitRecord(error) {
+    return error?.code === "WDE0023" ||
+        /WDE0023|already exists/i.test(_safeString(error?.message));
 }
 
-function _buildPersistentBlockId(surface, key) {
-    const raw = `${_normalizeRateLimitPart(surface)}_${_normalizeRateLimitPart(
-        key
-    )}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-
-    return `RL_${raw.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 190)}`;
+function _createRateLimitStorageError(cause) {
+    const error = new Error("Rate limit storage is unavailable.");
+    error.code = "RATE_LIMIT_STORAGE_UNAVAILABLE";
+    error.cause = cause;
+    return error;
 }
 
-function _cleanupRateLimitCache() {
-    const now = Date.now();
-
-    if (now - lastCleanupTime < RATE_LIMIT_CLEANUP_TTL_MS) {
-        return;
-    }
-
-    lastCleanupTime = now;
-
-    for (const [cacheKey, entry] of RATE_LIMIT_CACHE.entries()) {
-        const windowStart = now - entry.windowMs;
-
-        entry.timestamps = (entry.timestamps || []).filter(
-            (timestamp) => timestamp > windowStart
-        );
-
-        const activeBlock =
-            Number(entry.blockedUntil) > now && entry.blockedUntil !== null;
-
-        if (entry.timestamps.length === 0 && !activeBlock) {
-            RATE_LIMIT_CACHE.delete(cacheKey);
-        }
-    }
-
-    if (RATE_LIMIT_CACHE.size <= RATE_LIMIT_CACHE_MAX_ENTRIES) {
-        return;
-    }
-
-    const entriesToDelete =
-        RATE_LIMIT_CACHE.size - RATE_LIMIT_CACHE_MAX_ENTRIES;
-
-    let deleted = 0;
-
-    for (const cacheKey of RATE_LIMIT_CACHE.keys()) {
-        if (deleted >= entriesToDelete) {
-            break;
-        }
-
-        RATE_LIMIT_CACHE.delete(cacheKey);
-        deleted += 1;
-    }
-}
-
-function _createAccessDeniedError(requiredRole) {
+function _createAccessDeniedError(requiredRole, reason = null) {
     const error = new Error(`ACCESS_DENIED: ${requiredRole} role required`);
     error.code = "ACCESS_DENIED";
     error.requiredRole = requiredRole;
+    if (reason) error.reason = reason;
     return error;
+}
+
+function _createStaffIdentityNotConnectedError(traceId) {
+    const error = new Error("STAFF_IDENTITY_NOT_CONNECTED");
+    error.code = "STAFF_IDENTITY_NOT_CONNECTED";
+    error.traceId = traceId || null;
+    return error;
+}
+
+async function _throwIfAllStaffIdentitiesDisconnected(traceId) {
+    const directory = await listStaff(traceId);
+    if (directory.length > 0 &&
+        directory.every((staff) => staff.identityStatus === "DISCONNECTED")) {
+        throw _createStaffIdentityNotConnectedError(traceId);
+    }
 }
 
 // Site-member ownership uses the Contact ID shared by the current member
 // and the connected Bookings staff identity. Email alone never grants access.
 async function _resolveStaffByIdentity(memberInfo, traceId) {
     const contactId = _safeString(memberInfo?.contactId);
-    if (!contactId || !_isValidGuid(contactId)) return null;
+    if (!isValidGuid(contactId)) return null;
 
-    try {
-        return await findStaffByContactId(contactId, traceId);
-    } catch (error) {
-        log.error("Active staff lookup failed", {
+    const currentMemberId = _safeString(memberInfo?.memberId);
+    if (!currentMemberId) return null;
+
+    const candidate = await findStaffByContactId(contactId, traceId);
+    if (!candidate) await _throwIfAllStaffIdentitiesDisconnected(traceId);
+    if (!candidate?.resourceId || candidate.memberId !== currentMemberId) {
+        log.warn("Staff identity does not match current Wix member", {
             traceId,
-            message: error?.message || String(error),
+            resourceId: candidate?.resourceId || null,
         });
         return null;
     }
+
+    const staff = await findStaffByResourceId(candidate.resourceId, traceId, { fresh: true });
+    if (!staff ||
+        staff.resourceId !== candidate.resourceId ||
+        staff.memberId !== currentMemberId) {
+        log.warn("Bookings resource identity mismatch", {
+            traceId,
+            resourceId: candidate.resourceId,
+        });
+        return null;
+    }
+    return staff;
 }
 
 function _readStaffRole(staff) {
     if (!staff || typeof staff !== "object") return "";
-    const role = _safeString(staff.roleWebsite).toUpperCase();
+    const role = _normalizeWebsiteRole(staff.roleWebsite);
     return Object.values(ROL_WEBSITE).includes(role) ? role : "";
 }
 
@@ -231,282 +209,312 @@ export async function getMyStaffContext(traceId = null) {
 }
 
 // =============================================================================
-// BLOQUE 3 - RATE LIMITER LOCAL
+// BLOQUE 3 - RATE LIMITER DISTRIBUIDO (GCRA + CMS ATOMICO)
 // =============================================================================
 
-export function rateLimiter(
+/**
+ * GCRA (Generic Cell Rate Algorithm) persisted in ControlOperativo.
+ *
+ * Each requester/surface has one row. A conditional bulkPatch compares the
+ * current version and atomically advances the theoretical arrival time (TAT).
+ * Concurrent requests that read the same version race on the server-side
+ * condition: only one update wins; losers reread and retry.
+ *
+ * This is a burst-capable token/leaky-bucket policy: maxRequests requests can
+ * pass immediately, then capacity refills at windowMs / maxRequests.
+ * Storage failures are fail-closed; no per-instance Map fallback is allowed.
+ */
+export async function rateLimiter(
     { surface, key } = {},
-    maxRequests = RATE_LIMIT_MAX_REQUESTS,
-    windowMs = RATE_LIMIT_WINDOW_MS
+    maxRequests = null,
+    windowMs = null
 ) {
-    _cleanupRateLimitCache();
-
     const normalizedSurface = _normalizeRateLimitPart(surface);
-    const normalizedKey = _normalizeRateLimitPart(key);
+    const normalizedKey = _normalizeRateLimitPart(key, "anonymous");
+    const policyKey = normalizedSurface.toUpperCase().replace(/-/g, "_");
+    const policy = RATE_LIMITS[policyKey] || RATE_LIMITS.DEFAULT;
+    const max = Math.max(1, Math.floor(Number(maxRequests) || policy.MAX_REQUESTS));
+    const window = Math.max(1, Math.floor(Number(windowMs) || policy.WINDOW_MS));
+    const intervalMicros = Math.floor((window * 1000) / max);
+    const burstToleranceMicros = Math.max(0, window * 1000 - intervalMicros);
+    const traceId = makeTraceId("rate-limit");
 
-    const max = Math.max(1, Number(maxRequests) || RATE_LIMIT_MAX_REQUESTS);
-    const window = Math.max(1, Number(windowMs) || RATE_LIMIT_WINDOW_MS);
-
-    const cacheKey = _buildRateLimitCacheKey(
-        normalizedSurface,
-        normalizedKey
-    );
-
-    const now = Date.now();
-
-    let entry = RATE_LIMIT_CACHE.get(cacheKey);
-
-    if (!entry) {
-        entry = {
-            timestamps: [],
-            blockedUntil: null,
-            persistentBlockTriggered: false,
-            maxRequests: max,
-            windowMs: window,
-        };
-
-        RATE_LIMIT_CACHE.set(cacheKey, entry);
-    }
-
-    entry.maxRequests = max;
-    entry.windowMs = window;
-
-    if (entry.blockedUntil && entry.blockedUntil > now) {
-        return {
-            allowed: false,
-            retryAfter: Math.max(
-                1,
-                Math.ceil((entry.blockedUntil - now) / 1000)
-            ),
-            persistentBlock: true,
-        };
-    }
-
-    if (entry.blockedUntil && entry.blockedUntil <= now) {
-        entry.blockedUntil = null;
-        entry.persistentBlockTriggered = false;
-    }
-
-    const windowStart = now - window;
-
-    entry.timestamps = entry.timestamps.filter(
-        (timestamp) => timestamp > windowStart
-    );
-
-    const persistentThreshold =
-        max * PERSISTENT_BLOCK_THRESHOLD_MULTIPLIER;
-
-    if (entry.timestamps.length >= persistentThreshold) {
-        if (!entry.persistentBlockTriggered) {
-            entry.persistentBlockTriggered = true;
-            entry.blockedUntil = now + PERSISTENT_BLOCK_DURATION_MS;
-
-            const traceId = makeTraceId("rl-block");
-
-            registerPersistentBlock(
-                normalizedSurface,
-                normalizedKey,
-                PERSISTENT_BLOCK_DURATION_MS,
-                traceId
-            ).catch((error) => {
-                log.error("Persistent block registration failed", {
-                    traceId,
-                    message: error?.message || String(error),
-                });
-            });
-
-            log.warn("Persistent rate limit block triggered", {
-                surface: normalizedSurface,
-                key: normalizedKey,
-                requestsInWindow: entry.timestamps.length,
-                threshold: persistentThreshold,
-                durationMs: PERSISTENT_BLOCK_DURATION_MS,
-                traceId,
-            });
-        }
-
-        return {
-            allowed: false,
-            retryAfter: Math.max(
-                1,
-                Math.ceil((entry.blockedUntil - now) / 1000)
-            ),
-            persistentBlock: true,
-        };
-    }
-
-    if (entry.timestamps.length >= max) {
-        const oldestTimestamp = entry.timestamps[0] || now;
-        const retryAfterMs = oldestTimestamp + window - now;
-
-        return {
-            allowed: false,
-            retryAfter: Math.max(1, Math.ceil(retryAfterMs / 1000)),
-            persistentBlock: false,
-        };
-    }
-
-    entry.timestamps.push(now);
-
-    return {
-        allowed: true,
-        retryAfter: 0,
-        persistentBlock: false,
-    };
-}
-
-// =============================================================================
-// BLOQUE 4 - BLOQUEO PERSISTENTE
-// =============================================================================
-
-export async function isKeyPersistentlyBlocked(surface, key) {
-    const normalizedSurface = _normalizeRateLimitPart(surface);
-    const normalizedKey = _normalizeRateLimitPart(key);
-
-    if (!normalizedSurface || !normalizedKey) {
-        return false;
-    }
-
+    let storageStage = "HASH_POLICY_KEY";
     try {
-        const result = await dalQuery(RATE_LIMIT_BLOCKS_COL())
-            .eq("surface", normalizedSurface)
-            .eq("key", normalizedKey)
-            .gt("expiresAt", new Date())
-            .limit(1)
-            .find(STRONG_READ);
-
-        return Array.isArray(result?.items) && result.items.length > 0;
-    } catch (error) {
-        log.error("Persistent block lookup failed", {
+        const policyHash = await hashSHA256(
+            `${normalizedSurface}|${normalizedKey}|${max}|${window}`
+        );
+        storageStage = "HASH_REQUESTER_KEY";
+        const requesterHash = await hashSHA256(
+            `${normalizedSurface}|${normalizedKey}`
+        );
+        const idHex = policyHash.slice(0, 32).split("");
+        idHex[12] = "5";
+        idHex[16] = "a";
+        const recordId = [
+            idHex.slice(0, 8).join(""),
+            idHex.slice(8, 12).join(""),
+            idHex.slice(12, 16).join(""),
+            idHex.slice(16, 20).join(""),
+            idHex.slice(20, 32).join(""),
+        ].join("-");
+        // Read first: existing requester state must not trigger a duplicate CMS insert.
+        const createRecord = (createdAt) => ({
+            _id: recordId,
+            controlType: CONTROL_TYPE.RATE_LIMIT,
+            dedupeKey: `RATE_LIMIT:${policyHash}`,
+            traceId,
+            status: CONTROL_STATUS.ACTIVE,
             surface: normalizedSurface,
-            message: error?.message || String(error),
+            requesterKey: requesterHash,
+            requestCount: 0,
+            windowStart: new Date(createdAt),
+            expiresAt: new Date(createdAt + window * 2),
+            version: 0,
+            payload: {
+                algorithm: "GCRA_V1",
+                tat: createdAt * 1000,
+            },
         });
 
-        return false;
-    }
-}
+        storageStage = "READ_RECORD";
+        let record = await getItem(
+            RATE_LIMIT_COLLECTION,
+            recordId,
+            CONSISTENCY.STRONG
+        );
 
-// RATE_LIMIT_BLOCKS no esta en BUSINESS_COLLECTIONS v12.0. Se declara
-// constante local (coleccion operativa historica).
-function RATE_LIMIT_BLOCKS_COL() {
-    return "RateLimitBlocks";
-}
+        if (!record) {
+            const createdAt = Date.now();
+            const initialRecord = createRecord(createdAt);
+            storageStage = "INSERT_BOOTSTRAP";
+            try {
+                await insertItem(RATE_LIMIT_COLLECTION, initialRecord);
+                record = initialRecord;
+            } catch (insertError) {
+                if (!_isDuplicateRateLimitRecord(insertError)) throw insertError;
+                // Another request created the deterministic row concurrently.
+                storageStage = "READ_RECORD";
+                record = await getItem(
+                    RATE_LIMIT_COLLECTION,
+                    recordId,
+                    CONSISTENCY.STRONG
+                );
+            }
+        }
 
-export async function registerPersistentBlock(
-    surface,
-    key,
-    durationMs,
-    traceId = null
-) {
-    const normalizedSurface = _normalizeRateLimitPart(surface);
-    const normalizedKey = _normalizeRateLimitPart(key);
-    const safeDurationMs = Math.max(
-        1000,
-        Number(durationMs) || PERSISTENT_BLOCK_DURATION_MS
-    );
+        for (let attempt = 0; attempt < RATE_LIMIT_CAS_ATTEMPTS; attempt += 1) {
+            if (!record) {
+                // Cleanup can remove an expired row between the initial read and CAS.
+                const createdAt = Date.now();
+                const replacementRecord = createRecord(createdAt);
+                storageStage = "INSERT_RECREATE";
+                try {
+                    await insertItem(RATE_LIMIT_COLLECTION, replacementRecord);
+                    record = replacementRecord;
+                } catch (insertError) {
+                    if (!_isDuplicateRateLimitRecord(insertError)) throw insertError;
+                    storageStage = "READ_RECORD";
+                    record = await getItem(
+                        RATE_LIMIT_COLLECTION,
+                        recordId,
+                        CONSISTENCY.STRONG
+                    );
+                }
+                if (!record) continue;
+            }
 
-    if (!normalizedSurface || !normalizedKey) {
-        return {
-            status: "ERROR",
-            registered: false,
-            reason: "INVALID_BLOCK_KEY",
-        };
-    }
+            const version = Number(record.version);
+            const tatMicros = Number(record.payload?.tat);
+            if (!Number.isInteger(version) || version < 0 || !Number.isFinite(tatMicros)) {
+                throw new Error("RATE_LIMIT_RECORD_INVALID");
+            }
 
-    const expiresAt = new Date(Date.now() + safeDurationMs);
-    const blockId = _buildPersistentBlockId(
-        normalizedSurface,
-        normalizedKey
-    );
+            const requestNowMicros = Date.now() * 1000;
+            const allowAtMicros = tatMicros - burstToleranceMicros;
+            if (requestNowMicros < allowAtMicros) {
+                return {
+                    allowed: false,
+                    retryAfter: Math.max(1, Math.ceil((allowAtMicros - requestNowMicros) / 1000000)),
+                };
+            }
 
-    try {
-        const existing = await dalQuery(RATE_LIMIT_BLOCKS_COL())
-            .eq("surface", normalizedSurface)
-            .eq("key", normalizedKey)
-            .gt("expiresAt", new Date())
-            .limit(1)
-            .find(STRONG_READ);
+            const nextTatMicros = Math.max(requestNowMicros, tatMicros) + intervalMicros;
+            const nextPayload = {
+                ...(record.payload && typeof record.payload === "object"
+                    ? record.payload
+                    : {}),
+                algorithm: "GCRA_V1",
+                tat: nextTatMicros,
+            };
 
-        if (existing?.items?.length > 0) {
+            storageStage = "ATOMIC_BULK_PATCH";
+            const result = await bulkPatchItems(
+                RATE_LIMIT_COLLECTION,
+                [recordId],
+                [[
+                    {
+                        fieldPath: "payload",
+                        action: "SET_FIELD",
+                        value: nextPayload,
+                    },
+                    {
+                        fieldPath: "requestCount",
+                        action: "INCREMENT_FIELD",
+                        value: 1,
+                    },
+                    {
+                        fieldPath: "version",
+                        action: "INCREMENT_FIELD",
+                        value: 1,
+                    },
+                    {
+                        fieldPath: "expiresAt",
+                        action: "SET_FIELD",
+                        value: new Date(Math.ceil(nextTatMicros / 1000 + window)),
+                    },
+                ]],
+                {
+                    condition: {
+                        filter: {
+                            controlType: { $eq: CONTROL_TYPE.RATE_LIMIT },
+                            version: { $eq: version },
+                        },
+                    },
+                }
+            );
+
+            if (Array.isArray(result?.errors) && result.errors.length > 0) {
+                const missingDuringCleanup = result.errors.every(
+                    (entry) => entry?.code === "WDE0073"
+                );
+                if (missingDuringCleanup) {
+                    record = null;
+                    continue;
+                }
+                throw new Error(
+                    result.errors[0]?.message ||
+                    result.errors[0]?.code ||
+                    "RATE_LIMIT_PATCH_FAILED"
+                );
+            }
+
+            if (Array.isArray(result?.updatedItemIds) &&
+                result.updatedItemIds.includes(recordId)) {
+                return { allowed: true, retryAfter: 0 };
+            }
+
+            // Conditional update lost a concurrent race; reread the new version.
+            storageStage = "READ_RECORD";
+            record = await getItem(
+                RATE_LIMIT_COLLECTION,
+                recordId,
+                CONSISTENCY.STRONG
+            );
+        }
+
+        // Excessive contention is denied rather than bypassing the limiter.
+        return { allowed: false, retryAfter: 1 };
+    } catch (error) {
+        const storageErrorCode = error?.code ||
+            error?.details?.applicationError?.code ||
+            "";
+        const isDataQuotaExceeded = storageErrorCode === "WDE0014" ||
+            /WDE0014/.test(_safeString(error?.message));
+
+        if (isDataQuotaExceeded) {
+            log.warn("Wix Data request quota reached; rate limit denied", {
+                surface: normalizedSurface,
+                traceId,
+                stage: storageStage,
+                errorCode: "WDE0014",
+            });
             return {
-                status: "SUCCESS",
-                registered: false,
-                alreadyBlocked: true,
+                allowed: false,
+                retryAfter: 60,
+                reason: "DATA_QUOTA_EXCEEDED",
             };
         }
 
-        await dalInsert(RATE_LIMIT_BLOCKS_COL(), {
-            _id: blockId,
+        log.error("Distributed rate limiter storage failure", {
             surface: normalizedSurface,
-            key: normalizedKey,
-            expiresAt,
-        });
-
-        log.warn("Persistent block registered", {
-            surface: normalizedSurface,
-            key: normalizedKey,
-            durationMs: safeDurationMs,
             traceId,
+            stage: storageStage,
+            errorName: error?.name || "Error",
+            errorCode: error?.code || null,
+            errorMessage: error?.message || String(error),
+            errorStack: error?.stack || null,
+            details: error?.details || error?.details?.applicationError || null,
         });
-
-        return {
-            status: "SUCCESS",
-            registered: true,
-            alreadyBlocked: false,
-        };
-    } catch (error) {
-        log.error("Persistent block registration failed", {
-            surface: normalizedSurface,
-            message: error?.message || String(error),
-            traceId,
-        });
-
-        return {
-            status: "ERROR",
-            registered: false,
-            reason: "PERSISTENT_BLOCK_REGISTRATION_FAILED",
-        };
+        const wrapped = _createRateLimitStorageError(error);
+        wrapped.stage = storageStage;
+        throw wrapped;
     }
 }
 
+/**
+ * Applies the shared distributed write budget to TPV requests.
+ * The best-effort operator identifier is hashed by rateLimiter before persistence.
+ * This is abuse/rate protection, not role or page-access authorization.
+ */
+export async function enforceTpvRateLimit(operatorId, traceId = null, surface = "TPV_WRITE") {
+    const normalizedOperatorId = _safeString(operatorId) || "WIX_UNRESOLVED";
+    const normalizedSurface = String(surface || "").trim().toUpperCase();
+    if (!["TPV_WRITE", "TPV_READ"].includes(normalizedSurface)) {
+        const error = new Error("TPV_RATE_LIMIT_SURFACE_INVALID");
+        error.code = "TPV_RATE_LIMIT_SURFACE_INVALID";
+        error.traceId = traceId;
+        throw error;
+    }
+    const result = await rateLimiter({ surface: normalizedSurface, key: normalizedOperatorId });
+    if (result?.allowed !== true) {
+        const error = new Error("RATE_LIMITED");
+        error.code = "RATE_LIMITED";
+        error.retryAfter = Number.isSafeInteger(result?.retryAfter) ? result.retryAfter : 1;
+        error.traceId = traceId;
+        throw error;
+    }
+    return true;
+}
+
 // =============================================================================
-// BLOQUE 5 - IDENTIDAD DEL MIEMBRO (ALN-05: @wix/members, sin suppressAuth)
+// BLOQUE 4 - IDENTIDAD DEL MIEMBRO (ALN-05: @wix/members, sin suppressAuth)
 // =============================================================================
 
 async function _getCurrentMemberInfo(traceId = null) {
+    let response;
     try {
-        const response = await currentMember.getMember();
-        const member = response?.member || response;
-
-        if (!member) {
-            return null;
-        }
-
-        const memberId = _safeString(
-            member._id || member.id || member.memberId
-        );
-        const contactId = _safeString(member.contactId);
-        const email = _safeString(
-            member.loginEmail || member.contactDetails?.email
-        ).toLowerCase();
-
-        return {
-            memberId,
-            contactId,
-            email,
-        };
-    } catch (error) {
+        response = await members.getCurrentMember();
+    } catch (cause) {
+        const error = new Error("MEMBER_IDENTITY_PROVIDER_UNAVAILABLE");
+        error.code = "MEMBER_IDENTITY_PROVIDER_UNAVAILABLE";
+        error.traceId = traceId || null;
+        error.cause = cause;
         log.error("Current member lookup failed", {
             traceId,
-            message: error?.message || String(error),
+            errorCode: error.code,
         });
-
-        return null;
+        throw error;
     }
+
+    const member = response?.member || response;
+    if (!member) return null;
+    if (member.status === "ERROR") {
+        const error = new Error("MEMBER_IDENTITY_RESPONSE_INVALID");
+        error.code = "MEMBER_IDENTITY_RESPONSE_INVALID";
+        error.traceId = traceId || null;
+        throw error;
+    }
+
+    const memberId = _safeString(member._id || member.id || member.memberId);
+    const contactId = _safeString(member.contactId);
+    const email = _safeString(member.loginEmail || member.contactDetails?.email).toLowerCase();
+
+    return { memberId, contactId, email };
 }
 
 // =============================================================================
-// BLOQUE 6 - VERIFICACION DE ROLES (ALN-02/03: ROL_WEBSITE, rolWebsite)
+// BLOQUE 5 - VERIFICACION DE ROLES (ALN-02/03: ROL_WEBSITE, rolWebsite)
 // =============================================================================
 
 export async function isAdmin(traceId = null) {
@@ -531,7 +539,7 @@ export async function isCajero(traceId = null) {
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
 
     const role = _readStaffRole(staff);
-    return role === ROL_WEBSITE.ADMIN || role === ROL_WEBSITE.GESTION;
+    return LEGACY_CASHIER_ROLES.includes(role);
 }
 
 export async function isEstilista(traceId = null) {
@@ -563,7 +571,7 @@ export async function isStaffCollaborator(traceId = null) {
 }
 
 // =============================================================================
-// BLOQUE 7 - EXIGENCIA DE ROLES
+// BLOQUE 6 - EXIGENCIA DE ROLES
 // =============================================================================
 
 export async function requireAdmin(traceId = null) {
@@ -576,6 +584,73 @@ export async function requireAdmin(traceId = null) {
     return true;
 }
 
+/**
+ * Wix native page visibility is the sole TPV page-access and role boundary.
+ * This backend helper accepts active Wix USER collaborators and MEMBER
+ * identities so their operations can be attributed and rate-limited. It must
+ * not apply a second gate based on siteId, MapaStaff, staff identity or role.
+ * Anonymous and unresolved identities are rejected at the WebMethod boundary.
+ */
+function _createTpvAuthenticationRequiredError(traceId, cause = null) {
+    const error = new Error("TPV_AUTHENTICATION_REQUIRED");
+    error.code = "TPV_AUTHENTICATION_REQUIRED";
+    error.traceId = traceId || null;
+    if (cause?.code) error.causeCode = String(cause.code);
+    return error;
+}
+
+/**
+ * WebMethods are callable at the Wix transport boundary for both USER
+ * collaborators and MEMBER identities. This mandatory server gate rejects
+ * visitors and unresolved tokens without applying roles, MapaStaff or siteId
+ * filters; native Wix page permissions remain the role/access configuration.
+ */
+export async function getTpvIdentityContext(traceId = null) {
+    let tokenInfo;
+    try {
+        tokenInfo = await auth.getTokenInfo();
+    } catch (cause) {
+        log.warn("TPV authentication token could not be resolved", {
+            traceId: traceId || null,
+            errorCode: String(cause?.code || "TOKEN_INFO_UNAVAILABLE"),
+        });
+        throw _createTpvAuthenticationRequiredError(traceId, cause);
+    }
+
+    const subjectType = String(tokenInfo?.subjectType || "").trim().toUpperCase();
+    const subjectId = _safeString(tokenInfo?.subjectId);
+    const identityResolved = tokenInfo?.active === true &&
+        ["USER", "MEMBER"].includes(subjectType) &&
+        Boolean(subjectId);
+    if (!identityResolved) {
+        log.warn("TPV request rejected without an active Wix USER or MEMBER identity", {
+            traceId: traceId || null,
+            subjectType: subjectType || null,
+            active: tokenInfo?.active === true,
+        });
+        throw _createTpvAuthenticationRequiredError(traceId);
+    }
+
+    const operatorId = "WIX_" + subjectType + ":" + subjectId;
+    return Object.freeze({
+        actorId: operatorId,
+        operatorId,
+        operatorResourceId: null,
+        profesionalId: null,
+        operatorDisplayName: null,
+        rolWebsite: null,
+        contactId: null,
+        memberId: subjectType === "MEMBER" ? subjectId : null,
+        staffRecordId: null,
+        isCollaborator: null,
+        identityKind: subjectType,
+        subjectType,
+        subjectId,
+        siteId: _safeString(tokenInfo.siteId) || null,
+        identityResolved: true,
+    });
+}
+
 export async function requireCajero(traceId = null) {
     const authorized = await isCajero(traceId);
 
@@ -586,18 +661,7 @@ export async function requireCajero(traceId = null) {
     return true;
 }
 
-/**
- * Test-harness API (offline suites only). Clears the in-memory rate-limit cache.
- * Never invoked by production webMethods; safe because RATE_LIMIT_CACHE is
- * module-scoped and rebuilt lazily on next request.
- */
-export function _resetRateLimitCacheForTests() {
-    RATE_LIMIT_CACHE.clear();
-    // SEC-R3-04: el cache LRU de staff.js persista entre requests del
-    // harness; debe invalidarse junto al rate-limit para tests deterministas.
-    _invalidateStaffCache();
-}
-
+// Test harness resets the mocked ControlOperativo store directly.
 export async function requireMarianManager(traceId = null) {
     const authorized = await isAdmin(traceId);
 

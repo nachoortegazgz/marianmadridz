@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(here, '..', 'booking', 'bookingSaga.js'), 'utf8');
+const source = readFileSync(join(here, '..', 'booking', 'bookingSaga.js'), 'utf8').replace(/\r\n/g, '\n');
 
 test('BOOKING-DOUBLE-01 aborts saga when Wix flags a double-booked slot', () => {
   const guardStart = source.indexOf('function _checkDoubleBookingFlag(');
@@ -32,7 +32,7 @@ test('BOOKING-DOUBLE-01 aborts saga when Wix flags a double-booked slot', () => 
   assert.ok(f2.indexOf('createdBookings.push({') < f2.indexOf('_checkDoubleBookingFlag(bookingF2'),
     'F2 must be tracked before the guard can throw so compensation can cancel both phases');
 
-  const confirmIndex = source.indexOf('_checkDoubleBookingFlag(confirmResult, "CONFIRM_" + booking.phase, traceId);');
+  const confirmIndex = source.indexOf('_checkDoubleBookingFlag(confirmedBooking, "CONFIRM_" + booking.phase, traceId);');
   assert.ok(confirmIndex >= 0, 'confirmation result must also be checked for double booking');
   assert.match(source, /async function _compensateCreatedBookings\(/,
     'saga compensation must exist for created bookings');
@@ -40,7 +40,7 @@ test('BOOKING-DOUBLE-01 aborts saga when Wix flags a double-booked slot', () => 
 
 
 test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract', () => {
-  const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8');
+  const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8').replace(/\r\n/g, '\n');
   const producerStart = source.indexOf('await elevatedInsert(COMPENSACIONES_COL, {');
   const producerEnd = source.indexOf('\n                });', producerStart);
   assert.ok(producerStart >= 0 && producerEnd > producerStart, 'compensation producer must exist');
@@ -48,7 +48,10 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(producer, /controlType:\s*CONTROL_TYPE\.COMPENSATION/);
   assert.match(producer, /status:\s*"PENDING"/);
   assert.match(producer, /attempts:\s*0/);
-  assert.match(producer, /revision:\s*hasValidRevision\s*\?\s*revision\s*:\s*null/);
+  assert.match(producer, /revision:\s*revisionForQueue/);
+  assert.doesNotMatch(producer, /hasValidRevision/);
+  assert.match(source, /getBookingForCompensationElevated/);
+  assert.match(source, /currentRevision\s*=\s*Number\(nativeBooking\?\.revision\)/);
 
   const jobStart = cron.indexOf('export async function runPendingCompensationsJob()');
   const jobEnd = cron.indexOf('// =============================================================================\n// CRON 4:', jobStart);
@@ -60,6 +63,8 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(job, /status:\s*COMPENSATION_STATUS\.EXECUTED/);
   assert.match(job, /status:\s*payload\.status/);
   assert.match(job, /attempts,/);
-  assert.match(cron, /CANCEL_BOOKING requires a valid revision/);
-  assert.match(cron, /revision:\s*String\(revision\)/);
+  assert.match(cron, /CANCEL_BOOKING current native revision unavailable/);
+  assert.match(cron, /getBookingElevated\(bookingId\)/);
+  assert.match(cron, /revision:\s*String\(currentRevision\)/);
+  assert.doesNotMatch(cron, /Number\(payload\.revision\s*\|\|\s*comp\?\.revision\)/);
 });

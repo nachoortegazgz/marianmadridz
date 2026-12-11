@@ -14,7 +14,6 @@ CAMBIOS DE ALINEACION v5015-ALIGNED:
             - SECRETS.FISCAL_KEY (cajas.web, securityEngine)
             - SECRETS.FISCAL_NIF_EMISOR (cajas.web, events, fiscalAggregator)
             - SECRETS.FISCAL_SIGNER_ENDPOINT / _BEARER (cajas.web)
-            - SECRETS.RESEND_API_KEY / _FROM_EMAIL (fiscalDocuments)
           CERO-DEUDA ZC-07: AUTH_JWT_KEY, ADMIN_EMAILS y CAJERO_EMAILS
           eliminados del mapa SECRETS (consumidor null verificado).
 
@@ -32,27 +31,18 @@ export const SECRETS = Object.freeze({
     FISCAL_SIGNER_ENDPOINT: "FISCAL_SIGNER_ENDPOINT",
     FISCAL_SIGNER_BEARER: "FISCAL_SIGNER_BEARER",
 
+    // Microsoft Graph app-only SharePoint delivery. Values live only in Wix Secrets Manager.
+    GRAPH_TENANT_ID: "MM_GRAPH_TENANT_ID",
+    GRAPH_CLIENT_ID: "MM_GRAPH_CLIENT_ID",
+    GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
+    GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
+    GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
+    // Explicit opt-in for synthetic-only SharePoint delivery tests.
+    GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY",
+    // SharePoint paths derive from the verified library schema in sharePointGraph.js.
+
     // CERO-DEUDA ZC-07: eliminados AUTH_JWT_KEY (securityEngine ya no
     // emite JWT), ADMIN_EMAILS y CAJERO_EMAILS (roles viven en
     // MapaStaff.rolWebsite desde v5010; consumidor null verificado grep).
 
-    // Automatizacion
-    POWER_AUTOMATE: "POWER_AUTOMATE_TOKEN",
-
-    // Email (SendGrid legacy + Resend actual)
-    SENDGRID_API_KEY: "SENDGRID_API_KEY",
-    SENDGRID_FROM_EMAIL: "SENDGRID_FROM_EMAIL",
-    RESEND_API_KEY: "RESEND_API_KEY",
-    RESEND_FROM_EMAIL: "RESEND_FROM_EMAIL",
-
-    // Asistente IA
-    MARIAN_ASSISTANT_OPENAI_KEY: "MARIAN_ASSISTANT_OPENAI_KEY",
-
-    // Microsoft 365 Graph API
-    M365_GRAPH_CLIENT_ID: "M365_CLIENT_ID",
-    M365_GRAPH_CLIENT_SECRET: "M365_CLIENT_SECRET",
-    M365_GRAPH_TENANT_ID: "M365_TENANT_ID",
-    M365_GRAPH_SITE_ID: "M365_GRAPH_SITE_ID",
-    M365_GRAPH_LIST_ID: "M365_LIST_ID",
-    M365_WEBHOOK_HMAC_KEY: "SECRET_M365_WEBHOOK_HMAC_KEY",
 });

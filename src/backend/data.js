@@ -1,43 +1,56 @@
 /*
+P4 OFFICIAL REFERENCE: dev.wix.com — Velo Wix Data beforeInsert API.
+The hook is a CMS and Data API write boundary: validate append-only physical TPV
+movements separately from fiscal invoice records.
+*/
+/*
 =============================================================================
 MODULE: backend/data.js
-VERSION: v5016-ZERO-LEGACY
-REPO: https://github.com/nachoortegazgz/marianmadridXXXXX.git
-RESPONSIBILITY: Hooks de inmutabilidad, protecciones append-only y
-                validacion estricta de esquemas CMS.
-STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero alias. Cero legacy.
+VERSION: v5021-TPV-PHYSICAL-LEDGER-SEPARATED
+REPO: https://github.com/nachoortegazgz/marianmadridz.git
+RESPONSIBILITY: Validación de esquemas CMS con rutas físicas TPV separadas
+                de las validaciones fiscales de documentos.
+STANDARDS: G10 ASCII Strict. Cero suppressAuth. Historical fields are read-only; persisted fields are canonical.
 =============================================================================
 */
 
-import { query as dalQuery } from "backend/dataAccess";
-
 import {
     BUSINESS_COLLECTIONS,
+    TPV_LEDGER_SOURCE,
+    CATALOG_ENTRY_TYPE,
+    CONTROL_TYPE,
     FISCAL_ROLE,
-    MOVEMENT_LEGACY_READ_ALIASES,
+    MOVEMENT_HISTORICAL_READ_ALIASES,
     normalizeMovementKeys,
+    OPERATIONAL_COLLECTIONS,
+    isValidGuid,
 } from "backend/internalConfig";
+import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
+import { CONSISTENCY, getItem } from "backend/dataAccess";
+import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatFiscalOutboxUpdate } from "backend/dataAccessPolicy";
 
 import { logger } from "backend/logger";
+import { createActionableError } from "backend/errors/actionableError";
+import { readNonNegativeMinutes, parseAllowCombine } from "public/mmUtils";
 
 const log = logger;
 
 // =============================================================================
-// HELPERS SSOT-KEYFIELD-02 (2026-10-20) — LECTURA CANONICA CON FALLBACK LEGACY
+// HELPERS SSOT-KEYFIELD-02 (2026-10-20) — LECTURA CANONICA DE CAMPOS HISTORICOS
 // =============================================================================
 
-export function _readCanonical(item, canonicalKey, legacyKeys = []) {
+export function _readCanonical(item, canonicalKey, historicalKeys = []) {
     if (!item || typeof item !== "object") return undefined;
     const isPresent = (v) => v !== undefined && v !== null && v !== "";
     const direct = item[canonicalKey];
     if (isPresent(direct)) return direct;
-    for (const legacy of legacyKeys) {
-        const v = item[legacy];
+    for (const historicalKey of historicalKeys) {
+        const v = item[historicalKey];
         if (isPresent(v)) {
-            log.warn("legacy-read", {
+            log.warn("historical-field-read", {
                 collection: "MovimientosCaja",
                 canonicalKey,
-                legacyKey: legacy,
+                historicalKey,
                 docId: item._id ?? null,
             });
             return v;
@@ -46,9 +59,63 @@ export function _readCanonical(item, canonicalKey, legacyKeys = []) {
     return undefined;
 }
 
+const MOVIMIENTOS_CAJA_PHYSICAL_FIELDS = Object.freeze({
+    nifEmisor: "NIFEmisor",
+    nifDestinatario: "NIFDestinatario",
+    irpfWithholdingRate: "IRPFWithholdingRate",
+    irpfWithholdingAmount: "IRPFWithholdingAmount",
+});
+
 export function readMovementField(item, canonicalKey) {
-    const aliases = MOVEMENT_LEGACY_READ_ALIASES[canonicalKey] || [];
-    return _readCanonical(item, canonicalKey, aliases) ?? null;
+    const aliases = MOVEMENT_HISTORICAL_READ_ALIASES[canonicalKey] || [];
+    const value = _readCanonical(item, canonicalKey, aliases);
+    if (value !== undefined && value !== null && value !== "") return value;
+    const physicalField = MOVIMIENTOS_CAJA_PHYSICAL_FIELDS[canonicalKey];
+    return physicalField && item && typeof item === "object"
+        ? item[physicalField] ?? null
+        : null;
+}
+
+function _normalizeMovimientosCajaPhysicalFields(item, toPhysical) {
+    for (const [canonical, physical] of Object.entries(MOVIMIENTOS_CAJA_PHYSICAL_FIELDS)) {
+        if (toPhysical) {
+            if (item[canonical] !== undefined && item[canonical] !== null) {
+                item[physical] = item[canonical];
+            }
+            delete item[canonical];
+        } else {
+            if ((item[canonical] === undefined || item[canonical] === null) &&
+                item[physical] !== undefined && item[physical] !== null) {
+                item[canonical] = item[physical];
+            }
+            delete item[physical];
+        }
+    }
+    return item;
+}
+
+function _normalizeMovimientosCajaObjectFields(item) {
+    if (Array.isArray(item.lineItems)) {
+        item.lineItems = { items: item.lineItems };
+    }
+
+    const nestedFields = {};
+    if ("aeatPayload" in item) {
+        nestedFields.aeatPayload = item.aeatPayload;
+        delete item.aeatPayload;
+    }
+    if ("customerEmail" in item) {
+        nestedFields.customerEmail = item.customerEmail;
+        delete item.customerEmail;
+    }
+    if (Object.keys(nestedFields).length > 0) {
+        if (item.payloadFiscal == null) item.payloadFiscal = {};
+        if (typeof item.payloadFiscal !== "object" || Array.isArray(item.payloadFiscal)) {
+            _schemaError("payloadFiscal debe ser OBJECT en MovimientosCaja");
+        }
+        item.payloadFiscal = { ...item.payloadFiscal, ...nestedFields };
+    }
+    return item;
 }
 
 export function readInvoiceNumber(item) {
@@ -59,25 +126,43 @@ export function readInvoiceIssueDate(item) {
     return readMovementField(item, "fechaExpedicionFactura");
 }
 
+function _readRequiredMovementNumber(item, field) {
+    const raw = readMovementField(item, field);
+    const validType = typeof raw === "number" ||
+        (typeof raw === "string" && raw.trim() !== "");
+    const amount = validType ? Number(raw) : Number.NaN;
+    if (!Number.isFinite(amount)) {
+        const error = new Error("MOVEMENT_NUMERIC_FIELD_INVALID:" + field);
+        error.code = "MOVEMENT_NUMERIC_FIELD_INVALID";
+        error.meta = { field, movementId: item?._id || null };
+        throw error;
+    }
+    return amount;
+}
+
+function _readOptionalMovementNumber(item, field) {
+    const raw = readMovementField(item, field);
+    return raw === undefined || raw === null
+        ? 0
+        : _readRequiredMovementNumber(item, field);
+}
+
 export function readTotalAmount(item) {
-    // MATRIZ v15: totalAmount es clave canonica propia (total cobrado con
-    // impuestos); "importeTotal" se tolera solo como alias historico via el
-    // contrato unico MOVEMENT_LEGACY_READ_ALIASES.
-    return Number(readMovementField(item, "totalAmount")) || 0;
+    // Canonical total with tax; historical aliases are resolved only by readMovementField.
+    return _readRequiredMovementNumber(item, "totalAmount");
 }
 
 export function readBaseAmount(item) {
-    // MATRIZ v15: amount es clave canonica propia (importe base) hasta cerrar
-    // el ADR de la formula fiscal; aliases historicos via contrato unico.
-    return Number(readMovementField(item, "amount")) || 0;
+    // Canonical taxable/non-taxable base; historical aliases are resolved only by readMovementField.
+    return _readRequiredMovementNumber(item, "amount");
 }
 
 export function readTaxBase(item) {
-    return Number(readMovementField(item, "taxBase")) || 0;
+    return _readRequiredMovementNumber(item, "taxBase");
 }
 
 export function readTaxAmount(item) {
-    return Number(readMovementField(item, "taxAmount")) || 0;
+    return _readRequiredMovementNumber(item, "taxAmount");
 }
 
 export function readInvoiceType(item) {
@@ -94,14 +179,39 @@ export function readRecipientTaxId(item) {
 
 // MATRIZ v15 (MovimientosCaja): la huella canonica del dominio caja/fiscal es
 // "hash"; "recordHash" es alias historico tolerado SOLO via contrato unico
-// (MOVEMENT_LEGACY_READ_ALIASES). Nadie debe volver a acceder a item.recordHash
+// (MOVEMENT_HISTORICAL_READ_ALIASES). Nadie debe volver a acceder a item.recordHash
 // ni item.hash directamente en el ledger.
 export function readMovementHash(item) {
     return _safeTrim(readMovementField(item, "hash") ?? "");
 }
 
-/** @deprecated Alias de dominio contable; para MovimientosCaja usa readMovementHash. */
-export const readRecordHash = readMovementHash;
+/**
+ * Normalize a CMS DATETIME field at the data-hook boundary.
+ * Wix Data stores date-time values as Date objects; accepting ISO strings
+ * from older callers without conversion can persist the wrong CMS type.
+ * Missing optional fields remain untouched; invalid supplied values fail fast.
+ */
+function _normalizeCmsDateTime(item, fieldName) {
+    if (!item || typeof item !== "object") return item;
+    const value = item[fieldName];
+    if (value === undefined || value === null || value === "") return item;
+
+    let dateValue = value;
+    if (value && typeof value === "object" && !(value instanceof Date) && value.$date) {
+        dateValue = value.$date;
+    }
+    const normalized = dateValue instanceof Date ? dateValue : new Date(dateValue);
+    if (!(normalized instanceof Date) || Number.isNaN(normalized.getTime())) {
+        _schemaError(`${fieldName} debe ser una fecha/hora válida (DATETIME)`);
+    }
+    item[fieldName] = normalized;
+    return item;
+}
+
+function _normalizeCmsDateTimes(item, fieldNames) {
+    for (const fieldName of fieldNames) _normalizeCmsDateTime(item, fieldName);
+    return item;
+}
 
 export function readRecipientLegalName(item) {
     return _safeTrim(readMovementField(item, "recipientLegalName"));
@@ -116,7 +226,7 @@ export function readRecordTimestamp(item) {
 }
 
 export function readSurchargeAmount(item) {
-    return Number(readMovementField(item, "surchargeAmount")) || 0;
+    return _readOptionalMovementNumber(item, "surchargeAmount");
 }
 
 export function readFiscalPayload(item) {
@@ -131,30 +241,9 @@ export function readBreakdown(item) {
 // CONSTANTES
 // =============================================================================
 
-const GUID_PATTERN =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const ALLOWED_Z_UPDATE_FIELDS = new Set([
-    "closingSignature",
-    "closingSignatureStatus",
-    "csvAEAT",
-    "verifiedAt",
-    "approverUser",
-    "_updatedDate",
-]);
 
-const NIF_LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE";
 const LEDGER_SCHEMA_VERSION_AEAT = "LEDGER_V5_FISCAL";
-
-const EU_VAT_PREFIXES_LOCAL = Object.freeze([
-    "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES",
-    "FI", "FR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT",
-    "NL", "PL", "PT", "RO", "SE", "SI", "SK", "XI",
-]);
-
-const VALID_THIRD_PARTY_TYPES = new Set([
-    "CLIENTE", "PROVEEDOR", "STAFF", "AAPP", "MIXTO", "EMISOR",
-]);
 
 const VALID_ITEM_NATURES = new Set([
     "SERVICIO_PROPIO", "PRODUCTO_VENTA", "PRODUCTO_USO", "GASTO_FIJO",
@@ -169,7 +258,7 @@ const VALID_TAX_CODES = new Set([
 
 const VALID_EVENT_TYPES = new Set([
     "VENTA_LINEA", "COMPRA_LINEA", "CIERRE_Z",
-    "AJUSTE", "RECTIFICATIVA", "MOV_STOCK",
+    "AJUSTE", "RECTIFICATIVA",
 ]);
 
 const VALID_FISCAL_ROLES = new Set(["EMISOR", "RECEPTOR"]);
@@ -183,9 +272,7 @@ function _safeTrim(value) {
     return String(value).trim();
 }
 
-function _isGuid(value) {
-    return GUID_PATTERN.test(_safeTrim(value));
-}
+
 
 function _isFiniteNonNegative(value) {
     const number = Number(value);
@@ -209,76 +296,67 @@ function _isV5Fiscal(item) {
     return _safeTrim(item?.schemaVersion) === LEDGER_SCHEMA_VERSION_AEAT;
 }
 
-function _isValidNifEspanol(nif) {
-    const clean = _safeTrim(nif).toUpperCase().replace(/[-\s]/g, "");
-    if (!clean || clean.length < 8) return false;
-
-    if (/^\d{8}[A-Z]$/.test(clean)) {
-        const numero = Number(clean.slice(0, 8));
-        return clean.charAt(8) === NIF_LETRAS_DNI[numero % 23];
-    }
-    if (/^[XYZ]\d{7}[A-Z]$/.test(clean)) {
-        const prefijo = { X: "0", Y: "1", Z: "2" }[clean.charAt(0)];
-        const numero = Number(prefijo + clean.slice(1, 8));
-        return clean.charAt(8) === NIF_LETRAS_DNI[numero % 23];
-    }
-    if (/^[ABCDEFGHJKLMNPQRSUVW]\d{7}[0-9A-J]$/.test(clean)) {
-        return true;
-    }
-    return false;
-}
-
-function _isValidNifOrEuVat(nif) {
-    const clean = _safeTrim(nif).toUpperCase().replace(/[-\s]/g, "");
-    if (!clean) return false;
-    if (_isValidNifEspanol(clean)) return true;
-    if (clean.length >= 8 && clean.length <= 14) {
-        const prefix = clean.slice(0, 2);
-        if (EU_VAT_PREFIXES_LOCAL.includes(prefix)) {
-            const body = clean.slice(2);
-            if (/^[A-Z0-9]{5,12}$/.test(body)) return true;
-        }
-    }
-    return false;
-}
-
-const _readTaxableBase = readTaxBase;
-const _readTaxAmount = readTaxAmount;
-const _readTotalAmount = readTotalAmount;
-const _readSurchargeAmount = readSurchargeAmount;
-const _readRecipientTaxId = readRecipientTaxId;
-const _readRecipientLegalName = readRecipientLegalName;
-const _readInvoiceType = readInvoiceType;
-
 function _readBreakdownBaseAndTax(item) {
+    const breakdown = readBreakdown(item);
+    if (breakdown === undefined || breakdown === null || breakdown === "") {
+        return { hasBreakdown: false, base: null, tax: null };
+    }
+
+    let rows;
+    try {
+        rows = typeof breakdown === "string" ? JSON.parse(breakdown) : breakdown;
+    } catch (error) {
+        _schemaError("detailedBreakdown/desgloseDetallado no es JSON valido");
+    }
+    if (!Array.isArray(rows)) {
+        _schemaError("detailedBreakdown/desgloseDetallado debe ser un array");
+    }
+    if (rows.length === 0) {
+        return { hasBreakdown: false, base: null, tax: null };
+    }
+
+    const readBreakdownNumber = (row, fields, label) => {
+        let raw;
+        for (const field of fields) {
+            if (row?.[field] !== undefined && row?.[field] !== null) {
+                raw = row[field];
+                break;
+            }
+        }
+        const validType = typeof raw === "number" ||
+            (typeof raw === "string" && raw.trim() !== "");
+        const value = validType ? Number(raw) : Number.NaN;
+        if (!Number.isFinite(value)) {
+            _schemaError(`detailedBreakdown ${label} ausente o invalido`);
+        }
+        return value;
+    };
+
     let base = 0;
     let tax = 0;
-    const breakdown = readBreakdown(item);
-    if (breakdown) {
-        try {
-            const arr = typeof breakdown === "string" ? JSON.parse(breakdown) : breakdown;
-            if (Array.isArray(arr) && arr.length > 0) {
-                base = arr.reduce(
-                    (sum, d) => sum + Number(d.taxableBaseOrNonSubjectAmount ?? d.baseImponibleOImporteNoSujeto ?? d.base ?? 0),
-                    0
-                );
-                tax = arr.reduce(
-                    (sum, d) => sum + Number(d.chargedTaxAmount ?? d.cuotaRepercutida ?? d.cuota ?? 0),
-                    0
-                );
-            }
-        } catch (e) {
-            _schemaError("detailedBreakdown/desgloseDetallado no es JSON valido");
+    for (const row of rows) {
+        base += readBreakdownNumber(
+            row,
+            ["taxableBaseOrNonSubjectAmount", "baseImponibleOImporteNoSujeto", "base"],
+            "base"
+        );
+        tax += readBreakdownNumber(
+            row,
+            ["chargedTaxAmount", "cuotaRepercutida", "cuota"],
+            "cuota"
+        );
+        if (!Number.isFinite(base) || !Number.isFinite(tax)) {
+            _schemaError("detailedBreakdown contiene importes fuera de rango");
         }
     }
-    return { base, tax };
+    return { hasBreakdown: true, base, tax };
 }
 
 function _validateF1Requirements(item) {
-    if (_readInvoiceType(item) !== "F1") return;
+    if (readInvoiceType(item) !== "F1") return;
     const pf = item.fiscalPayload || item.payloadFiscal || {};
-    const taxId = _readRecipientTaxId(item) || _safeTrim(pf.nifDestinatario);
-    const legalName = _readRecipientLegalName(item) || _safeTrim(pf.nombreRazonDestinatario);
+    const taxId = readRecipientTaxId(item) || _safeTrim(pf.nifDestinatario);
+    const legalName = readRecipientLegalName(item) || _safeTrim(pf.nombreRazonDestinatario);
     const address = item.recipientAddress || pf.domicilioDestinatario || {};
 
     if (!taxId) _schemaError("Factura F1 exige recipientTaxId");
@@ -288,7 +366,7 @@ function _validateF1Requirements(item) {
 
 function _validateReverseCharge(item) {
     if (item.reverseCharge !== true) return;
-    if (_readTaxAmount(item) > 0) _schemaError("reverseCharge implica taxAmount = 0");
+    if (readTaxAmount(item) > 0) _schemaError("reverseCharge implica taxAmount = 0");
 }
 
 function _validateAjuste(item) {
@@ -308,8 +386,8 @@ function _validateFiscalPayload(item) {
     if (!eventType || !VALID_EVENT_TYPES.has(eventType)) _schemaError("eventType obligatorio y valido");
 
     if (eventType !== "CIERRE_Z") {
-        if (item.thirdPartyId != null && item.thirdPartyId !== "" && !_isGuid(item.thirdPartyId)) {
-            _schemaError("thirdPartyId debe ser un GUID valido (FK DatosFiscales)");
+        if (item.thirdPartyId != null && item.thirdPartyId !== "" && !isValidGuid(item.thirdPartyId)) {
+            _schemaError("thirdPartyId debe ser TEXT opaco; no se interpreta como FK");
         }
         // Contraparte/logistica: VENTA_LINEA/COMPRA_LINEA exigen al menos una
         // de las dos referencias operativas canonicas (producto del catalogo
@@ -317,14 +395,14 @@ function _validateFiscalPayload(item) {
         // integridad valido (cadena verificada): un asiento ya firmado y
         // cuadrado no puede reescribirse, asi que su referencia operativa se
         // audita via verificador contra el ledger, no duplicando FKs.
-        // AJUSTE/MOV_STOCK son movimientos internos sin contraparte externa.
+        // AJUSTE es un movimiento interno sin contraparte externa.
         const sealedLedgerEntry = /^[0-9a-f]{64}$/i.test(readMovementHash(item));
         if (["VENTA_LINEA", "COMPRA_LINEA"].includes(eventType)) {
-            if (!sealedLedgerEntry && !_isGuid(item.catalogId) && !_isGuid(item.thirdPartyId)) {
+            if (!sealedLedgerEntry && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {
                 _schemaError("catalogId obligatorio (FK ServiciosCatalogo)");
             }
         } else if (eventType === "RECTIFICATIVA") {
-            if (!_safeTrim(item.previousInvoiceId) && !_isGuid(item.catalogId) && !_isGuid(item.thirdPartyId)) {
+            if (!_safeTrim(item.previousInvoiceId) && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {
                 _schemaError("RECTIFICATIVA exige previousInvoiceId o contraparte fiscal");
             }
         }
@@ -334,7 +412,7 @@ function _validateFiscalPayload(item) {
         const hasSnapshot =
             (item.fiscalPayload && typeof item.fiscalPayload === "object") ||
             (item.payloadFiscal && typeof item.payloadFiscal === "object");
-        const hasFiscalCounterparty = _isGuid(item.thirdPartyId) || _isGuid(item.catalogId);
+        const hasFiscalCounterparty = isValidGuid(item.thirdPartyId) || isValidGuid(item.catalogId);
         const hasIntegrityHash = /^[0-9a-f]{64}$/i.test(readMovementHash(item));
         if (!hasAeatBreakdown && !hasSnapshot && !hasFiscalCounterparty && !hasIntegrityHash) {
             _schemaError("fiscalPayload obligatorio (snapshot AEAT)");
@@ -342,12 +420,13 @@ function _validateFiscalPayload(item) {
     }
 
     if (item.sequenceNumber !== undefined && item.sequenceNumber !== null && item.sequenceNumber !== "") {
-        if (!Number.isFinite(Number(item.sequenceNumber)) || Number(item.sequenceNumber) <= 0) {
-            _schemaError("sequenceNumber invalido (debe ser > 0)");
+        const sequenceNumber = Number(item.sequenceNumber);
+        if (!Number.isSafeInteger(sequenceNumber) || sequenceNumber <= 0) {
+            _schemaError("sequenceNumber invalido (debe ser un entero > 0)");
         }
     }
 
-    const isInternalAdjustment = eventType === "AJUSTE" || eventType === "MOV_STOCK";
+    const isInternalAdjustment = eventType === "AJUSTE";
     if (!isInternalAdjustment && !readMovementHash(item)) {
         _schemaError("hash obligatorio (cadena SHA-256)");
     }
@@ -359,6 +438,22 @@ function _validateFiscalPayload(item) {
 
 export function MovimientosCaja_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
+
+    _normalizeCmsDateTimes(item, ["generationTimestamp", "recordTimestamp", "fechaEnvioAEAT"]);
+
+    // Normalize the CMS's uppercase physical identifiers into the internal
+    // domain names before validation. The final persisted item is converted
+    // back to the exact CMS field IDs at the end of this hook.
+    _normalizeMovimientosCajaPhysicalFields(item, false);
+
+    const recordSource = _safeTrim(item.recordSource);
+    if (recordSource === TPV_LEDGER_SOURCE) {
+        normalizeMovementKeys(item);
+        _normalizeMovimientosCajaObjectFields(item);
+        assertMovimientosCajaRequiredFields(item);
+        _normalizeMovimientosCajaPhysicalFields(item, true);
+        return item;
+    }
 
     // BLOQUE DE INTEGRIDAD (v13.0, HOOK-CAJA-01/02/05): las guardas duras de
     // trazabilidad y cadena de hash se evaluan PRIMERO, antes que cualquier
@@ -379,20 +474,32 @@ export function MovimientosCaja_beforeInsert(item) {
         _schemaError("hash obligatorio (cadena SHA-256 de integridad del asiento)");
     }
 
-    const taxId = _readRecipientTaxId(item);
+    const taxId = readRecipientTaxId(item);
     if (taxId && !_isValidNifOrEuVat(taxId)) {
         _schemaError("nifDestinatario no tiene formato valido (espanol o VAT UE)");
     }
 
-    const { base, tax } = _readBreakdownBaseAndTax(item);
-    const finalBase = base > 0 ? base : _readTaxableBase(item);
-    const finalTax = tax > 0 ? tax : _readTaxAmount(item);
+    let breakdown;
+    let finalBase;
+    let finalTax;
+    let withholding;
+    let surcharge;
+    let total;
+    try {
+        breakdown = _readBreakdownBaseAndTax(item);
+        finalBase = breakdown.hasBreakdown ? breakdown.base : readTaxBase(item);
+        finalTax = breakdown.hasBreakdown ? breakdown.tax : readTaxAmount(item);
+        withholding = _readOptionalMovementNumber(item, "irpfWithholdingAmount");
+        surcharge = readSurchargeAmount(item);
+        total = readTotalAmount(item);
+    } catch (error) {
+        if (error?.code === "MOVEMENT_NUMERIC_FIELD_INVALID") {
+            _schemaError(error.message);
+        }
+        throw error;
+    }
 
-    const withholding = Number(item.irpfWithholdingAmount) || 0;
-    const surcharge = _readSurchargeAmount(item);
-    const total = _readTotalAmount(item);
-
-    if (finalBase > 0 || finalTax > 0 || withholding > 0 || surcharge > 0) {
+    if (finalBase !== 0 || finalTax !== 0 || withholding !== 0 || surcharge !== 0) {
         const role = _safeTrim(item.fiscalRole).toUpperCase() || FISCAL_ROLE.EMISOR;
         const withholdingFactor = role === FISCAL_ROLE.RECEPTOR ? 1 : -1;
         const expected = _roundItem(finalBase + finalTax + surcharge + withholdingFactor * withholding);
@@ -410,19 +517,12 @@ export function MovimientosCaja_beforeInsert(item) {
     _validateFiscalRole(item);
     _validateFiscalPayload(item);
 
-    const breakdownArr = readBreakdown(item);
-    if (Array.isArray(breakdownArr) && breakdownArr.length > 0) {
-        let sumBase = 0;
-        let sumTax = 0;
-        for (const d of breakdownArr) {
-            sumBase += Number(d.taxableBaseOrNonSubjectAmount ?? d.base ?? 0);
-            sumTax += Number(d.chargedTaxAmount ?? d.cuota ?? 0);
+    if (breakdown.hasBreakdown) {
+        if (Math.abs(_roundItem(breakdown.base) - finalBase) > 0.02) {
+            _schemaError(`desgloseDetallado.base (${breakdown.base}) no cuadra con cabecera (${finalBase})`);
         }
-        if (Math.abs(_roundItem(sumBase) - finalBase) > 0.02) {
-            _schemaError(`desgloseDetallado.base (${sumBase}) no cuadra con cabecera (${finalBase})`);
-        }
-        if (Math.abs(_roundItem(sumTax) - finalTax) > 0.02) {
-            _schemaError(`desgloseDetallado.cuota (${sumTax}) no cuadra con cabecera (${finalTax})`);
+        if (Math.abs(_roundItem(breakdown.tax) - finalTax) > 0.02) {
+            _schemaError(`desgloseDetallado.cuota (${breakdown.tax}) no cuadra con cabecera (${finalTax})`);
         }
     }
 
@@ -434,15 +534,91 @@ export function MovimientosCaja_beforeInsert(item) {
         }
     }
 
+    _normalizeMovimientosCajaObjectFields(item);
+    assertMovimientosCajaRequiredFields(item);
+    _normalizeMovimientosCajaPhysicalFields(item, true);
     return item;
 }
 
-export function MovimientosCaja_beforeUpdate() {
-    _fiscalError("Modificacion de MovimientosCaja prohibida por normativa fiscal (append-only). Use eventType=AJUSTE.");
+export function MovimientosCaja_beforeUpdate(item) {
+    throw createActionableError({
+        code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
+        userMessage: "No se puede modificar un movimiento de caja.",
+        technicalDetail: "MovimientosCaja es un ledger append-only.",
+        remediation: [
+            "Registrar una devolución o ajuste compensatorio.",
+            "Usar el flujo TPV correspondiente.",
+            "Conservar el registro histórico original.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function MovimientosCaja_beforeRemove() {
-    _fiscalError("Borrado de MovimientosCaja prohibido por normativa fiscal");
+    throw createActionableError({
+        code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
+        userMessage: "No se puede borrar un movimiento de caja.",
+        technicalDetail: "MovimientosCaja es un ledger append-only.",
+        remediation: [
+            "Registrar una devolución o ajuste compensatorio.",
+            "Usar el flujo TPV correspondiente.",
+            "Conservar el registro histórico original.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
+}
+
+export function LibroAsientosContablesDetalle_beforeInsert(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        _schemaError("LibroAsientosContablesDetalle item invalido");
+    }
+    _normalizeCmsDateTime(item, "recordTimestamp");
+    assertAccountingLedgerRecord(item);
+    return item;
+}
+
+export function LibroAsientosContablesDetalle_beforeUpdate(item) {
+    throw createActionableError({
+        code: "ACCOUNTING_LEDGER_APPEND_ONLY",
+        userMessage: "No se puede modificar un asiento contable.",
+        technicalDetail: "El libro contable es append-only.",
+        remediation: [
+            "Registrar una rectificación formal.",
+            "No modificar el asiento original.",
+            "Consultar el traceId en los registros técnicos.",
+        ],
+        contextSnapshot: {
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
+}
+
+export function LibroAsientosContablesDetalle_beforeRemove() {
+    throw createActionableError({
+        code: "ACCOUNTING_LEDGER_APPEND_ONLY",
+        userMessage: "No se puede borrar un asiento contable.",
+        technicalDetail: "El libro contable es append-only.",
+        remediation: [
+            "Registrar una rectificación formal.",
+            "No modificar el asiento original.",
+            "Consultar el traceId en los registros técnicos.",
+        ],
+        contextSnapshot: {
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
@@ -451,26 +627,47 @@ export function MovimientosCaja_beforeRemove() {
 
 export function HistoricoCierresZ_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
-    if (!_safeTrim(item.traceId)) _schemaError("traceId obligatorio en HistoricoCierresZ (trazabilidad del cierre)");
+    _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
+    assertHistoricoCierresZ(item);
     return item;
 }
 
-export function HistoricoCierresZ_beforeUpdate(item, context) {
-    const previous = context?.previous || context?.original || {};
-    const hasSnapshot = Boolean(context && (context.previous || context.original));
-    const changes = Object.keys(item || {})
-        .filter((key) => key !== "_id")
-        .filter((key) => !hasSnapshot || String(previous[key]) !== String(item[key]));
-
-    const onlySignatureFields = changes.every((key) => ALLOWED_Z_UPDATE_FIELDS.has(key));
-    if (!onlySignatureFields) {
-        _fiscalError("HistoricoCierresZ es append-only: solo se permite signature/verification desde recovery.");
-    }
-    return item;
+// Wix Data beforeUpdate hook: https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update
+export function HistoricoCierresZ_beforeUpdate(item) {
+    throw createActionableError({
+        code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
+        userMessage: "Los cierres Z históricos son append-only y no se pueden modificar.",
+        technicalDetail: "HistoricoCierresZ es un registro de cierre append-only.",
+        remediation: [
+            "Conservar el cierre original y su evidencia.",
+            "Registrar cualquier corrección mediante un asiento o evento rectificativo trazable.",
+            "No alterar importes, firma ni fecha del cierre original.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function HistoricoCierresZ_beforeRemove() {
-    _fiscalError("Borrado de HistoricoCierresZ prohibido: registro fiscal append-only");
+    throw createActionableError({
+        code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
+        userMessage: "Los cierres Z históricos son append-only y no se pueden borrar.",
+        technicalDetail: "HistoricoCierresZ conserva la evidencia de cierre y su cadena de auditoría.",
+        remediation: [
+            "Conservar el cierre original y su evidencia.",
+            "Registrar cualquier corrección mediante un asiento o evento rectificativo trazable.",
+            "No eliminar ni reconstruir el cierre histórico.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
@@ -479,44 +676,166 @@ export function HistoricoCierresZ_beforeRemove() {
 
 export function RegistrosHorariosStaff_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
-    if (!_safeTrim(item.traceId)) _schemaError("traceId obligatorio en RegistrosHorariosStaff (RD 8/2019 trazabilidad)");
+    _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
+    assertRegistrosHorariosStaff(item);
     return item;
 }
 
-export function RegistrosHorariosStaff_beforeUpdate() {
-    _fiscalError("Modificacion de RegistrosHorariosStaff prohibida: registro horario append-only (RD 8/2019).");
+export function RegistrosHorariosStaff_beforeUpdate(item) {
+    throw createActionableError({
+        code: "STAFF_TIME_LEDGER_APPEND_ONLY",
+        userMessage: "Los registros horarios son append-only y no se pueden modificar.",
+        technicalDetail: "RegistrosHorariosStaff es un ledger laboral append-only.",
+        remediation: [
+            "Registrar una rectificación horaria trazable.",
+            "Conservar el registro original y su firma.",
+            "No sobrescribir la evidencia de jornada.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
+            operation: "UPDATE",
+            recordId: _safeTrim(item?._id) || null,
+        },
+        retryable: false,
+    });
 }
 
 export function RegistrosHorariosStaff_beforeRemove() {
-    _fiscalError("Borrado de RegistrosHorariosStaff prohibido: registro horario append-only (RD 8/2019)");
+    throw createActionableError({
+        code: "STAFF_TIME_LEDGER_APPEND_ONLY",
+        userMessage: "Los registros horarios son append-only y no se pueden borrar.",
+        technicalDetail: "RegistrosHorariosStaff conserva la evidencia laboral de jornada.",
+        remediation: [
+            "Registrar una rectificación horaria trazable.",
+            "Conservar el registro original y su firma.",
+            "No sobrescribir ni eliminar la evidencia de jornada.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
+            operation: "REMOVE",
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
 // BLOQUE 4 - CAJA ACTUAL
 // =============================================================================
 
-export function CajaActual_beforeInsert(item) {
-    if (!item || typeof item !== "object") return item;
-    const key = _safeTrim(item.singletonKey || item._id);
-    if (key !== "CAJA_PRINCIPAL" && key !== "CAJA_SEQ") {
-        _schemaError("singletonKey en CajaActual debe ser 'CAJA_PRINCIPAL' o 'CAJA_SEQ'");
+function _normalizeCajaSequenceCounters(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        return item;
+    }
+
+    const value = item.sequenceCounters;
+    if (value === undefined || value === null) {
+        return item;
+    }
+
+    let parsed = value;
+    if (typeof value === "string") {
+        try {
+            parsed = JSON.parse(value);
+        } catch {
+            _schemaError("CajaActual.sequenceCounters debe ser un objeto JSON valido");
+        }
+    }
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        _schemaError("CajaActual.sequenceCounters debe ser un objeto JSON valido");
+    }
+
+    item.sequenceCounters = parsed;
+    return item;
+}
+
+function _clearStaleCajaClosedAt(item) {
+    if (_safeTrim(item?.cashRegisterStatus).toUpperCase() !== "ABIERTA" ||
+        !item?.openedAt || !item?.closedAt) return item;
+    const openedAt = item.openedAt instanceof Date ? item.openedAt : new Date(item.openedAt);
+    const closedAt = item.closedAt instanceof Date ? item.closedAt : new Date(item.closedAt);
+    if (!Number.isNaN(openedAt.getTime()) &&
+        !Number.isNaN(closedAt.getTime()) &&
+        closedAt.getTime() < openedAt.getTime()) {
+        item.closedAt = null;
     }
     return item;
 }
 
-export function CajaActual_beforeUpdate(item, context) {
-    const previous = context?.original || {};
-    const prevSeq = previous?.sequenceCounters;
-    const nextSeq = item?.sequenceCounters;
+export function CajaActual_beforeInsert(item) {
+    if (!item || typeof item !== "object") return item;
+    _normalizeCmsDateTimes(item, ["openedAt", "closedAt", "lastMovementAt"]);
+    _normalizeCajaSequenceCounters(item);
+    _clearStaleCajaClosedAt(item);
+    assertCajaActualRecord(item);
+    const key = _safeTrim(item.singletonKey || item._id);
+    if (key !== "CAJA_PRINCIPAL") {
+        _schemaError("CajaActual es SINGLE_ITEM: solo admite el singleton 'CAJA_PRINCIPAL'");
+    }
+    return item;
+}
 
-    if (JSON.stringify(prevSeq || {}) !== JSON.stringify(nextSeq || {}) && item?._id !== "CAJA_SEQ") {
-        log.warn("CajaActual_beforeUpdate: sequenceCounters modified on non-CAJA_SEQ document", { _id: item?._id });
+export async function CajaActual_beforeUpdate(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        _schemaError("CajaActual beforeUpdate requiere un item valido");
+    }
+    const itemId = _safeTrim(item._id);
+    if (!itemId) _schemaError("CajaActual beforeUpdate requiere _id para recuperar el estado previo");
+
+    // Wix UpdateHookContext documents collectionName, userId and userRole;
+    // it does not provide context.original. Read the persisted item directly.
+    const persisted = await getItem(
+        BUSINESS_COLLECTIONS.CAJA_ACTUAL,
+        itemId,
+        CONSISTENCY.STRONG
+    );
+    if (!persisted || String(persisted._id || "") !== itemId) {
+        _schemaError("CajaActual beforeUpdate no pudo recuperar el estado previo");
+    }
+
+    _normalizeCmsDateTimes(item, ["openedAt", "closedAt", "lastMovementAt"]);
+    const previous = { ...persisted };
+    _normalizeCajaSequenceCounters(previous);
+    _normalizeCajaSequenceCounters(item);
+    if (item.sequenceCounters === undefined && typeof persisted.sequenceCounters === "string") {
+        item.sequenceCounters = previous.sequenceCounters;
+    }
+    const merged = { ...previous, ...item };
+    _clearStaleCajaClosedAt(merged);
+    if (merged.closedAt === null && _safeTrim(merged.cashRegisterStatus).toUpperCase() === "ABIERTA") {
+        item.closedAt = null;
+    }
+    assertCajaActualRecord(merged);
+    const prevSeq = { ...(previous?.sequenceCounters || {}) };
+    const nextSeq = { ...((item?.sequenceCounters ?? previous?.sequenceCounters) || {}) };
+
+    // The single CajaActual principal stores both fiscal counters and
+    // projection idempotency metadata; keep appliedMovementIds independent.
+    delete prevSeq.appliedMovementIds;
+    delete nextSeq.appliedMovementIds;
+
+    if (
+        JSON.stringify(prevSeq) !== JSON.stringify(nextSeq) &&
+        _safeTrim(item?.singletonKey) !== "CAJA_PRINCIPAL"
+    ) {
+        log.warn("CajaActual_beforeUpdate: sequenceCounters modified outside CAJA_PRINCIPAL", { _id: item?._id });
     }
     return item;
 }
 
 export function CajaActual_beforeRemove() {
-    throw new Error("SINGLETON_PROTECTED: No se puede eliminar el estado de caja");
+    throw createActionableError({
+        code: "CMS_DELETE_PROHIBITED",
+        userMessage: "No está permitido borrar registros.",
+        technicalDetail: "CajaActual is a required operational singleton.",
+        remediation: [
+            "Conservar el singleton y actualizar su estado mediante el flujo de caja.",
+            "No crear un segundo singleton.",
+            "Registrar cualquier corrección mediante una actualización trazable.",
+        ],
+        contextSnapshot: { collection: BUSINESS_COLLECTIONS.CAJA_ACTUAL, operation: "REMOVE" },
+        retryable: false,
+    });
 }
 
 // =============================================================================
@@ -532,349 +851,583 @@ export function ServiciosCatalogo_beforeUpdate(item) {
 }
 
 function _validateServiciosCatalogoSchema(item = {}) {
+    // Normalize historical caller aliases into the physical CMS keys and remove
+    // the aliases before the document reaches Wix Data.
+    if (!item.itemNature && item.naturalezaItem) item.itemNature = item.naturalezaItem;
+    if (!item.codigoImpuesto && item.taxCode) item.codigoImpuesto = item.taxCode;
+    delete item.naturalezaItem;
+    delete item.taxCode;
+
+    const serviceReference = _safeTrim(item.serviceId);
+    const pricingPlanReference = _safeTrim(item.pricingPlanId);
+    let catalogEntryType = _safeTrim(item.catalogEntryType).toUpperCase();
+    if (!catalogEntryType) {
+        if (serviceReference && isValidGuid(serviceReference) && !pricingPlanReference) {
+            catalogEntryType = CATALOG_ENTRY_TYPE.SERVICE;
+        } else if (!serviceReference && pricingPlanReference && isValidGuid(pricingPlanReference)) {
+            catalogEntryType = CATALOG_ENTRY_TYPE.PRICING_PLAN;
+        } else {
+            _schemaError("catalogEntryType no se puede inferir sin una identidad unica de servicio o plan");
+        }
+        item.catalogEntryType = catalogEntryType;
+    } else {
+        item.catalogEntryType = catalogEntryType;
+    }
+    if (!Object.values(CATALOG_ENTRY_TYPE).includes(catalogEntryType)) {
+        _schemaError("catalogEntryType invalido");
+    }
+    if (catalogEntryType === CATALOG_ENTRY_TYPE.SERVICE &&
+        (!isValidGuid(serviceReference) || pricingPlanReference)) {
+        _schemaError("SERVICE requiere serviceId GUID y no admite pricingPlanId");
+    }
+    if (catalogEntryType === CATALOG_ENTRY_TYPE.PRICING_PLAN &&
+        (!isValidGuid(pricingPlanReference) || serviceReference)) {
+        _schemaError("PRICING_PLAN requiere pricingPlanId GUID y no admite serviceId");
+    }
+
     const serviceId = _safeTrim(item.serviceId || item._id);
     const linkedPhases = _safeTrim(item.linkedPhases);
-    const allowCombine = item.allowCombine === true;
+    const isServiceCatalogEntry = catalogEntryType === CATALOG_ENTRY_TYPE.SERVICE;
+    const allowCombine = isServiceCatalogEntry ? parseAllowCombine(item.allowCombine) : false;
 
-    if (item.serviceId && !_isGuid(item.serviceId)) _schemaError("serviceId debe ser un GUID valido");
-    if (allowCombine && !linkedPhases) _schemaError("Servicio dual requiere linkedPhases");
-    if (linkedPhases && !_isGuid(linkedPhases)) _schemaError("linkedPhases debe ser un GUID valido");
+    if (isServiceCatalogEntry && allowCombine === null) {
+        _schemaError("allowCombine debe ser booleano true/false o el texto true");
+    }
+    if (isServiceCatalogEntry) item.allowCombine = allowCombine;
+
+    if (item.serviceId && !isValidGuid(item.serviceId)) _schemaError("serviceId debe ser un GUID valido");
+    if (isServiceCatalogEntry && allowCombine && !linkedPhases) _schemaError("Servicio dual requiere linkedPhases");
+    if (linkedPhases && !isValidGuid(linkedPhases)) _schemaError("linkedPhases debe ser un GUID valido");
     if (linkedPhases && linkedPhases === serviceId) _schemaError("linkedPhases no puede referenciar al propio servicio");
 
-    const itemNature = _safeTrim(item.itemNature || item.naturalezaItem).toUpperCase();
+    const itemNature = _safeTrim(item.itemNature).toUpperCase();
     if (itemNature && !VALID_ITEM_NATURES.has(itemNature)) _schemaError("itemNature invalido");
 
-    const taxCode = _safeTrim(item.taxCode || item.codigoImpuesto).toUpperCase();
-    if (taxCode && !VALID_TAX_CODES.has(taxCode)) _schemaError("taxCode invalido");
+    const taxCode = _safeTrim(item.codigoImpuesto).toUpperCase();
+    if (taxCode && !VALID_TAX_CODES.has(taxCode)) _schemaError("codigoImpuesto invalido");
 
-    if (allowCombine && (typeof item.exposureDuration !== "number" || !_isFiniteNonNegative(item.exposureDuration))) {
-        _schemaError("Servicio dual requiere exposureDuration explicito como numero no negativo");
-    }
+    if (isServiceCatalogEntry) {
+        const phase1Duration = readNonNegativeMinutes(item.phase1Duration);
+        if (phase1Duration === null) {
+            _schemaError("phase1Duration debe ser explicito y no negativo");
+        }
+        item.phase1Duration = phase1Duration;
 
-    const phase1Duration = Number(item.phase1Duration) || 0;
-    const exposureDuration = item.exposureDuration === undefined || item.exposureDuration === null || item.exposureDuration === ""
-        ? 0
-        : Number(item.exposureDuration);
-    const phase2Duration = Number(item.phase2Duration) || 0;
-    const totalDuration = Number(item.totalDuration) || 0;
-
-    if (!_isFiniteNonNegative(phase1Duration) || !_isFiniteNonNegative(exposureDuration) || !_isFiniteNonNegative(phase2Duration) || !_isFiniteNonNegative(totalDuration)) {
-        _schemaError("Las duraciones deben ser numeros no negativos");
-    }
-
-    if (allowCombine && totalDuration === 0) {
-        const inferred = phase1Duration + exposureDuration + phase2Duration;
-        if (inferred > 0) item.totalDuration = inferred;
-    }
-
-    if (allowCombine && totalDuration > 0) {
-        const expectedDuration = phase1Duration + exposureDuration + phase2Duration;
-        if (expectedDuration > 0 && Math.abs(totalDuration - expectedDuration) > 1) {
-            _schemaError(`totalDuration (${totalDuration}) no coincide con la suma de fases (${expectedDuration})`);
+        if (allowCombine) {
+            const exposureDuration = readNonNegativeMinutes(item.exposureDuration);
+            const phase2Duration = readNonNegativeMinutes(item.phase2Duration);
+            const totalDuration = readNonNegativeMinutes(item.totalDuration);
+            if (exposureDuration === null || phase2Duration === null || totalDuration === null) {
+                _schemaError("Servicio dual requiere phase1Duration, exposureDuration explicito, phase2Duration y totalDuration explicitos y no negativos");
+            }
+            const expectedDuration = phase1Duration + exposureDuration + phase2Duration;
+            if (totalDuration !== expectedDuration) {
+                _schemaError(
+                    `totalDuration (${totalDuration}) debe coincidir exactamente con la suma de fases (${expectedDuration})`
+                );
+            }
+            item.exposureDuration = exposureDuration;
+            item.phase2Duration = phase2Duration;
+            item.totalDuration = totalDuration;
+        } else {
+            const hasTotalDuration =
+                item.totalDuration !== undefined &&
+                item.totalDuration !== null &&
+                item.totalDuration !== "";
+            const storedTotalDuration = hasTotalDuration
+                ? readNonNegativeMinutes(item.totalDuration)
+                : null;
+            if (hasTotalDuration && storedTotalDuration === null) {
+                _schemaError("totalDuration debe ser numerico finito no negativo");
+            }
+            if (storedTotalDuration !== null && storedTotalDuration > 0 && storedTotalDuration !== phase1Duration) {
+                _schemaError("totalDuration de un servicio simple debe coincidir con phase1Duration");
+            }
+            item.totalDuration = phase1Duration;
+            delete item.exposureDuration;
+            delete item.phase2Duration;
         }
     }
-
     return item;
 }
 
 // =============================================================================
-// BLOQUE 11 - DATOS FISCALES
-// =============================================================================
-
-export function DatosFiscales_beforeInsert(item) {
-    if (!item || typeof item !== "object") return item;
-
-    const recordTypeEarly = _safeTrim(item.recordType).toUpperCase();
-    if (recordTypeEarly === "CONFIG_SISTEMA") return _applyConfigSistemaRules(item);
-
-    const taxId = _safeTrim(item.taxId || item.nifCif);
-    if (!taxId || !_isValidNifOrEuVat(taxId)) _schemaError("taxId obligatorio y valido (espanol o VAT UE)");
-
-    const legalName = _safeTrim(item.legalName || item.razonSocial);
-    if (!legalName) _schemaError("legalName obligatoria");
-
-    const type = _safeTrim(item.thirdPartyType || item.tipoTercero).toUpperCase();
-    if (!type || !VALID_THIRD_PARTY_TYPES.has(type)) {
-        _schemaError("thirdPartyType invalido (CLIENTE, PROVEEDOR, STAFF, AAPP, MIXTO, EMISOR)");
-    }
-
-    if (type === "STAFF") {
-        const bookingsResourceId = _safeTrim(item.bookingsResourceId || item.resourceIdBookings);
-        const memberId = _safeTrim(item.memberId);
-        if (!_isGuid(bookingsResourceId)) _schemaError("thirdPartyType=STAFF exige bookingsResourceId GUID");
-        if (!memberId) _schemaError("thirdPartyType=STAFF exige memberId");
-    }
-
-    return item;
-}
-
-export function DatosFiscales_beforeUpdate(item) {
+// MapaStaff is the live discriminated master for STAFF, TERCERO, GESTORIA and CONFIG_SISTEMA.
+export function MapaStaff_beforeInsert(item) {
     if (!item || typeof item !== "object") return item;
     const recordType = _safeTrim(item.recordType).toUpperCase();
     if (recordType === "CONFIG_SISTEMA") return _applyConfigSistemaRules(item);
-
-    const taxId = _safeTrim(item.taxId || item.nifCif);
-    if (taxId && !_isValidNifOrEuVat(taxId)) _schemaError("taxId invalido en update");
+    assertMapaStaffRecord(item);
     return item;
 }
 
-export function DatosFiscales_beforeRemove(item) {
-    const id = _safeTrim(item?._id);
-    const recType = _safeTrim(item?.recordType).toUpperCase();
-    if (id === "CONFIG_SISTEMA_FISCAL" || recType === "CONFIG_SISTEMA") {
-        _fiscalError("SINGLETON_PROTECTED: No se puede eliminar el singleton CONFIG_SISTEMA de DatosFiscales");
-    }
-    return item;
-}
-
-// =============================================================================
-// BLOQUE 13 - LIBRO ASIENTOS CONTABLES DETALLE (SSOT V2, v5011)
-// =============================================================================
-
-const VALID_LIBRO_ORIGEN_TIPOS = new Set([
-    "ASIENTOCONTABLE", "EVENTOSISTEMAFACTURACION",
-    "MOVIMIENTOCAJA", "CIERREZ", "RECTIFICATIVA",
-]);
-
-const LIBRO_LEGACY_WRITE_FIELDS = [
-    "entryHash", "fiscalPayloadSnapshot", "computerSystemId",
-    // MATRIZ v15 Bloque 2 (campos eliminados): debit/credit quedan erradicados
-    // por duplicidad; la partida doble se expresa con debitAmount/creditAmount.
-    "debit", "credit",
-];
-
-export function LibroAsientosContablesDetalle_beforeInsert(item) {
+export function MapaStaff_beforeUpdate(item) {
     if (!item || typeof item !== "object") return item;
-
-    if (!_safeTrim(item.traceId)) _schemaError("traceId obligatorio en el libro definitivo (trazabilidad)");
-
-    // Legacy debit/credit are forbidden even when the rest of the AEAT
-    // extension is absent; otherwise missing canonical amounts mask the
-    // actual contract violation.
-    for (const legacyField of ["debit", "credit"]) {
-        if (item[legacyField] !== undefined && item[legacyField] !== null) {
-            _schemaError(`Campo legacy "${legacyField}" prohibido; use debitAmount/creditAmount canonicos`);
-        }
-    }
-
-    // MATRIZ v15: claves canonicas debitAmount/creditAmount (debit/credit
-    // erradicados por duplicidad; ver LIBRO_LEGACY_WRITE_FIELDS).
-    const debit = Number(item.debitAmount);
-    const credit = Number(item.creditAmount);
-    if (!Number.isFinite(debit)) {
-        _schemaError("debitAmount obligatorio (partida doble PGC: debe > 0)");
-    }
-    if (!Number.isFinite(credit)) {
-        _schemaError("creditAmount obligatorio (partida doble PGC: debe > 0)");
-    }
-    if (Number.isFinite(debit) && Number.isFinite(credit) && Math.abs(debit - credit) > 0.005) {
-        _schemaError(`Partida descuadrada: debitAmount (${debit}) != creditAmount (${credit}) (PGC cuadre estricto)`);
-    }
-
-    const hasAeatExtension = _safeTrim(item.origenTipo) || item.payloadFiscal || item.desgloseDetallado;
-    if (hasAeatExtension) {
-        for (const legacyField of LIBRO_LEGACY_WRITE_FIELDS) {
-            if (item[legacyField] !== undefined && item[legacyField] !== null) {
-                _schemaError(`Campo legacy "${legacyField}" prohibido en escrituras nuevas; use su equivalente canonico SSOT V2`);
-            }
-        }
-
-        const origenTipo = _safeTrim(item.origenTipo);
-        if (!origenTipo || !VALID_LIBRO_ORIGEN_TIPOS.has(origenTipo)) {
-            _schemaError("origenTipo obligatorio y valido (ASIENTOCONTABLE, EVENTOSISTEMAFACTURACION, MOVIMIENTOCAJA, CIERREZ, RECTIFICATIVA)");
-        }
-        if (!_safeTrim(item.origenRegistro)) _schemaError("origenRegistro obligatorio");
-        if (!_safeTrim(item.recordHash)) _schemaError("recordHash obligatorio (cadena SHA-256)");
-
-        const pf = item.payloadFiscal;
-        if (!pf || typeof pf !== "object") {
-            _schemaError("payloadFiscal obligatorio (snapshot AEAT)");
-        } else {
-            if (_safeTrim(pf.numSerieFactura) === "" && _safeTrim(pf.descripcionOperacion) === "") {
-                _schemaError("payloadFiscal exige al menos numSerieFactura o descripcionOperacion");
-            }
-        }
-
-        const breakdown = item.desgloseDetallado ?? pf?.desgloseDetallado;
-        if (breakdown !== undefined && breakdown !== null && !Array.isArray(breakdown)) {
-            _schemaError("desgloseDetallado debe ser un array (claves AEAT en espanol)");
-        }
-
-        if (_safeTrim(item.idSistemaInformatico) === "" && _safeTrim(pf?.sistemaInformatico?.idSistemaInformatico) === "") {
-            _schemaError("idSistemaInformatico obligatorio");
-        }
-    }
-
-    if (item.bookingId !== undefined && item.bookingId !== null && !_isGuid(item.bookingId)) _schemaError("bookingId debe ser un GUID valido");
-    if (item.orderId !== undefined && item.orderId !== null && !_isGuid(item.orderId)) _schemaError("orderId debe ser un GUID valido");
-    if (item.resourceId !== undefined && item.resourceId !== null && !_isGuid(item.resourceId)) _schemaError("resourceId debe ser un GUID valido");
-
+    const recordType = _safeTrim(item.recordType).toUpperCase();
+    if (recordType === "CONFIG_SISTEMA") return _applyConfigSistemaRules(item);
+    assertMapaStaffRecord(item, { partial: true });
     return item;
 }
 
-export function LibroAsientosContablesDetalle_beforeUpdate() {
-    _fiscalError("Modificacion de LibroAsientosContablesDetalle prohibida (append-only). Use una linea RECTIFICATIVA.");
+export function MapaStaff_beforeRemove() {
+    throw createActionableError({
+        code: "CMS_DELETE_PROHIBITED",
+        userMessage: "No está permitido borrar registros.",
+        technicalDetail: "MapaStaff identity and fiscal configuration records are retained.",
+        remediation: [
+            "Actualizar el registro existente mediante el flujo autorizado.",
+            "Conservar la identidad y trazabilidad previas.",
+            "Añadir un nuevo registro cuando la operación represente una nueva entidad.",
+        ],
+        contextSnapshot: { collection: BUSINESS_COLLECTIONS.MAPA_STAFF, operation: "REMOVE" },
+        retryable: false,
+    });
 }
 
-export function LibroAsientosContablesDetalle_beforeRemove() {
-    _fiscalError("Borrado de LibroAsientosContablesDetalle prohibido: registro contable append-only (PGC / Ley 11/2021)");
-}
-
-// =============================================================================
-// BLOQUE 14 - DATOS FISCALES: singleton CONFIG_SISTEMA (SSOT V2, v5011)
-// =============================================================================
-
-const DATOS_FISCALES_LEGACY_WRITE_FIELDS = [
+const MAPA_STAFF_CONFIG_FORBIDDEN_FIELDS = [
     "producerTaxId", "producerLegalName", "computerSystemId",
     "installationNumber", "possibleUseMultiOT", "possibleUseOnlyVerifactu",
-    "multipleOTIndicator", "verifactuStartDate",
+    "multipleOTIndicator", "verifactuStartDate", "nifProductor",
+    "nombreRazonProductor", "idSistemaInformatico", "sistemaInformaticoNombre",
+    "numeroInstalacion", "tipoUsoPosibleSoloVerifactu", "bookingsResourceId",
+    "resourceIdBookings", "memberId", "registrationTraceId",
 ];
 
 function _applyConfigSistemaRules(item) {
-    for (const legacyField of DATOS_FISCALES_LEGACY_WRITE_FIELDS) {
-        if (item[legacyField] !== undefined && item[legacyField] !== null) {
-            _schemaError(`Campo legacy "${legacyField}" prohibido en DatosFiscales CONFIG_SISTEMA`);
+    for (const field of MAPA_STAFF_CONFIG_FORBIDDEN_FIELDS) {
+        if (item[field] !== undefined && item[field] !== null) {
+            _schemaError(`Campo "${field}" no permitido en MapaStaff CONFIG_SISTEMA`);
         }
     }
-    for (const required of ["nifProductor", "nombreRazonProductor", "idSistemaInformatico"]) {
-        if (!_isValidNifOrEuVat(item[required]) && _safeTrim(item[required]) === "") {
-            _schemaError(`${required} obligatorio en el singleton CONFIG_SISTEMA`);
-        }
+    if (!item._id) item._id = "CONFIG_SISTEMA_FISCAL";
+    if (_safeTrim(item._id) !== "CONFIG_SISTEMA_FISCAL") {
+        _schemaError("CONFIG_SISTEMA debe usar el ID singleton CONFIG_SISTEMA_FISCAL");
     }
+    if (item.taxId != null) item.taxId = _safeTrim(item.taxId);
+    if (item.thirdPartyType != null) item.thirdPartyType = _safeTrim(item.thirdPartyType);
+    if (item.fechaInicioVerifactu != null && item.fechaInicioVerifactu !== "") {
+        const value = item.fechaInicioVerifactu instanceof Date
+            ? item.fechaInicioVerifactu.toISOString().slice(0, 10)
+            : _safeTrim(item.fechaInicioVerifactu);
+        if (!value) _schemaError("fechaInicioVerifactu no puede contener solo espacios");
+        item.fechaInicioVerifactu = value;
+    }
+    assertMapaStaffRecord(item);
     return item;
 }
 
-// =============================================================================
 // BLOQUE 7 - CONTROL OPERATIVO (ADR-05, SSOT v13.0)
 // =============================================================================
 
 // WEBHOOK_EVENT is an immutable audit record. DISPLAY_TOKEN is an ephemeral
 // bearer credential and must be atomically removable for one-use consumption.
-const APPEND_ONLY_CONTROL_TYPES = new Set(["WEBHOOK_EVENT"]);
 
-// MATRIZ v15 Bloque 2 (campos eliminados de ControlOperativo): payloadJson ->
-// payload (objeto estructurado canonico), createdAt/updatedAt -> campos
-// nativos Wix (_createdDate/_updatedDate). Normalizacion destructiva en la
-// frontera de persistencia: los docs historicos con payloadJson se promueven
-// a "payload" (parseado si es JSON valido; crudos como objeto si no) y las
-// claves duplicadas de fechas se eliminan. Cero alias sobrevive al CMS.
-export function normalizeControlKeys(item) {
-    if (!item || typeof item !== "object") return item;
-    if ("payloadJson" in item) {
-        const legacyVal = item.payloadJson;
-        delete item.payloadJson;
-        if (legacyVal !== undefined && legacyVal !== null && legacyVal !== "") {
-            let parsed = null;
-            if (typeof legacyVal === "string") {
-                try { parsed = JSON.parse(legacyVal); } catch (_e) { parsed = null; }
-            } else if (typeof legacyVal === "object") {
-                parsed = legacyVal;
+/**
+ * Reads only the canonical structured payload. Retired fields are rejected
+ * at the CMS write boundary and are not interpreted here.
+ */
+export function readControlPayload(doc) {
+    if (!doc || typeof doc !== "object") return {};
+    return doc.payload && typeof doc.payload === "object" && !Array.isArray(doc.payload)
+        ? doc.payload
+        : {};
+}
+
+function _assertTpvFiscalOptionalFields(item) {
+    if (item.confirmedAt !== undefined && item.confirmedAt !== null) {
+        const date = item.confirmedAt instanceof Date ? item.confirmedAt : new Date(item.confirmedAt);
+        if (Number.isNaN(date.getTime())) _schemaError("TPV_CONFIRMED_AT_INVALID");
+        item.confirmedAt = date;
+    }
+    if (item.fiscalRecipient !== undefined && item.fiscalRecipient !== null) {
+        const recipient = item.fiscalRecipient;
+        if (!recipient || typeof recipient !== "object" || Array.isArray(recipient) ||
+            typeof recipient.taxId !== "string" || !recipient.taxId.trim() ||
+            typeof recipient.legalName !== "string" || !recipient.legalName.trim() ||
+            !_isValidNifOrEuVat(recipient.taxId.trim())) {
+            _schemaError("TPV_FISCAL_RECIPIENT_INVALID");
+        }
+        item.fiscalRecipient = { taxId: recipient.taxId.trim().toUpperCase(), legalName: recipient.legalName.trim() };
+    }
+}
+
+export function TransaccionesTPV_beforeInsert(item) {
+    const normalized = { ...item };
+    _assertTpvFiscalOptionalFields(normalized);
+    try {
+        assertTransaccionesTPVRecord(normalized);
+        return normalized;
+    } catch (error) {
+        _schemaError(error?.message || "TPV_COMMERCIAL_RECORD_INVALID");
+    }
+}
+
+const TPV_TRANSACTION_IMMUTABLE_FIELDS = Object.freeze([
+    "_id", "sessionId", "customerContactId", "lineas",
+    "subtotalNeto", "subtotalNetoMinor", "impuestosTotal", "impuestosTotalMinor",
+    "totalVenta", "totalVentaMinor", "operatorId", "operatorResourceId",
+    "createdAt", "sourceType", "recordTimestamp", "requestFingerprint", "fiscalRecipient",
+    "currency", "traceId",
+]);
+
+const TPV_TRANSACTION_MUTABLE_FIELDS = new Set([
+    "orderId", "orderPaymentStatus", "paymentSelection", "medioPago",
+    "status", "requiresReconciliation", "draftOrderReason", "cancelledAt", "confirmedAt",
+    "_updatedDate", "updatedAt",
+]);
+
+function _serializeTpvImmutableValue(value) {
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) return value.map(_serializeTpvImmutableValue);
+    if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((result, key) => {
+            result[key] = _serializeTpvImmutableValue(value[key]);
+            return result;
+        }, {});
+    }
+    return value;
+}
+
+function _assertTpvPaymentSelectionTransition(previous, next, saleStatus) {
+    if (!Array.isArray(previous) || !Array.isArray(next) ||
+        next.length < previous.length || next.length > previous.length + 1) {
+        _schemaError("TPV_PAYMENT_SELECTION_APPEND_ONLY");
+    }
+    const immutableKeys = ["medioPago", "importe", "importeCambio", "importeAplicado", "externalReference", "externalPaymentConfirmed"];
+    const mutableKeys = new Set([
+        "paymentIntentId", "createdDate", "amountMinor", "confirmed", "writeStatus",
+        "paymentId", "paymentStatus", "orderPaymentStatus", "ledgerMovementId",
+    ]);
+    const writeTransitions = {
+        NOT_STARTED: new Set(["NOT_STARTED", "STARTED", "UNKNOWN"]),
+        STARTED: new Set(["STARTED", "CONFIRMED", "UNKNOWN"]),
+        UNKNOWN: new Set(["UNKNOWN", "STARTED", "CONFIRMED"]),
+        CONFIRMED: new Set(["CONFIRMED"]),
+    };
+    for (let index = 0; index < previous.length; index += 1) {
+        const before = previous[index] || {};
+        const after = next[index] || {};
+        for (const key of immutableKeys) {
+            if (JSON.stringify(_serializeTpvImmutableValue(before[key])) !==
+                JSON.stringify(_serializeTpvImmutableValue(after[key]))) {
+                _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
             }
-            if (item.payload === undefined || item.payload === null) {
-                item.payload = parsed !== null ? parsed : { raw: String(legacyVal) };
+        }
+        for (const key of Object.keys(after)) {
+            if (!Object.prototype.hasOwnProperty.call(before, key) && !mutableKeys.has(key)) {
+                _schemaError("TPV_PAYMENT_SELECTION_FIELD_NOT_ALLOWED");
+            }
+        }
+        for (const key of Object.keys(before)) {
+            const hasAfter = Object.prototype.hasOwnProperty.call(after, key);
+            if (!hasAfter && (!mutableKeys.has(key) || before[key] != null)) {
+                _schemaError("TPV_PAYMENT_SELECTION_IMMUTABLE");
+            }
+            if (mutableKeys.has(key) && hasAfter) {
+                if (["paymentIntentId", "paymentId", "ledgerMovementId", "createdDate", "amountMinor"].includes(key) &&
+                    before[key] != null && JSON.stringify(_serializeTpvImmutableValue(before[key])) !==
+                    JSON.stringify(_serializeTpvImmutableValue(after[key]))) {
+                    _schemaError("TPV_PAYMENT_" + key.toUpperCase() + "_IMMUTABLE");
+                }
+                if (key === "confirmed" && before[key] === true && after[key] !== true) {
+                    _schemaError("TPV_PAYMENT_CONFIRMATION_CANNOT_REVERT");
+                }
+                if (key === "writeStatus") {
+                    const beforeStatus = String(before[key] || "NOT_STARTED").toUpperCase();
+                    const afterStatus = String(after[key] || "NOT_STARTED").toUpperCase();
+                    if (!writeTransitions[beforeStatus]?.has(afterStatus)) {
+                        _schemaError("TPV_PAYMENT_WRITE_TRANSITION_INVALID");
+                    }
+                }
             }
         }
     }
-    // createdAt/updatedAt duplicaban los nativos Wix; se erradican del doc.
-    delete item.createdAt;
-    delete item.updatedAt;
-    return item;
+
+    if (next.length > previous.length) {
+        if (String(saleStatus || "").toUpperCase() !== "PENDING_PAYMENT") {
+            _schemaError("TPV_PAYMENT_APPEND_REQUIRES_PENDING_SALE");
+        }
+        const appended = next[next.length - 1];
+        const allowedKeys = new Set([
+            ...immutableKeys, ...mutableKeys,
+        ]);
+        const method = String(appended?.medioPago || "").trim().toUpperCase();
+        const tenderedMinor = Math.round(Number(appended?.importe) * 100);
+        const appliedMinor = Math.round(Number(appended?.importeAplicado) * 100);
+        if (!appended || typeof appended !== "object" || Array.isArray(appended) ||
+            Object.keys(appended).some((key) => !allowedKeys.has(key)) ||
+            !["EFECTIVO", "TARJETA", "BIZUM"].includes(method) ||
+            !Number.isFinite(Number(appended.importe)) || Number(appended.importe) <= 0 ||
+            !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 ||
+            !Number.isFinite(Number(appended.importeAplicado)) || Number(appended.importeAplicado) <= 0 ||
+            !Number.isSafeInteger(appliedMinor) || appliedMinor <= 0 ||
+            Number(appended.amountMinor) !== appliedMinor ||
+            !Number.isFinite(Number(appended.importeCambio || 0)) || Number(appended.importeCambio || 0) < 0 ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(appended.paymentIntentId || "")) ||
+            String(appended.writeStatus || "").toUpperCase() !== "NOT_STARTED" ||
+            appended.confirmed !== false) {
+            _schemaError("TPV_PAYMENT_APPEND_INVALID");
+        }
+    }
+}
+function _assertTpvStatusTransition(previous, next) {
+    const statusTransitions = {
+        PENDING_PAYMENT: new Set(["PENDING_PAYMENT", "CONFIRMADA", "PAID", "CANCELADA"]),
+        CONFIRMADA: new Set(["CONFIRMADA", "PAID"]),
+        CONFIRMED: new Set(["CONFIRMED", "CONFIRMADA", "PAID"]),
+        PAID: new Set(["PAID"]),
+        CANCELADA: new Set(["CANCELADA"]),
+        CANCELLED: new Set(["CANCELLED"]),
+    };
+    const previousStatus = String(previous || "").trim().toUpperCase();
+    const nextStatus = String(next || "").trim().toUpperCase();
+    if (previousStatus !== nextStatus &&
+        !statusTransitions[previousStatus]?.has(nextStatus)) {
+        _schemaError("TPV_STATUS_TRANSITION_INVALID");
+    }
 }
 
-/** Lectura dual: canon "payload" (objeto) con tolerancia de lectura para
- *  docs historicos que aun conservan "payloadJson" (string JSON). */
-export function readControlPayload(doc) {
-    if (!doc || typeof doc !== "object") return {};
-    if (doc.payload && typeof doc.payload === "object") return doc.payload;
-    if (typeof doc.payloadJson === "string" && doc.payloadJson.trim()) {
-        try {
-            const parsed = JSON.parse(doc.payloadJson);
-            if (parsed && typeof parsed === "object") return parsed;
-        } catch (_e) { /* doc historico corrupto */ }
+function _assertTpvOrderPaymentTransition(previous, next) {
+    const transitions = {
+        NOT_PAID: new Set(["NOT_PAID", "PARTIALLY_PAID", "PAID"]),
+        PARTIALLY_PAID: new Set(["PARTIALLY_PAID", "PAID"]),
+        PAID: new Set(["PAID"]),
+    };
+    const before = String(previous || "").trim().toUpperCase();
+    const after = String(next || "").trim().toUpperCase();
+    if (before !== after && !transitions[before]?.has(after)) {
+        _schemaError("TPV_ORDER_PAYMENT_TRANSITION_INVALID");
     }
-    return {};
+}
+
+export async function TransaccionesTPV_beforeUpdate(item) {
+    const id = _safeTrim(item?._id);
+    if (!id) _schemaError("TransaccionesTPV update requires _id");
+
+    const original = await getItem(
+        BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+        id,
+        CONSISTENCY.STRONG
+    );
+    if (!original) _schemaError("TransaccionesTPV update target not found");
+
+    for (const field of TPV_TRANSACTION_IMMUTABLE_FIELDS) {
+        if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
+            JSON.stringify(_serializeTpvImmutableValue(item?.[field]))) {
+            _schemaError("TPV_TRANSACTION_IMMUTABLE_FIELD:" + field);
+        }
+    }
+    const previousConfirmedAt = original.confirmedAt == null ? null : _serializeTpvImmutableValue(original.confirmedAt);
+    const nextConfirmedAt = item?.confirmedAt == null ? null : _serializeTpvImmutableValue(item.confirmedAt);
+    if (previousConfirmedAt !== null && nextConfirmedAt !== previousConfirmedAt) {
+        _schemaError("TPV_CONFIRMED_AT_IMMUTABLE");
+    }
+    const fields = new Set([...Object.keys(original), ...Object.keys(item || {})]);
+    for (const field of fields) {
+        if (field === "paymentSelection" || TPV_TRANSACTION_IMMUTABLE_FIELDS.includes(field) ||
+            TPV_TRANSACTION_MUTABLE_FIELDS.has(field)) continue;
+        if (JSON.stringify(_serializeTpvImmutableValue(original[field])) !==
+            JSON.stringify(_serializeTpvImmutableValue(item?.[field]))) {
+            _schemaError("TPV_TRANSACTION_UPDATE_FIELD_NOT_ALLOWED:" + field);
+        }
+    }
+    if (original.orderId != null && original.orderId !== item.orderId) {
+        _schemaError("TPV_ORDER_ID_IMMUTABLE");
+    }
+    if (original.cancelledAt != null &&
+        JSON.stringify(_serializeTpvImmutableValue(original.cancelledAt)) !==
+        JSON.stringify(_serializeTpvImmutableValue(item.cancelledAt))) {
+        _schemaError("TPV_CANCELLED_AT_IMMUTABLE");
+    }
+    const previousMethod = String(original.medioPago || "").trim().toUpperCase();
+    const nextMethod = String(item.medioPago || "").trim().toUpperCase();
+    if (previousMethod && nextMethod !== previousMethod && nextMethod !== "MIXTO") {
+        _schemaError("TPV_PAYMENT_METHOD_TRANSITION_INVALID");
+    }
+    _assertTpvStatusTransition(original.status, item.status);
+    _assertTpvOrderPaymentTransition(original.orderPaymentStatus, item.orderPaymentStatus);
+    _assertTpvPaymentSelectionTransition(original.paymentSelection, item.paymentSelection, original.status);
+
+    _assertTpvFiscalOptionalFields(item);
+    try {
+        assertTransaccionesTPVRecord(item);
+        return item;
+    } catch (error) {
+        _schemaError(error?.message || "TPV_COMMERCIAL_RECORD_INVALID");
+    }
+}
+
+export async function TransaccionesTPV_beforeRemove(itemId) {
+    const id = typeof itemId === "string"
+        ? itemId.trim()
+        : _safeTrim(itemId?._id);
+
+    if (!id) {
+        _schemaError("TransaccionesTPV remove requires _id");
+    }
+
+    const existing = await getItem(
+        BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+        id,
+        CONSISTENCY.STRONG
+    );
+
+    if (!existing) {
+        _schemaError("TransaccionesTPV remove target not found");
+    }
+
+    throw createActionableError({
+        code: "TPV_TRANSACTIONS_APPEND_ONLY",
+        userMessage: "No se puede borrar una transacción TPV.",
+        technicalDetail: "TransaccionesTPV conserva la intención comercial y su trazabilidad.",
+        remediation: [
+            "Registrar una devolución formal cuando corresponda.",
+            "No eliminar la transacción original.",
+            "Usar el flujo TPV de devoluciones.",
+        ],
+        contextSnapshot: {
+            collection: BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+            operation: "REMOVE",
+            recordId: id,
+        },
+        retryable: false,
+    });
 }
 
 export function ControlOperativo_beforeInsert(item) {
-    return normalizeControlKeys(item);
-}
-
-export function ControlOperativo_beforeUpdate(item, context) {
-    const original = context?.original || item || {};
-    if (APPEND_ONLY_CONTROL_TYPES.has(original.controlType)) {
-        _fiscalError(`ControlOperativo/${original.controlType} es append-only: modificacion prohibida`);
-    }
-    return normalizeControlKeys(item);
-}
-
-export function ControlOperativo_beforeRemove(item) {
-    if (APPEND_ONLY_CONTROL_TYPES.has(item?.controlType)) {
-        _fiscalError(`ControlOperativo/${item.controlType} es append-only: borrado prohibido`);
-    }
+    _normalizeCmsDateTimes(item, [
+        "expiresAt", "windowStart", "processedAt", "heartbeatAt", "recordTimestamp",
+    ]);
+    assertCanonicalControlFields(item);
+    // Insert recibe el registro completo: proteger el discriminador y los
+    // invariantes minimos del control antes de persistirlo.
+    assertControlOperativo(item);
     return item;
 }
 
-// =============================================================================
-// BLOQUE 15 - MOVIMIENTOS INVENTARIO (APPEND-ONLY LEDGER)
-// =============================================================================
+export async function ControlOperativo_beforeUpdate(item) {
+    const id = _safeTrim(item?._id);
+    if (!id) _schemaError("ControlOperativo update requires _id");
 
-const VALID_MOV_INVENTARIO_TYPES = new Set([
-    "VENTA", "DEVOLUCION", "AJUSTE", "ENTRADA_STOCK", "SALIDA_STOCK", "TRANSFERENCIA",
-]);
+    const original = await getItem(
+        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        id,
+        CONSISTENCY.STRONG
+    );
+    if (!original) _schemaError("ControlOperativo update target not found");
 
-export function MovimientosInventario_beforeInsert(item) {
-    if (!item || typeof item !== "object") return item;
+    if (original.controlType === "TPV_AUDIT_EVENT") {
+        throw createActionableError({
+            code: "TPV_AUDIT_EVENT_APPEND_ONLY",
+            userMessage: "Los eventos de auditoría TPV son append-only y no se pueden modificar.",
+            technicalDetail: "ControlOperativo/TPV_AUDIT_EVENT updates are forbidden.",
+            remediation: [
+                "Conservar la evidencia original.",
+                "Registrar una nueva disposición o evento compensatorio con una clave trazable.",
+            ],
+            contextSnapshot: {
+                collection: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+                controlType: original.controlType,
+                operation: "UPDATE",
+                recordId: id,
+            },
+            retryable: false,
+        });
+    }
 
-    if (!_safeTrim(item.traceId)) _schemaError("traceId obligatorio en MovimientosInventario (trazabilidad)");
-    if (!_safeTrim(item.movementToken)) _schemaError("movementToken obligatorio (clave de idempotencia)");
-    const movementType = _safeTrim(item.movementType).toUpperCase();
-    if (!movementType || !VALID_MOV_INVENTARIO_TYPES.has(movementType)) _schemaError("movementType obligatorio y valido");
-    if (movementType === "AJUSTE" && !_safeTrim(item.reason)) _schemaError("reason obligatorio cuando movementType=AJUSTE");
-    if (item.quantity === undefined || !Number.isFinite(Number(item.quantity))) _schemaError("quantity obligatorio y numerico");
+    if (original.controlType === "WEBHOOK_EVENT") {
+        throw createActionableError({
+            code: "WEBHOOK_EVENT_APPEND_ONLY",
+            userMessage: "Los eventos webhook son append-only y no se pueden modificar.",
+            technicalDetail: "ControlOperativo/WEBHOOK_EVENT updates are forbidden.",
+            remediation: [
+                "No modificar la evidencia original del webhook.",
+                "Registrar un evento compensatorio o de recuperación con una nueva clave trazable.",
+                "Consultar el traceId y conservar el payload original.",
+            ],
+            contextSnapshot: {
+                collection: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+                controlType: original.controlType,
+                operation: "UPDATE",
+                recordId: id,
+            },
+            retryable: false,
+        });
+    }
 
-    return item;
+    const normalized = { ...original, ...item };
+    _normalizeCmsDateTimes(normalized, [
+        "expiresAt", "windowStart", "processedAt", "heartbeatAt", "recordTimestamp",
+    ]);
+    assertCanonicalControlFields(normalized);
+    if (normalized.controlType !== original.controlType) {
+        _fiscalError("ControlOperativo.controlType es inmutable");
+    }
+    assertControlOperativo(normalized);
+    return normalized;
 }
 
-// DATA-01 (2026-10-20): update/remove hooks intentionally retired. Inventory
-// reconciliation is performed by the canonical inventory workflow and cron;
-// keeping these Velo hooks duplicated point-of-use controls and blocked repairs.
-
-// =============================================================================
-// BLOQUE 16 - INVENTARIO STOCK VENTA (INVARIANTE DE ALMACEN)
-// =============================================================================
-
-export function InventarioStockVenta_beforeInsert(item) { return _validateInventarioStockVenta(item); }
-// DATA-01: no beforeUpdate hook; stock projections are reconciled by the inventory workflow.
-
-function _validateInventarioStockVenta(item) {
-    if (!item || typeof item !== "object") return item;
-
-    const onHand = Number(item.stockOnHand) || 0;
-    const reserved = Number(item.stockReserved) || 0;
-    if (onHand < 0 || reserved < 0) _schemaError("stockOnHand y stockReserved no pueden ser negativos");
-
-    if (item.stockAvailable === undefined || item.stockAvailable === null) {
-        item.stockAvailable = Math.max(0, onHand - reserved);
-    } else {
-        const available = Number(item.stockAvailable);
-        if (available < 0) _schemaError("stockAvailable no puede ser negativo");
-        if (Math.abs(available - (onHand - reserved)) > 0.001) {
-            _schemaError("Invariante de stock violada: stockAvailable debe ser igual a stockOnHand - stockReserved");
-        }
-    }
-    return item;
+export async function ControlOperativo_beforeRemove(itemId) {
+    const id = typeof itemId === "string" ? itemId.trim() : _safeTrim(itemId?._id);
+    if (!id) _schemaError("ControlOperativo remove requires itemId");
+    const original = await getItem(
+        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        id,
+        CONSISTENCY.STRONG
+    );
+    if (!original) _schemaError("ControlOperativo remove target not found");
+    throw createActionableError({
+        code: "CMS_DELETE_PROHIBITED",
+        userMessage: "No está permitido borrar registros.",
+        technicalDetail: "ControlOperativo evidence and operational state are retained.",
+        remediation: [
+            "Conservar el registro original.",
+            "Actualizar su estado mediante el flujo autorizado cuando proceda.",
+            "Añadir un evento compensatorio o de resolución con trazabilidad.",
+        ],
+        contextSnapshot: {
+            collection: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+            controlType: original.controlType,
+            operation: "REMOVE",
+            recordId: id,
+        },
+        retryable: false,
+    });
 }
 
 // =============================================================================
 // BLOQUE 17 - CITAS F2 (INTEGRIDAD DE RESERVAS)
 // =============================================================================
 
-// DATA-04 (2026-10-20): CitasF2 insert/update schema hooks retired. The
-// booking saga validates status, payment and pair contracts at point of use.
-// Keep beforeRemove below: direct deletion must still require formal cancellation.
+// CitasF2 is a mutable booking projection, not an append-only ledger.
+// Keep the SSOT structural guard at the CMS boundary as a second barrier to
+// the booking saga's point-of-use validation. Wix binds hooks to the physical
+// collection ID (not its display name); the current site uses the canonical CitasF2 ID.
+function _validateCitasF2Write(item, { insert = false } = {}) {
+    _normalizeCmsDateTimes(item, [
+        "slotStart", "slotEnd",
+        "privacyNoticeAcceptedAt", "invoicingDate",
+    ]);
+    if (insert) assertCitasF2Insert(item);
+    else assertCitasF2(item);
+    return item;
+}
+
+function _blockCitasF2Remove() {
+    _fiscalError("Borrado directo de CitasF2 bloqueado: use cancelacion formal de reserva");
+}
+
+// Production/historical collection ID.
+export function CitasF2_beforeInsert(item) {
+    return _validateCitasF2Write(item, { insert: true });
+}
+
+export function CitasF2_beforeUpdate(item) {
+    return _validateCitasF2Write(item);
+}
 
 export function CitasF2_beforeRemove() {
-    _fiscalError("Borrado directo de CitasF2 bloqueado: use cancelacion formal de reserva");
+    return _blockCitasF2Remove();
 }
 
 // =============================================================================
@@ -886,10 +1439,71 @@ export function ComplementosCatalogo_beforeUpdate(item) { return _validateComple
 
 function _validateComplementosCatalogo(item) {
     if (!item || typeof item !== "object") return item;
-    if (!_safeTrim(item.addonId)) _schemaError("addonId obligatorio en ComplementosCatalogo");
+
+    if (item._id != null && typeof item._id !== "string") {
+        _schemaError("_id debe ser TEXT en ComplementosCatalogo");
+    }
+    if (item.addonId != null && typeof item.addonId !== "string") {
+        _schemaError("addonId debe ser TEXT en ComplementosCatalogo");
+    }
+    if (item.sku != null && typeof item.sku !== "string") {
+        _schemaError("sku debe ser TEXT en ComplementosCatalogo");
+    }
+    for (const field of ["itemNature", "codigoImpuesto", "claveRegimen", "cuentaContableIngreso"]) {
+        if (item[field] != null && typeof item[field] !== "string") {
+            _schemaError(`${field} debe ser TEXT en ComplementosCatalogo`);
+        }
+    }
+
+    const cmsId = _safeTrim(item._id);
+    const mirrorId = _safeTrim(item.addonId);
+    const canonicalId = cmsId || mirrorId;
+    if (!canonicalId) _schemaError("_id canonico (o addonId legado para adopcion) obligatorio en ComplementosCatalogo");
+    if (cmsId && mirrorId && cmsId !== mirrorId) {
+        _schemaError("addonId espejo debe coincidir con _id canonico en ComplementosCatalogo");
+    }
+
+    // addonId remains a required physical mirror until its CMS field is retired.
+    if (!cmsId) item._id = canonicalId;
+    if (!mirrorId) item.addonId = canonicalId;
+
     if (!_safeTrim(item.sku)) _schemaError("sku obligatorio en ComplementosCatalogo");
-    if (item.price !== undefined && Number(item.price) < 0) _schemaError("price no puede ser negativo en ComplementosCatalogo");
+    if (item.price !== undefined &&
+        (typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0)) {
+        _schemaError("price debe ser NUMBER finito no negativo en ComplementosCatalogo");
+    }
+    if (item.durationMinutes !== undefined &&
+        (typeof item.durationMinutes !== "number" || !Number.isFinite(item.durationMinutes) || item.durationMinutes < 0)) {
+        _schemaError("durationMinutes debe ser NUMBER finito no negativo en ComplementosCatalogo");
+    }
+    if (typeof item.taxIncluded !== "boolean") {
+        _schemaError("taxIncluded obligatorio y BOOLEAN en ComplementosCatalogo");
+    }
+    if (item.tipoImpositivo !== undefined &&
+        (typeof item.tipoImpositivo !== "number" || !Number.isFinite(item.tipoImpositivo) ||
+            item.tipoImpositivo < 0 || item.tipoImpositivo > 1)) {
+        _schemaError("tipoImpositivo debe ser una tasa NUMBER entre 0 y 1 en ComplementosCatalogo");
+    }
+    if (item.traceId != null && item.traceId !== "") {
+        _schemaError("traceId no tiene contrato activo en ComplementosCatalogo");
+    }
+    if (item.name != null && typeof item.name !== "string") {
+        _schemaError("name debe ser TEXT en ComplementosCatalogo");
+    }
+    if (item.ServiciosCatalogo_name != null &&
+        (!Array.isArray(item.ServiciosCatalogo_name) ||
+            item.ServiciosCatalogo_name.some((id) => typeof id !== "string"))) {
+        _schemaError("ServiciosCatalogo_name debe ser MULTI_REFERENCE en ComplementosCatalogo");
+    }
     return item;
 }
 
 // =============================================================================
+
+
+export function AeatFiscalLedger_beforeInsert(i){if(!i||typeof i!=="object"||Array.isArray(i))_schemaError("AEAT_FISCAL_LEDGER_RECORD_INVALID");_normalizeCmsDateTimes(i,["generatedAt","createdAt"]);assertAeatFiscalLedgerRecord(i);return i;}
+export function AeatFiscalLedger_beforeUpdate(i){throw createActionableError({code:"AEAT_FISCAL_LEDGER_APPEND_ONLY",userMessage:"La cadena fiscal AEAT es append-only.",technicalDetail:"AeatFiscalLedger cannot be updated.",remediation:["Conservar el registro original.","Registrar una rectificación mediante un nuevo evento fiscal trazable."],contextSnapshot:{collection:"AeatFiscalLedger",operation:"UPDATE",recordId:_safeTrim(i?._id)||null},retryable:false});}
+export function AeatFiscalLedger_beforeRemove(){throw createActionableError({code:"AEAT_FISCAL_LEDGER_APPEND_ONLY",userMessage:"La cadena fiscal AEAT no admite borrados.",technicalDetail:"AeatFiscalLedger cannot be removed.",remediation:["Conservar el registro original.","Registrar una corrección mediante un nuevo evento fiscal trazable."],contextSnapshot:{collection:"AeatFiscalLedger",operation:"REMOVE"},retryable:false});}
+export function AeatFiscalOutbox_beforeInsert(i){if(!i||typeof i!=="object"||Array.isArray(i))_schemaError("AEAT_FISCAL_OUTBOX_INSERT_INVALID");_normalizeCmsDateTimes(i,["createdAt","nextAttemptAt","lastAttemptAt"]);assertAeatFiscalOutboxInsert(i);return i;}
+export async function AeatFiscalOutbox_beforeUpdate(i){const id=_safeTrim(i?._id);if(!id)_schemaError("AEAT_FISCAL_OUTBOX_UPDATE_ID_REQUIRED");const prev=await getItem("AeatFiscalOutbox",id,CONSISTENCY.STRONG);if(!prev)_schemaError("AEAT_FISCAL_OUTBOX_UPDATE_TARGET_NOT_FOUND");const next={...prev,...i};_normalizeCmsDateTimes(next,["nextAttemptAt","lastAttemptAt"]);assertAeatFiscalOutboxUpdate(prev,next);return next;}
+export function AeatFiscalOutbox_beforeRemove(){throw createActionableError({code:"AEAT_FISCAL_OUTBOX_APPEND_ONLY",userMessage:"La cola fiscal AEAT no admite borrados.",technicalDetail:"AeatFiscalOutbox is retained for audit and retry traceability.",remediation:["Conservar la evidencia de entrega.","Actualizar el estado mediante una transición válida."],contextSnapshot:{collection:"AeatFiscalOutbox",operation:"REMOVE"},retryable:false});}

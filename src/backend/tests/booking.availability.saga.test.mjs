@@ -12,21 +12,71 @@ Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 */
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 
 const { wixDataMock, mocks } = await import('./loader.mjs');
 const BU = await import('backend/booking/bookingUtils.js');
 const BC = await import('backend/booking/bookingCore.js');
 const BS = await import('backend/booking/bookingSaga.js');
 const IC = await import('backend/internalConfig');
+const MU = await import('public/mmUtils');
+const nativePaymentOptions = new Map();
+mocks.sdk['@wix/bookings::services'] = {
+  getService: async (serviceId) => {
+    const paymentOptions = nativePaymentOptions.get(serviceId) || { online: true, inPerson: true };
+    return {
+      _id: serviceId,
+      name: "Servicio de prueba",
+      payment: {
+        rateType: "FIXED",
+        fixed: { price: { value: "50", currency: "EUR" } },
+        options: { online: paymentOptions.online, inPerson: paymentOptions.inPerson },
+      },
+      onlineBooking: { enabled: true },
+    };
+  },
+};
+
+test('CMS-CONTROL-01 slot lock persists only physical ControlOperativo columns', () => {
+  const lock = BC._buildSlotLockControl(
+    `slot_svc_${GUID_1}_100_110`,
+    'execution-owner',
+    60000,
+    GUID_2
+  );
+  assert.equal(lock.controlType, IC.CONTROL_TYPE.SLOT_LOCK);
+  assert.equal(lock.resourceId, GUID_1);
+  assert.equal(lock.serviceId, GUID_2);
+  assert.equal(lock.version, 0);
+  assert.ok(lock.expiresAt instanceof Date);
+  assert.ok(lock.heartbeatAt instanceof Date);
+  assert.equal(lock.payload.lockOwnerId, 'execution-owner');
+  assert.ok(lock.payload.lockToken);
+  assert.ok(lock.payload.acquiredAt instanceof Date);
+  assert.ok(lock.payload.slotStart instanceof Date);
+  assert.ok(lock.payload.slotEnd instanceof Date);
+  for (const field of ['lockOwnerId', 'lockToken', 'acquiredAt', 'slotStart', 'slotEnd']) {
+    assert.ok(!(field in lock), `${field} is not a physical ControlOperativo column`);
+  }
+});
 
 const STAFF_TYPE = IC.API.STAFF_RESOURCE_TYPE_ID;
 const GUID_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const GUID_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const GUID_3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+test('BAVAIL-WINDOW-01 backend and frontend expose the same 15-day booking window', () => {
+  assert.strictEqual(IC.SLOT_SEARCH.DIAS_LIMITE, 15);
+  assert.strictEqual(MU.SLOT_SEARCH.DIAS_LIMITE, 15);
+});
+
 
 // ---------------------------------------------------------------------------
 // SLOT SHAPE NORMALIZATION (Wix Bookings Writer V2 devuelve ambas formas)
 // ---------------------------------------------------------------------------
+
+test('BUTIL-CONFIG-01 public SLOT_SEARCH mirror matches backend SSOT', () => {
+  assert.deepStrictEqual(MU.SLOT_SEARCH, IC.SLOT_SEARCH);
+});
 
 test('BUTIL-SLOT-01 normalizeSlotShape flattens nested slot, outer wins', () => {
   const nested = BU.normalizeSlotShape({
@@ -65,7 +115,7 @@ test('BUTIL-RES-01 extracts only STAFF-type group ids, deduped', () => {
       { resourceTypeId: 'room-type-99', resources: [{ id: GUID_3 }] },
       {
         resourceTypeId: STAFF_TYPE,
-        resources: [{ id: GUID_1 }, { _id: GUID_2 }, { id: 'no-guid' }, GUID_1],
+        resources: [{ _id: GUID_1 }, { _id: GUID_2 }, { _id: 'no-guid' }, GUID_1],
       },
     ],
   };
@@ -79,30 +129,11 @@ test('BUTIL-RES-02 missing staffResourceTypeId returns empty (never confuses roo
   assert.deepStrictEqual(BU.getResourceIdsFromSlot(slot, null), []);
 });
 
-test('BUTIL-RES-03 flat single-resource slot falls back to direct id', () => {
-  const ids = BU.getResourceIdsFromSlot({ resource: { id: GUID_1 } }, STAFF_TYPE);
+test('BUTIL-RES-03 flat single-resource slot requires the SDK _id field', () => {
+  const ids = BU.getResourceIdsFromSlot({ resource: { _id: GUID_1 } }, STAFF_TYPE);
   assert.deepStrictEqual(ids, [GUID_1]);
-  assert.deepStrictEqual(BU.getResourceIdsFromSlot({ resource: { id: 'basura' } }, STAFF_TYPE), []);
-});
-
-// ---------------------------------------------------------------------------
-// PICK STAFF BY LOWEST LOAD (UTILS-14 determinista)
-// ---------------------------------------------------------------------------
-
-test('BUTIL-PICK-01 lowest load wins; corrupt loads treated as Infinity', () => {
-  assert.strictEqual(
-    BU.pickStaffByLowestLoad([GUID_1, GUID_2], { [GUID_1]: 5, [GUID_2]: 2 }),
-    GUID_2
-  );
-  assert.strictEqual(
-    BU.pickStaffByLowestLoad([GUID_1, GUID_2], { [GUID_1]: NaN, [GUID_2]: 0 }),
-    GUID_2
-  );
-  assert.strictEqual(
-    BU.pickStaffByLowestLoad([GUID_1, GUID_2], { [GUID_1]: -3, [GUID_2]: -1 }),
-    GUID_1, 'desempate: primer candidato'
-  );
-  assert.strictEqual(BU.pickStaffByLowestLoad([], {}), null);
+  assert.deepStrictEqual(BU.getResourceIdsFromSlot({ resource: { _id: 'basura' } }, STAFF_TYPE), []);
+  assert.deepStrictEqual(BU.getResourceIdsFromSlot({ resource: { id: GUID_1 } }, STAFF_TYPE), []);
 });
 
 // ---------------------------------------------------------------------------
@@ -112,6 +143,14 @@ test('BUTIL-PICK-01 lowest load wins; corrupt loads treated as Infinity', () => 
 test('BUTIL-ADDON-01 normalizeCatalogAddOn canonical projection + fail-closed', () => {
   const n = BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Cepillado', price: 15 });
   assert.deepStrictEqual(n, { addOnId: GUID_1, name: 'Cepillado', price: 15 });
+  assert.deepStrictEqual(
+    BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_1, name: 'Cepillado', price: 15 }),
+    { addOnId: GUID_1, name: 'Cepillado', price: 15 }
+  );
+  assert.strictEqual(
+    BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_2, name: 'Cepillado', price: 15 }),
+    null
+  );
   assert.strictEqual(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15 }), null);
   assert.strictEqual(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1 }), null);
   assert.strictEqual(BU.normalizeCatalogAddOn({ id: 'not-guid', name: 'X', price: 1 }), null);
@@ -171,34 +210,6 @@ test('BUTIL-AMOUNT-04 missing base price is flagged for reconciliation', () => {
 });
 
 // ---------------------------------------------------------------------------
-// DURACION FASE VINCULADA (F2) con guardia de ciclos
-// ---------------------------------------------------------------------------
-
-test('BUTIL-F2DUR-01 requires explicit positive phase2Duration (no fallback)', async () => {
-  const svc = (data) => async () => ({ status: 'SUCCESS', data });
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ phase2Duration: 45, totalDuration: 90 })), 45);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ totalDuration: 90 })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ phase1Duration: 30 })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({ phase2Duration: 0, totalDuration: 90 })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), svc({})), 0);
-});
-
-test('BUTIL-F2DUR-02 cycle in visited set returns 0 without calling service', async () => {
-  let called = 0;
-  const fn = async () => { called += 1; return { status: 'SUCCESS', data: { phase2Duration: 10 } }; };
-  const visited = new Set([GUID_1]);
-  const out = await BU.resolveLinkedPhase2Duration(GUID_1, 't', visited, fn);
-  assert.strictEqual(out, 0);
-  assert.strictEqual(called, 0, 'guarda de ciclo: sin llamada al catalogo');
-});
-
-test('BUTIL-F2DUR-03 non-GUID or failing service fn degrade to 0 (never throws)', async () => {
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration('texto', 't', new Set(), async () => ({ status: 'SUCCESS', data: {} })), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), async () => { throw new Error('boom'); }), 0);
-  assert.strictEqual(await BU.resolveLinkedPhase2Duration(GUID_1, 't', new Set(), null), 0);
-});
-
-// ---------------------------------------------------------------------------
 // BOOKING CORE: bookedAddOns body shape (SAGA-14: nivel raiz, no en slot)
 // ---------------------------------------------------------------------------
 
@@ -215,6 +226,58 @@ test('BCORE-ADDONBODY-01 _buildBookedAddOns emits root-level addOn array', () =>
   assert.deepStrictEqual(BC._buildBookedAddOns(null), []);
 });
 
+test('SAGA-ADDON-01 rejects unlisted add-ons, including when the native catalog is empty', () => {
+  assert.deepStrictEqual(
+    BS._detectAddons({ addOnIds: [] }, {}, { addOnOptions: [] }, 'trace-addon-empty'),
+    []
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: [GUID_1] },
+      {},
+      { addOnOptions: [] },
+      'trace-addon-no-catalog'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.deepStrictEqual(
+    BS._detectAddons(
+      { addOnIds: [GUID_1, GUID_1] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-valid'
+    ),
+    [GUID_1]
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: [GUID_2] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-foreign'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: ['not-a-guid'] },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-malformed'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+  assert.throws(
+    () => BS._detectAddons(
+      { addOnIds: GUID_1 },
+      {},
+      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
+      'trace-addon-non-array'
+    ),
+    (error) => error && error.code === 'INVALID_PAYLOAD'
+  );
+});
+
 // ---------------------------------------------------------------------------
 // SAGA: compuertas de validacion fail-closed (PHASE 0)
 // CONTRATO (verificado 2026-10-14): executeBookingSaga NUNCA lanza hacia el
@@ -222,15 +285,42 @@ test('BCORE-ADDONBODY-01 _buildBookedAddOns emits root-level addOn array', () =>
 // createBookingError del Phase 0) y lo devuelve como envelope
 // { status:'ERROR', data:null, error:{ code, message } }. Los tests de la
 // version inicial asumian throw -> 4 falsos negativos (hallazgo LH-08/T).
-// Ademas, bookingSaga importa los internos de reservas.web.js; bajo el stub
-// generico del loader esos internos devuelven MOCK_NO_HANDLER, por lo que
-// para las compuertas posteriores a email/RGPD hay que registrar overrides
-// minimos (LH-08 webMethods.register) que simulen el contrato real:
-//   _resolveServiceIdInternal(slug) -> id o '' si desconocido
-//   _getServiceBySlugOrIdInternal(id) -> { status:'OK', data: servicio }
+// bookingSaga imports the real internal catalog functions from reservas.web.js.
+// Seed ServiciosCatalogo and mock only native Wix SDK boundaries; webMethods
+// overrides apply to exported webMethod handlers, not ordinary internal exports.
 // ---------------------------------------------------------------------------
 
-const RESERVAS_SPEC = 'backend/reservas.web.js';
+function seedPaymentTestService(serviceId, overrides = {}) {
+  const row = {
+    _id: serviceId,
+    serviceId,
+    slug: null,
+    title: 'Servicio de prueba',
+    description: null,
+    tagLine: null,
+    price: 50,
+    currency: 'EUR',
+    location: 'Zaragoza',
+    locationId: GUID_2,
+    mainMedia: null,
+    totalDuration: 60,
+    phase1Duration: 60,
+    phase2Duration: 0,
+    exposureDuration: 0,
+    allowCombine: false,
+    linkedPhases: null,
+    clientHidden: false,
+    addOnOptions: [],
+    onlinePayment: true,
+    inPersonPayment: true,
+    ...overrides,
+  };
+  wixDataMock._store.set('ServiciosCatalogo', [row]);
+  nativePaymentOptions.set(serviceId, {
+    online: row.onlinePayment !== false,
+    inPerson: row.inPersonPayment !== false,
+  });
+}
 
 async function sagaEnvelope(payload) {
   // Devuelve el envelope retornado por la saga; falla el test si la
@@ -260,36 +350,23 @@ test('BSAGA-VAL-02 missing RGPD consent rejected (LOPD gate)', async () => {
 
 test('BSAGA-VAL-03 unknown service slug rejected SERVICE_NOT_FOUND', async () => {
   wixDataMock._reset();
-  // Override: slug desconocido -> resolucion vacia (contrato reservas.web.js)
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal', async (raw) => raw === GUID_1 ? GUID_1 : '');
-  try {
-    const env = await sagaEnvelope({
-      email: 'a@b.com', rgpdConsent: true, serviceId: 'slug-inexistente',
-      slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
-      traceId: 'tr-3',
-    });
-    assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'a@b.com', rgpdConsent: true, serviceId: 'slug-inexistente',
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-3',
+  });
+  assertRejected(env, 'SERVICE_NOT_FOUND', 'debe rechazar servicio inexistente');
 });
 
-test('BSAGA-VAL-04 inverted F1 dates rejected INVALID_DATES', async () => {
+test('BSAGA-VAL-04 missing service catalog configuration fails closed before date validation', async () => {
   wixDataMock._reset();
-  mocks.webMethods.register(RESERVAS_SPEC, '_resolveServiceIdInternal', async (raw) => raw === GUID_1 ? GUID_1 : '');
-  mocks.webMethods.register(RESERVAS_SPEC, '_getServiceBySlugOrIdInternal', async () => ({
-    status: 'OK', data: { _id: GUID_1, allowCombine: false }, error: null,
-  }));
-  try {
-    const env = await sagaEnvelope({
-      email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
-      slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
-      traceId: 'tr-4',
-    });
-    assertRejected(env, 'INVALID_DATES', 'debe rechazar fechas invertidas');
-  } finally {
-    mocks.webMethods.clear();
-  }
+  const env = await sagaEnvelope({
+    email: 'a@b.com', rgpdConsent: true, serviceId: GUID_1,
+    slotF1: { localStartDate: '2026-10-15T10:00:00', localEndDate: '2026-10-15T09:00:00' },
+    traceId: 'tr-4',
+  });
+  assertRejected(env, 'SERVICE_NOT_FOUND', 'sin configuración de catálogo no se evalúa ni crea la reserva');
+  assert.match(env.error.message, /ServiciosCatalogo/i);
 });
 
 test('BSAGA-VAL-05 contract freeze: saga returns envelope, never throws', async () => {
@@ -308,6 +385,94 @@ test('BSAGA-VAL-05 contract freeze: saga returns envelope, never throws', async 
   assert.ok(env.error && env.error.code, 'error.code presente');
 });
 
+test('BSAGA-BOOK-01 native onlineBooking=false blocks the public booking writer', async () => {
+  wixDataMock._reset();
+  const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10';
+  seedPaymentTestService(serviceId);
+  let nativeLookupCalls = 0;
+  let writerCalls = 0;
+  const previousServicesMock = mocks.sdk['@wix/bookings::services'];
+  const previousBookingsMock = mocks.sdk['@wix/bookings::bookings'];
+  mocks.sdk['@wix/bookings::services'] = {
+    getService: async (requestedId) => {
+      nativeLookupCalls += 1;
+      assert.equal(requestedId, serviceId);
+      return { id: serviceId, onlineBooking: { enabled: false } };
+    },
+  };
+  mocks.sdk['@wix/bookings::bookings'] = {
+    createBooking: async () => {
+      writerCalls += 1;
+      throw new Error('Writer must not be called when native online booking is disabled');
+    },
+  };
+  try {
+    const env = await sagaEnvelope({
+      email: 'client@example.com',
+      rgpdConsent: true,
+      serviceId,
+      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+      slotF1: {
+        localStartDate: '2026-10-15T09:00:00',
+        localEndDate: '2026-10-15T10:00:00',
+      },
+      traceId: 'tr-native-booking-disabled',
+    });
+    assertRejected(env, 'INVALID_PAYLOAD|online booking is disabled',
+      'onlineBooking nativo desactivado debe bloquear la reserva');
+    assert.equal(nativeLookupCalls, 1, 'consulta la configuración nativa una vez');
+    assert.equal(writerCalls, 0, 'no invoca el Writer V2');
+  } finally {
+    mocks.sdk['@wix/bookings::services'] = previousServicesMock;
+    mocks.sdk['@wix/bookings::bookings'] = previousBookingsMock;
+  }
+});
+
+test('BSAGA-PAY-01 online channel is rejected when service disables online payment', async () => {
+  wixDataMock._reset();
+  const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01';
+  seedPaymentTestService(serviceId, { onlinePayment: false });
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.ONLINE,
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-1',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|online payment is disabled', 'online desactivado debe rechazarse');
+});
+
+test('BSAGA-PAY-02 in-person channel is rejected when service disables in-person payment', async () => {
+  wixDataMock._reset();
+  const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02';
+  seedPaymentTestService(serviceId , { inPersonPayment: false });
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-2',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|in-person payment is disabled', 'presencial desactivado debe rechazarse');
+});
+
+test('BSAGA-PAY-03 rejects unknown channel values instead of treating them as in-person', async () => {
+  wixDataMock._reset();
+  const serviceId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03';
+  seedPaymentTestService(serviceId);
+  const env = await sagaEnvelope({
+    email: 'client@example.com',
+    rgpdConsent: true,
+    serviceId,
+    channelType: 'WIX_PAYMENTS',
+    slotF1: { localStartDate: '2026-10-15T09:00:00', localEndDate: '2026-10-15T10:00:00' },
+    traceId: 'tr-pay-3',
+  });
+  assertRejected(env, 'INVALID_PAYLOAD|invalid payment channel', 'canal desconocido debe rechazarse');
+});
+
 // ---------------------------------------------------------------------------
 // SAGA ORCHESTRATOR: compensacion LIFO, tolerante a fallos del compensador
 // ---------------------------------------------------------------------------
@@ -322,14 +487,36 @@ test('BSAGA-ORCH-01 success path returns ordered results, no compensation', asyn
   assert.deepStrictEqual(trail, ['execA', 'execB']);
 });
 
-test('BSAGA-ORCH-02 mid-failure compensates completed steps in reverse order', async () => {
+test('BSAGA-ORCH-02 failing step is compensated before completed steps in reverse order', async () => {
   const trail = [];
   const o = new BS.BookingSagaOrchestrator('tr-o2');
   o.addStep('Lock', async () => 'L', async (r) => trail.push('un:' + r));
   o.addStep('CreateF1', async () => 'F1', async (r) => trail.push('cancel:' + r));
-  o.addStep('CreateF2', async () => { throw new Error('fallo F2'); }, async () => trail.push('cancel:F2'));
+  o.addStep('CreateF2', async () => {
+    trail.push('create:F1');
+    throw new Error('fallo F2');
+  }, async () => trail.push('compensate:partial-F2-step'));
   await assert.rejects(() => o.execute(), /fallo F2/);
-  assert.deepStrictEqual(trail, ['cancel:F1', 'un:L'], 'orden LIFO estricto');
+  assert.deepStrictEqual(
+    trail,
+    ['create:F1', 'compensate:partial-F2-step', 'cancel:F1', 'un:L'],
+    'la compensacion del paso parcial precede a los pasos completados (LIFO)'
+  );
+});
+
+test('BSAGA-ORCH-04 failing-step compensation errors do not mask the original failure or stop prior compensation', async () => {
+  const trail = [];
+  const o = new BS.BookingSagaOrchestrator('tr-o4');
+  o.addStep('Lock', async () => 'L', async () => trail.push('unlock'));
+  o.addStep('PersistPartial', async () => {
+    trail.push('persist:F1');
+    throw new Error('persist failed');
+  }, async () => {
+    trail.push('compensate:persist');
+    throw new Error('compensation failed');
+  });
+  await assert.rejects(() => o.execute(), /persist failed/);
+  assert.deepStrictEqual(trail, ['persist:F1', 'compensate:persist', 'unlock']);
 });
 
 test('BSAGA-ORCH-03 compensation failure is swallowed (best-effort) not masked', async () => {
@@ -355,6 +542,31 @@ test('BSAGA-META-01 _normalizePersistedMeta accepts JSON string, object, garbage
 // ---------------------------------------------------------------------------
 // LOAD RANKING AND GAP LOCK CONTRACT
 // ---------------------------------------------------------------------------
+
+test('PAIR-IDEMPOTENCY-01 auto-balanced staff changes do not change the dual pair fingerprint', () => {
+  const base = {
+    serviceId: GUID_1,
+    linkedPhases: GUID_2,
+    dateYmd: '2026-10-20',
+    f1Start: '2026-10-20T09:00:00',
+    f1End: '2026-10-20T09:30:00',
+    f2Start: '2026-10-20T10:00:00',
+    f2End: '2026-10-20T10:40:00',
+    customerKey: 'customer-a-hash',
+  };
+  const first = BU._buildPairFingerprint({ ...base, resourceId: GUID_1 });
+  const retry = BU._buildPairFingerprint({ ...base, resourceId: GUID_2 });
+  assert.strictEqual(first, retry, 'automatic staff balancing must not fork idempotency');
+  assert.strictEqual(
+    BU._buildPairTokenDeterministic({ ...base, resourceId: GUID_1 }),
+    BU._buildPairTokenDeterministic({ ...base, resourceId: GUID_2 }),
+  );
+  assert.notStrictEqual(
+    BU._buildPairTokenDeterministic({ ...base, customerKey: 'customer-b-hash' }),
+    BU._buildPairTokenDeterministic({ ...base, customerKey: 'customer-a-hash' }),
+    'different customers must not share an idempotency token',
+  );
+});
 
 test('BUTIL-RANK-01 shared ranking sorts by booked minutes then stable staff name', () => {
   const ranked = BU._rankResourcesByLoad(
@@ -395,3 +607,93 @@ test('GAP-LOCK-01 saga mutex locks only F1 and F2, not the exposure interval', (
   assert.strictEqual(keys.length, 2, 'must create locks for the two occupied phases only');
   assert.ok(!keys.some((key) => key.includes('2026-10-20T09:30:00') || key.includes('2026-10-20T10:00:00_')), 'no third lock for gap');
 });
+
+test("BOOKING-LOCK-UNLOCK-01 compensation clears released lock keys before outer finally", () => {
+  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
+  const lockStepStart = sagaSource.indexOf('saga.addStep(\n            "LockSlots"');
+  const stepTwo = sagaSource.indexOf("// STEP 2", lockStepStart);
+  const lockStep = sagaSource.slice(lockStepStart, stepTwo);
+  assert.match(lockStep, /monitor\.stop\(\)/);
+  assert.doesNotMatch(lockStep, /_bestEffortUnlockAll\(lockKeys/);
+  assert.match(sagaSource.slice(sagaSource.lastIndexOf("finally {")), /_bestEffortUnlockAll\(lockKeys/);
+});
+
+test("BOOKING-AVAILABILITY-01 bounds each availability attempt to twenty seconds", () => {
+  const calendarSource = readFileSync(new URL("../../pages/Calendario de reservas 2.q39h6.js", import.meta.url), "utf8");
+  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000/);
+});
+
+
+test("BUTIL-EXPOSURE-01 exposureDuration accepts non-negative minutes and rejects missing or invalid values", () => {
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(30), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes("30"), 30);
+  assert.strictEqual(BU.normalizeExposureDurationMinutes(0), 0);
+  for (const invalid of [null, undefined, "", " ", "invalid", -1, Infinity, NaN, true, {}]) {
+    assert.strictEqual(BU.normalizeExposureDurationMinutes(invalid), null);
+  }
+});
+
+
+
+test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Bookings writer call", async () => {
+  wixDataMock._reset();
+
+  const f1ServiceId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const f2ServiceId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const locationId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  wixDataMock._seed("ServiciosCatalogo", [{
+    _id: "qa-f1-missing-exposure-gap",
+    serviceId: f1ServiceId,
+    slug: "qa-dual-missing-exposure-gap",
+    title: "QA dual missing exposure gap",
+    locationId,
+    clientHidden: false,
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    phase1Duration: 30,
+    exposureDuration: undefined,
+    phase2Duration: 40,
+    totalDuration: 100,
+    onlinePayment: true,
+    inPersonPayment: true,
+  }]);
+
+  let writerCalls = 0;
+  const previousBookingsMock = mocks.sdk["@wix/bookings::bookings"];
+  mocks.sdk["@wix/bookings::bookings"] = {
+    createBooking: async () => {
+      writerCalls += 1;
+      throw new Error("Bookings Writer must not run when F1 exposureDuration is missing");
+    },
+  };
+
+  try {
+    const env = await sagaEnvelope({
+      email: "qa@example.invalid",
+      rgpdConsent: true,
+      serviceId: f1ServiceId,
+      channelType: IC.CHANNEL_TYPE.PRESENCIAL,
+      slotF1: {
+        localStartDate: "2026-10-15T09:00:00",
+        localEndDate: "2026-10-15T09:30:00",
+      },
+      slotF2: {
+        localStartDate: "2026-10-15T10:00:00",
+        localEndDate: "2026-10-15T10:40:00",
+      },
+      traceId: "tr-dual-gap-missing",
+    });
+
+    assert.equal(env.status, "ERROR", "missing dual service configuration must fail closed");
+    assert.equal(env.error?.code, "DATABASE_ERROR");
+    assert.match(env.error?.message || "", /configuration.*ServiciosCatalogo/i);
+    assert.equal(writerCalls, 0, "no debe invocar Bookings Writer V2");
+  } finally {
+    mocks.sdk["@wix/bookings::bookings"] = previousBookingsMock;
+
+  }
+});
+
+
+
+

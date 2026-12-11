@@ -13,6 +13,7 @@ Runs offline via tests/loader.mjs mocks (wix-data legacy builder). G10 ASCII.
 */
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFile } from 'node:fs/promises';
 
 const { wixDataMock } = await import('./loader.mjs');
 const BC = await import('backend/booking/bookingCore.js');
@@ -22,7 +23,7 @@ const IC = await import('backend/internalConfig');
 // GUID valido segun mmUtils._looksLikeGuid (forma estandar v4-like)
 const RES_A = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const RES_B = '11111111-2222-4333-8444-555555555555';
-const SVC = 'svc9f8e7d6c';
+const SVC = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const CONTROL = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const CITAS = IC.BUSINESS_COLLECTIONS.CITAS_F2;
 
@@ -32,7 +33,7 @@ function guidFromSlotKey(key) {
 
 function baseParams(over = {}) {
   return Object.assign({
-    bookingId: 'BK-' + Math.random().toString(36).slice(2, 8),
+    bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-' + Math.random().toString(16).slice(2, 14).padEnd(12, '0'),
     serviceId: SVC,
     resourceId: RES_A,
     scheduleId: RES_B,
@@ -83,6 +84,14 @@ test('BCORE-SLOT-04 _parseResourceIdFromSlotKey roundtrip + tamper rejection', (
   assert.strictEqual(guidFromSlotKey('basura'), '');
 });
 
+test('BCORE-SLOT-05 slot lock builder rejects a key whose epoch range cannot become valid DATETIME values', () => {
+  const malformedKey = 'slot_' + SVC.slice(0, 8) + '_' + RES_A + '_200000000000_200000000001';
+  assert.throws(
+    () => BC._buildSlotLockControl(malformedKey, 'owner-1', 60000, SVC),
+    (error) => error.code === BC.ERROR_CODES.INVALID_DATES
+  );
+});
+
 // ---------------------------------------------------------------------------
 // MUTEX LOCKS (ControlOperativo SLOT_LOCK)
 // ---------------------------------------------------------------------------
@@ -90,10 +99,10 @@ test('BCORE-SLOT-04 _parseResourceIdFromSlotKey roundtrip + tamper rejection', (
 test('BCORE-LOCK-01 acquire fresh lock writes SLOT_LOCK row with TTL expiry', async () => {
   wixDataMock._reset();
   const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
-  const res = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000);
+  const res = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
   // CORE-39/CORE-45 (v5014): el contrato del lock exitoso es ahora
-  // { ok, acquired, revision, lockToken } — la saga necesita el lockToken y
-  // la _revision para unlock/renew atomicos con optimismo. deepStrictEqual
+  // { ok, acquired, version, lockToken } — la saga propaga la version CAS y el
+  // token opaco para renovar/liberar sin afectar generaciones posteriores. deepStrictEqual
   // sobre el objeto completo quedo obsoleto; se valida forma + extras.
   assert.strictEqual(res.ok, true);
   assert.strictEqual(res.acquired, true);
@@ -104,6 +113,8 @@ test('BCORE-LOCK-01 acquire fresh lock writes SLOT_LOCK row with TTL expiry', as
   assert.strictEqual(row.controlType, IC.CONTROL_TYPE.SLOT_LOCK);
   assert.strictEqual(row.dedupeKey, key);
   assert.strictEqual(row.resourceId, RES_A);
+  assert.strictEqual(row.serviceId, SVC, 'SLOT_LOCK debe guardar el serviceId de la fase bloqueada');
+  assert.strictEqual(row.version, 0, 'SLOT_LOCK starts with CAS version zero');
   assert.ok(row.expiresAt instanceof Date);
   const ttl = row.expiresAt.getTime() - Date.now();
   assert.ok(ttl > 0 && ttl <= 60000 + 5000, 'TTL aplicado dentro de tolerancia');
@@ -112,8 +123,8 @@ test('BCORE-LOCK-01 acquire fresh lock writes SLOT_LOCK row with TTL expiry', as
 test('BCORE-LOCK-02 second owner is refused while lock active (HELD_BY_ANOTHER)', async () => {
   wixDataMock._reset();
   const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
-  await BC._lockSlotKeyOrFail(key, 'owner-1', 60000);
-  const busy = await BC._lockSlotKeyOrFail(key, 'owner-2', 60000);
+  await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
+  const busy = await BC._lockSlotKeyOrFail(key, 'owner-2', 60000, SVC);
   assert.strictEqual(busy.ok, false);
   assert.strictEqual(busy.message, BC.ERROR_CODES.LOCK_HELD_BY_ANOTHER_OWNER);
 });
@@ -121,9 +132,10 @@ test('BCORE-LOCK-02 second owner is refused while lock active (HELD_BY_ANOTHER)'
 test('BCORE-LOCK-03 same owner re-acquire renews instead of duplicating', async () => {
   wixDataMock._reset();
   const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
-  await BC._lockSlotKeyOrFail(key, 'owner-1', 60000);
-  const again = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000);
+  const first = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
+  const again = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
   assert.strictEqual(again.ok, true);
+  assert.strictEqual(again.lockToken, first.lockToken, 'same lease generation retains its fencing token');
   assert.strictEqual(again.renewed, true);
   const rows = wixDataMock._store.get(CONTROL) || [];
   assert.strictEqual(rows.length, 1, 'sin filas duplicadas tras renewal');
@@ -132,16 +144,91 @@ test('BCORE-LOCK-03 same owner re-acquire renews instead of duplicating', async 
 test('BCORE-LOCK-04 expired lock is reclaimed by next owner', async () => {
   wixDataMock._reset();
   const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
-  await BC._lockSlotKeyOrFail(key, 'owner-1', 60000);
+  const first = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
   // forzar expiracion en el store (el mock revive fechas ISO a Date)
   const rows = wixDataMock._store.get(CONTROL);
   rows[0].expiresAt = new Date(Date.now() - 1000);
-  const taken = await BC._lockSlotKeyOrFail(key, 'owner-2', 60000);
+  const taken = await BC._lockSlotKeyOrFail(key, 'owner-2', 60000, SVC);
   assert.strictEqual(taken.ok, true);
   assert.strictEqual(taken.acquired, true);
   assert.strictEqual(taken.reclaimed, true);
   const payload = wixDataMock._store.get(CONTROL)[0].payload;
   assert.strictEqual(payload.lockOwnerId, 'owner-2');
+  assert.notStrictEqual(payload.lockToken, first.lockToken, 'reclaim rotates the fencing token');
+  const staleRenewal = await BC._renewLock(key, 'owner-1', 60000, {
+    expectedVersion: taken.version,
+    expectedLockToken: first.lockToken,
+    serviceId: SVC,
+  });
+  assert.strictEqual(staleRenewal.ok, false, 'previous owner cannot renew a reclaimed lease');
+  assert.strictEqual(staleRenewal.reason, BC.ERROR_CODES.LOCK_OWNERSHIP_CHANGED);
+});
+
+test('BCORE-LOCK-03B renewal requires matching owner, fencing token and CAS version; preserves service metadata', async () => {
+  wixDataMock._reset();
+  const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
+  const acquired = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
+
+  const staleToken = await BC._renewLock(key, 'owner-1', 60000, {
+    expectedVersion: acquired.version,
+    expectedLockToken: 'stale-token',
+    serviceId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  });
+  assert.strictEqual(staleToken.ok, false);
+  assert.strictEqual(staleToken.reason, BC.ERROR_CODES.LOCK_OWNERSHIP_CHANGED);
+
+  const staleRevision = await BC._renewLock(key, 'owner-1', 60000, {
+    expectedVersion: 'stale-version',
+    expectedLockToken: acquired.lockToken,
+    serviceId: SVC,
+  });
+  assert.strictEqual(staleRevision.ok, false);
+  assert.strictEqual(staleRevision.reason, BC.ERROR_CODES.LOCK_CONFLICT);
+
+  const foreignOwner = await BC._renewLock(key, 'owner-x', 60000, {
+    expectedVersion: acquired.version,
+    expectedLockToken: acquired.lockToken,
+    serviceId: SVC,
+  });
+  assert.strictEqual(foreignOwner.ok, false);
+  assert.strictEqual(foreignOwner.reason, BC.ERROR_CODES.LOCK_OWNERSHIP_CHANGED);
+
+  const renewed = await BC._renewLock(key, 'owner-1', 60000, {
+    expectedVersion: acquired.version,
+    expectedLockToken: acquired.lockToken,
+    serviceId: SVC,
+  });
+  assert.strictEqual(renewed.ok, true);
+  assert.strictEqual(renewed.lockToken, acquired.lockToken);
+  const row = (wixDataMock._store.get(CONTROL) || [])[0];
+  assert.strictEqual(row.serviceId, SVC, 'opaque lock token must never overwrite serviceId');
+  assert.strictEqual(row.payload.lockToken, acquired.lockToken);
+  assert.strictEqual(renewed.newVersion, acquired.version + 1);
+  assert.strictEqual(row.version, renewed.newVersion);
+});
+
+test('BCORE-LOCK-03C concurrent renewals from one CAS version allow only one writer', async () => {
+  wixDataMock._reset();
+  const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
+  const acquired = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
+
+  const attempts = await Promise.all([
+    BC._renewLock(key, 'owner-1', 60000, {
+      expectedVersion: acquired.version,
+      expectedLockToken: acquired.lockToken,
+      serviceId: SVC,
+    }),
+    BC._renewLock(key, 'owner-1', 60000, {
+      expectedVersion: acquired.version,
+      expectedLockToken: acquired.lockToken,
+      serviceId: SVC,
+    }),
+  ]);
+
+  assert.strictEqual(attempts.filter((result) => result.ok).length, 1);
+  assert.strictEqual(attempts.filter((result) => !result.ok).length, 1);
+  const row = (wixDataMock._store.get(CONTROL) || [])[0];
+  assert.strictEqual(row.version, acquired.version + 1);
 });
 
 test('BCORE-LOCK-05 invalid slot key or empty owner rejected without DB touch', async () => {
@@ -157,14 +244,38 @@ test('BCORE-LOCK-05 invalid slot key or empty owner rejected without DB touch', 
 test('BCORE-LOCK-06 unlock only by owner; foreign unlock skipped, missing ok', async () => {
   wixDataMock._reset();
   const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
-  await BC._lockSlotKeyOrFail(key, 'owner-1', 60000);
-  const foreign = await BC._unlockSlotKey(key, 'owner-x');
+  const acquired = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
+  const foreign = await BC._unlockSlotKey(key, 'owner-x', {
+    expectedVersion: acquired.version,
+    expectedLockToken: acquired.lockToken,
+  });
   assert.strictEqual(foreign.ok, false);
   assert.strictEqual(foreign.skipped, true);
   assert.strictEqual((wixDataMock._store.get(CONTROL) || []).length, 1);
-  const mine = await BC._unlockSlotKey(key, 'owner-1');
+  const mine = await BC._unlockSlotKey(key, 'owner-1', {
+    expectedVersion: acquired.version,
+    expectedLockToken: acquired.lockToken,
+  });
   assert.strictEqual(mine.ok, true);
-  assert.strictEqual((wixDataMock._store.get(CONTROL) || []).length, 0);
+  const releasedRow = (wixDataMock._store.get(CONTROL) || [])[0];
+  assert.strictEqual(releasedRow.payload.lockStatus, 'RELEASED');
+  assert.strictEqual(releasedRow.expiresAt.getTime(), 0, 'release expires the lease via conditional patch');
+  assert.strictEqual(releasedRow.version, acquired.version + 1);
+  const staleRelease = await BC._unlockSlotKey(key, 'owner-1', {
+    expectedVersion: acquired.version,
+    expectedLockToken: acquired.lockToken,
+  });
+  assert.strictEqual(staleRelease.ok, false, 'stale release cannot alter the tombstone');
+  assert.strictEqual(staleRelease.reason, BC.ERROR_CODES.LOCK_CONFLICT);
+  assert.strictEqual(staleRelease.alreadyReleased, true, 'same owner/token can recognize the existing tombstone without mutating it');
+  const idempotentRelease = await BC._unlockSlotKey(key, 'owner-1', {
+    expectedVersion: releasedRow.version,
+    expectedLockToken: acquired.lockToken,
+  });
+  assert.strictEqual(idempotentRelease.ok, true);
+  assert.strictEqual(idempotentRelease.alreadyReleased, true);
+  assert.strictEqual((wixDataMock._store.get(CONTROL) || [])[0].version, releasedRow.version, 'idempotent release does not increment tombstone revision');
+  wixDataMock._store.set(CONTROL, []);
   const missing = await BC._unlockSlotKey(key, 'owner-1');
   assert.deepStrictEqual(missing, { ok: true, missing: true });
 });
@@ -178,18 +289,18 @@ test('BCORE-GAP-01 same professional can be locked for a simple booking inside a
   const gapEnd = new Date('2026-10-22T08:55:00Z');
   const f2Start = new Date('2026-10-22T09:00:00Z');
   const f2End = new Date('2026-10-22T09:40:00Z');
-  const f2ServiceId = 'svc2f8e7d6c';
+  const f2ServiceId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
   const f1Key = BC.generateSlotKey(SVC, RES_A, f1Start, f1End);
   const f2Key = BC.generateSlotKey(f2ServiceId, RES_A, f2Start, f2End);
   const gapKey = BC.generateSlotKey(SVC, RES_A, gapStart, gapEnd);
 
-  const f1Lock = await BC._lockSlotKeyOrFail(f1Key, 'dual-booking', 60000);
-  const f2Lock = await BC._lockSlotKeyOrFail(f2Key, 'dual-booking', 60000);
+  const f1Lock = await BC._lockSlotKeyOrFail(f1Key, 'dual-booking', 60000, SVC);
+  const f2Lock = await BC._lockSlotKeyOrFail(f2Key, 'dual-booking', 60000, f2ServiceId);
   assert.strictEqual(f1Lock.ok, true, 'F1 slot lock acquired');
   assert.strictEqual(f2Lock.ok, true, 'F2 slot lock acquired');
 
-  const gapLock = await BC._lockSlotKeyOrFail(gapKey, 'simple-booking', 60000);
+  const gapLock = await BC._lockSlotKeyOrFail(gapKey, 'simple-booking', 60000, SVC);
   assert.strictEqual(gapLock.ok, true, 'gap slot remains independently bookable');
   assert.strictEqual(gapLock.acquired, true);
 
@@ -201,6 +312,16 @@ test('BCORE-GAP-01 same professional can be locked for a simple booking inside a
     'the exposure interval itself is not a lock and does not collide with the gap booking'
   );
   assert.ok(rows.every((row) => row.resourceId === RES_A), 'all three slots belong to the same professional');
+  assert.strictEqual(rows.find((row) => row.dedupeKey === f1Key).serviceId, SVC);
+  assert.strictEqual(rows.find((row) => row.dedupeKey === f2Key).serviceId, f2ServiceId);
+  assert.strictEqual(rows.find((row) => row.dedupeKey === gapKey).serviceId, SVC);
+  for (const row of rows) {
+    const parts = row.dedupeKey.split("_");
+    assert.equal(row.payload.slotStart.getTime(), Number(parts[3]) * 60000);
+    assert.equal(row.payload.slotEnd.getTime(), Number(parts[4]) * 60000);
+    assert.equal(Object.hasOwn(row, "slotStart"), false);
+    assert.equal(Object.hasOwn(row, "slotEnd"), false);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -209,66 +330,123 @@ test('BCORE-GAP-01 same professional can be locked for a simple booking inside a
 
 test('BCORE-TX-01 first init creates IN_PROGRESS transaction (isNew)', async () => {
   wixDataMock._reset();
-  const res = await BC._initTransaction('pt-new-1', 'hashA', 'tr-1');
+  const res = await BC._initTransaction('pt-new-1', 'hashA', 'tr-1', SVC);
   assert.strictEqual(res.success, true);
   assert.strictEqual(res.isNew, true);
   const row = (wixDataMock._store.get(CONTROL) || []).find((r) => r._id === 'pt-new-1');
   assert.ok(row, 'fila TX persistida con _id = pairToken');
   assert.strictEqual(row.controlType, IC.CONTROL_TYPE.IDEMPOTENCY);
+  assert.equal(row._id, "pt-new-1");
+  assert.equal(Object.hasOwn(row, "pairToken"), false);
+  // The canonical lease field is the CMS DATETIME expiresAt, never the
+  // retired leaseExpiresAt/leasesExpireAt variants.
+  assert.ok(row.expiresAt instanceof Date, 'IDEMPOTENCY expiry must be persisted as Date in expiresAt');
+  assert.ok(row.expiresAt.getTime() > Date.now(), 'IDEMPOTENCY lease must be active on creation');
+  assert.strictEqual(row.leaseExpiresAt, undefined);
+  assert.strictEqual(row.leasesExpireAt, undefined);
   const payload = row.payload;
   // CORE-41 (v5014): el estado inicial es IN_PROGRESS (lease activo), no
   // PENDING. Un crash entre insert y heartbeat deja lease expirado que
   // claimTransaction puede reclamar; PENDING no expresaba propiedad activa.
   assert.strictEqual(payload.status, 'IN_PROGRESS');
   assert.strictEqual(payload.payloadHash, 'hashA');
+  assert.strictEqual(row.serviceId, SVC);
+  assert.strictEqual(payload.serviceId, SVC);
 });
 
 test('BCORE-TX-02 completed tx replays without re-execution (isNew false)', async () => {
   wixDataMock._reset();
-  await BC._initTransaction('pt-done', 'hashA', 'tr-1');
+  await BC._initTransaction('pt-done', 'hashA', 'tr-1', SVC);
   await BC._completeTransaction('pt-done', { bookingId: 'BK-1' }, 'tr-1');
-  const replay = await BC._initTransaction('pt-done', 'hashA', 'tr-2');
+  const replay = await BC._initTransaction('pt-done', 'hashA', 'tr-2', SVC);
   assert.strictEqual(replay.success, true);
   assert.strictEqual(replay.isNew, false);
   assert.strictEqual(replay.existing.status, 'COMPLETED');
   assert.strictEqual(replay.existing.bookingId, 'BK-1');
+  assert.strictEqual(replay.existing.serviceId, SVC);
 });
 
 test('BCORE-TX-03 same pairToken different payloadHash -> PAYLOAD_MISMATCH', async () => {
   wixDataMock._reset();
-  await BC._initTransaction('pt-mis', 'hashA', 'tr-1');
+  await BC._initTransaction('pt-mis', 'hashA', 'tr-1', SVC);
   await BC._completeTransaction('pt-mis', { bookingId: 'BK-2' }, 'tr-1');
-  const clash = await BC._initTransaction('pt-mis', 'hashB', 'tr-2');
+  const clash = await BC._initTransaction('pt-mis', 'hashB', 'tr-2', SVC);
   assert.strictEqual(clash.success, false);
   assert.strictEqual(clash.error, BC.ERROR_CODES.PAIR_TOKEN_PAYLOAD_MISMATCH);
 });
 
 test('BCORE-TX-04 previously FAILED tx precludes silent retry', async () => {
   wixDataMock._reset();
-  await BC._initTransaction('pt-fail', 'hashA', 'tr-1');
+  await BC._initTransaction('pt-fail', 'hashA', 'tr-1', SVC);
   await BC._failTransaction('pt-fail', 'boom');
-  const retry = await BC._initTransaction('pt-fail', 'hashA', 'tr-2');
+  const retry = await BC._initTransaction('pt-fail', 'hashA', 'tr-2', SVC);
   assert.strictEqual(retry.success, false);
   assert.strictEqual(retry.error, BC.ERROR_CODES.TRANSACTION_PREVIOUSLY_FAILED);
 });
 
 test('BCORE-TX-05 empty pairToken rejected immediately', async () => {
   wixDataMock._reset();
-  const res = await BC._initTransaction('', 'hashA', 'tr-1');
+  const res = await BC._initTransaction('', 'hashA', 'tr-1', SVC);
   assert.strictEqual(res.success, false);
   assert.strictEqual(res.error, 'INVALID_PAIR_TOKEN');
 });
 
+test('BCORE-TX-08 missing idempotency lookup uses a strong query, not get', async () => {
+  wixDataMock._reset();
+  const result = await BC._inspectTransactionReplay('pt-first-read', 'hashA');
+
+  assert.deepStrictEqual(result, { state: 'MISSING' });
+  assert.ok(
+    wixDataMock._calls.some((call) => call.op === 'query' && call.collection === CONTROL),
+    'missing idempotency state is resolved through a collection query'
+  );
+  assert.equal(
+    wixDataMock._calls.some((call) => call.op === 'get' && call.collection === CONTROL),
+    false,
+    'an expected missing item must not issue a failing get request'
+  );
+});
+
+test('BCORE-TX-07 writer intent phases persist and update without losing sibling phase', async () => {
+  wixDataMock._reset();
+  const intent = {
+    schemaVersion: 1,
+    bookingType: 'DUAL',
+    isDual: true,
+    phases: {
+      F1: { phase: 'F1', status: 'PREPARED', serviceId: SVC, contactEmail: 'qa@example.test' },
+      F2: { phase: 'F2', status: 'PREPARED', serviceId: RES_B, contactEmail: 'qa@example.test' },
+    },
+  };
+  await BC._initTransaction('pt-writer-intent', 'hash-writer-intent', 'tr-writer-intent', SVC, 'owner-1', intent);
+
+  const started = await BC.updateBookingWriterIntent(
+    'pt-writer-intent', 'F1', 'INTENT', { writerCallStartedAt: new Date().toISOString() }, 'tr-writer-intent'
+  );
+  assert.equal(started.ok, true);
+  const completed = await BC.updateBookingWriterIntent(
+    'pt-writer-intent', 'F1', 'CREATED', { bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, 'tr-writer-intent'
+  );
+  assert.equal(completed.ok, true);
+
+  const row = (wixDataMock._store.get(CONTROL) || []).find((item) => item._id === 'pt-writer-intent');
+  assert.equal(row.payload.writerIntent.phases.F1.status, 'CREATED');
+  assert.equal(row.payload.writerIntent.phases.F1.bookingId, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(row.payload.writerIntent.phases.F2.status, 'PREPARED');
+  assert.equal(row.payload.writerIntent.phases.F2.contactEmail, 'qa@example.test');
+});
+
 test('BCORE-TX-06 oversized result is dropped but state preserved (TX_PAYLOAD cap)', async () => {
   wixDataMock._reset();
-  await BC._initTransaction('pt-big', 'hashA', 'tr-1');
-  const fat = { bookingId: 'BK-9', blob: 'x'.repeat(2000) };
+  await BC._initTransaction('pt-big', 'hashA', 'tr-1', SVC);
+  const fat = { bookingId: 'BK-9', blob: 'x'.repeat(6000) };
   await BC._completeTransaction('pt-big', fat, 'tr-1');
   const row = (wixDataMock._store.get(CONTROL) || []).find((r) => r._id === 'pt-big');
   const payload = row.payload;
   assert.strictEqual(payload.status, 'COMPLETED');
   assert.strictEqual(payload.resultDropped, true);
   assert.strictEqual(payload.bookingId, 'BK-9');
+  assert.strictEqual(row.serviceId, SVC);
 });
 
 // ---------------------------------------------------------------------------
@@ -277,7 +455,12 @@ test('BCORE-TX-06 oversized result is dropped but state preserved (TX_PAYLOAD ca
 
 test('BCORE-PER-01 valid simple booking persists canonical CitasF2 doc', async () => {
   wixDataMock._reset();
-  const out = await BC._persistBooking(baseParams(), 'tr-persist-1');
+  const acceptedAt = new Date('2026-11-05T10:30:00.000Z');
+  const out = await BC._persistBooking(baseParams({
+    privacyNoticeVersion: 'notice-test-v1',
+    privacyNoticeAcceptedAt: acceptedAt,
+    privacyNoticePurpose: 'GESTION_RESERVA',
+  }), 'tr-persist-1');
   assert.strictEqual(out.created, true);
   const doc = out.item;
   assert.strictEqual(doc.serviceId, SVC);
@@ -295,7 +478,57 @@ test('BCORE-PER-01 valid simple booking persists canonical CitasF2 doc', async (
   assert.strictEqual(doc.status, undefined);
   assert.ok(Object.values(IC.CITAS_PAYMENT_STATUS).includes(doc.paymentStatus));
   assert.deepStrictEqual(doc.contactDetails, { firstName: 'Ana', email: 'ana@example.com' });
+  assert.strictEqual(doc.privacyNoticeVersion, 'notice-test-v1');
+  assert.strictEqual(doc.privacyNoticeAcceptedAt.toISOString(), acceptedAt.toISOString());
+  assert.strictEqual(doc.privacyNoticePurpose, 'GESTION_RESERVA');
+  assert.strictEqual(doc.timeZone, 'Europe/Madrid');
+  assert.equal(Object.hasOwn(doc.meta, 'bookingStatus'), false);
+  assert.equal(Object.hasOwn(doc.meta, 'paymentStatus'), false);
   assert.ok(doc.meta && typeof doc.meta === 'object');
+});
+
+test('BCORE-PER-01B canonical CitasF2 references are root fields, not duplicated in meta', async () => {
+  wixDataMock._reset();
+  const orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const cashMovementId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const result = await BC._persistBooking(baseParams({
+    orderId,
+    cashMovementId,
+    meta: {
+      bookingStatus: 'PENDING',
+      paymentStatus: 'NOT_PAID',
+      orderId,
+      cashMovementId,
+      customSaga: true,
+    },
+  }), 'tr-canonical-refs');
+  assert.equal(result.item.orderId, orderId);
+  assert.equal(result.item.cashMovementId, cashMovementId);
+  assert.equal(result.item.meta.customSaga, true);
+  for (const key of ['bookingStatus', 'paymentStatus', 'orderId', 'cashMovementId']) {
+    assert.equal(Object.hasOwn(result.item.meta, key), false);
+  }
+});
+
+test('BCORE-PER-01C CitasF2 writer requires explicit amount, canonical type and valid revision', async () => {
+  for (const overrides of [
+    { totalAmount: undefined },
+    { totalAmount: 'not-money' },
+    { bookingType: undefined, tipo: undefined },
+    { revision: 'not-a-revision' },
+    { revision: 0 },
+  ]) {
+    wixDataMock._reset();
+    await assert.rejects(
+      () => BC._persistBooking(baseParams(overrides), 'tr-invalid-citasf2-contract'),
+      (error) => error.code === BC.ERROR_CODES.INVALID_PAYLOAD
+    );
+    assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
+  }
+
+  wixDataMock._reset();
+  const freeBooking = await BC._persistBooking(baseParams({ totalAmount: 0 }), 'tr-explicit-zero-booking');
+  assert.equal(freeBooking.item.totalAmount, 0);
 });
 
 test('BCORE-PER-02 missing traceId rejected (SSOT-12 audit trail)', async () => {
@@ -314,6 +547,20 @@ test('BCORE-PER-03 dual booking type without pairToken rejected', async () => {
   );
 });
 
+test('BCORE-PER-03B non-GUID serviceId or resourceId rejected before write', async () => {
+  for (const overrides of [
+    { serviceId: 'invalid-service' },
+    { resourceId: 'invalid-resource' },
+  ]) {
+    wixDataMock._reset();
+    await assert.rejects(
+      () => BC._persistBooking(baseParams(overrides), 'tr-invalid-id'),
+      (error) => error.code === BC.ERROR_CODES.INVALID_PAYLOAD
+    );
+    assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
+  }
+});
+
 test('BCORE-PER-04 non-GUID scheduleId rejected before write', async () => {
   wixDataMock._reset();
   await assert.rejects(
@@ -326,17 +573,61 @@ test('BCORE-PER-04 non-GUID scheduleId rejected before write', async () => {
 
 test('BCORE-PER-05 same bookingId upsert keeps single row; lower revision rejected', async () => {
   wixDataMock._reset();
-  const p = baseParams({ bookingId: 'BK-DUP' });
+  const duplicateBookingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const p = baseParams({ bookingId: duplicateBookingId });
   const first = await BC._persistBooking(p, 'tr-a');
   assert.strictEqual(first.created, true);
   const second = await BC._persistBooking(Object.assign({}, p, { revision: 2, totalAmount: 50 }), 'tr-b');
   assert.strictEqual(second.created, false, 'update, no insert nuevo');
   const rows = wixDataMock._store.get(CITAS) || [];
-  assert.strictEqual(rows.filter((r) => r.bookingId === 'BK-DUP').length, 1);
+  assert.strictEqual(rows.filter((r) => r.bookingId === duplicateBookingId).length, 1);
   await assert.rejects(
     () => BC._persistBooking(Object.assign({}, p, { revision: 1 }), 'tr-c'),
     (e) => /revision conflict/i.test(e.message)
   );
+});
+
+test('BCORE-PER-06 unique-index webhook race reconciles the winning native projection', async () => {
+  wixDataMock._reset();
+  const bookingId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const base = baseParams({ bookingId, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED' });
+  const seeded = await BC._persistBooking(base, 'tr-webhook');
+  const webhookProjection = { ...seeded.item, bookingType: 'SIMPLE', pairToken: '', bookingStatus: 'CONFIRMED' };
+
+  wixDataMock._reset();
+  const originalInsert = wixDataMock.insert;
+  let injectedWinner = false;
+  wixDataMock.insert = async (collection, item) => {
+    if (collection === CITAS && !injectedWinner) {
+      injectedWinner = true;
+      await originalInsert(collection, webhookProjection);
+      const collision = new Error('duplicate bookingId');
+      collision.code = 'WDE0123';
+      throw collision;
+    }
+    return originalInsert(collection, item);
+  };
+
+  let result;
+  try {
+    result = await BC._persistBooking(baseParams({
+      bookingId,
+      bookingType: 'DUAL_F2',
+      pairToken: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      revision: 1,
+      bookingStatus: 'PENDING',
+    }), 'tr-saga');
+  } finally {
+    wixDataMock.insert = originalInsert;
+  }
+
+  assert.strictEqual(result.created, false);
+  assert.strictEqual(result.reconciled, true);
+  assert.strictEqual(result.item.bookingType, 'DUAL_F2', 'saga enriches the webhook SIMPLE projection');
+  assert.strictEqual(result.item.pairToken, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+  assert.strictEqual(result.item.bookingStatus, 'CONFIRMED', 'confirmed native state is not downgraded');
+  const rows = wixDataMock._store.get(CITAS) || [];
+  assert.strictEqual(rows.filter((row) => row.bookingId === bookingId).length, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -346,8 +637,8 @@ test('BCORE-PER-05 same bookingId upsert keeps single row; lower revision reject
 test('BCORE-ENUM-01 native->CMS booking status translation incl. CANCELED alias', () => {
   assert.strictEqual(BC._toCmsBookingStatus('CREATED'), IC.CITAS_BOOKING_STATUS.PENDING);
   assert.strictEqual(BC._toCmsBookingStatus('CONFIRMED'), IC.CITAS_BOOKING_STATUS.CONFIRMED);
-  assert.strictEqual(BC._toCmsBookingStatus('CANCELED'), IC.CITAS_BOOKING_STATUS.CANCELLED);
-  assert.strictEqual(BC._toCmsBookingStatus('DECLINED'), IC.CITAS_BOOKING_STATUS.CANCELLED);
+  assert.strictEqual(BC._toCmsBookingStatus('CANCELED'), IC.CITAS_BOOKING_STATUS.CANCELED);
+  assert.strictEqual(BC._toCmsBookingStatus('DECLINED'), IC.CITAS_BOOKING_STATUS.CANCELED);
 });
 
 test('BCORE-ENUM-02 unknown status does not crash frontier (returns null/undefined-safe)', () => {
@@ -387,17 +678,21 @@ test('BCORE-PAIR-02 inverted phase order fails closed', () => {
 // ---------------------------------------------------------------------------
 
 test('BCORE-LOC-01 Writer location prefers the slot returned by Wix', () => {
-  const resolved = BC._resolveWriteLocation({ id: RES_A, locationType: 'BUSINESS' }, { locationId: RES_B });
-  assert.deepStrictEqual(resolved, { id: RES_A, locationType: 'OWNER_BUSINESS' });
+  const resolved = BC._resolveWriteLocation({ _id: RES_A, locationType: 'BUSINESS' }, { locationId: RES_B });
+  assert.deepStrictEqual(resolved, { _id: RES_A, locationType: 'OWNER_BUSINESS' });
 });
 
 test('BCORE-LOC-02 Writer location falls back to service config when slot lacks location', () => {
   const resolved = BC._resolveWriteLocation(null, { locationId: RES_B });
-  assert.deepStrictEqual(resolved, { id: RES_B, locationType: 'OWNER_BUSINESS' });
+  assert.deepStrictEqual(resolved, { _id: RES_B, locationType: 'OWNER_BUSINESS' });
 });
 
-test('BCORE-LOC-03 Writer location rejects invalid ids without guessing', () => {
-  assert.strictEqual(BC._resolveWriteLocation({ id: 'not-a-guid' }, { locationId: 'also-invalid' }), null);
+test('BCORE-LOC-03 Writer location rejects invalid ids and ignores REST aliases', () => {
+  assert.strictEqual(BC._resolveWriteLocation({ _id: 'not-a-guid' }, { locationId: 'also-invalid' }), null);
+  assert.deepStrictEqual(
+    BC._resolveWriteLocation({ id: RES_A }, { locationId: RES_B }),
+    { _id: RES_B, locationType: 'OWNER_BUSINESS' }
+  );
 });
 
 
@@ -410,7 +705,7 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
   wixDataMock._reset();
   const pairToken = 'pair-test-persistence-01';
   const f1 = await BC._persistBooking(baseParams({
-    bookingId: 'BK-DUAL-F1',
+    bookingId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     bookingType: 'DUAL_F1',
     pairToken,
     traceId: 'tr-dual-f1',
@@ -423,10 +718,11 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
       f2Start: '2026-10-15T11:15:00',
       f2End: '2026-10-15T12:15:00',
       addOnIds: ['addon-1'],
+      cartId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
     },
   }), 'tr-dual-f1');
   const f2 = await BC._persistBooking(baseParams({
-    bookingId: 'BK-DUAL-F2',
+    bookingId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
     serviceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     bookingType: 'DUAL_F2',
     pairToken,
@@ -435,7 +731,7 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
     endDate: new Date('2026-10-15T10:15:00Z'),
     meta: {
       pairToken,
-      linkedF1BookingId: 'BK-DUAL-F1',
+      linkedF1BookingId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       noFee: true,
     },
   }), 'tr-dual-f2');
@@ -444,8 +740,8 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
   assert.strictEqual(f2.created, true);
   const rows = wixDataMock._store.get(CITAS) || [];
   assert.strictEqual(rows.length, 2);
-  const persistedF1 = rows.find((row) => row.bookingId === 'BK-DUAL-F1');
-  const persistedF2 = rows.find((row) => row.bookingId === 'BK-DUAL-F2');
+  const persistedF1 = rows.find((row) => row.bookingId === 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  const persistedF2 = rows.find((row) => row.bookingId === 'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
   assert.ok(persistedF1 && persistedF2);
   assert.strictEqual(persistedF1.bookingType, 'DUAL_F1');
   assert.strictEqual(persistedF2.bookingType, 'DUAL_F2');
@@ -455,10 +751,77 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
   assert.strictEqual(persistedF2.traceId, 'tr-dual-f2');
   assert.strictEqual(persistedF1.meta.f1Start, '2026-10-15T10:00:00');
   assert.deepStrictEqual(persistedF1.meta.addOnIds, ['addon-1']);
-  assert.strictEqual(persistedF2.meta.linkedF1BookingId, 'BK-DUAL-F1');
+  assert.strictEqual(persistedF1.meta.cartId, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
+  assert.strictEqual(persistedF2.meta.cartId, undefined, 'Cart V2 identity belongs only to F1');
+  assert.strictEqual(persistedF2.meta.linkedF1BookingId, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
   assert.strictEqual(persistedF2.meta.noFee, true);
   assert.ok(persistedF1.slotStart instanceof Date);
   assert.ok(persistedF2.slotStart instanceof Date);
   assert.strictEqual(persistedF1.status, undefined);
   assert.strictEqual(persistedF2.status, undefined);
+});
+
+
+// ---------------------------------------------------------------------------
+// END-TO-END PERSISTENCE CONTRACT REGRESSIONS
+// ---------------------------------------------------------------------------
+test('PERSIST-01 fiscal third-party writer uses the canonical TERCERO record type and EMISOR fallback', async () => {
+  const source = await readFile(new URL('../eventLog.js', import.meta.url), 'utf8');
+  assert.match(source, /recordType:\s*RECORD_TYPE\.TERCERO/);
+  assert.match(source, /input\.nifDestinatario\s*\?\s*THIRD_PARTY_TYPE\.CLIENTE\s*:\s*THIRD_PARTY_TYPE\.EMISOR/);
+});
+
+test('PERSIST-02 cash ledger idempotency claim writes required dedupeKey', async () => {
+  const source = await readFile(new URL('../cajas.web.js', import.meta.url), 'utf8');
+  assert.match(source, /controlType:\s*CONTROL_TYPE\.LEDGER_IDEMPOTENCY,[\s\S]{0,180}dedupeKey:\s*transactionId/);
+});
+
+test('PERSIST-06 online fiscal events populate required staffResourceId from the channel resource', async () => {
+  const source = await readFile(new URL('../eventLog.js', import.meta.url), 'utf8');
+  assert.match(source, /staffResourceId:\s*_safeTrim\([\s\S]{0,160}input\.staffResourceId\s*\|\|\s*input\.resourceId\s*\|\|\s*"CAJA_LOCAL"/);
+});
+
+test('PERSIST-08 online payment flow projects CajaActual and retries idempotently', async () => {
+  const eventLog = await readFile(new URL('../eventLog.js', import.meta.url), 'utf8');
+  const events = await readFile(new URL('../events.js', import.meta.url), 'utf8');
+  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera,\s*traceId,\s*ledgerLock\)/);
+  assert.match(events, /updateCajaActualFromMovement\(existingLedgerRes\.items\[0\],\s*traceId\)/);
+  const caja = await readFile(new URL('../cajas.web.js', import.meta.url), 'utf8');
+  assert.match(caja, /appliedMovementIds\.includes\(movementKey\)/);
+  assert.match(caja, /dalUpdate\(CAJA_ACTUAL_COL,\s*cashRegister\)/);
+});
+
+test('PERSIST-07 booking frontend sends the version of the displayed privacy notice', async () => {
+  const source = await readFile(new URL('../../pages/Calendario de reservas 2.q39h6.js', import.meta.url), 'utf8');
+  assert.match(source, /BOOKING_PRIVACY_NOTICE_VERSION\s*=\s*"RESERVAS_PRIVACIDAD_2026-11-05_V1"/);
+  assert.match(source, /privacyNoticeVersion:\s*BOOKING_PRIVACY_NOTICE_VERSION/);
+});
+
+test('PERSIST-05 booking privacy metadata reaches the CitasF2 writer', async () => {
+  const source = await readFile(new URL('../booking/bookingSaga.js', import.meta.url), 'utf8');
+  assert.match(source, /privacyNoticeVersion:\s*unsafePayload\?\.privacyNoticeVersion/);
+  assert.match(source, /privacyNoticeAcceptedAt:\s*unsafePayload\?\.privacyNoticeAcceptedAt/);
+  assert.match(source, /privacyNoticePurpose:\s*unsafePayload\?\.privacyNoticePurpose/);
+  const core = await readFile(new URL('../booking/bookingCore.js', import.meta.url), 'utf8');
+  assert.match(core, /privacyNoticeAcceptedAt:\s*p\.privacyNoticeAcceptedAt/);
+});
+
+
+test('BOOKING-AMOUNT-01 booking writer does not coerce invalid totalAmount to zero', async () => {
+  const source = await readFile(new URL('../booking/bookingCore.js', import.meta.url), 'utf8');
+  const start = source.indexOf('const rawTotalAmount =');
+  const end = source.indexOf('const doc =', start);
+  assert.ok(start >= 0 && end > start);
+  const amountBlock = source.slice(start, end);
+  assert.match(amountBlock, /validTotalAmountType/);
+  assert.match(amountBlock, /Number\.isFinite\(parsedTotalAmount\)/);
+  assert.match(amountBlock, /const totalAmount = _roundMoney\(parsedTotalAmount\)/);
+  assert.match(amountBlock, /totalAmount is required and must be a finite non-negative amount/);
+  assert.doesNotMatch(amountBlock, /\|\|\s*0/);
+});
+
+test("BOOKING-LOCATION-01 documents the SDK V2 _id contract used by the writer", async () => {
+  const source = await readFile(new URL("../booking/bookingCore.js", import.meta.url), "utf8");
+  assert.match(source, /BookedSlot\.Location usa `_id`/);
+  assert.doesNotMatch(source, /BookedSlot\.Location usa `id`, no `_id`/);
 });

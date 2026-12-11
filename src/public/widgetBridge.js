@@ -1,37 +1,50 @@
 /**
  * MODULE: public/widgetBridge.js
- * VERSION: v5013-CLEAN
+ * VERSION: v5014-LIVE-CALENDAR-ROUTE
  * APIS: TextEncoder, URL.
  * DOC: https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder
  *      https://developer.mozilla.org/en-US/docs/Web/API/URL
  *
- * CONTEXTO WIX: HTML Components en iframes sandboxed → origin opaco ("", "null").
- * Solución: allowOpaqueOrigin: true (relajación mínima; origins no opacos
- * siguen validados por sufijo).
+ * CONTEXTO WIX: el HtmlComponent se ejecuta en un iframe sandboxed. En Preview se
+ * ha observado origin opaco ("null"); la API onMessage documenta event.data, pero
+ * no define event.origin como propiedad autenticadora del evento.
+ * Seguridad: el transporte Wix HtmlComponent entrega un evento wrapper cuya API
+ * documenta event.data, no un MessageEvent con origen autenticable. En ese transporte
+ * la identidad del emisor la delimita el propio widgetElement.onMessage; se omite
+ * event.origin y se mantienen allowlist, protocolo y límites de transporte.
+ * El modo estricto por origen sigue siendo el predeterminado para otros transportes.
  */
 export const PROTOCOL_VERSION = 1;
 export const MESSAGE_TYPES = Object.freeze({
     READY: "MM_READY", CONTEXT: "MM_CONTEXT", AVAIL: "MM_AVAIL",
-    SELECT: "MM_SELECT", BOOK: "MM_BOOK", NAV: "MM_NAV"
+    SELECT: "MM_SELECT", BOOK: "MM_BOOK", NAV: "MM_NAV", PROFILE: "MM_PROFILE"
 });
 export const PROTOCOL_URLS = Object.freeze({
+    HOME: "/",
     SERVICIOS: "/reserva-online",
-    CALENDARIO_2: "/booking-calendar/calendario-2",
-    PRIVACY_POLICY: "/politica-de-privacidad"
+    ADMIN_PANEL: "/zona-marian",
+    MIS_RESERVAS: "/my-bookings",
+    CALENDARIO_2: "/booking-calendar",
+    PRIVACY_POLICY: "/politica-privacidad-texto"
 });
 export const PROTOCOL_UI = Object.freeze({
-    FRONTEND_API_TIMEOUT_MS: 190000,
-    HANDSHAKE_TIMEOUT_MS: 15000,
-    CONTEXT_TIMEOUT_MS: 30000
+    FRONTEND_API_TIMEOUT_MS: 210000,
+    HANDSHAKE_TIMEOUT_MS: 30000,
+    CONTEXT_TIMEOUT_MS: 120000,
+    CONTEXT_ATTEMPT_TIMEOUT_MS: 30000,
+    CONTEXT_ATTEMPTS: 3,
+    RETRY_BASE_DELAY_MS: 500,
+    RETRY_MAX_DELAY_MS: 4000
 });
 const RESPONSE_TYPE_SUFFIX = "_RES";
 const RESPONSE_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{0,38}_RES$/;
 const ADMIN_RESPONSE_TYPE = "MM_ADMIN_RESPONSE";
+const REFRESH_READY_FLAG = "refresh";
 const MAX_TYPE_LENGTH = 40;
 const MAX_MESSAGE_ID_LENGTH = 120;
 const MAX_MESSAGE_BYTES = 100000;
 const MAX_PAYLOAD_KEYS = 400;
-const DEFAULT_ALLOWED_ORIGIN_SUFFIXES = Object.freeze([".parastorage.com", ".wix.com", ".wixsite.com", ".editorx.com"]);
+const DEFAULT_ALLOWED_ORIGIN_SUFFIXES = Object.freeze([".parastorage.com", ".wix.com", ".wixsite.com", ".marianmadrid.es"]);
 const OPAQUE_ORIGIN_PREFIXES = Object.freeze(["blob:", "data:", "filesystem:"]);
 export const WIDGET_ERROR_CODE = Object.freeze({
     INVALID_WIDGET: "WIDGET_INVALID_HTML_COMPONENT",
@@ -45,6 +58,7 @@ export const WIDGET_ERROR_CODE = Object.freeze({
     VERSION_UNSUPPORTED: "WIDGET_PROTOCOL_VERSION_UNSUPPORTED",
     MESSAGE_REJECTED: "WIDGET_MESSAGE_REJECTED",
     MESSAGE_ID_INVALID: "WIDGET_MESSAGE_ID_INVALID",
+    NONCE_INVALID: "WIDGET_NONCE_INVALID",
     HANDSHAKE_TIMEOUT: "WIDGET_HANDSHAKE_TIMEOUT",
     CONTEXT_TIMEOUT: "WIDGET_CONTEXT_TIMEOUT",
     CONTEXT_FAILED: "WIDGET_CONTEXT_FAILED",
@@ -140,8 +154,15 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = WIDGET_ERROR_CODE.INVALID_WIDGET; throw error;
     }
     const settings = safeObject(options);
+    const component = String(settings.component || "widget").trim();
+    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(component)) {
+        const error = new TypeError("WIDGET_COMPONENT_INVALID");
+        error.code = "WIDGET_COMPONENT_INVALID";
+        throw error;
+    }
     instanceCounter += 1;
     const bridgeId = `wbridge-${instanceCounter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const wixHtmlComponentTransport = settings.transport === "wix-html-component";
     const originPolicy = resolveOriginPolicy(settings);
     const allowedTypes = new Set(
         Array.isArray(settings.allowedTypes) && settings.allowedTypes.length > 0
@@ -150,10 +171,16 @@ export function createWidgetBridge(widgetElement, options = {}) {
     );
     const handshakeTimeoutMs = Number(settings.handshakeTimeoutMs) > 0 ? Number(settings.handshakeTimeoutMs) : PROTOCOL_UI.HANDSHAKE_TIMEOUT_MS;
     const contextTimeoutMs = Number(settings.contextTimeoutMs) > 0 ? Number(settings.contextTimeoutMs) : PROTOCOL_UI.CONTEXT_TIMEOUT_MS;
+    const requireBridgeId = settings.requireBridgeId === true;
+    const requireNonce = settings.requireNonce === true;
+    const usePeerBridgeId = settings.usePeerBridgeId === true;
+    const contextAttemptTimeoutMs = Number(settings.contextAttemptTimeoutMs) > 0 ? Number(settings.contextAttemptTimeoutMs) : PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS;
     const onWidgetMessage = typeof settings.onWidgetMessage === "function" ? settings.onWidgetMessage : null;
     const onContextReady = typeof settings.onContextReady === "function" ? settings.onContextReady : null;
     const onError = typeof settings.onError === "function" ? settings.onError : () => {};
-    let destroyed = false, sequence = 0, handshakeCompleted = false, contextInFlight = false, bridge = null, handshakeTimer = null;
+    let destroyed = false, sequence = 0, handshakeCompleted = false, contextInFlight = false;
+    let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null, bridge = null, handshakeTimer = null;
+    let retryDelayTimer = null, retryDelayResolve = null;
     const listeners = new Set(), timers = new Set();
 
     function isAllowedType(type) {
@@ -168,17 +195,45 @@ export function createWidgetBridge(widgetElement, options = {}) {
         try { onError(error, detail); } catch (_) { /* no romper entrega */ }
         return error;
     }
-    function clearAllTimers() { timers.forEach((t) => clearTimeout(t)); timers.clear(); handshakeTimer = null; }
+    function clearAllTimers() {
+        timers.forEach((timer) => clearTimeout(timer));
+        timers.clear();
+        handshakeTimer = null;
+        if (retryDelayTimer !== null) {
+            clearTimeout(retryDelayTimer);
+            retryDelayTimer = null;
+            const resume = retryDelayResolve;
+            retryDelayResolve = null;
+            if (resume) resume();
+        }
+    }
+    function waitForRetry(delayMs) {
+        return new Promise((resolve) => {
+            if (destroyed) {
+                resolve();
+                return;
+            }
+            retryDelayResolve = resolve;
+            retryDelayTimer = setTimeout(() => {
+                retryDelayTimer = null;
+                retryDelayResolve = null;
+                resolve();
+            }, Math.max(0, Number(delayMs) || 0));
+        });
+    }
 
     function extractEvent(event) {
-        const classified = classifyOrigin(event?.origin);
-        if (classified.opaque) {
-            if (!originPolicy.allowOpaqueOrigin) { reportError(WIDGET_ERROR_CODE.ORIGIN_OPAQUE_REJECTED, { origin: classified.value }); return null; }
-            if (typeof console !== "undefined" && typeof console.warn === "function") {
-                try { console.warn("[widgetBridge] Opaque origin accepted", { bridgeId, origin: classified.value || "(empty)" }); } catch (_) {}
+        if (!wixHtmlComponentTransport) {
+            const classified = classifyOrigin(event?.origin);
+            if (classified.opaque) {
+                if (!originPolicy.allowOpaqueOrigin) {
+                    reportError(WIDGET_ERROR_CODE.ORIGIN_OPAQUE_REJECTED, { origin: classified.value });
+                    return null;
+                }
+            } else if (originPolicy.mode !== "off" && !isOriginAllowed(classified.value, originPolicy)) {
+                reportError(WIDGET_ERROR_CODE.ORIGIN_REJECTED, { origin: classified.value });
+                return null;
             }
-        } else if (originPolicy.mode !== "off" && !isOriginAllowed(classified.value, originPolicy)) {
-            reportError(WIDGET_ERROR_CODE.ORIGIN_REJECTED, { origin: classified.value }); return null;
         }
         const message = safeObject(event?.data);
         if (estimateBytes(message) > MAX_MESSAGE_BYTES) { reportError(WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE); return null; }
@@ -191,11 +246,33 @@ export function createWidgetBridge(widgetElement, options = {}) {
         if (!isAllowedType(type)) return { message: null, code: WIDGET_ERROR_CODE.TYPE_NOT_ALLOWED };
         const version = toProtocolVersion(source.version);
         if (version !== PROTOCOL_VERSION) return { message: null, code: WIDGET_ERROR_CODE.VERSION_UNSUPPORTED };
+        const payload = safeObject(source.payload);
+        if (requireNonce) {
+            const nonce = typeof payload.nonce === "string" ? payload.nonce.trim() : "";
+            if (type === MESSAGE_TYPES.READY) {
+                if (!/^[a-f0-9]{64}$/i.test(nonce)) {
+                    return { message: null, code: WIDGET_ERROR_CODE.NONCE_INVALID };
+                }
+            } else if (!lastReadyNonce || nonce !== lastReadyNonce) {
+                return { message: null, code: WIDGET_ERROR_CODE.NONCE_INVALID };
+            }
+        }
+        const sourceBridgeId = safeMessageId(source.bridgeId);
+        if (usePeerBridgeId) {
+            if (type === MESSAGE_TYPES.READY) {
+                if (!sourceBridgeId) return { message: null, code: "WIDGET_BRIDGE_ID_REQUIRED" };
+            } else if (!peerBridgeId || sourceBridgeId !== peerBridgeId) {
+                return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
+            }
+        } else if (requireBridgeId && type !== MESSAGE_TYPES.READY && safeMessageId(source.bridgeId) !== bridgeId) {
+            return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
+        }
         const messageId = safeMessageId(source.messageId);
-        const requiresMessageId = type === MESSAGE_TYPES.AVAIL || type === MESSAGE_TYPES.BOOK || type === MESSAGE_TYPES.NAV;
-        if (requiresMessageId && !messageId) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        const requestId = safeMessageId(source.requestId) || messageId;
+        const requiresCorrelation = type !== MESSAGE_TYPES.READY;
+        if (requiresCorrelation && (!messageId || !requestId)) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
         return {
-            message: Object.freeze({ type, payload: Object.freeze(safeObject(source.payload)), messageId, requestId: safeMessageId(source.requestId) || messageId, version: PROTOCOL_VERSION, bridgeId }),
+            message: Object.freeze({ type, payload: Object.freeze(payload), messageId, requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
         };
     }
@@ -206,8 +283,18 @@ export function createWidgetBridge(widgetElement, options = {}) {
     function send(type, payload = {}, messageId = null) {
         if (destroyed) { const e = new Error(WIDGET_ERROR_CODE.DESTROYED); e.code = WIDGET_ERROR_CODE.DESTROYED; throw e; }
         const normalizedType = safeType(type);
-        if (!isAllowedType(normalizedType)) { const e = new Error(WIDGET_ERROR_CODE.TYPE_NOT_ALLOWED); e.code = WIDGET_ERROR_CODE.TYPE_NOT_ALLOWED; throw e; }
-        const message = Object.freeze({ type: normalizedType, payload: safeObject(payload), messageId: safeMessageId(messageId) || nextMessageId(), version: PROTOCOL_VERSION, bridgeId });
+        if (!isAllowedType(normalizedType)) {
+            const error = new Error(WIDGET_ERROR_CODE.TYPE_NOT_ALLOWED);
+            error.code = WIDGET_ERROR_CODE.TYPE_NOT_ALLOWED;
+            error.detail = {
+                attemptedType: normalizedType,
+                allowedTypes: Array.from(allowedTypes),
+            };
+            throw error;
+        }
+        const correlationId = safeMessageId(messageId) || nextMessageId();
+        const outboundBridgeId = usePeerBridgeId && peerBridgeId ? peerBridgeId : bridgeId;
+        const message = Object.freeze({ type: normalizedType, payload: safeObject(payload), messageId: correlationId, requestId: correlationId, version: PROTOCOL_VERSION, bridgeId: outboundBridgeId });
         if (estimateBytes(message) > MAX_MESSAGE_BYTES) { const e = new Error(WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE); e.code = WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE; throw e; }
         widgetElement.postMessage(message); return message.messageId;
     }
@@ -217,19 +304,112 @@ export function createWidgetBridge(widgetElement, options = {}) {
         if (typeof requestMessage !== "object") return "";
         return safeMessageId(requestMessage.messageId) || safeMessageId(requestMessage.requestId);
     }
-    function reply(type, payload = {}, requestMessage = null) { return send(type, payload, resolveCorrelationId(requestMessage) || null); }
+    function reply(type, payload = {}, requestMessage = null) {
+        const responsePayload = { ...safeObject(payload) };
+        if (requireNonce && typeof lastReadyNonce === "string" && lastReadyNonce) {
+            responsePayload.nonce = lastReadyNonce;
+        }
+        return send(type, responsePayload, resolveCorrelationId(requestMessage) || null);
+    }
     function postMessage(payload = {}, type = MESSAGE_TYPES.CONTEXT) { return send(type, payload); }
     async function publishContext(message) {
-        if (!onContextReady || contextInFlight || destroyed) return;
+        if (!onContextReady || destroyed) return;
+        if (contextInFlight) {
+            if (message?.payload?.[REFRESH_READY_FLAG] === true) {
+                // Preserve the latest explicit refresh instead of silently dropping it.
+                pendingContextMessage = message;
+            }
+            return;
+        }
         contextInFlight = true;
         try {
-            const context = await withManagedTimeout(Promise.resolve().then(() => onContextReady(message, bridge)), contextTimeoutMs, WIDGET_ERROR_CODE.CONTEXT_TIMEOUT, timers);
+            const loadContextWithRetry = async () => {
+                let lastError = null;
+                for (let attempt = 1; attempt <= PROTOCOL_UI.CONTEXT_ATTEMPTS; attempt += 1) {
+                    if (destroyed) return null;
+                    try {
+                        const context = await withManagedTimeout(
+                            Promise.resolve().then(() => onContextReady(message, bridge)),
+                            contextAttemptTimeoutMs,
+                            WIDGET_ERROR_CODE.CONTEXT_TIMEOUT,
+                            timers
+                        );
+                        if (context === undefined || context === null) {
+                            const error = new Error(WIDGET_ERROR_CODE.CONTEXT_FAILED);
+                            error.code = WIDGET_ERROR_CODE.CONTEXT_FAILED;
+                            throw error;
+                        }
+                        return context;
+                    } catch (cause) {
+                        lastError = cause;
+                        // Timed-out Wix WebMethods cannot be cancelled. Do not start a
+                        // second bootstrap while the first set of reads may still be running.
+                        if (
+                            attempt >= PROTOCOL_UI.CONTEXT_ATTEMPTS ||
+                            destroyed ||
+                            cause?.code === WIDGET_ERROR_CODE.CONTEXT_TIMEOUT
+                        ) {
+                            throw cause;
+                        }
+                        const delayMs = Math.min(
+                            PROTOCOL_UI.RETRY_BASE_DELAY_MS * (2 ** (attempt - 1)),
+                            PROTOCOL_UI.RETRY_MAX_DELAY_MS
+                        );
+                        try {
+                            onError(Object.assign(new Error("WIDGET_CONTEXT_RETRY"), {
+                                code: "WIDGET_CONTEXT_RETRY",
+                                attempt,
+                                nextAttempt: attempt + 1,
+                                delayMs,
+                                cause
+                            }));
+                        } catch (_) { /* el log no debe bloquear el reintento */ }
+                        await waitForRetry(delayMs);
+                    }
+                }
+                throw lastError || new Error(WIDGET_ERROR_CODE.CONTEXT_FAILED);
+            };
+            const context = await withManagedTimeout(
+                loadContextWithRetry(),
+                contextTimeoutMs,
+                WIDGET_ERROR_CODE.CONTEXT_TIMEOUT,
+                timers
+            );
             if (destroyed || context === undefined || context === null) return;
             send(MESSAGE_TYPES.CONTEXT, context, message.messageId || null);
         } catch (cause) {
             const code = cause?.code === WIDGET_ERROR_CODE.CONTEXT_TIMEOUT ? WIDGET_ERROR_CODE.CONTEXT_TIMEOUT : WIDGET_ERROR_CODE.CONTEXT_FAILED;
-            reportError(code, { causeCode: cause?.code || null, causeMessage: cause?.message || String(cause), causeStack: cause?.stack || null }, cause);
-        } finally { contextInFlight = false; }
+            const fallbackContext = {
+                nonce: typeof message?.payload?.nonce === "string" ? message.payload.nonce : null,
+                status: "ERROR",
+                data: {
+                    component,
+                    protocolVersion: PROTOCOL_VERSION,
+                    contextRefresh: message?.payload?.[REFRESH_READY_FLAG] === true,
+                    contextStatus: "UNAVAILABLE"
+                },
+                error: {
+                    code: cause?.code || code,
+                    message: cause?.message || code
+                }
+            };
+            try {
+                send(MESSAGE_TYPES.CONTEXT, fallbackContext, message.messageId || null);
+            } catch (_) {
+                // El transporte ya está fallando; no lanzar un segundo error.
+            }
+            reportError(code, {
+                causeCode: cause?.code || null,
+                causeMessage: cause?.message || String(cause),
+                causeDetail: cause?.detail || null,
+                causeStack: cause?.stack || null,
+            }, cause);
+        } finally {
+            contextInFlight = false;
+            const pending = pendingContextMessage;
+            pendingContextMessage = null;
+            if (pending && !destroyed) void publishContext(pending);
+        }
     }
     function armHandshakeWatchdog() {
         if (!onContextReady || handshakeTimeoutMs <= 0) return;
@@ -245,9 +425,29 @@ export function createWidgetBridge(widgetElement, options = {}) {
         try {
             const extracted = extractEvent(event); if (!extracted) return;
             const normalized = normalizeMessage(extracted);
-            if (!normalized.message) { reportError(normalized.code || WIDGET_ERROR_CODE.MESSAGE_REJECTED, { receivedType: extracted.type ?? null, receivedVersion: extracted.version ?? null }); return; }
+            if (!normalized.message) {
+                reportError(normalized.code || WIDGET_ERROR_CODE.MESSAGE_REJECTED, {
+                    receivedType: extracted.type ?? null,
+                    receivedVersion: extracted.version ?? null,
+                    allowedTypes: Array.from(allowedTypes),
+                });
+                return;
+            }
             const message = normalized.message;
-            if (message.type === MESSAGE_TYPES.READY) { handshakeCompleted = true; if (handshakeTimer !== null) { clearTimeout(handshakeTimer); timers.delete(handshakeTimer); handshakeTimer = null; } }
+            if (message.type === MESSAGE_TYPES.READY) {
+                if (usePeerBridgeId) peerBridgeId = message.bridgeId;
+                lastReadyNonce = typeof message.payload?.nonce === "string"
+                    ? message.payload.nonce
+                    : null;
+                const isRefresh = message.payload?.[REFRESH_READY_FLAG] === true;
+                if (handshakeCompleted && !isRefresh) return;
+                handshakeCompleted = true;
+                if (handshakeTimer !== null) {
+                    clearTimeout(handshakeTimer);
+                    timers.delete(handshakeTimer);
+                    handshakeTimer = null;
+                }
+            }
             notifyListeners(message);
             if (onWidgetMessage) {
                 const replyToMessage = (responseType, payload = {}, requestMessage = message) => {
@@ -262,11 +462,34 @@ export function createWidgetBridge(widgetElement, options = {}) {
     armHandshakeWatchdog();
     bridge = Object.freeze({
         type: "WIX_HTML_COMPONENT_BRIDGE", bridgeId, protocolVersion: PROTOCOL_VERSION,
+        get peerBridgeId() { return peerBridgeId; },
         widget: widgetElement, originPolicyMode: originPolicy.mode,
         allowedTypes: Object.freeze(Array.from(allowedTypes)),
         get destroyed() { return destroyed; },
         get handshakeCompleted() { return handshakeCompleted; },
         send, reply, postMessage,
+        refreshContext() {
+            if (!lastReadyNonce) {
+                const error = new Error("WIDGET_CONTEXT_NONCE_REQUIRED");
+                error.code = "WIDGET_CONTEXT_NONCE_REQUIRED";
+                throw error;
+            }
+            const messageId = nextMessageId();
+            return publishContext(Object.freeze({
+                type: MESSAGE_TYPES.READY,
+                payload: Object.freeze({
+                    component,
+                    protocolVersion: PROTOCOL_VERSION,
+                    nonce: lastReadyNonce,
+                    [REFRESH_READY_FLAG]: true,
+                    refresh: true,
+                }),
+                messageId,
+                requestId: messageId,
+                version: PROTOCOL_VERSION,
+                bridgeId: peerBridgeId || bridgeId,
+            }));
+        },
         destroy() {
             if (destroyed) return;
             destroyed = true; listeners.clear(); clearAllTimers();

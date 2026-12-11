@@ -1,0 +1,288 @@
+import wixFetch from "wix-fetch";
+import { getSecretValue } from "backend/secretAccess";
+import { hashSHA256 } from "backend/securityEngine";
+import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
+import { SECRETS } from "backend/mmSecrets";
+
+const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
+const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
+const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
+
+/** Checks secret presence without returning or logging any secret value. */
+export async function getSharePointConfigurationStatus() {
+    const requiredNames = [
+        SECRETS.GRAPH_TENANT_ID,
+        SECRETS.GRAPH_CLIENT_ID,
+        SECRETS.GRAPH_CLIENT_SECRET,
+        SECRETS.GRAPH_SITE_ID,
+        SECRETS.GRAPH_DRIVE_ID,
+    ];
+    const [checks, qaDeliveryFlag] = await Promise.all([
+        Promise.all(requiredNames.map(async (name) => {
+            try {
+                const value = await getSecretValue(name);
+                return typeof value === "string" && value.trim().length > 0;
+            } catch (_) {
+                return false;
+            }
+        })),
+        getSecretValue(SECRETS.GRAPH_QA_DELIVERY_ENABLED).catch(() => null),
+    ]);
+    const qaDeliveryEnabled = qaDeliveryFlag === "true";
+    const missingSecrets = requiredNames.filter((name, index) => !checks[index]);
+    if (!qaDeliveryEnabled) missingSecrets.push(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
+    return {
+        configured: checks.every(Boolean) && qaDeliveryEnabled,
+        qaDeliveryEnabled,
+        missingSecrets,
+    };
+}
+
+function fail(code) {
+    const error = new Error(code);
+    error.code = code;
+    return error;
+}
+
+async function secret(name) {
+    try {
+        return await getSecretValue(name);
+    } catch (_) {
+        throw fail("C3_GRAPH_CONFIGURATION_UNAVAILABLE");
+    }
+}
+
+async function readJson(response, errorCode) {
+    let body = null;
+    try {
+        const text = await response.text();
+        body = text ? JSON.parse(text) : {};
+    } catch (_) {
+        body = {};
+    }
+    if (!response.ok) throw fail(errorCode);
+    return body;
+}
+
+async function graphRequest(url, token, options = {}, errorCode = "C3_GRAPH_REQUEST_FAILED") {
+    let response;
+    try {
+        response = await wixFetch.fetch(url, {
+            ...options,
+            headers: {
+                Authorization: "Bearer " + token,
+                Accept: "application/json",
+                ...(options.headers || {}),
+            },
+        });
+    } catch (_) {
+        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
+    return { response, body: await readJson(response, errorCode) };
+}
+
+function encodePath(path) {
+    return String(path || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
+}
+
+function targetFolderPath(manifest) {
+    const year = Number(manifest?.period?.year);
+    const quarter = Number(manifest?.period?.quarter);
+    if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
+        throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
+    }
+    if (manifest.dataClassification !== "SYNTHETIC_TEST") {
+        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
+    }
+    return SYNTHETIC_QA_ROOT;
+}
+
+async function listFolderChildren(driveId, parentId, token) {
+    let url = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?$select=id,name,folder`;
+    const all = [];
+    let pages = 0;
+    while (url && pages < 5) {
+        const result = await graphRequest(url, token, { method: "GET" }, "C3_GRAPH_TARGET_FOLDER_READ_FAILED");
+        all.push(...(Array.isArray(result.body?.value) ? result.body.value : []));
+        url = typeof result.body?.["@odata.nextLink"] === "string" ? result.body["@odata.nextLink"] : "";
+        pages++;
+    }
+    if (url) throw fail("C3_GRAPH_TARGET_FOLDER_PAGINATION_LIMIT");
+    return all;
+}
+
+async function ensureChildFolder(driveId, parentId, name, token) {
+    const findExisting = async () => {
+        const children = await listFolderChildren(driveId, parentId, token);
+        return children.find((item) => item?.name === name) || null;
+    };
+    let existing = await findExisting();
+    if (existing) {
+        if (!existing.folder || !existing.id) throw fail("C3_GRAPH_TARGET_FOLDER_TYPE_INVALID");
+        return String(existing.id);
+    }
+
+    let response;
+    try {
+        response = await wixFetch.fetch(
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?%40microsoft.graph.conflictBehavior=fail`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                },
+                body: JSON.stringify({
+                    name,
+                    folder: {},
+                }),
+            }
+        );
+    } catch (_) {
+        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCERTAIN");
+    }
+    if (response.status === 409 || response.status === 412) {
+        existing = await findExisting();
+        if (existing?.folder && existing?.id) return String(existing.id);
+        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_CONFLICT");
+    }
+    const created = await readJson(response, "C3_GRAPH_TARGET_FOLDER_CREATE_FAILED");
+    if (!created?.id || !created?.folder) throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCONFIRMED");
+    return String(created.id);
+}
+
+async function ensureTargetFolder(driveId, folderPath, token) {
+    const root = await graphRequest(
+        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
+        token,
+        { method: "GET" },
+        "C3_GRAPH_DRIVE_ROOT_READ_FAILED"
+    );
+    if (!root.body?.id) throw fail("C3_GRAPH_DRIVE_ROOT_ID_MISSING");
+
+    const segments = String(folderPath).split("/").filter(Boolean);
+    let parentId = String(root.body.id);
+    for (const segment of segments) {
+        // targetFolderPath() returns only the isolated synthetic QA root.
+        // No production path is writable through this integration yet.
+        parentId = await ensureChildFolder(driveId, parentId, segment, token);
+    }
+    return parentId;
+}
+
+export async function uploadAndVerifySharePointPackage(artifact) {
+    if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
+    if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
+        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
+    }
+    const qaDeliveryFlag = await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
+    if (qaDeliveryFlag !== "true") throw fail("C3_GRAPH_QA_DELIVERY_DISABLED");
+
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID),
+        secret(SECRETS.GRAPH_CLIENT_ID),
+        secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID),
+        secret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    const folderPath = targetFolderPath(artifact.manifest);
+    const normalizedFolderPath = String(folderPath).trim().replace(/^\/+|\/+$/g, "");
+    if (!normalizedFolderPath || normalizedFolderPath.split("/").some((part) =>
+        !part || part === "." || part === ".." || part.includes("\\") || part.includes(":")
+    )) throw fail("C3_GRAPH_FOLDER_PATH_INVALID");
+
+    const serialized = serializeQuarterlyRegistryContent(artifact.content);
+    const expectedChecksum = await hashSHA256(serialized);
+    if (expectedChecksum !== artifact.manifest.contentChecksum) throw fail("C3_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
+
+    const tokenResponse = await wixFetch.fetch(
+        "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+                client_id: clientId,
+                client_secret: clientSecret,
+                scope: "https://graph.microsoft.com/.default",
+                grant_type: "client_credentials",
+            }).toString(),
+        }
+    ).catch(() => { throw fail("C3_GRAPH_AUTH_UNAVAILABLE"); });
+    const tokenData = await readJson(tokenResponse, "C3_GRAPH_AUTH_FAILED");
+    const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
+    if (!token) throw fail("C3_GRAPH_AUTH_FAILED");
+
+    const siteDrives = await graphRequest(
+        `${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name,webUrl`,
+        token,
+        { method: "GET" },
+        "C3_GRAPH_SITE_ACCESS_DENIED"
+    );
+    const selectedDrive = (Array.isArray(siteDrives.body?.value) ? siteDrives.body.value : [])
+        .find((drive) => drive?.id === driveId);
+    if (!selectedDrive || selectedDrive.name !== TARGET_LIBRARY_NAME) {
+        throw fail("C3_GRAPH_DRIVE_SITE_MISMATCH");
+    }
+
+    await ensureTargetFolder(driveId, normalizedFolderPath, token);
+    const fileName = artifact.manifest.exportId + "-" + artifact.manifest.artifactId + ".json";
+    const relativePath = [normalizedFolderPath, fileName].join("/");
+    const encodedPath = encodePath(relativePath);
+    const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodedPath;
+    const uploadUrl = itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail";
+
+    let item;
+    let alreadyExisted = false;
+    let uploadResponse;
+    try {
+        uploadResponse = await wixFetch.fetch(uploadUrl, {
+            method: "PUT",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json; charset=utf-8",
+                Accept: "application/json",
+            },
+            body: serialized,
+        });
+        if (uploadResponse.status === 409 || uploadResponse.status === 412) {
+            alreadyExisted = true;
+        } else {
+            item = await readJson(uploadResponse, "C3_GRAPH_UPLOAD_FAILED");
+        }
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
+
+    if (alreadyExisted) {
+        const existing = await graphRequest(itemUrl, token, { method: "GET" }, "C3_GRAPH_EXISTING_ITEM_READ_FAILED");
+        item = existing.body;
+    }
+    if (!item?.id) throw fail("C3_GRAPH_ITEM_ID_MISSING");
+
+    let readback;
+    try {
+        const response = await wixFetch.fetch(
+            GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
+            { method: "GET", headers: { Authorization: "Bearer " + token } }
+        );
+        if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
+        readback = await response.text();
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("C3_GRAPH_READBACK_FAILED");
+    }
+
+    const readbackChecksum = await hashSHA256(readback);
+    if (readbackChecksum !== expectedChecksum) throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
+
+    return {
+        itemId: String(item.id),
+        webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+        fileName,
+        contentChecksum: expectedChecksum,
+        responseStatus: alreadyExisted ? 200 : uploadResponse.status,
+        alreadyExisted,
+    };
+}

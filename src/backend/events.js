@@ -1,21 +1,28 @@
 /*
 =============================================================================
 MODULE: backend/events.js
-VERSION: v5015-ALIGNED
+VERSION: v5019-ECOM-REFUND-STATUS
 BASE: v5009-FISCAL-V20.1 + alineacion con internalConfig v12.0-SSOT-FINAL
       y dataAccess v2.1-UNIFIED
-RESPONSIBILITY: Server-to-server native webhooks for Wix Bookings V2 and
-                Wix eCommerce V2 with exact-indexed queries, bounded
-                execution and full idempotency.
+RESPONSIBILITY: Wix-managed Velo backend events for Bookings V2 and
+                eCommerce with exact-indexed queries, bounded execution
+                and full idempotency.
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
+
+CAMBIOS v5019-ECOM-REFUND-STATUS:
+  REF-01: reembolso desde los eventos Velo estables onOrderPaymentStatusUpdated y
+          onOrderUpdated cuando el estado del pedido es PARTIALLY_REFUNDED o
+          FULLY_REFUNDED; consulta autoritativa de transacciones, terminalidad,
+          conciliacion de importes y guard de moneda canonica EUR.
 
 CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
   ALN-01: COLLECTIONS alias eliminado. Uso de BUSINESS_COLLECTIONS y
           OPERATIONAL_COLLECTIONS.
-  ALN-02: PROCESSED_WEBHOOK_EVENTS (coleccion inexistente en v12.0) se
-          consolida en ControlOperativo con controlType = WEBHOOK_EVENT.
-          El _id se mantiene como normalizacion del eventId (<=100 chars).
-  ALN-03: BOOKING_STATUS.CANCELLED (dos L) -> BOOKING_STATUS.CANCELED
+  ALN-02: WEBHOOK_EVENT permanece append-only como marcador de auditoria.
+          WEBHOOK_CLAIM adquiere exclusividad antes de los efectos de dominio
+          mediante _id SHA-256(eventType,eventId), lease y CAS owner/version.
+          El marcador WEBHOOK_EVENT usa tambien identidad hash tipada.
+  ALN-03: BOOKING_STATUS.CANCELED -> BOOKING_STATUS.CANCELED
           (enum Wix nativo correcto en v12.0).
   ALN-04: AEAT_INVOICE_TYPE -> TIPO_FACTURA.
   ALN-05: VAT_ACCRUAL_STATUS no existe en v12.0. Constante local
@@ -32,6 +39,15 @@ CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
           ELEMENTOS_SEGURIDAD, CAMBIOS_BASE_IMPONIBLE, CUOTA_ERRONEA,
           EXENTA_NO_SUJETA_REPETIDA, SIMPLIFICADA_REPETIDA, OTRAS).
           Se usa CORRECTION_REASON.OTRAS.
+  FISCAL-ORDER-01: El importe explicito de pedido, incluido 0, prevalece
+          sobre el precio unitario. Si falta, se usan importes de linea
+          despues de descuentos antes de recurrir al precio unitario.
+
+REFUND-01 (P1): deduplicacion fiscal por REFUND-{orderId}-{refundId}; valida
+  reutilizacion de refundId, acumulado contra el importe original y lectura
+  paginada con fallo cerrado. La base y cuota de IVA se prorratean en reembolsos
+  parciales y el ultimo reembolso aplica el residual para cuadrar el original.
+  Los efectos de restock nativos son responsabilidad de Wix; el handler solo registra la rectificacion fiscal.
 
 FIXES APLICADOS v5009-FISCAL-V20.1 (heredados):
   - V20-01..V20-06.
@@ -40,8 +56,12 @@ FIXES APLICADOS v5009-FISCAL (heredados):
 =============================================================================
 */
 
-import { createClient } from "@wix/sdk";
-import { getSecret } from "wix-secrets-backend";
+import { orders, orderTransactions } from "@wix/ecom";
+import { extendedBookings } from "@wix/bookings";
+import { auth } from "@wix/essentials";
+import { resolveCompletedRefunds } from "backend/refundTransactions";
+import { getSecretValue } from "backend/secretAccess";
+import { runWithWebhookEventClaim, getWebhookEventClaimId } from "backend/webhookEventClaims";
 
 import {
     query as dalQuery,
@@ -55,6 +75,9 @@ import {
     _executeWithRetry,
     _normalizeIdPart,
     _safeTrim,
+    _looksLikeGuid,
+    getMadridLocalStringNoZ,
+    _toDateSafe,
     withTimeout,
 } from "public/mmUtils";
 
@@ -63,12 +86,13 @@ import {
     OPERATIONAL_COLLECTIONS,
     CONTROL_TYPE,
     CONTROL_STATUS,
-    APP_IDS,
+    WIX_CATALOG_APP_IDS,
     MOVEMENT_TYPE,
     PAYMENT_METHOD,
     BOOKING_STATUS,
     PAYMENT_STATUS,
     BOOKING_TYPE,
+    normalizeBookingType,
     CHANNEL_TYPE,
     BOOKING_FIELDS,
     SDK_CONFIG,
@@ -76,19 +100,17 @@ import {
     CORRECTION_REASON,
     FISCAL_ROLE,
     EVENT_TYPE,
+    RECORD_TYPE,
 } from "backend/internalConfig";
 
 import { SECRETS } from "backend/mmSecrets";
 import { logger } from "backend/logger";
 import { normalizeError, _updateCitaSafe, _persistBooking } from "backend/booking/bookingCore";
-import { queueFiscalRecovery } from "backend/cajas.web";
+import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
-import {
-    recordOnlineInventoryOrderInternal,
-    recordOnlineInventoryRefundInternal,
-} from "backend/inventario.web";
+import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
 
-import { logAuditEventWithTimeout } from "backend/audit";
+import { logAuditEventWithTimeout, notifyOperationalAlert } from "backend/audit";
 import {
     readControlPayload,
     readInvoiceNumber,
@@ -100,6 +122,11 @@ import {
 } from "backend/data";
 
 const log = logger;
+const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+const getOrderElevated = auth.elevate(orders.getOrder);
+const listTransactionsForSingleOrderElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
+const READER_V2_PAGE_LIMIT = 100;
+const READER_V2_MAX_PAGES = 5;
 
 // ============================================================================
 // CONSTANTES (ALN-01, ALN-05, ALN-06)
@@ -108,6 +135,7 @@ const log = logger;
 const CITAS_COL = BUSINESS_COLLECTIONS.CITAS_F2;
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
 const CONTROL_OPERATIVO_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+const MAPA_STAFF_COL = BUSINESS_COLLECTIONS.MAPA_STAFF;
 
 // ALN-05: VAT_ACCRUAL_STATUS no existe en internalConfig v12.0.
 const VAT_ACCRUAL_DEVENGADO = "DEVENGADO";
@@ -116,10 +144,10 @@ const VAT_ACCRUAL_DEVENGADO = "DEVENGADO";
 // para el ledger fiscal. El canal "ONLINE" se conserva en channelType.
 const LEDGER_PAYMENT_METHOD_ONLINE = PAYMENT_METHOD.WIX_PAYMENTS;
 
-const WEBHOOK_RETRIES = Number(SDK_CONFIG?.EVENTS?.RETRY_ATTEMPTS) || 3;
+const WEBHOOK_RETRIES = SDK_CONFIG.EVENTS.RETRY_ATTEMPTS;
 const WEBHOOK_RETRY_DELAY_MS =
-    Number(SDK_CONFIG?.EVENTS?.RETRY_BASE_BACKOFF_MS) || 1000;
-const API_TIMEOUT_MS = Number(SDK_CONFIG?.TIMEOUTS?.WEBHOOK_MS) || 30000;
+    SDK_CONFIG.EVENTS.RETRY_BASE_BACKOFF_MS;
+const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.WEBHOOK_MS;
 
 const EMISOR_FALLBACK_NAME = "MARIAN MADRID";
 const EVENT_TTL_HOURS = 72;
@@ -127,50 +155,20 @@ const EVENT_TTL_HOURS = 72;
 const STRONG_READ = Object.freeze({ consistencyMode: "strong" });
 
 // ============================================================================
-// WIX CLIENT
+// WIX-MANAGED BACKEND EVENTS
 // ============================================================================
 
-const wixClient = createClient({});
-
-async function _verifyAndDecodeWebhook(rawBody, expectedEventType) {
-    try {
-        if (!rawBody) {
-            log.warn("WEBHOOK_EMPTY_BODY", { expectedEventType });
-            return null;
-        }
-
-        if (typeof rawBody === "object" && !(rawBody instanceof String)) {
-            return rawBody;
-        }
-
-        if (typeof wixClient?.webhooks?.process !== "function") {
-            log.error("WEBHOOK_PROCESS_NOT_AVAILABLE", {
-                expectedEventType,
-                hint: "El runtime debe entregar el evento ya decodificado.",
-            });
-            return null;
-        }
-
-        const event = await wixClient.webhooks.process(rawBody);
-
-        if (!event) {
-            log.warn("WEBHOOK_VERIFICATION_FAILED", { expectedEventType });
-            return null;
-        }
-
-        log.debug("WEBHOOK_VERIFIED", {
-            eventType: event.eventType || expectedEventType,
-            hasData: !!event.data,
-        });
-
-        return event;
-    } catch (err) {
-        log.error("WEBHOOK_JWT_VERIFICATION_FAILED", {
-            expectedEventType,
-            error: err?.message || String(err),
-        });
+/*
+ * Wix Editor Classic Velo event handlers receive the platform-delivered event object.
+ * Wix verifies and decodes the signed delivery before invoking this handler.
+ * This module does not expose an HTTP webhook endpoint and accepts no raw JWT.
+ */
+function _readWixBackendEvent(event, expectedEventType) {
+    if (!event || typeof event !== "object" || Array.isArray(event)) {
+        log.warn("WIX_EVENT_OBJECT_REQUIRED", { expectedEventType });
         return null;
     }
+    return event;
 }
 
 function _normalizeBookingIds(value) {
@@ -178,6 +176,73 @@ function _normalizeBookingIds(value) {
     return Array.from(
         new Set(values.map((id) => String(id || "").trim()).filter(Boolean))
     );
+}
+
+function _getBookingLineAmountMap(order) {
+    const amounts = Object.create(null);
+    const ambiguousIds = new Set();
+    const lineItems = Array.isArray(order?.lineItems) ? order.lineItems : [];
+    for (const item of lineItems) {
+        if (item?.catalogReference?.appId !== WIX_CATALOG_APP_IDS.BOOKINGS) continue;
+        const bookingId = _safeTrim(item?.catalogReference?.catalogItemId);
+        const amount = Number(item?.totalPriceAfterTax?.amount);
+        if (!bookingId || !Number.isFinite(amount) || amount < 0) continue;
+        if (Object.prototype.hasOwnProperty.call(amounts, bookingId)) {
+            delete amounts[bookingId];
+            ambiguousIds.add(bookingId);
+            continue;
+        }
+        if (!ambiguousIds.has(bookingId)) amounts[bookingId] = amount;
+    }
+    return amounts;
+}
+
+async function _expandBookingIdsWithPair(bookingIds) {
+    const directIds = _normalizeBookingIds(bookingIds);
+    const pairTokens = new Set();
+
+    const directRows = await Promise.all(
+        directIds.map(async (bookingId) => {
+            const result = await dalQuery(CITAS_COL)
+                .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+                .limit(1)
+                .find(STRONG_READ);
+            return (result && result.items && result.items[0]) || null;
+        })
+    );
+
+    for (const cita of directRows) {
+        const pairToken = _safeTrim(
+            cita && (cita[BOOKING_FIELDS.PAIR_TOKEN] ||
+                (cita.meta && cita.meta.pairToken))
+        );
+        if (pairToken) pairTokens.add(pairToken);
+    }
+
+    const pairedRows = await Promise.all(
+        Array.from(pairTokens).map(async (pairToken) => {
+            const result = await dalQuery(CITAS_COL)
+                .eq(BOOKING_FIELDS.PAIR_TOKEN, pairToken)
+                .limit(10)
+                .find(STRONG_READ);
+            return (result && result.items) || [];
+        })
+    );
+
+    const allIds = new Set(directIds);
+    for (const rows of pairedRows) {
+        for (const cita of rows) {
+            const bookingId = _safeTrim(
+                cita && (cita[BOOKING_FIELDS.BOOKING_ID] || cita.bookingId)
+            );
+            if (bookingId) allIds.add(bookingId);
+        }
+    }
+
+    return {
+        directIds,
+        allIds: Array.from(allIds),
+    };
 }
 
 // ============================================================================
@@ -188,21 +253,18 @@ let _emisorCache = null;
 
 async function _getEmisorFiscal() {
     if (_emisorCache) return _emisorCache;
-    try {
-        const nif = await getSecret(SECRETS.FISCAL_NIF_EMISOR).catch(() => "");
-        // SSOT-KEYFIELD (Matriz MovimientosCaja, Apartado 2): claves canonicas
-        // AEAT; el motor promueve aliases legacy, pero los writers entregan
-        // directamente el canon — cero aliases en src/.
-        _emisorCache = {
-            nifEmisor: _safeTrim(nif).toUpperCase(),
-            issuerLegalName: EMISOR_FALLBACK_NAME,
-        };
-    } catch (_) {
-        _emisorCache = {
-            nifEmisor: "",
-            issuerLegalName: EMISOR_FALLBACK_NAME,
-        };
+    const nif = await getSecretValue(SECRETS.FISCAL_NIF_EMISOR);
+    const normalizedNif = _safeTrim(nif).toUpperCase();
+    if (!normalizedNif) {
+        const error = new Error("FISCAL_NIF_EMISOR_REQUIRED");
+        error.code = "FISCAL_NIF_EMISOR_REQUIRED";
+        throw error;
     }
+
+    _emisorCache = {
+        nifEmisor: normalizedNif,
+        issuerLegalName: EMISOR_FALLBACK_NAME,
+    };
     return _emisorCache;
 }
 
@@ -210,69 +272,105 @@ async function _getEmisorFiscal() {
 // EVENT STRUCTURE VALIDATION
 // ============================================================================
 
-function validateEventStructure(event, requiredFields) {
-    if (!event || typeof event !== "object") {
-        log.warn("EVENT_INVALID_STRUCTURE", { hasEvent: !!event });
-        return false;
-    }
-    for (const field of requiredFields) {
-        const value = field.split(".").reduce((obj, key) => obj?.[key], event);
-        if (value === undefined || value === null) {
-            log.warn("EVENT_MISSING_FIELD", {
-                field,
-                eventId: event.metadata?.id,
-            });
-            return false;
-        }
-    }
-    return true;
+/**
+ * Normalize the Wix Bookings V2 Velo/SDK backend event contract.
+ * Wix invokes backend/events.js handlers with event.metadata + event.entity.
+ * REST webhook JWT envelopes belong to a separate HTTP webhook receiver and
+ * are deliberately not accepted here as unverified plain objects.
+ */
+function _normalizeBookingsEvent(event) {
+    // Wix Editor Velo backend events use metadata + data.booking.
+    // SDK event handlers use metadata + entity; retain entity as a compatible
+    // shape, but do not confuse REST webhook actionEvent envelopes with Velo events.
+    const booking = event?.data?.booking || event?.entity || {};
+    const bookingId = _safeTrim(booking?.id || booking?._id || "");
+    return {
+        eventId: _safeTrim(event?.metadata?.id || ""),
+        bookingId,
+        booking: bookingId
+            ? { ...booking, id: bookingId }
+            : booking,
+    };
 }
 
 // ============================================================================
 // IDEMPOTENCY (ALN-02: ControlOperativo con controlType=WEBHOOK_EVENT)
 // ============================================================================
 
-async function isEventProcessed(eventId) {
+async function isEventProcessed(eventId, eventType) {
     if (!eventId) return false;
     const normalizedId = _normalizeIdPart(String(eventId), 100);
-    const webhookKey = `WEBHOOK_${normalizedId}`;
+    const claimId = eventType
+        ? await getWebhookEventClaimId(eventId, eventType)
+        : null;
+    const webhookKeys = claimId
+        ? [`WEBHOOK_${claimId.slice(4)}`, `WEBHOOK_${normalizedId}`]
+        : [`WEBHOOK_${normalizedId}`];
 
+    for (const webhookKey of webhookKeys) {
+        const existing = await dalQuery(CONTROL_OPERATIVO_COL)
+            .eq("controlType", CONTROL_TYPE.WEBHOOK_EVENT)
+            .eq("dedupeKey", webhookKey)
+            .limit(1)
+            .find(STRONG_READ);
+        if (existing?.items?.length) return true;
+    }
+    return false;
+}
+
+async function isOrderCreatedReconciled(orderId) {
+    if (!_looksLikeGuid(orderId)) return false;
     const existing = await dalQuery(CONTROL_OPERATIVO_COL)
         .eq("controlType", CONTROL_TYPE.WEBHOOK_EVENT)
-        .eq("dedupeKey", webhookKey)
-        .limit(1)
-        .find(STRONG_READ)
-        .catch(() => null);
-
-    return Boolean(existing?.items?.length);
+        .eq("orderId", orderId)
+        .eq("status", CONTROL_STATUS.COMPLETED)
+        .limit(5)
+        .find(STRONG_READ);
+    return (existing?.items || []).some((row) =>
+        row?.payload?.eventType === "ORDER_CREATED_RECONCILED"
+    );
 }
 
 async function markEventAsProcessed(eventId, eventType, traceId, metadata = {}) {
-    if (!eventId) return;
-    const normalizedId = _normalizeIdPart(String(eventId), 100);
-    const webhookKey = `WEBHOOK_${normalizedId}`;
+    if (!eventId || !eventType) return;
+    const claimId = await getWebhookEventClaimId(eventId, eventType);
+    const webhookKey = `WEBHOOK_${claimId.slice(4)}`;
+    const markerId = "WHE_" + claimId.slice(4);
+    const processedAt = new Date();
     const expiresAt = new Date(Date.now() + EVENT_TTL_HOURS * 3600 * 1000);
 
     try {
         await dalInsert(CONTROL_OPERATIVO_COL, {
+            _id: markerId,
             controlType: CONTROL_TYPE.WEBHOOK_EVENT,
+            serviceId: _looksLikeGuid(metadata?.serviceId) ? _safeTrim(metadata.serviceId) : undefined,
             dedupeKey: webhookKey,
             eventId: String(eventId),
+            eventType: String(eventType),
             status: CONTROL_STATUS.COMPLETED,
+            processedAt,
             expiresAt,
             payload: {
                 eventType,
                 traceId,
-                processedAt: new Date().toISOString(),
+                processedAt: processedAt.toISOString(),
                 metadata,
             },
             traceId: _safeTrim(traceId) || makeTraceId("webhook"),
             _createdDate: new Date(),
         });
         log.debug("EVENT_MARKED_PROCESSED", { eventId, eventType });
+        return true;
     } catch (err) {
-        // Colision de dedupeKey (evento ya marcado por otro proceso): OK.
-        log.debug("EVENT_INSERT_CONFLICT", { eventId, error: err.message });
+        const existing = await dalGet(CONTROL_OPERATIVO_COL, markerId, STRONG_READ);
+        if (
+            existing?.controlType === CONTROL_TYPE.WEBHOOK_EVENT &&
+            existing?.dedupeKey === webhookKey
+        ) {
+            log.debug("EVENT_INSERT_CONFLICT_CONFIRMED", { eventId, eventType });
+            return true;
+        }
+        throw err;
     }
 }
 
@@ -350,19 +448,10 @@ function _extractFiscalDataFromOrder(order) {
               }
             : null;
 
-    const withholdingAmount =
-        Number(
-            order.taxSummary?.retention?.amount ||
-                order.additionalFees?.retention ||
-                0
-        ) || 0;
-
-    const withholdingBase =
-        Number(
-            order.taxSummary?.retention?.base ||
-                order.priceSummary?.subtotal?.amount ||
-                0
-        ) || 0;
+    // Wix Orders does not expose a standard IRPF-retention field. Do not
+    // infer withholding base from subtotal or deprecated taxSummary.
+    const withholdingAmount = 0;
+    const withholdingBase = 0;
 
     const bankReconciliationReference =
         _safeTrim(
@@ -391,36 +480,154 @@ function _extractFiscalDataFromOrder(order) {
  * confirmations must also be represented when no saga row exists, without
  * replacing pairToken/meta if the webhook races a custom dual transaction.
  */
-async function _syncNativeBookingToCitas(booking, eventId, traceId) {
+async function _resolveStaffResourceFromMapaStaff(staffMemberId) {
+    const id = _safeTrim(staffMemberId);
+    if (!id || !_looksLikeGuid(id)) {
+        return { ok: false, reason: "MAPA_STAFF_MEMBER_ID_MISSING" };
+    }
+
+    const result = await dalQuery(MAPA_STAFF_COL)
+        .eq("recordType", RECORD_TYPE.STAFF)
+        .eq("staffMemberId", id)
+        .limit(2)
+        .find(STRONG_READ);
+    const matches = Array.isArray(result?.items) ? result.items : [];
+
+    if (matches.length === 0) {
+        return { ok: false, reason: "MAPA_STAFF_MAPPING_NOT_FOUND" };
+    }
+    if (matches.length !== 1) {
+        return { ok: false, reason: "MAPA_STAFF_MAPPING_AMBIGUOUS" };
+    }
+
+    const resourceId = _safeTrim(matches[0]?.resourceId || "");
+    const scheduleId = _safeTrim(matches[0]?.scheduleId || "");
+    if (!_looksLikeGuid(resourceId)) {
+        return { ok: false, reason: "MAPA_STAFF_RESOURCE_ID_INVALID" };
+    }
+    if (!_looksLikeGuid(scheduleId)) {
+        return { ok: false, reason: "MAPA_STAFF_SCHEDULE_ID_INVALID" };
+    }
+    return { ok: true, resourceId, scheduleId };
+}
+
+async function _syncNativeBookingToCitas(booking, eventId, traceId, options = {}) {
+    const targetBookingStatus = options.bookingStatus || BOOKING_STATUS.CONFIRMED;
+    if (![BOOKING_STATUS.PENDING, BOOKING_STATUS.CONFIRMED].includes(targetBookingStatus)) {
+        return { ok: false, reason: "NATIVE_BOOKING_PROJECTION_STATUS_INVALID" };
+    }
     const bookingId = _safeTrim(booking?.id || booking?._id);
     const bookedEntity = booking?.bookedEntity || {};
     const slot = bookedEntity.slot || bookedEntity.item?.slot || {};
     const resource = slot.resource || {};
     const serviceId = _safeTrim(slot.serviceId || booking?.serviceId);
-    const resourceId = _safeTrim(resource.id || booking?.resource?.id);
-    const scheduleId = _safeTrim(slot.scheduleId || resource.scheduleId || booking?.scheduleId);
+    let resourceId = _safeTrim(resource._id || resource.id || booking?.resource?._id || booking?.resource?.id);
+    let scheduleId = _safeTrim(slot.scheduleId || resource.scheduleId || booking?.scheduleId);
+    const staffMemberId = _safeTrim(booking?.staffMemberId || booking?.staff?.staffMemberId || "");
     const startDate = booking?.startDate || slot.startDate;
     const endDate = booking?.endDate || slot.endDate;
 
-    const missing = [];
-    if (!bookingId) missing.push("bookingId");
-    if (!serviceId) missing.push("serviceId");
-    if (!resourceId) missing.push("resourceId");
-    if (!scheduleId) missing.push("scheduleId");
-    if (!startDate) missing.push("startDate");
-    if (!endDate) missing.push("endDate");
-    if (missing.length) {
+    if (!bookingId || !serviceId) {
+        const missing = [];
+        if (!bookingId) missing.push("bookingId");
+        if (!serviceId) missing.push("serviceId");
         return { ok: false, reason: "NATIVE_BOOKING_MISSING_REQUIRED_FIELDS", missing };
     }
 
+    // Order is intentional: custom booking sagas persist the complete CitasF2
+    // row before Wix emits the confirmation webhook. Reconcile that row first;
+    // do not reject a valid saga projection because the webhook snapshot omits
+    // resource details that are already stored in CitasF2.
     const existing = await dalQuery(CITAS_COL)
         .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
         .limit(1)
         .find(STRONG_READ);
 
     if (existing?.items?.length) {
-        await _updateCitaStatus(bookingId, BOOKING_STATUS.CONFIRMED, traceId);
-        return { ok: true, created: false, existing: true, bookingId };
+        const existingCita = existing.items[0];
+        const existingResourceId = _safeTrim(existingCita?.resourceId || "");
+        const existingScheduleId = _safeTrim(existingCita?.scheduleId || "");
+        if (_looksLikeGuid(existingResourceId) && _looksLikeGuid(existingScheduleId)) {
+            if (targetBookingStatus === BOOKING_STATUS.CONFIRMED) {
+                await _updateCitaStatus(bookingId, BOOKING_STATUS.CONFIRMED, traceId);
+            }
+            return {
+                ok: true,
+                created: false,
+                existing: true,
+                bookingId,
+                serviceId: _safeTrim(existingCita?.serviceId || serviceId),
+            };
+        }
+
+        if ((!_looksLikeGuid(resourceId) || !_looksLikeGuid(scheduleId)) && staffMemberId) {
+            const mapping = await _resolveStaffResourceFromMapaStaff(staffMemberId);
+            if (!mapping.ok) {
+                return { ok: false, reason: mapping.reason, missing: ["resourceId", "scheduleId"] };
+            }
+            if (!_looksLikeGuid(resourceId)) resourceId = mapping.resourceId;
+            if (!_looksLikeGuid(scheduleId)) scheduleId = mapping.scheduleId;
+        }
+        const resolvedResourceId = _looksLikeGuid(existingResourceId) ? existingResourceId : resourceId;
+        const resolvedScheduleId = _looksLikeGuid(existingScheduleId) ? existingScheduleId : scheduleId;
+        if (!_looksLikeGuid(resolvedResourceId) || !_looksLikeGuid(resolvedScheduleId)) {
+            const missing = [];
+            if (!_looksLikeGuid(resolvedResourceId)) missing.push("resourceId");
+            if (!_looksLikeGuid(resolvedScheduleId)) missing.push("scheduleId");
+            return { ok: false, reason: "NATIVE_BOOKING_MISSING_REQUIRED_FIELDS", missing };
+        }
+        await _updateCitaSafe(
+            bookingId,
+            (cita) => ({
+                ...cita,
+                resourceId: resolvedResourceId,
+                scheduleId: resolvedScheduleId,
+                ...(targetBookingStatus === BOOKING_STATUS.CONFIRMED
+                    ? { [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CONFIRMED }
+                    : {}),
+            }),
+            traceId,
+            "events_reconcileExistingCitaResource"
+        );
+        return {
+            ok: true,
+            created: false,
+            existing: true,
+            bookingId,
+            serviceId: _safeTrim(existingCita?.serviceId || serviceId),
+        };
+    }
+
+    // New native projections prefer the canonical Wix slot resource. When it
+    // is absent, use the explicit staff identity only through the active CMS
+    // mapping; never infer a resource from a display name or a default staff.
+    if ((!_looksLikeGuid(resourceId) || !_looksLikeGuid(scheduleId)) && staffMemberId) {
+        const mapping = await _resolveStaffResourceFromMapaStaff(staffMemberId);
+        if (!mapping.ok) {
+            return { ok: false, reason: mapping.reason, missing: ["resourceId", "scheduleId"] };
+        }
+        if (!_looksLikeGuid(resourceId)) resourceId = mapping.resourceId;
+        if (!_looksLikeGuid(scheduleId)) scheduleId = mapping.scheduleId;
+    }
+
+    const missing = [];
+    if (!_looksLikeGuid(resourceId)) missing.push("resourceId");
+    if (!_looksLikeGuid(scheduleId)) missing.push("scheduleId");
+    if (!startDate) missing.push("startDate");
+    if (!endDate) missing.push("endDate");
+    if (missing.length) {
+        return { ok: false, reason: "NATIVE_BOOKING_MISSING_REQUIRED_FIELDS", missing };
+    }
+
+    const rawRevision = booking?.revision;
+    const validRevisionType = rawRevision === undefined || rawRevision === null ||
+        typeof rawRevision === "number" ||
+        (typeof rawRevision === "string" && rawRevision.trim() !== "");
+    const revision = rawRevision === undefined || rawRevision === null
+        ? 1
+        : validRevisionType ? Number(rawRevision) : Number.NaN;
+    if (!Number.isSafeInteger(revision) || revision <= 0) {
+        return { ok: false, reason: "NATIVE_BOOKING_REVISION_INVALID" };
     }
 
     const selectedPaymentOption = _safeTrim(booking?.selectedPaymentOption || "UNDEFINED").toUpperCase();
@@ -442,8 +649,13 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId) {
     const rawAmount = amountCandidates.find(value =>
         value !== undefined && value !== null && value !== ""
     );
-    const parsedAmount = Number(rawAmount);
-    const hasExactAmount = rawAmount !== undefined && Number.isFinite(parsedAmount) && parsedAmount >= 0;
+    const validAmountType = typeof rawAmount === "number" ||
+        (typeof rawAmount === "string" && rawAmount.trim() !== "");
+    const parsedAmount = validAmountType ? Number(rawAmount) : Number.NaN;
+    if (rawAmount !== undefined && (!Number.isFinite(parsedAmount) || parsedAmount < 0)) {
+        return { ok: false, reason: "NATIVE_BOOKING_AMOUNT_INVALID" };
+    }
+    const hasExactAmount = rawAmount !== undefined && validAmountType && Number.isFinite(parsedAmount) && parsedAmount >= 0;
 
     const appointmentNotes = (Array.isArray(booking?.additionalFields) ? booking.additionalFields : [])
         .filter(field => /note|nota|observaci[oó]n|comentario|comment/i.test(_safeTrim(field?.label)))
@@ -464,6 +676,10 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId) {
         amountSource: hasExactAmount ? "NATIVE_BOOKING_SNAPSHOT" : "NOT_EXPOSED_BY_BOOKINGS",
         amountReconciliationRequired: !hasExactAmount,
         nativePhasePairUnknown: true,
+        staffMemberId: staffMemberId || null,
+        resourceIdSource: _looksLikeGuid(_safeTrim(resource._id || resource.id || booking?.resource?._id || booking?.resource?.id || ""))
+            ? "BOOKINGS_SLOT_RESOURCE"
+            : (staffMemberId ? "MAPA_STAFF" : "UNRESOLVED"),
     };
     const internalBusinessNote = _safeTrim(booking?.internalBusinessNote || "").slice(0, 200);
     const formSubmissionId = _safeTrim(booking?.formSubmissionId || "");
@@ -479,14 +695,14 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId) {
 
     const write = await _persistBooking({
         bookingId,
-        revision: Number(booking?.revision) || 1,
+        revision,
         serviceId,
         scheduleId,
         resourceId,
         startDate,
         endDate,
         bookingType: BOOKING_TYPE.SIMPLE,
-        bookingStatus: _safeTrim(booking?.status || BOOKING_STATUS.CONFIRMED).toUpperCase(),
+        bookingStatus: targetBookingStatus,
         paymentStatus,
         totalAmount: hasExactAmount ? parsedAmount : 0,
         contactDetails: booking?.contactDetails || {},
@@ -497,10 +713,68 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId) {
 
     // If the custom saga inserted the richer row between our read and write,
     // insertOnly leaves it untouched. Refresh only its confirmed status.
-    if (!write?.created) {
+    if (!write?.created && targetBookingStatus === BOOKING_STATUS.CONFIRMED) {
         await _updateCitaStatus(bookingId, BOOKING_STATUS.CONFIRMED, traceId);
     }
-    return { ok: true, created: Boolean(write?.created), existing: !write?.created, bookingId };
+    return { ok: true, created: Boolean(write?.created), existing: !write?.created, bookingId, serviceId };
+}
+
+export async function reconcileConfirmedNativeBookingProjectionInternal(
+    booking,
+    traceId = makeTraceId("booking-projection-reconcile")
+) {
+    const bookingId = _safeTrim(booking?.id || booking?._id);
+    if (!_looksLikeGuid(bookingId)) {
+        return { ok: false, reason: "NATIVE_BOOKING_ID_INVALID", missing: ["bookingId"] };
+    }
+    if (_safeTrim(booking?.status).toUpperCase() !== BOOKING_STATUS.CONFIRMED) {
+        return { ok: false, reason: "NATIVE_BOOKING_NOT_CONFIRMED", missing: ["status"] };
+    }
+    const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+    if ([PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(paymentStatus)) {
+        return { ok: false, reason: "NATIVE_BOOKING_PAYMENT_REQUIRES_LEDGER_RECONCILIATION", missing: ["financialLedger"] };
+    }
+
+    const eventId = `BOOKING_CONFIRMED_RECONCILED_${bookingId}`;
+    const syncResult = await _syncNativeBookingToCitas(booking, eventId, traceId);
+    if (!syncResult?.ok) return syncResult;
+
+    const amountCandidates = [
+        booking?.totalAmount,
+        booking?.priceDetails?.totalPrice?.value,
+        booking?.priceDetails?.total?.amount,
+        booking?.priceSummary?.total?.amount,
+    ];
+    const rawAmount = amountCandidates.find((value) =>
+        value !== undefined && value !== null && value !== ""
+    );
+    const parsedAmount = Number(rawAmount);
+    const amountReconciliationRequired = rawAmount === undefined ||
+        !Number.isFinite(parsedAmount) || parsedAmount < 0;
+
+    const reconciliationDedupeKey = `WEBHOOK_${_normalizeIdPart(eventId, 100)}`;
+    const existingReconciliationMarker = await dalQuery(CONTROL_OPERATIVO_COL)
+        .eq("controlType", CONTROL_TYPE.WEBHOOK_EVENT)
+        .eq("dedupeKey", reconciliationDedupeKey)
+        .limit(1)
+        .find(STRONG_READ);
+    if (!(existingReconciliationMarker?.items || []).length) {
+        await markEventAsProcessed(eventId, "BOOKING_CONFIRMED_RECONCILED", traceId, {
+            bookingId,
+            serviceId: syncResult.serviceId,
+            ledgerCreated: syncResult.created,
+            ledgerSource: "WIX_BOOKINGS_NATIVE_RECONCILIATION",
+            amountReconciliationRequired,
+        });
+    }
+    return {
+        ok: true,
+        created: Boolean(syncResult.created),
+        existing: Boolean(syncResult.existing),
+        bookingId,
+        serviceId: syncResult.serviceId,
+        amountReconciliationRequired,
+    };
 }
 
 // ============================================================================
@@ -508,7 +782,7 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId) {
 // ============================================================================
 
 async function _updateCitaStatus(bookingId, newStatus, traceId) {
-    await _updateCitaSafe(
+    return _updateCitaSafe(
         bookingId,
         (cita) => {
             if (
@@ -529,35 +803,73 @@ async function _updateCitaStatus(bookingId, newStatus, traceId) {
     );
 }
 
+// Canonical booking/payment identifiers live on CitasF2 root keyfields.
+// Keep legacy metadata readable at read boundaries; canonical writers must never recreate duplicates.
+function _withoutCanonicalCitaMeta(rawMeta) {
+    const meta = rawMeta && typeof rawMeta === "object" && !Array.isArray(rawMeta)
+        ? { ...rawMeta }
+        : {};
+    for (const key of ["bookingStatus", "paymentStatus", "orderId", "cashMovementId"]) {
+        delete meta[key];
+    }
+    return meta;
+}
+
 async function _markCitasRefundedByBookingIds(
     bookingIds,
     orderId,
     refundId,
     fullyRefunded,
-    traceId
+    traceId,
+    fiscalLedgerStatus = "RECORDED",
+    amountByBookingId = {}
 ) {
-    const ids = _normalizeBookingIds(bookingIds);
+    const { directIds, allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
     const results = await Promise.allSettled(
         ids.map((bookingId) =>
             _updateCitaSafe(
                 bookingId,
                 (cita) => {
-                    const meta = cita.meta || {};
+                    const meta = _withoutCanonicalCitaMeta(cita.meta);
                     const paymentState = fullyRefunded
                         ? PAYMENT_STATUS.REFUNDED
                         : PAYMENT_STATUS.PARTIALLY_REFUNDED;
+                    const alreadyRefunded = String(
+                        cita[BOOKING_FIELDS.PAYMENT_STATUS] || ""
+                    ).toUpperCase() === paymentState;
+                    const rawLineAmount = directIds.includes(bookingId)
+                        ? amountByBookingId?.[bookingId]
+                        : null;
+                    const lineAmount = Number(rawLineAmount);
+                    const lineAmountCents = rawLineAmount != null &&
+                        Number.isFinite(lineAmount) && lineAmount >= 0
+                        ? Math.round(lineAmount * 100)
+                        : null;
+                    const currentAmountCents = cita.totalAmount == null
+                        ? null
+                        : Number.isFinite(Number(cita.totalAmount))
+                            ? Math.round(Number(cita.totalAmount) * 100)
+                            : null;
+                    const amountNeedsUpdate = lineAmountCents !== null &&
+                        currentAmountCents !== lineAmountCents;
+                    if (alreadyRefunded &&
+                        meta.fiscalLedgerStatus === fiscalLedgerStatus &&
+                        (!refundId || meta.refundId === refundId) &&
+                        !amountNeedsUpdate) return null;
                     return {
                         ...cita,
-                        ...(fullyRefunded
+                        ...(amountNeedsUpdate ? { totalAmount: lineAmountCents / 100 } : {}),
+                        ...(fullyRefunded && directIds.includes(bookingId)
                             ? { [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.REFUNDED }
                             : {}),
                         [BOOKING_FIELDS.PAYMENT_STATUS]: paymentState,
+                        [BOOKING_FIELDS.ORDER_ID]: orderId || null,
                         meta: {
                             ...meta,
-                            paymentStatus: paymentState,
-                            orderId: orderId || null,
-                            refundId: refundId || null,
-                            fechaReembolso: new Date(),
+                            refundId: refundId || meta.refundId || null,
+                            fechaReembolso: meta.fechaReembolso || new Date(),
+                            fiscalLedgerStatus,
+                            fiscalLedgerUpdatedAt: new Date(),
                         },
                     };
                 },
@@ -576,30 +888,63 @@ async function _markCitasRefundedByBookingIds(
             failedCount: failures.length,
         });
     }
+    return {
+        totalIds: ids.length,
+        updatedCount: ids.length - failures.length,
+        failedCount: failures.length,
+    };
 }
 
-async function _markCitasPaidByBookingIds(bookingIds, orderId, traceId) {
-    const ids = _normalizeBookingIds(bookingIds);
+async function _markCitasPaidByBookingIds(
+    bookingIds,
+    orderId,
+    traceId,
+    fiscalLedgerStatus = "RECORDED",
+    amountByBookingId = {}
+) {
+    const { directIds, allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
     const results = await Promise.allSettled(
         ids.map((bookingId) =>
             _updateCitaSafe(
                 bookingId,
                 (cita) => {
-                    const meta = cita.meta || {};
+                    const legacyMeta = cita.meta || {};
+                    const meta = _withoutCanonicalCitaMeta(legacyMeta);
                     const alreadyPaid =
                         String(
-                            meta.paymentStatus || cita.paymentStatus || ""
+                            cita[BOOKING_FIELDS.PAYMENT_STATUS] || legacyMeta.paymentStatus || ""
                         ).toUpperCase() === PAYMENT_STATUS.PAID;
-                    if (alreadyPaid) return null;
+                    const rawLineAmount = directIds.includes(bookingId)
+                        ? amountByBookingId?.[bookingId]
+                        : null;
+                    const lineAmount = Number(rawLineAmount);
+                    const lineAmountCents = rawLineAmount != null &&
+                        Number.isFinite(lineAmount) && lineAmount >= 0
+                        ? Math.round(lineAmount * 100)
+                        : null;
+                    const currentAmountCents = cita.totalAmount == null
+                        ? null
+                        : Number.isFinite(Number(cita.totalAmount))
+                            ? Math.round(Number(cita.totalAmount) * 100)
+                            : null;
+                    const amountNeedsUpdate = lineAmountCents !== null &&
+                        currentAmountCents !== lineAmountCents;
+                    if (alreadyPaid &&
+                        meta.fiscalLedgerStatus === fiscalLedgerStatus &&
+                        !amountNeedsUpdate) return null;
                     return {
                         ...cita,
-                        [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CONFIRMED,
+                        ...(amountNeedsUpdate ? { totalAmount: lineAmountCents / 100 } : {}),
+                        // Wix Orders is the payment authority. Fiscal/SIF write
+                        // status is a separate projection in meta and cannot
+                        // downgrade an actually paid booking to PENDING_LEDGER.
                         [BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID,
+                        [BOOKING_FIELDS.ORDER_ID]: orderId || null,
                         meta: {
                             ...meta,
-                            paymentStatus: PAYMENT_STATUS.PAID,
-                            orderId: orderId || null,
-                            fechaConfirmacionPago: new Date(),
+                            fechaConfirmacionPago: meta.fechaConfirmacionPago || new Date(),
+                            fiscalLedgerStatus,
+                            fiscalLedgerUpdatedAt: new Date(),
                         },
                     };
                 },
@@ -618,69 +963,292 @@ async function _markCitasPaidByBookingIds(bookingIds, orderId, traceId) {
             failedCount: failures.length,
         });
     }
+    return {
+        totalIds: ids.length,
+        updatedCount: ids.length - failures.length,
+        failedCount: failures.length,
+    };
 }
 
-async function _markCitasPendingLedgerByBookingIds(bookingIds, orderId, traceId) {
-    const ids = _normalizeBookingIds(bookingIds);
-    const results = await Promise.allSettled(
-        ids.map((bookingId) =>
-            _updateCitaSafe(
-                bookingId,
-                (cita) => {
-                    const meta = cita.meta || {};
-                    const currentPaymentState = String(
-                        meta.paymentStatus || cita.paymentStatus || ""
-                    ).toUpperCase();
-                    if (currentPaymentState === PAYMENT_STATUS.PAID) return null;
-                    return {
-                        ...cita,
-                        [BOOKING_FIELDS.PAYMENT_STATUS]:
-                            PAYMENT_STATUS.PENDING_LEDGER,
-                        meta: {
-                            ...meta,
-                            paymentStatus: PAYMENT_STATUS.PENDING_LEDGER,
-                            orderId: orderId || null,
-                            fechaPagoRecibido: new Date(),
-                        },
-                    };
-                },
-                traceId,
-                "events_markPendingLedger"
-            )
-        )
-    );
+/**
+ * Repairs only the CitasF2 payment projection after verifying the paid Wix
+ * order and its single existing ORDER ledger movement. Never creates a second
+ * fiscal movement and never changes bookingStatus.
+ */
+export async function reconcilePaidCitasFromLedgerInternal(recoveryData, traceId = makeTraceId("payment-state-recovery")) {
+    const orderId = _safeTrim(recoveryData?.orderId);
+    const transactionId = _safeTrim(recoveryData?.transactionId);
+    const expectedMovementId = _safeTrim(recoveryData?.cashMovementId);
+    if (!orderId || transactionId !== `ORDER-${orderId}`) {
+        throw new Error("PAYMENT_STATE_RECOVERY_IDENTITY_INVALID");
+    }
 
-    const failures = results.filter((r) => r.status === "rejected");
-    if (failures.length > 0) {
-        log.warn("Some citas failed to update pending ledger status", {
+    const orderResponse = await withTimeout(
+        getOrderElevated(orderId),
+        API_TIMEOUT_MS,
+        "paymentStateRecovery:getOrder"
+    );
+    const order = orderResponse?.order || orderResponse;
+    if (!order || _safeTrim(order.id || order._id) !== orderId) {
+        throw new Error("PAYMENT_STATE_RECOVERY_ORDER_MISSING");
+    }
+    if (!["PAID", "FULLY_PAID", "PAID_FULL"].includes(String(order.paymentStatus || "").toUpperCase())) {
+        throw new Error("PAYMENT_STATE_RECOVERY_ORDER_NOT_PAID");
+    }
+
+    const orderBookingIds = _normalizeBookingIds(
+        (Array.isArray(order.lineItems) ? order.lineItems : [])
+            .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+            .map((item) => item?.catalogReference?.catalogItemId)
+    );
+    const bookingLineAmounts = _getBookingLineAmountMap(order);
+    if (!orderBookingIds.length) throw new Error("PAYMENT_STATE_RECOVERY_BOOKING_LINES_MISSING");
+
+    const ledgerResult = await dalQuery(MOVIMIENTOS_CAJA_COL)
+        .eq("transactionId", transactionId)
+        .limit(2)
+        .find(STRONG_READ);
+    const movements = Array.isArray(ledgerResult?.items) ? ledgerResult.items : [];
+    if (movements.length !== 1) throw new Error("PAYMENT_STATE_RECOVERY_LEDGER_NOT_UNIQUE");
+
+    const movement = movements[0];
+    const movementId = _safeTrim(movement?._id);
+    if (!movementId || (expectedMovementId && movementId !== expectedMovementId)) {
+        throw new Error("PAYMENT_STATE_RECOVERY_LEDGER_REFERENCE_MISMATCH");
+    }
+    if (_safeTrim(movement?.orderId) !== orderId) {
+        throw new Error("PAYMENT_STATE_RECOVERY_LEDGER_ORDER_MISMATCH");
+    }
+    if (_safeTrim(movement?.paymentMethod).toUpperCase() !== PAYMENT_METHOD.WIX_PAYMENTS) {
+        throw new Error("PAYMENT_STATE_RECOVERY_LEDGER_METHOD_MISMATCH");
+    }
+
+    const expectedAmount = resolveOrderLedgerAmount(order);
+    const movementAmount = Number(movement?.totalAmount ?? movement?.accountingAmount);
+    if (!Number.isFinite(expectedAmount) || !Number.isFinite(movementAmount) ||
+        Math.abs(Math.round(expectedAmount * 100) - Math.round(movementAmount * 100)) > 1) {
+        throw new Error("PAYMENT_STATE_RECOVERY_LEDGER_AMOUNT_MISMATCH");
+    }
+
+    const linkedIds = Array.isArray(movement?.linkedBookingIds)
+        ? movement.linkedBookingIds.map((value) => _safeTrim(value)).filter(Boolean)
+        : _safeTrim(movement?.linkedBookingIds).split(",").map((value) => _safeTrim(value)).filter(Boolean);
+    if (orderBookingIds.some((bookingId) => !linkedIds.includes(bookingId))) {
+        throw new Error("PAYMENT_STATE_RECOVERY_LEDGER_BOOKING_LINK_MISMATCH");
+    }
+
+    const sync = await _markCitasPaidByBookingIds(
+        orderBookingIds,
+        orderId,
+        traceId,
+        "RECORDED",
+        bookingLineAmounts
+    );
+    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+        throw new Error("PAYMENT_STATE_RECOVERY_CITAS_UPDATE_INCOMPLETE");
+    }
+    return {
+        orderId,
+        transactionId,
+        cashMovementId: movementId,
+        bookingIds: orderBookingIds,
+        updatedCount: sync.updatedCount,
+    };
+}
+
+/**
+ * Repairs historical CitasF2 payment projections from the authoritative Wix
+ * Order without waiting for fiscal/SIF persistence. Fiscal state remains
+ * explicit in meta and is never represented as a successful ledger write.
+ */
+export async function reconcilePendingCitasPaymentProjectionInternal(
+    orderId,
+    traceId = makeTraceId("citas-payment-projection-recovery")
+) {
+    const normalizedOrderId = _safeTrim(orderId);
+    if (!_looksLikeGuid(normalizedOrderId)) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_ID_INVALID");
+    }
+
+    const pendingResult = await dalQuery(CITAS_COL)
+        .eq(BOOKING_FIELDS.ORDER_ID, normalizedOrderId)
+        .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_LEDGER)
+        .limit(20)
+        .find(STRONG_READ);
+    const pendingRows = Array.isArray(pendingResult?.items) ? pendingResult.items : [];
+    if (!pendingRows.length) {
+        return { orderId: normalizedOrderId, skipped: true, reason: "NO_PENDING_CITAS_PROJECTION" };
+    }
+
+    const orderResponse = await withTimeout(
+        getOrderElevated(normalizedOrderId),
+        API_TIMEOUT_MS,
+        "citasPaymentProjectionRecovery:getOrder"
+    );
+    const order = orderResponse?.order || orderResponse;
+    if (!order || _safeTrim(order.id || order._id) !== normalizedOrderId) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_MISSING");
+    }
+
+    const channelResolution = await _resolveVerifiedOrderChannel(order, normalizedOrderId, traceId);
+    const channelType = _safeTrim(channelResolution.channelType).toUpperCase();
+    if (!channelType || channelType === "UNVERIFIED") {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_CHANNEL_UNVERIFIED");
+    }
+    // Wix Orders is authoritative for the operational payment state regardless
+    // of sales channel. Only verified WEB orders may enter automatic fiscal recovery.
+    const webFiscalEligible = channelType === "WEB";
+    const verifiedOrder = channelResolution.order || order;
+    const paymentStatus = _safeTrim(verifiedOrder.paymentStatus).toUpperCase();
+    const bookingIds = _normalizeBookingIds(
+        (Array.isArray(verifiedOrder.lineItems) ? verifiedOrder.lineItems : [])
+            .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+            .map((item) => item?.catalogReference?.catalogItemId)
+    );
+    if (!bookingIds.length) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_BOOKING_LINES_MISSING");
+    }
+
+    const { allIds: relatedBookingIds } = await _expandBookingIdsWithPair(bookingIds);
+    const orderProjectionIds = new Set(relatedBookingIds);
+    if (pendingRows.some((row) =>
+        !orderProjectionIds.has(_safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID]))
+    )) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_BOOKING_LINK_MISMATCH");
+    }
+
+    const bookingLineAmounts = _getBookingLineAmountMap(verifiedOrder);
+    const recoveryResult = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+        .eq("controlType", CONTROL_TYPE.COMPENSATION)
+        .eq("orderId", normalizedOrderId)
+        .limit(10)
+        .find(STRONG_READ);
+    const recoveryRows = Array.isArray(recoveryResult?.items) ? recoveryResult.items : [];
+    const matchingRecoveries = recoveryRows.filter((row) => {
+        const payload = readControlPayload(row);
+        const rowOrderId = _safeTrim(row?.orderId || payload?.orderId);
+        const status = _safeTrim(row?.status || payload?.status).toUpperCase();
+        return rowOrderId === normalizedOrderId &&
+            ["PENDING", "RETRYING", "PENDING_RECOVERY"].includes(status);
+    });
+    const paymentRecovery = matchingRecoveries.find((row) => {
+        const payload = readControlPayload(row);
+        return _safeTrim(payload?.recoveryProcessor).toUpperCase() === "EVENT_LOG_ORDER" &&
+            _safeTrim(payload?.recoveryScope).toUpperCase() === "BOOKINGS_ONLY";
+    });
+    const refundRecoveryRecord = matchingRecoveries.find((row) => {
+        const payload = readControlPayload(row);
+        return Boolean(_safeTrim(row?.refundId || payload?.refundId));
+    });
+    const refundRecoveryPayload = refundRecoveryRecord
+        ? readControlPayload(refundRecoveryRecord)
+        : {};
+    const refundRecoveryProcessor = _safeTrim(refundRecoveryPayload?.recoveryProcessor).toUpperCase();
+    const refundRecovery = refundRecoveryRecord &&
+        refundRecoveryProcessor &&
+        refundRecoveryProcessor !== "MANUAL"
+        ? refundRecoveryRecord
+        : null;
+
+    let fiscalLedgerStatus = "MANUAL_REVIEW_REQUIRED";
+    let sync;
+    if (["PAID", "FULLY_PAID", "PAID_FULL"].includes(paymentStatus)) {
+        if (webFiscalEligible) {
+            const expectedAmount = resolveOrderLedgerAmount(verifiedOrder);
+            if (Number.isFinite(expectedAmount) && expectedAmount <= 0) {
+                fiscalLedgerStatus = "NOT_REQUIRED";
+            } else {
+                const ledgerResult = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                    .eq("transactionId", `ORDER-${normalizedOrderId}`)
+                    .limit(2)
+                    .find(STRONG_READ);
+                const movements = Array.isArray(ledgerResult?.items) ? ledgerResult.items : [];
+                if (movements.length === 1) {
+                    const recovered = await reconcilePaidCitasFromLedgerInternal({
+                        orderId: normalizedOrderId,
+                        transactionId: `ORDER-${normalizedOrderId}`,
+                        cashMovementId: movements[0]?._id,
+                    }, traceId);
+                    return {
+                        ...recovered,
+                        paymentStatus,
+                        fiscalLedgerStatus: "RECORDED",
+                    };
+                }
+                if (movements.length === 0 && paymentRecovery) {
+                    fiscalLedgerStatus = "PENDING_RECOVERY";
+                }
+            }
+        }
+        sync = await _markCitasPaidByBookingIds(
+            bookingIds,
+            normalizedOrderId,
             traceId,
-            orderId,
-            totalIds: ids.length,
-            failedCount: failures.length,
+            fiscalLedgerStatus,
+            bookingLineAmounts
+        );
+    } else if (paymentStatus === "FULLY_REFUNDED" || paymentStatus === "PARTIALLY_REFUNDED") {
+        fiscalLedgerStatus = webFiscalEligible && refundRecovery
+            ? "PENDING_RECOVERY"
+            : "MANUAL_REVIEW_REQUIRED";
+        sync = await _markCitasRefundedByBookingIds(
+            bookingIds,
+            normalizedOrderId,
+            _safeTrim(refundRecoveryRecord?.refundId || refundRecoveryPayload?.refundId) || null,
+            paymentStatus === "FULLY_REFUNDED",
+            traceId,
+            fiscalLedgerStatus,
+            bookingLineAmounts
+        );
+    } else {
+        throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_NOT_PAID_OR_REFUNDED");
+    }
+
+    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+        throw new Error("CITAS_PAYMENT_PROJECTION_UPDATE_INCOMPLETE");
+    }
+    if (fiscalLedgerStatus === "MANUAL_REVIEW_REQUIRED") {
+        log.warn("CITAS_PAYMENT_PROJECTION_RECONCILED_FISCAL_MANUAL", {
+            orderId: normalizedOrderId,
+            paymentStatus,
+            channelType,
+            traceId,
         });
     }
+    return {
+        orderId: normalizedOrderId,
+        paymentStatus,
+        channelType,
+        fiscalLedgerStatus,
+        bookingIds,
+        updatedCount: sync.updatedCount,
+    };
 }
 
 // ============================================================================
 // WEBHOOK: BOOKING CONFIRMED
 // ============================================================================
 
-export async function wixBookingsV2_onBookingConfirmed(rawBody) {
+async function _handleWixBookingsV2_onBookingConfirmed(eventPayload) {
     const traceId = makeTraceId("whook-conf");
     try {
-        const event = await _verifyAndDecodeWebhook(
-            rawBody,
+        const event = await _readWixBackendEvent(
+            eventPayload,
             "BOOKING_CONFIRMED"
         );
-        if (!event) return { status: "REJECTED", reason: "JWT_VERIFICATION_FAILED" };
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
-        // Wix Bookings V2 Velo envelope: metadata.id + data.booking.
-        // Keep the canonical shape strict; do not silently accept legacy payloads.
-        const eventId = _safeTrim(event?.metadata?.id || "");
-        const booking = event?.data?.booking || {};
-        const bookingId = _safeTrim(booking?._id || "");
-        const alreadyProcessed = await isEventProcessed(eventId);
-        if (alreadyProcessed && bookingId && bookingId !== "unknown") {
+        // Wix Editor Velo Bookings V2 backend events expose metadata + data.booking.
+        // SDK event callback payloads may expose metadata + entity.
+        const { eventId, bookingId, booking } = _normalizeBookingsEvent(event);
+        const valid = Boolean(eventId && bookingId && _safeTrim(booking?.status || ""));
+        if (!valid) {
+            log.warn("EVENT_INVALID_STRUCTURE_REJECTED", { eventId, bookingId });
+            throw new Error("INVALID_BOOKING_CONFIRMED_EVENT");
+        }
+
+        const alreadyProcessed = await isEventProcessed(eventId, "BOOKING_CONFIRMED");
+        if (alreadyProcessed && bookingId !== "unknown") {
             const existingLedger = await dalQuery(CITAS_COL)
                 .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
                 .limit(1)
@@ -698,22 +1266,6 @@ export async function wixBookingsV2_onBookingConfirmed(rawBody) {
             log.warn("BOOKING_CONFIRMED_LEDGER_REPAIR", { eventId, bookingId, traceId });
         }
 
-        const valid = Boolean(eventId) && validateEventStructure(event, [
-            "metadata.id",
-            "data.booking._id",
-            "data.booking.status",
-        ]);
-        if (!valid) {
-            log.warn("EVENT_INVALID_STRUCTURE_REJECTED", { eventId });
-            await markEventAsProcessed(
-                eventId,
-                "BOOKING_CONFIRMED_INVALID",
-                traceId,
-                { rejected: true }
-            );
-            return { status: "OK", rejected: true };
-        }
-
         const syncResult = await _syncNativeBookingToCitas(booking, eventId, traceId);
         if (!syncResult.ok) {
             log.error("BOOKING_CONFIRMED_LEDGER_SYNC_FAILED", {
@@ -723,11 +1275,14 @@ export async function wixBookingsV2_onBookingConfirmed(rawBody) {
                 reason: syncResult.reason,
                 missing: syncResult.missing,
             });
-            return { status: "RETRY_REQUIRED", reason: syncResult.reason, missing: syncResult.missing };
+            const syncError = new Error(syncResult.reason || "BOOKING_CONFIRMED_LEDGER_SYNC_FAILED");
+            syncError.details = { missing: syncResult.missing || [] };
+            throw syncError;
         }
         if (!alreadyProcessed) {
             await markEventAsProcessed(eventId, "BOOKING_CONFIRMED", traceId, {
                 bookingId,
+                serviceId: syncResult.serviceId,
                 ledgerCreated: syncResult.created,
                 ledgerSource: syncResult.created ? "WIX_BOOKINGS_NATIVE" : "EXISTING_CITASF2",
             });
@@ -735,7 +1290,82 @@ export async function wixBookingsV2_onBookingConfirmed(rawBody) {
         return { status: "OK", eventId, ledgerCreated: syncResult.created };
     } catch (error) {
         _handleError(error, "wixBookingsV2_onBookingConfirmed", traceId);
-        return { status: "OK" };
+        throw error;
+    }
+}
+
+// ============================================================================
+/* WEBHOOK: BOOKING CREATED
+ * Persist native booking creation as PENDING. If a confirmation event races
+ * or precedes this delivery, a late creation event must not downgrade it.
+ * ============================================================================
+ */
+async function _handleWixBookingsV2_onBookingCreated(eventPayload) {
+    const traceId = makeTraceId("whook-created");
+    try {
+        const event = await _readWixBackendEvent(eventPayload, "BOOKING_CREATED");
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
+
+        const { eventId, bookingId, booking } = _normalizeBookingsEvent(event);
+        const nativeStatus = _safeTrim(booking?.status || "").toUpperCase();
+        const valid = Boolean(
+            eventId &&
+            _looksLikeGuid(bookingId) &&
+            ["CREATED", "PENDING", "CONFIRMED"].includes(nativeStatus)
+        );
+        if (!valid) {
+            log.warn("EVENT_INVALID_STRUCTURE_REJECTED", { eventId, bookingId, nativeStatus });
+            throw new Error("INVALID_BOOKING_CREATED_EVENT");
+        }
+
+        const alreadyProcessed = await isEventProcessed(eventId, "BOOKING_CREATED");
+        if (alreadyProcessed) {
+            const existingProjection = await dalQuery(CITAS_COL)
+                .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+                .limit(1)
+                .find(STRONG_READ)
+                .catch(() => null);
+            if (existingProjection?.items?.length) {
+                return { status: "OK", duplicate: true };
+            }
+            log.warn("BOOKING_CREATED_LEDGER_REPAIR", { eventId, bookingId, traceId });
+        }
+
+        const targetBookingStatus = nativeStatus === BOOKING_STATUS.CONFIRMED
+            ? BOOKING_STATUS.CONFIRMED
+            : BOOKING_STATUS.PENDING;
+        const syncResult = await _syncNativeBookingToCitas(
+            booking,
+            eventId,
+            traceId,
+            { bookingStatus: targetBookingStatus }
+        );
+        if (!syncResult.ok) {
+            log.error("BOOKING_CREATED_LEDGER_SYNC_FAILED", {
+                eventId,
+                bookingId,
+                traceId,
+                reason: syncResult.reason,
+                missing: syncResult.missing,
+            });
+            const syncError = new Error(syncResult.reason || "BOOKING_CREATED_LEDGER_SYNC_FAILED");
+            syncError.details = { missing: syncResult.missing || [] };
+            throw syncError;
+        }
+
+        if (!alreadyProcessed) {
+            await markEventAsProcessed(eventId, "BOOKING_CREATED", traceId, {
+                bookingId,
+                serviceId: syncResult.serviceId,
+                ledgerCreated: syncResult.created,
+                ledgerSource: syncResult.created ? "WIX_BOOKINGS_NATIVE" : "EXISTING_CITASF2",
+                nativeStatus,
+            });
+        }
+        return { status: "OK", eventId, ledgerCreated: syncResult.created };
+    } catch (error) {
+        _handleError(error, "wixBookingsV2_onBookingCreated", traceId);
+        throw error;
     }
 }
 
@@ -743,70 +1373,385 @@ export async function wixBookingsV2_onBookingConfirmed(rawBody) {
 // WEBHOOK: BOOKING CANCELED (ALN-03: BOOKING_STATUS.CANCELED)
 // ============================================================================
 
-export async function wixBookingsV2_onBookingCanceled(rawBody) {
+export function buildCancellationRectificationTransactionId(pairToken, bookingId) {
+    const token = _safeTrim(pairToken);
+    return token ? `RECT-PAIR-${token}` : `RECT-${_safeTrim(bookingId)}`;
+}
+
+async function _upsertDualCancellationFlag(pairToken, traceId, triggerBookingId, fiscalStatus = "NOT_REQUIRED") {
+    const token = _safeTrim(pairToken);
+    if (!token) return { status: "NOT_DUAL" };
+
+    const pairRes = await dalQuery(CITAS_COL)
+        .eq("pairToken", token)
+        .limit(3)
+        .find(STRONG_READ);
+    const rows = pairRes?.items || [];
+    const bookingIds = _normalizeBookingIds(rows.map((row) => row?.bookingId));
+    const allCanceled = rows.length === 2 && rows.every((row) => {
+        const status = String(row?.bookingStatus || "").toUpperCase();
+        return status === "CANCELED";
+    });
+    const flagId = `DUAL_CANCEL_${token.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)}`;
+    const fiscalPending = ["REPAIR_REQUIRED", "WAITING_FOR_SIBLING_CANCELLATION", "RECOVERY_QUEUED"].includes(fiscalStatus);
+    const resolved = allCanceled && !fiscalPending;
+    const status = resolved ? "RESOLVED" : "REPAIR_REQUIRED";
+    const flag = {
+        _id: flagId,
+        controlType: CONTROL_TYPE.SYSTEM_FLAG,
+        dedupeKey: `DUAL_CANCELLATION_${token}`,
+        status,
+        eventType: "DUAL_BOOKING_CANCELLATION_MISMATCH",
+        payload: {
+            pairToken: token,
+            severity: resolved ? "INFO" : "ERROR",
+            message: resolved
+                ? "Ambas fases de la reserva dual y su estado fiscal estan conciliados."
+                : "La reserva dual o su rectificacion fiscal requiere conciliacion manual.",
+            fiscalStatus,
+            bookingIds,
+            bookingStatuses: rows.map((row) => ({
+                bookingId: row?.bookingId || null,
+                status: row?.bookingStatus || null,
+            })),
+            triggerBookingId: _safeTrim(triggerBookingId),
+            reason: rows.length === 2 ? "DUAL_PHASE_CANCELLATION_MISMATCH" : "DUAL_PAIR_CARDINALITY_INVALID",
+            detectedAt: new Date().toISOString(),
+            resolution: resolved
+                ? "BOTH_PHASES_CANCELED_AND_FISCALLY_RECONCILED"
+                : "Review native Wix Bookings status, cancellation policy and fiscal ledger; do not auto-cancel or refund the sibling phase without policy approval.",
+        },
+        traceId,
+        processedAt: resolved ? new Date() : null,
+        _updatedDate: new Date(),
+    };
+    const existing = await dalGet(CONTROL_OPERATIVO_COL, flagId, "strong");
+    if (existing) {
+        await dalUpdate(CONTROL_OPERATIVO_COL, {
+            ...existing,
+            ...flag,
+            _id: flagId,
+            _createdDate: existing._createdDate,
+        });
+    } else {
+        await dalInsert(CONTROL_OPERATIVO_COL, {
+            ...flag,
+            _createdDate: new Date(),
+        });
+    }
+    return { status, bookingIds, rows };
+}
+
+
+
+// ============================================================================
+// BOOKING RESCHEDULED
+// ============================================================================
+
+/**
+ * Reconcile reschedules performed through native Wix Bookings surfaces.
+ *
+ * A custom dual booking is represented by two independent Wix bookings. The
+ * native Members Area can reschedule one of them without knowing CitasF2's
+ * pairToken. Update only the booking Wix actually rescheduled and open a
+ * repair alert for its sibling; never move the sibling without availability
+ * validation and the dual-reschedule journal/lock protocol.
+ */
+async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
+    const traceId = makeTraceId("whook-reschedule");
+    try {
+        const event = await _readWixBackendEvent(eventPayload, "BOOKING_RESCHEDULED");
+        if (!event) {
+            return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
+        }
+
+        const { eventId, bookingId, booking } = _normalizeBookingsEvent(event);
+        const slot = booking?.bookedEntity?.slot || {};
+        const startRaw = booking?.startDate || slot.startDate;
+        const endRaw = booking?.endDate || slot.endDate;
+        const startDate = _toDateSafe(startRaw);
+        const endDate = _toDateSafe(endRaw);
+        if (
+            !eventId ||
+            !_looksLikeGuid(bookingId) ||
+            !startDate ||
+            !endDate ||
+            Number.isNaN(startDate.getTime()) ||
+            Number.isNaN(endDate.getTime()) ||
+            endDate.getTime() <= startDate.getTime()
+        ) {
+            log.warn("BOOKING_RESCHEDULED_INVALID_EVENT", { eventId, bookingId, traceId });
+            throw new Error("INVALID_BOOKING_RESCHEDULED_EVENT");
+        }
+
+        const existing = await dalQuery(CITAS_COL)
+            .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+            .limit(1)
+            .find(STRONG_READ);
+        const currentCita = existing?.items?.[0] || null;
+        if (!currentCita) {
+            // Do not create an incomplete payment/fiscal projection from a
+            // reschedule-only event. Retry until the canonical booking row exists.
+            throw new Error("RESCHEDULED_BOOKING_CITASF2_NOT_FOUND");
+        }
+
+        const readBookingRevision = (value, field) => {
+            const validType = typeof value === "number" ||
+                (typeof value === "string" && value.trim() !== "");
+            const revision = validType ? Number(value) : Number.NaN;
+            if (!Number.isSafeInteger(revision) || revision <= 0) {
+                const error = new Error("BOOKING_REVISION_INVALID:" + field);
+                error.code = "BOOKING_REVISION_INVALID";
+                error.meta = { field, bookingId };
+                throw error;
+            }
+            return revision;
+        };
+        const incomingRevision = readBookingRevision(booking?.revision, "incomingRevision");
+        const currentRevision = readBookingRevision(currentCita.revision, "currentRevision");
+        if (currentRevision > incomingRevision) {
+            const alreadyProcessed = await isEventProcessed(eventId, "BOOKING_RESCHEDULED");
+            if (!alreadyProcessed) {
+                await markEventAsProcessed(eventId, "BOOKING_RESCHEDULED", traceId, {
+                    bookingId,
+                    staleRevision: incomingRevision,
+                    currentRevision,
+                });
+            }
+            return { status: "OK", stale: true, bookingId };
+        }
+
+        const resourceId = _safeTrim(
+            slot?.resource?._id || slot?.resource?.id ||
+            booking?.resource?._id || booking?.resource?.id || currentCita.resourceId
+        );
+        const scheduleId = _safeTrim(
+            slot?.scheduleId || slot?.resource?.scheduleId || currentCita.scheduleId
+        );
+        const serviceId = _safeTrim(
+            slot?.serviceId || booking?.serviceId || currentCita.serviceId
+        );
+        const startLocal = getMadridLocalStringNoZ(startDate);
+        const dateYmd = startLocal ? startLocal.slice(0, 10) : "";
+        const missingSlotFields = [];
+        if (!_looksLikeGuid(resourceId)) missingSlotFields.push("resourceId");
+        if (!_looksLikeGuid(scheduleId)) missingSlotFields.push("scheduleId");
+        if (!_looksLikeGuid(serviceId)) missingSlotFields.push("serviceId");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateYmd)) missingSlotFields.push("dateYmd");
+        if (missingSlotFields.length > 0) {
+            log.warn("BOOKING_RESCHEDULED_SLOT_PROJECTION_INCOMPLETE", {
+                bookingId, missingSlotFields, traceId,
+            });
+            const slotError = new Error("RESCHEDULED_BOOKING_SLOT_PROJECTION_INCOMPLETE");
+            slotError.details = { bookingId, missingSlotFields };
+            throw slotError;
+        }
+
+        const updateResult = await _updateCitaSafe(
+            bookingId,
+            (cita) => {
+                const sameSlot =
+                    new Date(cita.slotStart).getTime() === startDate.getTime() &&
+                    new Date(cita.slotEnd).getTime() === endDate.getTime() &&
+                    _safeTrim(cita.resourceId) === resourceId &&
+                    _safeTrim(cita.scheduleId) === scheduleId &&
+                    _safeTrim(cita.serviceId) === serviceId;
+                const persistedRevision = readBookingRevision(cita.revision, "persistedRevision");
+                if (sameSlot && incomingRevision <= persistedRevision) {
+                    return null;
+                }
+                return {
+                    ...cita,
+                    serviceId,
+                    resourceId,
+                    scheduleId,
+                    slotStart: startDate,
+                    slotEnd: endDate,
+                    dateYmd,
+                    revision: incomingRevision,
+                };
+            },
+            traceId,
+            "events_nativeBookingRescheduled"
+        );
+        if (!updateResult.updated && updateResult.reason !== "NO_CHANGE") {
+            throw new Error("RESCHEDULED_BOOKING_CITASF2_UPDATE_FAILED");
+        }
+
+        const pairToken = _safeTrim(currentCita.pairToken || currentCita.meta?.pairToken);
+        let pairRepairRequired = false;
+        let pairedBookingIds = [bookingId];
+        if (pairToken) {
+            const pairResult = await dalQuery(CITAS_COL)
+                .eq(BOOKING_FIELDS.PAIR_TOKEN, pairToken)
+                .limit(3)
+                .find(STRONG_READ);
+            const pairRows = pairResult?.items || [];
+            pairedBookingIds = _normalizeBookingIds(pairRows.map((row) => row.bookingId));
+            pairRepairRequired = true;
+            const alert = await notifyOperationalAlert({
+                alertType: "DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH",
+                severity: "CRITICAL",
+                message: "A native Wix Members reschedule changed one phase of a dual booking; reconcile the sibling through the controlled dual-reschedule flow.",
+                data: {
+                    pairToken,
+                    bookingId,
+                    pairedBookingId: pairedBookingIds.find((id) => id !== bookingId) || null,
+                    pairRowCount: pairRows.length,
+                    eventId,
+                    newStart: startDate.toISOString(),
+                    newEnd: endDate.toISOString(),
+                    actionRequired: "RECONCILE_SIBLING_WITH_DUAL_RESCHEDULE_JOURNAL",
+                },
+                traceId,
+                entityId: pairToken,
+                source: "WIX_BOOKINGS_RESCHEDULE_WEBHOOK",
+                dedupeKey: "DUAL_NATIVE_RESCHEDULE_" + pairToken + "_" + bookingId,
+            });
+            if (alert.failed) {
+                throw new Error("DUAL_RESCHEDULE_REPAIR_ALERT_FAILED");
+            }
+        }
+
+        const alreadyProcessed = await isEventProcessed(eventId, "BOOKING_RESCHEDULED");
+        if (!alreadyProcessed) {
+            await markEventAsProcessed(eventId, "BOOKING_RESCHEDULED", traceId, {
+                bookingId,
+                pairToken: pairToken || null,
+                pairRepairRequired,
+                bookingIds: pairedBookingIds,
+                revision: incomingRevision,
+            });
+        }
+
+        log.warn("NATIVE_BOOKING_RESCHEDULED_RECONCILED", {
+            bookingId,
+            pairToken: pairToken || null,
+            pairRepairRequired,
+            eventId,
+            traceId,
+        });
+        return {
+            status: "OK",
+            bookingId,
+            pairRepairRequired,
+            bookingIds: pairedBookingIds,
+            updated: updateResult.updated,
+        };
+    } catch (error) {
+        _handleError(error, "wixBookingsV2_onBookingRescheduled", traceId);
+        throw error;
+    }
+}
+
+
+async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
     const traceId = makeTraceId("whook-cancel");
     try {
-        const event = await _verifyAndDecodeWebhook(rawBody, "BOOKING_CANCELED");
-        if (!event) return { status: "REJECTED", reason: "JWT_VERIFICATION_FAILED" };
+        const event = await _readWixBackendEvent(eventPayload, "BOOKING_CANCELED");
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
-        const eventId =
-            event?.eventId ||
-            event?._id ||
-            `cancel-${event?.booking?.id || Date.now()}`;
-        const alreadyProcessed = await isEventProcessed(eventId);
-        if (alreadyProcessed) {
-            log.info("EVENT_DUPLICATE_IGNORED", {
-                eventId,
-                eventType: "BOOKING_CANCELED",
-            });
-            return { status: "OK", duplicate: true };
-        }
-
-        const valid = validateEventStructure(event, ["booking.id"]);
+        // Wix Editor Velo Bookings V2 backend events expose metadata + data.booking.
+        // SDK event callback payloads may expose metadata + entity.
+        const { eventId, bookingId, booking } = _normalizeBookingsEvent(event);
+        let serviceId = _safeTrim(booking?.bookedEntity?.slot?.serviceId || booking?.serviceId || "");
+        const valid = Boolean(eventId && bookingId);
         if (!valid) {
             log.warn("EVENT_INVALID_STRUCTURE_REJECTED", { eventId });
-            await markEventAsProcessed(
-                eventId,
-                "BOOKING_CANCELED_INVALID",
-                traceId,
-                { rejected: true }
-            );
-            return { status: "OK", rejected: true };
+            throw new Error("INVALID_BOOKING_CANCELED_EVENT");
         }
 
-        const booking = event?.booking || event?.entity || {};
-        const bookingId = booking?.id || booking?._id || "unknown";
+        const alreadyProcessed = await isEventProcessed(eventId, "BOOKING_CANCELED");
+        if (alreadyProcessed) {
+            // Do not silently skip a replay when CMS status is stale.
+            // Reconcile status below; fiscal writes remain idempotent by transactionId.
+            log.info("BOOKING_CANCELED_REPLAY_RECONCILIATION", {
+                eventId,
+                bookingId,
+            });
+        }
 
         // Si la cita previa estaba PAID, generar rectificativa
         const previousCita = await dalQuery(CITAS_COL)
             .eq("bookingId", bookingId)
             .limit(1)
             .find(STRONG_READ)
-            .then((r) => r?.items?.[0] || null)
-            .catch(() => null);
+            .then((r) => r?.items?.[0] || null);
+
+        const pairToken = _safeTrim(previousCita?.pairToken);
+        let dualPairFullyCancelled = false;
+        let dualPairBookingIds = [bookingId];
+        let dualFiscalStatus = pairToken ? "WAITING_FOR_SIBLING_CANCELLATION" : "NOT_DUAL";
+        if (pairToken) {
+            const pairRes = await dalQuery(CITAS_COL)
+                .eq("pairToken", pairToken)
+                .limit(3)
+                .find(STRONG_READ);
+            const pairRows = pairRes?.items || [];
+            const effectiveRows = pairRows.map((row) => row.bookingId === bookingId
+                ? { ...row, bookingStatus: "CANCELED" }
+                : row);
+            dualPairBookingIds = _normalizeBookingIds(effectiveRows.map((row) => row.bookingId));
+            dualPairFullyCancelled = effectiveRows.length === 2 && effectiveRows.every((row) => {
+                const status = String(row?.bookingStatus || "").toUpperCase();
+                return status === "CANCELED";
+            });
+            if (dualPairFullyCancelled) dualFiscalStatus = "NOT_REQUIRED";
+        }
 
         if (
             previousCita &&
-            String(previousCita.paymentStatus || "").toUpperCase() ===
-                PAYMENT_STATUS.PAID
+            String(previousCita.paymentStatus || "").toUpperCase() === PAYMENT_STATUS.PAID &&
+            (!pairToken || dualPairFullyCancelled)
         ) {
-            const originalMovementRes = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                .eq("linkedBookingIds", bookingId)
-                .eq("movementType", MOVEMENT_TYPE.VENTA_ONLINE)
-                .limit(1)
-                .find(STRONG_READ)
-                .catch(() => ({ items: [] }));
+            const pairOrderId = pairToken
+                ? _safeTrim(previousCita.orderId || null)
+                : null;
+            const originalMovementQuery = dalQuery(MOVIMIENTOS_CAJA_COL)
+                .eq("movementType", MOVEMENT_TYPE.VENTA_ONLINE);
+            if (pairOrderId) {
+                originalMovementQuery.eq("orderId", pairOrderId);
+            } else if (pairToken) {
+                originalMovementQuery.hasSome("linkedBookingIds", dualPairBookingIds);
+            } else {
+                originalMovementQuery.eq("linkedBookingIds", bookingId);
+            }
+            const originalMovementRes = await originalMovementQuery
+                .limit(2)
+                .find(STRONG_READ);
 
-            const originalMovement = originalMovementRes?.items?.[0];
+            const originalMovement = originalMovementRes?.items?.length === 1
+                ? originalMovementRes.items[0]
+                : null;
+            const rectificationTransactionId = buildCancellationRectificationTransactionId(pairToken, bookingId);
+            const rectificationBookingIds = pairToken ? dualPairBookingIds : [bookingId];
 
             if (originalMovement) {
+                let rectificationPayload = null;
+                let amountOriginal = null;
                 try {
                     const emisor = await _getEmisorFiscal();
-                    const amountOriginal = Math.abs(
-                        Number(originalMovement.totalAmount ?? 0)
-                    );
+                    const rawOriginalAmount = originalMovement.totalAmount ?? originalMovement.accountingAmount;
+                    const validOriginalAmountType = typeof rawOriginalAmount === "number" ||
+                        (typeof rawOriginalAmount === "string" && rawOriginalAmount.trim() !== "");
+                    const parsedOriginalAmount = validOriginalAmountType
+                        ? Number(rawOriginalAmount)
+                        : Number.NaN;
+                    if (!Number.isFinite(parsedOriginalAmount) || parsedOriginalAmount <= 0) {
+                        throw new Error("FISCAL_ORIGINAL_AMOUNT_INVALID");
+                    }
+                    amountOriginal = Math.abs(parsedOriginalAmount);
+                    const rawOriginalTaxRate = readMovementField(originalMovement, "tipoImpositivo");
+                    const validOriginalTaxRateType = typeof rawOriginalTaxRate === "number" ||
+                        (typeof rawOriginalTaxRate === "string" && rawOriginalTaxRate.trim() !== "");
+                    const originalTaxRate = validOriginalTaxRateType
+                        ? Number(rawOriginalTaxRate)
+                        : Number.NaN;
+                    if (!Number.isFinite(originalTaxRate) || originalTaxRate < 0 || originalTaxRate > 1) {
+                        throw new Error("FISCAL_ORIGINAL_TAX_RATE_INVALID");
+                    }
 
-                    const eventResult = await registrarEventoEconomico({
+                    rectificationPayload = {
                         eventType: EVENT_TYPE.RECTIFICATIVA,
                         movementType: MOVEMENT_TYPE.REEMBOLSO,
                         paymentMethod:
@@ -815,10 +1760,10 @@ export async function wixBookingsV2_onBookingCanceled(rawBody) {
                         totalAmount: -amountOriginal,
                         taxBase: -Math.abs(readTaxBase(originalMovement)),
                         taxAmount: -Math.abs(readTaxAmount(originalMovement)),
-                        tipoImpositivo: Number(
-                            readMovementField(originalMovement, "tipoImpositivo") ?? 21
-                        ),
-                        operationDescription: `Rectificacion cancelacion booking ${bookingId}`,
+                        tipoImpositivo: originalTaxRate,
+                        operationDescription: pairToken
+                            ? `Rectificacion cancelacion reserva dual ${pairToken}`
+                            : `Rectificacion cancelacion booking ${bookingId}`,
                         // SSOT Apartado 5 (claves canonicas literales): el doc
                         // original ya esta normalizado (HOOK-CAJA-06); los
                         // helpers leen dual por movimientos pre-migracion.
@@ -827,7 +1772,7 @@ export async function wixBookingsV2_onBookingCanceled(rawBody) {
                             "sv-SE",
                             {
                                 timeZone:
-                                    SDK_CONFIG?.TZ || "Europe/Madrid",
+                                    SDK_CONFIG.TZ,
                             }
                         ),
                         tipoFactura: TIPO_FACTURA.R1,
@@ -848,11 +1793,12 @@ export async function wixBookingsV2_onBookingCanceled(rawBody) {
                             originalMovement.recipientLegalName || null,
                         fiscalRole: FISCAL_ROLE.EMISOR,
                         channelType: "ONLINE",
-                        linkedBookingIds: bookingId,
-                        transactionId: `RECT-${bookingId}`,
+                        linkedBookingIds: rectificationBookingIds,
+                        transactionId: rectificationTransactionId,
                         orderId: originalMovement.orderId || null,
                         traceId,
-                    });
+                    };
+                    const eventResult = await registrarEventoEconomico(rectificationPayload);
 
                     if (
                         eventResult.status !== "SUCCESS" &&
@@ -863,6 +1809,7 @@ export async function wixBookingsV2_onBookingCanceled(rawBody) {
                                 "EVENTLOG_RECT_FAIL"
                         );
                     }
+                    dualFiscalStatus = "RECTIFIED";
                 } catch (rectErr) {
                     log.error(
                         "Rectification ledger failed; queuing recovery",
@@ -872,55 +1819,205 @@ export async function wixBookingsV2_onBookingCanceled(rawBody) {
                             error: rectErr?.message,
                         }
                     );
-                    await queueFiscalRecovery({
-                        bookingIds: bookingId,
-                        totalAmount: -Math.abs(
-                            Number(originalMovement.totalAmount || 0)
-                        ),
+                    const recovery = await queueFiscalRecovery({
+                        kind: "FISCAL_LEDGER",
+                        bookingIds: rectificationBookingIds,
+                        totalAmount: amountOriginal === null ? null : -amountOriginal,
                         paymentMethod:
                             originalMovement.paymentMethod ||
                             LEDGER_PAYMENT_METHOD_ONLINE,
-                        transactionId: `RECT-${bookingId}`,
+                        transactionId: rectificationTransactionId,
                         orderId: originalMovement.orderId || null,
                         origin: "WIX_BOOKINGS_CANCEL_WEBHOOK",
-                        operationDescription: `Rectificacion cancelacion booking ${bookingId}`,
+                        operationDescription: pairToken
+                            ? `Rectificacion cancelacion reserva dual ${pairToken}`
+                            : `Rectificacion cancelacion booking ${bookingId}`,
                         resourceId: "online",
                         movementType: MOVEMENT_TYPE.REEMBOLSO,
+                        recoveryProcessor: rectificationPayload ? "EVENT_LOG" : "MANUAL",
+                        fiscalPayload: rectificationPayload,
                         traceId,
                         lastError: rectErr?.message || "RECT_FAIL",
                     });
+                    if (!recovery?.queued) {
+                        throw new Error("FISCAL_RECOVERY_QUEUE_FAILED");
+                    }
+                    dualFiscalStatus = pairToken ? "RECOVERY_QUEUED" : dualFiscalStatus;
                 }
+            } else {
+                // A paid SIMPLE booking without one unambiguous source movement
+                // must not be marked processed without a durable recovery item.
+                // Do not infer amount, tax split or payment method from CitasF2.
+                const recovery = await queueFiscalRecovery({
+                    kind: "FISCAL_LEDGER",
+                    bookingIds: [bookingId],
+                    totalAmount: null,
+                    orderId: previousCita.orderId || null,
+                    transactionId: rectificationTransactionId,
+                    origin: "WIX_BOOKINGS_CANCEL_WEBHOOK",
+                    operationDescription: `Rectificacion cancelacion booking ${bookingId}`,
+                    movementType: MOVEMENT_TYPE.REEMBOLSO,
+                    recoveryProcessor: "MANUAL",
+                    fiscalPayload: null,
+                    traceId,
+                    lastError: "ORIGINAL_BOOKING_LEDGER_MISSING_OR_AMBIGUOUS",
+                });
+                if (!recovery?.queued) {
+                    throw new Error("FISCAL_RECOVERY_QUEUE_FAILED");
+                }
+                dualFiscalStatus = "RECOVERY_QUEUED";
+                log.error("BOOKING_CANCELLATION_ORIGINAL_LEDGER_MISSING_OR_AMBIGUOUS", {
+                    bookingId,
+                    orderId: previousCita.orderId || null,
+                    matches: originalMovementRes?.items?.length || 0,
+                    recoveryQueued: true,
+                    traceId,
+                });
             }
+        } else if (pairToken && previousCita &&
+            String(previousCita.paymentStatus || "").toUpperCase() === PAYMENT_STATUS.PAID) {
+            dualFiscalStatus = "WAITING_FOR_SIBLING_CANCELLATION";
+        }
+
+        if (!_looksLikeGuid(serviceId)) {
+            const citaResult = await dalQuery(CITAS_COL)
+                .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+                .limit(1)
+                .find(STRONG_READ);
+            serviceId = _safeTrim(citaResult?.items?.[0]?.serviceId || "");
         }
 
         // ALN-03: enum Wix nativo es CANCELED (una L).
-        await _updateCitaStatus(bookingId, BOOKING_STATUS.CANCELED, traceId);
+        const statusUpdate = await _updateCitaStatus(bookingId, BOOKING_STATUS.CANCELED, traceId);
+        if (!statusUpdate?.updated && statusUpdate?.reason !== "NO_CHANGE") {
+            throw new Error("CITASF2_CANCEL_SYNC_FAILED:" + (statusUpdate?.reason || "UNKNOWN"));
+        }
+        let dualCancellationState = { status: "NOT_DUAL" };
+        if (pairToken) {
+            dualCancellationState = await _upsertDualCancellationFlag(pairToken, traceId, bookingId, dualFiscalStatus);
+        }
         await markEventAsProcessed(eventId, "BOOKING_CANCELED", traceId, {
             bookingId,
+            serviceId,
+            pairToken: pairToken || null,
+            dualCancellationState: dualCancellationState.status,
+            dualFiscalStatus,
         });
-        return { status: "OK", eventId };
+        return { status: "OK", eventId, dualCancellationState: dualCancellationState.status, dualFiscalStatus };
     } catch (error) {
         _handleError(error, "wixBookingsV2_onBookingCanceled", traceId);
-        return { status: "OK" };
+        throw error;
     }
+}
+
+// ============================================================================
+// WEBHOOK: ORDER CREATED — persist idempotency marker; Wix owns native inventory
+// ============================================================================
+
+async function _handleWixEcom_onOrderCreated(eventPayload) {
+    const traceId = makeTraceId("whook-order-created");
+    try {
+        const event = await _readWixBackendEvent(eventPayload, "ORDER_CREATED");
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
+        const order = event?.order || event?.data?.order || event;
+        const orderId = _safeTrim(order?._id || order?.id);
+        if (!_looksLikeGuid(orderId)) return { status: "OK", skipped: "ORDER_ID_MISSING" };
+        const eventId = _safeTrim(event?.metadata?.id || event?.eventId || event?._id) || `order-created-${orderId}`;
+        if (await isEventProcessed(eventId, "ORDER_CREATED")) return { status: "OK", duplicate: true };
+        if (await isOrderCreatedReconciled(orderId)) {
+            return { status: "OK", reconciled: true, orderId };
+        }
+
+        const lineItems = Array.isArray(order.lineItems) ? order.lineItems : [];
+        // Wix catalog owners manage their native stock. This handler records only
+        // its idempotency marker; it never reserves, mirrors, or mutates stock.
+        await markEventAsProcessed(eventId, "ORDER_CREATED", traceId, {
+            orderId,
+            lineItemCount: lineItems.length,
+            inventoryAuthority: "WIX_CATALOG_OWNER",
+            inventoryAction: "NO_CUSTOM_STOCK_WRITE",
+        });
+        return { status: "OK", eventId, inventoryManagedBy: "WIX_NATIVE" };
+    } catch (error) {
+        _handleError(error, "wixEcom_onOrderCreated", traceId);
+        // Wix event delivery is asynchronous and at least once, so handlers
+        // must remain idempotent. Do not report failed persistence as success;
+        // the scheduled native-order reconciler provides independent recovery.
+        throw error;
+    }
+}
+
+// Resolve the native Wix sales channel before any fiscal sale or refund path.
+// Only WEB is eligible for the online EventLog writer; missing/unknown channels fail closed.
+async function _resolveVerifiedOrderChannel(order, orderId, traceId) {
+    let resolvedOrder = order && typeof order === "object" ? order : {};
+    let channelType = _safeTrim(resolvedOrder?.channelInfo?.type).toUpperCase();
+    if (!channelType) {
+        const response = await withTimeout(
+            () => getOrderElevated(orderId),
+            API_TIMEOUT_MS,
+            "ecomOrderChannel:getOrder"
+        );
+        const nativeOrder = response?.order || response;
+        const nativeOrderId = _safeTrim(nativeOrder?.id || nativeOrder?._id);
+        if (!nativeOrder || nativeOrderId !== orderId) {
+            throw new Error("ECOM_NATIVE_ORDER_CHANNEL_IDENTITY_UNVERIFIED");
+        }
+        // The event carries the current payment/refund state; enrich only the
+        // missing channel from the authoritative order read, not stale order fields.
+        resolvedOrder = { ...resolvedOrder, channelInfo: nativeOrder?.channelInfo };
+        channelType = _safeTrim(nativeOrder?.channelInfo?.type).toUpperCase();
+    }
+    return { order: resolvedOrder, channelType: channelType || "UNVERIFIED" };
+}
+
+async function _routeNonWebOrderToManualReview({ order, orderId, channelType, eventId, eventType, traceId }) {
+    const alert = await notifyOperationalAlert({
+        alertType: "ECOM_NON_WEB_ORDER_FISCAL_REVIEW_REQUIRED",
+        severity: "CRITICAL",
+        message: "Native Wix order channel is not verified as WEB; automatic online fiscal sale/refund processing was blocked.",
+        data: {
+            orderId,
+            sourceChannelType: channelType || "UNVERIFIED",
+            paymentStatus: _safeTrim(order?.paymentStatus).toUpperCase() || "UNKNOWN",
+            currency: _safeTrim(order?.currency).toUpperCase() || null,
+            lineItemCount: Array.isArray(order?.lineItems) ? order.lineItems.length : 0,
+            eventType,
+            reasonCode: channelType === "UNVERIFIED" ? "ORDER_CHANNEL_UNVERIFIED" : "NON_WEB_ORDER_CHANNEL",
+        },
+        traceId,
+        entityId: orderId,
+        source: "backend/events.js",
+        dedupeKey: `ECOM_NON_WEB_ORDER_${orderId}`,
+    });
+    if (alert?.failed) throw new Error("ECOM_NON_WEB_ORDER_REVIEW_ALERT_PERSISTENCE_FAILED");
+    if (eventId) {
+        await markEventAsProcessed(eventId, eventType, traceId, {
+            orderId,
+            sourceChannelType: channelType || "UNVERIFIED",
+            fiscalStatus: "MANUAL_REVIEW_REQUIRED",
+            automaticFiscalWrite: false,
+        });
+    }
+    return { status: "OK", orderId, fiscalStatus: "MANUAL_REVIEW_REQUIRED", sourceChannelType: channelType || "UNVERIFIED" };
 }
 
 // ============================================================================
 // WEBHOOK: ORDER PAYMENT STATUS UPDATED
 // ============================================================================
 
-export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
+async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
     const traceId = makeTraceId("whook-pay-status");
     try {
-        const event = await _verifyAndDecodeWebhook(
-            rawBody,
+        const event = await _readWixBackendEvent(
+            eventPayload,
             "ORDER_PAYMENT_STATUS_UPDATED"
         );
-        if (!event) return { status: "REJECTED", reason: "JWT_VERIFICATION_FAILED" };
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
-        const eventId = event?.eventId || event?._id;
+        const eventId = event?.metadata?.id || event?.id || event?.eventId || event?._id;
         if (eventId) {
-            const alreadyProcessed = await isEventProcessed(eventId);
+            const alreadyProcessed = await isEventProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED");
             if (alreadyProcessed) {
                 log.info("EVENT_DUPLICATE_IGNORED", {
                     eventId,
@@ -930,19 +2027,45 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
             }
         }
 
-        const order =
+        const orderSource =
+            event?.actionEvent?.body?.order ||
             event?.order ||
             event?.data?.order ||
             event?.entity ||
             event ||
             {};
-        const orderId = String(order?._id || order?.id || "").trim();
+        const orderId = String(
+            orderSource?._id ||
+            orderSource?.id ||
+            event?.entityId ||
+            event?.data?.entityId ||
+            event?.actionEvent?.body?.orderId ||
+            ""
+        ).trim();
+        let order = {
+            ...orderSource,
+            _id: orderSource?._id || orderSource?.id || orderId,
+        };
         if (!orderId || orderId === "unknown") {
             log.warn("PAYMENT_WEBHOOK_MISSING_ORDER_ID", {
                 traceId,
                 eventId,
             });
             return { status: "OK" };
+        }
+
+        const channelResolution = await _resolveVerifiedOrderChannel(order, orderId, traceId);
+        order = channelResolution.order;
+        const sourceChannelType = channelResolution.channelType;
+        if (sourceChannelType !== "WEB") {
+            return await _routeNonWebOrderToManualReview({
+                order,
+                orderId,
+                channelType: sourceChannelType,
+                eventId,
+                eventType: "ORDER_PAYMENT_STATUS_UPDATED",
+                traceId,
+            });
         }
 
         const paymentStatusRaw = order.paymentStatus || "";
@@ -952,13 +2075,51 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
             "FULLY_PAID",
             "PAID_FULL",
         ].includes(paymentStatus);
+        const isRefundedStatus = [
+            "PARTIALLY_REFUNDED",
+            "FULLY_REFUNDED",
+        ].includes(paymentStatus);
+        if (isRefundedStatus) {
+            const refundLineItems = Array.isArray(order.lineItems) ? order.lineItems : [];
+            const refundBookingIds = _normalizeBookingIds(
+                refundLineItems
+                    .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+                    .map((item) => item?.catalogReference?.catalogItemId)
+            );
+            const refundBookingLineAmounts = _getBookingLineAmountMap(order);
+            if (refundBookingIds.length) {
+                const fullyRefunded = paymentStatus === "FULLY_REFUNDED";
+                await _executeWithRetry(async () => {
+                    const sync = await _markCitasRefundedByBookingIds(
+                        refundBookingIds,
+                        orderId,
+                        null,
+                        fullyRefunded,
+                        traceId,
+                        "PENDING",
+                        refundBookingLineAmounts
+                    );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
+                }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+            }
+            const refundResult = await processOrderRefundTransactions(
+                orderId,
+                order?.currency,
+                traceId,
+                refundBookingLineAmounts
+            );
+            if (eventId) await markEventAsProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED", traceId);
+            return { status: "OK", orderId, ...refundResult };
+        }
         if (!isPaidStatus) return { status: "OK" };
 
         const lineItems = Array.isArray(order.lineItems)
             ? order.lineItems
             : [];
 
-        const bookingsAppId = APP_IDS.BOOKINGS;
+        const bookingsAppId = WIX_CATALOG_APP_IDS.BOOKINGS;
         const bookingLineItems = lineItems.filter(
             (item) => item?.catalogReference?.appId === bookingsAppId
         );
@@ -967,28 +2128,20 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
                 (item) => item?.catalogReference?.catalogItemId
             )
         );
-        const linkedBookingIds = bookingIds.join(",");
+        const linkedBookingIds = bookingIds;
+        const bookingLineAmounts = _getBookingLineAmountMap(order);
+        const bookingOnlyOrder = bookingIds.length > 0 &&
+            lineItems.length > 0 &&
+            lineItems.every(
+                (item) => item?.catalogReference?.appId === bookingsAppId
+            );
 
-        const orderTotal =
-            Number(
-                order?.priceSummary?.total?.amount ??
-                    order?.totals?.total?.amount ??
-                    0
-            ) || 0;
-        const lineItemsTotal = lineItems.reduce((sum, item) => {
-            const itemPrice =
-                Number(
-                    item?.price?.amount ??
-                        item?.price ??
-                        item?.totalPrice?.amount ??
-                        0
-                ) || 0;
-            return sum + itemPrice * (Number(item?.quantity) || 1);
-        }, 0);
-        const finalLedgerAmount =
-            orderTotal > 0 ? orderTotal : lineItemsTotal;
+        const finalLedgerAmount = resolveOrderLedgerAmount(order);
         const transactionId = `ORDER-${orderId}`;
 
+        // A failed strong read is not evidence that the ledger row is absent.
+        // Propagate the error so Wix retries the claimed webhook instead of
+        // risking a second append-only movement for the same order.
         const existingLedgerRes = await withTimeout(
             dalQuery(MOVIMIENTOS_CAJA_COL)
                 .eq("transactionId", transactionId)
@@ -996,17 +2149,50 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
                 .find(STRONG_READ),
             API_TIMEOUT_MS,
             "checkExistingLedgerPreflight"
-        ).catch(() => ({ items: [] }));
+        );
 
         if (existingLedgerRes?.items?.length > 0) {
+            // Recover a possible interruption after fiscal movement insertion.
+            // The cash-register projection deduplicates by persisted movement ID.
+            await updateCajaActualFromMovement(existingLedgerRes.items[0], traceId);
             if (bookingIds.length) {
-                await _executeWithRetry(async () => {
-                    await _markCitasPaidByBookingIds(
-                        bookingIds,
+                try {
+                    await _executeWithRetry(async () => {
+                        const sync = await _markCitasPaidByBookingIds(
+                            bookingIds,
+                            orderId,
+                            traceId,
+                            "RECORDED",
+                            bookingLineAmounts
+                        );
+                        if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                            throw new Error("PAYMENT_STATE_UPDATE_INCOMPLETE");
+                        }
+                    }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+                } catch (stateError) {
+                    const alert = await notifyOperationalAlert({
+                        alertType: "PAYMENT_STATE_UPDATE_REQUIRED",
+                        severity: "ERROR",
+                        message: "Wix payment and fiscal ledger are recorded; booking payment projection requires recovery.",
+                        data: {
+                            orderId,
+                            transactionId,
+                            bookingIds: bookingIds.join(","),
+                            reasonCode: "PAYMENT_STATE_UPDATE_INCOMPLETE",
+                        },
+                        traceId,
+                        entityId: orderId,
+                        source: "backend/events.js",
+                        dedupeKey: `PAYMENT_STATE_${orderId}`,
+                    });
+                    if (alert?.failed) throw new Error("PAYMENT_STATE_RECOVERY_ALERT_PERSISTENCE_FAILED");
+                    log.error("PAYMENT_STATE_UPDATE_REQUIRED", {
                         orderId,
-                        traceId
-                    );
-                }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+                        transactionId,
+                        error: stateError?.message || "UNKNOWN",
+                        traceId,
+                    });
+                }
             }
             if (eventId) {
                 await markEventAsProcessed(
@@ -1021,22 +2207,32 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
 
         if (bookingIds.length) {
             await _executeWithRetry(async () => {
-                await _markCitasPendingLedgerByBookingIds(
+                const sync = await _markCitasPaidByBookingIds(
                     bookingIds,
                     orderId,
-                    traceId
+                    traceId,
+                    "PENDING",
+                    bookingLineAmounts
                 );
+                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                    throw new Error("PAYMENT_STATE_UPDATE_INCOMPLETE");
+                }
             }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
         }
 
         if (finalLedgerAmount <= 0) {
             if (bookingIds.length) {
                 await _executeWithRetry(async () => {
-                    await _markCitasPaidByBookingIds(
+                    const sync = await _markCitasPaidByBookingIds(
                         bookingIds,
                         orderId,
-                        traceId
+                        traceId,
+                        "NOT_REQUIRED",
+                        bookingLineAmounts
                     );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
                 }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
             }
             if (eventId) {
@@ -1058,31 +2254,72 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
                 : `Venta Online Tienda ${orderId}`;
 
         const fiscalData = _extractFiscalDataFromOrder(order);
+        let fiscalTaxData;
+        try {
+            fiscalTaxData = resolveOrderFiscalTaxData(order);
+        } catch (taxError) {
+            const alert = await notifyOperationalAlert({
+                alertType: "FISCAL_TAX_DATA_INCOMPLETE",
+                severity: "CRITICAL",
+                message: "Wix order is paid but its authoritative tax breakdown cannot be reconciled.",
+                data: {
+                    orderId,
+                    transactionId: `ORDER-${orderId}`,
+                    amount: finalLedgerAmount,
+                    reasonCode: String(taxError?.message || "FISCAL_TAX_DATA_INVALID").slice(0, 100),
+                },
+                traceId,
+                entityId: orderId,
+                source: "backend/events.js",
+                dedupeKey: `FISCAL_TAX_DATA_${orderId}`,
+            });
+            if (alert?.failed) throw new Error("FISCAL_TAX_ALERT_PERSISTENCE_FAILED");
+            if (bookingIds.length) {
+                await _executeWithRetry(async () => {
+                    const sync = await _markCitasPaidByBookingIds(
+                        bookingIds,
+                        orderId,
+                        traceId,
+                        "MANUAL_REVIEW_REQUIRED",
+                        bookingLineAmounts
+                    );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
+                }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+            }
+            if (eventId) {
+                await markEventAsProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED", traceId, {
+                    orderId,
+                    fiscalStatus: "MANUAL_REVIEW_REQUIRED",
+                });
+            }
+            return { status: "OK", fiscalStatus: "MANUAL_REVIEW_REQUIRED" };
+        }
         const emisor = await _getEmisorFiscal();
 
         let eventResult;
+        let fiscalPayload = null;
         try {
-            eventResult = await registrarEventoEconomico({
+            fiscalPayload = {
                 eventType: EVENT_TYPE.VENTA_LINEA,
                 movementType: MOVEMENT_TYPE.VENTA_ONLINE,
                 // ALN-06: WIX_PAYMENTS es el canonico v12.0.
                 paymentMethod: LEDGER_PAYMENT_METHOD_ONLINE,
                 channelType: "ONLINE",
+                sourceChannelType,
                 resourceId: "online",
                 totalAmount: finalLedgerAmount,
-                taxBase:
-                    fiscalData.withholdingBase > 0
-                        ? fiscalData.withholdingBase
-                        : 0,
-                taxAmount: 0,
-                tipoImpositivo: 21,
+                taxBase: fiscalTaxData.taxBase,
+                taxAmount: fiscalTaxData.taxAmount,
+                tipoImpositivo: fiscalTaxData.tipoImpositivo,
                 irpfWithholdingAmount: fiscalData.irpfWithholdingAmount,
                 irpfWithholdingRate: fiscalData.irpfWithholdingRate,
                 withholdingBase: fiscalData.withholdingBase,
                 operationDescription: orderConcept,
                 numSerieFactura: null,
                 fechaExpedicionFactura: new Date().toLocaleDateString("sv-SE", {
-                    timeZone: SDK_CONFIG?.TZ || "Europe/Madrid",
+                    timeZone: SDK_CONFIG.TZ,
                 }),
                 // ALN-04: TIPO_FACTURA
                 tipoFactura: fiscalData.isB2B
@@ -1102,21 +2339,13 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
                 linkedBookingIds: linkedBookingIds || null,
                 transactionId,
                 orderId,
-                breakdown: [
-                    {
-                        base:
-                            fiscalData.withholdingBase > 0
-                                ? fiscalData.withholdingBase
-                                : finalLedgerAmount,
-                        tipo: 21,
-                        cuota: 0,
-                        operationDescription: orderConcept,
-                        units: 1,
-                        magnitude: 1,
-                    },
-                ],
+                breakdown: fiscalTaxData.breakdown.map((line) => ({
+                    ...line,
+                    operationDescription: line.operationDescription || orderConcept,
+                })),
                 traceId,
-            });
+            };
+            eventResult = await registrarEventoEconomico(fiscalPayload);
         } catch (err) {
             log.error("registrarEventoEconomico fallo", {
                 orderId,
@@ -1131,39 +2360,18 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
             eventResult?.status === "PARTIAL";
 
         if (ledgerOk) {
-            try {
-                await recordOnlineInventoryOrderInternal(order, traceId);
-            } catch (inventoryError) {
-                log.error("Online inventory mirror failed", {
-                    orderId,
-                    traceId,
-                    error:
-                        inventoryError?.message || String(inventoryError),
-                });
-                await logAuditEventWithTimeout(
-                    "INVENTORY_MIRROR_FAILED",
-                    "ERROR",
-                    `Inventario no descontado para orden ${orderId} tras ledger OK`,
-                    {
-                        orderId,
-                        traceId,
-                        error:
-                            inventoryError?.message ||
-                            String(inventoryError),
-                    },
-                    traceId,
-                    orderId,
-                    "backend/events.js"
-                );
-            }
-
             if (bookingIds.length) {
                 await _executeWithRetry(async () => {
-                    await _markCitasPaidByBookingIds(
+                    const sync = await _markCitasPaidByBookingIds(
                         bookingIds,
                         orderId,
-                        traceId
+                        traceId,
+                        "RECORDED",
+                        bookingLineAmounts
                     );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
                 }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
             }
             if (eventId) {
@@ -1177,7 +2385,7 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
             return { status: "OK" };
         }
 
-        await queueFiscalRecovery({
+        const fiscalRecovery = await queueFiscalRecovery({
             bookingIds: linkedBookingIds,
             totalAmount: finalLedgerAmount,
             paymentMethod: LEDGER_PAYMENT_METHOD_ONLINE,
@@ -1187,11 +2395,31 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
             operationDescription: orderConcept,
             resourceId: "online",
             movementType: MOVEMENT_TYPE.VENTA_ONLINE,
+            recoveryProcessor: fiscalPayload && bookingOnlyOrder ? "EVENT_LOG_ORDER" : "MANUAL",
+            recoveryScope: bookingOnlyOrder ? "BOOKINGS_ONLY" : "UNSUPPORTED_ORDER_COMPOSITION",
+            fiscalPayload,
             traceId,
             lastError:
                 eventResult?.error?.message ||
                 "LEDGER_REGISTRATION_FAILED",
         });
+        if (!fiscalRecovery?.queued) {
+            throw new Error("FISCAL_RECOVERY_QUEUE_FAILED");
+        }
+        if (bookingIds.length) {
+            await _executeWithRetry(async () => {
+                const sync = await _markCitasPaidByBookingIds(
+                    bookingIds,
+                    orderId,
+                    traceId,
+                    "PENDING_RECOVERY",
+                    bookingLineAmounts
+                );
+                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                    throw new Error("PAYMENT_STATE_FISCAL_STATUS_UPDATE_INCOMPLETE");
+                }
+            }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+        }
 
         await logAuditEventWithTimeout(
             "LEDGER_REGISTRATION_FAILED",
@@ -1224,53 +2452,91 @@ export async function wixEcom_onOrderPaymentStatusUpdated(rawBody) {
             "system",
             "backend/events.js"
         );
-        return { status: "OK" };
+        throw error;
     }
 }
 
 // ============================================================================
-// WEBHOOK: ORDER REFUNDED
+// WIX ECOMMERCE TRANSACTION PROCESSORS
 // ============================================================================
 
-export async function wixEcom_onOrderRefunded(rawBody) {
-    const traceId = makeTraceId("whook-refund");
+async function processOrderRefundTransactions(
+    orderId,
+    orderCurrency,
+    traceId,
+    bookingLineAmounts = {}
+) {
+    if (String(orderCurrency || "").trim().toUpperCase() !== SDK_CONFIG.CURRENCY_CODE) {
+        throw new Error("REFUND_CURRENCY_UNSUPPORTED");
+    }
+
+    const transactionsResponse = await withTimeout(
+        listTransactionsForSingleOrderElevated(orderId),
+        API_TIMEOUT_MS,
+        "orderTransactions:listTransactionsForSingleOrder"
+    );
+    const orderTransactionsRecord =
+        transactionsResponse?.orderTransactions || transactionsResponse;
+    if (_safeTrim(orderTransactionsRecord?.orderId) !== orderId) {
+        throw new Error("ORDER_TRANSACTIONS_RESPONSE_ID_MISMATCH");
+    }
+
+    const refunds = Array.isArray(orderTransactionsRecord?.refunds)
+        ? orderTransactionsRecord.refunds
+        : [];
+    if (!refunds.length) throw new Error("REFUND_TRANSACTIONS_MISSING");
+
+    const finalStatuses = new Set(["SUCCEEDED", "FAILED"]);
+    const hasPendingRefundTransactions = refunds.some((refund) => {
+        const transactions = Array.isArray(refund?.transactions)
+            ? refund.transactions
+            : [];
+        return !transactions.length || transactions.some((transaction) =>
+            !finalStatuses.has(String(transaction?.refundStatus || "").trim().toUpperCase())
+        );
+    });
+
+    const completedRefunds = resolveCompletedRefunds(orderTransactionsRecord);
+    for (const refund of completedRefunds) {
+        await processCompletedEcommerceRefund(
+            orderId,
+            refund.refundId,
+            refund.refundAmount,
+            traceId,
+            bookingLineAmounts
+        );
+    }
+
+    if (hasPendingRefundTransactions) {
+        throw new Error("REFUND_TRANSACTIONS_PENDING");
+    }
+
+    return { completedRefundCount: completedRefunds.length };
+}
+
+async function processCompletedEcommerceRefund(
+    orderId,
+    refundId,
+    refundAmount,
+    traceId,
+    bookingLineAmounts = {}
+) {
     try {
-        const event = await _verifyAndDecodeWebhook(rawBody, "ORDER_REFUNDED");
-        if (!event) return { status: "REJECTED", reason: "JWT_VERIFICATION_FAILED" };
-
-        const orderId =
-            String(event?.orderId || event?.order?._id || "").trim() ||
-            "unknown";
-        const refundObj = event?.refund || event?.data?.refund || null;
-        if (!refundObj || orderId === "unknown") return { status: "OK" };
-
-        // WIX-BOUNDARY: contrato oficial eCom Refund.money = { amount, currency }.
-        const officialRefundMoney = refundObj?.amount;
-        const rawAmount =
-            typeof officialRefundMoney === "object" &&
-            officialRefundMoney !== null
-                ? Number(officialRefundMoney.amount ?? 0)
-                : officialRefundMoney ?? 0;
-        const refundAmount = Number(rawAmount) || 0;
-        if (refundAmount <= 0) return { status: "OK" };
-
-        const refundId = String(refundObj?._id || refundObj?.id || "").trim();
-        if (!refundId) {
-            await logAuditEventWithTimeout(
-                "REFUND_ID_MISSING",
-                "ERROR",
-                `Refund without stable identifier for order ${orderId}`,
-                { orderId, traceId },
-                traceId,
-                orderId,
-                "backend/events.js"
-            );
-            return { status: "OK" };
+        orderId = _safeTrim(orderId);
+        refundId = _safeTrim(refundId);
+        const validRefundAmountType = typeof refundAmount === "number" ||
+            (typeof refundAmount === "string" && refundAmount.trim() !== "");
+        refundAmount = validRefundAmountType ? Number(refundAmount) : Number.NaN;
+        if (!orderId || !refundId) throw new Error("REFUND_IDENTITY_INVALID");
+        if (!Number.isFinite(refundAmount) || refundAmount <= 0) {
+            throw new Error("REFUND_AMOUNT_INVALID");
         }
 
         const transactionId = `REFUND-${orderId}-${refundId}`;
         const originalTransactionId = `ORDER-${orderId}`;
 
+        // Wix applies any requested native restock side effect. This webhook
+        // records the fiscal refund only; it does not mirror stock into CMS.
         const originalMovementRes = await withTimeout(
             dalQuery(MOVIMIENTOS_CAJA_COL)
                 .eq("transactionId", originalTransactionId)
@@ -1309,96 +2575,137 @@ export async function wixEcom_onOrderRefunded(rawBody) {
             return { status: "OK" };
         }
 
-        const originalAmount = Number(originalMovement.totalAmount ?? 0);
+        const rawOriginalAmount = originalMovement.totalAmount ?? originalMovement.accountingAmount;
+        const validOriginalAmountType = typeof rawOriginalAmount === "number" ||
+            (typeof rawOriginalAmount === "string" && rawOriginalAmount.trim() !== "");
+        const originalAmountValue = validOriginalAmountType ? Number(rawOriginalAmount) : Number.NaN;
+        const originalAmount = Math.abs(originalAmountValue);
         const linkedBookingIds = _normalizeBookingIds(
             originalMovement.linkedBookingIds
         );
-
-        let refundRestockInfo = event?.sideEffects?.restockInfo || null;
-        if (!refundRestockInfo) {
-            const fallbackPath =
-                (event?.data?.sideEffects?.restockInfo &&
-                    "event.data.sideEffects") ||
-                (refundObj?.sideEffects?.restockInfo &&
-                    "refund.sideEffects") ||
-                null;
-
-            if (fallbackPath) {
-                log.warn("REFUND_RESTOCK_INFO_FALLBACK_PATH", {
-                    orderId,
-                    refundId,
-                    fallbackPath,
-                    hint: "Path canonico: event.sideEffects.restockInfo",
-                    traceId,
-                });
-                refundRestockInfo =
-                    (fallbackPath === "event.data.sideEffects" &&
-                        event.data.sideEffects.restockInfo) ||
-                    (fallbackPath === "refund.sideEffects" &&
-                        refundObj.sideEffects.restockInfo) ||
-                    null;
-            }
+        if (!Number.isFinite(originalAmountValue) || originalAmount <= 0) {
+            throw new Error("REFUND_ORIGINAL_AMOUNT_INVALID");
         }
 
-        const refundOrder =
-            event?.order ||
-            event?.data?.order || {
-                _id: orderId,
-                lineItems: event?.lineItems || event?.data?.lineItems || [],
-            };
-
-        try {
-            const inventoryRefund = await recordOnlineInventoryRefundInternal(
-                refundOrder,
-                refundObj,
-                refundRestockInfo,
-                traceId
-            );
-            if (
-                inventoryRefund?.status === "SKIPPED" &&
-                inventoryRefund?.reason !== "NO_CONFIRMED_RESTOCK"
-            ) {
-                await logAuditEventWithTimeout(
-                    "REFUND_INVENTORY_TRACE_SKIPPED",
-                    "WARN",
-                    `Inventory trace skipped for refund ${refundId}`,
-                    {
-                        orderId,
-                        refundId,
-                        reason: inventoryRefund.reason,
-                        traceId,
-                    },
-                    traceId,
-                    orderId,
-                    "backend/events.js"
-                );
-            }
-        } catch (inventoryRefundError) {
-            await logAuditEventWithTimeout(
-                "REFUND_INVENTORY_TRACE_FAILED",
-                "ERROR",
-                `Inventory trace failed for refund ${refundId}`,
-                {
-                    orderId,
-                    refundId,
-                    error:
-                        inventoryRefundError?.message ||
-                        String(inventoryRefundError),
-                    traceId,
-                },
-                traceId,
-                orderId,
-                "backend/events.js"
-            );
+        // Read the complete refund history before creating a fiscal correction.
+        // The bounded page count fails closed instead of silently undercounting.
+        const refundsRes = await withTimeout(
+            dalQuery(MOVIMIENTOS_CAJA_COL)
+                .eq("orderId", orderId)
+                .eq("movementType", MOVEMENT_TYPE.REEMBOLSO)
+                .limit(1000)
+                .find(STRONG_READ),
+            API_TIMEOUT_MS,
+            "queryRefundsForOrder"
+        );
+        const refundMovements = [...(refundsRes?.items || [])];
+        let refundPage = refundsRes;
+        let refundPages = 1;
+        while (typeof refundPage?.hasNext === "function" && refundPage.hasNext()) {
+            if (refundPages >= 100) throw new Error("REFUND_HISTORY_PAGE_LIMIT_EXCEEDED");
+            refundPage = await withTimeout(() => refundPage.next(), API_TIMEOUT_MS, "queryRefundsNextPage");
+            refundMovements.push(...(refundPage?.items || []));
+            refundPages++;
         }
+        if (typeof refundPage?.hasNext === "function" && refundPage.hasNext()) {
+            throw new Error("REFUND_HISTORY_INCOMPLETE");
+        }
+
+        const matchingRefunds = refundMovements.filter(
+            movement => _safeTrim(movement?.transactionId) === transactionId
+        );
+        if (matchingRefunds.length > 1) throw new Error("REFUND_TRANSACTION_DUPLICATE_LEDGER_ROWS");
+        const existingRefundMovement = matchingRefunds[0] || null;
+
+        const refundIdMatches = await withTimeout(
+            dalQuery(MOVIMIENTOS_CAJA_COL)
+                .eq("refundId", refundId)
+                .limit(2)
+                .find(STRONG_READ),
+            API_TIMEOUT_MS,
+            "queryRefundIdUniqueness"
+        );
+        const reusedRefundId = (refundIdMatches?.items || []).some(
+            movement => _safeTrim(movement?.orderId) !== orderId ||
+                _safeTrim(movement?.transactionId) !== transactionId
+        );
+        if (reusedRefundId) throw new Error("REFUND_ID_REUSED_ACROSS_ORDERS");
+
+        const refundAmountCents = Math.round(refundAmount * 100);
+        const originalAmountCents = Math.round(originalAmount * 100);
+        if (!Number.isSafeInteger(refundAmountCents) || refundAmountCents <= 0 ||
+            !Number.isSafeInteger(originalAmountCents) || originalAmountCents <= 0) {
+            throw new Error("REFUND_AMOUNT_PRECISION_INVALID");
+        }
+        const priorRefundMovements = refundMovements.filter(
+            movement => _safeTrim(movement?.transactionId) !== transactionId
+        );
+        const refundedBeforeCents = priorRefundMovements.reduce((sum, movement) => {
+            const rawAmount = movement?.accountingAmount ?? movement?.totalAmount;
+            const validType = typeof rawAmount === "number" ||
+                (typeof rawAmount === "string" && rawAmount.trim() !== "");
+            const amount = validType ? Number(rawAmount) : Number.NaN;
+            const cents = Math.round(Math.abs(amount) * 100);
+            if (!Number.isFinite(amount) || !Number.isSafeInteger(cents) ||
+                !Number.isSafeInteger(sum + cents)) {
+                throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
+            }
+            return sum + cents;
+        }, 0);
+        const remainingCents = Math.max(0, originalAmountCents - refundedBeforeCents);
+        if (existingRefundMovement) {
+            const rawExistingAmount = existingRefundMovement?.accountingAmount ?? existingRefundMovement?.totalAmount;
+            const validExistingAmountType = typeof rawExistingAmount === "number" ||
+                (typeof rawExistingAmount === "string" && rawExistingAmount.trim() !== "");
+            const existingAmount = validExistingAmountType ? Number(rawExistingAmount) : Number.NaN;
+            const existingAmountCents = Math.round(Math.abs(existingAmount) * 100);
+            if (!Number.isFinite(existingAmount) || !Number.isSafeInteger(existingAmountCents)) {
+                throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
+            }
+            if (existingAmountCents !== refundAmountCents) {
+                throw new Error("REFUND_IDEMPOTENCY_AMOUNT_MISMATCH");
+            }
+        } else if (refundAmountCents > remainingCents) {
+            throw new Error("REFUND_EXCEEDS_ORIGINAL_ORDER_AMOUNT");
+        }
+
+        const refundedAfterCents = refundedBeforeCents + refundAmountCents;
+        if (!Number.isSafeInteger(refundedAfterCents)) {
+            throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
+        }
+        const fullyRefunded = refundedAfterCents >= originalAmountCents;
+        const originalTaxBase = Math.abs(readTaxBase(originalMovement));
+        const originalTaxAmount = Math.abs(readTaxAmount(originalMovement));
+        const previousRefundTaxBase = priorRefundMovements.reduce(
+            (sum, movement) => sum + Math.abs(readTaxBase(movement)), 0
+        );
+        const previousRefundTaxAmount = priorRefundMovements.reduce(
+            (sum, movement) => sum + Math.abs(readTaxAmount(movement)), 0
+        );
+        const rawOriginalTaxRate = readMovementField(originalMovement, "tipoImpositivo");
+        const validOriginalTaxRateType = typeof rawOriginalTaxRate === "number" ||
+            (typeof rawOriginalTaxRate === "string" && rawOriginalTaxRate.trim() !== "");
+        const originalTaxRate = validOriginalTaxRateType ? Number(rawOriginalTaxRate) : Number.NaN;
+        if (!Number.isFinite(originalTaxRate) || originalTaxRate < 0 || originalTaxRate > 1) {
+            throw new Error("FISCAL_ORIGINAL_TAX_RATE_INVALID");
+        }
+
+        const refundTaxBase = fullyRefunded
+            ? Math.max(0, Math.round((originalTaxBase - previousRefundTaxBase) * 100) / 100)
+            : Math.round(originalTaxBase * refundAmountCents / originalAmountCents * 100) / 100;
+        const refundTaxAmount = fullyRefunded
+            ? Math.max(0, Math.round((originalTaxAmount - previousRefundTaxAmount) * 100) / 100)
+            : Math.round(originalTaxAmount * refundAmountCents / originalAmountCents * 100) / 100;
 
         const emisor = await _getEmisorFiscal();
         const todayDate = new Date().toLocaleDateString("sv-SE", {
-            timeZone: SDK_CONFIG?.TZ || "Europe/Madrid",
+            timeZone: SDK_CONFIG.TZ,
         });
 
         let eventResult;
-        try {
+        if (existingRefundMovement) {
+            eventResult = { status: "SUCCESS", idempotent: true, data: existingRefundMovement };
+        } else try {
             eventResult = await registrarEventoEconomico({
                 eventType: EVENT_TYPE.RECTIFICATIVA,
                 movementType: MOVEMENT_TYPE.REEMBOLSO,
@@ -1406,11 +2713,9 @@ export async function wixEcom_onOrderRefunded(rawBody) {
                 channelType: "ONLINE",
                 resourceId: "online",
                 totalAmount: -refundAmount,
-                taxBase: -Math.abs(readTaxBase(originalMovement)),
-                taxAmount: -Math.abs(readTaxAmount(originalMovement)),
-                tipoImpositivo: Number(
-                    readMovementField(originalMovement, "tipoImpositivo") ?? 21
-                ),
+                taxBase: -refundTaxBase,
+                taxAmount: -refundTaxAmount,
+                tipoImpositivo: originalTaxRate,
                 operationDescription: `Refund - Order ${orderId}`,
                 numSerieFactura: readInvoiceNumber(originalMovement),
                 fechaExpedicionFactura: todayDate,
@@ -1428,17 +2733,15 @@ export async function wixEcom_onOrderRefunded(rawBody) {
                 recipientLegalName:
                     originalMovement.recipientLegalName || null,
                 fiscalRole: FISCAL_ROLE.EMISOR,
-                linkedBookingIds: linkedBookingIds.join(",") || null,
+                linkedBookingIds: linkedBookingIds.length ? linkedBookingIds : null,
                 transactionId,
                 orderId,
                 refundId,
                 breakdown: [
                     {
-                        base: -Math.abs(readTaxBase(originalMovement)),
-                        tipo: Number(
-                            readMovementField(originalMovement, "tipoImpositivo") ?? 21
-                        ),
-                        cuota: -Math.abs(readTaxAmount(originalMovement)),
+                        base: -refundTaxBase,
+                        tipo: originalTaxRate * 100,
+                        cuota: -refundTaxAmount,
                         operationDescription: `Refund - Order ${orderId}`,
                         units: 1,
                         magnitude: -1,
@@ -1461,6 +2764,43 @@ export async function wixEcom_onOrderRefunded(rawBody) {
             eventResult?.status === "PARTIAL";
 
         if (!ledgerOk) {
+            const refundErrorCode = _safeTrim(eventResult?.error?.message);
+            const nonRetryableRefundErrors = new Set([
+                "REFUND_IDENTITY_INVALID",
+                "REFUND_ID_REUSED_ACROSS_ORDERS",
+                "REFUND_ORIGINAL_LEDGER_AMBIGUOUS",
+                "REFUND_ORIGINAL_AMOUNT_INVALID",
+                "REFUND_EXCEEDS_ORIGINAL_ORDER_AMOUNT",
+                "REFUND_HISTORY_PAGE_LIMIT_EXCEEDED",
+                "REFUND_HISTORY_INCOMPLETE",
+            ]);
+            if (nonRetryableRefundErrors.has(refundErrorCode)) {
+                await _executeWithRetry(async () => {
+                    const sync = await _markCitasRefundedByBookingIds(
+                        linkedBookingIds,
+                        orderId,
+                        refundId,
+                        fullyRefunded,
+                        traceId,
+                        "MANUAL_REVIEW_REQUIRED",
+                        bookingLineAmounts
+                    );
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
+                }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+                await logAuditEventWithTimeout(
+                    "REFUND_REJECTED_INTEGRITY",
+                    "ERROR",
+                    `Refund rejected by fiscal integrity guard for order ${orderId}`,
+                    { orderId, refundId, refundAmount, errorCode: refundErrorCode, traceId },
+                    traceId,
+                    orderId,
+                    "backend/events.js"
+                );
+                return { status: "OK", rejected: true, reason: refundErrorCode };
+            }
+
             await queueFiscalRecovery({
                 bookingIds: linkedBookingIds.join(","),
                 totalAmount: -refundAmount,
@@ -1477,6 +2817,20 @@ export async function wixEcom_onOrderRefunded(rawBody) {
                     eventResult?.error?.message ||
                     "REFUND_LEDGER_REGISTRATION_FAILED",
             });
+            await _executeWithRetry(async () => {
+                const sync = await _markCitasRefundedByBookingIds(
+                    linkedBookingIds,
+                    orderId,
+                    refundId,
+                    fullyRefunded,
+                    traceId,
+                    "PENDING_RECOVERY",
+                    bookingLineAmounts
+                );
+                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                    throw new Error("REFUND_PAYMENT_STATE_FISCAL_STATUS_UPDATE_INCOMPLETE");
+                }
+            }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
             await logAuditEventWithTimeout(
                 "REFUND_LEDGER_REGISTRATION_FAILED",
                 "ERROR",
@@ -1489,43 +2843,101 @@ export async function wixEcom_onOrderRefunded(rawBody) {
             return { status: "OK" };
         }
 
-        const refundsRes = await withTimeout(
-            dalQuery(MOVIMIENTOS_CAJA_COL)
-                .eq("orderId", orderId)
-                .eq("movementType", MOVEMENT_TYPE.REEMBOLSO)
-                .limit(100)
-                .find(STRONG_READ),
-            API_TIMEOUT_MS,
-            "queryRefundsForOrder"
-        );
 
-        const refundedTotal = (refundsRes?.items || []).reduce(
-            (sum, movement) =>
-                sum +
-                Math.abs(
-                    Number(
-                        movement?.accountingAmount ??
-                            movement?.totalAmount ??
-                            0
-                    )
-                ),
-            0
-        );
-        const fullyRefunded =
-            originalAmount > 0 && refundedTotal >= originalAmount;
 
-        await _markCitasRefundedByBookingIds(
-            linkedBookingIds,
-            orderId,
-            refundId,
-            fullyRefunded,
-            traceId
-        );
+        await _executeWithRetry(async () => {
+            const sync = await _markCitasRefundedByBookingIds(
+                linkedBookingIds,
+                orderId,
+                refundId,
+                fullyRefunded,
+                traceId,
+                "RECORDED",
+                bookingLineAmounts
+            );
+            if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+            }
+        }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
 
         return { status: "OK" };
     } catch (error) {
-        _handleError(error, "wixEcom_onOrderRefunded", traceId);
-        return { status: "OK" };
+        _handleError(error, "processCompletedEcommerceRefund", traceId);
+        throw error;
+    }
+}
+
+// Stable Velo order-updated fallback: recheck only orders already marked refunded.
+async function _handleWixEcom_onOrderUpdated(eventPayload) {
+    const traceId = makeTraceId("whook-order-updated-refund");
+    try {
+        const event = _readWixBackendEvent(eventPayload, "ORDER_UPDATED");
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
+
+        const eventId = _safeTrim(event?.metadata?.id);
+        const order = event?.data?.order;
+        const orderId = _safeTrim(order?._id || order?.id);
+        if (!eventId) throw new Error("ORDER_UPDATED_EVENT_ID_MISSING");
+        if (!_looksLikeGuid(orderId)) {
+            return { status: "OK", skipped: "ORDER_ID_MISSING" };
+        }
+
+        const paymentStatus = String(order?.paymentStatus || "").trim().toUpperCase();
+        if (!["PARTIALLY_REFUNDED", "FULLY_REFUNDED"].includes(paymentStatus)) {
+            return { status: "OK", skipped: "ORDER_NOT_REFUNDED" };
+        }
+
+        if (await isEventProcessed(eventId, "ORDER_UPDATED")) {
+            return { status: "OK", duplicate: true };
+        }
+
+        const channelResolution = await _resolveVerifiedOrderChannel(order, orderId, traceId);
+        const verifiedOrder = channelResolution.order;
+        if (channelResolution.channelType !== "WEB") {
+            return await _routeNonWebOrderToManualReview({
+                order: verifiedOrder,
+                orderId,
+                channelType: channelResolution.channelType,
+                eventId,
+                eventType: "ORDER_UPDATED",
+                traceId,
+            });
+        }
+
+        const verifiedPaymentStatus = String(verifiedOrder?.paymentStatus || "").trim().toUpperCase();
+        const refundBookingIds = _normalizeBookingIds(
+            (Array.isArray(verifiedOrder?.lineItems) ? verifiedOrder.lineItems : [])
+                .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+                .map((item) => item?.catalogReference?.catalogItemId)
+        );
+        const refundBookingLineAmounts = _getBookingLineAmountMap(verifiedOrder);
+        if (refundBookingIds.length) {
+            await _executeWithRetry(async () => {
+                const sync = await _markCitasRefundedByBookingIds(
+                    refundBookingIds,
+                    orderId,
+                    null,
+                    verifiedPaymentStatus === "FULLY_REFUNDED",
+                    traceId,
+                    "PENDING",
+                    refundBookingLineAmounts
+                );
+                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                    throw new Error("REFUND_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                }
+            }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+        }
+        const refundResult = await processOrderRefundTransactions(
+            orderId,
+            verifiedOrder?.currency,
+            traceId,
+            refundBookingLineAmounts
+        );
+        await markEventAsProcessed(eventId, "ORDER_UPDATED", traceId);
+        return { status: "OK", orderId, ...refundResult };
+    } catch (error) {
+        _handleError(error, "wixEcom_onOrderUpdated", traceId);
+        throw error;
     }
 }
 
@@ -1533,11 +2945,11 @@ export async function wixEcom_onOrderRefunded(rawBody) {
 // WEBHOOK: ORDER CANCELED
 // ============================================================================
 
-export async function wixEcom_onOrderCanceled(rawBody) {
+async function _handleWixEcom_onOrderCanceled(eventPayload) {
     const traceId = makeTraceId("whook-order-cancel");
     try {
-        const event = await _verifyAndDecodeWebhook(rawBody, "ORDER_CANCELED");
-        if (!event) return { status: "REJECTED", reason: "JWT_VERIFICATION_FAILED" };
+        const event = await _readWixBackendEvent(eventPayload, "ORDER_CANCELED");
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
         const order = event?.order || event?.data?.order || event || {};
         const orderId =
@@ -1545,8 +2957,8 @@ export async function wixEcom_onOrderCanceled(rawBody) {
         if (orderId === "unknown") return { status: "OK" };
 
         const eventId =
-            event?.eventId || event?._id || `cancel-order-${orderId}`;
-        const alreadyProcessed = await isEventProcessed(eventId);
+            event?.metadata?.id || event?.eventId || event?._id || `cancel-order-${orderId}`;
+        const alreadyProcessed = await isEventProcessed(eventId, "ORDER_CANCELED");
         if (alreadyProcessed) {
             log.info("EVENT_DUPLICATE_IGNORED", {
                 eventId,
@@ -1558,7 +2970,9 @@ export async function wixEcom_onOrderCanceled(rawBody) {
         const lineItems = Array.isArray(order.lineItems)
             ? order.lineItems
             : [];
-        const bookingsAppId = APP_IDS.BOOKINGS;
+        // Native Wix cancellation/restock policy owns store stock. The handler
+        // only updates the linked Bookings projection and event marker.
+        const bookingsAppId = WIX_CATALOG_APP_IDS.BOOKINGS;
         const bookingIds = _normalizeBookingIds(
             lineItems
                 .filter(
@@ -1566,8 +2980,11 @@ export async function wixEcom_onOrderCanceled(rawBody) {
                 )
                 .map((item) => item?.catalogReference?.catalogItemId)
         );
+        const { allIds: relatedBookingIds } =
+            await _expandBookingIdsWithPair(bookingIds);
 
-        for (const bId of bookingIds) {
+        for (const bId of relatedBookingIds) {
+            // Order cancellation applies to the complete dual booking pair.
             // ALN-03: enum Wix es CANCELED (una L).
             await _updateCitaStatus(bId, BOOKING_STATUS.CANCELED, traceId);
         }
@@ -1579,7 +2996,7 @@ export async function wixEcom_onOrderCanceled(rawBody) {
         return { status: "OK", eventId };
     } catch (error) {
         _handleError(error, "wixEcom_onOrderCanceled", traceId);
-        return { status: "OK" };
+        throw error;
     }
 }
 
@@ -1619,12 +3036,308 @@ export async function markTransactionResultUnknown(pairToken, uncertainStep, tra
     }
 }
 
+function _sameInstant(left, right) {
+    const leftMs = Date.parse(left);
+    const rightMs = Date.parse(right);
+    return Number.isFinite(leftMs) && Number.isFinite(rightMs) && leftMs === rightMs;
+}
+
+function _isExactReaderBooking(booking, intent, now) {
+    const slot = booking?.bookedEntity?.slot || {};
+    const serviceId = _safeTrim(slot.serviceId);
+    const resourceId = _safeTrim(slot.resource?._id || slot.resource?.id);
+    const startDate = booking?.startDate || slot.startDate;
+    const endDate = booking?.endDate || slot.endDate;
+    const contactDetails = booking?.contactDetails || {};
+    const createdDate = booking?.createdDate || booking?._createdDate;
+    const createdMs = Date.parse(createdDate);
+    const fromMs = Date.parse(intent.createdDateFrom);
+    const toMs = now.getTime() + 120000;
+
+    if (intent.bookingId && _safeTrim(booking?._id || booking?.id) !== intent.bookingId) return false;
+    if (serviceId !== intent.serviceId || resourceId !== intent.resourceId) return false;
+    if (!_sameInstant(startDate, intent.startDate) || !_sameInstant(endDate, intent.endDate)) return false;
+    if (!Number.isFinite(createdMs) || !Number.isFinite(fromMs) || createdMs < fromMs || createdMs > toMs) return false;
+
+    const readerContactId = _safeTrim(contactDetails.contactId);
+    const readerEmail = _safeTrim(contactDetails.email).toLowerCase();
+    if (intent.contactId && readerContactId && readerContactId !== intent.contactId) return false;
+    if (intent.contactEmail && readerEmail !== intent.contactEmail.toLowerCase()) return false;
+    if (intent.contactId && !readerContactId && !readerEmail) return false;
+    return true;
+}
+
+async function _queryExactNativeBooking(intent, traceId) {
+    if (
+        !_looksLikeGuid(intent?.serviceId) ||
+        !_looksLikeGuid(intent?.resourceId) ||
+        !intent?.startDate ||
+        !intent?.endDate ||
+        !intent?.createdDateFrom ||
+        (!intent?.contactId && !intent?.contactEmail)
+    ) {
+        return { status: "ERROR", reason: "WRITER_INTENT_CORRELATION_INCOMPLETE", candidates: [] };
+    }
+
+    const filter = {
+        "bookedEntity.item.slot.serviceId": intent.serviceId,
+        "bookedEntity.item.slot.resource.id": intent.resourceId,
+        startDate: intent.startDate,
+        endDate: intent.endDate,
+        createdDate: {
+            $gte: intent.createdDateFrom,
+            $lte: new Date(Date.now() + 120000).toISOString(),
+        },
+    };
+    if (intent.bookingId) filter.id = intent.bookingId;
+    if (intent.contactId) filter["contactDetails.contactId"] = intent.contactId;
+    else filter["contactDetails.email"] = intent.contactEmail.toLowerCase();
+
+    const matches = [];
+    let cursor = null;
+    let exhausted = false;
+    try {
+        for (let page = 0; page < READER_V2_MAX_PAGES; page++) {
+            const query = {
+                filter,
+                cursorPaging: {
+                    limit: READER_V2_PAGE_LIMIT,
+                    ...(cursor ? { cursor } : {}),
+                },
+            };
+            const response = await withTimeout(
+                queryExtendedBookingsElevated(query, {}),
+                20000,
+                "bookings.readerV2.queryExtendedBookings"
+            );
+            const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
+            for (const wrapper of rows) {
+                const booking = wrapper?.booking || wrapper;
+                if (_isExactReaderBooking(booking, intent, new Date())) matches.push(booking);
+                if (matches.length > 1) {
+                    return { status: "AMBIGUOUS", reason: "READER_MULTIPLE_EXACT_MATCHES", candidates: matches };
+                }
+            }
+            cursor = response?.pagingMetadata?.cursors?.next || null;
+            if (!cursor) {
+                exhausted = true;
+                break;
+            }
+        }
+    } catch (error) {
+        log.warn("Bookings Reader V2 query failed during unknown writer recovery", {
+            traceId,
+            serviceId: intent.serviceId,
+            error: error?.message,
+        });
+        return { status: "ERROR", reason: "READER_QUERY_FAILED", candidates: [] };
+    }
+
+    if (!exhausted) {
+        return { status: "AMBIGUOUS", reason: "READER_PAGE_LIMIT_REACHED", candidates: matches };
+    }
+    if (matches.length === 1) return { status: "FOUND", booking: matches[0], candidates: matches };
+    return { status: "NOT_FOUND", reason: "READER_NO_EXACT_MATCH", candidates: [] };
+}
+
+async function _persistReaderBookingProjection(booking, intent, pairToken, traceId) {
+    const slot = booking?.bookedEntity?.slot || {};
+    const bookingId = _safeTrim(booking?._id || booking?.id);
+    const serviceId = _safeTrim(slot.serviceId || intent.serviceId);
+    const resourceId = _safeTrim(slot.resource?._id || slot.resource?.id || intent.resourceId);
+    const scheduleId = _safeTrim(slot.scheduleId || booking?.bookedEntity?.schedule?.scheduleId || intent.scheduleId);
+    const startDate = booking?.startDate || slot.startDate || intent.startDate;
+    const endDate = booking?.endDate || slot.endDate || intent.endDate;
+    if (!_looksLikeGuid(bookingId) || !_looksLikeGuid(serviceId) ||
+        !_looksLikeGuid(resourceId) || !_looksLikeGuid(scheduleId) ||
+        !startDate || !endDate) {
+        return { ok: false, reason: "READER_BOOKING_PROJECTION_FIELDS_INCOMPLETE" };
+    }
+
+    const rawTotalAmount = intent?.totalAmount;
+    const validTotalAmountType = typeof rawTotalAmount === "number" ||
+        (typeof rawTotalAmount === "string" && rawTotalAmount.trim() !== "");
+    const totalAmount = validTotalAmountType ? Number(rawTotalAmount) : Number.NaN;
+    if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+        return { ok: false, reason: "READER_BOOKING_TOTAL_AMOUNT_INVALID" };
+    }
+    const rawRevision = booking?.revision;
+    const validRevisionType = rawRevision === undefined || rawRevision === null ||
+        typeof rawRevision === "number" ||
+        (typeof rawRevision === "string" && rawRevision.trim() !== "");
+    const revision = rawRevision === undefined || rawRevision === null
+        ? 1
+        : validRevisionType ? Number(rawRevision) : Number.NaN;
+    if (!Number.isSafeInteger(revision) || revision <= 0) {
+        return { ok: false, reason: "READER_BOOKING_REVISION_INVALID" };
+    }
+
+    const contactDetails = booking?.contactDetails || {};
+    const persisted = await _persistBooking({
+        bookingId,
+        serviceId,
+        scheduleId,
+        resourceId,
+        startDate,
+        endDate,
+        bookingType: intent.bookingType,
+        revision,
+        bookingStatus: booking?.status || intent.bookingStatus,
+        paymentStatus: booking?.paymentStatus || intent.paymentStatus,
+        totalAmount,
+        pairToken,
+        contactDetails: {
+            firstName: contactDetails.firstName || "",
+            lastName: contactDetails.lastName || "",
+            email: contactDetails.email || intent.contactEmail || "",
+            contactId: contactDetails.contactId || intent.contactId || undefined,
+            memberId: contactDetails.memberId || undefined,
+        },
+        thirdPartyId: booking?.thirdPartyId || null,
+        privacyNoticeVersion: intent.privacyNoticeVersion || null,
+        privacyNoticeAcceptedAt: intent.privacyNoticeAcceptedAt || null,
+        privacyNoticePurpose: intent.privacyNoticePurpose || null,
+        meta: {
+            ...(intent.meta && typeof intent.meta === "object" ? intent.meta : {}),
+            pairToken,
+            writerRecovery: "BOOKINGS_READER_V2",
+            writerPhase: intent.phase,
+            readerCreatedDate: booking?.createdDate || booking?._createdDate || null,
+            readerStatus: booking?.status || null,
+        },
+        insertOnly: true,
+        traceId,
+    }, traceId);
+
+    if (!persisted?.item || _safeTrim(persisted.item.bookingId) !== bookingId) {
+        return { ok: false, reason: "READER_CITAS_PROJECTION_FAILED", bookingId };
+    }
+    return {
+        ok: true,
+        bookingId,
+        bookingStatus: _safeTrim(booking?.status).toUpperCase(),
+        item: persisted.item,
+    };
+}
+
+async function _recoverUnknownWriterFromReader(pairToken, payload, existingCitas, traceId) {
+    const writerIntent = payload?.writerIntent;
+    const phases = writerIntent?.phases && typeof writerIntent.phases === "object"
+        ? writerIntent.phases
+        : null;
+    if (!phases || !phases.F1) {
+        return { attempted: false, complete: false, reason: "WRITER_INTENT_NOT_AVAILABLE", bookingIds: [] };
+    }
+
+    const isDual = writerIntent.isDual === true || writerIntent.bookingType === "DUAL";
+    const expected = isDual ? ["F1", "F2"] : ["F1"];
+    const existingRows = Array.isArray(existingCitas) ? existingCitas : [];
+    const phaseResults = {};
+    for (const phaseKey of expected) {
+        const intent = phases[phaseKey];
+        if (!intent) {
+            phaseResults[phaseKey] = { status: "MISSING_INTENT", reason: "PHASE_INTENT_MISSING" };
+            continue;
+        }
+        const expectedType = intent.bookingType;
+        const projected = existingRows.filter((row) =>
+            normalizeBookingType(row?.bookingType) === expectedType &&
+            _looksLikeGuid(_safeTrim(row?.bookingId))
+        );
+        if (projected.length === 1) {
+            phaseResults[phaseKey] = {
+                status: "FOUND",
+                bookingId: _safeTrim(projected[0].bookingId),
+                bookingStatus: _safeTrim(projected[0].bookingStatus).toUpperCase(),
+                intentStatus: _safeTrim(intent.status).toUpperCase(),
+                source: "CITAS_F2",
+            };
+            continue;
+        }
+        if (projected.length > 1) {
+            phaseResults[phaseKey] = { status: "AMBIGUOUS", reason: "CITAS_PHASE_DUPLICATED" };
+            continue;
+        }
+
+        const readerResult = await _queryExactNativeBooking(intent, traceId);
+        if (readerResult.status !== "FOUND") {
+            phaseResults[phaseKey] = {
+                status: readerResult.status,
+                reason: readerResult.reason,
+                candidateCount: readerResult.candidates?.length || 0,
+            };
+            continue;
+        }
+        let projection;
+        try {
+            projection = await _persistReaderBookingProjection(
+                readerResult.booking,
+                intent,
+                pairToken,
+                traceId
+            );
+        } catch (projectionError) {
+            phaseResults[phaseKey] = { status: "ERROR", reason: "READER_CITAS_PROJECTION_EXCEPTION", error: projectionError?.message };
+            continue;
+        }
+        if (!projection.ok) {
+            phaseResults[phaseKey] = { status: "ERROR", reason: projection.reason };
+            continue;
+        }
+        phaseResults[phaseKey] = {
+            status: "FOUND",
+            bookingId: projection.bookingId,
+            bookingStatus: projection.bookingStatus,
+            intentStatus: _safeTrim(intent.status).toUpperCase(),
+            source: "BOOKINGS_READER_V2",
+        };
+        phases[phaseKey] = {
+            ...intent,
+            status: "RECONCILED",
+            bookingId: projection.bookingId,
+            readerStatus: projection.bookingStatus,
+            reconciledAt: new Date().toISOString(),
+        };
+    }
+
+    const bookingIds = expected
+        .map((phaseKey) => phaseResults[phaseKey]?.bookingId)
+        .filter((id) => _looksLikeGuid(id));
+    const allFound = expected.every((phaseKey) => phaseResults[phaseKey]?.status === "FOUND");
+    const allCompensated = allFound && expected.every((phaseKey) =>
+        ["COMPENSATED", "TERMINAL"].includes(_safeTrim(phaseResults[phaseKey]?.intentStatus).toUpperCase())
+    );
+    const anyCompensated = expected.some((phaseKey) =>
+        ["COMPENSATED", "COMPENSATION_PENDING", "TERMINAL"].includes(_safeTrim(phaseResults[phaseKey]?.intentStatus).toUpperCase())
+    );
+    const anyCanceled = expected.some((phaseKey) => phaseResults[phaseKey]?.bookingStatus === "CANCELED");
+    const anyActive = expected.some((phaseKey) => ["CREATED", "CONFIRMED", "PENDING"].includes(phaseResults[phaseKey]?.bookingStatus));
+
+    let outcome = "REPAIR_REQUIRED";
+    if (allFound && allCompensated && !anyActive) outcome = "FAILED_FINAL";
+    else if (allFound && !(isDual && anyCanceled && anyActive)) outcome = "COMPLETED";
+    else if (allFound && anyCompensated) outcome = "REPAIR_REQUIRED";
+
+    return {
+        attempted: true,
+        complete: outcome === "COMPLETED",
+        terminalFailure: outcome === "FAILED_FINAL",
+        outcome,
+        reason: allFound
+            ? (outcome === "REPAIR_REQUIRED" ? "DUAL_COMPENSATION_STATE_MIXED" : null)
+            : Object.values(phaseResults).find((result) => result.status !== "FOUND")?.reason || "READER_PHASES_INCOMPLETE",
+        bookingIds,
+        phaseResults,
+        writerIntent: { ...writerIntent, phases },
+    };
+}
+
 /**
- * Reconcilia una transaccion RESULT_UNKNOWN: verifica si las reservas F1/F2
- * realmente existen en CitasF2 (persistencia local post-commit) y cierra el
- * ciclo escribiendo COMPLETED (si existen) o FAILED_FINAL (si no hay rastro).
- * Consumido por CRON-11 cada 45 min. Idempotente: solo actua sobre
- * payload.status === RESULT_UNKNOWN.
+ * Reconcilia una transaccion RESULT_UNKNOWN usando las proyecciones CitasF2.
+ * CitasF2 no demuestra por si sola que Wix no haya creado un booking cuando
+ * el Writer devuelve timeout. Solo se cierra automaticamente si la proyeccion
+ * es completa: una fila SIMPLE o exactamente un par DUAL_F1 + DUAL_F2.
+ * Los estados ambiguos pasan a REPAIR_REQUIRED y bloquean reintentos ciegos.
  */
 export async function reconcileUnknownTransaction(txId, traceId) {
     const id = _safeTrim(txId);
@@ -1632,14 +3345,15 @@ export async function reconcileUnknownTransaction(txId, traceId) {
     try {
         const doc = await dalGet(CONTROL_OPERATIVO_COL, id);
         if (!doc || !doc._id) return { ok: false, reason: "TX_NOT_FOUND" };
+
         let payload = {};
         try { payload = readControlPayload(doc); } catch (_e) { payload = {}; }
         if (payload.status !== "RESULT_UNKNOWN") {
             return { ok: true, reconciled: false, reason: "NOT_RESULT_UNKNOWN" };
         }
 
-        // Verificacion: buscar citas persistidas con pairToken == txId.
         let existing = [];
+        let queryFailed = false;
         try {
             const res = await dalQuery(CITAS_COL)
                 .eq(BOOKING_FIELDS.PAIR_TOKEN || "pairToken", id)
@@ -1647,42 +3361,284 @@ export async function reconcileUnknownTransaction(txId, traceId) {
                 .find({ consistencyMode: "strong" });
             existing = (res && res.items) || [];
         } catch (queryErr) {
-            log.warn("reconcileUnknownTransaction verify query failed", { traceId, txId: id, error: queryErr && queryErr.message });
+            queryFailed = true;
+            log.warn("reconcileUnknownTransaction CitasF2 query failed", {
+                traceId,
+                txId: id,
+                error: queryErr && queryErr.message,
+            });
         }
 
-        let updated;
-        if (existing.length >= 2) {
+        const hasCanonicalType = (row, expectedType) => {
+            const rawType = _safeTrim(row?.bookingType);
+            return Boolean(rawType) &&
+                normalizeBookingType(rawType) === expectedType;
+        };
+        const simpleRows = existing.filter((row) =>
+            hasCanonicalType(row, BOOKING_TYPE.SIMPLE)
+        );
+        const f1Rows = existing.filter((row) =>
+            hasCanonicalType(row, BOOKING_TYPE.DUAL_F1)
+        );
+        const f2Rows = existing.filter((row) =>
+            hasCanonicalType(row, BOOKING_TYPE.DUAL_F2)
+        );
+
+        const simpleBookingId = _safeTrim(simpleRows[0]?.bookingId);
+        const f1BookingId = _safeTrim(f1Rows[0]?.bookingId);
+        const f2BookingId = _safeTrim(f2Rows[0]?.bookingId);
+        const simpleComplete =
+            !queryFailed &&
+            existing.length === 1 &&
+            simpleRows.length === 1 &&
+            _looksLikeGuid(simpleBookingId);
+        const dualComplete =
+            !queryFailed &&
+            existing.length === 2 &&
+            f1Rows.length === 1 &&
+            f2Rows.length === 1 &&
+            _looksLikeGuid(f1BookingId) &&
+            _looksLikeGuid(f2BookingId) &&
+            f1BookingId !== f2BookingId;
+
+        if (simpleComplete || dualComplete) {
+            const bookingIds = simpleComplete
+                ? [simpleBookingId]
+                : [f1BookingId, f2BookingId];
             payload.status = "COMPLETED";
             payload.reconciledBy = "CRON-11";
             payload.reconciledAt = new Date().toISOString();
-            payload.bookingIds = existing.map((c) => c._id);
-            updated = Object.assign({}, doc, { payload });
-            await dalUpdate(CONTROL_OPERATIVO_COL, updated);
-            log.info("reconcileUnknownTransaction resolved COMPLETED", { traceId, txId: id });
-            return { ok: true, reconciled: true };
+            payload.bookingIds = bookingIds;
+            payload.reconciliationMode = simpleComplete ? "SIMPLE_PROJECTION" : "DUAL_PROJECTIONS";
+            await dalUpdate(CONTROL_OPERATIVO_COL, Object.assign({}, doc, {
+                payload,
+                traceId: _safeTrim(traceId) || doc.traceId,
+            }));
+            log.info("reconcileUnknownTransaction resolved COMPLETED", {
+                traceId,
+                txId: id,
+                bookingCount: bookingIds.length,
+            });
+            return { ok: true, reconciled: true, bookingIds };
         }
 
-        if (existing.length === 1) {
-            // Media creacion confirmada: delegar compensacion al cron dedicado
-            // (compensateOrphanBookings) marcando la necesidad via flag.
-            payload.compensationRequired = true;
-            updated = Object.assign({}, doc, { payload });
-            await dalUpdate(CONTROL_OPERATIVO_COL, updated);
-            log.warn("reconcileUnknownTransaction flagged compensationRequired", { traceId, txId: id });
-            return { ok: true, reconciled: false, reason: "COMPENSATION_REQUIRED" };
+        // CitasF2 partial/absent is not evidence that Wix Bookings did not
+        // create the booking. Query the native Reader V2 using the intent
+        // persisted before each Writer call, then require one exact candidate.
+        const readerRecovery = await _recoverUnknownWriterFromReader(id, payload, existing, traceId);
+        if (readerRecovery.attempted) {
+            payload.writerIntent = readerRecovery.writerIntent || payload.writerIntent;
+            payload.readerRecovery = {
+                attemptedAt: new Date().toISOString(),
+                outcome: readerRecovery.outcome || "REPAIR_REQUIRED",
+                reason: readerRecovery.reason || null,
+                phaseResults: readerRecovery.phaseResults || {},
+            };
+            if (readerRecovery.outcome === "COMPLETED" || readerRecovery.outcome === "FAILED_FINAL") {
+                const resolvedIntent = payload.writerIntent && typeof payload.writerIntent === "object"
+                    ? { ...payload.writerIntent }
+                    : {};
+                const resolvedPhases = resolvedIntent.phases && typeof resolvedIntent.phases === "object"
+                    ? { ...resolvedIntent.phases }
+                    : {};
+                for (const phaseKey of Object.keys(resolvedPhases)) {
+                    const phase = { ...resolvedPhases[phaseKey] };
+                    delete phase.contactEmail;
+                    resolvedPhases[phaseKey] = phase;
+                }
+                payload.writerIntent = { ...resolvedIntent, phases: resolvedPhases, contactEmailClearedAt: new Date().toISOString() };
+                payload.status = readerRecovery.outcome;
+                payload.manualReconciliationRequired = false;
+                payload.reconciledBy = "CRON-11-BOOKINGS-READER-V2";
+                payload.reconciledAt = new Date().toISOString();
+                payload.bookingIds = readerRecovery.bookingIds || [];
+                payload.reconciliationMode = "BOOKINGS_READER_V2";
+                await dalUpdate(CONTROL_OPERATIVO_COL, Object.assign({}, doc, {
+                    payload,
+                    traceId: _safeTrim(traceId) || doc.traceId,
+                }));
+                log.info("reconcileUnknownTransaction resolved from native Reader V2", {
+                    traceId,
+                    txId: id,
+                    outcome: readerRecovery.outcome,
+                    bookingCount: payload.bookingIds.length,
+                });
+                return {
+                    ok: true,
+                    reconciled: true,
+                    failedFinal: readerRecovery.outcome === "FAILED_FINAL",
+                    bookingIds: payload.bookingIds,
+                    mode: "BOOKINGS_READER_V2",
+                };
+            }
         }
 
-        // Sin rastro alguno: el create nunca aterrizo. Cerrar como definitivo.
-        payload.status = "FAILED_FINAL";
+        // Absence or ambiguity in both the projection and native Reader keeps
+        // the idempotency guard non-terminal. Never retry the Writer blindly.
+        const knownBookingIds = Array.from(new Set([
+            ...existing.map((row) => _safeTrim(row?.bookingId)),
+            ...(readerRecovery.bookingIds || []),
+        ])).filter((bookingId) => _looksLikeGuid(bookingId));
+        const reconciliationReason = readerRecovery.attempted
+            ? (readerRecovery.reason || "READER_PHASES_INCOMPLETE")
+            : queryFailed
+                ? "CITAS_QUERY_FAILED"
+                : existing.length === 0
+                    ? "NO_CITAS_PROJECTION"
+                    : existing.length === 1
+                        ? "PARTIAL_CITAS_PROJECTION"
+                        : "CITAS_PROJECTION_SHAPE_INVALID";
+
+        payload.status = "REPAIR_REQUIRED";
+        payload.manualReconciliationRequired = true;
+        payload.reconciliationReason = reconciliationReason;
+        payload.knownBookingIds = knownBookingIds;
+        payload.reconciliationRequiredAt = new Date().toISOString();
         payload.reconciledBy = "CRON-11";
-        payload.reconciledAt = new Date().toISOString();
-        payload.error = String(payload.error || "SAGA-39 unresolved: no bookings found");
-        updated = Object.assign({}, doc, { payload });
-        await dalUpdate(CONTROL_OPERATIVO_COL, updated);
-        log.info("reconcileUnknownTransaction resolved FAILED_FINAL", { traceId, txId: id });
-        return { ok: true, reconciled: true };
+        await dalUpdate(CONTROL_OPERATIVO_COL, Object.assign({}, doc, {
+            payload,
+            traceId: _safeTrim(traceId) || doc.traceId,
+        }));
+        await notifyOperationalAlert({
+            alertType: "BOOKING_RESULT_UNKNOWN",
+            severity: "ERROR",
+            message: "Booking Writer outcome requires manual reconciliation.",
+            data: {
+                pairToken: id,
+                serviceId: _safeTrim(doc.serviceId || payload.serviceId),
+                uncertainStep: _safeTrim(payload.uncertainStep),
+                reconciliationReason,
+                existingCount: existing.length,
+                knownBookingIds,
+            },
+            traceId: _safeTrim(traceId) || doc.traceId,
+            dedupeKey: "BOOKING_RESULT_UNKNOWN_" + id,
+            source: "BOOKING_RECONCILIATION",
+        });
+
+        log.error("reconcileUnknownTransaction requires manual repair", {
+            traceId,
+            txId: id,
+            reason: reconciliationReason,
+            existingCount: existing.length,
+            knownBookingIds,
+        });
+        return {
+            ok: true,
+            reconciled: false,
+            reason: "MANUAL_RECONCILIATION_REQUIRED",
+            reconciliationReason,
+            existingCount: existing.length,
+        };
     } catch (error) {
-        log.error("reconcileUnknownTransaction failed", { traceId, txId: id, error: error && error.message });
+        log.error("reconcileUnknownTransaction failed", {
+            traceId,
+            txId: id,
+            error: error && error.message,
+        });
         return { ok: false, reason: (error && error.message) || "RECONCILE_FAILED" };
     }
+}
+
+
+// ============================================================================
+// ATOMIC EVENT CLAIM BOUNDARY
+// Every Wix event handler acquires a durable, event-type-scoped claim before
+// any domain side effect. The legacy WEBHOOK_EVENT marker remains append-only.
+ // ============================================================================
+async function _runClaimedWixEvent(eventPayload, eventType, handler) {
+    const eventId = _safeTrim(eventPayload?.metadata?.id || "");
+    if (!eventId) throw new Error("WIX_EVENT_METADATA_ID_REQUIRED");
+    const traceId = makeTraceId("webhook-claim");
+    return runWithWebhookEventClaim({
+        eventId,
+        eventType,
+        traceId,
+        handler: async () => {
+            const result = await handler(eventPayload);
+            if (!(await isEventProcessed(eventId, eventType))) {
+                const order = eventPayload?.data?.order ||
+                    eventPayload?.order ||
+                    eventPayload?.actionEvent?.body?.order ||
+                    {};
+                const booking = eventPayload?.data?.booking ||
+                    eventPayload?.entity ||
+                    {};
+                await markEventAsProcessed(eventId, eventType, traceId, {
+                    outcome: result?.status || "HANDLER_RETURNED",
+                    reasonCode: result?.reason || result?.skipped || null,
+                    orderId: _safeTrim(order?._id || order?.id) || null,
+                    bookingId: _safeTrim(booking?._id || booking?.id) || null,
+                    markerFallback: true,
+                });
+            }
+            return result;
+        },
+    });
+}
+
+// Wix Velo's documented module prefix is event-specific: Created/Rescheduled use wixBookings_,
+// while Confirmed/Canceled use wixBookingsV2_. Keep these exports exact; domain handlers stay internal.
+export async function wixBookingsV2_onBookingConfirmed(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "BOOKING_CONFIRMED",
+        _handleWixBookingsV2_onBookingConfirmed
+    );
+}
+
+export async function wixBookings_onBookingCreated(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "BOOKING_CREATED",
+        _handleWixBookingsV2_onBookingCreated
+    );
+}
+
+export async function wixBookings_onBookingRescheduled(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "BOOKING_RESCHEDULED",
+        _handleWixBookingsV2_onBookingRescheduled
+    );
+}
+
+export async function wixBookingsV2_onBookingCanceled(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "BOOKING_CANCELED",
+        _handleWixBookingsV2_onBookingCanceled
+    );
+}
+
+export async function wixEcom_onOrderCreated(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "ORDER_CREATED",
+        _handleWixEcom_onOrderCreated
+    );
+}
+
+export async function wixEcom_onOrderPaymentStatusUpdated(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "ORDER_PAYMENT_STATUS_UPDATED",
+        _handleWixEcom_onOrderPaymentStatusUpdated
+    );
+}
+
+export async function wixEcom_onOrderUpdated(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "ORDER_UPDATED",
+        _handleWixEcom_onOrderUpdated
+    );
+}
+
+export async function wixEcom_onOrderCanceled(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "ORDER_CANCELED",
+        _handleWixEcom_onOrderCanceled
+    );
 }

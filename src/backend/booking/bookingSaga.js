@@ -1,24 +1,36 @@
 /*
 MODULE: backend/booking/bookingSaga.js
-VERSION: v5017-STRONG-QUERY
-BASE: v5016-CMS-CANCELLED + correccion de consistencia de lectura
+VERSION: v5021-UNCERTAIN-WRITER-RESULT
+BASE: v5020-CONTROL-SERVICE-ID
 RESPONSIBILITY: Orquestador transaccional de reservas (simple y dual con gap).
 
-CORRECCIONES v5017-STRONG-QUERY:
-  SAGA-51 (P0): elevatedQueryFind llamaba q.find() sin consistencyMode,
-    degradando a eventual las siguientes lecturas:
-      - _validateLinkedPhaseService (SERVICIOS_COL, config F2)
-      - _cancelCitasByPairToken (CITAS_COL, compensacion CMS)
-    Ahora find({consistencyMode:"strong"}).
+CORRECCIONES v5021:
+  SAGA-TIMEOUT-01 (P0): cuando normalizeError contiene uncertainStep (timeout
+    o resultado incierto del Writer), executeBookingSaga devuelve el código
+    público BOOKING_STATUS_UNCERTAIN en vez de BOOKING_CREATION_FAILED. Evita
+    que el frontend habilite un reintento normal cuando la escritura Wix pudo
+    completarse y el resultado necesita reconciliación.
 
-FIXES HEREDADOS v5016: SAGA-48/49/50 (CANCELLED, COMPLETION_RETRY).
+CORRECCIONES V5022 — SDK Bookings V2:
+  SAGA-SDK-ID-01: los objetos BookedSlot del SDK usan resource._id y
+    location._id. La forma id corresponde a REST y no se acepta en writers SDK.
+  SAGA-SDK-ID-02: _resolveBookingLocation conserva el shape {_id, locationType}.
+  SAGA-SDK-ID-03: rescheduleBooking se invoca como
+    (bookingId, slot, { revision }), según la firma de @wix/bookings.
+
+CORRECCIONES v5017-STRONG-QUERY:
+  SAGA-51 (P0): elevatedQueryFind forzaba strong en _validateLinkedPhaseService
+    y _cancelCitasByPairToken.
+
+FIXES HEREDADOS v5016: SAGA-48/49/50 (CANCELED, COMPLETION_RETRY).
 FIXES HEREDADOS v5015: SAGA-46/47.
 FIXES HEREDADOS v5014: SAGA-36..SAGA-45.
 =============================================================================
 */
 
-import { bookings } from "@wix/bookings";
+import { bookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
+
 import { query as dalQuery, insertItem as dalInsert } from "backend/dataAccess";
 import {
     BUSINESS_COLLECTIONS,
@@ -26,15 +38,17 @@ import {
     CONTROL_TYPE,
     CONCURRENCY,
     SDK_CONFIG,
+    isProductionDate,
     BOOKING_STATUS,
     BOOKING_TYPE,
     PAYMENT_STATUS,
     CHANNEL_TYPE,
+    BOOKING_PAYMENT_OPTION,
     COMPENSATION_KIND,
     COMPENSATION_STATUS,
-    APP_IDS,
     BOOKING_FIELDS,
 } from "backend/internalConfig";
+import { withPruebaPrefix } from "backend/qaRecordMarker";
 import {
     makeTraceId,
     _safeTrim,
@@ -48,18 +62,25 @@ import {
     _executeWithRetry,
     withTimeout,
 } from "public/mmUtils";
-import { computeGapMinutes, calculateBookingAmount } from "backend/booking/bookingUtils";
+import {
+    calculateBookingAmount,
+    normalizeExposureDurationMinutes,
+    exposureGapMatches,
+    resolveAddOnIds,
+} from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
 import { logger } from "backend/logger";
 import {
     cancelBookingElevated,
     confirmOrDeclineBookingElevated,
-    createCheckoutElevated,
-    getCheckoutUrlElevated,
+    createBookingCartCheckout,
     _lockSlotKeyOrFail,
     _unlockSlotKey,
     _renewLock,
     _initTransaction,
+    updateBookingWriterIntent,
+    _inspectTransactionReplay,
+    _findExistingCitasForSlot,
     _completeTransaction,
     _failTransaction,
     _persistBooking,
@@ -67,15 +88,13 @@ import {
     _forceStaffInPristineSlot,
     _resolveScheduleIdForResource,
     _buildLockKeys,
+    generateSlotKey,
     _buildBookedAddOns,
     createBookingError,
     normalizeError,
     ERROR_CODES,
-    _extractCheckoutId,
-    _buildPairFingerprint,
     _buildPairTokenDeterministic,
 } from "backend/booking/bookingCore";
-export { _extractCheckoutId };
 import {
     _resolveServiceIdInternal,
     _invalidateCachesInternal,
@@ -83,7 +102,14 @@ import {
     _resolveStaffForSlotInternal,
 } from "backend/reservas.web.js";
 
+
+// Elevate only the Bookings V2 writer call; public entry points validate identity and payload.
+const createBookingElevated = auth.elevate(bookings.createBooking);
+
 const log = logger;
+
+const getBookingForCompensationElevated = auth.elevate(bookings.getBooking);
+const getNativeServiceElevated = auth.elevate(services.getService);
 
 const LOCK_TTL_MS =
     Number(CONCURRENCY && CONCURRENCY.MS_TTL_MUTEX) || 300000;
@@ -93,23 +119,12 @@ const CITAS_COL = BUSINESS_COLLECTIONS.CITAS_F2;
 const SERVICIOS_COL = BUSINESS_COLLECTIONS.SERVICIOS_CATALOGO;
 const COMPENSACIONES_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 
+const BOOKING_CREATION_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.BOOKING_CREATION_MS;
+const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;
 
-const BOOKING_CREATION_TIMEOUT_MS =
-    Number(
-        SDK_CONFIG &&
-            SDK_CONFIG.TIMEOUTS &&
-            SDK_CONFIG.TIMEOUTS.BOOKING_CREATION_MS
-    ) || 25000;
-const CHECKOUT_TIMEOUT_MS =
-    Number(
-        SDK_CONFIG && SDK_CONFIG.TIMEOUTS && SDK_CONFIG.TIMEOUTS.CHECKOUT_MS
-    ) || 20000;
-const API_TIMEOUT_MS =
-    Number(SDK_CONFIG && SDK_CONFIG.TIMEOUTS && SDK_CONFIG.TIMEOUTS.API_MS) ||
-    15000;
+const SAGA_STEP_CREATE_CART_V2_CHECKOUT = "CreateCartV2Checkout";
 
 const MAX_ADDONS_PER_BOOKING = 5;
-const SKIP_AVAILABILITY_VALIDATION = false;
 
 const PAYMENT_STATUS_NOT_PAID = _safeTrim(PAYMENT_STATUS.NOT_PAID);
 const PAYMENT_STATUS_PENDING = _safeTrim(PAYMENT_STATUS.PENDING_PAYMENT);
@@ -120,14 +135,10 @@ const BOOKING_STATUS_PENDING_PAYMENT = _safeTrim(
 
 const CHANNEL_ONLINE = _safeTrim(CHANNEL_TYPE.ONLINE).toUpperCase();
 const CHANNEL_PRESENCIAL = _safeTrim(CHANNEL_TYPE.PRESENCIAL).toUpperCase();
-const BOOKING_PAYMENT_OPTION_ONLINE = "ONLINE";
-
 const NON_CANCELABLE_STATUSES = new Set(
     [
         BOOKING_STATUS.CANCELED,
-        BOOKING_STATUS.CANCELLED,
         "CANCELED",
-        "CANCELLED",
         BOOKING_STATUS.REFUNDED,
         BOOKING_STATUS.DECLINED,
         "REFUNDED",
@@ -144,10 +155,7 @@ const NON_CANCELABLE_STATUSES = new Set(
 const elevatedInsert = dalInsert;
 
 /**
- * SAGA-51: lectura fuerte obligatoria. v5016 ejecutaba q.find() sin
- * consistencyMode -> eventual. Afecta a _validateLinkedPhaseService
- * (config F2 potencialmente stale) y _cancelCitasByPairToken (compensacion
- * que puede leer CitasF2 desactualizado).
+ * SAGA-51: lectura fuerte obligatoria.
  */
 function elevatedQueryFind(collection, queryFn) {
     return Promise.resolve(queryFn(dalQuery(collection))).then(function (q) {
@@ -158,55 +166,60 @@ function elevatedQueryFind(collection, queryFn) {
 // =============================================================================
 // SAGA-37: HEARTBEAT
 // =============================================================================
-function _startLockHeartbeat(
+export function _startLockHeartbeat({
     lockKeys,
     lockOwnerId,
     lockTokens,
+    lockVersions,
+    lockServiceIds,
     ttlMs,
     intervalMs,
-    traceId
-) {
+    traceId,
+}) {
     let stopped = false;
     let failure = null;
-    const revisions = {};
+    let wakePendingInterval = null;
+    const versions = lockVersions && typeof lockVersions === "object" ? lockVersions : {};
+    const tokens = lockTokens && typeof lockTokens === "object" ? lockTokens : {};
+    const serviceIds = lockServiceIds && typeof lockServiceIds === "object" ? lockServiceIds : {};
 
     const completion = (async function () {
         while (!stopped) {
             await new Promise(function (resolve) {
-                setTimeout(resolve, intervalMs);
+                const timer = setTimeout(function () {
+                    wakePendingInterval = null;
+                    resolve();
+                }, intervalMs);
+                wakePendingInterval = function () {
+                    clearTimeout(timer);
+                    wakePendingInterval = null;
+                    resolve();
+                };
             });
             if (stopped) break;
 
             for (let i = 0; i < lockKeys.length; i += 1) {
                 const key = lockKeys[i];
-                const lockToken = lockTokens[key] || null;
-                const expectedRevision = revisions[key];
-
                 try {
-                    const result = await _renewLock(
-                        key,
-                        lockOwnerId,
-                        ttlMs,
-                        expectedRevision,
-                        lockToken
-                    );
+                    const result = await _renewLock(key, lockOwnerId, ttlMs, {
+                        expectedVersion: versions[key],
+                        expectedLockToken: tokens[key],
+                        serviceId: serviceIds[key],
+                    });
 
                     if (!result || !result.ok) {
                         failure = createBookingError(
                             ERROR_CODES.TOKEN_BUSY,
                             "Lock ownership lost during heartbeat",
-                            {
-                                traceId: traceId,
-                                lockKey: key,
-                                reason: result && result.reason,
-                            }
+                            { traceId, lockKey: key, reason: result && result.reason }
                         );
                         stopped = true;
                         break;
                     }
 
-                    if (result.newRevision !== undefined) {
-                        revisions[key] = result.newRevision;
+                    if (result.newVersion !== undefined) {
+                        // Final release must use the latest CAS version after heartbeat.
+                        versions[key] = result.newVersion;
                     }
                 } catch (error) {
                     failure = error;
@@ -220,18 +233,10 @@ function _startLockHeartbeat(
     return {
         stop: function () {
             stopped = true;
+            if (wakePendingInterval) wakePendingInterval();
         },
-        assertHealthy: function () {
-            if (failure) {
-                throw failure;
-            }
-        },
-        getFailure: function () {
-            return failure;
-        },
-        setRevision: function (key, revision) {
-            revisions[key] = revision;
-        },
+        assertHealthy: function () { if (failure) throw failure; },
+        getFailure: function () { return failure; },
         wait: completion,
     };
 }
@@ -243,7 +248,6 @@ function _resolveStablePairToken(params) {
     const emailHash = _hashKey(_safeTrim(params.email).toLowerCase());
     const payload = _stableSerialize({
         serviceId: _safeTrim(params.serviceId),
-        resourceId: _safeTrim(params.resourceId),
         f1Start: _safeTrim(params.f1Start),
         f2Start: _safeTrim(params.f2Start || ""),
     });
@@ -252,7 +256,7 @@ function _resolveStablePairToken(params) {
 }
 
 function _resolveUnifiedPairToken(params) {
-    if (params.isDual && _looksLikeGuid(params.resourceId)) {
+    if (params.isDual) {
         let pairToken;
         try {
             pairToken = _buildPairTokenDeterministic({
@@ -263,7 +267,7 @@ function _resolveUnifiedPairToken(params) {
                 f1End: params.f1End,
                 f2Start: params.f2Start,
                 f2End: params.f2End,
-                resourceId: params.resourceId,
+                customerKey: _hashKey(_safeTrim(params.email).toLowerCase()),
             });
         } catch (error) {
             log.error("SAGA-19: pair fingerprint rejected the dual payload", {
@@ -281,22 +285,14 @@ function _resolveUnifiedPairToken(params) {
         return { pairToken: pairToken, source: "FINGERPRINT" };
     }
 
-    if (params.isDual) {
-        log.warn("R0-06: dual without resourceId. Falling back to STABLE token.", {
-            traceId: params.traceId,
-            serviceId: params.serviceId,
-        });
-    }
-
     return {
         pairToken: _resolveStablePairToken({
             serviceId: params.serviceId,
-            resourceId: params.resourceId,
             f1Start: params.f1Start,
             f2Start: params.f2Start,
             email: params.email,
         }),
-        source: params.isDual ? "STABLE_DEGRADED" : "STABLE",
+        source: "STABLE",
     };
 }
 
@@ -317,7 +313,6 @@ export function _normalizePersistedMeta(meta) {
         return {};
     }
 }
-export { _normalizePersistedMeta as normalizePersistedMeta };
 
 // =============================================================================
 // BLOCK 3 - UTILIDADES
@@ -328,14 +323,23 @@ function _isGuidOrNull(value) {
     return _looksLikeGuid(v) ? v : null;
 }
 
-async function _bestEffortUnlockAll(lockKeys, lockOwnerId, lockRevisions) {
+async function _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens) {
     const keys = Array.isArray(lockKeys) ? lockKeys : [];
-    const revisions =
-        lockRevisions && typeof lockRevisions === "object" ? lockRevisions : {};
+    const versions = lockVersions && typeof lockVersions === "object" ? lockVersions : {};
+    const tokens = lockTokens && typeof lockTokens === "object" ? lockTokens : {};
 
     for (let i = 0; i < keys.length; i++) {
         try {
-            await _unlockSlotKey(keys[i], lockOwnerId, revisions[keys[i]]);
+            const released = await _unlockSlotKey(keys[i], lockOwnerId, {
+                expectedVersion: versions[keys[i]],
+                expectedLockToken: tokens[keys[i]],
+            });
+            if (!released?.ok && released?.alreadyReleased !== true) {
+                log.warn("_bestEffortUnlockAll: lock release not confirmed", {
+                    key: keys[i],
+                    reason: released?.reason || "LOCK_RELEASE_FAILED",
+                });
+            }
         } catch (e) {
             log.warn("_bestEffortUnlockAll: failed", {
                 key: keys[i],
@@ -348,7 +352,7 @@ async function _bestEffortUnlockAll(lockKeys, lockOwnerId, lockRevisions) {
 // =============================================================================
 // BLOCK 4 - COMPENSACION
 // =============================================================================
-async function _compensateCreatedBookings(createdBookings, traceId) {
+async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
     const list = Array.isArray(createdBookings) ? createdBookings : [];
     for (let i = 0; i < list.length; i++) {
         const booking = list[i];
@@ -358,7 +362,14 @@ async function _compensateCreatedBookings(createdBookings, traceId) {
         const status = _safeTrim(
             (booking && booking[BOOKING_FIELDS.STATUS]) || (booking && booking.status)
         ).toUpperCase();
-        if (status && NON_CANCELABLE_STATUSES.has(status)) {
+        if (status && status !== "CANCELED" && NON_CANCELABLE_STATUSES.has(status)) {
+            if (pairToken && booking?.phase) {
+                await updateBookingWriterIntent(pairToken, booking.phase, "TERMINAL", {
+                    bookingId: String(bookingId),
+                    writerStatus: status,
+                    compensationSkippedAt: new Date().toISOString(),
+                }, traceId);
+            }
             log.warn("Skipping compensation for terminal-state booking", {
                 bookingId: bookingId,
                 status: status,
@@ -368,57 +379,105 @@ async function _compensateCreatedBookings(createdBookings, traceId) {
             continue;
         }
 
-        const revisionRaw =
-            booking && booking.revision !== undefined
-                ? booking.revision
-                : booking && booking.revisionNumber !== undefined
-                    ? booking.revisionNumber
-                    : NaN;
-        const revision = Number(revisionRaw);
-        const hasValidRevision = Number.isInteger(revision) && revision > 0;
-
-        if (!hasValidRevision) {
-            log.error("Compensation will require manual intervention: revision missing", {
-                bookingId: String(bookingId),
-                phase: (booking && booking.phase) || null,
-                traceId: traceId,
-                rawRevision:
-                    booking && booking.revision !== undefined
-                        ? booking.revision
-                        : booking && booking.revisionNumber !== undefined
-                            ? booking.revisionNumber
-                            : "MISSING",
-            });
-        }
-
-        const cancelBody = hasValidRevision ? { revision: String(revision) } : {};
-
+        let revisionForQueue = null;
         try {
-            if (!hasValidRevision) {
-                throw new Error("REVISION_MISSING: manual compensation required");
-            }
-            await _executeWithRetry(
-                function () {
-                    return withTimeout(
-                        function () {
-                            return cancelBookingElevated(bookingId, cancelBody);
-                        },
-                        API_TIMEOUT_MS,
-                        "cancelBookingCompensation"
-                    );
-                },
-                2,
-                300
+            const nativeResponse = await withTimeout(
+                () => getBookingForCompensationElevated(String(bookingId)),
+                API_TIMEOUT_MS,
+                "getBookingForCompensation"
             );
-            log.info("Compensated booking cancelled", {
+            const nativeBooking = nativeResponse?.booking || nativeResponse;
+            const nativeBookingId = _safeTrim(nativeBooking?.id || nativeBooking?._id);
+            if (nativeBookingId !== String(bookingId)) {
+                throw new Error("COMPENSATION_BOOKING_NOT_FOUND: native booking identity mismatch");
+            }
+
+            const nativeStatus = _safeTrim(nativeBooking?.status || "").toUpperCase();
+            if (nativeStatus !== "CANCELED") {
+                const currentRevision = Number(nativeBooking?.revision);
+                if (!Number.isInteger(currentRevision) || currentRevision < 1) {
+                    throw new Error("REVISION_MISSING: current native booking revision unavailable");
+                }
+                revisionForQueue = currentRevision;
+                await _executeWithRetry(
+                    function () {
+                        return withTimeout(
+                            function () {
+                                return cancelBookingElevated(bookingId, {
+                                    revision: String(currentRevision),
+                                    participantNotification: {
+                                        notifyParticipants: false,
+                                    },
+                                });
+                            },
+                            API_TIMEOUT_MS,
+                            "cancelBookingCompensation"
+                        );
+                    },
+                    2,
+                    300
+                );
+                const verifiedResponse = await withTimeout(
+                    () => getBookingForCompensationElevated(String(bookingId)),
+                    API_TIMEOUT_MS,
+                    "verifyBookingCompensation"
+                );
+                const verifiedBooking = verifiedResponse?.booking || verifiedResponse;
+                if (_safeTrim(verifiedBooking?.status || "").toUpperCase() !== "CANCELED") {
+                    throw new Error("NATIVE_CANCELLATION_NOT_CONFIRMED: Wix booking status is not CANCELED");
+                }
+            }
+
+            // Only mark the CMS projection canceled after Wix confirms the
+            // native cancellation (or a fresh read proves it was already canceled).
+            const projectionUpdate = await _updateCitaSafe(
+                String(bookingId),
+                function (cita) {
+                    let meta = cita && cita.meta;
+                    if (typeof meta === "string") {
+                        try { meta = JSON.parse(meta); } catch (_) { meta = {}; }
+                    }
+                    if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+                    return Object.assign({}, cita, {
+                        bookingStatus: "CANCELED",
+                        meta: Object.assign({}, meta, {
+                            compensated: true,
+                            compensatedAt: new Date().toISOString(),
+                            compensationTraceId: _safeTrim(traceId),
+                            compensationNativeStatus: "CANCELED",
+                        }),
+                    });
+                },
+                traceId,
+                "saga_compensate_cita"
+            );
+            if (!projectionUpdate?.updated && projectionUpdate?.reason !== "NOT_FOUND") {
+                throw new Error("CITA_COMPENSATION_PROJECTION_PENDING: native booking canceled but CitasF2 update not confirmed");
+            }
+
+            if (pairToken && booking?.phase) {
+                await updateBookingWriterIntent(pairToken, booking.phase, "COMPENSATED", {
+                    bookingId: String(bookingId),
+                    compensatedAt: new Date().toISOString(),
+                    nativeStatus: "CANCELED",
+                }, traceId);
+            }
+            log.info("Compensated booking cancellation verified", {
                 bookingId: bookingId,
-                revision: revision,
+                alreadyCanceled: nativeStatus === "CANCELED",
                 traceId: traceId,
             });
         } catch (cancelErr) {
+            if (pairToken && booking?.phase) {
+                await updateBookingWriterIntent(pairToken, booking.phase, "COMPENSATION_PENDING", {
+                    bookingId: String(bookingId),
+                    compensationError: (cancelErr && cancelErr.message) || "UNKNOWN",
+                    compensationPendingAt: new Date().toISOString(),
+                }, traceId);
+            }
             log.error("Compensation cancel failed; queuing in ControlOperativo", {
                 bookingId: bookingId,
-                revision: hasValidRevision ? revision : null,
+                revision: revisionForQueue,
                 traceId: traceId,
                 error: cancelErr && cancelErr.message,
             });
@@ -429,16 +488,17 @@ async function _compensateCreatedBookings(createdBookings, traceId) {
                     controlType: CONTROL_TYPE.COMPENSATION,
                     dedupeKey: compDedupeKey,
                     bookingId: String(bookingId),
-                    compensationKind: COMPENSATION_KIND.CANCEL_BOOKING,
+                    serviceId: _safeTrim(booking && booking.serviceId),
+                    kind: COMPENSATION_KIND.CANCEL_BOOKING,
                     status: "PENDING",
                     attempts: 0,
-                    revision: hasValidRevision ? revision : null,
                     payload: {
                         compensationKind: COMPENSATION_KIND.CANCEL_BOOKING,
+                        serviceId: _safeTrim(booking && booking.serviceId),
                         phase: (booking && booking.phase) || "UNKNOWN",
                         status: "PENDING",
                         compensationStatus: COMPENSATION_STATUS.PENDING,
-                        revision: hasValidRevision ? revision : null,
+                        revision: revisionForQueue,
                         attempts: 0,
                         lastError: (cancelErr && cancelErr.message) || "UNKNOWN",
                     },
@@ -456,42 +516,32 @@ async function _compensateCreatedBookings(createdBookings, traceId) {
 }
 
 // =============================================================================
-// BLOCK 5 - SELECTIVE ELEVATION
+// BLOCK 5 - ELEVATED BOOKINGS WRITER
 // =============================================================================
-async function _createBookingWithSelectiveElevation(booking, options, traceId) {
-    try {
-        return await withTimeout(
-            function () {
-                return bookings.createBooking(booking, options);
-            },
-            BOOKING_CREATION_TIMEOUT_MS,
-            "createBooking"
-        );
-    } catch (err) {
-        const code = _safeTrim(
-            (err && err.code) ||
-                (err &&
-                    err.details &&
-                    err.details.applicationError &&
-                    err.details.applicationError.code)
-        ).toUpperCase();
-        const isAccessDenied =
-            code === "ACCESS_DENIED" ||
-            String((err && err.message) || "").toUpperCase().indexOf("ACCESS_DENIED") >= 0;
+async function _createBookingElevated(booking, options, phase) {
+    const safeBooking = JSON.parse(JSON.stringify(booking));
+    const safeOptions = options && typeof options === "object" && !Array.isArray(options)
+        ? JSON.parse(JSON.stringify(options))
+        : {};
+    const notificationOptions = safeOptions.participantNotification &&
+        typeof safeOptions.participantNotification === "object" &&
+        !Array.isArray(safeOptions.participantNotification)
+        ? safeOptions.participantNotification
+        : {};
+    // Only the customer-facing F1 booking may notify. F2 is an internal
+    // phase and must never create a second customer notification.
+    const notificationsEnabled = phase === "F1" && isProductionDate();
+    safeOptions.participantNotification = {
+        ...notificationOptions,
+        notifyParticipants: notificationsEnabled,
+    };
+    safeOptions.sendSmsReminder = notificationsEnabled;
 
-        if (!isAccessDenied) throw err;
-
-        log.info("Elevating createBooking due to ACCESS_DENIED", {
-            traceId: traceId,
-        });
-        return await withTimeout(
-            function () {
-                return auth.elevate(bookings.createBooking)(booking, options);
-            },
-            BOOKING_CREATION_TIMEOUT_MS,
-            "createBooking:elevated"
-        );
-    }
+    return withTimeout(
+        () => createBookingElevated(safeBooking, safeOptions),
+        BOOKING_CREATION_TIMEOUT_MS,
+        "createBooking:elevated"
+    );
 }
 
 // =============================================================================
@@ -545,6 +595,25 @@ function _validateCreateBookingResponse(booking, phase, traceId) {
     };
 }
 
+function _assertBookingResourceMatches(booking, phase, expectedResourceId, traceId) {
+    const expected = _safeTrim(expectedResourceId);
+    const actual = _safeTrim(booking?.bookedEntity?.slot?.resource?._id || "");
+    if (!expected || !actual || actual !== expected) {
+        log.error("BOOKING_STAFF_ASSIGNMENT_MISMATCH", {
+            traceId: traceId,
+            phase: phase,
+            expectedResourceId: expected || null,
+            actualResourceId: actual || null,
+            bookingId: _safeTrim(booking?.id || booking?._id) || null,
+        });
+        throw createBookingError(
+            "STAFF_ASSIGNMENT_MISMATCH",
+            "Wix booking resource does not match the validated staff member.",
+            { traceId: traceId, phase: phase, expectedResourceId: expected, actualResourceId: actual }
+        );
+    }
+}
+
 // =============================================================================
 // BLOCK 7 - DOUBLEBOOKED FLAG
 // =============================================================================
@@ -594,19 +663,18 @@ function _validateDualGap(f1LocalEnd, f2LocalStart, traceId, minimumGapMinutes) 
             }
         );
     }
-    const rawDiffMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
-    if (rawDiffMinutes < 0) {
+    const gapMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
+    if (gapMinutes < 0) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "Dual gap validation: F2 starts before F1 ends (" +
-                rawDiffMinutes.toFixed(2) +
+                gapMinutes.toFixed(2) +
                 " min)",
-            { traceId: traceId, gapMinutes: rawDiffMinutes }
+            { traceId: traceId, gapMinutes: gapMinutes }
         );
     }
-    const gapMinutes = (f2StartUtc.getTime() - f1EndUtc.getTime()) / 60000;
-    const expectedGapMinutes = Number(minimumGapMinutes);
-    if (!Number.isFinite(expectedGapMinutes) || expectedGapMinutes < 0) {
+    const expectedGapMinutes = normalizeExposureDurationMinutes(minimumGapMinutes);
+    if (expectedGapMinutes === null) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "Dual gap validation: ServiciosCatalogo.exposureDuration is invalid",
@@ -616,7 +684,7 @@ function _validateDualGap(f1LocalEnd, f2LocalStart, traceId, minimumGapMinutes) 
             }
         );
     }
-    if (gapMinutes !== expectedGapMinutes) {
+    if (!exposureGapMatches(gapMinutes, expectedGapMinutes)) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "Dual gap validation: actual gap must exactly match ServiciosCatalogo.exposureDuration",
@@ -636,7 +704,7 @@ function _validateDualGap(f1LocalEnd, f2LocalStart, traceId, minimumGapMinutes) 
 // =============================================================================
 // BLOCK 9 - VALIDACION SERVICIO F2
 // =============================================================================
-async function _validateLinkedPhaseService(linkedPhases, parentLocationId, traceId) {
+async function _validateLinkedPhaseService(linkedPhases, parentServiceConfig, parentLocationId, traceId) {
     const linkedServiceId = _safeTrim(linkedPhases);
     if (!linkedServiceId || !_looksLikeGuid(linkedServiceId)) {
         throw createBookingError(
@@ -681,16 +749,23 @@ async function _validateLinkedPhaseService(linkedPhases, parentLocationId, trace
         );
     }
 
-    const phase2Duration = Number(service.phase2Duration);
+    // La duración de F2 pertenece al registro visible/configurable de F1.
+    // linkedPhases identifica el servicio Wix que se reserva en la segunda fase;
+    // NO es la fuente de configuración de phase2Duration.
+    const phase2Duration = Number(parentServiceConfig && parentServiceConfig.phase2Duration);
     if (!Number.isFinite(phase2Duration) || phase2Duration <= 0) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
-            "Linked phase service " +
-                linkedServiceId +
-                " has invalid duration (" +
+            "Parent service " +
+                _safeTrim(parentServiceConfig && parentServiceConfig.serviceId) +
+                " has invalid phase2Duration (" +
                 phase2Duration +
                 ")",
-            { traceId: traceId }
+            {
+                traceId: traceId,
+                serviceId: _safeTrim(parentServiceConfig && parentServiceConfig.serviceId),
+                linkedServiceId: linkedServiceId,
+            }
         );
     }
 
@@ -744,10 +819,10 @@ async function _cancelCitasByPairToken(pairToken, traceId) {
                         meta = {};
                     }
                     return Object.assign({}, cita, {
-                        bookingStatus: "CANCELLED",
+                        // Do not mark canceled until native Bookings cancellation is verified.
                         meta: Object.assign({}, meta, {
-                            compensated: true,
-                            compensatedAt: new Date().toISOString(),
+                            compensationRequested: true,
+                            compensationRequestedAt: new Date().toISOString(),
                             compensationTraceId: _safeTrim(traceId),
                         }),
                     });
@@ -757,7 +832,7 @@ async function _cancelCitasByPairToken(pairToken, traceId) {
             );
 
             if (updateResult && updateResult.updated) {
-                log.info("Compensated CitaF2 marked CANCELLED", {
+                log.info("CitaF2 compensation request recorded; native cancel still required", {
                     citaId: item._id,
                     bookingId: bookingId,
                     traceId: traceId,
@@ -783,20 +858,38 @@ async function _cancelCitasByPairToken(pairToken, traceId) {
 // =============================================================================
 // BLOCK 11 - ADDONS
 // =============================================================================
-function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
+export function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
     const rawAddons =
-        (unsafePayload && unsafePayload.addOnIds) ||
-        (metaCita && metaCita.addOnIds) ||
-        [];
-    const requested = Array.isArray(rawAddons)
-        ? rawAddons
-            .map(function (id) {
-                return _safeTrim(id);
-            })
-            .filter(function (id) {
-                return _looksLikeGuid(id);
-            })
-        : [];
+        unsafePayload && unsafePayload.addOnIds !== undefined
+            ? unsafePayload.addOnIds
+            : metaCita && metaCita.addOnIds !== undefined
+                ? metaCita.addOnIds
+                : [];
+    const addonValues = rawAddons === null || rawAddons === undefined
+        ? []
+        : rawAddons;
+    if (!Array.isArray(addonValues)) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "addOnIds must be an array of native add-on GUIDs.",
+            { traceId: traceId, receivedType: typeof addonValues }
+        );
+    }
+    const requested = addonValues
+        .map(function (id) {
+            return _safeTrim(id);
+        })
+        .filter(Boolean);
+    const malformed = requested.filter(function (id) {
+        return !_looksLikeGuid(id);
+    });
+    if (malformed.length > 0) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Malformed addOnIds; expected valid GUID values.",
+            { traceId: traceId, invalidCount: malformed.length }
+        );
+    }
     const unique = Array.from(new Set(requested));
 
     if (unique.length > MAX_ADDONS_PER_BOOKING) {
@@ -817,67 +910,44 @@ function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
     const catalogAddons = Array.isArray(serviceConfig && serviceConfig.addOnOptions)
         ? serviceConfig.addOnOptions
         : [];
+    const resolved = resolveAddOnIds(
+        catalogAddons,
+        unique,
+        MAX_ADDONS_PER_BOOKING
+    );
 
-    if (catalogAddons.length === 0) {
-        if (unique.length > 0) {
-            log.info("SAGA-18: addons detected without catalog (passthrough)", {
-                traceId: traceId,
-                addonCount: unique.length,
-                addOnIds: unique,
-            });
-        }
-        return unique;
-    }
-
-    const allowedSet = new Set();
-    for (let c = 0; c < catalogAddons.length; c++) {
-        const addon = catalogAddons[c];
-        const addonId = _safeTrim(
-            (addon && (addon.addonId || addon.addOnId)) ||
-                (addon && typeof addon === "object" && (addon._id || addon.id)) ||
-                ""
-        );
-        if (addonId && _looksLikeGuid(addonId)) allowedSet.add(addonId);
-    }
-
-    if (unique.length === 0) return [];
-
-    const unmapped = [];
-    const validated = [];
-    for (let u = 0; u < unique.length; u++) {
-        if (allowedSet.has(unique[u])) validated.push(unique[u]);
-        else unmapped.push(unique[u]);
-    }
-
-    if (unmapped.length > 0) {
+    if (resolved.rejectedAddOnIds.length > 0) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
-            "Requested addOnIds not in catalog: " + unmapped.join(", "),
+            "Requested addOnIds not in the native service catalog.",
             {
                 traceId: traceId,
-                unmapped: unmapped,
-                catalogSize: allowedSet.size,
+                unmapped: resolved.rejectedAddOnIds,
+                catalogSize: catalogAddons.length,
             }
         );
     }
-    return validated;
+
+    return resolved.addOnIds;
 }
 
 // =============================================================================
 // BLOCK 12 - UBICACION
 // =============================================================================
+/**
+ * SDK Bookings V2: TimeSlotLocation and BookedSlot.Location use _id.
+ * REST id aliases are intentionally rejected in this SDK-only flow.
+ */
 function _resolveBookingLocation(params) {
     const validatedSlotF1 = params.validatedSlotF1;
     const validatedSlotF2 = params.validatedSlotF2;
     const serviceConfig = params.serviceConfig;
 
+    const f1LocId = _isGuidOrNull(validatedSlotF1?.location?._id);
+    const f2LocId = _isGuidOrNull(validatedSlotF2?.location?._id);
     const resolvedId =
-        _isGuidOrNull(
-            validatedSlotF1 && validatedSlotF1.location && validatedSlotF1.location.id
-        ) ||
-        _isGuidOrNull(
-            validatedSlotF2 && validatedSlotF2.location && validatedSlotF2.location.id
-        ) ||
+        f1LocId ||
+        f2LocId ||
         _isGuidOrNull(serviceConfig && serviceConfig.locationId) ||
         _isGuidOrNull(params.parentLocationId);
 
@@ -890,9 +960,7 @@ function _resolveBookingLocation(params) {
     }
 
     const sourceLocationType = _safeTrim(
-        validatedSlotF1 &&
-            validatedSlotF1.location &&
-            validatedSlotF1.location.locationType
+        validatedSlotF1?.location?.locationType
     ).toUpperCase();
 
     if (sourceLocationType && sourceLocationType !== "OWNER_BUSINESS") {
@@ -904,37 +972,36 @@ function _resolveBookingLocation(params) {
         });
     }
 
-    return Object.freeze({ id: resolvedId, locationType: "OWNER_BUSINESS" });
+    return { _id: resolvedId, locationType: "OWNER_BUSINESS" };
 }
-
+/**
+ * Validates the exact @wix/bookings SDK BookedSlot contract.
+ * SDK identifiers are _id; REST id aliases are deliberately rejected.
+ */
 function _assertPristineSlotContract(pristineSlot, phase, traceId) {
     const startIso = _safeTrim(pristineSlot && pristineSlot.startDate);
     const endIso = _safeTrim(pristineSlot && pristineSlot.endDate);
     const locationType = _safeTrim(
-        pristineSlot &&
-            pristineSlot.location &&
-            pristineSlot.location.locationType
+        pristineSlot?.location?.locationType
     ).toUpperCase();
 
     const missing = [];
-    if (!_isGuidOrNull(pristineSlot && pristineSlot.serviceId))
-        missing.push("serviceId");
-    if (!_isGuidOrNull(pristineSlot && pristineSlot.scheduleId))
-        missing.push("scheduleId");
+    if (!_isGuidOrNull(pristineSlot && pristineSlot.serviceId)) missing.push("serviceId");
+    if (!_isGuidOrNull(pristineSlot && pristineSlot.scheduleId)) missing.push("scheduleId");
     if (!startIso) missing.push("startDate");
     else if (!/Z$/.test(startIso)) missing.push("startDate must be ISO UTC with Z");
     if (!endIso) missing.push("endDate");
     else if (!/Z$/.test(endIso)) missing.push("endDate must be ISO UTC with Z");
-    if (
-        !_isGuidOrNull(pristineSlot && pristineSlot.resource && pristineSlot.resource.id)
-    )
-        missing.push("resource.id");
-    if (
-        !_isGuidOrNull(pristineSlot && pristineSlot.location && pristineSlot.location.id)
-    )
-        missing.push("location.id");
-    if (locationType !== "OWNER_BUSINESS")
+
+    const resourceId = _isGuidOrNull(pristineSlot?.resource?._id);
+    if (!resourceId) missing.push("resource._id");
+
+    const locationId = _isGuidOrNull(pristineSlot?.location?._id);
+    if (!locationId) missing.push("location._id");
+
+    if (locationType !== "OWNER_BUSINESS") {
         missing.push("location.locationType must be OWNER_BUSINESS");
+    }
 
     if (missing.length > 0) {
         throw createBookingError(
@@ -978,6 +1045,24 @@ export class BookingSagaOrchestrator {
                     traceId: this.traceId,
                     error: error && error.message,
                 });
+
+                // A step may perform external side effects before rejecting.
+                // Compensate that partial execution first, then completed steps
+                // in reverse order. Compensation handlers must be idempotent.
+                if (step.compensateFn) {
+                    try {
+                        log.info("Saga compensating partially executed step: " + step.name, {
+                            traceId: this.traceId,
+                        });
+                        await step.compensateFn(undefined);
+                    } catch (compErr) {
+                        log.error("Saga partial-step compensation failed: " + step.name, {
+                            traceId: this.traceId,
+                            error: compErr && compErr.message,
+                        });
+                    }
+                }
+
                 await this._compensate();
                 throw error;
             }
@@ -1018,17 +1103,20 @@ export async function executeBookingSaga(unsafePayload) {
             (unsafePayload && unsafePayload.meta) ||
             {}
     );
-    const appointmentNote = _safeTrim(
-        (unsafePayload && unsafePayload.appointmentNote) || metaCita.appointmentNote || ""
-    ).slice(0, 200);
+    const appointmentNote = withPruebaPrefix(
+        (unsafePayload && unsafePayload.appointmentNote) || metaCita.appointmentNote || "",
+        (unsafePayload && unsafePayload.recordMarker) || metaCita.recordMarker || "",
+        "RESERVA"
+    );
 
     let heartbeatMonitor = null;
     let lockKeys = [];
     let lockOwnerId = "";
     let lockTokens = {};
-    let lockRevisions = {};
+    let lockVersions = {};
     const createdBookings = [];
     let pairToken = "";
+    let transactionStarted = false;
 
     try {
         // ---------------- PHASE 0 ----------------
@@ -1045,16 +1133,12 @@ export async function executeBookingSaga(unsafePayload) {
             );
         }
 
-        /* P0-MEMBERID: identidad del miembro autenticado, inyectada por el
-         * backend desde la sesion server-side (@wix/members currentMember).
-         * NUNCA se lee del payload publico sin normalizar/limitar. Se propaga
-         * a contactDetails de Bookings Writer V2 (campo oficial memberId) y a
-         * la persistencia CitasF2 para que ownership (CM5-15) funcione desde
-         * la creacion: sin esto las citas quedaban huerfanas e inaccesibles
-         * para generateDisplayToken / listMyBookings. */
         const sessionMemberId = _safeTrim(
             (unsafePayload && unsafePayload.memberId) || ""
         ).slice(0, 100);
+        const sessionContactId = _safeTrim(
+            (unsafePayload && unsafePayload.contactId) || ""
+        );
 
         const rgpdConsent =
             (unsafePayload && unsafePayload.rgpdConsent === true) ||
@@ -1066,14 +1150,6 @@ export async function executeBookingSaga(unsafePayload) {
                 { traceId: traceId }
             );
         }
-
-        const requestedChannel = _safeTrim(
-            (unsafePayload && unsafePayload.channelType) ||
-                (unsafePayload && unsafePayload.paymentMethod) ||
-                metaCita.channelType ||
-                CHANNEL_PRESENCIAL
-        ).toUpperCase();
-        const isOnline = requestedChannel === CHANNEL_ONLINE;
 
         const rawServiceId = _safeTrim(
             (unsafePayload && unsafePayload.serviceId) || metaCita.serviceId || ""
@@ -1088,7 +1164,89 @@ export async function executeBookingSaga(unsafePayload) {
         }
 
         const serviceRes = await _getServiceBySlugOrIdInternal(serviceId, traceId);
-        const serviceConfig = (serviceRes && serviceRes.data) || {};
+        if (!serviceRes || serviceRes.status !== "SUCCESS" || !serviceRes.data) {
+            const serviceLookupCode = _safeTrim(serviceRes?.error?.code);
+            const failureCode = serviceLookupCode === ERROR_CODES.SERVICE_NOT_FOUND
+                ? ERROR_CODES.SERVICE_NOT_FOUND
+                : ERROR_CODES.DATABASE_ERROR;
+            throw createBookingError(
+                failureCode,
+                "Service configuration could not be loaded from ServiciosCatalogo.",
+                {
+                    traceId: traceId,
+                    serviceId: serviceId,
+                    serviceLookupCode: serviceLookupCode || null,
+                }
+            );
+        }
+        const serviceConfig = serviceRes.data;
+
+        // The public SiteMember writer must honor the native Bookings service
+        // onlineBooking flag. ServiciosCatalogo.onlinePayment is a payment
+        // method setting and is not an equivalent booking-availability gate.
+        // Check only the parent service: a linked F2 phase may be intentionally
+        // hidden and is still created internally as part of the parent booking.
+        let onlineBookingEnabled = serviceConfig.nativeOnlineBookingEnabled;
+        if (typeof onlineBookingEnabled !== "boolean") {
+            let nativeService;
+            try {
+                nativeService = await withTimeout(
+                    () => getNativeServiceElevated(serviceId),
+                    API_TIMEOUT_MS,
+                    "getNativeBookingService"
+                );
+            } catch (nativeServiceError) {
+                log.error("Native booking availability could not be verified", {
+                    traceId,
+                    serviceId,
+                    error: nativeServiceError?.message || String(nativeServiceError),
+                });
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Native booking availability could not be verified; booking is blocked.",
+                    { traceId, serviceId }
+                );
+            }
+            onlineBookingEnabled = nativeService?.onlineBooking?.enabled === true;
+        }
+        if (onlineBookingEnabled !== true) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Online booking is disabled for this service.",
+                { traceId, serviceId }
+            );
+        }
+
+        const requestedChannel = _safeTrim(
+            (unsafePayload && unsafePayload.channelType) ||
+                metaCita.channelType ||
+                CHANNEL_PRESENCIAL
+        ).toUpperCase();
+        if (requestedChannel !== CHANNEL_ONLINE && requestedChannel !== CHANNEL_PRESENCIAL) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Invalid payment channel.",
+                { traceId: traceId, channelType: requestedChannel }
+            );
+        }
+
+        const onlinePaymentAllowed = serviceConfig.onlinePayment !== false;
+        const inPersonPaymentAllowed = serviceConfig.inPersonPayment !== false;
+        if (requestedChannel === CHANNEL_ONLINE && !onlinePaymentAllowed) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Online payment is disabled for this service.",
+                { traceId: traceId, channelType: requestedChannel }
+            );
+        }
+        if (requestedChannel === CHANNEL_PRESENCIAL && !inPersonPaymentAllowed) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "In-person payment is disabled for this service.",
+                { traceId: traceId, channelType: requestedChannel }
+            );
+        }
+        const isOnline = requestedChannel === CHANNEL_ONLINE;
 
         const isDual =
             serviceConfig.allowCombine === true &&
@@ -1099,8 +1257,6 @@ export async function executeBookingSaga(unsafePayload) {
             serviceConfig.locationId || serviceConfig.location
         );
 
-        // Public booking requests never choose staff. The server assigns the
-        // least-loaded eligible professional after exact slot revalidation.
         const slotF1Input = (unsafePayload && unsafePayload.slotF1) || {};
         const slotF2Input = (unsafePayload && unsafePayload.slotF2) || {};
 
@@ -1130,6 +1286,7 @@ export async function executeBookingSaga(unsafePayload) {
 
         let f2LocalStart = "";
         let f2LocalEnd = "";
+        let exposureDurationMinutes = null;
         if (isDual) {
             f2LocalStart = _normalizeLocalIsoStr(
                 slotF2Input.localStartDate || metaCita.f2Start
@@ -1147,9 +1304,23 @@ export async function executeBookingSaga(unsafePayload) {
 
             const linkedValidation = await _validateLinkedPhaseService(
                 linkedPhases,
+                serviceConfig,
                 parentLocationId,
                 traceId
             );
+            exposureDurationMinutes = normalizeExposureDurationMinutes(
+                serviceConfig.exposureDuration
+            );
+            if (exposureDurationMinutes === null) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Dual booking requires a valid ServiciosCatalogo.exposureDuration on F1.",
+                    {
+                        traceId: traceId,
+                        exposureDuration: serviceConfig.exposureDuration,
+                    }
+                );
+            }
 
             if (!f2LocalStart) {
                 const f1EndUtc = getUtcDateFromMadridLocal(f1LocalEnd);
@@ -1161,7 +1332,7 @@ export async function executeBookingSaga(unsafePayload) {
                     );
                 }
                 const exposureMs =
-                    Math.max(0, Number(serviceConfig.exposureDuration || 0)) * 60 * 1000;
+                    exposureDurationMinutes * 60 * 1000;
                 const linkedPhase2Ms =
                     Number(linkedValidation.phase2Duration) * 60 * 1000;
                 const f2StartUtc = new Date(f1EndUtc.getTime() + exposureMs);
@@ -1174,7 +1345,7 @@ export async function executeBookingSaga(unsafePayload) {
                 f1LocalEnd,
                 f2LocalStart,
                 traceId,
-                serviceConfig.exposureDuration
+                exposureDurationMinutes
             );
         }
 
@@ -1186,18 +1357,143 @@ export async function executeBookingSaga(unsafePayload) {
         );
         const amountSnapshot = calculateBookingAmount(serviceConfig, detectedAddonIds);
 
-        // ---------------- PHASE 1 ----------------
-        const resourceValidation = await _resolveStaffForSlotInternal({
+        // Resolve idempotency before querying current availability. A completed
+        // booking has already consumed its slots; replay must return the stored
+        // result even when every staff member is now unavailable for that time.
+        const tokenResolution = _resolveUnifiedPairToken({
+            isDual: isDual,
             serviceId: serviceId,
+            linkedPhases: linkedPhases,
             f1Start: f1LocalStart,
             f1End: f1LocalEnd,
-            f2Start: isDual ? f2LocalStart : null,
-            f2End: isDual ? f2LocalEnd : null,
-            addOnIds: detectedAddonIds,
+            f2Start: f2LocalStart,
+            f2End: f2LocalEnd,
+            email: email,
             traceId: traceId,
         });
+        const candidatePairToken = tokenResolution.pairToken;
+        const payloadHash = _hashKey(
+            _stableSerialize({
+                serviceId: serviceId,
+                f1LocalStart: f1LocalStart,
+                f1LocalEnd: f1LocalEnd,
+                f2LocalStart: f2LocalStart,
+                f2LocalEnd: f2LocalEnd,
+                email: email,
+                addOnIds: detectedAddonIds,
+            })
+        );
+        const replay = await _inspectTransactionReplay(candidatePairToken, payloadHash);
+        if (replay.state === "COMPLETED") {
+            return {
+                status: "SUCCESS",
+                data: replay.result,
+                error: null,
+                idempotent: true,
+            };
+        }
+        if (replay.state === "PAYLOAD_MISMATCH") {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Payload mismatch for existing pairToken",
+                { traceId: traceId }
+            );
+        }
+        if (replay.state === "FAILED") {
+            throw createBookingError(
+                ERROR_CODES.BOOKING_CREATION_FAILED,
+                "Previous transaction failed",
+                { traceId: traceId }
+            );
+        }
+        if (replay.state === "IN_PROGRESS") {
+            throw createBookingError(
+                ERROR_CODES.TOKEN_BUSY,
+                "A booking request for these same slots is already in progress.",
+                { traceId: traceId }
+            );
+        }
 
-        if (!resourceValidation || resourceValidation.status !== "SUCCESS") {
+        const legacyMatches = await _findExistingCitasForSlot({
+            serviceId: serviceId,
+            dateYmd: f1LocalStart.slice(0, 10),
+            startDate: getUtcDateFromMadridLocal(f1LocalStart),
+            endDate: getUtcDateFromMadridLocal(f1LocalEnd),
+            email: email,
+            memberId: sessionMemberId,
+            contactId: sessionContactId,
+        });
+        if (legacyMatches.length > 0) {
+            log.warn("SAGA-LEGACY-BOOKING-FOUND: blocking duplicate slot before staff resolution", {
+                traceId: traceId,
+                serviceId: serviceId,
+                dateYmd: f1LocalStart.slice(0, 10),
+                bookingIds: legacyMatches.map((item) => item.bookingId).filter(Boolean),
+                pairTokens: legacyMatches.map((item) => item.pairToken).filter(Boolean),
+                resourceIds: legacyMatches.map((item) => item.resourceId).filter(Boolean),
+            });
+            throw createBookingError(
+                "EXISTING_BOOKING_REQUIRES_RECONCILIATION",
+                "Ya existe una reserva para este cliente y horario. No se ha creado otra; contacta con el salón antes de volver a intentarlo.",
+                {
+                    traceId: traceId,
+                    existingBookingIds: legacyMatches.map((item) => item.bookingId).filter(Boolean),
+                }
+            );
+        }
+
+        // ---------------- PHASE 1 ----------------
+        let resourceValidation = null;
+        let staffResolutionError = null;
+        try {
+            resourceValidation = await _resolveStaffForSlotInternal({
+                serviceId: serviceId,
+                f1Start: f1LocalStart,
+                f1End: f1LocalEnd,
+                f2Start: isDual ? f2LocalStart : null,
+                f2End: isDual ? f2LocalEnd : null,
+                addOnIds: detectedAddonIds,
+                requestedResourceId: _isGuidOrNull(unsafePayload?.resourceId),
+                traceId: traceId,
+            });
+        } catch (error) {
+            staffResolutionError = error;
+        }
+
+        if (staffResolutionError || !resourceValidation || resourceValidation.status !== "SUCCESS") {
+            // Close the race where another identical request completed after the
+            // first replay check but consumed the last available staff/slot.
+            const lateReplay = await _inspectTransactionReplay(candidatePairToken, payloadHash);
+            if (lateReplay.state === "COMPLETED") {
+                return {
+                    status: "SUCCESS",
+                    data: lateReplay.result,
+                    error: null,
+                    idempotent: true,
+                };
+            }
+            if (lateReplay.state === "PAYLOAD_MISMATCH") {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Payload mismatch for existing pairToken",
+                    { traceId: traceId }
+                );
+            }
+            if (lateReplay.state === "FAILED") {
+                throw createBookingError(
+                    ERROR_CODES.BOOKING_CREATION_FAILED,
+                    "Previous transaction failed",
+                    { traceId: traceId }
+                );
+            }
+            if (lateReplay.state === "IN_PROGRESS") {
+                throw createBookingError(
+                    ERROR_CODES.TOKEN_BUSY,
+                    "A booking request for these same slots is already in progress.",
+                    { traceId: traceId }
+                );
+            }
+            if (staffResolutionError) throw staffResolutionError;
             throw createBookingError(
                 (resourceValidation && resourceValidation.error && resourceValidation.error.code) ||
                     ERROR_CODES.SLOT_UNAVAILABLE,
@@ -1210,6 +1506,13 @@ export async function executeBookingSaga(unsafePayload) {
         const finalResourceId = resourceValidation.data.resourceId;
         const validatedSlotF1 = resourceValidation.data.slotF1;
         const validatedSlotF2 = resourceValidation.data.slotF2;
+        if (isDual && (!f2LocalStart || !validatedSlotF2)) {
+            throw createBookingError(
+                ERROR_CODES.SLOT_UNAVAILABLE,
+                "Dual booking requires both F1 and F2 slots before any booking is created.",
+                { traceId: traceId, phase: "F2" }
+            );
+        }
 
         if (isDual && validatedSlotF1 && validatedSlotF2) {
             _validateDualGap(
@@ -1221,20 +1524,7 @@ export async function executeBookingSaga(unsafePayload) {
         }
 
         // ---------------- PHASE 2 ----------------
-        const tokenResolution = _resolveUnifiedPairToken({
-            isDual: isDual,
-            serviceId: serviceId,
-            linkedPhases: linkedPhases,
-            f1Start: f1LocalStart,
-            f1End: f1LocalEnd,
-            f2Start: f2LocalStart,
-            f2End: f2LocalEnd,
-            resourceId: finalResourceId,
-            email: email,
-            traceId: traceId,
-        });
-        pairToken = tokenResolution.pairToken;
-
+        pairToken = candidatePairToken;
         lockOwnerId = [pairToken, traceId, _generateUUID()].join(":");
 
         log.info("SAGA-02: pairToken resolved", {
@@ -1256,25 +1546,131 @@ export async function executeBookingSaga(unsafePayload) {
             traceId: traceId,
         });
 
-        const payloadHash = _hashKey(
-            _stableSerialize({
-                serviceId: serviceId,
-                resourceId: finalResourceId,
-                f1LocalStart: f1LocalStart,
-                f1LocalEnd: f1LocalEnd,
-                f2LocalStart: f2LocalStart,
-                f2LocalEnd: f2LocalEnd,
-                email: email,
-                addOnIds: detectedAddonIds,
-            })
-        );
+        const writerIntentCreatedAt = new Date();
+        const writerIntentCreatedDateFrom = new Date(writerIntentCreatedAt.getTime() - 120000).toISOString();
+        const writerIntentPaymentStatus = isOnline ? PAYMENT_STATUS_PENDING : PAYMENT_STATUS_NOT_PAID;
+        const writerIntentBookingStatus = isOnline ? BOOKING_STATUS_PENDING_PAYMENT : BOOKING_STATUS_CONFIRMED;
+        const f1StartUtcIntent = getUtcDateFromMadridLocal(f1LocalStart);
+        const f1EndUtcIntent = getUtcDateFromMadridLocal(f1LocalEnd);
+        const f2StartUtcIntent = isDual ? getUtcDateFromMadridLocal(f2LocalStart) : null;
+        const f2EndUtcIntent = isDual ? getUtcDateFromMadridLocal(f2LocalEnd) : null;
+        const writerIntentContext = {
+            schemaVersion: 1,
+            pairToken,
+            bookingType: isDual ? "DUAL" : "SIMPLE",
+            isDual,
+            createdAt: writerIntentCreatedAt.toISOString(),
+            paymentStatus: writerIntentPaymentStatus,
+            bookingStatus: writerIntentBookingStatus,
+            contactId: _looksLikeGuid(sessionContactId) ? sessionContactId : null,
+            contactEmail: _looksLikeGuid(sessionContactId) ? null : email,
+            privacyNoticeVersion: unsafePayload?.privacyNoticeVersion || null,
+            privacyNoticeAcceptedAt: unsafePayload?.privacyNoticeAcceptedAt || null,
+            privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,
+            appointmentNote: appointmentNote || null,
+            addOnIds: detectedAddonIds,
+            channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
+            amountSnapshot: {
+                totalAmount: amountSnapshot.totalAmount,
+                amountSource: amountSnapshot.amountSource,
+                amountReconciliationRequired: amountSnapshot.amountReconciliationRequired,
+                missingAddonIds: amountSnapshot.missingAddonIds,
+            },
+            phases: {
+                F1: {
+                    phase: "F1",
+                    status: "PREPARED",
+                    bookingType: isDual ? BOOKING_TYPE.DUAL_F1 : BOOKING_TYPE.SIMPLE,
+                    serviceId,
+                    scheduleId: (_looksLikeGuid(validatedSlotF1?.scheduleId) ? validatedSlotF1.scheduleId : null),
+                    resourceId: finalResourceId,
+                    startDate: f1StartUtcIntent?.toISOString() || null,
+                    endDate: f1EndUtcIntent?.toISOString() || null,
+                    createdDateFrom: writerIntentCreatedDateFrom,
+                    contactId: _looksLikeGuid(sessionContactId) ? sessionContactId : null,
+                    contactEmail: _looksLikeGuid(sessionContactId) ? null : email,
+                    totalAmount: amountSnapshot.totalAmount,
+                    paymentStatus: writerIntentPaymentStatus,
+                    bookingStatus: writerIntentBookingStatus,
+                    meta: {
+                        totalAmount: amountSnapshot.totalAmount,
+                        amountSource: amountSnapshot.amountSource,
+                        amountReconciliationRequired: amountSnapshot.amountReconciliationRequired,
+                        appointmentNote: appointmentNote || null,
+                        missingAddonIds: amountSnapshot.missingAddonIds,
+                        pairToken,
+                        pairTokenSource: tokenResolution.source,
+                        f1Start: f1LocalStart,
+                        f1End: f1LocalEnd,
+                        f2Start: f2LocalStart || null,
+                        f2End: f2LocalEnd || null,
+                        addOnIds: detectedAddonIds,
+                        channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
+                        locationType: "OWNER_BUSINESS",
+                    },
+                },
+                ...(isDual ? {
+                    F2: {
+                        phase: "F2",
+                        status: "PREPARED",
+                        bookingType: BOOKING_TYPE.DUAL_F2,
+                        serviceId: linkedPhases,
+                        scheduleId: (_looksLikeGuid(validatedSlotF2?.scheduleId) ? validatedSlotF2.scheduleId : null),
+                        resourceId: finalResourceId,
+                        startDate: f2StartUtcIntent?.toISOString() || null,
+                        endDate: f2EndUtcIntent?.toISOString() || null,
+                        createdDateFrom: writerIntentCreatedDateFrom,
+                        contactId: _looksLikeGuid(sessionContactId) ? sessionContactId : null,
+                        contactEmail: _looksLikeGuid(sessionContactId) ? null : email,
+                        totalAmount: 0,
+                        paymentStatus: writerIntentPaymentStatus,
+                        bookingStatus: writerIntentBookingStatus,
+                        meta: {
+                            totalAmount: 0,
+                            amountSource: "INTERNAL_F2_NO_FEE",
+                            amountReconciliationRequired: false,
+                            appointmentNote: appointmentNote || null,
+                            pairToken,
+                            pairTokenSource: tokenResolution.source,
+                            linkedF1BookingId: null,
+                            addOnIds: detectedAddonIds,
+                            channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
+                            noFee: true,
+                            locationType: "OWNER_BUSINESS",
+                        },
+                    },
+                } : {}),
+            },
+        };
 
         const txResult = await _initTransaction(
             pairToken,
             payloadHash,
             traceId,
-            lockOwnerId
+            serviceId,
+            lockOwnerId,
+            writerIntentContext
         );
+
+        if (txResult && txResult.success && txResult.isNew === true) {
+            transactionStarted = true;
+        }
+
+        if (txResult && txResult.success && txResult.isNew === false) {
+            if (txResult.existing && txResult.existing.status === "COMPLETED") {
+                return {
+                    status: "SUCCESS",
+                    data: txResult.existing.result || null,
+                    error: null,
+                    idempotent: true,
+                };
+            }
+            throw createBookingError(
+                ERROR_CODES.TOKEN_BUSY,
+                "Transaction already exists and is not available for a new execution",
+                { traceId: traceId }
+            );
+        }
 
         if (!txResult || !txResult.success) {
             const txError = txResult && txResult.error;
@@ -1326,6 +1722,17 @@ export async function executeBookingSaga(unsafePayload) {
                 localEnd: f2LocalEnd,
             });
         }
+        const lockServiceIds = new Map();
+        for (const phase of phases) {
+            const phaseServiceId = _safeTrim(phase.rawSlot && phase.rawSlot.serviceId);
+            const phaseKey = generateSlotKey(
+                phaseServiceId,
+                finalResourceId,
+                phase.localStart,
+                phase.localEnd
+            );
+            lockServiceIds.set(phaseKey, phaseServiceId);
+        }
         lockKeys = _buildLockKeys(phases, finalResourceId);
 
         const saga = new BookingSagaOrchestrator(traceId);
@@ -1338,7 +1745,8 @@ export async function executeBookingSaga(unsafePayload) {
                     const lockResult = await _lockSlotKeyOrFail(
                         lockKeys[li],
                         lockOwnerId,
-                        LOCK_TTL_MS
+                        LOCK_TTL_MS,
+                        lockServiceIds.get(lockKeys[li])
                     );
                     if (!lockResult || !lockResult.ok) {
                         throw createBookingError(
@@ -1347,48 +1755,40 @@ export async function executeBookingSaga(unsafePayload) {
                             { traceId: traceId, lockKey: lockKeys[li] }
                         );
                     }
-                    if (lockResult.revision !== undefined) {
-                        lockRevisions[lockKeys[li]] = lockResult.revision;
+                    if (lockResult.version !== undefined) {
+                        lockVersions[lockKeys[li]] = lockResult.version;
                     }
                     if (lockResult.lockToken) {
                         lockTokens[lockKeys[li]] = lockResult.lockToken;
                     }
                 }
 
-                heartbeatMonitor = _startLockHeartbeat(
+                const lockServiceIdsByKey = {};
+                for (const [key, serviceId] of lockServiceIds.entries()) {
+                    lockServiceIdsByKey[key] = serviceId;
+                }
+                heartbeatMonitor = _startLockHeartbeat({
                     lockKeys,
                     lockOwnerId,
                     lockTokens,
-                    LOCK_TTL_MS,
-                    HEARTBEAT_MS,
-                    traceId
-                );
-
-                for (let ri = 0; ri < lockKeys.length; ri++) {
-                    if (lockRevisions[lockKeys[ri]] !== undefined) {
-                        heartbeatMonitor.setRevision(
-                            lockKeys[ri],
-                            lockRevisions[lockKeys[ri]]
-                        );
-                    }
-                }
-
-                if (
-                    heartbeatMonitor &&
-                    heartbeatMonitor.wait &&
-                    typeof heartbeatMonitor.wait.unref === "function"
-                ) {
-                    heartbeatMonitor.wait.unref();
-                }
+                    lockVersions,
+                    lockServiceIds: lockServiceIdsByKey,
+                    ttlMs: LOCK_TTL_MS,
+                    intervalMs: HEARTBEAT_MS,
+                    traceId,
+                });
 
                 return { lockKeys: lockKeys };
             },
             async function () {
                 if (heartbeatMonitor) {
-                    heartbeatMonitor.stop();
+                    const monitor = heartbeatMonitor;
+                    monitor.stop();
                     heartbeatMonitor = null;
+                    await monitor.wait;
                 }
-                await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockRevisions);
+                // Lock release is centralized in executeBookingSaga's outer finally.
+                // This compensation only stops the heartbeat; it must not unlock twice.
             }
         );
 
@@ -1416,15 +1816,9 @@ export async function executeBookingSaga(unsafePayload) {
                             ""
                     ),
                 };
-                /* P0-MEMBERID: Bookings Writer V2 asocia la reserva al sitio
-                 * miembro cuando contactDetails.memberId esta presente. */
-                if (sessionMemberId) contactDetails.memberId = sessionMemberId;
-
-                const bookingOptions = Object.freeze({
-                    flowControlSettings: Object.freeze({
-                        skipAvailabilityValidation: SKIP_AVAILABILITY_VALIDATION,
-                    }),
-                });
+                if (sessionContactId && _looksLikeGuid(sessionContactId)) {
+                    contactDetails.contactId = sessionContactId;
+                }
 
                 const bookedAddOns = _buildBookedAddOns(detectedAddonIds);
 
@@ -1454,14 +1848,24 @@ export async function executeBookingSaga(unsafePayload) {
                 };
                 if (appointmentNote) bookingBodyF1.internalBusinessNote = appointmentNote;
                 if (bookedAddOns.length > 0) bookingBodyF1.bookedAddOns = bookedAddOns;
-                if (isOnline) bookingBodyF1.selectedPaymentOption = BOOKING_PAYMENT_OPTION_ONLINE;
+                bookingBodyF1.selectedPaymentOption = isOnline
+                    ? BOOKING_PAYMENT_OPTION.ONLINE
+                    : BOOKING_PAYMENT_OPTION.OFFLINE;
 
+                const f1IntentStarted = await updateBookingWriterIntent(
+                    pairToken, "F1", "INTENT",
+                    { writerCallStartedAt: new Date().toISOString() },
+                    traceId
+                );
+                if (!f1IntentStarted?.ok) {
+                    throw createBookingError(ERROR_CODES.DATABASE_ERROR, "Could not persist F1 Writer intent", { traceId, phase: "F1" });
+                }
                 let resF1;
                 try {
-                    resF1 = await _createBookingWithSelectiveElevation(
+                    resF1 = await _createBookingElevated(
                         bookingBodyF1,
-                        bookingOptions,
-                        traceId
+                        undefined,
+                        "F1"
                     );
                 } catch (timeoutErr) {
                     if (timeoutErr && timeoutErr.code === "TIMEOUT") {
@@ -1483,17 +1887,27 @@ export async function executeBookingSaga(unsafePayload) {
 
                 createdBookings.push({
                     bookingId: f1Meta.bookingId,
+                    serviceId: serviceId,
                     revision: f1Meta.revision,
                     status: f1Meta.status,
                     phase: "F1",
                 });
+                const f1IntentCompleted = await updateBookingWriterIntent(
+                    pairToken, "F1", "CREATED",
+                    { bookingId: f1Meta.bookingId, revision: f1Meta.revision, writerStatus: f1Meta.status, writerReturnedAt: new Date().toISOString() },
+                    traceId
+                );
+                if (!f1IntentCompleted?.ok) {
+                    throw createBookingError(ERROR_CODES.DATABASE_ERROR, "Could not persist F1 Writer result", { traceId, phase: "F1", uncertainStep: "CREATE_F1" });
+                }
                 _checkDoubleBookingFlag(bookingF1, "F1", traceId);
+                _assertBookingResourceMatches(bookingF1, "F1", finalResourceId, traceId);
 
                 let bookingF2 = null;
                 let f2Meta = null;
                 let pristineF2 = null;
 
-                if (isDual && f2LocalStart && validatedSlotF2) {
+                if (isDual) {
                     if (heartbeatMonitor) heartbeatMonitor.assertHealthy();
 
                     pristineF2 = await _forceStaffInPristineSlot(
@@ -1519,21 +1933,23 @@ export async function executeBookingSaga(unsafePayload) {
                         bookedEntity: { slot: pristineF2 },
                         contactDetails: contactDetails,
                         totalParticipants: 1,
+                        selectedPaymentOption: BOOKING_PAYMENT_OPTION.OFFLINE,
                     };
                     if (appointmentNote) bookingBodyF2.internalBusinessNote = appointmentNote;
-                    const f2Options = Object.freeze({
-                        flowControlSettings: Object.freeze({
-                            skipAvailabilityValidation: SKIP_AVAILABILITY_VALIDATION,
-                            skipSelectedPaymentOptionValidation: true,
-                        }),
-                    });
-
+                    const f2IntentStarted = await updateBookingWriterIntent(
+                        pairToken, "F2", "INTENT",
+                        { writerCallStartedAt: new Date().toISOString() },
+                        traceId
+                    );
+                    if (!f2IntentStarted?.ok) {
+                        throw createBookingError(ERROR_CODES.DATABASE_ERROR, "Could not persist F2 Writer intent", { traceId, phase: "F2" });
+                    }
                     let resF2;
                     try {
-                        resF2 = await _createBookingWithSelectiveElevation(
+                        resF2 = await _createBookingElevated(
                             bookingBodyF2,
-                            f2Options,
-                            traceId
+                            undefined,
+                            "F2"
                         );
                     } catch (timeoutErr) {
                         if (timeoutErr && timeoutErr.code === "TIMEOUT") {
@@ -1555,11 +1971,21 @@ export async function executeBookingSaga(unsafePayload) {
 
                     createdBookings.push({
                         bookingId: f2Meta.bookingId,
+                        serviceId: linkedPhases,
                         revision: f2Meta.revision,
                         status: f2Meta.status,
                         phase: "F2",
                     });
+                    const f2IntentCompleted = await updateBookingWriterIntent(
+                        pairToken, "F2", "CREATED",
+                        { bookingId: f2Meta.bookingId, revision: f2Meta.revision, writerStatus: f2Meta.status, writerReturnedAt: new Date().toISOString() },
+                        traceId
+                    );
+                    if (!f2IntentCompleted?.ok) {
+                        throw createBookingError(ERROR_CODES.DATABASE_ERROR, "Could not persist F2 Writer result", { traceId, phase: "F2", uncertainStep: "CREATE_F2" });
+                    }
                     _checkDoubleBookingFlag(bookingF2, "F2", traceId);
+                    _assertBookingResourceMatches(bookingF2, "F2", finalResourceId, traceId);
                 }
 
                 return {
@@ -1573,13 +1999,13 @@ export async function executeBookingSaga(unsafePayload) {
                 };
             },
             async function () {
-                await _compensateCreatedBookings(createdBookings, traceId);
+                await _compensateCreatedBookings(createdBookings, traceId, pairToken);
             }
         );
 
         // STEP 3
         saga.addStep(
-            isOnline ? "CreateCheckout" : "ConfirmPresencial",
+            isOnline ? SAGA_STEP_CREATE_CART_V2_CHECKOUT : "ConfirmPresencial",
             async function () {
                 if (heartbeatMonitor) heartbeatMonitor.assertHealthy();
 
@@ -1599,45 +2025,21 @@ export async function executeBookingSaga(unsafePayload) {
                         );
                     }
 
-                    const checkoutPayload = {
-                        lineItems: [
-                            {
-                                catalogReference: {
-                                    appId: APP_IDS.BOOKINGS,
-                                    catalogItemId: bookingF1Id,
-                                    options: {},
-                                },
-                                quantity: 1,
-                            },
-                        ],
-                        channelType: "WEB",
-                    };
-
-                    const checkoutRes = await withTimeout(
-                        function () {
-                            return createCheckoutElevated(checkoutPayload);
-                        },
-                        CHECKOUT_TIMEOUT_MS,
-                        "createCheckout"
-                    );
-
-                    const checkoutUrl = await _executeWithRetry(
-                        function () {
-                            return withTimeout(
-                                function () {
-                                    return getCheckoutUrlElevated(_extractCheckoutId(checkoutRes));
-                                },
-                                API_TIMEOUT_MS,
-                                "getCheckoutUrl"
-                            );
-                        },
-                        2,
-                        300
+                    const checkout = await createBookingCartCheckout(
+                        bookingF1Id,
+                        traceId,
+                        {
+                            memberId: sessionMemberId,
+                            contactId: sessionContactId,
+                        }
                     );
 
                     return {
                         requiresPayment: true,
-                        checkoutUrl: checkoutUrl,
+                        checkoutUrl: checkout.checkoutUrl,
+                        cartId: checkout.cartId,
+                        checkoutTotalAmount: checkout.totalAmount,
+                        checkoutCurrencyCode: checkout.currencyCode,
                         bookingIds: [bookingF1Id],
                     };
                 }
@@ -1660,22 +2062,20 @@ export async function executeBookingSaga(unsafePayload) {
                         300
                     );
 
-                    _checkDoubleBookingFlag(confirmResult, "CONFIRM_" + booking.phase, traceId);
-
-                    booking.status =
-                        _safeTrim(
-                            confirmResult &&
-                                confirmResult.booking &&
-                                confirmResult.booking.bookingStatus
-                        ) ||
-                        _safeTrim(
-                            confirmResult &&
-                                confirmResult.booking &&
-                                confirmResult.booking.status
-                        ) ||
-                        _safeTrim(confirmResult && confirmResult.bookingStatus) ||
-                        _safeTrim(confirmResult && confirmResult.status) ||
-                        BOOKING_STATUS_CONFIRMED;
+                    const confirmedBooking = (confirmResult && confirmResult.booking) || confirmResult;
+                    _checkDoubleBookingFlag(confirmedBooking, "CONFIRM_" + booking.phase, traceId);
+                    _assertBookingResourceMatches(confirmedBooking, "CONFIRM_" + booking.phase, finalResourceId, traceId);
+                    const confirmedStatus = _safeTrim(
+                        confirmedBooking && (confirmedBooking.status || confirmedBooking.bookingStatus)
+                    ).toUpperCase();
+                    if (confirmedStatus !== BOOKING_STATUS_CONFIRMED.toUpperCase()) {
+                        throw createBookingError(
+                            "BOOKING_NOT_CONFIRMED",
+                            "Wix did not confirm booking " + booking.phase + ".",
+                            { traceId: traceId, phase: booking.phase, bookingId: booking.bookingId, status: confirmedStatus || null }
+                        );
+                    }
+                    booking.status = confirmedStatus;
                 }
 
                 return {
@@ -1698,7 +2098,7 @@ export async function executeBookingSaga(unsafePayload) {
                 if (heartbeatMonitor) heartbeatMonitor.assertHealthy();
 
                 const checkoutStepName = isOnline
-                    ? "CreateCheckout"
+                    ? SAGA_STEP_CREATE_CART_V2_CHECKOUT
                     : "ConfirmPresencial";
                 let checkoutStepResult = null;
                 let createBookingsResult = {};
@@ -1711,6 +2111,8 @@ export async function executeBookingSaga(unsafePayload) {
 
                 const resolvedCheckoutUrl =
                     (checkoutStepResult && checkoutStepResult.checkoutUrl) || null;
+                const resolvedCartId =
+                    (checkoutStepResult && checkoutStepResult.cartId) || null;
 
                 let bookingF1Id = null;
                 let bookingF2Id = null;
@@ -1770,11 +2172,12 @@ export async function executeBookingSaga(unsafePayload) {
                             ""
                     ),
                 };
-                /* P0-MEMBERID: persistencia con ownership desde la creacion.
-                 * _minimizeContactDetails (bookingCore) conserva memberId. */
                 if (sessionMemberId) persistedContactDetails.memberId = sessionMemberId;
+                if (sessionContactId && _looksLikeGuid(sessionContactId)) {
+                    persistedContactDetails.contactId = sessionContactId;
+                }
 
-                await _persistBooking(
+                const persistedF1 = await _persistBooking(
                     {
                         bookingId: bookingF1Id,
                         revision: revisionF1,
@@ -1789,6 +2192,9 @@ export async function executeBookingSaga(unsafePayload) {
                         totalAmount: amountSnapshot.totalAmount,
                         pairToken: pairToken,
                         contactDetails: persistedContactDetails,
+                        privacyNoticeVersion: unsafePayload?.privacyNoticeVersion || null,
+                        privacyNoticeAcceptedAt: unsafePayload?.privacyNoticeAcceptedAt || null,
+                        privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,
                         meta: {
                             totalAmount: amountSnapshot.totalAmount,
                             amountSource: amountSnapshot.amountSource,
@@ -1802,6 +2208,8 @@ export async function executeBookingSaga(unsafePayload) {
                             f2Start: f2LocalStart || null,
                             f2End: f2LocalEnd || null,
                             checkoutUrl: resolvedCheckoutUrl,
+                            // Exact Cart V2 identity is the join key for Wix abandoned-checkout reconciliation.
+                            ...(resolvedCartId ? { cartId: resolvedCartId } : {}),
                             addOnIds: detectedAddonIds,
                             channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                             locationType: "OWNER_BUSINESS",
@@ -1811,6 +2219,18 @@ export async function executeBookingSaga(unsafePayload) {
                     },
                     traceId
                 );
+                if (
+                    !persistedF1?.item ||
+                    _safeTrim(persistedF1.item.bookingId) !== bookingF1Id ||
+                    _safeTrim(persistedF1.item.pairToken) !== pairToken ||
+                    _safeTrim(persistedF1.item.resourceId) !== finalResourceId
+                ) {
+                    throw createBookingError(
+                        "CITA_PERSIST_FAILED",
+                        "F1 booking record was not persisted with the expected booking, pair and staff identifiers.",
+                        { traceId: traceId, bookingId: bookingF1Id }
+                    );
+                }
 
                 if (isDual && bookingF2Id) {
                     let scheduleIdF2 = _isGuidOrNull(createBookingsResult.scheduleIdF2);
@@ -1828,7 +2248,7 @@ export async function executeBookingSaga(unsafePayload) {
                         );
                     }
 
-                    await _persistBooking(
+                    const persistedF2 = await _persistBooking(
                         {
                             bookingId: bookingF2Id,
                             revision: revisionF2,
@@ -1843,6 +2263,9 @@ export async function executeBookingSaga(unsafePayload) {
                             totalAmount: 0,
                             pairToken: pairToken,
                             contactDetails: persistedContactDetails,
+                            privacyNoticeVersion: unsafePayload?.privacyNoticeVersion || null,
+                            privacyNoticeAcceptedAt: unsafePayload?.privacyNoticeAcceptedAt || null,
+                            privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,
                             meta: {
                                 totalAmount: 0,
                                 amountSource: "INTERNAL_F2_NO_FEE",
@@ -1861,12 +2284,25 @@ export async function executeBookingSaga(unsafePayload) {
                         },
                         traceId
                     );
+                    if (
+                        !persistedF2?.item ||
+                        _safeTrim(persistedF2.item.bookingId) !== bookingF2Id ||
+                        _safeTrim(persistedF2.item.pairToken) !== pairToken ||
+                        _safeTrim(persistedF2.item.resourceId) !== finalResourceId
+                    ) {
+                        throw createBookingError(
+                            "CITA_PERSIST_FAILED",
+                            "F2 booking record was not persisted with the expected booking, pair and staff identifiers.",
+                            { traceId: traceId, bookingId: bookingF2Id }
+                        );
+                    }
                 }
 
                 return {
                     bookingF1Id: bookingF1Id,
                     bookingF2Id: bookingF2Id || null,
                     resolvedCheckoutUrl: resolvedCheckoutUrl,
+                    resolvedCartId: resolvedCartId,
                     citaStatus: citaStatus,
                     isOnline: isOnline,
                     revisionF1: revisionF1,
@@ -1903,6 +2339,8 @@ export async function executeBookingSaga(unsafePayload) {
                 requiresPayment: isOnline,
                 checkoutUrl:
                     (persistStepResult && persistStepResult.resolvedCheckoutUrl) || null,
+                cartId:
+                    (persistStepResult && persistStepResult.resolvedCartId) || null,
                 status: (persistStepResult && persistStepResult.citaStatus) || citaStatus,
                 paymentStatus: paymentStatus,
                 channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
@@ -1938,6 +2376,7 @@ export async function executeBookingSaga(unsafePayload) {
                         controlType: CONTROL_TYPE.SYSTEM_FLAG,
                         dedupeKey: "COMPLETION_RETRY_" + pairToken,
                         bookingId: finalResult.bookingId || "",
+                        serviceId: serviceId,
                         payload: {
                             compensationKind: "COMPLETION_RETRY",
                             pairToken: pairToken,
@@ -1957,11 +2396,12 @@ export async function executeBookingSaga(unsafePayload) {
                 }
 
                 return {
-                    status: "SUCCESS",
-                    data: Object.assign({}, finalResult, {
-                        reconciliationPending: true,
-                    }),
-                    error: null,
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "BOOKING_RECONCILIATION_PENDING",
+                        message: "La reserva se ha creado, pero su cierre interno está pendiente de verificación. No repitas la operación.",
+                    },
                 };
             }
 
@@ -1994,31 +2434,35 @@ export async function executeBookingSaga(unsafePayload) {
 
             return { status: "SUCCESS", data: finalResult, error: null };
         } catch (sagaErr) {
-            try {
-                const normSaga = normalizeError(sagaErr);
-                const uncertainStep =
-                    (normSaga.details && normSaga.details.uncertainStep) || null;
-                if (uncertainStep) {
-                    await markTransactionResultUnknown(pairToken, uncertainStep, traceId);
-                } else {
-                    await _failTransaction(
-                        pairToken,
-                        (normSaga && normSaga.code) || "SAGA_FAILED"
-                    );
+            if (transactionStarted && pairToken) {
+                try {
+                    const normSaga = normalizeError(sagaErr);
+                    const uncertainStep =
+                        (normSaga.details && normSaga.details.uncertainStep) || null;
+                    if (uncertainStep) {
+                        await markTransactionResultUnknown(pairToken, uncertainStep, traceId);
+                    } else {
+                        await _failTransaction(
+                            pairToken,
+                            (normSaga && normSaga.code) || "SAGA_FAILED"
+                        );
+                    }
+                } catch (failErr) {
+                    log.warn("_failTransaction could not be recorded", {
+                        pairToken: pairToken,
+                        traceId: traceId,
+                        error: failErr && failErr.message,
+                    });
                 }
-            } catch (failErr) {
-                log.warn("_failTransaction could not be recorded", {
-                    pairToken: pairToken,
-                    traceId: traceId,
-                    error: failErr && failErr.message,
-                });
             }
             throw sagaErr;
         }
     } catch (error) {
         const norm = normalizeError(error);
+        const resultUncertain = Boolean(norm.details && norm.details.uncertainStep);
         log.error("executeBookingSaga failed", {
             code: norm.code,
+            resultUncertain,
             error: norm.message,
             traceId: traceId,
         });
@@ -2026,8 +2470,14 @@ export async function executeBookingSaga(unsafePayload) {
             status: "ERROR",
             data: null,
             error: {
-                code: norm.code || ERROR_CODES.UNKNOWN_ERROR,
-                message: norm.message,
+                // Do not expose an ordinary retryable failure when the Writer
+                // side effect may have succeeded but its response was lost.
+                code: resultUncertain
+                    ? "BOOKING_STATUS_UNCERTAIN"
+                    : norm.code || ERROR_CODES.UNKNOWN_ERROR,
+                message: resultUncertain
+                    ? "Booking result is uncertain; reconciliation is required."
+                    : norm.message,
             },
         };
     } finally {
@@ -2035,6 +2485,6 @@ export async function executeBookingSaga(unsafePayload) {
             heartbeatMonitor.stop();
             heartbeatMonitor = null;
         }
-        await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockRevisions);
+        await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens);
     }
 }

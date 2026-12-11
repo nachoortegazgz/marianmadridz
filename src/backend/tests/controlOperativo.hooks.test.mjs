@@ -1,7 +1,5 @@
 /**
- * controlOperativo.hooks.test.mjs
- * FASE 3 SSOT v7.0 (BIBLIA 12 / ADR-05): validacion condicional de hooks
- * ControlOperativo: WEBHOOK_EVENT append-only, resto purgable.
+ * ControlOperativo CMS boundary contracts.
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -10,67 +8,382 @@ import {
   ControlOperativo_beforeInsert,
   ControlOperativo_beforeUpdate,
   ControlOperativo_beforeRemove,
+  readControlPayload,
 } from "../data.js";
-import { CONTROL_TYPE, CONTROL_STATUS } from "../internalConfig.js";
+import {
+  CONTROL_TYPE,
+  CONTROL_STATUS,
+  WEBHOOK_CLAIM_STATUS,
+  OPERATIONAL_COLLECTIONS,
+  TPV_RUNTIME_POLICY,
+} from "../internalConfig.js";
+import { wixDataMock } from "./loader.mjs";
 
-function _base(controlType) {
+const COLLECTION = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+const RESOURCE_ID = "11111111-1111-4111-8111-111111111111";
+
+function base(controlType) {
   return {
     controlType,
     dedupeKey: `${controlType}:unit-test-key`,
     status: CONTROL_STATUS.ACTIVE,
     traceId: "trace-unit-001",
+    payload: {},
   };
 }
 
-describe("ControlOperativo hooks (ADR-05)", () => {
-  it("DATA-05: beforeInsert es passthrough (schema vive en bookingCore/events)", () => {
-    /* SSOT v13.0-MINIMAL: las validaciones de controlType/dedupeKey/status se
-       eliminaron del hook CMS porque ya se aplican en el punto de uso
-       (bookingCore, events.js). El hook solo conserva la guardia append-only
-       de WEBHOOK_EVENT. Este test sella la decision de eliminacion. */
-    const ok = _base(CONTROL_TYPE.SLOT_LOCK);
-    assert.strictEqual(ControlOperativo_beforeInsert(ok), ok);
-    const bad = { ..._base("NOT_A_TYPE"), controlType: "NOT_A_TYPE" };
-    assert.doesNotThrow(() => ControlOperativo_beforeInsert(bad));
-  });
+function seed(record) {
+  wixDataMock._reset();
+  wixDataMock._seed(COLLECTION, [record]);
+}
 
-  it("WEBHOOK_EVENT es append-only: update prohibido", () => {
-    const rec = _base(CONTROL_TYPE.WEBHOOK_EVENT);
-    assert.throws(
-      () => ControlOperativo_beforeUpdate(rec, { original: rec }),
-      /append-only/,
-    );
-  });
-
-  it("WEBHOOK_EVENT es append-only: remove prohibido", () => {
-    const rec = _base(CONTROL_TYPE.WEBHOOK_EVENT);
-    assert.throws(() => ControlOperativo_beforeRemove(rec), /append-only/);
-  });
-
-  it("Subtipos purgables (SLOT_LOCK/DUAL_CACHE) permiten update/remove", () => {
-    for (const t of [CONTROL_TYPE.SLOT_LOCK, CONTROL_TYPE.DUAL_CACHE, CONTROL_TYPE.DAYS_CACHE, CONTROL_TYPE.DISPLAY_TOKEN]) {
-      const rec = { ..._base(t), expiresAt: new Date(Date.now() + 60000) };
-      assert.doesNotThrow(() => ControlOperativo_beforeUpdate(rec, { original: rec }));
-      assert.doesNotThrow(() => ControlOperativo_beforeRemove(rec));
+describe("ControlOperativo hooks", () => {
+  it("rejects root fields absent from the live Wix schema", () => {
+    for (const field of ["pairToken", "maxAttempts", "alertType", "severity", "message", "operationDate"]) {
+      const candidate = { ...base(CONTROL_TYPE.SYSTEM_FLAG), [field]: "legacy-root-field" };
+      assert.throws(
+        () => ControlOperativo_beforeInsert(candidate),
+        /absent from live CMS schema/
+      );
     }
   });
 
-  it("CONTROL_TYPE cubre los subtipos del esquema objetivo", () => {
-    /* SSOT-FIX (2026-10-13): el enum canónico de internalConfig es la fuente
-       de verdad. BOOKING_TX quedo retirado (crons.js linea 509 confirma que
-       no tiene productores ni consumidores activos). Se verifican ademas los
-       tres subtipos con productores reales en codigo activo: IDEMPOTENCY
-       (bookingCore v5013), SYSTEM_FLAG (bookingSaga v5013) y DEDUPE_KEY. */
-    /* SSOT v13.0 (2026-10-19): RATE_LIMIT y DEDUPE_KEY erradicados del enum
-       (sin productores verificados). DISPLAY_TOKEN anadido: productor activo
-       en reservas.web.js. Contrato canonico = 9 subtipos. */
-    const expected = [
-      "SLOT_LOCK", "WEBHOOK_EVENT", "IDEMPOTENCY",
-      "SYSTEM_FLAG",
-      "COMPENSATION", "ALERT", "DAYS_CACHE", "DUAL_CACHE",
-      "DISPLAY_TOKEN",
+  it("rejects missing, null, array and primitive payloads required by live CMS schema", () => {
+    for (const payload of [undefined, null, [], "not-an-object", 1]) {
+      const candidate = { ...base(CONTROL_TYPE.SLOT_LOCK), resourceId: RESOURCE_ID,
+        expiresAt: new Date(Date.now() + 60000), payload };
+      assert.throws(
+        () => ControlOperativo_beforeInsert(candidate),
+        /payload OBJECT/
+      );
+    }
+    const valid = { ...base(CONTROL_TYPE.SLOT_LOCK), resourceId: RESOURCE_ID,
+      expiresAt: new Date(Date.now() + 60000), payload: {} };
+    assert.equal(ControlOperativo_beforeInsert(valid), valid);
+  });
+
+  it("validates inserts and all type-specific required fields", () => {
+    const validLock = {
+      ...base(CONTROL_TYPE.SLOT_LOCK),
+      resourceId: RESOURCE_ID,
+      expiresAt: new Date(Date.now() + 60000),
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(validLock), validLock);
+
+    const validDisplayToken = {
+      ...base(CONTROL_TYPE.DISPLAY_TOKEN),
+      bookingId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      attempts: 0,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: { maxAttempts: 3 },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(validDisplayToken), validDisplayToken);
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...validDisplayToken, payload: {} }),
+      /maxAttempts/
+    );
+
+    const validClaim = {
+      ...base(CONTROL_TYPE.WEBHOOK_CLAIM),
+      eventId: "wix-event-001",
+      eventType: "BOOKING_CONFIRMED",
+      status: WEBHOOK_CLAIM_STATUS.IN_PROGRESS,
+      version: 1,
+      attempts: 1,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: { eventType: "BOOKING_CONFIRMED" },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(validClaim), validClaim);
+
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...validClaim, attempts: undefined }),
+      /attempts/
+    );
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...validClaim, expiresAt: undefined }),
+      /expiresAt/
+    );
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...validClaim, ownerToken: "retired-token" }),
+      /ownerToken/
+    );
+
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...base("INVALID_TYPE") }),
+      /controlType/
+    );
+    assert.throws(
+      () => ControlOperativo_beforeInsert(base(CONTROL_TYPE.WEBHOOK_EVENT)),
+      /eventId/
+    );
+    const validEvent = {
+      ...base(CONTROL_TYPE.WEBHOOK_EVENT),
+      eventId: "wix-event-002",
+      eventType: "BOOKING_CONFIRMED",
+      processedAt: new Date(),
+      payload: { eventType: "BOOKING_CONFIRMED" },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(validEvent), validEvent);
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...validEvent, eventType: undefined }),
+      /eventType/
+    );
+    assert.throws(
+      () => ControlOperativo_beforeInsert({ ...validEvent, processedAt: undefined }),
+      /processedAt/
+    );
+    assert.throws(
+      () => ControlOperativo_beforeInsert({
+        ...base(CONTROL_TYPE.SLOT_LOCK),
+        expiresAt: new Date(Date.now() + 60000),
+      }),
+      /resourceId/
+    );
+    assert.throws(
+      () => ControlOperativo_beforeInsert({
+        ...base(CONTROL_TYPE.SLOT_LOCK),
+        resourceId: RESOURCE_ID,
+        expiresAt: "not-a-date",
+      }),
+      /expiresAt/
+    );
+
+    const reservationLock = {
+      ...base(CONTROL_TYPE.SLOT_LOCK),
+      dedupeKey: "slot_test_" + RESOURCE_ID + "_29900000_29900060",
+      resourceId: RESOURCE_ID,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: {
+        slotStart: new Date("2026-11-27T08:00:00.000Z"),
+        slotEnd: new Date("2026-11-27T09:00:00.000Z"),
+      },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(reservationLock), reservationLock);
+    for (const payload of [
+      {},
+      { slotStart: new Date("2026-11-27T09:00:00.000Z"), slotEnd: new Date("2026-11-27T08:00:00.000Z") },
+      { slotStart: "invalid", slotEnd: new Date("2026-11-27T09:00:00.000Z") },
+    ]) {
+      assert.throws(
+        () => ControlOperativo_beforeInsert({ ...reservationLock, payload }),
+        /payload\.slotStart and payload\.slotEnd/
+      );
+    }
+  });
+
+  it("merges partial updates with the persisted record before validating", async () => {
+    const original = {
+      _id: "lock-1",
+      ...base(CONTROL_TYPE.SLOT_LOCK),
+      resourceId: RESOURCE_ID,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: { owner: "saga" },
+    };
+    seed(original);
+
+    const updated = await ControlOperativo_beforeUpdate({
+      _id: original._id,
+      status: CONTROL_STATUS.COMPLETED,
+    });
+
+    assert.equal(updated.controlType, CONTROL_TYPE.SLOT_LOCK);
+    assert.equal(updated.resourceId, RESOURCE_ID);
+    assert.equal(updated.dedupeKey, original.dedupeKey);
+    assert.equal(updated.traceId, original.traceId);
+    assert.deepEqual(updated.payload, original.payload);
+    assert.equal(updated.status, CONTROL_STATUS.COMPLETED);
+  });
+
+  it("rejects partial updates that break a type-specific invariant", async () => {
+    const original = {
+      _id: "lock-2",
+      ...base(CONTROL_TYPE.SLOT_LOCK),
+      resourceId: RESOURCE_ID,
+      expiresAt: new Date(Date.now() + 60000),
+    };
+    seed(original);
+
+    await assert.rejects(
+      ControlOperativo_beforeUpdate({
+        _id: original._id,
+        resourceId: "",
+      }),
+      /resourceId/
+    );
+  });
+
+  it("accepts the scoped TPV SANDBOX refund lock as a canonical mutable control type", async () => {
+    const original = {
+      _id: "tpv-refund-lock-1",
+      ...base(CONTROL_TYPE.TPV_REFUND_LOCK),
+      dedupeKey: "TPV_REFUND:" + "a".repeat(32),
+      version: 0,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: {
+        saleId: "sale-test-001",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(original), original);
+    seed(original);
+    const updated = await ControlOperativo_beforeUpdate({
+      _id: original._id,
+      status: "RELEASED",
+      version: 1,
+    });
+    assert.equal(updated.controlType, CONTROL_TYPE.TPV_REFUND_LOCK);
+    assert.equal(updated.status, "RELEASED");
+    assert.equal(updated.version, 1);
+  });
+
+  it("accepts the scoped TPV SANDBOX session lock as a canonical mutable control type", async () => {
+    const original = {
+      _id: "tpv-session-lock-1",
+      ...base(CONTROL_TYPE.TPV_SESSION_LOCK),
+      dedupeKey: "TPV_SESSION:" + "b".repeat(32),
+      version: 0,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: {
+        sessionId: "TPV-SESSION-20261202",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
+    };
+    assert.deepEqual(ControlOperativo_beforeInsert(original), original);
+    seed(original);
+    const updated = await ControlOperativo_beforeUpdate({
+      _id: original._id,
+      status: "RELEASED",
+      version: 1,
+    });
+    assert.equal(updated.controlType, CONTROL_TYPE.TPV_SESSION_LOCK);
+    assert.equal(updated.status, "RELEASED");
+    assert.equal(updated.version, 1);
+  });
+
+  it("rejects incomplete or mistyped TPV ControlOperativo locks", () => {
+    const validRefundLock = {
+      _id: "tpv-refund-lock-contract",
+      ...base(CONTROL_TYPE.TPV_REFUND_LOCK),
+      dedupeKey: "TPV_REFUND:" + "c".repeat(32),
+      version: 0,
+      expiresAt: new Date(Date.now() + 60000),
+      payload: {
+        saleId: "sale-contract-001",
+        sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
+        siteId: TPV_RUNTIME_POLICY.SITE_ID,
+      },
+    };
+    assert.doesNotThrow(() => ControlOperativo_beforeInsert(validRefundLock));
+
+    const invalidCases = [
+      [{ ...validRefundLock, payload: { ...validRefundLock.payload, saleId: "" } }, /saleId/],
+      [{ ...validRefundLock, status: "COMPLETED" }, /status/],
+      [{ ...validRefundLock, version: "0" }, /version.*NUMBER/],
+      [{ ...validRefundLock, dedupeKey: "TPV_REFUND:invalid" }, /dedupeKey format/],
+      [{ ...validRefundLock, payload: { ...validRefundLock.payload, sourceType: "SYNTHETIC" } }, /sourceType\/siteId mismatch/],
+      [{ ...validRefundLock, payload: { ...validRefundLock.payload, siteId: "00000000-0000-4000-8000-000000000000" } }, /sourceType\/siteId mismatch/],
     ];
-    const values = Object.values(CONTROL_TYPE).sort();
-    assert.deepEqual(values, expected.sort());
+    for (const [candidate, expected] of invalidCases) {
+      assert.throws(() => ControlOperativo_beforeInsert(candidate), expected);
+    }
+  });
+
+  it("keeps TPV audit events append-only", async () => {
+    const original = {
+      _id: "tpv-audit-event-1",
+      ...base(CONTROL_TYPE.TPV_AUDIT_EVENT),
+      eventId: "tpv-audit-event-1",
+      eventType: "QA_SYNTHETIC_DISPOSITION",
+      payload: { action: "QA_SYNTHETIC_DISPOSITION" },
+    };
+    seed(original);
+    await assert.rejects(
+      ControlOperativo_beforeUpdate({
+        _id: original._id,
+        status: CONTROL_STATUS.CLOSED,
+      }),
+      (error) => error?.code === "TPV_AUDIT_EVENT_APPEND_ONLY"
+    );
+  });
+
+  it("keeps webhook-event evidence immutable", async () => {
+    const original = {
+      _id: "event-1",
+      ...base(CONTROL_TYPE.WEBHOOK_EVENT),
+      eventId: "wix-event-1",
+      eventType: "BOOKING_CONFIRMED",
+      processedAt: new Date(),
+    };
+    seed(original);
+
+    await assert.rejects(
+      ControlOperativo_beforeUpdate({
+        _id: original._id,
+        status: CONTROL_STATUS.CLOSED,
+      }),
+      (error) => error?.code === "WEBHOOK_EVENT_APPEND_ONLY"
+    );
+
+    await assert.rejects(
+      ControlOperativo_beforeUpdate({
+        _id: original._id,
+        controlType: CONTROL_TYPE.SLOT_LOCK,
+        resourceId: RESOURCE_ID,
+        expiresAt: new Date(Date.now() + 60000),
+      }),
+      (error) => error?.code === "WEBHOOK_EVENT_APPEND_ONLY"
+    );
+  });
+
+  it("rejects removal of webhook-event evidence", async () => {
+    const original = {
+      _id: "event-2",
+      ...base(CONTROL_TYPE.WEBHOOK_EVENT),
+      eventId: "wix-event-2",
+    };
+    seed(original);
+
+    await assert.rejects(
+      ControlOperativo_beforeRemove(original._id),
+      (error) => error?.code === "CMS_DELETE_PROHIBITED"
+    );
+  });
+
+  it("prohibits deletion of an expiring operational lock", async () => {
+    const original = {
+      _id: "lock-3",
+      ...base(CONTROL_TYPE.SLOT_LOCK),
+      resourceId: RESOURCE_ID,
+      expiresAt: new Date(Date.now() + 60000),
+    };
+    seed(original);
+
+    await assert.rejects(
+      ControlOperativo_beforeRemove(original._id),
+      (error) => error?.code === "CMS_DELETE_PROHIBITED"
+    );
+  });
+
+  it("reads only the canonical structured payload", () => {
+    assert.deepEqual(
+      readControlPayload({ _id: "canonical-control-1", payload: { status: "ACTIVE" } }),
+      { status: "ACTIVE" }
+    );
+    assert.deepEqual(
+      readControlPayload({ _id: "retired-control-1", payloadJson: '{"status":"ACTIVE"}' }),
+      {}
+    );
+  });
+
+  it("keeps the canonical control type set", () => {
+    const expected = [
+      "SLOT_LOCK", "WEBHOOK_CLAIM", "WEBHOOK_EVENT", "IDEMPOTENCY", "RATE_LIMIT",
+      "SYSTEM_FLAG", "DEDUPE_KEY", "LEDGER_IDEMPOTENCY",
+      "COMPENSATION", "ALERT", "DAYS_CACHE", "DUAL_CACHE",
+      "DISPLAY_TOKEN", "TPV_AUDIT_EVENT", "TPV_PHYSICAL_LEDGER_LOCK", "TPV_REFUND_LOCK", "TPV_SESSION_LOCK",
+    ];
+    assert.deepEqual(Object.values(CONTROL_TYPE).sort(), expected.sort());
   });
 });

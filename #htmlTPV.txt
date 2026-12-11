@@ -1,0 +1,3668 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TPV Marian Madrid</title>
+<!-- Acceso a página y pestaña de menú: roles nativos Wix Members ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. Sin filtros adicionales por usuario o rol en HTML/backend TPV. -->
+<style>
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --line: #e6e2dc;
+  --ink: #1d1b19;
+  --muted: #777777;
+  --brand: #b08d57;
+  --danger: #a2362a;
+  --ok: #2e7d32;
+  --warning: #fff3cd;
+  --warning-ink: #795600;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px Arial, sans-serif;
+}
+.shell { max-width: 1500px; margin: auto; }
+.top, .bar, .panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.top, .bar {
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--brand); color: #fff;
+  display: grid; place-items: center; font-weight: 700;
+}
+.status { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--muted);
+}
+.dot.ok { background: var(--ok); }
+.dot.error { background: var(--danger); }
+.session-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.session-bar .field { min-width: 180px; }
+.field {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.btn {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  min-height: 48px;
+  transition: background .15s;
+}
+.btn:hover { background: #f5f3f0; }
+.btn.primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+.btn.primary:hover { background: #9a7a4a; }
+.btn.danger {
+  background: #fdecea;
+  color: var(--danger);
+  border-color: #f5c6c0;
+}
+.btn.warning {
+  background: var(--warning);
+  color: var(--warning-ink);
+  border-color: #f0e0a0;
+}
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.grid {
+  display: grid;
+  grid-template-columns: 40% 60%;
+  gap: 14px;
+}
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: 1fr; }
+}
+.panel { padding: 18px; }
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.tabs .btn { flex: 1; min-height: 44px; padding: 10px; }
+.catalog-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 340px; overflow-y: auto;
+}
+.catalog-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  background: #fff;
+}
+.catalog-item:hover { background: #faf9f7; }
+.catalog-item .price { font-weight: 700; color: var(--brand); }
+.ticket-lines {
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 120px; max-height: 300px; overflow-y: auto;
+  margin-bottom: 12px;
+}
+.ticket-line {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+.ticket-line .qty { display: flex; gap: 6px; align-items: center; }
+.ticket-line .qty button {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--line); background: #fff;
+  cursor: pointer; font-size: 18px; line-height: 1;
+}
+.totals {
+  border-top: 2px solid var(--line);
+  padding-top: 12px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.totals .row {
+  display: flex; justify-content: space-between;
+}
+.totals .total {
+  font-size: 20px; font-weight: 700;
+}
+.payment-methods {
+  display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
+}
+.payment-methods .btn { flex: 1; min-height: 44px; padding: 10px; }
+.payment-methods .btn.active {
+  background: var(--brand); color: #fff; border-color: var(--brand);
+}
+.payment-input {
+  display: flex; gap: 8px; align-items: center;
+  margin-bottom: 12px; flex-wrap: wrap;
+}
+.payment-input .field { flex: 1; min-width: 120px; }
+.quick-cash { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.quick-cash .btn { min-height: 44px; padding: 8px 14px; }
+.operations-panel .btn { min-height: 48px; }
+.operations-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.operations-grid .btn { width: 100%; }
+.bottom-bar {
+  margin-top: 14px;
+  display: flex; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+}
+.bottom-bar .btn { flex: 1; min-width: 160px; }
+/* Modales */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center;
+  padding: 16px;
+  background: rgba(0,0,0,.45);
+}
+.modal-backdrop.hidden { display: none; }
+.modal {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgba(0,0,0,.2);
+}
+.modal .head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 16px;
+}
+.modal .head h2 { margin: 0; font-size: 18px; }
+.modal .body { display: flex; flex-direction: column; gap: 12px; }
+.modal .actions {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 20px;
+}
+.modal .actions .btn { min-width: 100px; }
+.cash-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px solid #e8b4ad;
+  border-radius: 12px;
+  background: #fff0ee;
+  color: #842b24;
+  font-size: 13px;
+}
+.cash-sync-banner[hidden] { display: none; }
+.cash-sync-banner .btn { min-height: 40px; padding: 8px 12px; }
+/* Selector de cliente: el único modal que adapta su scroll al viewport del iframe. */
+.modal-backdrop.customer-picker {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  padding:
+    max(var(--customer-picker-top, 12px), env(safe-area-inset-top))
+    12px
+    max(12px, env(safe-area-inset-bottom));
+  align-items: flex-start;
+  justify-items: center;
+}
+.modal-backdrop.customer-picker .modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--customer-picker-top, 12px) - 24px);
+  min-height: 0;
+  overflow: hidden;
+}
+.modal-backdrop.customer-picker .modal .body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.hidden { display: none; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: #fff; padding: 12px 20px;
+  border-radius: 8px; font-size: 13px; z-index: 200;
+  display: flex; align-items: flex-start; gap: 12px;
+  max-width: min(90vw, 720px);
+  opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+.toast.show { opacity: 1; pointer-events: auto; }
+.toast-dismiss {
+  flex: none; border: 0; padding: 0; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.toast-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .ticket-receipt {
+    width: 100%; max-width: 430px; margin: 0 auto; padding: 18px;
+    border: 1px dashed var(--line); color: var(--ink);
+    font: 13px/1.45 "Courier New", monospace;
+  }
+  .ticket-receipt h3, .ticket-receipt p { margin: 4px 0; }
+  .ticket-receipt .ticket-divider { border-top: 1px dashed var(--line); margin: 10px 0; }
+  .ticket-receipt .ticket-row { display:flex; justify-content:space-between; gap:12px; }
+  @media print {
+    body * { visibility: hidden !important; }
+    #modalBackdrop:not(.hidden), #modalBackdrop:not(.hidden) * { visibility: visible !important; }
+    #modalBackdrop:not(.hidden) { position:absolute; inset:0; display:block; padding:0; background:#fff; }
+    #modalBackdrop:not(.hidden) .modal {
+      width:80mm; max-width:80mm; max-height:none; margin:0 auto; padding:5mm;
+      border:0; border-radius:0; box-shadow:none; overflow:visible;
+    }
+    #modalBackdrop .head, #modalBackdrop .actions, #modalBackdrop #printTicketX, #modalBackdrop #printOpeningTicket { display:none !important; }
+    .ticket-receipt { border:0; max-width:none; padding:0; }
+  }
+
+/* Marian Madrid · TPV premium desk */
+:root {
+  --bg: #f4f1ed;
+  --surface: #ffffff;
+  --line: #e8e1d8;
+  --ink: #171512;
+  --muted: #81786f;
+  --brand: #b99a62;
+  --danger: #a63d42;
+  --ok: #2f7658;
+  --warning: #f7edf0;
+  --warning-ink: #74434d;
+  --radius: 16px;
+  color-scheme: light;
+}
+body {
+  padding: clamp(12px, 2vw, 28px);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(185,154,98,.12), transparent 34rem),
+    var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+  letter-spacing: .005em;
+}
+.shell { max-width: 1680px; }
+.top {
+  min-height: 78px;
+  padding: 18px 24px;
+  background: #171512;
+  border: 1px solid #29251f;
+  border-radius: 18px;
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(23,21,18,.12);
+}
+.top .brand { gap: 14px; }
+.top .brand strong {
+  display: block;
+  color: #fff;
+  font: 600 18px/1.2 Georgia, "Times New Roman", serif;
+  letter-spacing: .02em;
+}
+.top .status { color: #d7d0c5; }
+.top .logo {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(232,208,158,.45);
+  background: linear-gradient(145deg, #d0b77f, #9b7944);
+  color: #171512;
+  font: 700 14px Georgia, serif;
+  letter-spacing: .04em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+.top #cashStatus.ok { background: #67b58a; box-shadow: 0 0 0 4px rgba(103,181,138,.12); }
+.bar {
+  min-height: 66px;
+  padding: 14px 18px;
+  border-color: #e8e1d8;
+  box-shadow: 0 5px 18px rgba(23,21,18,.045);
+}
+.session-bar { gap: 10px 16px; }
+.session-bar > span:first-child { font-size: 13px; color: var(--muted); }
+.session-bar > span:first-child strong { color: var(--ink); font-size: 14px; }
+.session-bar .field { min-width: 170px; }
+.field {
+  min-height: 44px;
+  padding: 10px 13px;
+  border-color: #ded6cb;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.field:focus {
+  outline: none;
+  border-color: #b99a62;
+  box-shadow: 0 0 0 3px rgba(185,154,98,.16);
+}
+.btn {
+  min-height: 46px;
+  padding: 11px 15px;
+  border: 1px solid #e4ddd4;
+  border-radius: 10px;
+  background: #fff;
+  color: #28231d;
+  font-weight: 600;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.btn:hover:not(:disabled) {
+  background: #f8f5f0;
+  border-color: #cbb88f;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(23,21,18,.06);
+}
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:focus-visible, .ticket-line .qty button:focus-visible {
+  outline: 3px solid rgba(185,154,98,.38);
+  outline-offset: 2px;
+}
+.btn.primary {
+  background: #191713;
+  border-color: #191713;
+  color: #f0d9a8;
+  box-shadow: 0 5px 14px rgba(23,21,18,.12);
+}
+.btn.primary:hover:not(:disabled) { background: #30291f; border-color: #b99a62; }
+.btn.danger {
+  background: #fbf0f0;
+  color: #963c42;
+  border-color: #efd1d2;
+}
+.btn.warning {
+  background: #f7edf0;
+  color: #74434d;
+  border-color: #ead4d9;
+}
+.btn:disabled { opacity: .46; filter: saturate(.55); box-shadow: none; transform: none; }
+.grid {
+  grid-template-columns: minmax(320px, .88fr) minmax(440px, 1.12fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel {
+  padding: clamp(16px, 1.7vw, 24px);
+  border-color: #e9e2d9;
+  border-radius: 16px;
+  box-shadow: 0 7px 24px rgba(23,21,18,.045);
+}
+.panel h2 {
+  margin-bottom: 16px;
+  color: #252019;
+  font: 600 19px/1.25 Georgia, "Times New Roman", serif;
+  letter-spacing: .005em;
+}
+.tabs { gap: 7px; }
+.tabs .btn { min-height: 42px; padding: 9px 11px; font-size: 12px; }
+.tabs .btn.active, .payment-methods .btn.active {
+  background: #211d17;
+  border-color: #b99a62;
+  color: #f0d9a8;
+}
+.catalog-list {
+  max-height: 430px;
+  gap: 9px;
+  padding: 1px 3px 2px 1px;
+}
+.catalog-item {
+  min-height: 62px;
+  padding: 13px 15px;
+  border-color: #ece6de;
+  border-radius: 11px;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.catalog-item:hover {
+  background: #fbf8f2;
+  border-color: #cdb783;
+  transform: translateX(2px);
+}
+.catalog-item .price { color: #8d6c39; font-weight: 700; }
+.ticket-lines {
+  min-height: 145px;
+  max-height: 360px;
+  gap: 5px;
+  padding: 3px 2px;
+}
+.ticket-line {
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid #eee8e0;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.ticket-line .qty button {
+  width: 34px;
+  height: 34px;
+  border-color: #e5ddd2;
+  background: #fff;
+  color: #4a3c27;
+}
+.totals {
+  gap: 9px;
+  padding-top: 15px;
+  border-top: 1px solid #ded5c9;
+}
+.totals .row { color: #655d54; }
+.totals .total {
+  margin-top: 5px;
+  padding-top: 12px;
+  border-top: 1px solid #eee7de;
+  color: #171512;
+  font: 700 27px/1.2 Georgia, "Times New Roman", serif;
+}
+.payment-methods { gap: 8px; }
+.payment-methods .btn { min-height: 46px; }
+.payment-input { gap: 9px; }
+.quick-cash .btn { min-width: 76px; }
+.operations-grid { gap: 9px; }
+.operations-grid .btn { min-height: 50px; }
+.bottom-bar { gap: 10px; }
+.bottom-bar .btn { min-height: 52px; }
+#modalBackdrop { background: rgba(17,15,12,.62); backdrop-filter: blur(5px); }
+.modal {
+  border: 1px solid rgba(185,154,98,.28);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.28);
+}
+.modal .head h2 { font: 600 21px Georgia, "Times New Roman", serif; }
+.toast {
+  bottom: 26px;
+  border: 1px solid rgba(185,154,98,.35);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.22);
+  line-height: 1.45;
+}
+@media (max-width: 1024px) {
+  body { padding: 12px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { max-height: 360px; }
+}
+@media (max-width: 640px) {
+  body { padding: 8px; }
+  .top { align-items: flex-start; padding: 15px; border-radius: 14px; }
+  .top .brand strong { font-size: 16px; }
+  .top > .status { width: 100%; }
+  .bar { padding: 12px; border-radius: 13px; }
+  .session-bar { align-items: stretch; }
+  .session-bar .field { min-width: 0; width: 100%; }
+  .session-bar label { width: 100%; }
+  .session-bar #openCash { width: 100%; }
+  .panel { padding: 14px; border-radius: 13px; }
+  .panel h2 { font-size: 18px; }
+  .tabs { flex-wrap: wrap; }
+  .tabs .btn { flex: 1 1 42%; }
+  .payment-methods .btn { flex: 1 1 30%; }
+  .operations-grid { grid-template-columns: 1fr 1fr; }
+  .operations-grid .btn { min-height: 48px; padding: 9px 8px; font-size: 12px; }
+  .bottom-bar { flex-direction: column; }
+  .bottom-bar .btn { width: 100%; }
+  .modal { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="shell" id="tpvApp">
+
+  <!-- Cabecera -->
+  <header class="top">
+    <div class="brand">
+      <div class="logo">MM</div>
+      <div>
+        <strong>Marian Madrid</strong>
+        <div class="status">
+          <span id="connStatus" class="dot"></span>
+          <span id="connLabel">Conectando…</span>
+        </div>
+      </div>
+    </div>
+    <div class="status">
+      <span id="cashStatus" class="dot"></span>
+      <span id="cashLabel">Caja no consultada</span>
+    </div>
+  </header>
+
+  <div id="cashSyncBanner" class="cash-sync-banner" hidden role="alert" aria-live="assertive">
+    <span id="cashSyncMessage">No se ha podido consultar la caja.</span>
+    <button id="retryCashState" class="btn" type="button">Reintentar consulta</button>
+  </div>
+
+  <!-- Barra de sesión -->
+  <div class="bar session-bar">
+    <span>Sesión: <strong id="sessionLabel">—</strong></span>
+    <span id="operatorLabel" class="status">Operador: —</span>
+    <span id="cashTime" class="status">Hora: —</span>
+
+    <button id="reconcileCash" class="btn warning" hidden>Regularizar caja inicial</button>
+    <button id="openCash" class="btn primary">Abrir caja</button>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="grid">
+
+    <!-- Columna izquierda: catálogo y operaciones -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- Catálogo -->
+      <section class="panel">
+        <h2>Catálogo</h2>
+        <div class="tabs">
+          <button id="tabServicios" class="btn active">Servicios</button>
+          <button id="tabProductos" class="btn">Productos</button>
+          <button id="tabPersonalizada" class="btn" disabled title="Pendiente de clasificación fiscal y autorización de descuentos">Tarifa personalizada</button>
+          <button id="refreshCatalog" class="btn">Actualizar catálogo</button>
+        </div>
+        <div id="catalogList" class="catalog-list">
+          <p>Esperando catálogo…</p>
+        </div>
+      </section>
+
+      <!-- Operaciones de caja -->
+      <section class="panel operations-panel">
+        <h2>Operaciones de caja</h2>
+        <div class="operations-grid">
+          <button id="cashIn" class="btn">Entrada de efectivo</button>
+          <button id="cashOut" class="btn">Salida de efectivo</button>
+          <button id="refund" class="btn danger">Devolución en efectivo</button>
+          <button id="cashSummary" class="btn">Resumen de caja</button>
+          <button id="audit" class="btn">Historial</button>
+          <button id="exportMovements" class="btn">Exportar movimientos</button>
+          <button id="exportAudit" class="btn">Exportar auditoría</button>
+          <button id="printLast" class="btn" title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador">Reimprimir último comprobante</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Columna derecha: ticket y cobro -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- Ticket -->
+      <section class="panel">
+        <h2>
+          Ticket actual
+          <span>
+            <button id="selectClient" class="btn">Cliente</button>
+            <button id="clearTicket" class="btn danger">Vaciar</button>
+          </span>
+        </h2>
+        <div id="ticketLines" class="ticket-lines">
+          <p style="color:var(--muted);">Añade conceptos del catálogo.</p>
+        </div>
+
+        <div class="totals">
+          <div class="row"><span>Subtotal</span><span id="subtotal">0,00 €</span></div>
+          <div class="row"><span>Impuestos (cálculo fiscal Wix)</span><input id="tax" type="text" value="0,00 €" disabled aria-label="Impuestos calculados por Wix" /></div>
+          <div class="row total"><span>Total</span><span id="total">0,00 €</span></div>
+        </div>
+        <div id="saleReadiness" class="status" role="status" aria-live="polite">Añade líneas para calcular el total fiscal.</div>
+      </section>
+
+      <!-- Pago -->
+      <section class="panel">
+        <h2>Pago presencial</h2>
+
+        <p id="paymentNotice" class="status">Efectivo, tarjeta con datáfono externo o Bizum. Los pagos externos solo se registran después de confirmarlos fuera del TPV.</p>
+        <div class="payment-methods" id="paymentMethods">
+          <button class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
+          <button class="btn" data-method="TARJETA" disabled>Tarjeta · datáfono externo</button>
+          <button class="btn" data-method="BIZUM" disabled>Bizum · externo</button>
+          <button class="btn" data-method="BONO" disabled title="Saldo no verificable en esta versión">Bono (no verificado)</button>
+          <button class="btn" data-method="TARJETA_REGALO" disabled title="Saldo no verificable en esta versión">Tarjeta regalo (no verificada)</button>
+          <button class="btn" data-method="OTROS" disabled title="Medio no incluido en el contrato de escritura V1">Otros (no habilitado)</button>
+        </div>
+
+        <div class="payment-input">
+          <input id="paymentAmount" class="field" type="text" inputmode="decimal" placeholder="Importe recibido (ej. 12,50)" disabled>
+          <button id="addPayment" class="btn" disabled>Añadir pago</button>
+        </div>
+        <div id="externalPaymentDetails" style="display:none;margin-top:10px;">
+          <input id="externalPaymentReference" class="field" type="text" maxlength="100" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;">
+            <input id="externalPaymentConfirmed" type="checkbox" disabled>
+            <span>Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
+          </label>
+          <small class="status">Introduce solo la referencia de operación. No introduzcas número de tarjeta, caducidad ni CVV.</small>
+        </div>
+
+        <div class="quick-cash" id="quickCash">
+          <button class="btn" data-cash="10" disabled>10 €</button>
+          <button class="btn" data-cash="20" disabled>20 €</button>
+          <button class="btn" data-cash="50" disabled>50 €</button>
+          <button class="btn" data-cash="exact" disabled>Exacto</button>
+        </div>
+
+        <div id="paymentList" style="margin-bottom:12px;color:var(--muted);">
+          Sin pagos añadidos.
+        </div>
+
+        <div class="totals">
+          <div class="row"><span>Aplicado</span><span id="applied">0,00 €</span></div>
+          <div class="row"><span>Pendiente</span><span id="pending">0,00 €</span></div>
+          <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
+        </div>
+
+        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
+          Registrar venta pendiente
+        </button>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Barra inferior: Control X y Cierre Z -->
+  <div class="bottom-bar">
+    <button id="ticketX" class="btn warning">Control X</button>
+    <button id="ticketZ" class="btn danger">Cierre Z</button>
+  </div>
+
+</div>
+
+<!-- Modal genérico -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <section class="modal" role="dialog" aria-modal="true">
+    <div class="head">
+      <h2 id="modalTitle"></h2>
+      <button id="modalClose" class="btn">Cerrar</button>
+    </div>
+    <div id="modalBody" class="body"></div>
+    <div class="actions">
+      <button id="modalCancel" class="btn">Cancelar</button>
+      <button id="modalConfirm" class="btn primary">Confirmar</button>
+    </div>
+  </section>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+  <span id="toastMessage"></span>
+  <button id="toastDismiss" class="toast-dismiss" type="button" aria-label="Cerrar aviso" hidden>Cerrar</button>
+</div>
+
+<script>
+/* ============================================================
+   TPV Marian Madrid — Interfaz mejorada
+   Interfaz TPV: contrato de comunicación con el controlador Wix.
+
+   SEGURIDAD DEL HANDSHAKE
+   ----------------------
+   - PARENT_ORIGIN_ALLOWLIST: lista blanca explícita de orígenes autorizados
+     para el controlador Wix. La configuración activa contiene los dominios
+     públicos de marianmadrid.es; si cambia el dominio, debe actualizarse aquí.
+   - HANDSHAKE_NONCE: nonce criptográfico por carga que se envía en
+     MM_READY. El controlador DEBE devolverlo en su MM_CONTEXT
+     (bien como data.nonce, bien como payload.nonce). Si no coincide,
+     el contexto se rechaza. La validación se aplica en isValidMessage
+     y de nuevo en el handler (doble capa).
+
+   MODELO DE ACCESO
+   ----------------
+   - Wix controla el acceso a la página TPV mediante su configuración nativa
+     de visibilidad; los WebMethods usan Permissions.Anyone sin filtro propio.
+   - El backend TPV no consulta MapaStaff, memberId, rolWebsite ni subjectType
+     para conceder o denegar operativa.
+   - El HTML no implementa autorización por rol ni modo de solo lectura.
+   - Se mantienen validaciones de negocio, sesión de caja, catálogo, importes,
+     idempotencia, locks, auditoría y conciliación.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const BRIDGE_PROTOCOL_VERSION = 1;
+
+  // Wix documents the site's URL as targetOrigin. Keep an explicit fallback for
+  // sandboxed Preview frames where referrer/ancestorOrigins can be unavailable.
+  const PARENT_ORIGIN_ALLOWLIST = Object.freeze([
+    "https://marianmadrid.es",
+    "https://www.marianmadrid.es",
+  ]);
+  const TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+    ".wix.com",
+    ".wixsite.com",
+    ".editorx.com",
+    ".parastorage.com",
+  ]);
+
+  function isTrustedParentOrigin(candidate) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+      const origin = parsed.origin.toLowerCase();
+      const hostname = parsed.hostname.toLowerCase();
+      return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
+        TRUSTED_WIX_PARENT_SUFFIXES.some((suffix) =>
+          hostname === suffix.slice(1) || hostname.endsWith(suffix)
+        );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function resolveParentOrigin() {
+    // ancestorOrigins[0] is the immediate parent; prefer it over referrer,
+    // which may describe the site URL rather than the Editor/Preview shell.
+    const candidates = [window.location?.ancestorOrigins?.[0], document.referrer];
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        const origin = new URL(candidate).origin;
+        if (origin && origin !== "null" && isTrustedParentOrigin(origin)) {
+          return origin;
+        }
+      } catch (_) {}
+    }
+    // Fail closed: no se envía el nonce a un origen desconocido u opaco.
+    return null;
+  }
+  const PARENT_ORIGIN = resolveParentOrigin();
+
+  // [MSG-2] Identidad de mensajes: crypto.randomUUID primero; getRandomValues
+  // como segunda fuente; Math.random solo como ultimo recurso combinado.
+  function randomToken() {
+    if (globalThis.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, "");
+    const bytes = new Uint8Array(16);
+    let secureRandom = false;
+    if (typeof globalThis.crypto?.getRandomValues === "function") {
+      try {
+        crypto.getRandomValues(bytes);
+        secureRandom = true;
+      } catch (_) {
+        // Use the documented last-resort fallback below.
+      }
+    }
+    if (!secureRandom) {
+      for (let index = 0; index < bytes.length; index += 1) {
+        bytes[index] = Math.floor(Math.random() * 256);
+      }
+    }
+    // Preserve the UUID v4 contract used by SALE_REGISTER idempotency validation.
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function createSecureNonce() {
+    const cryptoApi = globalThis.crypto;
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") return null;
+    const bytes = new Uint8Array(32);
+    try {
+      cryptoApi.getRandomValues(bytes);
+    } catch (_) {
+      return null;
+    }
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function createMessageId(prefix = "mm") {
+    return prefix + "-" + randomToken();
+  }
+
+  // [MSG-1] Nonce de 256 bits generado solo con CSPRNG; no degradar a Math.random.
+  const BRIDGE_ID = createMessageId("tpv-bridge");
+  const HANDSHAKE_NONCE = createSecureNonce();
+
+  function postToParent(message) {
+    if (!/^[a-f0-9]{64}$/i.test(HANDSHAKE_NONCE || "")) {
+      const error = new Error("TPV_SECURE_NONCE_UNAVAILABLE");
+      error.code = "TPV_SECURE_NONCE_UNAVAILABLE";
+      error.userMessage = "El navegador no ha podido generar una conexión segura para la TPV.";
+      throw error;
+    }
+    if (!PARENT_ORIGIN) {
+      const error = new Error("TPV_PARENT_ORIGIN_UNAVAILABLE");
+      error.code = "TPV_PARENT_ORIGIN_UNAVAILABLE";
+      error.userMessage = "No se pudo resolver el contexto del controlador TPV.";
+      throw error;
+    }
+    // [MSG-3] Fallo de transporte convertido en error controlado.
+    try {
+      const payload = message.payload && typeof message.payload === "object" && !Array.isArray(message.payload)
+        ? { ...message.payload, nonce: HANDSHAKE_NONCE }
+        : { value: message.payload ?? null, nonce: HANDSHAKE_NONCE };
+      window.parent.postMessage({ ...message, payload }, PARENT_ORIGIN);
+    } catch (transportError) {
+      const error = new Error("TPV_POSTMESSAGE_FAILED");
+      error.code = "TPV_POSTMESSAGE_FAILED";
+      error.userMessage = "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.";
+      throw error;
+    }
+  }
+
+  function safeBridgeId(value) {
+    return typeof value === "string" &&
+      value.length > 0 &&
+      value.length <= 120 &&
+      /^[a-zA-Z0-9._:-]+$/.test(value);
+  }
+
+  function isParentMessageAllowed(event) {
+    if (event?.source !== window.parent) return false;
+
+    const origin = String(event.origin || "").toLowerCase();
+    // Sin un origen verificable no se acepta el mensaje, aunque proceda del parent.
+    if (!origin || origin === "null") return false;
+
+    return isTrustedParentOrigin(origin) ||
+      (PARENT_ORIGIN && origin === String(PARENT_ORIGIN).toLowerCase());
+  }
+
+  // Validacion de version, bridgeId y nonce en todos los mensajes del controlador.
+  // Se aceptan las ubicaciones de nonce de la envoltura y del payload de respuesta.
+  function isValidMessage(message) {
+    if (!message || typeof message !== "object") return false;
+    if (message.version !== BRIDGE_PROTOCOL_VERSION) return false;
+    if (!safeBridgeId(message.bridgeId) || message.bridgeId !== BRIDGE_ID) return false;
+    if (!safeBridgeId(message.messageId) || !safeBridgeId(message.requestId)) return false;
+    const payload = message.payload || message.data || {};
+    const receivedNonce = message.nonce || payload.nonce || payload.data?.nonce;
+    if (receivedNonce !== HANDSHAKE_NONCE) return false;
+    return true;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  function parseLocalizedAmount(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    let raw = String(value ?? "").trim().replace(/\s+/g, "").replace(/€$/i, "");
+    if (!raw) return null;
+    const sign = /^[+-]/.test(raw) ? raw[0] : "";
+    if (sign) raw = raw.slice(1);
+    if (!/^\d+(?:[.,]\d+)*$/.test(raw)) return null;
+    const comma = raw.lastIndexOf(",");
+    const dot = raw.lastIndexOf(".");
+    let integerPart = raw;
+    let fractionPart = "";
+    if (comma >= 0 && dot >= 0) {
+      const decimalSeparator = comma > dot ? "," : ".";
+      const groupSeparator = decimalSeparator === "," ? "." : ",";
+      const parts = raw.split(decimalSeparator);
+      if (parts.length !== 2 || !/^\d{1,2}$/.test(parts[1])) return null;
+      const groups = parts[0].split(groupSeparator);
+      if (!/^\d{1,3}$/.test(groups[0]) || !groups.slice(1).every((part) => /^\d{3}$/.test(part))) return null;
+      integerPart = groups.join("");
+      fractionPart = parts[1];
+    } else if (comma >= 0 || dot >= 0) {
+      const parts = raw.split(comma >= 0 ? "," : ".");
+      if (parts.length === 2 && parts[1].length >= 1 && parts[1].length <= 2) {
+        integerPart = parts[0];
+        fractionPart = parts[1];
+      } else if (parts.length > 2 && /^\d{1,3}$/.test(parts[0]) && parts.slice(1).every((part) => /^\d{3}$/.test(part))) {
+        integerPart = parts.join("");
+      } else return null;
+    }
+    const amount = Number(sign + integerPart + (fractionPart ? "." + fractionPart : ""));
+    return Number.isFinite(amount) ? amount : null;
+  }
+  const num = (v) => v === null || v === undefined || v === "" ? 0 : (parseLocalizedAmount(v) ?? Number.NaN);
+  // [FIX-4] Guarda NaN: evita pintar "NaN €" si llega un importe no interpretable.
+  const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
+  const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
+
+  // Wix native page visibility controls access. The widget contains no
+  // role, token, identity or permission gate.
+
+  /* ---------- Allowlist de mensajes por categoria ---------- */
+  const READ_OPERATIONS = Object.freeze(new Set([
+    "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
+    "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
+    "REFUND_OPTIONS", "REFUND_CALCULATE",
+    "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
+    "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
+  ]));
+  const WRITE_OPERATIONS = Object.freeze(new Set([
+    "SESSION_RECONCILE", "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
+    "TICKET_Z"
+  ]));
+
+  /* ---------- Estado local ---------- */
+  const state = {
+    session: null,
+    bootstrap: null,
+    catalogKind: "SERVICES",
+    items: [],
+    payments: [],
+    paymentInvalidated: false,
+    paymentMethod: "EFECTIVO",
+    busy: false,
+    lastSale: null,
+    // Compatibility transport key: this value is a native Wix Contacts _id.
+    customerIdentityId: null,
+    customerLabel: null,
+    saleQuote: null,
+    quoteLoading: false,
+    quoteError: null,
+    quoteSequence: 0,
+    cashStateSyncStatus: "UNKNOWN",
+    cashStateSyncError: null,
+  };
+
+  const TPV_CONTROL_IDS = Object.freeze([
+    "reconcileCash", "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
+    "audit", "exportMovements", "exportAudit", "refreshCatalog",
+    "tabServicios", "tabProductos", "selectClient", "printLast",
+  ]);
+  const SESSION_REQUIRED_CONTROLS = new Set([
+    "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
+    "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
+  ]);
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(msg, options = {}) {
+    const el = $("toast");
+    const persistent = options?.persistent === true;
+    if (el.dataset.persistent === "true" && !persistent) return;
+    $("toastMessage").textContent = msg;
+    el.setAttribute("role", persistent ? "alert" : "status");
+    el.setAttribute("aria-live", persistent ? "assertive" : "polite");
+    el.dataset.persistent = persistent ? "true" : "false";
+    $("toastDismiss").hidden = !persistent;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    if (persistent) return;
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+  }
+  $("toastDismiss").onclick = () => {
+    const el = $("toast");
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    el.dataset.persistent = "false";
+    el.classList.remove("show");
+    $("toastDismiss").hidden = true;
+  };
+  function publicErrorMessage(sourceError) {
+    const e = sourceError && typeof sourceError === "object" ? sourceError : { code: sourceError };
+    if (e.userMessage) return e.userMessage;
+    const key = String(e.code || e.message || "TPV_OPERATION_FAILED").trim().toUpperCase();
+    if (key.startsWith("TPV_") && key.endsWith("_PAYMENT_TOTAL_MISMATCH")) return "El desglose de pagos no coincide con el total. Ajusta los importes hasta cubrir exactamente el total pendiente.";
+    if (/^TPV_INVALID_FORMAT_/.test(key)) return "El importe no tiene un formato reconocible. Usa 12,50 o 12.50; para miles, 1.234,56. No uses formatos ambiguos como 1.234.";
+    if (/^TPV_INVALID_PRECISION_/.test(key)) return "El importe admite como máximo dos decimales. Ejemplo: 12,50.";
+    const messages = {
+      TPV_CATALOG_PRICE_UNAVAILABLE: "No se ha podido recuperar un precio actual del catálogo Wix.",
+      TPV_TAX_CALCULATION_FAILED: "Wix no ha podido calcular los impuestos de la venta.",
+      TPV_TAX_SETTINGS_UNAVAILABLE: "No se ha podido leer la configuración fiscal vigente de Wix.",
+      TPV_PAYMENT_METHOD_NOT_VERIFIED: "Bono o tarjeta regalo no verificable: consulta de saldo todavía no integrada.",
+      TPV_TAX_PRICE_MODE_MISMATCH: "La configuración fiscal de Wix cambió durante el cálculo. Repite la consulta.",
+      TPV_TAX_CURRENCY_MISMATCH: "El cálculo fiscal no ha devuelto EUR.",
+      TPV_TAX_ROUNDING_MISMATCH: "El desglose fiscal de Wix no cuadra por línea. No se ha autorizado el cobro.",
+      TPV_TAX_RESULT_INCOMPLETE: "Wix no ha devuelto el desglose fiscal completo.",
+      TPV_TAX_RESULT_LINE_INCONSISTENT: "El desglose fiscal de una línea no coincide con su precio de catálogo.",
+      TPV_CATALOG_CURRENCY_MISMATCH: "El artículo no está configurado en EUR.",
+      TPV_DISCOUNT_NOT_CONFIGURED: "Los descuentos requieren una regla autorizada en backend.",
+      TPV_LINE_TAX_CLASSIFICATION_UNSUPPORTED: "La línea no tiene clasificación fiscal válida.",
+      TPV_SERVICE_PRICE_NOT_FIXED: "El servicio requiere un precio fijo configurado en Bookings.",
+      TPV_PRODUCT_NOT_AVAILABLE_IN_POS: "El producto no está habilitado para venta presencial.",
+      TPV_PRODUCT_VARIANTS_UNAVAILABLE: "No se han podido resolver las variantes del producto.",
+      TPV_SERVICE_CATALOG_PAGE_INCOMPLETE: "No se ha podido consultar el catálogo completo de servicios.",
+      TPV_INVALID_PAYMENT_AMOUNT: "El importe del pago debe ser mayor que 0. Introduce, por ejemplo, 12,50.",
+      TPV_INVALID_AMOUNT: "Introduce un importe numérico igual o superior a 0, con un máximo de dos decimales.",
+      TPV_INVALID_SALE_TOTAL: "No se ha podido interpretar el total de la venta. Revisa el importe y usa, por ejemplo, 25,90.",
+      TPV_INVALID_UNIT_PRICE: "El precio unitario no es válido. Usa un importe como 25,90.",
+      TPV_INVALID_CHANGE_AMOUNT: "El cambio debe ser un importe válido, por ejemplo 2,50.",
+      TPV_PAYMENT_METHOD_UNSUPPORTED: "El medio de pago no está admitido en el contrato de escritura V1. Elige Efectivo, Tarjeta externa o Bizum externo.",
+      TPV_INVALID_PAYMENT_METHOD: "El medio de pago no es válido. Selecciona una de las opciones disponibles.",
+
+      TPV_OVERPAYMENT: "El importe aplicado supera el total del ticket. Corrige el desglose; solo el efectivo admite cambio.",
+      TPV_LINES_REQUIRED: "El ticket está vacío. Añade al menos un servicio o producto antes de cobrar.",
+      TPV_OPERATIONAL_LEDGER_NOT_CONFIGURED: "El ledger fiscal aún no está configurado. La operación fiscal no se ha registrado.",
+      TPV_WRITE_V1_CONTRACT_UNSUPPORTED: "La venta no cumple el contrato de escritura V1. Revisa los bloqueos fiscales y de pago.",
+      TPV_REFUND_INPUT_INVALID: "La devolución requiere una venta original, sesión, motivo e importe válidos.",
+      TPV_REFUND_PROVIDER_NOT_CONFIGURED: "La solicitud está validada, pero el proveedor de pagos no está configurado. No se ha ejecutado ni registrado el reembolso.",
+      TPV_PREVIOUS_SESSION_NOT_CLOSED: "Existe una sesión anterior sin cierre. Consulta el estado antes de abrir otra.",
+      TPV_SESSION_ALREADY_CLOSED_TODAY: "La sesión de hoy ya está cerrada y no puede volver a abrirse.",
+      TPV_SESSION_REQUIRED: "No hay una sesión de caja seleccionada. Actualiza el estado de caja y abre una sesión antes de operar.",
+      TPV_SESSION_PREVIEW_REQUIRED: "La apertura necesita una previsualización vigente de CajaActual. Actualiza el estado de caja e inténtalo de nuevo.",
+      TPV_SESSION_PREVIEW_STALE: "La fecha o sesión ha cambiado desde la previsualización. Actualiza CajaActual y vuelve a abrir la caja.",
+      TPV_SESSION_OPEN_NOT_ALLOWED: "No se puede abrir otra sesión. Comprueba el estado de CajaActual y vuelve a consultar el estado de caja.",
+      TPV_TICKET_X_RESULT_INCOMPLETE: "El backend no ha devuelto los datos completos del control X. No se ha generado un comprobante.",
+      TPV_SESSION_OPENED_AT_INVALID: "La fecha de apertura guardada en CajaActual no es válida. Revisa la sesión antes de continuar.",
+      TPV_SESSION_NOT_OPEN: "No existe una sesión de caja abierta. Consulta el estado y abre una sesión cuando el backend autorice la operación.",
+      TPV_SESSION_CLOSED: "La sesión está cerrada. Abre una nueva sesión para continuar.",
+      TPV_SESSION_MISMATCH: "La sesión seleccionada ya no es la sesión activa. Actualiza el estado de caja y vuelve a seleccionar la sesión.",
+      TPV_COUNT_DIFFERENCE_REASON_REQUIRED: "Hay una diferencia entre el efectivo esperado y el contado. Explica el motivo con al menos 3 caracteres.",
+      TPV_PENDING_SALES_PREVENT_CLOSE: "No se puede cerrar la caja: hay ventas pendientes de completar o conciliar. Consulta el detalle antes de volver a intentarlo.",
+      TPV_PENDING_REFUNDS_PREVENT_CLOSE: "No se puede cerrar la caja: hay devoluciones pendientes de completar o conciliar.",
+      TPV_RECONCILIATION_FAILED: "No se puede cerrar la caja porque los movimientos no cuadran. Revisa el resumen y los movimientos pendientes.",
+      TPV_IDEMPOTENCY_KEY_INVALID: "No se ha podido validar la clave de operación. No repitas la acción; actualiza la página y consulta el estado antes de reintentar.",
+      TPV_CASH_REGISTER_INTEGRITY_FAILED: "La integridad de la sesión de caja no se puede verificar. La operación se ha bloqueado para proteger los datos; facilita este código a soporte.",
+      TPV_TIMEOUT: "La operación ha tardado demasiado y su resultado podría estar pendiente. No la repitas hasta actualizar el estado de caja.",
+      TPV_CONTEXT_LOAD_TIMEOUT: "La conexión se estableció, pero la carga del TPV no terminó. Actualiza la página antes de operar.",
+      TPV_PARENT_ORIGIN_UNAVAILABLE: "El widget no está autorizado para hablar con el controlador. Configura PARENT_ORIGIN_ALLOWLIST con el origen real del TPV.",
+      TPV_HANDSHAKE_NONCE_INVALID: "El handshake del controlador no presentó el nonce esperado. Actualiza la página; si persiste, revisa la integración del TPV.",
+      TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED: "Confirma que el efectivo se ha recibido antes de registrar el pago.",
+      TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED: "Confirma el pago solo después de comprobar que el datáfono o Bizum lo aprobó.",
+      TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED: "Introduce una referencia externa válida antes de registrar el pago.",
+      TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
+      TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
+      TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
+      RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
+      // [DIFF 3] Bloqueo de productos sin inventario configurado
+      TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
+    };
+    if (messages[key]) return messages[key];
+    if (/^[A-Z][A-Z0-9_]+$/.test(key)) {
+      return "No se ha podido completar la operación. Código: " + key + ". Revisa el estado antes de repetirla.";
+    }
+    return String(e.code || e.message || "Se ha producido un error.");
+  }
+  function normalizeError(sourceError, fallbackCode = "TPV_OPERATION_FAILED") {
+    if (sourceError && typeof sourceError === "object") {
+      return {
+        code: String(sourceError.code || fallbackCode),
+        message: sourceError.message || null,
+        userMessage: sourceError.userMessage || null,
+        technicalDetail: sourceError.technicalDetail || null,
+        remediation: Array.isArray(sourceError.remediation)
+            ? sourceError.remediation.filter(Boolean)
+            : (sourceError.solution ? [String(sourceError.solution)] : []),
+        retryable: sourceError.retryable === true,
+        recoverable: sourceError.recoverable === true,
+        requiresReconciliation: sourceError.requiresReconciliation === true,
+        outcomeUnknown: sourceError.outcomeUnknown === true,
+        operationMayContinue: sourceError.operationMayContinue === true,
+        status: sourceError.status || null,
+        traceId: String(sourceError.traceId || sourceError.error?.traceId || "").slice(0, 120)
+      };
+    }
+    return { code: String(sourceError || fallbackCode), message: null, userMessage: null, technicalDetail: null, remediation: [], retryable: false, recoverable: false, requiresReconciliation: false, outcomeUnknown: false, operationMayContinue: false, status: null, traceId: "" };
+  }
+  function error(sourceError) {
+    const e = normalizeError(sourceError);
+    let message = publicErrorMessage(e);
+    const requiresAttention = e.status === "PENDING" || e.outcomeUnknown ||
+      e.operationMayContinue || e.requiresReconciliation;
+    if (requiresAttention) message += " El resultado puede estar pendiente. Consulta el estado antes de repetirla.";
+    if (e.remediation.length) message += " " + e.remediation.join(" ");
+    toast(message, { persistent: requiresAttention });
+  }
+
+  function renderCashSyncError(sourceError) {
+    const detail = normalizeError(sourceError, "TPV_CASHIER_STATE_UNAVAILABLE");
+    const safeCode = /^[A-Za-z0-9_.:-]{1,80}$/.test(detail.code)
+      ? detail.code
+      : "TPV_CASHIER_STATE_UNAVAILABLE";
+    const safeTraceId = /^[A-Za-z0-9_.:-]{1,120}$/.test(detail.traceId)
+      ? detail.traceId
+      : "no recibido";
+    $("cashStatus").className = "dot error";
+    $("cashLabel").textContent = "ERROR DE CONSULTA DE CAJA";
+    $("cashSyncMessage").textContent =
+      "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId +
+      ". No se habilitan cobros ni operaciones de sesión.";
+    $("cashSyncBanner").hidden = false;
+  }
+
+  function clearCashSyncError() {
+    $("cashSyncBanner").hidden = true;
+    $("cashSyncMessage").textContent = "";
+  }
+
+  /* ---------- Modales ---------- */
+  function openModal(title, bodyHtml, onConfirm) {
+    $("modalTitle").textContent = title;
+    $("modalBody").innerHTML = bodyHtml;
+    $("modalConfirm").textContent = "Confirmar";
+    $("modalCancel").classList.remove("hidden");
+    $("modalBackdrop").classList.remove("hidden");
+    $("modalConfirm").onclick = async () => {
+      const confirmButton = $("modalConfirm");
+      if (confirmButton.disabled) return;
+      confirmButton.disabled = true;
+      confirmButton.setAttribute("aria-busy", "true");
+      try {
+        const outcome = await onConfirm();
+        if (outcome?.keepOpen !== true) closeModal();
+      } catch (e) {
+        error(e);
+      } finally {
+        confirmButton.disabled = false;
+        confirmButton.removeAttribute("aria-busy");
+      }
+    };
+  }
+  function closeModal() {
+    $("modalBackdrop").classList.add("hidden");
+    $("modalBackdrop").classList.remove("customer-picker");
+  }
+  $("modalClose").onclick = closeModal;
+  $("modalCancel").onclick = closeModal;
+
+  /* ---------- Envío al controlador (postMessage) ---------- */
+  const OPERATION_TIMEOUTS_MS = Object.freeze({
+    SESSION_RECONCILE: 45000,
+    SESSION_OPEN: 60000,
+    SALE_REGISTER: 45000,
+    SALE_READBACK: 45000,
+    CASH_MOVEMENT: 45000,
+    SALE_COLLECT_PAYMENT: 60000,
+    SALE_CANCEL_PENDING: 60000,
+    REFUND_OPTIONS: 45000,
+    REFUND_CALCULATE: 45000,
+    REFUND: 60000,
+    TICKET_X: 45000,
+    TICKET_Z: 55000,
+    CASH_MOVEMENTS_EXPORT: 45000,
+    AUDIT_EXPORT: 45000,
+  });
+  function operationTimeoutMs(type) {
+    return OPERATION_TIMEOUTS_MS[type] || 30000;
+  }
+  async function callRaw(type, payload, responseType) {
+    // [ACC-4] Allowlist: solo tipos del contrato TPV.
+    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
+      throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
+    }
+    return new Promise((resolve, reject) => {
+      const id = "req-" + randomToken();
+      let timer = null;
+      const cleanup = () => { window.removeEventListener("message", handler); if (timer) clearTimeout(timer); };
+      const rejectStructured = (source, fallbackCode) => {
+        const normalized = normalizeError(source, fallbackCode);
+        const operationError = new Error(normalized.userMessage || normalized.message || publicErrorMessage(normalized));
+        Object.assign(operationError, normalized);
+        reject(operationError);
+      };
+      const handler = (event) => {
+        if (!isParentMessageAllowed(event)) return;
+        const data = event.data || {};
+        if (!isValidMessage(data)) return;
+        if (data.type !== responseType || (data.messageId !== id && data.requestId !== id)) return;
+        cleanup();
+        const response = data.payload || {};
+        if (data.error || response.error || response.status === "ERROR" || response.status === "STALE") {
+          const sourceError = response.error || data.error || response;
+          rejectStructured({
+            ...(sourceError && typeof sourceError === "object" ? sourceError : { code: sourceError }),
+            traceId: response.traceId || sourceError?.traceId || data.traceId || ""
+          }, "TPV_OPERATION_FAILED");
+        } else if (response.status === "PENDING") {
+          // [DIFF 2] PENDING resuelve con la envoltura completa, no rechaza.
+          resolve({
+            ...response,
+            data: response.data ?? null
+          });
+        } else {
+          resolve(response.data !== undefined ? response.data : response);
+        }
+      };
+      window.addEventListener("message", handler);
+      const timeoutMs = operationTimeoutMs(type);
+      timer = setTimeout(() => { cleanup(); rejectStructured({ code: "TPV_TIMEOUT", outcomeUnknown: true, operationMayContinue: true, retryable: false, requiresReconciliation: true }, "TPV_TIMEOUT"); }, timeoutMs);
+      try { postToParent({ type, payload, messageId: id, requestId: id, version: BRIDGE_PROTOCOL_VERSION, bridgeId: BRIDGE_ID }); }
+      catch (originError) { cleanup(); rejectStructured(originError, "TPV_PARENT_ORIGIN_UNAVAILABLE"); }
+    });
+  }
+
+  /* ---------- Idempotencia local ---------- */
+  function keyedAction(keyPrefix, type, payload, responseType, options = {}) {
+    const storageKey = "tpv_key_" + keyPrefix;
+    let key = sessionStorage.getItem(storageKey);
+    if (!key) {
+      key = keyPrefix + "_" + randomToken();
+      sessionStorage.setItem(storageKey, key);
+    }
+    const fullPayload = Object.assign({}, payload, { idempotencyKey: key });
+    return call(type, fullPayload, responseType).then((result) => {
+      const data = result?.data ?? result;
+      const hasPersisted = data && Object.prototype.hasOwnProperty.call(data, "persisted");
+      const persisted = data?.persisted === true;
+      const persistenceKnownFalse = hasPersisted && !persisted;
+      const outcomeUnknown = result?.outcomeUnknown === true ||
+        result?.operationMayContinue === true ||
+        data?.outcomeUnknown === true ||
+        data?.operationMayContinue === true;
+      const requiresReconciliation = result?.requiresReconciliation === true ||
+        data?.requiresReconciliation === true;
+      const persistedPending = result?.status === "PENDING" && persisted;
+      const uncertain = outcomeUnknown || (requiresReconciliation && !persisted);
+      // A persisted PENDING sale is a known durable result, not an uncertain
+      // retry. Release the UI key so the next ticket receives a fresh key;
+      // the persisted sale keeps its own immutable ID for read-back/recovery.
+      const completed = result !== null && result !== undefined &&
+        !uncertain && !persistenceKnownFalse &&
+        (persistedPending || result?.status === "SUCCESS" ||
+          (!result?.status && (!hasPersisted || persisted)));
+      if (completed && options.retainUntilVerified !== true) sessionStorage.removeItem(storageKey);
+      return result;
+    }).catch((operationError) => {
+      const retainKey = operationError?.persisted === true ||
+        operationError?.outcomeUnknown === true ||
+        operationError?.operationMayContinue === true ||
+        operationError?.requiresReconciliation === true;
+      if (!retainKey) sessionStorage.removeItem(storageKey);
+      throw operationError;
+    });
+  }
+
+  function renderSelectedCustomer() {
+    $("selectClient").textContent = state.customerIdentityId
+      ? "Cliente: " + state.customerLabel
+      : "Cliente";
+  }
+
+  async function searchCustomers() {
+    const search = $("customerSearch").value.trim();
+    if (search.length < 2) throw new Error("Introduce al menos dos caracteres.");
+    const result = await call("CUSTOMERS_SEARCH", { search }, "CUSTOMERS_SEARCH_RES");
+    const items = Array.isArray(result?.items) ? result.items : [];
+    const container = $("customerResults");
+    container.innerHTML = items.length
+      ? items.map((item, index) => `
+          <button type="button" class="btn" data-customer-index="${index}" style="display:block;width:100%;text-align:left;margin:6px 0;">
+            ${esc(item.displayName)}${item.emailHint ? " · " + esc(item.emailHint) : ""}
+          </button>
+        `).join("")
+      : "<p>No se encontraron clientes.</p>";
+    container.querySelectorAll("[data-customer-index]").forEach((button) => {
+      button.onclick = () => {
+        const selected = items[Number(button.dataset.customerIndex)];
+        // identityId is retained in the widget protocol; it contains the Wix Contact _id.
+        if (!selected?.identityId) return;
+        state.customerIdentityId = selected.identityId;
+        state.customerLabel = selected.displayName;
+        renderSelectedCustomer();
+        closeModal();
+        toast("Cliente seleccionado.");
+      };
+    });
+  }
+
+  $("selectClient").onclick = () => {
+    const selectorRect = $("selectClient").getBoundingClientRect();
+    const pickerTop = Math.max(
+      12,
+      Math.round(selectorRect.top)
+    );
+    $("modalBackdrop").style.setProperty("--customer-picker-top", pickerTop + "px");
+    $("modalBackdrop").classList.add("customer-picker");
+    openModal("Seleccionar cliente", `
+      <input id="customerSearch" class="field" maxlength="100" placeholder="Nombre o correo del cliente">
+      <button id="searchCustomers" type="button" class="btn">Buscar</button>
+      <button id="clearCustomer" type="button" class="btn danger">Quitar cliente</button>
+      <div id="customerResults" style="max-height:300px;overflow-y:auto;margin-top:10px;"></div>
+    `, async () => {
+      if (!state.customerIdentityId) throw new Error("Selecciona un cliente o utiliza Quitar cliente.");
+    });
+    $("searchCustomers").onclick = () => searchCustomers().catch((e) => error(e));
+    $("customerSearch").onkeydown = (event) => {
+      if (event.key === "Enter") searchCustomers().catch((e) => error(e));
+    };
+    $("clearCustomer").onclick = () => {
+      state.customerIdentityId = null;
+      state.customerLabel = null;
+      renderSelectedCustomer();
+      closeModal();
+      toast("Cliente quitado.");
+    };
+  };
+
+  // [FIX-1] El backend CASHIER_STATE devuelve operationalStatus/status = "ABIERTA"
+  // (OPERATIONAL_CASH_STATUS.OPEN). Normalizar aqui evita que el literal ingles "OPEN"
+  // bloquee el cobro en efectivo y el registro de ventas con sesion abierta.
+  function isSessionOpen() {
+    return (state.session?.operationalStatus || state.session?.status) === "ABIERTA";
+  }
+
+  function updateControlAvailability() {
+    const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
+    const isOpen = operationalStatus === "ABIERTA";
+    const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
+    const canOpenSession = state.session?.canOpenSession === true;
+    $("openCash").disabled = state.busy || isOpen || !canOpenSession;
+    const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
+    const canReconcile = state.session?.cajaActual?.canReconcile === true;
+    $("reconcileCash").hidden = !legacyProjection;
+    $("reconcileCash").disabled = state.busy || !legacyProjection || !canReconcile || isOpen;
+    $("reconcileCash").title = legacyProjection && !canReconcile
+      ? "Esta proyección contiene saldo heredado no conciliable por el flujo genérico. Requiere migración administrativa auditada."
+      : "Regularizar una proyección antigua que cumpla el predicado de conciliación segura.";
+    TPV_CONTROL_IDS.forEach((id) => {
+      const element = $(id);
+      if (!element) return;
+      const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
+      const closePendingAction = id === "ticketZ" && isClosePending;
+      element.disabled = state.busy || (requiresSession && !isOpen && !closePendingAction);
+    });
+    $("saveSale").disabled = state.busy ||
+      !isOpen || !state.session?.sessionId || state.items.length === 0 ||
+      state.quoteLoading === true || state.saleQuote?.saleReady !== true;
+  }
+
+  function renderSession(session) {
+    state.session = session || null;
+    const operationalStatus = state.session?.operationalStatus || state.session?.status || "SIN_SESION";
+    const isOpen = operationalStatus === "ABIERTA";
+    const isClosed = operationalStatus === "CERRADA";
+    const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
+    $("sessionLabel").textContent = state.session?.sessionId || "—";
+    const sessionOperatorId = state.session?.operatorId || "—";
+    const sessionOperatorName = state.session?.operatorDisplayName || sessionOperatorId;
+    const authenticatedOperatorId = state.session?.authenticatedOperatorId || "—";
+    const authenticatedDisplayName = state.session?.authenticatedDisplayName || authenticatedOperatorId;
+    $("operatorLabel").textContent = "Operador de sesión: " + sessionOperatorName +
+      " · Usuario autenticado: " + authenticatedDisplayName + " (" + authenticatedOperatorId + ")";
+    const timestamp = state.session?.now || state.session?.openedAt || state.session?.closedAt;
+    const parsedTimestamp = timestamp ? new Date(timestamp) : null;
+    const timeZone = state.session?.timeZone || "Europe/Madrid";
+    $("cashTime").textContent = parsedTimestamp && !Number.isNaN(parsedTimestamp.getTime())
+      ? "Hora: " + new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium", timeZone }).format(parsedTimestamp)
+      : "Hora: —";
+    $("cashStatus").className = "dot " + (isOpen ? "ok" : "error");
+    clearCashSyncError();
+    const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED";
+    const canReconcile = state.session?.cajaActual?.canReconcile === true;
+    $("reconcileCash").hidden = !legacyProjection;
+    $("reconcileCash").disabled = state.busy || !legacyProjection || !canReconcile || isOpen;
+    $("reconcileCash").title = legacyProjection && !canReconcile
+      ? "Esta proyección contiene saldo heredado no conciliable por el flujo genérico. Requiere migración administrativa auditada."
+      : "Regularizar una proyección antigua que cumpla el predicado de conciliación segura.";
+    $("cashLabel").textContent = isClosePending
+      ? "CIERRE PENDIENTE · SEGUNDO CONTEO OBLIGATORIO"
+      : (isOpen
+        ? "SESIÓN ABIERTA"
+        : (isClosed ? "SESIÓN CERRADA" : (legacyProjection
+          ? (canReconcile
+            ? "SIN SESIÓN · PROYECCIÓN ANTIGUA NO VERIFICADA"
+            : "SIN SESIÓN · LEGADO REQUIERE MIGRACIÓN ADMINISTRATIVA")
+          : "SIN SESIÓN")));
+    updateControlAvailability();
+  }
+
+  const STATE_SYNCHRONIZED_OPERATIONS = new Set([
+    "SESSION_RECONCILE",
+    "SESSION_OPEN",
+    "SALE_REGISTER",
+    "SALE_COLLECT_PAYMENT",
+    "SALE_CANCEL_PENDING",
+    "CASH_MOVEMENT",
+    "REFUND",
+    "REFUND_OPTIONS",
+    "REFUND_CALCULATE",
+    "TICKET_X",
+    "TICKET_Z",
+    "SESSION_SUMMARY",
+    "AUDIT_LIST",
+    "CASH_MOVEMENTS_EXPORT",
+    "AUDIT_EXPORT",
+  ]);
+  let stateSyncQueue = Promise.resolve();
+
+  async function refreshCashState() {
+    try {
+      const session = await callRaw("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      if (session?.status === "STALE" || session?.status === "ERROR") {
+        throw Object.assign(new Error(session?.error?.message || session?.status), {
+          code: session?.error?.code || session?.code || "TPV_CASHIER_STATE_STALE",
+          traceId: session?.traceId || session?.error?.traceId || ""
+        });
+      }
+      renderSession(session);
+      state.cashStateSyncStatus = "SYNCED";
+      state.cashStateSyncError = null;
+      clearCashSyncError();
+      return session;
+    } catch (syncError) {
+      state.cashStateSyncStatus = "STALE";
+      state.cashStateSyncError = normalizeError(syncError, "TPV_CASHIER_STATE_STALE");
+      renderCashSyncError(state.cashStateSyncError);
+      throw syncError;
+    }
+  }
+
+  $("retryCashState").onclick = () => {
+    $("retryCashState").disabled = true;
+    refreshCashState()
+      .catch((retryError) => error(retryError))
+      .finally(() => { $("retryCashState").disabled = false; });
+  };
+
+  async function executeSynchronizedCall(type, payload, responseType) {
+    // A write is never sent using a stale local cash/session snapshot.
+    await refreshCashState();
+
+    let result;
+    let operationError = null;
+    try {
+      result = await callRaw(type, payload, responseType);
+    } catch (caughtError) {
+      operationError = caughtError;
+    }
+
+    try {
+      // Read-after-write is mandatory, including after a rejected or uncertain result.
+      await refreshCashState();
+    } catch (syncError) {
+      toast("No se pudo actualizar el estado de caja. La vista puede estar desactualizada; consulta la operación antes de repetirla.");
+      if (!operationError && WRITE_OPERATIONS.has(type)) {
+        const uncertainError = new Error("La operación fue enviada, pero no se pudo confirmar la actualización del estado de caja.");
+        uncertainError.code = "TPV_POST_OPERATION_REFRESH_FAILED";
+        uncertainError.outcomeUnknown = true;
+        uncertainError.operationMayContinue = true;
+        uncertainError.requiresReconciliation = true;
+        uncertainError.refreshError = normalizeError(syncError);
+        throw uncertainError;
+      }
+    }
+
+    if (operationError) throw operationError;
+    return result;
+  }
+
+  function call(type, payload, responseType) {
+    if (!STATE_SYNCHRONIZED_OPERATIONS.has(type)) {
+      return callRaw(type, payload, responseType);
+    }
+
+    const execution = stateSyncQueue.then(
+      () => executeSynchronizedCall(type, payload, responseType)
+    );
+    stateSyncQueue = execution.then(() => undefined, () => undefined);
+    return execution;
+  }
+
+  /* ---------- Bloqueo de operaciones ---------- */
+  function setBusy(value) {
+    state.busy = value;
+    updateControlAvailability();
+    renderPaymentSummary();
+  }
+
+  async function runOperation(fn) {
+    if (state.busy) return false;
+    setBusy(true);
+    try {
+      // call() sincroniza automáticamente las operaciones operativas antes y después.
+      return await fn();
+    } catch (operationError) {
+      error(operationError);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* ---------- Catálogo nativo: Bookings y Stores Catalog V3 ---------- */
+  function invalidatePreparedPayments() {
+    if (!state.payments.length) return false;
+    state.payments = [];
+    state.paymentInvalidated = true;
+    toast("El ticket ha cambiado. El pago preparado se ha invalidado; vuelve a introducir el importe.");
+    return true;
+  }
+
+  function addCatalogLine(item, priceMinor, varianteId = null, variantLabel = "") {
+    if (!["PRODUCTO", "SERVICIO"].includes(String(item?.tipoLinea || "").toUpperCase())) {
+      toast("Solo se admiten líneas del catálogo con clasificación fiscal Wix.");
+      return;
+    }
+    if (!Number.isSafeInteger(priceMinor) || priceMinor <= 0) {
+      toast("El artículo no tiene un precio válido.");
+      return;
+    }
+    invalidatePreparedPayments();
+    state.items.push({
+      id: item.itemId,
+      tipoLinea: String(item.tipoLinea).toUpperCase(),
+      name: [item.concepto, variantLabel].filter(Boolean).join(" · "),
+      qty: 1,
+      varianteId,
+    });
+    renderTicket();
+    refreshSaleQuote();
+  }
+
+  async function selectCatalogItem(item) {
+    if (item.tipoLinea === "PRODUCTO") {
+      const result = await call("CATALOG_VARIANTS", { productId: item.itemId }, "CATALOG_VARIANTS_RES");
+      const variants = (result?.variantes || []).filter((variant) =>
+        variant.disponible === true && Number.isSafeInteger(variant.precioMinor) &&
+        typeof variant.varianteId === "string" && variant.varianteId.length > 0
+      );
+      if (!variants.length) {
+        toast("No hay variantes disponibles con precio válido.");
+        return;
+      }
+      if (variants.length === 1) {
+        const selected = variants[0];
+        addCatalogLine(item, selected.precioMinor, selected.varianteId, selected.concepto);
+        return;
+      }
+      openModal("Seleccionar variante", `
+        <select id="variantChoice" class="field">
+          ${variants.map((variant) => `<option value="${esc(variant.varianteId)}">${esc(variant.concepto)} · ${money(variant.precioMinor / 100)}</option>`).join("")}
+        </select>
+      `, async () => {
+        const selected = variants.find((variant) => variant.varianteId === $("variantChoice").value);
+        if (!selected) throw new Error("TPV_VARIANT_REQUIRED");
+        addCatalogLine(item, selected.precioMinor, selected.varianteId, selected.concepto);
+      });
+      return;
+    }
+    if (!Number.isSafeInteger(item.precioMinor)) {
+      toast("El artículo no tiene un precio fijo configurado.");
+      return;
+    }
+    addCatalogLine(item, item.precioMinor);
+  }
+
+  function renderCatalog(items) {
+    const list = $("catalogList");
+    if (!Array.isArray(items) || !items.length) {
+      list.innerHTML = "<p>No hay elementos disponibles.</p>";
+      return;
+    }
+    list.innerHTML = items.map((item, index) => {
+      const priceMinor = Number.isSafeInteger(item.precioMinor)
+        ? item.precioMinor
+        : (item.precioFijo !== null && item.precioFijo !== undefined
+          ? Math.round(Number(item.precioFijo) * 100)
+          : null);
+      const priceLabel = item.requiereSeleccionVariante === true
+        ? "Seleccionar variante"
+        : (Number.isSafeInteger(priceMinor) ? money(priceMinor / 100) : "Precio no configurado");
+      return `
+        <div class="catalog-item" data-index="${index}">
+          <span>${esc(item.concepto || "Artículo")}</span>
+          <span class="price">${esc(priceLabel)}</span>
+        </div>
+      `;
+    }).join("");
+    list.querySelectorAll(".catalog-item").forEach((element) => {
+      element.onclick = () => {
+        const item = items[Number(element.dataset.index)];
+        selectCatalogItem(item).catch((err) => err.message === "TPV_TIMEOUT"
+          ? toast("Tiempo de espera agotado.")
+          : error(err));
+      };
+    });
+  }
+
+  async function loadCatalog(kind) {
+    state.catalogKind = kind === "PRODUCTS" ? "PRODUCTS" : "SERVICES";
+    const type = kind === "PRODUCTS" ? "CATALOG_PRODUCTS" : "CATALOG_SERVICES";
+    const responseType = type + "_RES";
+    const result = await call(type, { limit: 100 }, responseType);
+    renderCatalog(result?.items || []);
+  }
+
+  $("refreshCatalog").onclick = () => loadCatalog(state.catalogKind || "SERVICES").catch((e) => error(e));
+  $("tabServicios").onclick = () => loadCatalog("SERVICES").catch((e) => error(e));
+  $("tabProductos").onclick = () => loadCatalog("PRODUCTS").catch((e) => error(e));
+
+  /* ---------- Preparación fiscal autoritativa ---------- */
+  function saleLineRequests() {
+    return state.items.map((item) => ({
+      tipoLinea: item.tipoLinea,
+      itemId: item.id,
+      ...(item.varianteId ? { varianteId: item.varianteId } : {}),
+      cantidad: item.qty,
+      descuentoImporte: 0,
+    }));
+  }
+
+  async function requestSaleQuote(payments = []) {
+    return call("SALE_VALIDATE", {
+      lineItems: saleLineRequests(),
+      payments: payments.map((payment) => ({
+        method: payment.method,
+        amount: payment.amountMinor / 100,
+        change: payment.changeMinor / 100,
+        externalReference: payment.externalReference || null,
+        externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
+      })),
+    }, "SALE_VALIDATE_RES");
+  }
+
+  async function refreshSaleQuote() {
+    const sequence = ++state.quoteSequence;
+    if (!state.items.length) {
+      state.saleQuote = null;
+      state.quoteLoading = false;
+      state.quoteError = null;
+      renderTicket();
+      return;
+    }
+
+    state.saleQuote = null;
+    state.quoteLoading = true;
+    state.quoteError = null;
+    renderTicket();
+
+    try {
+      const quote = await requestSaleQuote(state.payments);
+      if (sequence !== state.quoteSequence) return;
+      state.saleQuote = quote;
+    } catch (err) {
+      if (sequence !== state.quoteSequence) return;
+      state.quoteError = normalizeError(err, "TPV_SALE_PREPARATION_FAILED");
+    } finally {
+      if (sequence === state.quoteSequence) {
+        state.quoteLoading = false;
+        renderTicket();
+      }
+    }
+  }
+
+  function storeLastSale(saleData, fallbackSessionId) {
+    saleData = normalizeSaleResponse(saleData);
+    state.lastSale = saleData;
+    state.lastReceipt = { ...saleData, type: "SALE" };
+    try {
+      sessionStorage.setItem("tpv_last_receipt", JSON.stringify({
+        type: "SALE",
+        saleId: saleData.saleId || saleData.idempotencyKey,
+        sessionId: saleData.sessionId || fallbackSessionId,
+        orderId: saleData.orderId || null,
+        createdAt: saleData.createdAt || null,
+        totalVenta: saleData.totalVenta,
+        totalVentaMinor: saleData.totalVentaMinor,
+        subtotalNeto: saleData.subtotalNeto,
+        impuestosTotal: saleData.impuestosTotal,
+        currency: saleData.currency || "EUR",
+        lineas: Array.isArray(saleData.lineas) ? saleData.lineas : [],
+        medioPago: saleData.medioPago || null,
+        paymentStatus: saleData.paymentStatus || "PENDING",
+        paymentId: saleData.paymentId || null,
+        lastPayment: saleData.lastPayment || null,
+        amountPaidMinor: Number(saleData.amountPaidMinor || 0),
+        pendingBalanceMinor: Number(saleData.pendingBalanceMinor || 0),
+        paymentSelection: Array.isArray(saleData.paymentSelection) ? saleData.paymentSelection : [],
+        paymentPersisted: saleData.paymentPersisted === true,
+        ledgerPersisted: saleData.ledgerPersisted === true,
+        orderPersisted: saleData.orderPersisted === true,
+        auditPersisted: typeof saleData.auditPersisted === "boolean" ? saleData.auditPersisted : null,
+        auditErrorCode: saleData.auditErrorCode || null,
+        paymentErrorCode: saleData.paymentErrorCode || null,
+        orderErrorCode: saleData.orderErrorCode || null,
+        resolutionErrorCode: saleData.resolutionErrorCode || null,
+        cancelledAt: saleData.cancelledAt || null,
+        orderStatus: saleData.orderStatus || null,
+        status: saleData.status || null,
+        cancellationPersisted: saleData.cancellationPersisted === true,
+        requiresReconciliation: saleData.requiresReconciliation === true,
+        persisted: saleData.persisted === true,
+      }));
+    } catch (storageError) {
+      toast("Venta registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+    }
+    renderTicket();
+  }
+
+  function normalizeSaleResponse(saleData) {
+    if (saleData?.status === "PENDING" && saleData.saleStatus) {
+      return { ...saleData, status: saleData.saleStatus };
+    }
+    return saleData;
+  }
+
+  function showSaleReceipt(saleData) {
+    const isPartial = Number(saleData.pendingBalanceMinor || 0) > 0;
+    $("modalTitle").textContent = isPartial
+      ? "Pago parcial registrado · Justificante"
+      : "Cobro registrado · Justificante";
+    $("modalBody").innerHTML = saleReceiptHtml(saleData);
+    $("modalConfirm").textContent = "Imprimir ticket";
+    $("modalConfirm").onclick = () => window.print();
+    $("modalCancel").textContent = "Cerrar";
+    $("modalCancel").classList.remove("hidden");
+  }
+
+  function collectPendingSale(sale) {
+    if (state.busy || !sale?.orderPersisted) return;
+    const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
+    const pendingIntent = selection.find((payment) =>
+      payment.confirmed !== true || !payment.ledgerMovementId
+    ) || null;
+    const existingPayment = Boolean(pendingIntent);
+    const reconciliationOnly = sale.requiresReconciliation === true && !existingPayment;
+    const canReconcileStatus = sale.status === "PENDING_PAYMENT" ||
+      (sale.status === "CONFIRMADA" && reconciliationOnly);
+    if (!canReconcileStatus) return;
+    const remainingMinor = Number.isSafeInteger(Number(sale.pendingBalanceMinor))
+      ? Number(sale.pendingBalanceMinor)
+      : Math.max(0, Number(sale.totalVentaMinor || 0) -
+        selection.filter((payment) => payment.confirmed === true && payment.ledgerMovementId)
+          .reduce((sum, payment) => sum + Number(payment.amountMinor || Math.round(Number(payment.importeAplicado || 0) * 100)), 0));
+    if (remainingMinor <= 0 && !existingPayment && !reconciliationOnly) {
+      toast("La venta ya no tiene saldo pendiente.");
+      return;
+    }
+
+    const paymentIntentStorageKey = "tpv_payment_key_" + String(sale.saleId || sale.idempotencyKey);
+    let paymentIntentId = pendingIntent?.paymentIntentId || (pendingIntent ? (sale.saleId || sale.idempotencyKey) : null);
+    if (reconciliationOnly) paymentIntentId = sale.saleId || sale.idempotencyKey;
+    if (!existingPayment && !reconciliationOnly) {
+      paymentIntentId = sessionStorage.getItem(paymentIntentStorageKey);
+      if (!paymentIntentId) {
+        paymentIntentId = randomToken();
+        sessionStorage.setItem(paymentIntentStorageKey, paymentIntentId);
+      }
+    }
+
+    const paymentFields = existingPayment || reconciliationOnly ? "" : `
+      <label class="status">Importe de este pago
+        <input id="pendingPaymentAmount" class="field" inputmode="decimal" value="${(remainingMinor / 100).toFixed(2)}" placeholder="Importe del pago">
+      </label>
+      <label class="status">Medio de pago
+        <select id="pendingPaymentMethod" class="field">
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta · datáfono externo</option>
+          <option value="BIZUM">Bizum · externo</option>
+        </select>
+      </label>
+      <label id="pendingPaymentReferenceField" class="status">Referencia externa
+        <input id="pendingPaymentReference" class="field" maxlength="100" placeholder="Referencia del terminal o Bizum">
+      </label>
+      <label id="pendingExternalConfirmationField" class="status">
+        <input id="pendingExternalConfirmation" type="checkbox">
+        Confirmo que el cobro externo ya aparece aprobado y completado.
+      </label>
+      <label id="pendingCashConfirmationField" class="status">
+        <input id="pendingCashConfirmation" type="checkbox">
+        Confirmo que he recibido físicamente el efectivo indicado.
+      </label>
+    `;
+    openModal(
+      reconciliationOnly ? "Reconciliar pagos registrados" : existingPayment ? "Reintentar registro del pago" : "Registrar pago parcial",
+      `<p>Venta ${esc(sale.saleId || sale.idempotencyKey)} · total ${money(sale.totalVenta)}.</p>
+       <p>Pagado: <strong>${money((Number(sale.amountPaidMinor || 0)) / 100)}</strong> · Pendiente: <strong>${money(remainingMinor / 100)}</strong>.</p>
+       ${reconciliationOnly
+         ? `<p>Los importes ya constan como cobrados y registrados. Esta acción solo reintentará la auditoría y conciliación; no añadirá otro pago ni solicitará dinero al cliente.</p>`
+         : existingPayment
+           ? `<p>Se recuperará el intento ya persistido de ${esc(pendingIntent.medioPago || "pago")} por ${money(pendingIntent.importeAplicado || 0)}. No vuelvas a cobrarlo externamente.</p>`
+           : `<p>Registra un solo parcial. Después se emitirá su justificante y la venta seguirá abierta por el saldo restante.</p>${paymentFields}`}`,
+      async () => {
+        const payload = {
+          sessionId: sale.sessionId || state.session?.sessionId,
+          saleId: sale.saleId || sale.idempotencyKey,
+          paymentIntentId,
+        };
+        if (existingPayment) {
+          payload.method = pendingIntent.medioPago;
+          payload.amount = Number(pendingIntent.importe);
+          payload.externalReference = pendingIntent.externalReference || null;
+          payload.externalPaymentConfirmed = pendingIntent.externalPaymentConfirmed === true;
+          payload.cashReceivedConfirmed = pendingIntent.medioPago === "EFECTIVO";
+        } else if (!reconciliationOnly) {
+          const amount = num($("pendingPaymentAmount").value);
+          const amountScaled = amount * 100;
+          const amountMinor = Math.round(amountScaled);
+          if (!Number.isFinite(amountScaled) || Math.abs(amountScaled - amountMinor) > 1e-7 ||
+              !Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > remainingMinor &&
+              $("pendingPaymentMethod").value !== "EFECTIVO") {
+            throw new Error("TPV_INVALID_PAYMENT_AMOUNT");
+          }
+          const method = $("pendingPaymentMethod").value;
+          payload.method = method;
+          payload.amount = amountMinor / 100;
+          if (method === "EFECTIVO") {
+            if ($("pendingCashConfirmation").checked !== true) {
+              throw new Error("TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED");
+            }
+            payload.cashReceivedConfirmed = true;
+          } else {
+            const externalReference = String($("pendingPaymentReference").value || "").trim();
+            if (externalReference.length < 4 || externalReference.length > 100) {
+              throw new Error("TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED");
+            }
+            if ($("pendingExternalConfirmation").checked !== true) {
+              throw new Error("TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED");
+            }
+            payload.externalReference = externalReference;
+            payload.externalPaymentConfirmed = true;
+          }
+        }
+
+        setBusy(true);
+        try {
+          let result;
+          try {
+            result = await call("SALE_COLLECT_PAYMENT", payload, "SALE_COLLECT_PAYMENT_RES");
+          } catch (operationError) {
+            if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
+                !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
+              throw operationError;
+            }
+            const readback = await call("SALE_READBACK", {
+              sessionId: payload.sessionId,
+              idempotencyKey: payload.saleId,
+            }, "SALE_READBACK_RES");
+            const readbackData = readback?.data ?? readback;
+            if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
+            result = {
+              ...readbackData,
+              resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_PAYMENT_FAILED",
+            };
+          }
+          const saleData = normalizeSaleResponse(result?.data ?? result);
+          if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+          const confirmedIntent = (saleData.paymentSelection || []).find((payment) =>
+            payment.paymentIntentId === payload.paymentIntentId &&
+            payment.confirmed === true && Boolean(payment.ledgerMovementId)
+          );
+          if (confirmedIntent) sessionStorage.removeItem(paymentIntentStorageKey);
+          storeLastSale(saleData, payload.sessionId);
+          if (saleData.auditPersisted === false) {
+            const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+            toast("Pago registrado, pero falló la auditoría (" + auditErrorCode + "). No repitas el cobro; concilia antes de continuar.", { persistent: true });
+          } else if (saleData.paymentErrorCode || saleData.resolutionErrorCode ||
+              saleData.requiresReconciliation === true) {
+            toast("El pago requiere conciliación. No repitas el cobro externo.");
+          } else if (reconciliationOnly && saleData.requiresReconciliation !== true) {
+            toast("Auditoría y conciliación recuperadas. No se ha realizado un nuevo cobro.");
+          } else if (saleData.paymentStatus === "PAID" && saleData.pendingBalanceMinor === 0) {
+            toast("Venta cobrada íntegramente. Todos los parciales están conciliados en Wix.");
+          } else if (confirmedIntent) {
+            toast("Pago parcial registrado. Pendiente: " + money((saleData.pendingBalanceMinor || 0) / 100) + ".");
+          } else {
+            toast("El pago no tiene confirmación completa. No repitas el cobro.");
+          }
+          if (confirmedIntent) {
+            showSaleReceipt(saleData);
+            return { keepOpen: true };
+          }
+        } finally {
+          setBusy(false);
+          renderTicket();
+        }
+      }
+    );
+    if (reconciliationOnly) {
+      $("modalConfirm").textContent = "Reconciliar sin cobrar";
+    } else if (existingPayment) {
+      $("modalConfirm").textContent = "Reconciliar pago existente";
+    } else {
+      const methodSelect = $("pendingPaymentMethod");
+      const updatePaymentFields = () => {
+        const external = methodSelect.value !== "EFECTIVO";
+        $("pendingPaymentReferenceField").classList.toggle("hidden", !external);
+        $("pendingExternalConfirmationField").classList.toggle("hidden", !external);
+        $("pendingCashConfirmationField").classList.toggle("hidden", external);
+      };
+      methodSelect.onchange = updatePaymentFields;
+      updatePaymentFields();
+      $("modalConfirm").textContent = "Registrar parcial";
+    }
+  }
+
+  function cancelPendingSale(sale) {
+    if (state.busy || sale?.status !== "PENDING_PAYMENT" || !sale?.orderPersisted) return;
+    openModal(
+      "Cancelar pedido pendiente",
+      `<p>Esto cancelará el pedido Wix ${esc(sale.orderId || "")} y restituirá su stock. No emite reembolso ni movimiento de caja.</p>
+       <p>Comprueba primero que no se haya recibido efectivo ni aprobado un pago en el datáfono/Bizum.</p>
+       <label class="status"><input id="pendingCancelConfirmation" type="checkbox">
+         Confirmo que no se ha recibido ni iniciado ningún cobro para esta venta.</label>`,
+      async () => {
+        if ($("pendingCancelConfirmation").checked !== true) {
+          throw new Error("TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED");
+        }
+        const payload = {
+          sessionId: sale.sessionId || state.session?.sessionId,
+          saleId: sale.saleId || sale.idempotencyKey,
+          cancellationConfirmed: true,
+        };
+        setBusy(true);
+        try {
+          let result;
+          try {
+            result = await call("SALE_CANCEL_PENDING", payload, "SALE_CANCEL_PENDING_RES");
+          } catch (operationError) {
+            if (!operationError?.outcomeUnknown && !operationError?.operationMayContinue &&
+                !operationError?.requiresReconciliation && operationError?.code !== "TPV_TIMEOUT") {
+              throw operationError;
+            }
+            const readback = await call("SALE_READBACK", {
+              sessionId: payload.sessionId,
+              idempotencyKey: payload.saleId,
+            }, "SALE_READBACK_RES");
+            const readbackData = readback?.data ?? readback;
+            if (readbackData?.found !== true || readbackData?.persisted !== true) throw operationError;
+            result = {
+              ...readbackData,
+              resolutionErrorCode: operationError.code || "TPV_PENDING_SALE_CANCELLATION_FAILED",
+            };
+          }
+          const saleData = normalizeSaleResponse(result?.data ?? result);
+          if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+          storeLastSale(saleData, payload.sessionId);
+          if (saleData.status === "CANCELADA" &&
+              saleData.cancellationPersisted === true &&
+              saleData.requiresReconciliation !== true) {
+            toast("Pedido Wix cancelado; auditoría conciliada y stock restituido.");
+          } else if (saleData.orderStatus === "CANCELED") {
+            toast("Pedido Wix cancelado, pero falta completar la auditoría. No cierres la caja; reintenta la conciliación.");
+          } else {
+            toast("Cancelación pendiente de conciliación. No repitas cobros; verifica el pedido Wix.");
+          }
+        } finally {
+          setBusy(false);
+          renderTicket();
+        }
+      }
+    );
+  }
+
+  /* ---------- Ticket ---------- */
+  function renderTicket() {
+    const container = $("ticketLines");
+    const quoteLines = Array.isArray(state.saleQuote?.lineas) ? state.saleQuote.lineas : [];
+    if (!state.items.length && state.lastSale) {
+      const sale = state.lastSale;
+      const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
+      const methods = [...new Set(selection.map((payment) => payment.medioPago).filter(Boolean))].join(", ") ||
+        sale.medioPago || "—";
+      const paymentStatus = sale.paymentStatus || "NOT_PAID";
+      const lastPayment = sale.lastPayment || selection[selection.length - 1] || null;
+      const paymentId = sale.paymentId || lastPayment?.paymentId || null;
+      const saleReference = sale.saleId || sale.orderId || sale.idempotencyKey || "";
+      const hasProducts = (sale.lineas || []).some((line) => line.tipoLinea === "PRODUCTO");
+      const hasAnyPayment = selection.length > 0;
+      const pendingIntent = selection.find((payment) =>
+        payment.confirmed !== true || !payment.ledgerMovementId
+      ) || null;
+      const hasPaymentIntent = Boolean(pendingIntent);
+      const amountPaidMinor = Number(sale.amountPaidMinor || 0);
+      const pendingBalanceMinor = Number(sale.pendingBalanceMinor ??
+        Math.max(0, Number(sale.totalVentaMinor || 0) - amountPaidMinor));
+      const canCancelPending = sale.status === "PENDING_PAYMENT" &&
+        sale.orderPersisted === true && !hasAnyPayment &&
+        (!sale.orderStatus || paymentStatus === "NOT_PAID") &&
+        (!sale.orderStatus || ["APPROVED", "CANCELED"].includes(sale.orderStatus)) &&
+        state.session?.operationalStatus === "ABIERTA";
+      const canResolveSaleStatus = sale.status === "PENDING_PAYMENT" ||
+        (sale.status === "CONFIRMADA" && sale.requiresReconciliation === true);
+      const canResolvePayment = sale.orderPersisted === true &&
+        canResolveSaleStatus &&
+        (!sale.orderStatus || sale.orderStatus === "APPROVED") &&
+        state.session?.operationalStatus === "ABIERTA" &&
+        (hasPaymentIntent || sale.requiresReconciliation === true ||
+          (paymentStatus !== "PAID" && pendingBalanceMinor > 0));
+      container.innerHTML = `
+        <div class="ticket-line"><strong>${sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA"}</strong></div>
+        <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
+        <div class="ticket-line"><span>Total de venta</span><strong>${money(sale.totalVenta || 0)}</strong></div>
+        ${sale.status ? `<div class="ticket-line"><span>Estado de venta</span><strong>${esc(sale.status)}</strong></div>` : ''}
+        ${sale.orderStatus ? `<div class="ticket-line"><span>Estado del pedido Wix</span><strong>${esc(sale.orderStatus)}</strong></div>` : ''}
+        <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
+        <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
+        <div class="ticket-line"><span>Pagado</span><strong>${money(amountPaidMinor / 100)}</strong></div>
+        <div class="ticket-line"><span>Pendiente</span><strong>${money(pendingBalanceMinor / 100)}</strong></div>
+        ${paymentId ? `<div class="ticket-line"><span>Último pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
+        <div class="ticket-line"><span>Ledger TPV</span><strong>${sale.ledgerPersisted === true ? "Registrado" : "Pendiente"}</strong></div>
+        <div class="ticket-line"><span>Conciliación</span><strong>${sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas"}</strong></div>
+        <div class="ticket-line"><span>Auditoría</span><strong>${sale.auditPersisted === true ? "Registrada" : sale.auditPersisted === false ? "PENDIENTE" : "No verificada"}</strong></div>
+        ${sale.auditPersisted === false && sale.auditErrorCode ? `<div class="ticket-line"><span>Detalle técnico</span><strong>${esc(sale.auditErrorCode)}</strong></div>` : ''}
+        ${sale.paymentErrorCode ? `<div class="ticket-line"><span>Error de pago</span><strong>${esc(sale.paymentErrorCode)}</strong></div>` : ''}
+        ${sale.orderErrorCode ? `<div class="ticket-line"><span>Error del pedido</span><strong>${esc(sale.orderErrorCode)}</strong></div>` : ''}
+        ${sale.resolutionErrorCode ? `<div class="ticket-line"><span>Resolución</span><strong>${esc(sale.resolutionErrorCode)}</strong></div>` : ''}
+        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${sale.requiresReconciliation === true && !hasPaymentIntent ? "Reconciliar pagos" : hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
+        ${canCancelPending ? `<button id="cancelPendingSale" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>Cancelar pedido pendiente</button>` : ''}
+        ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
+      `;
+      const collectButton = $("collectPendingPayment");
+      if (collectButton) collectButton.onclick = () => collectPendingSale(sale);
+      const cancelButton = $("cancelPendingSale");
+      if (cancelButton) cancelButton.onclick = () => cancelPendingSale(sale);
+    } else if (!state.items.length) {
+      container.innerHTML = '<p style="color:var(--muted);">Añade conceptos del catálogo.</p>';
+    } else {
+      container.innerHTML = state.items.map((item, i) => {
+        const lineTotal = quoteLines[i]?.totalLinea;
+        const displayName = quoteLines[i]?.concepto || item.name;
+        const displayTotal = lineTotal !== undefined
+          ? money(lineTotal)
+          : (state.quoteLoading ? "Calculando…" : "No disponible");
+        return `
+          <div class="ticket-line">
+            <span>${esc(displayName)}</span>
+            <span class="qty">
+              <button data-action="minus" data-idx="${i}">−</button>
+              <span>${item.qty}</span>
+              <button data-action="plus" data-idx="${i}">+</button>
+            </span>
+            <span>${displayTotal}</span>
+          </div>
+        `;
+      }).join("");
+      container.querySelectorAll("button[data-action]").forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.idx);
+          invalidatePreparedPayments();
+          if (btn.dataset.action === "plus") state.items[idx].qty++;
+          else if (btn.dataset.action === "minus") {
+            state.items[idx].qty--;
+            if (state.items[idx].qty <= 0) state.items.splice(idx, 1);
+          }
+          renderTicket();
+          refreshSaleQuote();
+        };
+      });
+    }
+
+    const quote = state.saleQuote;
+    const hasQuote = quote && Number.isFinite(Number(quote.totalVenta));
+    $("subtotal").textContent = hasQuote ? money(quote.subtotalNeto) : (state.items.length ? (state.quoteLoading ? "Calculando…" : "—") : money(0));
+    $("tax").value = hasQuote ? money(quote.impuestosTotal) : (state.items.length ? (state.quoteLoading ? "Calculando…" : "—") : money(0));
+    $("total").textContent = hasQuote ? money(quote.totalVenta) : (state.items.length ? (state.quoteLoading ? "Calculando…" : "—") : money(0));
+
+    const readiness = $("saleReadiness");
+    if (hasQuote) {
+      const blockers = quote.saleReadinessBlockers || [];
+      const messages = [];
+            if (blockers.includes("WIX_TAX_REGION_EXCLUDES_TAX")) messages.push("Wix trata los precios del catálogo como importes sin IVA; se calcula el impuesto por separado.");
+      if (blockers.includes("PAYMENT_NOT_VERIFIED")) messages.push("Pago no verificado.");
+      if (blockers.includes("TPV_WRITE_V1_TAX_RATE_UNVERIFIABLE")) messages.push("La tasa impositiva de alguna línea no puede verificarse.");
+      if (blockers.includes("TPV_WRITE_V1_MULTI_VAT_UNSUPPORTED")) messages.push("La venta combina varias tasas de IVA; la escritura V1 solo admite una.");
+      if (blockers.includes("TPV_WRITE_V1_PAYMENT_REQUIRED")) messages.push("Añade un medio de pago.");
+      if (blockers.includes("TPV_WRITE_V1_PAYMENT_BATCH_UNSUPPORTED")) messages.push("Registra un solo parcial por operación; después podrás completar la misma venta con otro medio.");
+      if (blockers.includes("TPV_WRITE_V1_PAYMENT_METHOD_UNSUPPORTED")) messages.push("El medio de pago no está habilitado en el contrato V1.");
+      if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_REFERENCE_REQUIRED")) messages.push("Introduce la referencia externa del datáfono o Bizum.");
+      if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED")) messages.push("Confirma que el cobro externo está aprobado y completado.");
+      if (blockers.includes("TPV_WRITE_V1_EXTERNAL_PAYMENT_CHANGE_UNSUPPORTED")) messages.push("No se admite cambio en pagos externos; el importe debe coincidir con el total.");
+      if (blockers.includes("TPV_WRITE_V1_PAYMENT_TOTAL_MISMATCH")) messages.push("El importe aplicado del pago no coincide con el total de la venta.");
+      if (blockers.includes("CONSUMER_PRICE_PRESENTATION_UNVERIFIED")) messages.push("Presentación del precio final al consumidor pendiente de validación.");
+      readiness.textContent = quote.commercialRecordReady === true
+        ? "Registro comercial disponible; se guardará pendiente de cobro. " + messages.join(" ")
+        : "No se puede registrar la venta: " + (messages.join(" ") || "faltan requisitos de catálogo o sesión.");
+    } else if (state.quoteLoading) {
+      readiness.textContent = "Consultando catálogo y cálculo fiscal de Wix…";
+    } else if (state.quoteError) {
+      readiness.textContent = "No se pudo preparar la venta: " + publicErrorMessage(state.quoteError);
+    } else {
+      readiness.textContent = "Añade líneas para calcular el total fiscal.";
+    }
+    if (state.paymentInvalidated) {
+      readiness.textContent += " El ticket ha cambiado y el pago anterior se ha invalidado. Introduce de nuevo el importe antes de registrar la venta.";
+    }
+    renderPaymentSummary();
+  }
+
+  //  Vaciar el ticket es local y reversible, pero no durante una operacion.
+  $("clearTicket").onclick = () => {
+    if (state.busy) return;
+    state.quoteSequence++;
+    state.items = [];
+    state.payments = [];
+    state.paymentInvalidated = false;
+    state.saleQuote = null;
+    state.quoteLoading = false;
+    state.quoteError = null;
+    renderTicket();
+  };
+
+  /* ---------- Cobro manual en efectivo y resumen de pagos ---------- */
+  function paymentTotals() {
+    const totalsMinor = Object.fromEntries(PAYMENT_METHODS.map((method) => [method, 0]));
+    state.payments.forEach((payment) => {
+      totalsMinor[payment.method] += Math.max(0, payment.amountMinor - payment.changeMinor);
+    });
+    return Object.fromEntries(
+      PAYMENT_METHODS.map((method) => [method, totalsMinor[method] / 100])
+    );
+  }
+
+  function renderPaymentSummary() {
+    const totalMinor = state.saleQuote && Number.isFinite(Number(state.saleQuote.totalVenta))
+      ? Math.round(Number(state.saleQuote.totalVenta) * 100)
+      : null;
+    const appliedMinor = state.payments.reduce((sum, payment) =>
+      sum + payment.amountMinor - payment.changeMinor, 0);
+    const pendingMinor = totalMinor === null ? null : Math.max(0, totalMinor - appliedMinor);
+    const changeMinor = state.payments.reduce((sum, payment) => sum + payment.changeMinor, 0);
+    const isCash = state.paymentMethod === "EFECTIVO";
+    const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
+    const canPreparePayment =
+      Boolean(state.session?.sessionId) &&
+      state.session?.operationalStatus === "ABIERTA" &&
+      state.quoteLoading !== true &&
+      state.busy !== true &&
+      state.saleQuote?.catalogVerified === true &&
+      state.saleQuote?.taxVerified === true &&
+      state.saleQuote?.commercialRecordReady === true &&
+      state.saleQuote?.saleReady === true &&
+      state.payments.length === 0;
+    const paymentAmountValue = num($("paymentAmount").value);
+    const externalReference = String($("externalPaymentReference").value || "").trim();
+    const externalConfirmed = $("externalPaymentConfirmed").checked === true;
+
+    $("paymentAmount").style.display = "";
+    $("paymentAmount").disabled = !canPreparePayment;
+    $("externalPaymentDetails").style.display = isExternal ? "" : "none";
+    $("externalPaymentReference").disabled = !canPreparePayment || !isExternal;
+    $("externalPaymentConfirmed").disabled = !canPreparePayment || !isExternal;
+    $("addPayment").disabled = !canPreparePayment ||
+      !Number.isFinite(paymentAmountValue) || paymentAmountValue <= 0 ||
+      (isExternal && (externalReference.length < 4 || externalReference.length > 100 || !externalConfirmed));
+    $("quickCash").style.display = isCash ? "" : "none";
+    document.querySelectorAll("[data-cash]").forEach((button) => {
+      button.disabled = !canPreparePayment || !isCash;
+    });
+    $("paymentMethods").querySelectorAll("button[data-method]").forEach((button) => {
+      button.disabled = !canPreparePayment || !["EFECTIVO", "TARJETA", "BIZUM"].includes(button.dataset.method);
+      button.classList.toggle("active", button.dataset.method === state.paymentMethod);
+    });
+    $("saveSale").textContent = state.payments.length === 1
+      ? (pendingMinor !== null && appliedMinor < totalMinor ? "Registrar pago parcial" : "Confirmar venta y cobro")
+      : "Registrar venta pendiente";
+
+    const paymentNotice = $("paymentNotice");
+    if (!state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
+      paymentNotice.textContent = "Abre una sesión de caja activa para habilitar el cobro.";
+    } else if (state.busy) {
+      paymentNotice.textContent = "Procesando la operación; los controles de cobro permanecen bloqueados.";
+    } else if (state.quoteLoading) {
+      paymentNotice.textContent = "Calculando catálogo e impuestos antes de habilitar el cobro.";
+    } else if (state.payments.length === 1 && !state.saleQuote?.saleReady) {
+      paymentNotice.textContent = "El cobro preparado ya no coincide con la cotización actual. Retíralo y vuelve a prepararlo después de resolver los bloqueos.";
+    } else if (!state.saleQuote?.saleReady) {
+      paymentNotice.textContent = "Añade líneas y resuelve los bloqueos de la cotización antes de cobrar.";
+    } else if (state.payments.length === 1) {
+      const payment = state.payments[0];
+      paymentNotice.textContent = payment.method === "EFECTIVO"
+        ? "Cobro en efectivo preparado. Confirma la recepción física y entrega el cambio indicado."
+        : "Cobro " + payment.method + " preparado. La TPV registrará el pago offline en Wix; no autoriza ni ejecuta el cobro externo.";
+    } else if (isCash) {
+      paymentNotice.textContent = "Introduce el efectivo recibido. El cambio se calcula automáticamente.";
+    } else if (state.paymentMethod === "TARJETA") {
+      paymentNotice.textContent = "Cobra primero en el datáfono externo. Introduce su referencia y confirma solo cuando la operación aparezca aprobada y completada.";
+    } else {
+      paymentNotice.textContent = "Completa Bizum fuera del TPV. Introduce la referencia y confirma solo cuando el pago esté completado.";
+    }
+
+    $("applied").textContent = money(appliedMinor / 100);
+    $("pending").textContent = pendingMinor === null ? (state.quoteLoading ? "Calculando…" : "—") : money(pendingMinor / 100);
+    $("change").textContent = money(changeMinor / 100);
+
+    const totals = paymentTotals();
+    const rows = state.payments.map((payment, index) => {
+      const externalLabel = payment.externalReference ? " · Ref.: " + esc(payment.externalReference) : "";
+      const changeLabel = payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : "";
+      return '<div class="payment-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;">' +
+        '<span style="flex:1;">' + esc(payment.method) + '</span>' +
+        '<strong>' + money(payment.amountMinor / 100) + '</strong>' +
+        '<small>Aplicado: ' + money((payment.amountMinor - payment.changeMinor) / 100) + changeLabel + externalLabel + '</small>' +
+        '<button type="button" class="btn danger" data-remove-payment="' + index + '">Quitar</button>' +
+        '</div>';
+    }).join("");
+    const breakdown = Object.entries(totals)
+      .filter(([, amount]) => amount > 0)
+      .map(([method, amount]) => '<div>' + esc(method) + ': ' + money(amount) + '</div>')
+      .join("");
+    $("paymentList").innerHTML = rows
+      ? rows + (breakdown ? '<hr><strong>Desglose aplicado:</strong>' + breakdown : "")
+      : "Sin pagos añadidos.";
+    $("paymentList").querySelectorAll("[data-remove-payment]").forEach((button) => {
+      button.onclick = () => {
+        state.payments.splice(Number(button.dataset.removePayment), 1);
+        refreshSaleQuote();
+      };
+    });
+    updateControlAvailability();
+  }
+
+
+  $("paymentMethods").querySelectorAll("button[data-method]").forEach((btn) => {
+    btn.onclick = () => {
+      const method = String(btn.dataset.method || "").trim().toUpperCase();
+      if (!PAYMENT_METHODS.includes(method) || state.payments.length !== 0 || state.busy) return;
+      state.paymentMethod = method;
+      $("paymentAmount").value = "";
+      $("externalPaymentReference").value = "";
+      $("externalPaymentConfirmed").checked = false;
+      renderPaymentSummary();
+    };
+  });
+
+  $("quickCash").querySelectorAll("button[data-cash]").forEach((btn) => {
+    btn.onclick = () => {
+      if (state.payments.length !== 0) return;
+      const val = btn.dataset.cash;
+      if (val === "exact") {
+        if (!state.saleQuote ||
+            state.saleQuote.catalogVerified !== true ||
+            state.saleQuote.taxVerified !== true ||
+            state.saleQuote.commercialRecordReady !== true) {
+          toast("No hay una cotización fiscal válida para el cobro en efectivo.");
+          return;
+        }
+        const total = Number(state.saleQuote.totalVenta);
+        $("paymentAmount").value = total.toFixed(2);
+      } else {
+        $("paymentAmount").value = val;
+      }
+      renderPaymentSummary();
+    };
+  });
+
+  $("paymentAmount").addEventListener("input", renderPaymentSummary);
+  $("externalPaymentReference").addEventListener("input", renderPaymentSummary);
+  $("externalPaymentConfirmed").addEventListener("change", renderPaymentSummary);
+
+  $("addPayment").onclick = () => {
+    if (state.busy) return;
+    if (state.payments.length !== 0) {
+      toast("Registra este parcial antes de añadir otro medio. La venta permanecerá abierta por el saldo restante.");
+      return;
+    }
+    const quote = state.saleQuote;
+    if (!quote || quote.catalogVerified !== true || quote.taxVerified !== true ||
+        quote.commercialRecordReady !== true || quote.saleReady !== true ||
+        !state.session?.sessionId || state.session?.operationalStatus !== "ABIERTA") {
+      toast("La venta no tiene una cotización fiscal válida para cobrar.");
+      return;
+    }
+    const totalScaled = Number(quote.totalVenta) * 100;
+    const totalMinor = Math.round(totalScaled);
+    if (!Number.isFinite(totalScaled) || Math.abs(totalScaled - totalMinor) > 1e-7 ||
+        !Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
+      toast("El total de la venta no es válido.");
+      return;
+    }
+
+    if (state.paymentMethod === "EFECTIVO") {
+      const tenderedValue = num($("paymentAmount").value);
+      const tenderedScaled = tenderedValue * 100;
+      const tenderedMinor = Math.round(tenderedScaled);
+      if (!Number.isFinite(tenderedScaled) ||
+          Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+          !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0) {
+        toast("Introduce un importe en efectivo válido con un máximo de dos decimales.");
+        return;
+      }
+      const appliedMinor = Math.min(tenderedMinor, totalMinor);
+      const changeMinor = tenderedMinor - appliedMinor;
+      state.payments = [{
+        method: "EFECTIVO",
+        amountMinor: tenderedMinor,
+        changeMinor,
+      }];
+      toast(appliedMinor < totalMinor
+        ? "Pago parcial en efectivo preparado. La venta quedará abierta por el saldo restante."
+        : "Cobro en efectivo preparado. Confirma la recepción al registrar la venta.");
+    } else if (["TARJETA", "BIZUM"].includes(state.paymentMethod)) {
+      const externalReference = String($("externalPaymentReference").value || "").trim();
+      if (externalReference.length < 4 || externalReference.length > 100) {
+        toast("Introduce la referencia de la operación externa (entre 4 y 100 caracteres).");
+        return;
+      }
+      if ($("externalPaymentConfirmed").checked !== true) {
+        toast("Confirma el cobro solo después de verlo aprobado y completado en el terminal externo.");
+        return;
+      }
+      const tenderedValue = num($("paymentAmount").value);
+      const tenderedScaled = tenderedValue * 100;
+      const tenderedMinor = Math.round(tenderedScaled);
+      if (!Number.isFinite(tenderedScaled) || Math.abs(tenderedScaled - tenderedMinor) > 1e-7 ||
+          !Number.isSafeInteger(tenderedMinor) || tenderedMinor <= 0 || tenderedMinor > totalMinor) {
+        toast("El importe externo debe ser válido y no superar el saldo pendiente.");
+        return;
+      }
+      state.payments = [{
+        method: state.paymentMethod,
+        amountMinor: tenderedMinor,
+        changeMinor: 0,
+        externalReference,
+        externalPaymentConfirmed: true,
+      }];
+      toast(tenderedMinor < totalMinor
+        ? "Pago externo parcial confirmado. La venta quedará abierta por el saldo restante."
+        : "Cobro externo confirmado. El TPV registrará el pago offline en Wix; no realizará el cobro.");
+    } else {
+      toast("Medio de pago no habilitado.");
+      return;
+    }
+
+    state.paymentInvalidated = false;
+    $("paymentAmount").value = "";
+    $("externalPaymentReference").value = "";
+    $("externalPaymentConfirmed").checked = false;
+    refreshSaleQuote();
+  };
+
+  /* ---------- Guardar venta pendiente o confirmar cobro en efectivo ---------- */
+  async function persistSale() {
+    if (!state.items.length) {
+      toast("El ticket está vacío.");
+      return;
+    }
+    if (!state.session?.sessionId || state.session.operationalStatus !== "ABIERTA") {
+      toast("Abre una sesión de caja activa antes de registrar la venta.");
+      return;
+    }
+    if (!state.saleQuote || state.saleQuote.commercialRecordReady !== true ||
+        state.saleQuote.saleReady !== true) {
+      toast("No se puede registrar la venta: faltan catálogo o cálculo fiscal.");
+      return;
+    }
+    const selectedPayments = state.payments.map((payment) => ({
+      method: payment.method,
+      amount: payment.amountMinor / 100,
+      change: payment.changeMinor / 100,
+      externalReference: payment.externalReference || null,
+      externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
+    }));
+    const salePayload = {
+      sessionId: state.session?.sessionId,
+      contactId: state.customerIdentityId || null,
+      lineItems: state.items.map((item) => ({
+        tipoLinea: item.tipoLinea,
+        itemId: item.id,
+        varianteId: item.varianteId,
+        cantidad: item.qty,
+      })),
+      payments: selectedPayments,
+    };
+    let result;
+    try {
+      result = await keyedAction("SALE", "SALE_REGISTER", salePayload, "SALE_REGISTER_RES");
+    } catch (saleError) {
+      if (!saleError?.outcomeUnknown && !saleError?.operationMayContinue && !saleError?.requiresReconciliation && saleError?.code !== "TPV_TIMEOUT") throw saleError;
+      const pendingKey = sessionStorage.getItem("tpv_key_SALE");
+      if (!pendingKey || !salePayload.sessionId) throw saleError;
+      const readback = await call("SALE_READBACK", {
+        sessionId: salePayload.sessionId,
+        idempotencyKey: pendingKey,
+      }, "SALE_READBACK_RES");
+      const readbackData = readback?.data ?? readback;
+      if (readbackData?.found !== true || readbackData?.persisted !== true) throw saleError;
+      sessionStorage.removeItem("tpv_key_SALE");
+      result = readbackData;
+    }
+    const saleData = normalizeSaleResponse(result?.data ?? result);
+    if (saleData?.persisted !== true) throw new Error("TPV_SALE_NOT_PERSISTED");
+    storeLastSale(saleData, salePayload.sessionId);
+    const hasConfirmedPayment = (saleData.paymentSelection || []).some((payment) =>
+      payment.confirmed === true && Boolean(payment.ledgerMovementId)
+    );
+    const paymentConfirmed = saleData.paymentStatus === "PAID" &&
+      saleData.paymentPersisted === true &&
+      saleData.ledgerPersisted === true &&
+      saleData.requiresReconciliation !== true;
+    if (saleData.auditPersisted === false) {
+      const auditErrorCode = saleData.auditErrorCode || "TPV_SALE_AUDIT_WRITE_FAILED";
+      toast("Venta registrada, pero falló la persistencia de auditoría (" + auditErrorCode + "). No repitas el cobro ni cierres la caja.", { persistent: true });
+    } else if (paymentConfirmed) {
+      toast("Venta registrada y cobrada íntegramente. Medios: " + (saleData.medioPago || selectedPayments.map((payment) => payment.method).join(", ")) + ".");
+    } else if (saleData.paymentStatus === "PARTIALLY_PAID" && saleData.requiresReconciliation !== true) {
+      toast("Pago parcial registrado. Pendiente: " + money((saleData.pendingBalanceMinor || 0) / 100) + ". Puedes completar la venta con otro medio.");
+    } else if (selectedPayments.length === 1) {
+      toast("Venta registrada, pero el pago requiere conciliación. No repitas el cobro externo.");
+    } else {
+      toast("Venta registrada como pendiente de cobro.");
+    }
+    state.items = [];
+    state.payments = [];
+    state.saleQuote = null;
+    renderTicket();
+    if (hasConfirmedPayment) {
+      showSaleReceipt(saleData);
+      return { keepOpen: true };
+    }
+  }
+
+  $("saveSale").onclick = () => {
+    if (state.payments.length === 1) {
+      const payment = state.payments[0];
+      if (payment.method === "EFECTIVO") {
+        openModal("Confirmar cobro en efectivo", `
+          <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
+          <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+          <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
+          <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
+        `, () => runOperation(persistSale));
+      } else {
+        openModal("Confirmar cobro externo", `
+          <p>Confirma que la operación <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong> aparece aprobada y completada en el terminal externo.</p>
+          <p>Referencia externa: <strong>${esc(payment.externalReference)}</strong></p>
+          <p>El TPV registrará un pago offline en Wix. No autoriza ni ejecuta el cobro externo.</p>
+          <p>Si el resultado queda pendiente de conciliación, no repitas el cobro en el terminal.</p>
+        `, () => runOperation(persistSale));
+      }
+      return;
+    }
+    return runOperation(persistSale);
+  };
+
+  /* ---------- Apertura de caja: sesión, movimiento, recibo y continuidad ---------- */
+  function openingReceiptHtml(receipt) {
+    const timeZone = receipt.timeZone || "Europe/Madrid";
+    const openedAt = new Date(receipt.openedAt);
+    if (Number.isNaN(openedAt.getTime())) throw new Error("TPV_OPENING_RECEIPT_DATE_INVALID");
+    const dateLabel = receipt.operationDate || new Intl.DateTimeFormat("en-CA", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(openedAt);
+    const timeLabel = new Intl.DateTimeFormat("es-ES", {
+      timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit"
+    }).format(openedAt);
+    const breakdown = receipt.breakdown || {};
+    const rows = ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"];
+    return `
+      <article class="ticket-receipt" id="openingTicketReceipt">
+        <h3>Marian Madrid</h3>
+        <p>APERTURA DE CAJA</p>
+        <p>SESIÓN ABIERTA</p>
+        <div class="ticket-divider"></div>
+        <p>Operador: <strong>${esc(receipt.professional || "—")}</strong></p>
+        <p>Fecha: ${esc(dateLabel)}</p>
+        <p>Hora: ${esc(timeLabel)}</p>
+        <p>Sesión: ${esc(receipt.sessionId || "—")}</p>
+        <div class="ticket-divider"></div>
+        <div class="ticket-row"><span>TOTAL INICIAL</span><strong>${esc(money(receipt.total))}</strong></div>
+        <div class="ticket-divider"></div>
+        ${rows.map((method) => `<div class="ticket-row"><span>${esc(method.replace("_", " "))}</span><strong>${esc(money(breakdown[method] ?? 0))}</strong></div>`).join("")}
+        <div class="ticket-divider"></div>
+        <p>Movimiento: ${esc(receipt.movementId || "—")}</p>
+        <p>transactionId: ${esc(receipt.transactionId || "—")}</p>
+      </article>
+      <button id="printOpeningTicket" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir justificante de apertura</button>
+      <p class="status">La impresión se abre mediante el diálogo del navegador. El cajón físico no está integrado en esta versión.</p>
+    `;
+  }
+
+  $("reconcileCash").onclick = () => {
+    if (state.busy || state.session?.cajaActual?.projectionStatus !== "LEGACY_UNVERIFIED") return;
+    openModal("Regularizar caja inicial", `
+      <p>Se verificará el singleton histórico de CajaActual y los ledgers físicos.</p>
+      <p>Si sigue vacío y sin sesión, se convertirá en una proyección canónica <strong>CERRADA</strong>.</p>
+      <p>Se conservará la fotografía histórica y se añadirá un evento de auditoría idempotente.</p>
+      <p><strong>Esta acción no abre la caja, no declara fondo inicial y no registra movimientos.</strong></p>
+    `, async () => {
+      if (state.busy) return { keepOpen: true };
+      setBusy(true);
+      try {
+        const result = await call("SESSION_RECONCILE", {}, "SESSION_RECONCILE_RES");
+        if (result?.status !== "SUCCESS" ||
+            result?.data?.projectionStatus !== "CANONICAL_BOOTSTRAP" ||
+            result?.data?.cashRegisterStatus !== "CERRADA" ||
+            result?.data?.auditPersisted !== true ||
+            result?.data?.sessionId) {
+          throw new Error(result?.error?.code || "TPV_CASH_REGISTER_RECONCILIATION_NOT_CONFIRMED");
+        }
+        toast("Proyección inicial regularizada y auditada. La caja sigue cerrada.");
+        closeModal();
+        return { keepOpen: false };
+      } finally {
+        setBusy(false);
+      }
+    });
+  };
+
+  $("openCash").onclick = async () => {
+    if (state.busy) return;
+    setBusy(true);
+    try {
+      const current = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+      renderSession(current);
+      const preview = current?.nextSessionPreview;
+      if (current?.canOpenSession !== true || !preview?.sessionId || !preview?.operationDate) {
+        throw new Error("TPV_SESSION_OPEN_NOT_ALLOWED");
+      }
+      const authenticatedOperatorId = current.authenticatedOperatorId;
+      const authenticatedName = current.authenticatedDisplayName || authenticatedOperatorId || "Usuario autenticado";
+      const preparedAt = preview.preparedAt || current.now;
+      const preparedDate = preparedAt ? new Date(preparedAt) : null;
+      const preparedTime = preparedDate && !Number.isNaN(preparedDate.getTime())
+        ? new Intl.DateTimeFormat("es-ES", {
+            timeZone: preview.timeZone || current.timeZone || "Europe/Madrid",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          }).format(preparedDate)
+        : "—";
+      const projectionLabel = current.cajaActual?.projectionStatus !== "LEGACY_UNVERIFIED"
+        ? "La proyección actual se actualizará con la apertura."
+        : "La proyección anterior se sustituirá; sus importes no se reutilizarán.";
+      const inheritedOpeningCash = preview.openingCash !== null && preview.openingCash !== undefined;
+      const openingCashValue = inheritedOpeningCash
+        ? String(Number(preview.openingCash).toFixed(2)).replace(".", ",")
+        : "";
+      const openingCashSourceLabel = preview.openingCashSource === "LAST_CIERRE_Z"
+        ? "Fondo heredado automáticamente del último Cierre Z. No se añade una nueva aportación."
+        : (preview.openingCashSource === "LEGACY_CLOSE_REQUIRES_DECLARATION"
+          ? "El último cierre es anterior al registro automático del fondo. Declara el efectivo disponible una sola vez."
+          : "Primera apertura: declara el fondo inicial en efectivo.");
+      openModal("Abrir caja", `
+        <p>Operador de caja: <strong>${esc(authenticatedName)}</strong></p>
+        <p>Fecha de operación: <strong>${esc(preview.operationDate)}</strong></p>
+        <p>Hora del sistema: <strong>${esc(preparedTime)}</strong></p>
+        <p>Sesión: <strong>${esc(preview.sessionId)}</strong></p>
+        <p>${esc(projectionLabel)}</p>
+        <p>${esc(openingCashSourceLabel)}</p>
+        <label class="status">Fondo inicial en efectivo
+          <input id="openingCash" class="field" type="text" inputmode="decimal" value="${esc(openingCashValue)}" placeholder="Importe (ej. 300,00)" ${inheritedOpeningCash ? "readonly" : ""}>
+        </label>
+        <label class="status">Motivo (opcional)
+          <input id="openingReason" class="field" maxlength="200" placeholder="Apertura de caja">
+        </label>
+      `, async () => {
+        const openingCashInput = $("openingCash").value;
+        const openingCash = inheritedOpeningCash ? Number(preview.openingCash) : num(openingCashInput);
+        if ((!inheritedOpeningCash && !String(openingCashInput || "").trim()) ||
+            !Number.isFinite(openingCash) || openingCash < 0) {
+          throw new Error("TPV_INVALID_AMOUNT");
+        }
+        const expectedSessionId = preview.sessionId;
+        if (state.busy) return { keepOpen: true };
+        setBusy(true);
+
+        let openedSessionId = null;
+        let confirmed = null;
+        try {
+          const latest = await call("CASHIER_STATE", {}, "CASHIER_STATE_RES");
+          renderSession(latest);
+          if (latest?.canOpenSession !== true ||
+              latest?.nextSessionPreview?.sessionId !== expectedSessionId ||
+              latest?.nextSessionPreview?.openingCash !== preview.openingCash ||
+              latest?.nextSessionPreview?.openingCashSource !== preview.openingCashSource ||
+              latest?.authenticatedOperatorId !== authenticatedOperatorId) {
+            throw new Error("TPV_SESSION_PREVIEW_STALE");
+          }
+
+          const opened = await keyedAction("SESSION_OPEN", "SESSION_OPEN", {
+            expectedSessionId,
+            openingCash,
+            reason: $("openingReason").value.trim(),
+            terminalId: "TPV",
+          }, "SESSION_OPEN_RES", { retainUntilVerified: true });
+          openedSessionId = opened?.sessionId;
+          if (!openedSessionId) throw new Error("TPV_SESSION_OPEN_NOT_CONFIRMED");
+
+          confirmed = state.session;
+          if (state.cashStateSyncStatus !== "SYNCED" ||
+              confirmed?.operationalStatus !== "ABIERTA" ||
+              confirmed?.sessionId !== openedSessionId ||
+              confirmed?.authenticatedOperatorId !== authenticatedOperatorId ||
+              Math.round(Number(confirmed?.expectedCash || 0) * 100) !== Math.round(openingCash * 100)) {
+            throw new Error("TPV_SESSION_OPEN_NOT_CONFIRMED");
+          }
+
+          const receipt = opened.openingReceipt;
+          if (!receipt || receipt.ticketType !== "APERTURA_CAJA" ||
+              receipt.sessionId !== openedSessionId ||
+              !receipt.movementId || !receipt.transactionId ||
+              Math.round(Number(receipt.total) * 100) !== Math.round(openingCash * 100)) {
+            throw new Error("TPV_OPENING_RECEIPT_INCOMPLETE");
+          }
+
+          // Release the retry key only after the session projection and opening receipt are verified.
+          sessionStorage.removeItem("tpv_key_SESSION_OPEN");
+          $("modalTitle").textContent = "Apertura confirmada · Ticket de apertura";
+          $("modalBody").innerHTML = openingReceiptHtml(receipt);
+          $("modalConfirm").textContent = "Cerrar y continuar";
+          $("modalCancel").classList.add("hidden");
+          $("modalConfirm").onclick = closeModal;
+          $("printOpeningTicket").onclick = () => window.print();
+          if (opened.replayed !== true) {
+            window.setTimeout(() => window.print(), 150);
+          }
+          toast("Caja abierta, movimiento registrado y ticket de apertura generado.");
+          return { keepOpen: true };
+        } catch (operationError) {
+          if (openedSessionId) {
+            $("modalTitle").textContent = "Apertura realizada · Verificación pendiente";
+            $("modalBody").innerHTML = `
+              <p>La apertura fue aceptada para la sesión <strong>${esc(openedSessionId)}</strong>.</p>
+              <p>No se ha podido confirmar toda la proyección o el ticket: ${esc(publicErrorMessage(operationError))}</p>
+              <p>No repitas la apertura con una clave nueva. Comprueba MovimientosCaja y CajaActual antes de continuar.</p>
+            `;
+            $("modalConfirm").textContent = "Cerrar";
+            $("modalCancel").classList.add("hidden");
+            $("modalConfirm").onclick = closeModal;
+            toast("Apertura realizada; conciliación de la anotación pendiente.");
+            return { keepOpen: true };
+          }
+          throw operationError;
+        } finally {
+          setBusy(false);
+        }
+      });
+    } catch (e) {
+      error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  function assertOpenCashSession() {
+    if (!state.session?.sessionId || state.session.operationalStatus !== "ABIERTA") {
+      throw new Error("TPV_SESSION_NOT_OPEN");
+    }
+  }
+
+  /* ---------- Entrada / Salida de efectivo ---------- */
+  function openCashMovement(type) {
+    try {
+      assertOpenCashSession();
+    } catch (accessError) { error(accessError); return; }
+    openModal(
+      type === "ENTRADA" ? "Entrada de efectivo" : "Salida de efectivo",
+      `
+        <input id="movementAmount" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 25,50)">
+        <input id="movementConcept" class="field" maxlength="500" placeholder="Concepto obligatorio">
+      `,
+      async () => {
+        const amount = num($("movementAmount").value);
+        const reason = $("movementConcept").value.trim();
+        if (!Number.isFinite(amount) || amount <= 0 || reason.length < 3) {
+          throw new Error("Indica importe y concepto válidos.");
+        }
+        const movement = await keyedAction("CASH_" + type, "CASH_MOVEMENT", {
+          sessionId: state.session?.sessionId,
+          movementType: type,
+          paymentMethod: "EFECTIVO",
+          amount,
+          reason,
+          }, "CASH_MOVEMENT_RES");
+        if (movement?.persisted !== true || !movement?.movementId ||
+            movement?.sessionId !== state.session?.sessionId ||
+            movement?.operationalStatus !== "ABIERTA") {
+          throw new Error("TPV_CASH_MOVEMENT_NOT_CONFIRMED");
+        }
+        if (state.cashStateSyncStatus !== "SYNCED") {
+          throw new Error("TPV_CASH_MOVEMENT_STATE_NOT_CONFIRMED");
+        }
+        toast(type === "ENTRADA" ? "Entrada registrada." : "Salida registrada.");
+      }
+    );
+  }
+  $("cashIn").onclick = () => openCashMovement("ENTRADA");
+  $("cashOut").onclick = () => openCashMovement("SALIDA");
+
+  /* ---------- Devolución: validación backend y proveedor autorizado ---------- */
+  $("refund").onclick = () => {
+    assertOpenCashSession();
+    let refundQuote = null;
+    let refundCompleted = false;
+    let refundReceipt = null;
+    const refundBody = [
+      "<p>Selecciona las líneas que vas a devolver. El importe lo calcula Wix a partir del pedido original.</p>",
+      "<p><strong>Solo efectivo.</strong> Esta acción registra la devolución en Wix y en caja; no entrega dinero físico.</p>",
+      '<input id="refundSaleId" class="field" maxlength="64" placeholder="ID de la venta original del ticket">',
+      '<button id="refundLoadOptions" class="btn" type="button">Consultar venta</button>',
+      '<div id="refundLineItems" class="list"></div>',
+      '<button id="refundCalculate" class="btn" type="button" disabled>Calcular devolución</button>',
+      '<p id="refundAmountPreview" aria-live="polite">Consulta la venta para ver las líneas reembolsables</p>',
+      '<input id="refundReason" class="field" maxlength="200" placeholder="Motivo obligatorio">',
+      '<label class="row"><input id="refundCashDelivered" type="checkbox"> He entregado físicamente el efectivo al cliente</label>',
+      '<p id="refundStatus" role="status"></p>'
+    ].join("");
+    openModal("Devolución en efectivo", refundBody, async () => {
+      if (refundCompleted && refundReceipt) {
+        window.print();
+        return { keepOpen: true };
+      }
+      setBusy(true);
+      try {
+        assertOpenCashSession();
+      const saleId = $("refundSaleId").value.trim();
+      const reason = $("refundReason").value.trim();
+      if (!saleId || !refundQuote || reason.length < 3) {
+        throw new Error("TPV_REFUND_INPUT_INVALID");
+      }
+      if ($("refundCashDelivered").checked !== true) {
+        throw new Error("TPV_REFUND_CASH_CONFIRMATION_REQUIRED");
+      }
+      const result = await keyedAction("REFUND_" + saleId, "REFUND", {
+        saleId,
+        sessionId: state.session?.sessionId,
+        reason,
+        lineItems: refundQuote.lineItems,
+        expectedAmountMinor: refundQuote.amountMinor,
+        cashReturnedConfirmed: true,
+      }, "REFUND_RES");
+      if (result?.status === "PENDING" || result?.requiresReconciliation ||
+          result?.data?.requiresReconciliation) {
+        $("refundStatus").textContent =
+          "Devolución pendiente de conciliación. No repitas la operación; consulta el pedido Wix y el historial.";
+        toast("Devolución pendiente de conciliación. No repitas la operación.");
+        return { keepOpen: true };
+      }
+      if (state.cashStateSyncStatus !== "SYNCED") {
+        throw new Error("TPV_REFUND_STATE_NOT_CONFIRMED");
+      }
+      const refundData = result?.data ?? result;
+      const selectedLines = Array.isArray(refundData.lineItems) ? refundData.lineItems : refundQuote.lineItems;
+      const receiptLines = selectedLines.map((item) => {
+        const checkbox = Array.from($("refundLineItems").querySelectorAll("[data-refund-line]"))
+          .find((entry) => entry.dataset.lineItemId === item.lineItemId);
+        const row = checkbox?.closest("[data-refund-row]");
+        const label = row?.querySelector("label")?.textContent || item.name || item.lineItemId;
+        return {
+          lineItemId: item.lineItemId,
+          quantity: item.quantity,
+          name: label.replace(/\s*· disponible\s+\d+\s*$/, "").trim(),
+        };
+      });
+      refundReceipt = {
+        ...refundData,
+        type: "REFUND",
+        reason,
+        lineItems: receiptLines,
+        persisted: true,
+        requiresReconciliation: false,
+      };
+      state.lastReceipt = refundReceipt;
+      try {
+        sessionStorage.setItem("tpv_last_receipt", JSON.stringify(refundReceipt));
+      } catch (storageError) {
+        toast("Devolución registrada; no se pudo guardar la copia para reimpresión tras recargar.");
+      }
+      $("modalTitle").textContent = "Devolución registrada · Comprobante";
+      $("modalBody").innerHTML = refundReceiptHtml(refundReceipt);
+      $("modalConfirm").textContent = "Imprimir devolución";
+      refundCompleted = true;
+        toast("Devolución en efectivo registrada y conciliada en Wix y caja.");
+        return { keepOpen: true };
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    $("modalConfirm").disabled = true;
+    $("modalConfirm").textContent = "Confirmar devolución";
+    const invalidateQuote = () => {
+      refundQuote = null;
+      $("refundAmountPreview").textContent = "La selección ha cambiado. Calcula de nuevo el importe.";
+      $("modalConfirm").disabled = true;
+    };
+    $("refundLoadOptions").onclick = async () => {
+      const saleId = $("refundSaleId").value.trim();
+      if (!saleId) {
+        error({ code: "TPV_REFUND_INPUT_INVALID" });
+        return;
+      }
+      const button = $("refundLoadOptions");
+      button.disabled = true;
+      setBusy(true);
+      try {
+        const options = await call("REFUND_OPTIONS", {
+          saleId,
+          sessionId: state.session?.sessionId,
+        }, "REFUND_OPTIONS_RES");
+        const rows = Array.isArray(options.lineItems) ? options.lineItems : [];
+        $("refundLineItems").innerHTML = rows.map((item) => {
+          const lineItemId = esc(item.lineItemId);
+          const name = esc(item.name || "Línea de pedido");
+          const maximum = Number(item.availableRefundQuantity);
+          return '<div data-refund-row class="row">' +
+            '<label><input type="checkbox" data-refund-line data-line-item-id="' + lineItemId + '"> ' +
+            name + ' · disponible ' + maximum + '</label>' +
+            '<input class="field" type="number" min="1" max="' + maximum +
+            '" value="1" data-refund-quantity disabled></div>';
+        }).join("");
+        $("refundAmountPreview").textContent =
+          "Máximo reembolsable: " + new Intl.NumberFormat("es-ES", {
+            style: "currency",
+            currency: options.currency || "EUR"
+          }).format(Number(options.maxRefundMinor || 0) / 100);
+        $("refundCalculate").disabled = rows.length === 0;
+        $("refundLineItems").querySelectorAll("[data-refund-line]").forEach((checkbox) => {
+          checkbox.addEventListener("change", () => {
+            const row = checkbox.closest("[data-refund-row]");
+            row.querySelector("[data-refund-quantity]").disabled = !checkbox.checked;
+            invalidateQuote();
+          });
+        });
+        $("refundLineItems").querySelectorAll("[data-refund-quantity]").forEach((quantity) => {
+          quantity.addEventListener("input", invalidateQuote);
+        });
+        invalidateQuote();
+      } catch (loadError) {
+        error(loadError);
+      } finally {
+        setBusy(false);
+        button.disabled = false;
+      }
+    };
+    $("refundCalculate").onclick = async () => {
+      const saleId = $("refundSaleId").value.trim();
+      const lineItems = [];
+      $("refundLineItems").querySelectorAll("[data-refund-line]:checked").forEach((checkbox) => {
+        const row = checkbox.closest("[data-refund-row]");
+        const quantity = Number(row.querySelector("[data-refund-quantity]").value);
+        lineItems.push({ lineItemId: checkbox.dataset.lineItemId, quantity });
+      });
+      if (!saleId || lineItems.length === 0) {
+        error({ code: "TPV_REFUND_LINE_ITEMS_INVALID" });
+        return;
+      }
+      const button = $("refundCalculate");
+      button.disabled = true;
+      setBusy(true);
+      try {
+        refundQuote = await call("REFUND_CALCULATE", {
+          saleId,
+          sessionId: state.session?.sessionId,
+          lineItems,
+        }, "REFUND_CALCULATE_RES");
+        $("refundAmountPreview").textContent =
+          "Importe calculado por Wix: " + new Intl.NumberFormat("es-ES", {
+            style: "currency",
+            currency: refundQuote.currency || "EUR"
+          }).format(Number(refundQuote.amountMinor || 0) / 100);
+        $("modalConfirm").disabled = $("refundCashDelivered").checked !== true;
+      } catch (calculateError) {
+        refundQuote = null;
+        error(calculateError);
+      } finally {
+        setBusy(false);
+        button.disabled = false;
+      }
+    };
+    $("refundCashDelivered").addEventListener("change", () => {
+      $("modalConfirm").disabled = !refundQuote || $("refundCashDelivered").checked !== true;
+    });
+    $("refundSaleId").addEventListener("input", () => {
+      refundQuote = null;
+      $("refundLineItems").innerHTML = "";
+      $("refundCalculate").disabled = true;
+      $("refundAmountPreview").textContent = "Consulta la venta para ver las líneas reembolsables";
+      $("modalConfirm").disabled = true;
+    });
+  };
+
+  /* ---------- Resumen e historial ---------- */
+  $("cashSummary").onclick = async () => {
+    try {
+      const result = await call("SESSION_SUMMARY", { sessionId: state.session?.sessionId }, "SESSION_SUMMARY_RES");
+      openModal("Resumen de caja", `
+        <pre style="white-space:pre-wrap;font-size:12px;">${esc(JSON.stringify(result, null, 2))}</pre>
+      `, async () => {});
+    } catch (e) { error(e); }
+  };
+
+  $("audit").onclick = async () => {
+    try {
+      const result = await call("AUDIT_LIST", { sessionId: state.session?.sessionId }, "AUDIT_LIST_RES");
+      const items = Array.isArray(result?.items) ? result.items : [];
+      openModal("Auditoría de operaciones", `
+        <div style="max-height:400px;overflow-y:auto;">
+          ${items.length ? items.map((item) => {
+            const occurredAt = item.occurredAt ? new Date(item.occurredAt) : null;
+            const dateLabel = occurredAt && !Number.isNaN(occurredAt.getTime())
+              ? new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium", timeZone: state.session?.timeZone || "Europe/Madrid" }).format(occurredAt)
+              : "Fecha no disponible";
+            return `
+              <div style="padding:8px 0;border-bottom:1px solid var(--line);">
+                <strong>${esc(item.action || "Operación")}</strong><br>
+                <small>${esc(item.entityType || "TPV")} · ${esc(item.entityId || "")}</small><br>
+                <small>Operador: ${esc(item.actorId || "No identificado")}</small><br>
+                <small>${esc(dateLabel)}</small>
+              </div>
+            `;
+          }).join("") : "<p>No hay eventos de auditoría para esta sesión.</p>"}
+        </div>
+      `, async () => {});
+    } catch (e) { error(e); }
+  };
+  function csvCell(value) {
+    let text = value === null || value === undefined
+      ? ""
+      : (typeof value === "object" ? JSON.stringify(value) : String(value));
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return "\"" + text.replaceAll("\"", "\"\"") + "\"";
+  }
+
+  function downloadCsv(rows, filename, columns) {
+    const csv = [
+      columns.map(csvCell).join(";"),
+      ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(";")),
+    ].join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function exportData(operationType, filename, columns) {
+    const sessionId = state.session?.sessionId;
+    if (!sessionId) throw new Error("No hay una sesión de caja seleccionada.");
+    const exportRunId = randomToken();
+    const seenCursors = new Set();
+    const rows = [];
+    let cursor = null;
+    while (true) {
+      const result = await call(
+        operationType,
+        { sessionId, exportRunId, cursor },
+        operationType + "_RES"
+      );
+      if (!Array.isArray(result?.items) || result.truncated === true) {
+        throw new Error("La exportación está incompleta; no se ha generado el CSV.");
+      }
+      rows.push(...result.items);
+      if (result.hasMore !== true) {
+        if (result.nextCursor) throw new Error("La exportación devolvió un cursor inesperado.");
+        break;
+      }
+      const nextCursor = result.nextCursor;
+      if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) {
+        throw new Error("La exportación devolvió un cursor inválido; no se ha generado el CSV.");
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+    rows.sort((a, b) => {
+      const timeA = new Date(a.createdAt || 0).getTime();
+      const timeB = new Date(b.createdAt || 0).getTime();
+      if (timeA !== timeB) return timeA - timeB;
+      return String(a.movementId || a.auditId || "").localeCompare(String(b.movementId || b.auditId || ""));
+    });
+    if (!rows.length) {
+      toast("No hay datos para exportar.");
+      return;
+    }
+    downloadCsv(rows, filename, columns);
+    toast("Exportación CSV generada: " + rows.length + " registros.");
+  }
+
+  $("exportMovements").onclick = () => runOperation(() => exportData(
+    "CASH_MOVEMENTS_EXPORT",
+    "movimientos-caja.csv",
+    ["movementId", "sessionId", "movementType", "sourceType", "amount", "paymentMethod", "reason", "reference", "status", "createdAt", "currency"]
+  )).catch((e) => error(e));
+
+  $("exportAudit").onclick = () => runOperation(() => exportData(
+    "AUDIT_EXPORT",
+    "auditoria-tpv.csv",
+    ["auditId", "action", "operatorId", "sessionId", "entityType", "entityId", "createdAt", "source", "traceId", "format", "filters", "details"]
+  )).catch((e) => error(e));
+
+
+  function saleReceiptHtml(sale) {
+    const dateValue = sale.lastPayment?.createdDate || sale.createdAt || sale._createdDate;
+    const date = dateValue ? new Date(dateValue) : null;
+    const dateLabel = date && Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat("es-ES", {
+          dateStyle: "short",
+          timeStyle: "medium",
+          timeZone: "Europe/Madrid"
+        }).format(date)
+      : "No disponible";
+    const lines = Array.isArray(sale.lineas) ? sale.lineas : [];
+    const lineHtml = lines.map((line) => {
+      const name = line.concepto || line.nombre || line.name || line.itemName || "Concepto";
+      const quantity = Number(line.cantidad ?? line.quantity ?? 1);
+      const quantityLabel = Number.isFinite(quantity) ? quantity.toLocaleString("es-ES") : "1";
+      const lineTotal = line.totalLinea ??
+        (Number.isSafeInteger(line.totalLineaMinor) ? line.totalLineaMinor / 100 : null);
+      const amountLabel = lineTotal === null ? "—" : money(lineTotal);
+      return '<div class="ticket-row"><span>' + esc(name) + ' × ' +
+        esc(quantityLabel) + '</span><strong>' + esc(amountLabel) + '</strong></div>';
+    }).join("");
+    const selection = Array.isArray(sale.paymentSelection) ? sale.paymentSelection : [];
+    const payment = sale.lastPayment || selection[selection.length - 1] || {};
+    const paymentMethod = payment.medioPago || sale.medioPago || "—";
+    const paymentStatus = sale.paymentStatus || "NOT_PAID";
+    const paymentStatusLabel = paymentStatus === "PAID"
+      ? "COBRADA ÍNTEGRAMENTE"
+      : paymentStatus === "PARTIALLY_PAID"
+        ? "PAGO PARCIAL · SALDO PENDIENTE"
+        : "PENDIENTE DE COBRO";
+    const paymentId = payment.paymentId || sale.paymentId || "—";
+    const externalReference = payment.externalReference || null;
+    const saleId = sale.saleId || sale.idempotencyKey || "—";
+    const orderReference = sale.order?.orderNumber || sale.orderNumber || sale.orderId || "—";
+    const totalMinor = Number(sale.totalVentaMinor || 0);
+    const total = sale.totalVenta ?? (Number.isSafeInteger(totalMinor) ? totalMinor / 100 : 0);
+    const paidMinor = Number(sale.amountPaidMinor || 0);
+    const pendingMinor = Number(sale.pendingBalanceMinor ??
+      Math.max(0, totalMinor - paidMinor));
+    const partialAmountMinor = Number(payment.amountMinor ||
+      Math.round(Number(payment.importeAplicado || 0) * 100));
+    const subtotalLabel = sale.subtotalNeto == null ? "—" : money(sale.subtotalNeto);
+    const taxLabel = sale.impuestosTotal == null ? "—" : money(sale.impuestosTotal);
+    const reconciliationLabel = sale.requiresReconciliation === true
+      ? "PENDIENTE DE CONCILIACIÓN"
+      : "REGISTRADA";
+    const receiptTitle = pendingMinor > 0
+      ? "JUSTIFICANTE DE PAGO PARCIAL · COPIA"
+      : payment ? "JUSTIFICANTE DE COBRO FINAL · COPIA" : "TICKET DE VENTA · COPIA";
+    const paymentRows = selection.map((entry, index) =>
+      '<div class="ticket-row"><span>' + esc(String(index + 1) + ". " + (entry.medioPago || "—")) +
+      '</span><strong>' + esc(money(Number(entry.amountMinor || Math.round(Number(entry.importeAplicado || 0) * 100)) / 100)) +
+      '</strong></div>'
+    ).join("");
+    return [
+      '<article class="ticket-receipt" id="saleReceipt">',
+      "<h3>Marian Madrid</h3>",
+      "<p>" + receiptTitle + "</p>",
+      '<div class="ticket-divider"></div>',
+      "<p>Fecha: " + esc(dateLabel) + "</p>",
+      "<p>Sesión: " + esc(sale.sessionId || "—") + "</p>",
+      "<p>Referencia TPV: " + esc(saleId) + "</p>",
+      "<p>Pedido Wix: " + esc(orderReference) + "</p>",
+      '<div class="ticket-divider"></div>',
+      lineHtml || "<p>Sin detalle de líneas disponible.</p>",
+      '<div class="ticket-divider"></div>',
+      '<div class="ticket-row"><span>Subtotal</span><strong>' + esc(subtotalLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Impuestos</span><strong>' + esc(taxLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>TOTAL VENTA</span><strong>' + esc(money(total)) + "</strong></div>",
+      '<div class="ticket-divider"></div>',
+      '<div class="ticket-row"><span>Pago de este justificante</span><strong>' + esc(money(partialAmountMinor / 100)) + "</strong></div>",
+      '<div class="ticket-row"><span>Medio utilizado</span><strong>' + esc(paymentMethod) + "</strong></div>",
+      '<div class="ticket-row"><span>Acumulado pagado</span><strong>' + esc(money(paidMinor / 100)) + "</strong></div>",
+      '<div class="ticket-row"><span>SALDO PENDIENTE</span><strong>' + esc(money(pendingMinor / 100)) + "</strong></div>",
+      paymentRows ? "<p>Pagos registrados en esta venta:</p>" + paymentRows : "",
+      '<div class="ticket-row"><span>Estado del pedido</span><strong>' + esc(paymentStatusLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Estado TPV</span><strong>' + esc(reconciliationLabel) + "</strong></div>",
+      '<div class="ticket-row"><span>Auditoría</span><strong>' +
+        esc(sale.auditPersisted === true ? "REGISTRADA" : sale.auditPersisted === false ? "PENDIENTE" : "NO VERIFICADA") +
+        "</strong></div>",
+      sale.auditPersisted === false && sale.auditErrorCode
+        ? "<p>Error de auditoría: " + esc(sale.auditErrorCode) + "</p>"
+        : "",
+      "<p>Referencia de pago Wix: " + esc(paymentId) + "</p>",
+      externalReference ? "<p>Referencia externa: " + esc(externalReference) + "</p>" : "",
+      "<p>Conserve este justificante. La venta solo queda saldada cuando el saldo pendiente es 0,00 €.</p>",
+      "</article>",
+    ].join("");
+  }
+
+  function refundReceiptHtml(refund) {
+    const dateValue = refund.createdAt || refund._createdDate;
+    const date = dateValue ? new Date(dateValue) : null;
+    const dateLabel = date && Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat("es-ES", {
+          dateStyle: "short",
+          timeStyle: "medium",
+          timeZone: "Europe/Madrid"
+        }).format(date)
+      : "No disponible";
+    const lines = Array.isArray(refund.lineItems) ? refund.lineItems : [];
+    const lineHtml = lines.map((line) => {
+      const name = line.name || line.concepto || line.lineItemId || "Línea devuelta";
+      const quantity = Number(line.quantity ?? line.cantidad ?? 1);
+      const quantityLabel = Number.isFinite(quantity) ? quantity.toLocaleString("es-ES") : "1";
+      return '<div class="ticket-row"><span>' + esc(name) + ' × ' +
+        esc(quantityLabel) + '</span><strong>DEVUELTO</strong></div>';
+    }).join("");
+    const amount = refund.amount ??
+      (Number.isSafeInteger(refund.amountMinor) ? refund.amountMinor / 100 : 0);
+    return [
+      '<article class="ticket-receipt" id="refundReceipt">',
+      "<h3>Marian Madrid</h3>",
+      "<p>TICKET DE DEVOLUCIÓN · COPIA</p>",
+      '<div class="ticket-divider"></div>',
+      "<p>Fecha: " + esc(dateLabel) + "</p>",
+      "<p>Sesión: " + esc(refund.sessionId || "—") + "</p>",
+      "<p>Devolución TPV: " + esc(refund.refundId || "—") + "</p>",
+      "<p>Venta original: " + esc(refund.saleId || "—") + "</p>",
+      "<p>Pedido Wix: " + esc(refund.orderId || "—") + "</p>",
+      "<p>Motivo: " + esc(refund.reason || "—") + "</p>",
+      '<div class="ticket-divider"></div>',
+      lineHtml || "<p>Sin detalle de líneas disponible.</p>",
+      '<div class="ticket-divider"></div>',
+      '<div class="ticket-row"><span>Importe devuelto</span><strong>' + esc(money(amount)) + "</strong></div>",
+      '<div class="ticket-row"><span>Medio</span><strong>EFECTIVO</strong></div>',
+      '<div class="ticket-row"><span>Estado</span><strong>REGISTRADA EN WIX Y CAJA</strong></div>',
+      "<p>El efectivo se ha entregado al cliente.</p>",
+      "<p>Referencia Wix: " + esc(refund.wixRefundId || "—") + "</p>",
+      "</article>",
+    ].join("");
+  }
+
+  /* ---------- Control X: informe parcial, lectura y auditoría ---------- */
+  function ticketXReceiptHtml(ticket) {
+    const totals = ticket.totales || {};
+    const breakdown = ticket.desglose || {};
+    const dateLabel = ticket.sessionDate || "Fecha no disponible";
+    const issuedLabel = ticket.issuedAt
+      ? new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium", timeZone: ticket.timeZone || "Europe/Madrid" }).format(new Date(ticket.issuedAt))
+      : "No disponible";
+    const openedLabel = ticket.openedAt
+      ? new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium", timeZone: ticket.timeZone || "Europe/Madrid" }).format(new Date(ticket.openedAt))
+      : "No disponible";
+    return `
+      <article class="ticket-receipt" id="ticketXReceipt">
+        <h3>Marian Madrid</h3>
+        <p>TICKET X · CONTROL DE CAJA</p>
+        <p>INFORMATIVO · NO CIERRA LA CAJA</p>
+        <div class="ticket-divider"></div>
+        <p>Fecha: ${esc(dateLabel)}</p>
+        <p>Sesión: ${esc(ticket.sessionId || "—")}</p>
+        <p>Apertura: ${esc(openedLabel)}</p>
+        <p>Emitido: ${esc(issuedLabel)}</p>
+        <p>Abierta por: ${esc(ticket.openedBy || "—")}</p>
+        <p>Emitido por: ${esc(ticket.issuedBy || "—")}</p>
+        <div class="ticket-row"><span>Estado operativo</span><strong>${esc(ticket.cashRegisterStatus || "DESCONOCIDO")}</strong></div>
+        <div class="ticket-divider"></div>
+        <div class="ticket-row"><span>Fondo inicial</span><strong>${esc(money(ticket.openingCash ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Ventas acumuladas</span><strong>${esc(money(totals.totalVentas ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Efectivo cobrado</span><strong>${esc(money(breakdown.EFECTIVO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Entradas de efectivo</span><strong>${esc(money(ticket.cashIn ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Salidas de efectivo</span><strong>${esc(money(ticket.cashOut ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Tarjeta</span><strong>${esc(money(breakdown.TARJETA ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Bizum</span><strong>${esc(money(breakdown.BIZUM ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Bono</span><strong>${esc(money(breakdown.BONO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Tarjeta regalo</span><strong>${esc(money(breakdown.TARJETA_REGALO ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Otros</span><strong>${esc(money(breakdown.OTROS ?? 0))}</strong></div>
+        <div class="ticket-divider"></div>
+        <div class="ticket-row"><span>Efectivo esperado</span><strong>${esc(money(ticket.expectedCash ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Total cobrado</span><strong>${esc(money(ticket.totalCollected ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Devoluciones registradas</span><strong>${esc(money(ticket.totalRefunds ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Conciliación</span><strong>${ticket.reconciliationOk === true ? "CORRECTA" : "CON INCIDENCIAS"}</strong></div>
+        <p>Ventas pendientes: ${esc(ticket.pendingSalesCount ?? 0)}</p>
+        <p>Incidencias: ${esc(Array.isArray(ticket.incidences) && ticket.incidences.length ? ticket.incidences.join(", ") : "Ninguna detectada")}</p>
+        <p>Operaciones: ${esc(ticket.nOperaciones ?? 0)}</p>
+        <div class="ticket-divider"></div>
+        <p>Este documento es una consulta de control. No modifica el saldo físico, no registra cobros y no cierra la sesión.</p>
+      </article>
+      <button id="printTicketX" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir / Guardar PDF</button>
+    `;
+  }
+
+  $("ticketX").onclick = () => runOperation(async () => {
+    assertOpenCashSession();
+    const result = await call("TICKET_X", { sessionId: state.session?.sessionId }, "TICKET_X_RES");
+    const ticket = result?.ticketX;
+    if (!ticket || ticket.ticketType !== "TICKET_X" ||
+        ticket.readOnly !== true || ticket.closesSession !== false) {
+      throw new Error("TPV_TICKET_X_RESULT_INCOMPLETE");
+    }
+    openModal("Ticket X · Control de caja", ticketXReceiptHtml(ticket), async () => {});
+    $("modalConfirm").textContent = "Cerrar";
+    $("modalCancel").classList.add("hidden");
+    $("printTicketX").onclick = () => window.print();
+  }).catch((e) => error(e));
+
+  const Z_PAYMENT_METHODS = Object.freeze([
+    { key: "EFECTIVO", label: "Efectivo" },
+    { key: "TARJETA", label: "Tarjeta" },
+    { key: "BIZUM", label: "Bizum" },
+    { key: "BONO", label: "Bono" },
+    { key: "TARJETA_REGALO", label: "Tarjeta regalo" },
+    { key: "OTROS", label: "Otros" },
+  ]);
+
+  function zCountFormHtml({ cashWithdrawn = "", differenceReason = "" } = {}) {
+    return `
+      <p>Declara el importe contado por cada medio de pago aceptado. Todos los campos son obligatorios; admite cero.</p>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        ${Z_PAYMENT_METHODS.map((method) => `
+          <label class="status">${esc(method.label)}
+            <input id="zCount_${method.key}" class="field" type="text" inputmode="decimal" placeholder="0,00">
+          </label>
+        `).join("")}
+      </div>
+      <label class="status">Efectivo que se retira
+        <input id="zCashWithdrawn" class="field" type="text" inputmode="decimal" value="${esc(cashWithdrawn)}" placeholder="0,00">
+      </label>
+      <label class="status">Observación del cierre (opcional)
+        <input id="differenceReason" class="field" maxlength="200" value="${esc(differenceReason)}" placeholder="Observaciones">
+      </label>
+      <p>El efectivo no retirado quedará como fondo de caja. Los demás medios se liquidan y no pasan a la siguiente sesión.</p>
+    `;
+  }
+
+  function readZCountForm() {
+    const countedByPaymentMethod = {};
+    for (const method of Z_PAYMENT_METHODS) {
+      const raw = $(`zCount_${method.key}`).value;
+      const amount = num(raw);
+      if (!String(raw ?? "").trim() || !Number.isFinite(amount) || amount < 0) {
+        throw new Error("TPV_INVALID_COUNT_" + method.key);
+      }
+      countedByPaymentMethod[method.key] = amount;
+    }
+    const cashWithdrawnRaw = $("zCashWithdrawn").value;
+    const cashWithdrawn = num(cashWithdrawnRaw);
+    if (!String(cashWithdrawnRaw ?? "").trim() || !Number.isFinite(cashWithdrawn) || cashWithdrawn < 0) {
+      throw new Error("TPV_INVALID_CASH_WITHDRAWAL");
+    }
+    return {
+      countedByPaymentMethod,
+      cashWithdrawn,
+      differenceReason: $("differenceReason").value.trim(),
+    };
+  }
+
+  function zFirstCountSummaryHtml(result) {
+    const expected = result.expectedByPaymentMethod || {};
+    const counted = result.countedByPaymentMethod || {};
+    const differences = result.differenceByPaymentMethod || {};
+    return `
+      <p><strong>El primer conteo no coincide con el registro del TPV.</strong></p>
+      <p>La sesión queda bloqueada para nuevas operaciones hasta completar el segundo conteo.</p>
+      <div class="ticket-divider"></div>
+      ${Z_PAYMENT_METHODS.map((method) => `
+        <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
+        <div class="ticket-row"><span>${esc(method.label)} · primer conteo</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+        <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
+      `).join("")}
+      <div class="ticket-divider"></div>
+      <p>Realiza un segundo conteo completo de los seis medios. Si vuelve a existir diferencia, el cierre se completará con los importes declarados en el segundo conteo y quedará registrada cada diferencia.</p>
+    `;
+  }
+
+  function ticketZReceiptHtml(ticket, differenceReason = "") {
+    const counted = ticket.countedByPaymentMethod || {};
+    const firstCounted = ticket.firstCountedByPaymentMethod || counted;
+    const expected = ticket.expectedByPaymentMethod || {};
+    const differences = ticket.differenceByPaymentMethod || {};
+    const settled = ticket.settledNonCashByPaymentMethod || {};
+    const hasSecondCount = Number(ticket.countAttempt) === 2;
+    return `
+      <article class="ticket-receipt" id="ticketZReceipt">
+        <h2>CIERRE Z · CAJA CERRADA</h2>
+        <p><strong>Comprobante:</strong> ${esc(ticket.reportId || "—")}</p>
+        <p><strong>Sesión:</strong> ${esc(ticket.sessionId || "—")}</p>
+        <p><strong>Fecha:</strong> ${esc(ticket.now || new Date().toISOString())}</p>
+        <div class="ticket-divider"></div>
+        <h3>Conciliación por medio de pago</h3>
+        ${Z_PAYMENT_METHODS.map((method) => `
+          <div class="ticket-row"><span>${esc(method.label)} · esperado</span><strong>${esc(money(expected[method.key] ?? 0))}</strong></div>
+          ${hasSecondCount ? `<div class="ticket-row"><span>${esc(method.label)} · primer conteo</span><strong>${esc(money(firstCounted[method.key] ?? 0))}</strong></div>` : ""}
+          <div class="ticket-row"><span>${esc(method.label)} · conteo definitivo</span><strong>${esc(money(counted[method.key] ?? 0))}</strong></div>
+          <div class="ticket-row"><span>${esc(method.label)} · diferencia</span><strong>${esc(money(differences[method.key] ?? 0))}</strong></div>
+        `).join("")}
+        <div class="ticket-divider"></div>
+        <h3>Liquidación y fondo</h3>
+        ${Z_PAYMENT_METHODS.filter((method) => method.key !== "EFECTIVO").map((method) => `
+          <div class="ticket-row"><span>${esc(method.label)} · liquidado</span><strong>${esc(money(settled[method.key] ?? counted[method.key] ?? 0))}</strong></div>
+        `).join("")}
+        <div class="ticket-row"><span>Efectivo retirado</span><strong>${esc(money(ticket.cashWithdrawn ?? 0))}</strong></div>
+        <div class="ticket-row"><span>Fondo efectivo restante</span><strong>${esc(money(ticket.fundCash ?? 0))}</strong></div>
+        <p><strong>Conteos realizados:</strong> ${esc(ticket.countAttempt ?? 1)}</p>
+        <p><strong>Estado de conciliación:</strong> ${esc(ticket.countReconciliationStatus || "—")}</p>
+        <p><strong>Observaciones:</strong> ${esc(ticket.differenceReason || differenceReason || "—")}</p>
+        <div class="ticket-divider"></div>
+        <p>Estado: ${ticket.closed === true && ticket.operationalStatus === "CERRADA" ? "CIERRE CONFIRMADO" : "VERIFICACIÓN PENDIENTE"}</p>
+        <p>Este comprobante acredita el cierre operativo de la sesión. No constituye por sí mismo una factura ni un documento fiscal firmado.</p>
+      </article>
+      <button id="printTicketZ" type="button" class="btn" style="width:100%;margin-top:12px;">Imprimir / Guardar PDF</button>
+    `;
+  }
+
+  async function completeZClose(closed, differenceReason, sessionId) {
+    if (closed?.closed !== true || closed?.operationalStatus !== "CERRADA" ||
+        closed?.sessionId !== sessionId) {
+      throw new Error("TPV_TICKET_Z_CLOSE_NOT_CONFIRMED");
+    }
+    const refreshed = state.session;
+    if (state.cashStateSyncStatus !== "SYNCED" ||
+        refreshed?.operationalStatus !== "CERRADA" ||
+        refreshed?.sessionId !== closed.sessionId) {
+      throw new Error("TPV_TICKET_Z_PROJECTION_NOT_CONFIRMED");
+    }
+    $("modalTitle").textContent = "Cierre Z confirmado · Comprobante";
+    $("modalBody").innerHTML = ticketZReceiptHtml(closed, closed.differenceReason || differenceReason);
+    $("modalConfirm").textContent = "Cerrar";
+    $("modalCancel").classList.add("hidden");
+    $("modalConfirm").onclick = closeModal;
+    $("printTicketZ").onclick = () => window.print();
+    toast("Cierre Z registrado y comprobante generado.");
+  }
+
+  /* ---------- Cierre Z ---------- */
+  $("ticketZ").onclick = () => {
+    const sessionId = state.session?.sessionId;
+    const closePending = state.session?.operationalStatus === "CIERRE_PENDIENTE" ||
+      state.session?.closePending === true;
+    if (!sessionId || (!isSessionOpen() && !closePending)) {
+      error(new Error("TPV_SESSION_NOT_OPEN"));
+      return;
+    }
+    const countAttempt = closePending ? 2 : 1;
+    openModal(
+      countAttempt === 2 ? "Segundo conteo obligatorio" : "Cierre Z diario",
+      (countAttempt === 2
+        ? "<p>La sesión está bloqueada a la espera del segundo conteo. Declara de nuevo los seis medios de pago.</p>"
+        : "<p>El cierre es manual. Declara el conteo completo por medios de pago.</p>") +
+        zCountFormHtml(),
+      async () => {
+        const form = readZCountForm();
+        const result = await keyedAction("TICKET_Z", "TICKET_Z", {
+          sessionId,
+          countedByPaymentMethod: form.countedByPaymentMethod,
+          cashWithdrawn: form.cashWithdrawn,
+          countAttempt,
+          differenceReason: form.differenceReason,
+        }, "TICKET_Z_RES");
+        if (result?.recountRequired === true && countAttempt === 1) {
+          openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
+            zCountFormHtml({
+              cashWithdrawn: String(form.cashWithdrawn.toFixed(2)).replace(".", ","),
+              differenceReason: form.differenceReason,
+            }), async () => {
+              const second = readZCountForm();
+              const closed = await keyedAction("TICKET_Z", "TICKET_Z", {
+                sessionId,
+                countedByPaymentMethod: second.countedByPaymentMethod,
+                cashWithdrawn: second.cashWithdrawn,
+                countAttempt: 2,
+                differenceReason: second.differenceReason,
+              }, "TICKET_Z_RES");
+              await completeZClose(closed, second.differenceReason, sessionId);
+              return { keepOpen: true };
+            });
+          return { keepOpen: true };
+        }
+        await completeZClose(result, form.differenceReason, sessionId);
+        return { keepOpen: true };
+      }
+    );
+  };
+
+  /* ---------- Impresión ---------- */
+  $("printLast").onclick = () => {
+    if (state.busy) return;
+    let receipt = state.lastReceipt || null;
+    try {
+      const savedReceipt = JSON.parse(sessionStorage.getItem("tpv_last_receipt") || "null");
+      if (!receipt) receipt = savedReceipt;
+    } catch (storageError) {
+      error(storageError);
+      return;
+    }
+    if (!receipt || receipt.persisted !== true) {
+      const sale = state.lastSale;
+      if (sale?.persisted === true) receipt = { ...sale, type: "SALE" };
+    }
+    if (!receipt || receipt.persisted !== true) {
+      error({ code: "TPV_LAST_TICKET_NOT_FOUND" });
+      return;
+    }
+    const isRefund = receipt.type === "REFUND";
+    openModal(
+      isRefund ? "Reimpresión de devolución" : "Reimpresión de ticket",
+      isRefund ? refundReceiptHtml(receipt) : saleReceiptHtml(receipt),
+      () => {
+        window.print();
+        return { keepOpen: true };
+      }
+    );
+    $("modalConfirm").textContent = isRefund ? "Imprimir devolución" : "Imprimir ticket";
+  };
+
+  /* ---------- Handshake y contexto del controlador Wix ---------- */
+  const HANDSHAKE_RETRY_BASE_MS = 250;
+  const HANDSHAKE_RETRY_MAX_MS = 4000;
+  const HANDSHAKE_RETRY_BUDGET_MS = 60000;
+  // El controlador Wix corta el handshake a los 65 s: reservamos 5 s de margen.
+  const CONTEXT_WAIT_MARGIN_MS = 5000;
+  let handshakeAttempts = 0;
+  let handshakeStartedAt = 0;
+  let handshakeTimer = null;
+  let contextWaitTimer = null;
+  let widgetInitialized = false;
+
+  function handshakeRetryDelayMs(attempt) {
+    const exponent = Math.max(0, Number(attempt) - 1);
+    return Math.min(HANDSHAKE_RETRY_BASE_MS * (2 ** exponent), HANDSHAKE_RETRY_MAX_MS);
+  }
+
+  function failHandshake() {
+    if (widgetInitialized) return;
+    if (handshakeTimer) {
+      clearTimeout(handshakeTimer);
+      handshakeTimer = null;
+    }
+    $("connStatus").className = "dot error";
+    $("connLabel").textContent = "Sin conexión con Wix";
+    error({
+      code: "TPV_HANDSHAKE_TIMEOUT",
+      attempts: handshakeAttempts,
+      elapsedMs: Math.max(0, Date.now() - handshakeStartedAt),
+    });
+  }
+
+  function applyCatalogBootstrap(bootstrap) {
+    const catalogResult = state.catalogKind === "PRODUCTS"
+      ? bootstrap?.products
+      : bootstrap?.services;
+    if (catalogResult?.status === "SUCCESS" && Array.isArray(catalogResult.data?.items)) {
+      renderCatalog(catalogResult.data.items);
+      return;
+    }
+    loadCatalog(state.catalogKind || "SERVICES").catch((catalogError) => error(catalogError));
+  }
+
+  async function initializeWidgetAfterHandshake(context) {
+    if (widgetInitialized) return;
+    widgetInitialized = true;
+    if (handshakeTimer) {
+      clearTimeout(handshakeTimer);
+      handshakeTimer = null;
+    }
+    if (contextWaitTimer) {
+      clearTimeout(contextWaitTimer);
+      contextWaitTimer = null;
+    }
+
+    const bootstrap = context?.data?.bootstrap || {};
+    const cashier = bootstrap.cashierState;
+    state.bootstrap = bootstrap;
+    applyCatalogBootstrap(bootstrap);
+
+    if (cashier?.status === "SUCCESS" && cashier.data) {
+      renderSession(cashier.data);
+    } else {
+      state.cashStateSyncStatus = "STALE";
+      state.cashStateSyncError = normalizeError({
+        ...(cashier?.error || {}),
+        traceId: cashier?.traceId || cashier?.error?.traceId || ""
+      }, "TPV_CASHIER_STATE_BOOTSTRAP_FAILED");
+      renderCashSyncError(state.cashStateSyncError);
+      refreshCashState().catch((e) => error(e));
+    }
+
+  }
+
+  function sendHandshake() {
+    if (widgetInitialized) return;
+    if (!/^[a-f0-9]{64}$/i.test(HANDSHAKE_NONCE || "")) {
+      $("connStatus").className = "dot error";
+      $("connLabel").textContent = "Conexión segura no disponible";
+      error({ code: "TPV_SECURE_NONCE_UNAVAILABLE" });
+      return;
+    }
+    const elapsedMs = Math.max(0, Date.now() - handshakeStartedAt);
+    if (elapsedMs >= HANDSHAKE_RETRY_BUDGET_MS) {
+      failHandshake();
+      return;
+    }
+
+    handshakeAttempts += 1;
+    try {
+      postToParent({
+        type: "MM_READY",
+        version: BRIDGE_PROTOCOL_VERSION,
+        bridgeId: BRIDGE_ID,
+        payload: {
+          component: "htmlTPV",
+          protocolVersion: BRIDGE_PROTOCOL_VERSION,
+          nonce: HANDSHAKE_NONCE,
+          bridgeId: BRIDGE_ID
+        },
+        nonce: HANDSHAKE_NONCE,
+        messageId: "tpv-ready-" + randomToken(),
+      });
+    } catch (originError) {
+      handshakeTimer = null;
+      $("connStatus").className = "dot error";
+      $("connLabel").textContent = "Origen no autorizado";
+      error(originError);
+      return;
+    }
+    const delayMs = handshakeRetryDelayMs(handshakeAttempts);
+    const remainingBudgetMs = HANDSHAKE_RETRY_BUDGET_MS - Math.max(0, Date.now() - handshakeStartedAt);
+    if (delayMs >= remainingBudgetMs) {
+      handshakeTimer = setTimeout(() => {
+        handshakeTimer = null;
+        failHandshake();
+      }, Math.max(1, remainingBudgetMs));
+      return;
+    }
+    handshakeTimer = setTimeout(() => {
+      handshakeTimer = null;
+      sendHandshake();
+    }, delayMs);
+  }
+
+  // El contexto MM_CONTEXT actualiza datos de sesión y catálogo; Wix controla el acceso.
+  function applyNativeWixContext(context) {
+    const data = context?.payload || context?.data || context || {};
+    renderPaymentSummary();
+    updateControlAvailability();
+  }
+
+  window.addEventListener("message", (event) => {
+    if (!isParentMessageAllowed(event)) return;
+    const data = event.data || {};
+    if (!isValidMessage(data)) return;
+
+    if (data.type !== "MM_CONTEXT") return;
+    if (data.bridgeId !== BRIDGE_ID || !safeBridgeId(data.bridgeId)) return;
+    if (!safeBridgeId(data.messageId) || !safeBridgeId(data.requestId)) return;
+
+    if (handshakeTimer) {
+      clearTimeout(handshakeTimer);
+      handshakeTimer = null;
+    }
+
+    const context = data.payload || data;
+    // Nonce obligatorio (doble capa con isValidMessage): el controlador DEBE
+    // ecohar el nonce enviado en MM_READY (data.nonce o payload.nonce).
+    const receivedNonce =
+      data.nonce ||
+      context.nonce ||
+      context.data?.nonce;
+    if (!receivedNonce || receivedNonce !== HANDSHAKE_NONCE) {
+      $("connStatus").className = "dot error";
+      $("connLabel").textContent = "Nonce de handshake inválido";
+      error({ code: "TPV_HANDSHAKE_NONCE_INVALID" });
+      return;
+    }
+
+    if (context.status === "PENDING" &&
+        context.data?.component === "htmlTPV" &&
+        context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION) {
+      if (!contextWaitTimer) {
+        $("connStatus").className = "dot";
+        $("connLabel").textContent = "Cargando TPV y datos…";
+        const contextTimeoutMs = Number(context.data?.contextTimeoutMs);
+        const waitTimeoutMs = (Number.isFinite(contextTimeoutMs) && contextTimeoutMs > 0
+          ? contextTimeoutMs
+          : 120000) + CONTEXT_WAIT_MARGIN_MS;
+        contextWaitTimer = setTimeout(() => {
+          contextWaitTimer = null;
+          if (widgetInitialized) return;
+          $("connStatus").className = "dot error";
+          $("connLabel").textContent = "No se pudo cargar el contexto del TPV";
+          error({ code: "TPV_CONTEXT_LOAD_TIMEOUT" });
+        }, waitTimeoutMs);
+      }
+      return;
+    }
+
+    if (contextWaitTimer) {
+      clearTimeout(contextWaitTimer);
+      contextWaitTimer = null;
+    }
+
+    // Apply native Wix context and session data for the initial handshake or refresh.
+    contextEstablished = true;
+    applyNativeWixContext(context);
+
+    const connected = context.status === "SUCCESS" &&
+      context.data?.component === "htmlTPV" &&
+      context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
+    $("connStatus").className = "dot " + (connected ? "ok" : "error");
+    const configurationUnavailable = context.data?.configurationStatus === "ERROR";
+    $("connLabel").textContent = connected
+      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · TPV lista")
+      : "Conectando con Wix";
+    // Keep controls aligned with session state even when optional bootstrap data is degraded.
+    updateControlAvailability();
+
+    if (connected && context.data?.contextRefresh === true) {
+      const bootstrap = context.data?.bootstrap || {};
+      state.bootstrap = bootstrap;
+      applyCatalogBootstrap(bootstrap);
+
+      const cashier = bootstrap.cashierState;
+      if (cashier?.status === "SUCCESS" && cashier.data) {
+        renderSession(cashier.data);
+      } else {
+        refreshCashState().catch((refreshError) => error(refreshError));
+      }
+
+      updateControlAvailability();
+      if (configurationUnavailable) {
+        error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
+      } else {
+        toast("Contexto y estado de caja actualizados.");
+      }
+      return;
+    }
+
+    if (connected) {
+      if (configurationUnavailable) {
+        error(context.data?.configurationError || { code: "TPV_CONFIGURATION_UNAVAILABLE" });
+      }
+      initializeWidgetAfterHandshake(context).catch((e) => error(e));
+    } else {
+      error(context.error?.code || "No se pudo validar el contexto del TPV.");
+    }
+  });
+
+  /* ---------- Inicialización ---------- */
+  function init() {
+    $("connStatus").className = "dot";
+    $("connLabel").textContent = "Conectando…";
+    updateControlAvailability();
+    handshakeStartedAt = Date.now();
+    sendHandshake();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

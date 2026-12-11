@@ -1,0 +1,662 @@
+{
+  "schemaVersion": 1,
+  "environment": "offline-mocks-only",
+  "dataClassification": "synthetic",
+  "defaultTimezone": "Europe/Madrid",
+  "currency": "EUR",
+  "scenarios": [
+    {
+      "scenarioId": "QA-BOOKING-SIMPLE-001",
+      "name": "Reserva simple presencial",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/qa.simple-booking.writer.offline.test.mjs"
+      ],
+      "traceId": "trace-qa-simple-001",
+      "fixture": {
+        "serviceSlug": "qa-corte-simple",
+        "servicePrice": 50,
+        "durationMinutes": 60,
+        "dateYmd": "2026-11-04",
+        "startLocal": "2026-11-04T10:00:00",
+        "endLocal": "2026-11-04T11:00:00",
+        "customerEmail": "qa.simple@example.test",
+        "channelType": "PRESENCIAL"
+      },
+      "assertions": [
+        "availability consulted",
+        "one Bookings Writer V2 create",
+        "one confirmation",
+        "one CitasF2 projection",
+        "idempotent replay creates no duplicate"
+      ]
+    },
+    {
+      "scenarioId": "QA-BOOKING-DUAL-AVAIL-001",
+      "name": "Disponibilidad dual con gap exacto y mismo profesional",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/reservas.web.test.mjs"
+      ],
+      "traceId": "trace-qa-dual-availability-001",
+      "fixture": {
+        "dateYmd": "2026-10-20",
+        "phase1StartLocal": "2026-10-20T09:00:00",
+        "phase1EndLocal": "2026-10-20T10:00:00",
+        "exposureMinutes": 10,
+        "phase2StartLocal": "2026-10-20T10:10:00",
+        "phase2EndLocal": "2026-10-20T10:40:00",
+        "sameResource": true
+      },
+      "assertions": [
+        "exact exposure interval",
+        "same staff resource",
+        "customer-facing 30-minute visible subset returned",
+        "no raw slot inventory or dual pair snapshot persisted",
+        "shorter or longer gap rejected"
+      ]
+    },
+    {
+      "scenarioId": "QA-BOOKING-DUAL-WRITER-001",
+      "name": "Reserva dual: dos bookings independientes y dos proyecciones CMS vinculadas",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/qa.dual-booking.writer.offline.test.mjs"
+      ],
+      "limitation": "Wix Bookings Writer y CMS se simulan offline. No certifica disponibilidad concurrente ni escritura real en el sitio publicado.",
+      "traceId": "trace-qa-dual-writer-001",
+      "fixture": {
+        "dateYmd": "2026-11-10",
+        "phase1StartLocal": "2026-11-10T09:00:00",
+        "phase1EndLocal": "2026-11-10T09:30:00",
+        "exposureMinutes": 30,
+        "phase2StartLocal": "2026-11-10T10:00:00",
+        "phase2EndLocal": "2026-11-10T10:40:00",
+        "phase1ServiceId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11",
+        "phase2ServiceId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "sameResource": true,
+        "channelType": "PRESENCIAL",
+        "paymentExecution": false
+      },
+      "assertions": [
+        "query native F1 and F2 availability independently",
+        "create two independent Bookings V2 appointments",
+        "persist two CitasF2 rows with shared pairToken",
+        "confirm both native bookings",
+        "keep F2 native availability validation enabled"
+      ]
+    },
+    {
+      "scenarioId": "QA-BOOKING-DUAL-COMPENSATION-001",
+      "name": "Compensación LIFO al fallar F2",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/booking.availability.saga.test.mjs",
+        "src/backend/tests/qa.dual-booking.writer.offline.test.mjs"
+      ],
+      "traceId": "trace-qa-dual-compensation-001",
+      "fixture": {
+        "steps": [
+          "acquire-lock",
+          "create-F1",
+          "create-F2",
+          "confirm-F1",
+          "confirm-F2",
+          "persist-CitasF2-F1",
+          "persist-CitasF2-F2-fails"
+        ],
+        "expectedCompensationOrder": [
+          "mark-persisted-CitasF2-F1-cancelled",
+          "cancel-F2",
+          "cancel-F1",
+          "release-lock"
+        ],
+        "syntheticFailure": "second CitasF2 insert throws"
+      },
+      "assertions": [
+        "F2 Writer failure cancels previously created F1",
+        "partial CitasF2 insert is marked CANCELLED and compensated",
+        "both native bookings are cancelled after partial CMS persistence",
+        "original saga failure is preserved",
+        "compensation is followed by lock release"
+      ],
+      "limitation": "La saga y la llamada de cancelación se prueban con Writer V2/CMS simulados offline. Falta E2E contra un entorno Wix de QA con Writer real."
+    },
+    {
+      "scenarioId": "QA-BOOKING-UNKNOWN-RECOVERY-001",
+      "name": "Reconciliación segura de resultado incierto de Bookings Writer",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/events.unknown-booking-recovery.test.mjs"
+      ],
+      "traceId": "trace-qa-unknown-booking-001",
+      "fixture": {
+        "txStatus": "RESULT_UNKNOWN",
+        "simpleProjectionCount": 1,
+        "dualProjectionCounts": [
+          0,
+          1,
+          2
+        ],
+        "expectedAmbiguousStatus": "REPAIR_REQUIRED",
+        "expectedCompleteStatuses": [
+          "SIMPLE",
+          "DUAL_F1+DUAL_F2"
+        ]
+      },
+      "assertions": [
+        "one SIMPLE CitasF2 projection resolves using its native bookingId",
+        "exact DUAL_F1 and DUAL_F2 projections resolve using native bookingIds",
+        "no projection never proves that Wix did not create a booking",
+        "partial dual projection is retained for manual repair",
+        "ambiguous outcomes never transition to FAILED_FINAL",
+        "ambiguous outcomes create a deduplicated operational alert"
+      ],
+      "limitation": "The test simulates CMS projections and transaction records. It does not query the live Wix Bookings Writer after a network timeout; ambiguous results are intentionally held for manual reconciliation."
+    },
+    {
+      "scenarioId": "QA-CHECKOUT-CART-V2-001",
+      "name": "Preparación de checkout sin pago",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/booking.cart-v2.checkout.test.mjs"
+      ],
+      "traceId": "trace-qa-cart-v2-001",
+      "fixture": {
+        "bookingId": "11111111-1111-4111-8111-111111111111",
+        "cartId": "22222222-2222-4222-8222-222222222222",
+        "currency": "EUR",
+        "calculatedTotal": "48.50",
+        "paymentExecution": false
+      },
+      "assertions": [
+        "create cart from booking ID",
+        "calculate cart",
+        "reject violations and mismatched response",
+        "checkout URL retrieved only after valid calculation"
+      ],
+      "limitation": "No payment provider transaction or successful paid-order webhook is simulated by this fixture."
+    },
+    {
+      "scenarioId": "QA-WIX-PAYMENTS-BOOKING-001",
+      "name": "Pago Wix Payments confirmado: webhook oficial, ledger append-only y reserva dual",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/events.native-booking-sync.test.mjs",
+        "src/backend/tests/orderLedgerAmount.test.mjs"
+      ],
+      "traceId": "trace-qa-wix-payments-booking-001",
+      "fixture": {
+        "provider": "WIX_PAYMENTS",
+        "eventContract": "Velo OrderPaymentStatusUpdated (metadata.id + data.order)",
+        "previousPaymentStatus": "PENDING",
+        "paymentStatus": "PAID",
+        "orderTotal": "45.50",
+        "lineItemFallbackTotal": "120.00",
+        "currency": "EUR",
+        "bookingType": "DUAL_F1+DUAL_F2",
+        "paymentExecution": false,
+        "customerContact": "synthetic-only"
+      },
+      "assertions": [
+        "read the official Wix event id from metadata.id",
+        "read data.order and use priceSummary.totalPrice.amount as the authoritative order total",
+        "append exactly one MovimientosCaja movement with paymentMethod WIX_PAYMENTS and movementType VENTA_ONLINE",
+        "persist linked booking ids and an event idempotency marker in ControlOperativo",
+        "mark both CitasF2 rows PAID while preserving bookingStatus PENDING",
+        "same-event replay is ignored",
+        "new event id for the same order does not append a second fiscal movement"
+      ],
+      "limitation": "Offline test uses Wix event-shaped fixtures and mocked Wix Data only. It does not initiate a Wix Payments transaction, validate account activation, invoke the live Wix webhook runtime, or write to production CMS."
+    },
+    {
+      "scenarioId": "QA-WEBHOOK-CANCEL-001",
+      "name": "Cancelación y repetición de webhook",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/events.booking-canceled.integrity.test.mjs"
+      ],
+      "traceId": "trace-qa-cancel-webhook-001",
+      "fixture": {
+        "bookingId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "eventId": "11111111-1111-4111-8111-111111111111"
+      },
+      "assertions": [
+        "CitasF2 updated before webhook marker",
+        "missing projection fails closed",
+        "read errors propagate",
+        "replay reconciles stale projection"
+      ]
+    },
+    {
+      "scenarioId": "QA-STAFF-TIMECLOCK-001",
+      "name": "Identidad, permisos y fichaje",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/site.flows.offline.test.mjs"
+      ],
+      "traceId": "trace-qa-timeclock-001",
+      "fixture": {
+        "memberId": "22222222-2222-4222-8222-222222222222",
+        "contactId": "55555555-5555-4555-8555-555555555555",
+        "resourceId": "07f7344f-e7e4-4c53-854b-47fd82ac8d40",
+        "clockEventType": "ENTRADA",
+        "userAgent": "qa-simulation"
+      },
+      "assertions": [
+        "member-contact-staff identity linked",
+        "role guards enforced",
+        "signed clock record persisted",
+        "signature verifies and tampering fails",
+        "history consumes persisted record"
+      ]
+    },
+    {
+      "scenarioId": "QA-CASH-CLOSE-Z-001",
+      "name": "Venta presencial, caja y cierre Z",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/site.flows.offline.test.mjs"
+      ],
+      "traceId": "trace-qa-cash-close-001",
+      "fixture": {
+        "transactionId": "e2e-tx-0001",
+        "amount": 50,
+        "currency": "EUR",
+        "paymentMethod": "EFECTIVO",
+        "movementType": "VENTA",
+        "invoiceType": "F2",
+        "fiscalSigner": "mock-only"
+      },
+      "assertions": [
+        "manual transaction persists",
+        "cash projection updates",
+        "close Z created",
+        "hash-chain integrity verified"
+      ],
+      "limitation": "The signer is a local mock. No real certificate, AEAT submission or fiscal compliance is established."
+    },
+    {
+      "scenarioId": "QA-ORDER-AMOUNT-001",
+      "name": "Resolución de total de pedido",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/orderLedgerAmount.test.mjs"
+      ],
+      "traceId": "trace-qa-order-amount-001",
+      "fixture": {
+        "explicitOrderTotal": "45.50",
+        "lineItemsTotal": "120.00",
+        "expectedResolvedTotal": 45.5
+      },
+      "assertions": [
+        "explicit order total takes precedence",
+        "zero total preserved",
+        "fallback total validated"
+      ]
+    },
+    {
+      "scenarioId": "QA-NOTIFICATIONS-001",
+      "name": "Automatizaciones y entrega de notificaciones",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-notifications-001",
+      "fixture": {
+        "recipient": "qa-notifications@example.test",
+        "bookingState": "CONFIRMED",
+        "sendExternalMessage": false
+      },
+      "assertions": [
+        "one customer confirmation",
+        "one staff notification",
+        "cancel and reschedule templates",
+        "delivery evidence captured"
+      ],
+      "limitation": "Wix Automations configuration and actual delivery are not covered by offline backend mocks."
+    },
+    {
+      "scenarioId": "QA-FORMS-MARKETING-001",
+      "name": "Formulario, CRM, opt-in y baja",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-forms-marketing-001",
+      "fixture": {
+        "email": "qa-marketing@example.test",
+        "purpose": "MARKETING",
+        "optIn": false
+      },
+      "assertions": [
+        "contact request reaches CRM",
+        "marketing opt-in is separate",
+        "unsubscribe persists and suppresses further sends"
+      ],
+      "limitation": "Public form delivery, Wix Contacts and Automations are not exercised in this offline suite."
+    },
+    {
+      "scenarioId": "QA-RESCHEDULE-001",
+      "name": "Reprogramación completa",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-reschedule-001",
+      "fixture": {
+        "oldDateYmd": "2026-11-10",
+        "newDateYmd": "2026-11-12",
+        "timezone": "Europe/Madrid"
+      },
+      "assertions": [
+        "old slot released",
+        "new slot reserved",
+        "dual pair remains consistent",
+        "customer and staff notifications sent"
+      ],
+      "limitation": "No end-to-end reschedule scenario has been evidenced."
+    },
+    {
+      "scenarioId": "QA-GIFTCARD-001",
+      "name": "Gift Card / bono",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-giftcard-001",
+      "fixture": {
+        "giftCardId": "qa-gift-card-001",
+        "value": 50,
+        "currency": "EUR",
+        "redemptionBookingId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+      },
+      "assertions": [
+        "issue",
+        "redeem partially",
+        "prevent over-redemption",
+        "refund and reconcile balance"
+      ],
+      "limitation": "No Gift Card issue/redeem integration test has been evidenced."
+    },
+    {
+      "scenarioId": "QA-CASH-REFUND-FACSIMIL-001",
+      "name": "Devoluciones y reembolsos con cadena fiscal facsímil",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/site.flows.offline.test.mjs"
+      ],
+      "traceId": "trace-qa-facsimil-refunds-001",
+      "fixture": {
+        "transactionIds": [
+          "facsimil-refund-reembolso",
+          "facsimil-refund-devolucion",
+          "facsimil-refund-devolucion_servicio"
+        ],
+        "amount": 12.1,
+        "currency": "EUR",
+        "paymentMethod": "EFECTIVO",
+        "movementTypes": [
+          "REEMBOLSO",
+          "DEVOLUCION",
+          "DEVOLUCION_SERVICIO"
+        ],
+        "invoiceType": "R1",
+        "previousInvoiceId": "FACSIMIL-FAC-2026-00001",
+        "fiscalSigner": "mock-only",
+        "cmsWrites": false,
+        "externalPayment": false
+      },
+      "assertions": [
+        "all supported refund movement types create a RECTIFICATIVA event",
+        "accountingSign is -1 and accountingAmount is negative",
+        "cash projection reduces the seeded synthetic opening balance",
+        "movement id is applied exactly once to CajaActual",
+        "hash chain integrity reports zero breaks",
+        "concept contains the exact simulation label"
+      ],
+      "limitation": "Only offline Wix Data mocks and a mock signer are used. No real X.509 signature, AEAT transmission, payment, CMS mutation or fiscal validity is established."
+    },
+    {
+      "scenarioId": "QA-FISCAL-FACSIMIL-CHAIN-001",
+      "name": "Serie, hash encadenado y firma ficticia FACSIMIL",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/fiscalFacsimile.test.mjs"
+      ],
+      "traceId": "trace-qa-facsimil-chain-001",
+      "fixture": {
+        "seriesPrefix": "FACSIMIL-FAC",
+        "hashPrefix": "FACSIMIL-",
+        "signaturePrefix": "FACSIMIL-SIGNATURE-NOT-X509-",
+        "year": 2026,
+        "currency": "EUR",
+        "aeatSubmissionAllowed": false,
+        "verificationQR": null
+      },
+      "assertions": [
+        "global and annual synthetic sequence values form a FACSIMIL series",
+        "each FACSIMIL hash chains to the previous FACSIMIL hash",
+        "signature-shaped placeholder is explicitly NOT-X509",
+        "canonical payload tampering invalidates verification",
+        "real hexadecimal chain hashes are rejected as previous FACSIMIL hashes",
+        "AEAT submission and verification QR remain disabled"
+      ],
+      "limitation": "This isolated helper is not connected to registerManualTransaction or production CMS. It does not create a legal invoice, X.509 signature or AEAT-valid hash."
+    },
+    {
+      "scenarioId": "QA-PSP-OUTCOME-MATRIX-001",
+      "name": "Matriz determinista de resultados PSP y fallo de preflight del ledger",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/events.native-booking-sync.test.mjs"
+      ],
+      "traceId": "trace-qa-psp-outcome-matrix-001",
+      "fixture": {
+        "provider": "WIX_PAYMENTS",
+        "outcomes": [
+          "PENDING",
+          "NOT_PAID",
+          "FAILED",
+          "CANCELED",
+          "PARTIALLY_PAID"
+        ],
+        "syntheticCmsReadFailure": true,
+        "paymentExecution": false
+      },
+      "assertions": [
+        "pending and failed provider outcomes never append a sale movement",
+        "pending and failed outcomes never mark CitasF2 as PAID",
+        "a failed strong read of MovimientosCaja propagates and does not masquerade as an empty ledger",
+        "failed webhook claim remains retryable",
+        "no payment provider call or CMS runtime write"
+      ]
+    },
+    {
+      "scenarioId": "QA-EXTERNAL-AGENT-CONTRACT-001",
+      "name": "Contrato del agente externo no configurado",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/externalAgentContracts.test.mjs"
+      ],
+      "traceId": "trace-qa-agent-contract-001",
+      "fixture": {
+        "provider": "AI_AGENT",
+        "providerConfigured": false,
+        "networkExecution": false,
+        "syntheticOnly": true
+      },
+      "assertions": [
+        "agent returns AI_PROVIDER_NOT_CONFIGURED",
+        "no fabricated provider output is returned",
+        "traceId is preserved when valid",
+        "no external transport or secret lookup is invoked"
+      ],
+      "limitation": "The current repository has no configured external AI provider adapter. This test verifies the fail-closed contract; it does not simulate a real provider response or an agent automation."
+    },
+    {
+      "scenarioId": "QA-STORE-ORDER-MARKER-001",
+      "name": "Evento ORDER_CREATED de Wix Stores y conciliación de catálogos",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/events.native-booking-sync.test.mjs",
+        "src/backend/tests/crons.jobsConfigParity.test.mjs"
+      ],
+      "traceId": "trace-qa-store-order-marker-001",
+      "fixture": {
+        "storesCatalogAppId": "215238eb-22a5-4c36-9e7b-e7c08025e04e",
+        "orderCompositions": [
+          "BOOKINGS_ONLY",
+          "STORES_ONLY",
+          "MIXED"
+        ],
+        "incompleteCatalogReference": true,
+        "paymentExecution": false,
+        "customStockWrites": false,
+        "inventoryAuthority": "WIX_CATALOG_OWNER"
+      },
+      "assertions": [
+        "ORDER_CREATED event persists one idempotency marker",
+        "duplicate ORDER_CREATED delivery is ignored",
+        "native order reconciler covers Bookings, Stores and mixed catalog references",
+        "incomplete catalog references are sent to review instead of inventing a product identity",
+        "custom MovimientosInventario and InventarioStockVenta remain untouched"
+      ],
+      "limitation": "Only event marker and scheduled order reconciliation are tested with mocks. No product checkout, PSP payment, native stock decrement or refund/restock is executed."
+    },
+    {
+      "scenarioId": "QA-STORE-CHECKOUT-INVENTORY-001",
+      "name": "Compra de producto físico, pago y stock nativo Wix Stores",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-store-checkout-inventory-001",
+      "fixture": {
+        "productType": "PHYSICAL",
+        "currency": "EUR",
+        "paymentExecution": false,
+        "targetEnvironment": "ISOLATED_WIX_QA_SITE",
+        "inventoryAuthority": "WIX_STORES"
+      },
+      "assertions": [
+        "physical product checkout completes with a PSP sandbox method",
+        "one native order is created and paid",
+        "native Wix Stores inventory decrements exactly once",
+        "cancel/refund restores stock exactly once",
+        "webhook and order reconciliation remain idempotent",
+        "no custom inventory or fiscal movement is duplicated"
+      ],
+      "limitation": "No isolated Wix QA site or verified PSP sandbox is available. The Published site must not be used for synthetic product purchases or refunds."
+    },
+    {
+      "scenarioId": "QA-BOOKING-ONLINE-PSP-E2E-001",
+      "name": "Reserva online con checkout y resultado PSP real de sandbox",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-booking-online-psp-e2e-001",
+      "fixture": {
+        "currency": "EUR",
+        "paymentExecution": false,
+        "targetEnvironment": "ISOLATED_WIX_QA_SITE",
+        "provider": "WIX_PAYMENTS_SANDBOX"
+      },
+      "assertions": [
+        "online booking is created and projected once",
+        "Cart V2 calculates the authoritative amount",
+        "sandbox PSP success, failure and timeout outcomes are handled",
+        "official payment webhook updates payment without incorrectly confirming booking state",
+        "one fiscal ledger movement is appended for a confirmed payment",
+        "duplicate webhook delivery creates no second ledger movement"
+      ],
+      "limitation": "Current tests mock the Wix event envelope and CMS only. No isolated Wix runtime or PSP sandbox transaction has been executed."
+    },
+    {
+      "scenarioId": "QA-SERVICE-DYNAMIC-SLUG-SUFFIX-001",
+      "name": "Resolución de ruta dinámica Wix con sufijo numérico",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/reservas.web.test.mjs"
+      ],
+      "traceId": "trace-qa-service-dynamic-slug-suffix-001",
+      "fixture": {
+        "canonicalCmsSlug": "balayage-signature-degradado-natural",
+        "requestedDynamicPathSlug": "balayage-signature-degradado-natural-1",
+        "environment": "offline-mocks-only"
+      },
+      "assertions": [
+        "exact canonical slug lookup retains priority",
+        "numeric Wix dynamic-page suffix resolves only to a unique canonical CMS slug",
+        "duplicate canonical slug candidates return SERVICE_LOOKUP_AMBIGUOUS",
+        "no CMS record or dynamic-page URL is rewritten"
+      ],
+      "limitation": "This verifies the backend resolver with mocks. It does not prove the Wix Editor dynamic item page is published or that the browser route renders in Wix Runtime."
+    },
+    {
+      "scenarioId": "QA-BOOKING-UNASSIGNED-STAFF-REVIEW-001",
+      "name": "Reserva confirmada sin recurso ni identidad explícita de profesional",
+      "status": "MOCK_COVERED",
+      "testFiles": [
+        "src/backend/tests/reservas.web.test.mjs",
+        "src/backend/tests/crons.booking-projection-reconciliation.test.mjs"
+      ],
+      "traceId": "trace-qa-booking-unassigned-staff-review-001",
+      "fixture": {
+        "bookingStatus": "CONFIRMED",
+        "resourceId": null,
+        "staffMemberId": null,
+        "selectionMethod": "NO_SELECTION",
+        "paymentStatus": "NOT_PAID",
+        "cmsWrite": false
+      },
+      "assertions": [
+        "NO_SELECTION is not interpreted as a customer instruction to choose no professional",
+        "without BookedResource or explicit staffMemberId mapping, no staff resource is inferred",
+        "unassigned native booking contributes no minutes to an individual staff workload",
+        "projection remains in review and no CitasF2 row is created"
+      ],
+      "limitation": "The scenario is offline mock coverage. It does not assign a professional to existing live bookings or validate a live Wix booking flow."
+    },
+    {
+      "scenarioId": "QA-LIVE-PAID-ORDER-LEDGER-RECONCILIATION-001",
+      "name": "Conciliación controlada de pedidos Wix PAID y proyección fiscal",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-live-paid-order-ledger-reconciliation-001",
+      "fixture": {
+        "observedPaidOrders": 4,
+        "approvedPaymentTransactions": 4,
+        "bookingsLinked": 3,
+        "canceledPaidBookings": 2,
+        "cashLedgerRows": 0,
+        "productionWrites": false
+      },
+      "assertions": [
+        "confirm Wix order payment method and transaction status from native transaction records",
+        "resolve every booking catalog reference to a native booking and preserve its current status",
+        "review CANCELED plus PAID bookings against refund transaction history and cancellation policy",
+        "classify incomplete catalog references as manual review without inventing appId or catalogItemId",
+        "do not create fiscal movements, accounting entries, refunds or booking status changes until approved reconciliation evidence exists",
+        "verify ledger writer remains fail-closed while fiscal and PGC approvals are outstanding",
+        "enumerate all 16 native PAID bookings and distinguish 15 CANCELED/PAID from the single CONFIRMED/PAID booking",
+        "separate the 2 canceled paid bookings linked to PAID orders from the 13 canceled paid bookings without an eCommerce order link",
+        "verify the historical cancellation policy snapshot and native order refunds; never infer a refund obligation or issue a refund automatically",
+        "review order #10017 10% VAT on a hairdressing service against the 2026 AEAT rate before any rectifying fiscal record",
+        "hold order #10018 custom amount line for missing catalog identity and conflicting tax metadata",
+        "verify order-invoice app identity and document status; an order-invoice reference alone is not proof of a valid fiscal invoice",
+        "require the DatosFiscales CONFIG_SISTEMA singleton and approved PGC mapping before enabling fiscal or accounting writers",
+        "record the common createdByAppId for the 13 PAID/CANCELED bookings without eCommerce orders and leave its origin/payment method unresolved until identified"
+      ],
+      "limitation": "Live read-only evidence only. Four PAID orders reconcile to four APPROVED Wix transactions for EUR 264.36, but no matching fiscal/accounting ledger entries are visible. Fifteen native bookings are PAID/CANCELED (two linked to paid orders and thirteen without an eCommerce order link). VAT and catalog exceptions remain open. No production booking, payment, refund, cash movement or accounting entry is created or changed."
+    },
+    {
+      "scenarioId": "QA-ENV-AUTOMATION-ISOLATION-001",
+      "name": "Aislamiento del sitio QA frente a automatizaciones preinstaladas bloqueadas",
+      "status": "MANUAL_QA_REQUIRED",
+      "testFiles": [],
+      "traceId": "trace-qa-env-automation-isolation-001",
+      "fixture": {
+        "activeLockedAutomations": 13,
+        "automationMutations": false,
+        "testAutomationInvoked": false
+      },
+      "assertions": [
+        "enumerate all active automations and read settings.readonly and settings.disableStatusChange",
+        "do not bypass locks or invoke Test Automation for preinstalled platform automations",
+        "block E2E scenarios with external side effects while any relevant automation remains active",
+        "require Wix-supported isolation or owner-side neutralization before enabling side-effect tests"
+      ],
+      "limitation": "The current QA copy remains partially isolated. No external-effect test is authorized or considered validated."
+    }
+  ]
+}

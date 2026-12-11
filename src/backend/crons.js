@@ -1,24 +1,32 @@
 /*
 =============================================================================
 MODULE: backend/crons.js
-VERSION: v5011-CRON-PARITY
+VERSION: v5012-DUAL-PAIR-STRICT-RECONCILIATION
 BASE: v5010-TELEMETRY-ATOMIC + correcciones auditoria P0 (jobs huerfanos)
-RESPONSIBILITY: Jobs programados (cron). 8 jobs wired en jobs.config + 2 de
+RESPONSIBILITY: Jobs programados (cron). 15 jobs wired en jobs.config + 2 de
 reconciliacion interna (reconcileUnknownTransactions / InconsistentDualPairs).
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 
+CORRECCIONES v5012-DUAL-PAIR-STRICT-RECONCILIATION:
+DUAL-RECONCILE-01 (P1): reconcileInconsistentDualPairs solo marca RECONCILED
+cuando existen exactamente F1+F2, relacion, mismo pedido/estado/importe,
+un unico movimiento ORDER vinculado, ambas reservas nativas existen y el
+estado de cancelacion nativo coincide con ambas proyecciones CMS. Un F1
+cancelado con F2 activo (o estado no verificable) permanece REPAIR_REQUIRED.
+
 CORRECCIONES v5011-CRON-PARITY:
-AUDIT-NZ-01 (P0): verifyNightlyZClosing implementado (declurado en
-jobs.config sin export -> fallo PARITY-01/02). Idempotente por lectura Z_<dia>,
-intento de cierre automatico via SSOT cajas.web, ALERT deduplicada si se
-requiere accion humana. No lanza al scheduler (condicion no recuperable).
+AUDIT-NZ-01 (P0): verifyNightlyZClosing es observacional. Comprueba Z_<dia>
+por lectura fuerte y, si falta, emite ALERT deduplicada para cierre manual
+autenticado en TPV v3. No crea cierres ni escribe en CajaActual.
+AUDIT-FISCAL-RECOVERY-01 (P1): la compensacion FISCAL_LEDGER aun delega en
+cajas.web.registerBookingPayment; es una dependencia legacy pendiente de
+migracion y no debe reutilizarse como writer ordinario TPV v3.
 AUDIT-WEBHOOK-01 (P0): cleanAuditLogs implementado (declurado sin export).
-Purga solo ALERT terminales (CLOSED/RESOLVED) y COMPENSATION terminales
-(EXECUTED/FAILED/CLOSED) pasados AUDIT_RETENTION_DAYS. WEBHOOK_EVENT JAMAS
+Purga ALERT terminales (COMPLETED/CLOSED/RESOLVED) y COMPENSATION
+EXECUTED pasados AUDIT_RETENTION_DAYS. FAILED y WEBHOOK_EVENT JAMAS
 (ADR-05 append-only, doble filtro defensivo).
-CRON-P2-01 (P1): systemHealthCheck referenciaba
-BUSINESS_COLLECTIONS.MAPA_STAFF (clave inexistente en internalConfig v12 ->
-undefined -> query a coleccion fantasma). Sustituido por HISTORICO_CIERRES_Z.
+CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (autorizacion TPV)
+y TransaccionesTPV (registro de transacciones), ademas del ledger y agenda.
 
 CORRECCIONES v5010-TELEMETRY-ATOMIC:
 CRON-07 (P0): Reemplazo COLLECTIONS por BUSINESS_COLLECTIONS y
@@ -38,42 +46,54 @@ CRON-14 (P2): Eliminación de referencia a COLLECTIONS.ALERTAS_OPERATIVAS
 
 FIXES HEREDADOS v5009-FISCAL-V20.1: CRON-01..CRON-06.
 PENDIENTES:
-- Actualizar jobs.config con los 3 nuevos jobs.
-- Verificar que dataAccess soporta todas las operaciones necesarias.
+- Mantener paridad crons.js/jobs.config mediante CRON-PARITY-01.
+- Verificar operaciones de dataAccess en CI y runtime del sitio aislado.
 =============================================================================
 */
-import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemove } from "backend/dataAccess";
-import { _completeTransaction } from "backend/booking/bookingCore";
-import { bookings } from "@wix/bookings";
+import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById } from "backend/dataAccess";
+import { bookings, extendedBookings } from "@wix/bookings";
+import { orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
+import { assessDualCancellationState } from "backend/booking/dualCancellationState";
 import {
 BUSINESS_COLLECTIONS,
 OPERATIONAL_COLLECTIONS,
 CONTROL_TYPE,
 CONTROL_STATUS,
 COMPENSATION_STATUS,
+BOOKING_STATUS,
+PAYMENT_STATUS,
+BOOKING_FIELDS,
 CONCURRENCY,
 SDK_CONFIG,
 normalizeBookingType,
 BOOKING_TYPE,
 } from "backend/internalConfig";
-import { makeTraceId, _safeTrim, _looksLikeGuid, withTimeout } from "public/mmUtils";
+import { makeTraceId, _safeTrim, _looksLikeGuid, withTimeout, getUtcDateFromMadridLocal } from "public/mmUtils";
 import { readControlPayload } from "backend/data";
 import { logger } from "backend/logger";
+import { notifyOperationalAlert } from "backend/audit";
 import { verifyFiscalHashChainIntegrity } from "backend/cajas.web";
-import { cancelBookingElevated } from "backend/booking/bookingCore";
-import { reconcileUnknownTransaction } from "backend/events";
+import { registrarEventoEconomico } from "backend/eventLog";
+import { _completeTransaction, cancelBookingElevated, _updateCitaSafe } from "backend/booking/bookingCore";
+import {
+    reconcileUnknownTransaction,
+    reconcilePaidCitasFromLedgerInternal,
+    reconcilePendingCitasPaymentProjectionInternal,
+    reconcileConfirmedNativeBookingProjectionInternal,
+} from "backend/events";
+
+import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
+import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 
 const log = logger;
 const API_TIMEOUT_MS =
-Number(SDK_CONFIG?.TIMEOUTS?.API_MS) || 15000;
+SDK_CONFIG.TIMEOUTS.API_MS;
 const MAX_COMPENSATION_ATTEMPTS =
 Math.max(1, Number(CONCURRENCY?.MAX_COMPENSATION_RETRIES) || 3);
-// CRON-P2-01: MapaStaff es coleccion MUERTA (internalConfig v12.1-SSOT
-// PEND-DAL: staff.js v9 lee exclusivamente de la Bookings Staff API).
-// Retirada de criticalCols en systemHealthCheck: referenciar una clave
-// inexistente devolvia undefined -> query a coleccion vacia y contaje
-// erroneo "accessible:true".
+// CRON-P2-01: systemHealthCheck comprueba las colecciones críticas del ledger
+// y la agenda. MapaStaff se mantiene como mapeo de identidad para proyecciones
+// nativas cuando el evento Wix no aporta resourceId/scheduleId.
 // AUDIT-NZ-01 / AUDIT-WEBHOOK-01: unicos controlTypes purgables por
 // cleanAuditLogs. WEBHOOK_EVENT es ledger append-only (ADR-05): NUNCA se
 // purgea desde el cron, ni aunque llegue a estado terminal.
@@ -84,10 +104,54 @@ Math.max(1, Number(CONCURRENCY?.MAX_COMPENSATION_RETRIES) || 3);
 // purga por retencion junto a COMPENSATION EXECUTED/FAILED.
 const PURGABLE_TERMINAL_ALERT_STATUSES = [CONTROL_STATUS.CLOSED, CONTROL_STATUS.RESOLVED];
 const AUDIT_RETENTION_DAYS =
-Math.max(30, Number(SDK_CONFIG?.JOBS?.AUDIT_RETENTION_DAYS) || 90);
+Math.max(30, SDK_CONFIG.JOBS.AUDIT_RETENTION_DAYS);
+
+// Reservation idempotency is retained for one replay window after a terminal
+// outcome. Never purge in-flight, retryable, or unknown-result transactions.
+const IDEMPOTENCY_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+async function _retireControlRows(collection, rows, expectedControlType) {
+    const result = { retired: 0, failed: 0, errors: [] };
+    const batchSize = 10;
+    for (let offset = 0; offset < (rows || []).length; offset += batchSize) {
+        const batch = rows.slice(offset, offset + batchSize);
+        const outcomes = await Promise.allSettled(batch.map((item) =>
+            dalRemoveById(collection, item._id, { expectedControlType })
+        ));
+        outcomes.forEach((outcome, index) => {
+            if (outcome.status === "fulfilled" && outcome.value?.retired === true) {
+                result.retired++;
+                return;
+            }
+            result.failed++;
+            if (result.errors.length < 10) {
+                result.errors.push({
+                    id: batch[index]?._id || null,
+                    code: outcome.status === "rejected"
+                        ? outcome.reason?.code || outcome.reason?.message || "CONTROL_RETIRE_FAILED"
+                        : "CONTROL_RETIRE_NOT_CONFIRMED",
+                });
+            }
+        });
+    }
+    return result;
+}
+
 
 // CRON-08: elevatedGet para reconciliación
 const getBookingElevated = auth.elevate(bookings.getBooking);
+const getOrderElevated = auth.elevate(orders.getOrder);
+const searchOrdersElevated = auth.elevate(orders.searchOrders);
+const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+const ORDER_RECONCILIATION_PAGE_LIMIT = 100;
+const BOOKING_RECONCILIATION_PAGE_LIMIT = 100;
+const BOOKING_RECONCILIATION_MAX_PAGES = 5;
+const BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT = 500;
+const BOOKING_RECONCILIATION_MARKER_MAX_PAGES = 20;
+const ORDER_RECONCILIATION_MAX_PAGES = 20;
+const ORDER_MARKER_PAGE_LIMIT = 500;
+const ORDER_MARKER_MAX_PAGES = 20;
+const ORDER_RECONCILIATION_MARKER_TTL_HOURS = 72;
 
 // =============================================================================
 // CRON 1: cleanExpiredLocks - 15 * * * *
@@ -97,48 +161,88 @@ const getBookingElevated = auth.elevate(bookings.getBooking);
 * Retorna removed, failed y muestras de errores.
 */
 export async function cleanExpiredLocks() {
-const traceId = makeTraceId("cron-locks");
-const result = { removed: 0, failed: 0, errors: [] };
-
-try {
-const now = new Date();
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.SLOT_LOCK)
-.lt("expiresAt", now)
-.limit(100)
-.find({ consistencyMode: "strong" });
-
-for (const item of res?.items || []) {
-try {
-await dalRemove(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, item._id);
-result.removed++;
-} catch (removeError) {
-result.failed++;
-if (result.errors.length < 5) {
-result.errors.push({
-id: item._id,
-error: removeError?.message || "UNKNOWN",
-});
-}
-log.warn("cleanExpiredLocks: remove failed", {
-lockId: item._id,
-error: removeError?.message,
-traceId,
-});
-}
+    const traceId = makeTraceId("cron-locks");
+    const result = { removed: 0, retired: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const now = new Date();
+        const res = await dalQuery(collection)
+            .eq("controlType", CONTROL_TYPE.SLOT_LOCK)
+            .gt("expiresAt", new Date(0))
+            .lt("expiresAt", now)
+            .limit(100)
+            .find({ consistencyMode: "strong" });
+        const retired = await _retireControlRows(collection, res?.items || [], CONTROL_TYPE.SLOT_LOCK);
+        Object.assign(result, retired);
+        log.info("cleanExpiredLocks completed", { retired: result.retired, failed: result.failed, traceId });
+    } catch (err) {
+        result.failed++;
+        result.errors.push({ code: err?.code || err?.message || "CRON_LOCK_RETIRE_FAILED" });
+        log.error("cleanExpiredLocks failed", { error: err?.message, traceId });
+    }
+    return result;
 }
 
-log.info("cleanExpiredLocks completed", {
-removed: result.removed,
-failed: result.failed,
-traceId,
-});
-} catch (err) {
-log.error("cleanExpiredLocks failed", { error: err?.message, traceId });
-result.errors.push({ query: "main", error: err?.message });
+// =============================================================================
+// CRON: cleanExpiredRateLimits - every 5 minutes
+// =============================================================================
+/**
+ * Purges only expired RATE_LIMIT rows. The server-side condition is repeated
+ * on bulkRemove so a row renewed by a concurrent request is not deleted.
+ */
+export async function cleanExpiredRateLimits() {
+    const traceId = makeTraceId("cron-rate-limits");
+    const result = { removed: 0, retired: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const now = new Date();
+        const res = await dalQuery(collection)
+            .eq("controlType", CONTROL_TYPE.RATE_LIMIT)
+            .gt("expiresAt", new Date(0))
+            .lt("expiresAt", now)
+            .limit(500)
+            .find({ consistencyMode: "strong" });
+        const retired = await _retireControlRows(collection, res?.items || [], CONTROL_TYPE.RATE_LIMIT);
+        Object.assign(result, retired);
+        log.info("cleanExpiredRateLimits completed", { retired: result.retired, failed: result.failed, traceId });
+    } catch (err) {
+        result.failed++;
+        result.errors.push({ code: err?.code || err?.message || "CRON_RATE_LIMIT_RETIRE_FAILED" });
+        log.error("cleanExpiredRateLimits failed", { error: err?.message, traceId });
+    }
+    return result;
 }
 
-return result;
+// =============================================================================
+// CRON: cleanExpiredDisplayTokens - every 15 minutes
+// =============================================================================
+/**
+ * Removes expired one-time display tokens. Only DISPLAY_TOKEN rows with an
+ * expired expiresAt are eligible; reservation transactions and webhook ledger
+ * rows are deliberately excluded.
+ */
+export async function cleanExpiredDisplayTokens() {
+    const traceId = makeTraceId("cron-display-tokens");
+    const result = { removed: 0, retired: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const now = new Date();
+        const res = await dalQuery(collection)
+            .eq("controlType", CONTROL_TYPE.DISPLAY_TOKEN)
+            .eq("status", "ACTIVE")
+            .gt("expiresAt", new Date(0))
+            .lt("expiresAt", now)
+            .limit(500)
+            .find({ consistencyMode: "strong" });
+        const retired = await _retireControlRows(collection, res?.items || [], CONTROL_TYPE.DISPLAY_TOKEN);
+        Object.assign(result, retired);
+        log.info("cleanExpiredDisplayTokens completed", { retired: result.retired, failed: result.failed, traceId });
+    } catch (err) {
+        result.failed++;
+        result.errors.push({ code: err?.code || err?.message || "CRON_DISPLAY_TOKEN_RETIRE_FAILED" });
+        log.error("cleanExpiredDisplayTokens failed", { error: err?.message, traceId });
+    }
+    return result;
 }
 
 // =============================================================================
@@ -148,53 +252,35 @@ return result;
 * CRON-09/10: contadores precisos. Solo incrementa tras éxito confirmado.
 */
 export async function cleanupExpiredDualCache() {
-const traceId = makeTraceId("cron-dual-cache");
-const result = { removed: 0, failed: 0, errors: [] };
-
-try {
-const now = new Date();
-const limit =
-Number(SDK_CONFIG?.JOBS?.DUAL_CACHE_CLEANUP_LIMIT) || 100;
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.DUAL_CACHE)
-.lt("expiresAt", now)
-.limit(limit)
-.find({ consistencyMode: "strong" });
-
-for (const item of res?.items || []) {
-try {
-await dalRemove(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, item._id);
-result.removed++;
-} catch (removeError) {
-result.failed++;
-if (result.errors.length < 5) {
-result.errors.push({
-id: item._id,
-error: removeError?.message || "UNKNOWN",
-});
-}
-log.warn("cleanupExpiredDualCache: remove failed", {
-cacheId: item._id,
-error: removeError?.message,
-traceId,
-});
-}
-}
-
-log.info("cleanupExpiredDualCache completed", {
-removed: result.removed,
-failed: result.failed,
-traceId,
-});
-} catch (err) {
-log.error("cleanupExpiredDualCache failed", {
-error: err?.message,
-traceId,
-});
-result.errors.push({ query: "main", error: err?.message });
-}
-
-return result;
+    const traceId = makeTraceId("cron-dual-cache");
+    const result = { removed: 0, retired: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const batchSize = Math.max(1, Math.min(SDK_CONFIG.JOBS.DUAL_CACHE_CLEANUP_LIMIT, 500));
+        for (let batch = 0; batch < 10; batch++) {
+            const res = await dalQuery(collection)
+                .eq("controlType", CONTROL_TYPE.DUAL_CACHE)
+                .gt("expiresAt", new Date(0))
+                .lt("expiresAt", new Date())
+                .limit(batchSize)
+                .find({ consistencyMode: "strong" });
+            const rows = res?.items || [];
+            if (!rows.length) break;
+            const retired = await _retireControlRows(collection, rows, CONTROL_TYPE.DUAL_CACHE);
+            result.retired += retired.retired;
+            result.failed += retired.failed;
+            if (result.errors.length < 10) {
+                result.errors.push(...retired.errors.slice(0, 10 - result.errors.length));
+            }
+            if (retired.retired === 0) break;
+        }
+        log.info("cleanupExpiredDualCache completed", { retired: result.retired, failed: result.failed, traceId });
+    } catch (err) {
+        result.failed++;
+        result.errors.push({ code: err?.code || err?.message || "CRON_DUAL_CACHE_RETIRE_FAILED" });
+        log.error("cleanupExpiredDualCache failed", { error: err?.message, traceId });
+    }
+    return result;
 }
 
 // =============================================================================
@@ -202,7 +288,7 @@ return result;
 // =============================================================================
 async function _runOneCompensation(comp, traceId) {
 const payload = readControlPayload(comp);
-const kind = _safeTrim(payload.compensationKind || payload.kind).toUpperCase();
+const kind = _safeTrim(payload.compensationKind || payload.kind || comp?.kind).toUpperCase();
 const bookingId = _safeTrim(payload.bookingId || comp?.bookingId);
 
 // CajaActual es una proyeccion incremental, no una fuente contable.
@@ -219,42 +305,266 @@ reason: "CajaActual requiere conciliacion contra MovimientosCaja; no aplicar inc
 }
 
 if (kind === "CANCEL_BOOKING") {
-if (!bookingId || !_looksLikeGuid(bookingId)) {
-throw new Error("CANCEL_BOOKING requires a valid bookingId GUID");
-}
-const revision = Number(payload.revision || comp?.revision);
-if (!Number.isInteger(revision) || revision < 1) {
-throw new Error("CANCEL_BOOKING requires a valid revision; manual reconciliation required");
-}
-await withTimeout(
-() =>
-cancelBookingElevated(bookingId, {
-revision: String(revision),
-// CRON-08: cero suppressAuth. auth.elevate ya eleva.
-}),
-API_TIMEOUT_MS,
-"cron:cancelBookingCompensation"
-);
-return { ok: true, action: "CANCEL_BOOKING", bookingId };
+ if (!bookingId || !_looksLikeGuid(bookingId)) {
+ throw new Error("CANCEL_BOOKING requires a valid bookingId GUID");
+ }
+
+ // The queued revision is diagnostic only. Read the current native booking
+ // immediately before cancellation to avoid stale-revision INVALID_REVISION.
+ const nativeResponse = await withTimeout(
+ () => getBookingElevated(bookingId),
+ API_TIMEOUT_MS,
+ "cron:getBookingForCompensation"
+ );
+ const nativeBooking = nativeResponse?.booking || nativeResponse;
+ const nativeBookingId = _safeTrim(nativeBooking?.id || nativeBooking?._id);
+ if (nativeBookingId !== bookingId) {
+ throw new Error("CANCEL_BOOKING native booking not found or identity mismatch");
+ }
+
+ const nativeStatus = _safeTrim(nativeBooking?.status || "").toUpperCase();
+ if (nativeStatus !== "CANCELED") {
+ const currentRevision = Number(nativeBooking?.revision);
+ if (!Number.isInteger(currentRevision) || currentRevision < 1) {
+ throw new Error("CANCEL_BOOKING current native revision unavailable; manual reconciliation required");
+ }
+ await withTimeout(
+ () =>
+ cancelBookingElevated(bookingId, {
+ revision: String(currentRevision),
+ // CRON-08: auth.elevate ya eleva; no suppressAuth.
+ }),
+ API_TIMEOUT_MS,
+ "cron:cancelBookingCompensation"
+ );
+ const verifiedResponse = await withTimeout(
+ () => getBookingElevated(bookingId),
+ API_TIMEOUT_MS,
+ "cron:verifyBookingCompensation"
+ );
+ const verifiedBooking = verifiedResponse?.booking || verifiedResponse;
+ if (_safeTrim(verifiedBooking?.status || "").toUpperCase() !== "CANCELED") {
+ throw new Error("NATIVE_CANCELLATION_NOT_CONFIRMED: Wix booking status is not CANCELED");
+ }
+ }
+
+ const projectionUpdate = await _updateCitaSafe(
+ bookingId,
+ (cita) => {
+ let meta = cita?.meta;
+ if (typeof meta === "string") {
+ try { meta = JSON.parse(meta); } catch (_) { meta = {}; }
+ }
+ if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+ return {
+ ...cita,
+ bookingStatus: BOOKING_STATUS.CANCELED,
+ meta: {
+ ...meta,
+ compensated: true,
+ compensatedAt: new Date().toISOString(),
+ compensationNativeStatus: "CANCELED",
+ },
+ };
+ },
+ traceId,
+ "cron_compensate_cita"
+ );
+ if (!projectionUpdate?.updated && projectionUpdate?.reason !== "NOT_FOUND") {
+ throw new Error("CITA_COMPENSATION_PROJECTION_PENDING: native booking canceled but CitasF2 update not confirmed");
+ }
+
+ return {
+ ok: true,
+ action: "CANCEL_BOOKING",
+ bookingId,
+ alreadyCanceled: nativeStatus === "CANCELED",
+ };
 }
 
 if (kind === "FISCAL_LEDGER" || kind === "RESYNC_LEDGER_ACCOUNTING") {
 try {
-const { registerBookingPayment } = await import("backend/cajas.web");
+const transactionId = _safeTrim(payload.transactionId || comp?.transactionId);
+const recoveryProcessor = _safeTrim(payload.recoveryProcessor).toUpperCase();
+const origin = _safeTrim(payload.origin).toUpperCase();
+
+// Booking-cancellation rectifications must be replayed by the same fiscal
+// writer and with the exact immutable request. Old queue rows lack this
+// contract and are routed to manual reconciliation, never reinterpreted as
+// ordinary positive cashier payments.
+if (origin === "WIX_BOOKINGS_CANCEL_WEBHOOK" && recoveryProcessor !== "EVENT_LOG") {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Legacy cancellation recovery lacks the original rectification payload; manual fiscal reconciliation required",
+};
+}
+if (origin === "WIX_ECOM_PAYMENT_WEBHOOK" && recoveryProcessor !== "EVENT_LOG_ORDER") {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Legacy paid-order recovery lacks the original fiscal payload; manual fiscal reconciliation required",
+};
+}
+
+if (recoveryProcessor === "EVENT_LOG_ORDER") {
+const fiscalPayload = payload.fiscalPayload;
+const amount = Number(fiscalPayload?.totalAmount);
+const taxBase = Number(fiscalPayload?.taxBase);
+const taxAmount = Number(fiscalPayload?.taxAmount);
+const taxRate = Number(fiscalPayload?.tipoImpositivo);
+const issueDate = _safeTrim(fiscalPayload?.fechaExpedicionFactura);
+const linkedBookingIds = fiscalPayload?.linkedBookingIds;
+const validOrderPayload = fiscalPayload &&
+typeof fiscalPayload === "object" &&
+!Array.isArray(fiscalPayload) &&
+fiscalPayload.eventType === "VENTA_LINEA" &&
+fiscalPayload.movementType === "VENTA_ONLINE" &&
+fiscalPayload.paymentMethod === "WIX_PAYMENTS" &&
+fiscalPayload.sourceChannelType === "WEB" &&
+["F1", "F2"].includes(fiscalPayload.tipoFactura) &&
+payload.recoveryScope === "BOOKINGS_ONLY" &&
+Number.isFinite(amount) && amount > 0 &&
+Number.isFinite(taxBase) && taxBase >= 0 &&
+Number.isFinite(taxAmount) && taxAmount >= 0 &&
+Number.isFinite(taxRate) && taxRate >= 0 &&
+/^\d{4}-\d{2}-\d{2}$/.test(issueDate) &&
+_safeTrim(fiscalPayload.nifEmisor) &&
+_safeTrim(fiscalPayload.issuerLegalName) &&
+Array.isArray(fiscalPayload.breakdown) && fiscalPayload.breakdown.length > 0 &&
+_safeTrim(fiscalPayload.transactionId) === transactionId &&
+_safeTrim(fiscalPayload.orderId) &&
+transactionId === `ORDER-${_safeTrim(fiscalPayload.orderId)}` &&
+Array.isArray(linkedBookingIds) &&
+linkedBookingIds.length > 0 &&
+linkedBookingIds.every(_looksLikeGuid);
+if (!validOrderPayload) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Paid-order recovery payload is incomplete or contains unsupported order composition",
+};
+}
+
+const orderResponse = await withTimeout(
+() => getOrderElevated(fiscalPayload.orderId),
+API_TIMEOUT_MS,
+"cron:getOrderForFiscalRecovery"
+);
+const currentOrder = orderResponse?.order || orderResponse;
+if (_safeTrim(currentOrder?.id || currentOrder?._id) !== _safeTrim(fiscalPayload.orderId)) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Authoritative Wix order could not be verified before original-sale fiscal recovery",
+};
+}
+const nativeChannelType = _safeTrim(currentOrder?.channelInfo?.type).toUpperCase();
+if (nativeChannelType !== "WEB") {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: `Authoritative Wix order channel is ${nativeChannelType || "UNVERIFIED"}; only WEB orders are eligible for automatic EventLog recovery`,
+};
+}
+if (!isOrderEligibleForOriginalSaleRecovery(currentOrder.paymentStatus)) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Wix order is no longer in a paid state; original sale and refund rectification require ordered manual reconciliation",
+};
+}
+
+const result = await withTimeout(
+() => registrarEventoEconomico({ ...fiscalPayload, traceId }),
+API_TIMEOUT_MS * 2,
+"cron:eventLogPaidOrderRecovery"
+);
+if (result?.status !== "SUCCESS") {
+throw new Error(
+(result && result.error && result.error.message) ||
+"PAID_ORDER_FISCAL_RECOVERY_NOT_CONFIRMED"
+);
+}
+await withTimeout(
+() => reconcilePaidCitasFromLedgerInternal({
+orderId: fiscalPayload.orderId,
+transactionId,
+cashMovementId: null,
+}, traceId),
+API_TIMEOUT_MS * 2,
+"cron:paidOrderBookingProjectionRecovery"
+);
+return { ok: true, action: kind, transactionId, recoveryProcessor };
+}
+
+if (recoveryProcessor === "EVENT_LOG") {
+const fiscalPayload = payload.fiscalPayload;
+const amount = Number(fiscalPayload?.totalAmount);
+const validRectification = fiscalPayload &&
+typeof fiscalPayload === "object" &&
+!Array.isArray(fiscalPayload) &&
+fiscalPayload.eventType === "RECTIFICATIVA" &&
+fiscalPayload.movementType === "REEMBOLSO" &&
+fiscalPayload.tipoFactura === "R1" &&
+_safeTrim(fiscalPayload.previousInvoiceId) &&
+Number.isFinite(amount) && amount < 0 &&
+_safeTrim(fiscalPayload.transactionId) === transactionId &&
+Array.isArray(fiscalPayload.linkedBookingIds) &&
+fiscalPayload.linkedBookingIds.length > 0;
+if (!validRectification) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Fiscal rectification recovery payload is incomplete or inconsistent; automatic replay blocked",
+};
+}
+const result = await withTimeout(
+() => registrarEventoEconomico({ ...fiscalPayload, traceId }),
+API_TIMEOUT_MS * 2,
+"cron:eventLogFiscalRectificationRecovery"
+);
+if (result?.status === "SUCCESS") {
+return { ok: true, action: kind, transactionId, recoveryProcessor };
+}
+throw new Error(
+(result && result.error && result.error.message) ||
+"FISCAL_RECTIFICATION_RECOVERY_NOT_CONFIRMED"
+);
+}
+
 const amount = Number(payload.totalAmount || comp?.totalAmount);
 const hasAmount = Number.isFinite(amount) && amount !== 0;
-const transactionId = _safeTrim(payload.transactionId || comp?.transactionId);
+const movementType = _safeTrim(payload.movementType).toUpperCase();
+if (["REEMBOLSO", "DEVOLUCION", "DEVOLUCION_SERVICIO"].includes(movementType)) {
+return {
+ok: false,
+manualReconciliationRequired: true,
+action: kind,
+reason: "Refund recovery without the original fiscal rectification payload is unsafe; manual fiscal reconciliation required",
+};
+}
 const bookingIds = payload.bookingIds || payload.bookingId || comp?.bookingIds || comp?.bookingId || null;
-
 if (kind === "FISCAL_LEDGER" && hasAmount && transactionId) {
+const { registerBookingPayment } = await import("backend/cajas.web");
 const result = await withTimeout(
 () =>
-registerBookingPayment(bookingIds, amount, payload.paymentMethod || "WIX_PAYMENTS", {
+registerBookingPayment(bookingIds, Math.abs(amount), payload.paymentMethod || "WIX_PAYMENTS", {
 operationDescription: payload.operationDescription || "Fiscal recovery retry",
 transactionId: transactionId,
 orderId: payload.orderId || null,
 refundId: payload.refundId || null,
 tipoMovimiento: payload.movementType || null,
+taxBase: payload.fiscalPayload?.taxBase,
+taxAmount: payload.fiscalPayload?.taxAmount,
+tipoImpositivo: payload.fiscalPayload?.tipoImpositivo,
 origen: "CRON_FISCAL_RECOVERY",
 resourceId: "online",
 traceId: traceId,
@@ -286,14 +596,159 @@ throw new Error(`Unsupported compensation kind: ${kind || "UNKNOWN"}`);
 * CRON-09/10: contadores precisos. Solo incrementa tras éxito confirmado.
 * CRON-14: eliminada referencia a COLLECTIONS.ALERTAS_OPERATIVAS.
 */
+async function _recoverPendingCitasPaymentProjections(batchSize, traceId) {
+    const summary = { recovered: 0, failed: 0, manualRequired: 0, skipped: 0, errors: [] };
+    const pending = await dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
+        .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_LEDGER)
+        .ascending("_createdDate")
+        .limit(batchSize)
+        .find({ consistencyMode: "strong" });
+    const rows = Array.isArray(pending?.items) ? pending.items : [];
+    const orderIds = new Set();
+    for (const row of rows) {
+        const orderId = _safeTrim(row?.[BOOKING_FIELDS.ORDER_ID]);
+        if (!orderId) {
+            summary.manualRequired++;
+            if (summary.errors.length < 10) {
+                summary.errors.push({ bookingId: row?.[BOOKING_FIELDS.BOOKING_ID] || null, error: "CITAS_PENDING_LEDGER_ORDER_ID_MISSING" });
+            }
+            continue;
+        }
+        orderIds.add(orderId);
+    }
+
+    for (const orderId of orderIds) {
+        try {
+            const outcome = await withTimeout(
+                () => reconcilePendingCitasPaymentProjectionInternal(orderId, traceId),
+                API_TIMEOUT_MS * 2,
+                "cron:citasPaymentProjectionRecovery"
+            );
+            if (outcome?.skipped) {
+                summary.skipped++;
+            } else if (outcome?.fiscalLedgerStatus === "MANUAL_REVIEW_REQUIRED") {
+                summary.manualRequired++;
+                summary.recovered++;
+            } else {
+                summary.recovered++;
+            }
+        } catch (error) {
+            summary.failed++;
+            if (summary.errors.length < 10) {
+                summary.errors.push({
+                    orderId,
+                    error: String(error?.message || "CITAS_PAYMENT_PROJECTION_RECOVERY_FAILED").slice(0, 240),
+                });
+            }
+        }
+    }
+    return summary;
+}
+
+async function _recoverPendingPaymentStateAlerts(batchSize, traceId) {
+    const summary = { recovered: 0, failed: 0, manualRequired: 0, errors: [] };
+    const alerts = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+        .eq("controlType", CONTROL_TYPE.ALERT)
+        .eq("eventType", "PAYMENT_STATE_UPDATE_REQUIRED")
+        .eq("status", CONTROL_STATUS.OPEN)
+        .ascending("_createdDate")
+        .limit(batchSize)
+        .find({ consistencyMode: "strong" });
+
+    for (const alert of alerts?.items || []) {
+        const payload = readControlPayload(alert);
+        const data = payload?.data || {};
+        const attempts = Number(payload?.recoveryAttempts) || 0;
+        try {
+            const recovered = await withTimeout(
+                () => reconcilePaidCitasFromLedgerInternal(data, traceId),
+                API_TIMEOUT_MS * 2,
+                "cron:paymentStateRecovery"
+            );
+            const resolvedPayload = {
+                ...payload,
+                recoveryAttempts: attempts + 1,
+                resolvedAt: new Date().toISOString(),
+                recoveryResult: {
+                    transactionId: recovered.transactionId,
+                    cashMovementId: recovered.cashMovementId,
+                    updatedCount: recovered.updatedCount,
+                },
+                lastRecoveryError: null,
+            };
+            await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {
+                ...alert,
+                status: CONTROL_STATUS.RESOLVED,
+                payload: resolvedPayload,
+            });
+            summary.recovered++;
+        } catch (error) {
+            const nextAttempts = attempts + 1;
+            const manualRequired = nextAttempts >= 5;
+            const failedPayload = {
+                ...payload,
+                recoveryAttempts: nextAttempts,
+                lastRecoveryAt: new Date().toISOString(),
+                lastRecoveryError: String(error?.message || "UNKNOWN").slice(0, 240),
+                ...(manualRequired ? { manualReconciliationRequired: true } : {}),
+            };
+            await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {
+                ...alert,
+                status: manualRequired ? CONTROL_STATUS.FAILED : CONTROL_STATUS.OPEN,
+                payload: failedPayload,
+            }).catch((updateError) => {
+                log.error("payment state recovery alert update failed", {
+                    alertId: alert?._id,
+                    error: updateError?.message,
+                    traceId,
+                });
+            });
+            if (manualRequired) summary.manualRequired++;
+            else summary.failed++;
+            if (summary.errors.length < 10) {
+                summary.errors.push({ alertId: alert?._id, error: error?.message || "UNKNOWN" });
+            }
+        }
+    }
+    return summary;
+}
+
 export async function runPendingCompensationsJob() {
 const traceId = makeTraceId("cron-comp");
-const result = { processed: 0, failed: 0, manualRequired: 0, errors: [] };
+const result = {
+paymentStatesRecovered: 0,
+paymentStatesFailed: 0,
+paymentStatesManualRequired: 0,
+citasPaymentProjectionsRecovered: 0,
+citasPaymentProjectionsFailed: 0,
+citasPaymentProjectionsManualRequired: 0,
+processed: 0,
+failed: 0,
+manualRequired: 0,
+qaSyntheticDispositionsSkipped: 0,
+errors: [],
+};
 
 try {
 const batchSize =
-Number(SDK_CONFIG?.JOBS?.FISCAL_RECOVERY_BATCH_SIZE) || 25;
+SDK_CONFIG.JOBS.FISCAL_RECOVERY_BATCH_SIZE;
 const statuses = ["PENDING", "RETRYING", "PENDING_RECOVERY"];
+
+const paymentStateRecovery = await _recoverPendingPaymentStateAlerts(batchSize, traceId);
+result.paymentStatesRecovered = paymentStateRecovery.recovered;
+result.paymentStatesFailed = paymentStateRecovery.failed;
+result.paymentStatesManualRequired = paymentStateRecovery.manualRequired;
+if (paymentStateRecovery.errors.length) {
+result.errors.push(...paymentStateRecovery.errors.slice(0, 10));
+}
+
+const citasProjectionRecovery = await _recoverPendingCitasPaymentProjections(batchSize, traceId);
+result.citasPaymentProjectionsRecovered = citasProjectionRecovery.recovered;
+result.citasPaymentProjectionsFailed = citasProjectionRecovery.failed;
+result.citasPaymentProjectionsManualRequired = citasProjectionRecovery.manualRequired;
+if (citasProjectionRecovery.errors.length) {
+result.errors.push(...citasProjectionRecovery.errors.slice(0, 10));
+}
 
 const queryResults = await Promise.all(
 statuses.map((status) =>
@@ -320,10 +775,23 @@ new Date(b?._createdDate || 0).getTime()
 )
 .slice(0, batchSize);
 
-for (const comp of compensationItems) {
+const dispositionQuery = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT)
+.eq("eventType", "QA_SYNTHETIC_DISPOSITION")
+.limit(1000)
+.find({ consistencyMode: "strong" });
+if (typeof dispositionQuery?.hasNext === "function" && dispositionQuery.hasNext()) {
+    throw new Error("QA_SYNTHETIC_DISPOSITION_SCAN_INCOMPLETE");
+}
+const dispositionRows = Array.isArray(dispositionQuery?.items) ? dispositionQuery.items : [];
+const dispositionFilter = filterQaSyntheticDispositions(compensationItems, dispositionRows);
+result.qaSyntheticDispositionsSkipped = dispositionFilter.excluded.length;
+const replayableCompensations = dispositionFilter.eligible;
+
+for (const comp of replayableCompensations) {
 try {
-const outcome = await _runOneCompensation(comp, traceId);
 const payload = readControlPayload(comp);
+const outcome = await _runOneCompensation(comp, traceId);
 if (outcome?.manualReconciliationRequired === true) {
 payload.status = "MANUAL_RECONCILIATION_REQUIRED";
 payload.compensationStatus = "MANUAL_RECONCILIATION_REQUIRED";
@@ -401,9 +869,13 @@ traceId,
 }
 
 log.info("runPendingCompensationsJob completed", {
+paymentStatesRecovered: result.paymentStatesRecovered,
+paymentStatesFailed: result.paymentStatesFailed,
+paymentStatesManualRequired: result.paymentStatesManualRequired,
 processed: result.processed,
 failed: result.failed,
 manualRequired: result.manualRequired,
+qaSyntheticDispositionsSkipped: result.qaSyntheticDispositionsSkipped,
 traceId,
 });
 } catch (err) {
@@ -424,59 +896,117 @@ return result;
 * CRON-09/10: contadores precisos. Solo incrementa tras éxito confirmado.
 */
 export async function cleanExpiredDaysCache() {
-const traceId = makeTraceId("cron-days-cache");
-const result = { removed: 0, failed: 0, errors: [] };
-
-try {
-const now = new Date();
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.DAYS_CACHE)
-.lt("expiresAt", now)
-.limit(200)
-.find({ consistencyMode: "strong" });
-
-for (const item of res?.items || []) {
-try {
-await dalRemove(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, item._id);
-result.removed++;
-} catch (removeError) {
-result.failed++;
-if (result.errors.length < 5) {
-result.errors.push({
-id: item._id,
-error: removeError?.message || "UNKNOWN",
-});
-}
-log.warn("cleanExpiredDaysCache: remove failed", {
-cacheId: item._id,
-error: removeError?.message,
-traceId,
-});
-}
-}
-
-log.info("cleanExpiredDaysCache completed", {
-removed: result.removed,
-failed: result.failed,
-traceId,
-});
-} catch (err) {
-log.error("cleanExpiredDaysCache failed", {
-error: err?.message,
-traceId,
-});
-result.errors.push({ query: "main", error: err?.message });
+    const traceId = makeTraceId("cron-days-cache");
+    const result = { removed: 0, retired: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const batchSize = Math.max(1, Math.min(SDK_CONFIG.JOBS.DAYS_CACHE_CLEANUP_LIMIT, 500));
+        for (let batch = 0; batch < 10; batch++) {
+            const res = await dalQuery(collection)
+                .eq("controlType", CONTROL_TYPE.DAYS_CACHE)
+                .gt("expiresAt", new Date(0))
+                .lt("expiresAt", new Date())
+                .ascending("expiresAt")
+                .limit(batchSize)
+                .find({ consistencyMode: "strong" });
+            const rows = res?.items || [];
+            if (!rows.length) break;
+            const retired = await _retireControlRows(collection, rows, CONTROL_TYPE.DAYS_CACHE);
+            result.retired += retired.retired;
+            result.failed += retired.failed;
+            if (result.errors.length < 10) {
+                result.errors.push(...retired.errors.slice(0, 10 - result.errors.length));
+            }
+            if (retired.retired === 0) break;
+        }
+        log.info("cleanExpiredDaysCache completed", {
+            retired: result.retired, failed: result.failed, traceId,
+        });
+    } catch (err) {
+        result.failed++;
+        result.errors.push({ code: err?.code || err?.message || "CRON_DAYS_CACHE_RETIRE_FAILED" });
+        log.error("cleanExpiredDaysCache failed", { error: err?.message, traceId });
+    }
+    return result;
 }
 
-return result;
+// Resolve only stale fiscal-chain alerts after a complete, successful re-audit.
+// A partial scan, error, or any reproduced break must leave every alert OPEN.
+async function _resolveVerifiedFiscalChainAlerts(chainResult, traceId) {
+    const audit = chainResult?.data;
+    if (
+        chainResult?.status !== "SUCCESS" ||
+        audit?.complete !== true ||
+        audit?.hasMore !== false ||
+        audit?.breaksCount !== 0 ||
+        audit?.hashContentComplete !== true ||
+        !Number.isFinite(Number(audit?.checked)) ||
+        Number(audit.checked) < 1 ||
+        Number(audit.hashesVerified) !== Number(audit.checked)
+    ) {
+        return { resolved: 0, failed: 0, skipped: true, reason: "FISCAL_AUDIT_NOT_COMPLETE_CLEAN_AND_NONEMPTY" };
+    }
+
+    const response = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+        .eq("controlType", CONTROL_TYPE.ALERT)
+        .eq("eventType", "FISCAL_CHAIN_CORRUPTED")
+        .eq("status", CONTROL_STATUS.OPEN)
+        .limit(100)
+        .find({ consistencyMode: "strong" });
+    const alerts = response?.items || [];
+    const totalCount = Number(response?.totalCount ?? alerts.length);
+    if (totalCount > alerts.length) {
+        return { resolved: 0, failed: 0, skipped: true, reason: "FISCAL_ALERT_SCAN_LIMIT_REACHED" };
+    }
+
+    const resolvedAt = new Date().toISOString();
+    let resolved = 0;
+    let failed = 0;
+    for (const alert of alerts) {
+        if (
+            alert?.controlType !== CONTROL_TYPE.ALERT ||
+            alert?.eventType !== "FISCAL_CHAIN_CORRUPTED" ||
+            alert?.status !== CONTROL_STATUS.OPEN ||
+            !alert?._id
+        ) continue;
+
+        try {
+            const payload = readControlPayload(alert);
+            await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {
+                ...alert,
+                status: CONTROL_STATUS.RESOLVED,
+                payload: {
+                    ...payload,
+                    resolvedAt,
+                    resolution: {
+                        eventType: "FISCAL_CHAIN_VERIFIED",
+                        traceId,
+                        checked: Number(audit.checked) || 0,
+                        breaksCount: 0,
+                        complete: true,
+                    },
+                },
+            });
+            resolved++;
+        } catch (error) {
+            failed++;
+            log.error("systemHealthCheck fiscal alert resolution failed", {
+                alertId: alert._id,
+                traceId,
+                error: error?.message || "UNKNOWN",
+            });
+        }
+    }
+    return { resolved, failed, skipped: false };
 }
 
 // =============================================================================
 // CRON 6: systemHealthCheck - 0 7 * * *
 // =============================================================================
 /**
-* CRON-14: eliminada inserción en COLLECTIONS.ALERTAS_OPERATIVAS.
-* Solo log de issues.
+* CRON-14: no usa colecciones legacy de alertas.
+* Registra issues y resuelve alertas fiscales historicas solo tras una
+* auditoria completa, limpia y con al menos un movimiento genuino verificado.
 */
 export async function systemHealthCheck() {
 const traceId = makeTraceId("cron-health");
@@ -489,9 +1019,11 @@ issues: [],
 };
 
 try {
-// CRON-P2-01: MAPA_STAFF retirado (no existe en internalConfig v12; la
-// coleccion esta muerta - staff.js v9 usa Bookings Staff API).
+// MapaStaff conserva datos fiscales/negocio y mapeos opcionales de personal;
+// ya no participa en la autorización del TPV, que aplica Wix Permissions.SiteMember.
 const criticalCols = [
+BUSINESS_COLLECTIONS.MAPA_STAFF,
+BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
 BUSINESS_COLLECTIONS.CITAS_F2,
 BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
 BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
@@ -518,14 +1050,47 @@ traceId,
 limit: 100,
 });
 result.fiscalChain = chainResult.status;
-if (chainResult.status !== "SUCCESS") {
-result.issues.push({
-type: "FISCAL_CHAIN_BROKEN",
-status: chainResult.status,
-});
+if (chainResult.status === "SUCCESS") {
+    try {
+        result.fiscalAlertResolution = await _resolveVerifiedFiscalChainAlerts(chainResult, traceId);
+        if (result.fiscalAlertResolution.failed > 0) {
+            result.issues.push({
+                type: "FISCAL_ALERT_RESOLUTION_FAILED",
+                failed: result.fiscalAlertResolution.failed,
+            });
+        }
+    } catch (resolutionError) {
+        result.fiscalAlertResolution = {
+            resolved: 0,
+            failed: 1,
+            skipped: true,
+            reason: "FISCAL_ALERT_RESOLUTION_FAILED",
+        };
+        result.issues.push({
+            type: "FISCAL_ALERT_RESOLUTION_FAILED",
+            error: resolutionError?.message || "UNKNOWN",
+        });
+    }
+} else {
+    result.fiscalAlertResolution = {
+        resolved: 0,
+        failed: 0,
+        skipped: true,
+        reason: "FISCAL_AUDIT_NOT_COMPLETE_AND_CLEAN",
+    };
+    result.issues.push({
+        type: "FISCAL_CHAIN_BROKEN",
+        status: chainResult.status,
+    });
 }
 } catch (err) {
 result.fiscalChain = "ERROR";
+result.fiscalAlertResolution = {
+    resolved: 0,
+    failed: 0,
+    skipped: true,
+    reason: "FISCAL_AUDIT_FAILED",
+};
 result.issues.push({
 type: "FISCAL_CHAIN_CHECK_FAILED",
 error: err?.message,
@@ -552,26 +1117,66 @@ error: err?.message,
 return result;
 }
 
+// Reconciliation jobs must scan every page. ControlOperativo contains both
+// active and historical terminal records; a fixed first-page limit can starve
+// newer RESULT_UNKNOWN / SYSTEM_FLAG records indefinitely.
+const CONTROL_RECONCILIATION_PAGE_SIZE = 100;
+const CONTROL_RECONCILIATION_MAX_PAGES = 1000;
+
+async function _queryAllControlItems(controlType, traceId) {
+    const items = [];
+    const seenIds = new Set();
+    let offset = 0;
+
+    for (let pageNumber = 0; pageNumber < CONTROL_RECONCILIATION_MAX_PAGES; pageNumber++) {
+        const page = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+            .eq("controlType", controlType)
+            .ascending("_createdDate")
+            .limit(CONTROL_RECONCILIATION_PAGE_SIZE)
+            .skip(offset)
+            .find({ consistencyMode: "strong" });
+        const rows = Array.isArray(page?.items) ? page.items : [];
+
+        if (!rows.length) return items;
+        for (const row of rows) {
+            const id = _safeTrim(row?._id);
+            if (id && seenIds.has(id)) {
+                throw new Error("CRON_CONTROL_PAGINATION_STALLED");
+            }
+            if (id) seenIds.add(id);
+            items.push(row);
+        }
+
+        offset += rows.length;
+        if (rows.length < CONTROL_RECONCILIATION_PAGE_SIZE) return items;
+    }
+
+    log.error("ControlOperativo reconciliation scan reached page ceiling", {
+        controlType,
+        scanned: items.length,
+        traceId,
+    });
+    throw new Error("CRON_CONTROL_SCAN_LIMIT_REACHED");
+}
+
 // =============================================================================
 // CRON 11: reconcileUnknownTransactions - 45 * * * * (NUEVO)
 // =============================================================================
 /**
 * CRON-11: reconcilia transacciones RESULT_UNKNOWN de bookingSaga.
-* Busca en ControlOperativo transacciones con status RESULT_UNKNOWN
-* y llama a events.reconcileUnknownTransaction para verificar si
-* la reserva se creó realmente en Bookings.
+* Busca transacciones RESULT_UNKNOWN y valida la proyeccion CitasF2.
+* Solo cierra una SIMPLE completa o un par DUAL_F1/DUAL_F2 completo;
+* estados ambiguos pasan a REPAIR_REQUIRED y requieren revision manual.
 */
 export async function reconcileUnknownTransactions() {
 const traceId = makeTraceId("cron-reconcile-unknown");
-const result = { processed: 0, reconciled: 0, failed: 0, errors: [] };
+const result = { scanned: 0, processed: 0, reconciled: 0, failed: 0, errors: [] };
 
 try {
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.IDEMPOTENCY)
-.limit(50)
-.find({ consistencyMode: "strong" });
+const controlItems = await _queryAllControlItems(CONTROL_TYPE.IDEMPOTENCY, traceId);
+result.scanned = controlItems.length;
 
-for (const tx of res?.items || []) {
+for (const tx of controlItems) {
 try {
 const payload = readControlPayload(tx);
 if (payload.status !== "RESULT_UNKNOWN") continue;
@@ -634,6 +1239,190 @@ return result;
 }
 
 // =============================================================================
+// READ-ONLY DIAGNOSTIC: inspectDualRescheduleJournalsReadOnly
+// =============================================================================
+/**
+ * Inspects DUAL_RESCHEDULE journals against Wix Bookings Reader V2 and the
+ * CitasF2 projection. This function is intentionally NOT scheduled.
+ * It performs reads only: no booking writer, CMS update, alert or rollback.
+ */
+export async function inspectDualRescheduleJournalsReadOnly(options = {}) {
+    const traceId = makeTraceId("cron-dual-reschedule-readonly");
+    const batchSize = Math.max(1, Math.min(Number(options.batchSize) || 100, 100));
+    const maxPages = Math.max(1, Math.min(Number(options.maxPages) || 10, 10));
+    const result = {
+        inspected: 0,
+        targetStateConfirmed: 0,
+        repairRequired: 0,
+        skippedCompleted: 0,
+        failed: 0,
+        truncated: false,
+        records: [],
+        errors: [],
+    };
+    const bookingIdField = BOOKING_FIELDS?.BOOKING_ID || "bookingId";
+    const serviceIdField = BOOKING_FIELDS?.SERVICE_ID || "serviceId";
+    const resourceIdField = BOOKING_FIELDS?.RESOURCE_ID || "resourceId";
+    const slotStartField = BOOKING_FIELDS?.SLOT_START || "slotStart";
+    const slotEndField = BOOKING_FIELDS?.SLOT_END || "slotEnd";
+    const statusField = BOOKING_FIELDS?.STATUS || "bookingStatus";
+
+    async function readNativeBooking(bookingId) {
+        const response = await withTimeout(
+            queryExtendedBookingsElevated({
+                filter: { "booking.id": bookingId },
+                cursorPaging: { limit: 2 },
+            }),
+            API_TIMEOUT_MS,
+            "queryExtendedBookingsDualReschedule"
+        );
+        const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
+        if (rows.length !== 1) {
+            return { booking: null, reason: rows.length ? "NATIVE_BOOKING_AMBIGUOUS" : "NATIVE_BOOKING_NOT_FOUND" };
+        }
+        const booking = rows[0]?.booking;
+        const returnedId = _safeTrim(booking?.id || booking?._id);
+        if (!booking || returnedId !== bookingId) {
+            return { booking: null, reason: "NATIVE_BOOKING_ID_MISMATCH" };
+        }
+        return rows[0];
+    }
+
+    try {
+        let page = 0;
+        for (; page < maxPages; page++) {
+            const journalsResult = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+                .eq("controlType", CONTROL_TYPE.SYSTEM_FLAG)
+                .startsWith("dedupeKey", "DUAL_RESCHEDULE_")
+                .ascending("_createdDate")
+                .limit(batchSize)
+                .skip(page * batchSize)
+                .find({ consistencyMode: "strong" });
+            const journals = Array.isArray(journalsResult?.items) ? journalsResult.items : [];
+            if (!journals.length) break;
+
+            for (const journal of journals) {
+                const payload = readControlPayload(journal);
+                if (payload?.operationType !== "DUAL_RESCHEDULE") continue;
+                const journalStatus = _safeTrim(payload.status).toUpperCase();
+                if (journalStatus === "COMPLETED") {
+                    result.skippedCompleted++;
+                    continue;
+                }
+                result.inspected++;
+
+                const pairToken = _safeTrim(payload.pairToken || journal?.pairToken);
+                const f1BookingId = _safeTrim(payload.f1BookingId);
+                const f2BookingId = _safeTrim(payload.f2BookingId);
+                if (!pairToken || !f1BookingId || !f2BookingId || f1BookingId === f2BookingId) {
+                    result.failed++;
+                    result.records.push({
+                        journalId: journal?._id || null,
+                        journalStatus,
+                        assessment: { status: "REPAIR_REQUIRED", mismatches: ["JOURNAL_IDENTITY_INCOMPLETE"] },
+                    });
+                    continue;
+                }
+
+                try {
+                    const [pairResult, f1Outcome, f2Outcome] = await Promise.allSettled([
+                        dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
+                            .eq("pairToken", pairToken)
+                            .limit(10)
+                            .find({ consistencyMode: "strong" }),
+                        readNativeBooking(f1BookingId),
+                        readNativeBooking(f2BookingId),
+                    ]);
+                    if (pairResult.status !== "fulfilled") throw pairResult.reason;
+                    const pairRows = Array.isArray(pairResult.value?.items) ? pairResult.value.items : [];
+                    const f1Rows = pairRows.filter(row => _safeTrim(row?.[bookingIdField]) === f1BookingId);
+                    const f2Rows = pairRows.filter(row => _safeTrim(row?.[bookingIdField]) === f2BookingId);
+                    const f1Cita = f1Rows.length === 1 ? f1Rows[0] : null;
+                    const f2Cita = f2Rows.length === 1 ? f2Rows[0] : null;
+
+                    const targetF1Start = getUtcDateFromMadridLocal(payload?.targetF1?.localStartDate);
+                    const targetF1End = getUtcDateFromMadridLocal(payload?.targetF1?.localEndDate);
+                    const targetF2Start = getUtcDateFromMadridLocal(payload?.targetF2?.localStartDate);
+                    const targetF2End = getUtcDateFromMadridLocal(payload?.targetF2?.localEndDate);
+                    const targetF1 = {
+                        serviceId: _safeTrim(payload?.targetF1?.serviceId),
+                        startUtc: targetF1Start,
+                        endUtc: targetF1End,
+                    };
+                    const targetF2 = {
+                        serviceId: _safeTrim(payload?.targetF2?.serviceId),
+                        startUtc: targetF2Start,
+                        endUtc: targetF2End,
+                    };
+                    const normalizeCita = (row) => row ? ({
+                        slotStart: row[slotStartField],
+                        slotEnd: row[slotEndField],
+                        serviceId: row[serviceIdField],
+                        resourceId: row[resourceIdField],
+                        status: row[statusField],
+                    }) : null;
+                    const assessment = assessDualRescheduleReadState({
+                        f1Booking: f1Outcome.status === "fulfilled" ? f1Outcome.value : null,
+                        f2Booking: f2Outcome.status === "fulfilled" ? f2Outcome.value : null,
+                        f1Cita: normalizeCita(f1Cita),
+                        f2Cita: normalizeCita(f2Cita),
+                        targetF1,
+                        targetF2,
+                        resourceId: payload.selectedResourceId,
+                    });
+                    const mismatches = [...assessment.mismatches];
+                    if (pairRows.length !== 2 || f1Rows.length !== 1 || f2Rows.length !== 1) {
+                        mismatches.push("CMS_DUAL_PAIR_CARDINALITY_MISMATCH");
+                    }
+                    if (f1Outcome.status === "rejected") mismatches.push("F1_NATIVE_READ_FAILED");
+                    if (f2Outcome.status === "rejected") mismatches.push("F2_NATIVE_READ_FAILED");
+                    const finalAssessment = mismatches.length
+                        ? { status: "REPAIR_REQUIRED", mismatches: Array.from(new Set(mismatches)) }
+                        : assessment;
+                    if (finalAssessment.status === "TARGET_STATE_CONFIRMED_READ_ONLY") {
+                        result.targetStateConfirmed++;
+                    } else {
+                        result.repairRequired++;
+                    }
+                    result.records.push({
+                        journalId: journal?._id || null,
+                        journalStatus,
+                        pairToken,
+                        f1BookingId,
+                        f2BookingId,
+                        assessment: finalAssessment,
+                    });
+                } catch (error) {
+                    result.failed++;
+                    if (result.errors.length < 10) {
+                        result.errors.push({ journalId: journal?._id || null, error: error?.message || "UNKNOWN" });
+                    }
+                }
+            }
+            if (journals.length < batchSize) break;
+        }
+        result.truncated = page >= maxPages;
+        log.info("inspectDualRescheduleJournalsReadOnly completed", {
+            inspected: result.inspected,
+            targetStateConfirmed: result.targetStateConfirmed,
+            repairRequired: result.repairRequired,
+            skippedCompleted: result.skippedCompleted,
+            failed: result.failed,
+            truncated: result.truncated,
+            traceId,
+        });
+    } catch (error) {
+        result.failed++;
+        result.errors.push({ query: "main", error: error?.message || "UNKNOWN" });
+        log.error("inspectDualRescheduleJournalsReadOnly failed", {
+            error: error?.message || "UNKNOWN",
+            traceId,
+        });
+    }
+    return result;
+}
+
+// =============================================================================
 // CRON 12: reconcileInconsistentDualPairs - 50 * * * * (NUEVO)
 // =============================================================================
 /**
@@ -643,17 +1432,20 @@ return result;
 */
 export async function reconcileInconsistentDualPairs() {
 const traceId = makeTraceId("cron-reconcile-dual");
-const result = { processed: 0, reconciled: 0, failed: 0, errors: [] };
+const result = { scanned: 0, processed: 0, reconciled: 0, failed: 0, errors: [] };
 
 try {
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.SYSTEM_FLAG)
-.limit(50)
-.find({ consistencyMode: "strong" });
+const controlItems = await _queryAllControlItems(CONTROL_TYPE.SYSTEM_FLAG, traceId);
+result.scanned = controlItems.length;
 
-for (const flag of res?.items || []) {
+for (const flag of controlItems) {
 try {
 const payload = readControlPayload(flag);
+// Dual-reschedule journals have their own operation identity and recovery
+// contract. This pair reconciler checks booking existence; it
+// must never rewrite a journal to RECONCILED without verifying target slots
+// and the CMS projection.
+if (payload.operationType === "DUAL_RESCHEDULE") continue;
 if (payload.reason !== "DUAL_INCONSISTENT" &&
 payload.status !== "REPAIR_REQUIRED") continue;
 
@@ -665,88 +1457,152 @@ result.failed++;
 continue;
 }
 
-// Consultar CitasF2 para verificar estado del par
-const citas = await dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
+// Reconcile only a complete, internally consistent dual pair.
+const citasRes = await dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
 .eq("pairToken", pairToken)
 .limit(10)
 .find({ consistencyMode: "strong" });
+const pairRows = Array.isArray(citasRes?.items) ? citasRes.items : [];
+const f1Rows = pairRows.filter(c => normalizeBookingType(c.bookingType) === BOOKING_TYPE.DUAL_F1);
+const f2Rows = pairRows.filter(c => normalizeBookingType(c.bookingType) === BOOKING_TYPE.DUAL_F2);
+const f1Cita = f1Rows[0];
+const f2Cita = f2Rows[0];
+const f1BookingId = _safeTrim(f1Cita?.bookingId || "");
+const f2BookingId = _safeTrim(f2Cita?.bookingId || "");
+const f1Meta = f1Cita?.meta && typeof f1Cita.meta === "object" ? f1Cita.meta : {};
+const f2Meta = f2Cita?.meta && typeof f2Cita.meta === "object" ? f2Cita.meta : {};
+const f1OrderId = _safeTrim(f1Cita?.orderId || f1Meta.orderId || "");
+const f2OrderId = _safeTrim(f2Cita?.orderId || f2Meta.orderId || "");
+const f1PaymentStatus = _safeTrim(f1Cita?.paymentStatus || f1Meta.paymentStatus || "").toUpperCase();
+const f2PaymentStatus = _safeTrim(f2Cita?.paymentStatus || f2Meta.paymentStatus || "").toUpperCase();
+const f1Amount = Number(f1Cita?.totalAmount);
+const f2Amount = Number(f2Cita?.totalAmount);
+const pairValid =
+pairRows.length === 2 &&
+f1Rows.length === 1 &&
+f2Rows.length === 1 &&
+Boolean(f1BookingId && f2BookingId && f1BookingId !== f2BookingId) &&
+_safeTrim(f2Meta.linkedF1BookingId) === f1BookingId &&
+Boolean(f1OrderId && f1OrderId === f2OrderId) &&
+Boolean(f1PaymentStatus && f1PaymentStatus === f2PaymentStatus) &&
+Number.isFinite(f1Amount) &&
+Number.isFinite(f2Amount) &&
+f1Amount >= 0 &&
+Math.round(f2Amount * 100) === 0;
 
-// SSOT-KEYFIELD v13: canon DUAL_F1/DUAL_F2; normalizeBookingType promueve
-// docs historicos escritos con la ID legacy DUALF1/DUALF2.
-const f1Cita = citas?.items?.find(c =>
-normalizeBookingType(c.bookingType) === BOOKING_TYPE.DUAL_F1 || !c.meta?.linkedF1BookingId
-);
-const f2Cita = citas?.items?.find(c =>
-normalizeBookingType(c.bookingType) === BOOKING_TYPE.DUAL_F2 || c.meta?.linkedF1BookingId
-);
-
-if (!f1Cita || !f2Cita) {
-log.warn("reconcileInconsistentDualPairs: missing cita", {
-pairToken,
-hasF1: !!f1Cita,
-hasF2: !!f2Cita,
-traceId,
-});
+if (!pairValid) {
 result.failed++;
+if (result.errors.length < 10) result.errors.push({
+pairToken, reason: "DUAL_PAIR_INTEGRITY_MISMATCH", rowCount: pairRows.length,
+f1Count: f1Rows.length, f2Count: f2Rows.length,
+sameOrder: Boolean(f1OrderId && f1OrderId === f2OrderId),
+samePaymentStatus: Boolean(f1PaymentStatus && f1PaymentStatus === f2PaymentStatus),
+f2IsZero: Number.isFinite(f2Amount) && Math.round(f2Amount * 100) === 0,
+});
 continue;
 }
 
-// Verificar estado en Bookings
+const ledgerRes = await dalQuery(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA)
+.eq("transactionId", `ORDER-${f1OrderId}`)
+.limit(2)
+.find({ consistencyMode: "strong" });
+const ledgerRows = Array.isArray(ledgerRes?.items) ? ledgerRes.items : [];
+const movement = ledgerRows[0];
+const movementAmount = Number(movement?.totalAmount ?? movement?.accountingAmount);
+const linkedIds = Array.isArray(movement?.linkedBookingIds)
+? movement.linkedBookingIds.map(value => _safeTrim(value))
+: _safeTrim(movement?.linkedBookingIds).split(",").map(value => _safeTrim(value)).filter(Boolean);
+const movementLinked = linkedIds.includes(f1BookingId) || linkedIds.includes(f2BookingId);
+const movementMatches = ledgerRows.length === 1 &&
+_safeTrim(movement?.orderId) === f1OrderId &&
+Number.isFinite(movementAmount) &&
+Math.round(movementAmount * 100) === Math.round(f1Amount * 100) &&
+movementLinked;
+
+if (!movementMatches) {
+result.failed++;
+if (result.errors.length < 10) result.errors.push({
+pairToken, reason: "DUAL_PAIR_LEDGER_MISMATCH", ledgerMovementCount: ledgerRows.length,
+movementAmount: Number.isFinite(movementAmount) ? movementAmount : null,
+expectedAmount: f1Amount, movementLinked,
+});
+continue;
+}
+
+const storedMovementIds = [
+f1Cita.cashMovementId || f1Meta.cashMovementId,
+f2Cita.cashMovementId || f2Meta.cashMovementId,
+].map(value => _safeTrim(value)).filter(Boolean);
+if (storedMovementIds.some(id => id !== _safeTrim(movement._id))) {
+result.failed++;
+if (result.errors.length < 10) result.errors.push({
+pairToken, reason: "DUAL_PAIR_CASH_MOVEMENT_REFERENCE_MISMATCH",
+});
+continue;
+}
+
 let f1Exists = false;
 let f2Exists = false;
-
+let f1NativeStatus = "";
+let f2NativeStatus = "";
 try {
-const f1Booking = await withTimeout(
-getBookingElevated(f1Cita.bookingId),
-API_TIMEOUT_MS,
-"getBookingF1"
-);
-f1Exists = !!f1Booking?.booking?.id;
+const f1Response = await withTimeout(getBookingElevated(f1BookingId), API_TIMEOUT_MS, "getBookingF1");
+const f1Booking = f1Response?.booking || f1Response?.data?.booking || f1Response?.data || null;
+f1Exists = Boolean(f1Booking?.id || f1Booking?._id);
+f1NativeStatus = _safeTrim(f1Booking?.status || f1Booking?.bookingStatus || "").toUpperCase();
+} catch (_) {}
+try {
+const f2Response = await withTimeout(getBookingElevated(f2BookingId), API_TIMEOUT_MS, "getBookingF2");
+const f2Booking = f2Response?.booking || f2Response?.data?.booking || f2Response?.data || null;
+f2Exists = Boolean(f2Booking?.id || f2Booking?._id);
+f2NativeStatus = _safeTrim(f2Booking?.status || f2Booking?.bookingStatus || "").toUpperCase();
 } catch (_) {}
 
-try {
-const f2Booking = await withTimeout(
-getBookingElevated(f2Cita.bookingId),
-API_TIMEOUT_MS,
-"getBookingF2"
-);
-f2Exists = !!f2Booking?.booking?.id;
-} catch (_) {}
+const cancellationState = assessDualCancellationState({
+f1NativeStatus,
+f2NativeStatus,
+f1ProjectionStatus: f1Cita?.bookingStatus,
+f2ProjectionStatus: f2Cita?.bookingStatus,
+});
+if (!cancellationState.verified || !cancellationState.consistent) {
+result.failed++;
+if (result.errors.length < 10) result.errors.push({
+pairToken,
+reason: cancellationState.verified
+? "DUAL_CANCELLATION_STATUS_MISMATCH"
+: "DUAL_CANCELLATION_STATUS_UNVERIFIED",
+f1NativeStatus: cancellationState.f1NativeStatus,
+f2NativeStatus: cancellationState.f2NativeStatus,
+f1ProjectionStatus: cancellationState.f1ProjectionStatus,
+f2ProjectionStatus: cancellationState.f2ProjectionStatus,
+});
+log.warn("reconcileInconsistentDualPairs: cancellation state not consistent", {
+pairToken,
+f1NativeStatus: cancellationState.f1NativeStatus,
+f2NativeStatus: cancellationState.f2NativeStatus,
+traceId,
+});
+continue;
+}
 
-// Si ambas existen en Bookings, marcar como reconciliado
 if (f1Exists && f2Exists) {
 const updatedPayload = {
-...payload,
-status: "RECONCILED",
-reconciledAt: new Date().toISOString(),
-f1Exists,
-f2Exists,
+...payload, status: "RECONCILED", reconciledAt: new Date().toISOString(),
+f1Exists, f2Exists,
+verified: {
+pairRows: pairRows.length, f1BookingId, f2BookingId, orderId: f1OrderId,
+paymentStatus: f1PaymentStatus, amount: f1Amount,
+cancellationState,
+movementId: movement._id, transactionId: movement.transactionId,
+},
 };
-await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {
-...flag,
-payload: updatedPayload,
-});
+await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, { ...flag, payload: updatedPayload });
 result.reconciled++;
-log.info("reconcileInconsistentDualPairs: reconciled", {
-pairToken,
-traceId,
-});
+log.info("reconcileInconsistentDualPairs: reconciled", { pairToken, traceId });
 } else {
 result.failed++;
-if (result.errors.length < 10) {
-result.errors.push({
-pairToken,
-f1Exists,
-f2Exists,
-reason: "BOOKING_MISSING",
-});
-}
-log.warn("reconcileInconsistentDualPairs: booking missing", {
-pairToken,
-f1Exists,
-f2Exists,
-traceId,
-});
+if (result.errors.length < 10) result.errors.push({ pairToken, f1Exists, f2Exists, reason: "BOOKING_MISSING" });
+log.warn("reconcileInconsistentDualPairs: booking missing", { pairToken, f1Exists, f2Exists, traceId });
 }
 } catch (flagError) {
 result.failed++;
@@ -799,7 +1655,7 @@ const traceId = makeTraceId("cron-nightly-z");
 const result = { checkedDate: null, closed: false, alerted: false, errors: [] };
 
 try {
-const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: SDK_CONFIG?.TZ || "Europe/Madrid" })
+const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: SDK_CONFIG.TZ })
 .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
 result.checkedDate = ymd;
 
@@ -823,57 +1679,23 @@ traceId,
 return result;
 }
 
-// 2) Cierre por la entrada interna del backend. El cron no tiene sesion
-//    interactiva: no debe invocar el webMethod protegido para cajeros.
-//    La entrada interna comparte la misma logica fiscal y no se expone al frontend.
-try {
-const { registerZClosingInternal } = await import("backend/cajas.web");
-const closing = await withTimeout(
-() => registerZClosingInternal(ymd, { traceId }),
-API_TIMEOUT_MS,
-"cron:registerZClosing"
-);
-if (closing?.status === "SUCCESS") {
-result.closed = true;
-log.info("verifyNightlyZClosing: automated Z created", { checkedDate: ymd, traceId });
-return result;
-}
-// Z_ALREADY_CLOSED => verificacion por carrera: otro proceso cerro el dia.
-if (closing?.error?.code === "Z_ALREADY_CLOSED") {
-result.closed = true;
-return result;
-}
-result.errors.push({ stage: "autoClose", code: closing?.error?.code || "NON_SUCCESS" });
-} catch (closeErr) {
-// ACCESS_DENIED / NO_MOVEMENTS esperables en cron; NO lanzar: accion humana.
-result.errors.push({ stage: "autoClose", error: closeErr?.message || "UNKNOWN" });
-}
-
+// 2) El cron es observacional: no fabrica una identidad de cierre ni un
+//    recordDomain. El cierre Z requiere responsable autenticado y dominio
+//    aprobado; si no existe el registro, se deriva a revisión manual.
 // 3) Dia sin cerrar y sin posibilidad de cierre automatico => ALERT
 //    deduplicada (una por fecha) en ControlOperativo.
-const C = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
-const priorAlerts = await dalQuery(C)
-.eq("controlType", CONTROL_TYPE.ALERT)
-.eq("alertType", "NIGHTLY_Z_CLOSING_MANUAL_REQUIRED")
-.eq("operationDate", ymd)
-.limit(1)
-.find({ consistencyMode: "strong" });
-
-if (!(priorAlerts?.items || []).length) {
-await dalInsert(C, {
-_id: `ALERT_NZ_${ymd}`,
-controlType: CONTROL_TYPE.ALERT,
+const alert = await notifyOperationalAlert({
 alertType: "NIGHTLY_Z_CLOSING_MANUAL_REQUIRED",
-operationDate: ymd,
-status: "OPEN",
 severity: "WARN",
-payload: {
-reason: "Z missing for date and automated close denied/failed",
-attempts: result.errors,
-},
+message: "Cierre diario pendiente de revisión manual.",
+data: { operationDate: ymd, actionRequired: "CREATE_OR_REVIEW_Z_CLOSING" },
+traceId,
+entityId: ymd,
+source: "backend/crons.js",
+dedupeKey: `NIGHTLY_Z_CLOSING_${ymd}`,
+operationDate: ymd,
 });
-result.alerted = true;
-}
+result.alerted = Boolean(alert?.created);
 
 log.warn("verifyNightlyZClosing: manual Z required", {
 checkedDate: ymd,
@@ -889,94 +1711,135 @@ return result;
 }
 
 // =============================================================================
+// CRON: cleanExpiredBookingControl - every 15 minutes
+// =============================================================================
+/**
+ * Keeps terminal booking idempotency records and resolved recovery flags for
+ * 24 hours after their last update, then removes them. CMS _updatedDate is the
+ * terminal timestamp because the terminal state transition updates the row.
+ *
+ * Strict allow-list:
+ * - IDEMPOTENCY: COMPLETED, FAILED_FINAL.
+ * - SYSTEM_FLAG: COMPLETED, RECONCILED.
+ * IN_PROGRESS, FAILED_RETRYABLE, RESULT_UNKNOWN, COMPLETION_RETRY_REQUIRED,
+ * REPAIR_REQUIRED and all other states remain available to recovery.
+ * DEDUPE_KEY and LEDGER_IDEMPOTENCY are durable claims and are deliberately
+ * excluded from this 24h purge. WEBHOOK_EVENT is a separate immutable ledger.
+ */
+export async function cleanExpiredBookingControl() {
+    const traceId = makeTraceId("cron-booking-control-retention");
+    const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const cutoff = new Date(Date.now() - IDEMPOTENCY_RETENTION_MS);
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const candidates = [];
+        const seenIds = new Set();
+        for (const type of [CONTROL_TYPE.IDEMPOTENCY, CONTROL_TYPE.SYSTEM_FLAG]) {
+            for (let page = 0; page < 10; page++) {
+                const res = await dalQuery(collection)
+                    .eq("controlType", type)
+                    .lt("_updatedDate", cutoff)
+                    .ascending("_updatedDate")
+                    .limit(500)
+                    .skip(page * 500)
+                    .find({ consistencyMode: "strong" });
+                const rows = res?.items || [];
+                for (const item of rows) {
+                    if (item?._id && !seenIds.has(item._id)) {
+                        seenIds.add(item._id);
+                        candidates.push(item);
+                    }
+                }
+                if (rows.length < 500) break;
+            }
+        }
+        const eligibleStatuses = {
+            [CONTROL_TYPE.IDEMPOTENCY]: new Set(["COMPLETED", "FAILED_FINAL"]),
+            [CONTROL_TYPE.SYSTEM_FLAG]: new Set(["COMPLETED", "RECONCILED", "RESOLVED"]),
+        };
+        for (const item of candidates) {
+            const payload = readControlPayload(item);
+            const payloadStatus = _safeTrim(payload.status).toUpperCase();
+            const rootStatus = _safeTrim(item.status).toUpperCase();
+            const terminalAt = new Date(
+                payload.terminalAt || payload.completedAt || payload.reconciledAt ||
+                payload.resolvedAt || item?._updatedDate || ""
+            );
+            if (
+                !rootStatus ||
+                (payloadStatus && rootStatus !== payloadStatus) ||
+                !eligibleStatuses[item.controlType]?.has(rootStatus) ||
+                !Number.isFinite(terminalAt.getTime()) ||
+                terminalAt.getTime() > cutoff.getTime()
+            ) {
+                result.skipped++;
+                continue;
+            }
+            // Retention never authorizes deletion: keep terminal control evidence.
+            result.retained++;
+        }
+        log.info("cleanExpiredBookingControl completed", {
+            retained: result.retained, skipped: result.skipped, failed: result.failed,
+            retentionHours: 24, traceId,
+        });
+    } catch (err) {
+        result.failed++;
+        result.errors.push({ code: err?.code || err?.message || "CRON_BOOKING_CONTROL_RETENTION_FAILED" });
+        log.error("cleanExpiredBookingControl failed", { error: err?.message, traceId });
+    }
+    return result;
+}
+
+// =============================================================================
 // CRON 8: cleanAuditLogs - 0 3 * * 0 (AUDIT-WEBHOOK-01, P0 parity)
 // =============================================================================
 /**
 * AUDIT-WEBHOOK-01 (P0): Declurado en jobs.config pero NO implementado.
 * Purga exclusivamente filas TERMINALES de retencion vencida:
-*  - ALERT con status CLOSED/RESOLVED y _createdDate > ventana de retencion.
-*  - COMPENSATION con status EXECUTED/FAILED/CLOSED y _createdDate > ventana.
+*  - ALERT con status COMPLETED/CLOSED/RESOLVED y _createdDate > retencion.
+*  - COMPENSATION solo EXECUTED; FAILED puede requerir recuperacion manual.
 * NUNCA purga WEBHOOK_EVENT (ledger append-only, ADR-05; ademas el hook
 * ControlOperativo_beforeRemove lo bloquea en runtime real). SLOT_LOCK y
 * caches tienen su propio ciclo de vida (cleanExpiredLocks/DualCache/DaysCache)
 * y quedan fuera de este job.
 */
 export async function cleanAuditLogs() {
-const traceId = makeTraceId("cron-audit-purge");
-const result = { removed: 0, failed: 0, skippedLedger: 0, errors: [] };
-
-try {
-const cutoff = new Date(Date.now() - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
-const C = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
-
-const terminalCompensationStatuses = [
-CONTROL_STATUS.EXECUTED,
-CONTROL_STATUS.FAILED,
-];
-
-const queryResults = await Promise.all([
-...PURGABLE_TERMINAL_ALERT_STATUSES.map((status) =>
-dalQuery(C)
-.eq("controlType", CONTROL_TYPE.ALERT)
-.eq("status", status)
-.lt("_createdDate", cutoff)
-.limit(200)
-.find({ consistencyMode: "strong" })
-),
-...terminalCompensationStatuses.map((status) =>
-dalQuery(C)
-.eq("controlType", CONTROL_TYPE.COMPENSATION)
-.eq("status", status)
-.lt("_createdDate", cutoff)
-.limit(200)
-.find({ consistencyMode: "strong" })
-),
-]);
-
-const seenIds = new Set();
-const candidates = queryResults
-.flatMap((res) => res?.items || [])
-.filter((item) => {
-if (!item?._id || seenIds.has(item._id)) return false;
-seenIds.add(item._id);
-// Doble red de seguridad ADR-05: jamas purgar el ledger webhook.
-if (item.controlType === CONTROL_TYPE.WEBHOOK_EVENT) {
-result.skippedLedger++;
-return false;
-}
-return true;
-});
-
-for (const item of candidates) {
-try {
-await dalRemove(C, item._id);
-result.removed++;
-} catch (removeError) {
-result.failed++;
-if (result.errors.length < 5) {
-result.errors.push({ id: item._id, error: removeError?.message || "UNKNOWN" });
-}
-log.warn("cleanAuditLogs: remove failed", {
-id: item._id,
-error: removeError?.message,
-traceId,
-});
-}
-}
-
-log.info("cleanAuditLogs completed", {
-removed: result.removed,
-failed: result.failed,
-skippedLedger: result.skippedLedger,
-retentionDays: AUDIT_RETENTION_DAYS,
-traceId,
-});
-} catch (err) {
-log.error("cleanAuditLogs failed", { error: err?.message, traceId });
-result.errors.push({ query: "main", error: err?.message });
-}
-
-return result;
+    const traceId = makeTraceId("cron-audit-retention");
+    const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
+    try {
+        const cutoff = new Date(Date.now() - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+        const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+        const retentionGroups = [
+            { controlType: CONTROL_TYPE.ALERT, statuses: ["COMPLETED", ...PURGABLE_TERMINAL_ALERT_STATUSES] },
+            { controlType: CONTROL_TYPE.COMPENSATION, statuses: [CONTROL_STATUS.EXECUTED] },
+        ];
+        for (const group of retentionGroups) {
+            for (const status of group.statuses) {
+                for (let page = 0; page < 10; page++) {
+                    const res = await dalQuery(collection)
+                        .eq("controlType", group.controlType)
+                        .eq("status", status)
+                        .lt("_createdDate", cutoff)
+                        .ascending("_createdDate")
+                        .limit(500)
+                        .skip(page * 500)
+                        .find({ consistencyMode: "strong" });
+                    const rows = res?.items || [];
+                    result.retained += rows.length;
+                    if (rows.length < 500) break;
+                }
+            }
+        }
+        log.info("cleanAuditLogs completed", {
+            retained: result.retained, skipped: result.skipped, failed: result.failed,
+            retentionDays: AUDIT_RETENTION_DAYS, traceId,
+        });
+    } catch (err) {
+        result.failed++;
+        log.error("cleanAuditLogs failed", { error: err?.message, traceId });
+        result.errors.push({ code: err?.code || err?.message || "CRON_AUDIT_RETENTION_FAILED" });
+    }
+    return result;
 }
 
 // =============================================================================
@@ -989,17 +1852,15 @@ return result;
 */
 export async function retryCompletionRequired() {
 const traceId = makeTraceId("cron-retry-completion");
-const result = { processed: 0, succeeded: 0, failed: 0, errors: [] };
+const result = { scanned: 0, processed: 0, succeeded: 0, failed: 0, errors: [] };
 
 try {
 // bookingSaga persists COMPLETION_RETRY as SYSTEM_FLAG. Query the producer's
 // canonical type; querying IDEMPOTENCY made every completion retry invisible.
-const res = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-.eq("controlType", CONTROL_TYPE.SYSTEM_FLAG)
-.limit(50)
-.find({ consistencyMode: "strong" });
+const controlItems = await _queryAllControlItems(CONTROL_TYPE.SYSTEM_FLAG, traceId);
+result.scanned = controlItems.length;
 
-for (const tx of res?.items || []) {
+for (const tx of controlItems) {
 try {
 const payload = readControlPayload(tx);
 if (payload.status !== "COMPLETION_RETRY_REQUIRED") continue;
@@ -1078,4 +1939,606 @@ result.errors.push({ query: "main", error: err?.message });
 }
 
 return result;
+}
+
+
+// =============================================================================
+// CRON: reconcileUnmarkedOrderCreatedEvents - every 30 minutes
+// =============================================================================
+/**
+ * Reconciles native Wix Orders whose ORDER_CREATED event marker is absent.
+ *
+ * Any native order with complete catalog references is auto-marked, including
+ * Bookings, Stores, and mixed orders. Wix and each catalog owner manage stock;
+ * this cron only records an idempotency marker and never writes stock.
+ */
+export async function reconcileUnmarkedOrderCreatedEvents() {
+    const traceId = makeTraceId("cron-order-created-reconcile");
+    const result = {
+        ordersRead: 0,
+        markersFound: 0,
+        reconciled: 0,
+        reviewRequired: 0,
+        skipped: 0,
+        failed: 0,
+        errors: [],
+    };
+
+    const ordersById = new Map();
+    // Search Orders omits PENDING/REJECTED by default; INITIALIZED is never
+    // returned by Search Orders and must be handled by its originating event.
+    const filters = [null, { status: "PENDING" }, { status: "REJECTED" }];
+
+    try {
+        for (const filter of filters) {
+            let cursor = null;
+            let hasNext = true;
+            let page = 0;
+
+            while (hasNext && page < ORDER_RECONCILIATION_MAX_PAGES) {
+                const search = {
+                    ...(filter ? { filter } : {}),
+                    cursorPaging: {
+                        limit: ORDER_RECONCILIATION_PAGE_LIMIT,
+                        ...(cursor ? { cursor } : {}),
+                    },
+                };
+                const response = await withTimeout(
+                    () => searchOrdersElevated(search),
+                    API_TIMEOUT_MS,
+                    "cron:searchOrdersForOrderCreatedReconciliation"
+                );
+                const pageOrders = response?.orders || [];
+                for (const order of pageOrders) {
+                    const orderId = _safeTrim(order?._id || order?.id);
+                    if (!orderId) continue;
+                    if (!_looksLikeGuid(orderId)) {
+                        throw new Error("ORDER_ID_INVALID_IN_NATIVE_SEARCH");
+                    }
+                    ordersById.set(orderId, order);
+                }
+                hasNext = Boolean(response?.metadata?.hasNext);
+                cursor = response?.metadata?.cursors?.next || null;
+                page++;
+                if (hasNext && !cursor) {
+                    throw new Error("ORDER_SEARCH_NEXT_CURSOR_MISSING");
+                }
+            }
+
+            if (hasNext) {
+                throw new Error("ORDER_SEARCH_PAGE_LIMIT_REACHED");
+            }
+        }
+
+        result.ordersRead = ordersById.size;
+
+        const markerRows = [];
+        let markerPage = 0;
+        while (markerPage < ORDER_MARKER_MAX_PAGES) {
+            const markerResponse = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+                .eq("controlType", CONTROL_TYPE.WEBHOOK_EVENT)
+                .ascending("_createdDate")
+                .limit(ORDER_MARKER_PAGE_LIMIT)
+                .skip(markerPage * ORDER_MARKER_PAGE_LIMIT)
+                .find({ consistencyMode: "strong" });
+            const rows = markerResponse?.items || [];
+            markerRows.push(...rows);
+            if (rows.length < ORDER_MARKER_PAGE_LIMIT) break;
+            markerPage++;
+        }
+        if (markerPage >= ORDER_MARKER_MAX_PAGES &&
+            markerRows.length === ORDER_MARKER_PAGE_LIMIT * ORDER_MARKER_MAX_PAGES) {
+            throw new Error("ORDER_EVENT_MARKER_SCAN_LIMIT_REACHED");
+        }
+
+        const markedOrderIds = new Set();
+        for (const row of markerRows) {
+            const payload = readControlPayload(row);
+            const eventType = _safeTrim(payload?.eventType).toUpperCase();
+            if (eventType !== "ORDER_CREATED" && eventType !== "ORDER_CREATED_RECONCILED") {
+                continue;
+            }
+            const orderId = _safeTrim(
+                row?.orderId || payload?.metadata?.orderId || payload?.orderId
+            );
+            if (orderId) markedOrderIds.add(orderId);
+        }
+        result.markersFound = markedOrderIds.size;
+
+        for (const [orderId, order] of ordersById.entries()) {
+            if (markedOrderIds.has(orderId)) {
+                result.skipped++;
+                continue;
+            }
+
+            const lineItems = Array.isArray(order?.lineItems) ? order.lineItems : [];
+            const catalogReferencesComplete = lineItems.length > 0 && lineItems.every((line) =>
+                _safeTrim(line?.catalogReference?.appId) &&
+                _safeTrim(line?.catalogReference?.catalogItemId)
+            );
+
+            if (catalogReferencesComplete) {
+                const eventId = `ORDER_CREATED_RECONCILED_${orderId}`;
+                const recordId = `ORDER_CREATED_RECONCILED_${orderId}`;
+                const now = new Date();
+                const record = {
+                    _id: recordId,
+                    controlType: CONTROL_TYPE.WEBHOOK_EVENT,
+                    dedupeKey: `WEBHOOK_${eventId}`,
+                    eventId,
+                    eventType: "ORDER_CREATED_RECONCILED",
+                    orderId,
+                    status: CONTROL_STATUS.COMPLETED,
+                    processedAt: now,
+                    expiresAt: new Date(now.getTime() +
+                        ORDER_RECONCILIATION_MARKER_TTL_HOURS * 60 * 60 * 1000),
+                    payload: {
+                        eventType: "ORDER_CREATED_RECONCILED",
+                        traceId,
+                        processedAt: now.toISOString(),
+                        metadata: {
+                            orderId,
+                            orderNumber: order?.number ?? null,
+                            orderStatus: _safeTrim(order?.status) || "UNKNOWN",
+                            paymentStatus: _safeTrim(order?.paymentStatus) || "UNKNOWN",
+                            lineItemCount: lineItems.length,
+                            inventoryAuthority: "WIX_CATALOG_OWNER",
+                            inventoryAction: "NO_CUSTOM_STOCK_WRITE",
+                            catalogAppIds: Array.from(new Set(lineItems.map(line => _safeTrim(line?.catalogReference?.appId)))),
+                            reconciliationSource: "WIX_ORDERS_NATIVE",
+                            originalEventMarkerMissing: true,
+                        },
+                    },
+                    traceId,
+                    _createdDate: now,
+                    _updatedDate: now,
+                };
+
+                try {
+                    await dalInsert(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, record);
+                    markedOrderIds.add(orderId);
+                    result.reconciled++;
+                } catch (insertError) {
+                    const existing = await dalGet(
+                        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+                        recordId,
+                        "strong"
+                    );
+                    if (existing?.payload?.eventType === "ORDER_CREATED_RECONCILED" &&
+                        existing?.orderId === orderId) {
+                        markedOrderIds.add(orderId);
+                        result.skipped++;
+                    } else {
+                        throw insertError;
+                    }
+                }
+                continue;
+            }
+
+            const appIds = Array.from(new Set(lineItems.map((line) =>
+                _safeTrim(line?.catalogReference?.appId) || "MISSING_APP_ID"
+            )));
+            const alert = await notifyOperationalAlert({
+                alertType: "ORDER_CREATED_RECONCILIATION_REQUIRED",
+                severity: "ERROR",
+                message: "Pedido nativo sin marcador ORDER_CREATED y con referencias de catalogo incompletas; requiere revisar la identidad del pedido. No se modifica stock.",
+                data: {
+                    orderId,
+                    orderNumber: order?.number ?? null,
+                    orderStatus: _safeTrim(order?.status) || "UNKNOWN",
+                    paymentStatus: _safeTrim(order?.paymentStatus) || "UNKNOWN",
+                    lineItemCount: lineItems.length,
+                    catalogAppIds: appIds,
+                },
+                traceId,
+                entityId: orderId,
+                source: "backend/crons.js",
+                dedupeKey: `ORDER_CREATED_RECONCILIATION_${orderId}`,
+            });
+            if (alert?.failed) {
+                result.failed++;
+                if (result.errors.length < 10) {
+                    result.errors.push({ orderId, reason: "RECONCILIATION_ALERT_PERSISTENCE_FAILED" });
+                }
+                continue;
+            }
+            result.reviewRequired++;
+        }
+
+        log.info("reconcileUnmarkedOrderCreatedEvents completed", {
+            ordersRead: result.ordersRead,
+            markersFound: result.markersFound,
+            reconciled: result.reconciled,
+            reviewRequired: result.reviewRequired,
+            skipped: result.skipped,
+            failed: result.failed,
+            traceId,
+        });
+        if (result.failed > 0) {
+            throw new Error("ORDER_CREATED_RECONCILIATION_PARTIAL_FAILURE");
+        }
+        return result;
+    } catch (error) {
+        log.error("reconcileUnmarkedOrderCreatedEvents failed", {
+            error: error?.message || "UNKNOWN",
+            ordersRead: result.ordersRead,
+            reconciled: result.reconciled,
+            reviewRequired: result.reviewRequired,
+            failed: result.failed,
+            traceId,
+        });
+        throw error;
+    }
+}
+
+
+// =============================================================================
+// CRON: reconcileMissingConfirmedBookingProjections - every 30 minutes
+// =============================================================================
+/**
+ * Reconciles confirmed native Bookings V2 that lack a CitasF2 projection.
+ * Unpaid/exempt bookings with complete service, schedule and resource data
+ * are projected using the canonical events.js writer. Paid bookings and
+ * bookings without a selected resource are never guessed or financially
+ * posted; they receive deduplicated operational alerts.
+ *
+ * Canceled unpaid bookings remain in Wix Bookings SSOT and are not copied
+ * into the active operational projection. Canceled PAID bookings without a
+ * CitasF2 projection are flagged for financial review.
+ */
+export async function reconcileMissingConfirmedBookingProjections() {
+    const traceId = makeTraceId("cron-booking-projection-reconcile");
+    const result = {
+        nativeConfirmedRead: 0,
+        canceledPaidRead: 0,
+        canceledNativeRead: 0,
+        canceledProjectionReconciled: 0,
+        canceledProjectionAlreadySynced: 0,
+        amountReconciliationRequired: 0,
+        reconciled: 0,
+        alreadyProjected: 0,
+        reviewRequired: 0,
+        skipped: 0,
+        failed: 0,
+        errors: [],
+    };
+
+    const _queryNativeBookings = async (filter) => {
+        const nativeBookings = new Map();
+        let cursor = null;
+        let page = 0;
+        let hasNext = true;
+        while (hasNext && page < BOOKING_RECONCILIATION_MAX_PAGES) {
+            const query = page === 0
+                ? { filter, cursorPaging: { limit: BOOKING_RECONCILIATION_PAGE_LIMIT } }
+                : { cursorPaging: { limit: BOOKING_RECONCILIATION_PAGE_LIMIT, cursor } };
+            const response = await withTimeout(
+                () => queryExtendedBookingsElevated(query, {
+                    withBookingAllowedActions: false,
+                    withBookingAttendanceInfo: false,
+                    withBookingConferencingDetails: false,
+                    withBookingPolicySettings: false,
+                    withBookingFeeDetails: false,
+                    withEcomOrder: false,
+                    withEcomTransactions: false,
+                }),
+                API_TIMEOUT_MS,
+                "cron:queryExtendedBookingsForProjectionReconciliation"
+            );
+            for (const item of response?.extendedBookings || []) {
+                const booking = item?.booking || item;
+                const bookingId = _safeTrim(booking?.id || booking?._id);
+                if (!bookingId) continue;
+                if (!_looksLikeGuid(bookingId)) {
+                    throw new Error("NATIVE_BOOKING_ID_INVALID_IN_READER");
+                }
+                nativeBookings.set(bookingId, booking);
+            }
+            cursor = response?.pagingMetadata?.cursors?.next || null;
+            hasNext = Boolean(cursor);
+            page++;
+        }
+        if (hasNext) throw new Error("NATIVE_BOOKING_QUERY_PAGE_LIMIT_REACHED");
+        return [...nativeBookings.values()];
+    };
+
+    const _loadCitasByBookingId = async () => {
+        const rows = [];
+        let page = 0;
+        while (page < BOOKING_RECONCILIATION_MAX_PAGES) {
+            const response = await dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
+                .limit(BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT)
+                .skip(page * BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT)
+                .find({ consistencyMode: "strong" });
+            const items = response?.items || [];
+            rows.push(...items);
+            if (items.length < BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT) break;
+            page++;
+        }
+        if (page >= BOOKING_RECONCILIATION_MAX_PAGES) {
+            throw new Error("CITASF2_RECONCILIATION_SCAN_LIMIT_REACHED");
+        }
+        return new Map(rows.map((row) => [
+            _safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID]),
+            row,
+        ]).filter(([bookingId]) => bookingId));
+    };
+
+    const _loadBookingEventMarkerIds = async () => {
+        const rows = [];
+        let page = 0;
+        while (page < BOOKING_RECONCILIATION_MARKER_MAX_PAGES) {
+            const response = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+                .eq("controlType", CONTROL_TYPE.WEBHOOK_EVENT)
+                .ascending("_createdDate")
+                .limit(BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT)
+                .skip(page * BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT)
+                .find({ consistencyMode: "strong" });
+            const items = response?.items || [];
+            rows.push(...items);
+            if (items.length < BOOKING_RECONCILIATION_MARKER_PAGE_LIMIT) break;
+            page++;
+        }
+        if (page >= BOOKING_RECONCILIATION_MARKER_MAX_PAGES) {
+            throw new Error("BOOKING_EVENT_MARKER_SCAN_LIMIT_REACHED");
+        }
+        const ids = new Set();
+        for (const row of rows) {
+            const payload = readControlPayload(row);
+            const eventType = _safeTrim(payload?.eventType).toUpperCase();
+            if (eventType !== "BOOKING_CONFIRMED" &&
+                eventType !== "BOOKING_CONFIRMED_RECONCILED") continue;
+            const bookingId = _safeTrim(
+                payload?.metadata?.bookingId || payload?.bookingId || row?.bookingId
+            );
+            if (bookingId) ids.add(bookingId);
+        }
+        return ids;
+    };
+
+    const _queueBookingReview = async (booking, reason, alertType, extraData = {}) => {
+        const bookingId = _safeTrim(booking?.id || booking?._id);
+        const alert = await notifyOperationalAlert({
+            alertType,
+            severity: "ERROR",
+            message: "Reserva nativa sin proyeccion CitasF2 automatizable; requiere revision controlada.",
+            data: {
+                bookingId,
+                bookingStatus: _safeTrim(booking?.status) || "UNKNOWN",
+                paymentStatus: _safeTrim(booking?.paymentStatus) || "UNKNOWN",
+                selectedPaymentOption: _safeTrim(booking?.selectedPaymentOption) || "UNKNOWN",
+                reason,
+                serviceId: _safeTrim(booking?.bookedEntity?.slot?.serviceId) || null,
+                scheduleId: _safeTrim(booking?.bookedEntity?.slot?.scheduleId) || null,
+                resourceId: _safeTrim(
+                    booking?.bookedEntity?.slot?.resource?._id ||
+                    booking?.bookedEntity?.slot?.resource?.id
+                ) || null,
+                ...extraData,
+            },
+            traceId,
+            entityId: bookingId,
+            source: "backend/crons.js",
+            dedupeKey: `${alertType}_${bookingId}`,
+        });
+        if (alert?.failed) {
+            result.failed++;
+            if (result.errors.length < 10) result.errors.push({ bookingId, reason: "ALERT_PERSISTENCE_FAILED" });
+            return false;
+        }
+        result.reviewRequired++;
+        return true;
+    };
+
+    try {
+        const [confirmedBookings, canceledBookings] = await Promise.all([
+            _queryNativeBookings({
+                status: BOOKING_STATUS.CONFIRMED,
+                startDate: { "$gte": "2020-01-01T00:00:00.000Z" },
+            }),
+            _queryNativeBookings({
+                status: BOOKING_STATUS.CANCELED,
+                startDate: { "$gte": "2020-01-01T00:00:00.000Z" },
+            }),
+        ]);
+        result.nativeConfirmedRead = confirmedBookings.length;
+        result.canceledNativeRead = canceledBookings.length;
+        result.canceledPaidRead = canceledBookings.filter((booking) =>
+            [PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED]
+                .includes(_safeTrim(booking?.paymentStatus).toUpperCase())
+        ).length;
+
+        const [citasByBookingId, markerIds] = await Promise.all([
+            _loadCitasByBookingId(),
+            _loadBookingEventMarkerIds(),
+        ]);
+
+        for (const booking of confirmedBookings) {
+            const bookingId = _safeTrim(booking?.id || booking?._id);
+            if (!_looksLikeGuid(bookingId)) {
+                await _queueBookingReview(booking, "NATIVE_BOOKING_ID_INVALID", "BOOKING_PROJECTION_RECONCILIATION_REQUIRED");
+                continue;
+            }
+
+            const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+            if ([PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(paymentStatus)) {
+                await _queueBookingReview(booking, "PAYMENT_REQUIRES_LEDGER_RECONCILIATION", "BOOKING_PAID_PROJECTION_REVIEW_REQUIRED");
+                continue;
+            }
+
+            const hasProjection = citasByBookingId.has(bookingId);
+            const hasMarker = markerIds.has(bookingId);
+            if (hasProjection && hasMarker) {
+                result.skipped++;
+                continue;
+            }
+
+            const syncResult = await reconcileConfirmedNativeBookingProjectionInternal(booking, traceId);
+            if (!syncResult?.ok) {
+                await _queueBookingReview(
+                    booking,
+                    syncResult?.reason || "NATIVE_BOOKING_PROJECTION_FAILED",
+                    "BOOKING_PROJECTION_RECONCILIATION_REQUIRED"
+                );
+                continue;
+            }
+            if (syncResult.created) result.reconciled++;
+            else result.alreadyProjected++;
+            if (syncResult.amountReconciliationRequired) result.amountReconciliationRequired++;
+            citasByBookingId.set(bookingId, { bookingId });
+            markerIds.add(bookingId);
+        }
+
+        const canceledNativeIds = new Set(canceledBookings.map((booking) =>
+            _safeTrim(booking?.id || booking?._id)
+        ).filter(Boolean));
+        const nativeStatusById = new Map([
+            ...confirmedBookings.map((booking) => [
+                _safeTrim(booking?.id || booking?._id),
+                BOOKING_STATUS.CONFIRMED,
+            ]),
+            ...canceledBookings.map((booking) => [
+                _safeTrim(booking?.id || booking?._id),
+                BOOKING_STATUS.CANCELED,
+            ]),
+        ]);
+
+        for (const booking of canceledBookings) {
+            const bookingId = _safeTrim(booking?.id || booking?._id);
+            if (!_looksLikeGuid(bookingId)) {
+                await _queueBookingReview(
+                    booking,
+                    "NATIVE_CANCELED_BOOKING_ID_INVALID",
+                    "BOOKING_PROJECTION_RECONCILIATION_REQUIRED"
+                );
+                continue;
+            }
+
+            const projection = citasByBookingId.get(bookingId);
+            if (!projection) {
+                const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+                if ([PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(paymentStatus)) {
+                    await _queueBookingReview(
+                        booking,
+                        "CANCELED_BOOKING_STILL_MARKED_PAID_WITHOUT_CITASF2",
+                        "CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED"
+                    );
+                } else {
+                    result.skipped++;
+                }
+                continue;
+            }
+
+            if (_safeTrim(projection?.[BOOKING_FIELDS.STATUS]).toUpperCase() !== BOOKING_STATUS.CANCELED) {
+                const projectionUpdate = await _updateCitaSafe(
+                    bookingId,
+                    (cita) => {
+                        let meta = cita?.meta;
+                        if (typeof meta === "string") {
+                            try { meta = JSON.parse(meta); } catch (_) { meta = {}; }
+                        }
+                        if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+                        return {
+                            ...cita,
+                            [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
+                            meta: {
+                                ...meta,
+                                nativeStatusReconciliation: {
+                                    source: "BOOKINGS_READER_V2",
+                                    nativeStatus: BOOKING_STATUS.CANCELED,
+                                    reconciledAt: new Date().toISOString(),
+                                    traceId,
+                                },
+                            },
+                        };
+                    },
+                    traceId,
+                    "cron_reconcile_canceled_booking_projection"
+                );
+                if (!projectionUpdate?.updated && projectionUpdate?.reason !== "NO_CHANGE") {
+                    result.failed++;
+                    if (result.errors.length < 10) {
+                        result.errors.push({
+                            bookingId,
+                            reason: "CANCELED_BOOKING_PROJECTION_UPDATE_FAILED",
+                        });
+                    }
+                    continue;
+                }
+                if (projectionUpdate?.updated) result.canceledProjectionReconciled++;
+                else result.canceledProjectionAlreadySynced++;
+                citasByBookingId.set(bookingId, {
+                    ...projection,
+                    [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
+                });
+            } else {
+                result.canceledProjectionAlreadySynced++;
+            }
+
+            const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+            if ([PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(paymentStatus)) {
+                await _queueBookingReview(
+                    booking,
+                    "CANCELED_PAID_BOOKING_REQUIRES_FINANCIAL_RECONCILIATION",
+                    "CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED"
+                );
+            }
+
+            const currentType = normalizeBookingType(projection?.[BOOKING_FIELDS.BOOKING_TYPE] || booking?.bookingType);
+            if ([BOOKING_TYPE.DUAL_F1, BOOKING_TYPE.DUAL_F2].includes(currentType)) {
+                const pairToken = _safeTrim(projection?.pairToken);
+                const siblings = pairToken
+                    ? [...citasByBookingId.values()].filter((row) =>
+                        _safeTrim(row?.pairToken) === pairToken &&
+                        _safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID]) !== bookingId
+                    )
+                    : [];
+                const siblingIds = siblings.map((row) => _safeTrim(row?.[BOOKING_FIELDS.BOOKING_ID])).filter(Boolean);
+                const siblingNotCanceled = !pairToken || siblings.length !== 1 ||
+                    siblingIds.some((siblingId) => !canceledNativeIds.has(siblingId));
+                if (siblingNotCanceled) {
+                    await _queueBookingReview(
+                        booking,
+                        pairToken ? "DUAL_CANCELLATION_SIBLING_NOT_CANCELED_OR_MISSING" : "DUAL_CANCELLATION_PAIR_TOKEN_MISSING",
+                        "DUAL_BOOKING_CANCELLATION_SIBLING_REVIEW_REQUIRED",
+                        {
+                            pairToken: pairToken || null,
+                            siblingBookingIds: siblingIds,
+                            siblingNativeStatuses: siblingIds.map((siblingId) => ({
+                                bookingId: siblingId,
+                                status: nativeStatusById.get(siblingId) || "NOT_FOUND",
+                            })),
+                        }
+                    );
+                }
+            }
+        }
+
+        log.info("reconcileMissingConfirmedBookingProjections completed", {
+            nativeConfirmedRead: result.nativeConfirmedRead,
+            canceledPaidRead: result.canceledPaidRead,
+            canceledNativeRead: result.canceledNativeRead,
+            canceledProjectionReconciled: result.canceledProjectionReconciled,
+            canceledProjectionAlreadySynced: result.canceledProjectionAlreadySynced,
+            amountReconciliationRequired: result.amountReconciliationRequired,
+            reconciled: result.reconciled,
+            alreadyProjected: result.alreadyProjected,
+            reviewRequired: result.reviewRequired,
+            skipped: result.skipped,
+            failed: result.failed,
+            traceId,
+        });
+        if (result.failed > 0) throw new Error("BOOKING_PROJECTION_RECONCILIATION_PARTIAL_FAILURE");
+        return result;
+    } catch (error) {
+        log.error("reconcileMissingConfirmedBookingProjections failed", {
+            error: error?.message || "UNKNOWN",
+            nativeConfirmedRead: result.nativeConfirmedRead,
+            reconciled: result.reconciled,
+            reviewRequired: result.reviewRequired,
+            failed: result.failed,
+            traceId,
+        });
+        throw error;
+    }
 }

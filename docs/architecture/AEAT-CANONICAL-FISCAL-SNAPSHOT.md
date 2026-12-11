@@ -1,0 +1,36 @@
+# AEAT — contrato de Snapshot Fiscal Canónico v1
+
+## Alcance
+Módulo puro `src/backend/aeatFiscalSnapshot.js`. No lee Wix ni CMS, no escribe ledgers, no numera, no firma, no genera QR y no remite a AEAT. La conexión a writers queda expresamente fuera de Fase 1.
+
+## Autoridad de datos
+- Emisor: singleton `MapaStaff._id=CONFIG_SISTEMA_FISCAL` y `recordType=CONFIG_SISTEMA`.
+- Sistema informático: campos del mismo singleton MapaStaff/CONFIG_SISTEMA_FISCAL (`taxId`, `legalName`, `sistemaInformaticoNombre`, `idSistemaInformatico`, `verifactuVersion`, `numeroInstalacion` y flags booleanas).
+- Líneas, importes, descuentos, tipos IVA y referencias: DTO normalizado por backend desde `TransaccionesTPV`, Wix eCom Orders o Bookings.
+- Destinatario F1: NIF y razón social procedentes de servidor, con `validated=true` tras validación fiscal real.
+- El módulo exige `source.serverResolved=true` y rechaza campos no declarados. La marca es un contrato entre módulos backend; no constituye por sí sola una prueba criptográfica de procedencia.
+
+## Convención monetaria de entrada
+Todos los importes son céntimos enteros seguros. `grossAmountCents` es el importe de línea con IVA incluido y antes del descuento. `discountGrossCents` es el descuento asignado por servidor a esa línea, también IVA incluido. El módulo descuenta primero descuento y anticipo para comprobar el neto de línea. La base imponible y la cuota IVA se reciben ya calculadas por el servidor desde el pedido/transacción y deben sumar exactamente ese neto; el módulo no recalcula impuestos ni aplica redondeos propios. El tipo IVA explícito de la línea se conserva y no hay tipo por defecto. Solo acepta 0, 4, 10 y 21 % en puntos básicos.
+
+`irpfRateBps` y `surchargeRateBps` son opcionales; su ausencia equivale a cero. La retención y el recargo se calculan solo si la línea los declara expresamente. La retención se conserva separada en el snapshot.
+
+## F1/F2
+- `HAIRDRESSING` y `RETAIL_CONSUMER`: límite 300.000 céntimos IVA incluido.
+- `GENERAL`: límite 40.000 céntimos IVA incluido.
+- Se emite F1 cuando se solicita factura completa con destinatario validado o se supera el límite; si no hay destinatario válido, se rechaza.
+- En los demás casos se clasifica F2. Los datos de CRM no solicitados no se incorporan al destinatario F2.
+
+## Anticipos de reserva
+`BOOKING_ADVANCE` emite una factura independiente por el importe cobrado en el anticipo. `BOOKING_SETTLEMENT` exige una factura de anticipo emitida y asignaciones por línea (`advanceAppliedCents`); verifica que el anticipo pertenece a la misma reserva y que la aplicación no supera su importe. El importe final se calcula solo sobre el resto pendiente, evitando duplicar el anticipo.
+
+## Devoluciones y anulaciones
+- Reembolso de factura F2 emitida: rectificativa R5.
+- Reembolso de factura F1 emitida: rectificativa R1.
+- Ambas se marcan `TipoRectificativa=I` y referencian la factura original. El importe rectificativo se representa con signo negativo.
+- `RegistroAnulacion` solo se produce mediante `FORMAL_CANCELLATION` con `formalCancellation=true` y referencia a factura emitida.
+- `originalInvoice.operationDate` se conserva de forma opcional en `canceledInvoice` cuando la fuente la aporta. ConsultaLR utiliza esa fecha para `PeriodoImputacion`; si no existe, aplica el fallback AEAT a `issueDate`.
+- Aperturas, cambios, retiradas, cierres Z, movimientos internos y registros QA se excluyen.
+
+## Inmutabilidad y límites
+El snapshot y sus subobjetos se congelan recursivamente. Los hashes históricos de MovimientosCaja y LibroAsientosContablesDetalle no se leen ni modifican. El mapper devuelve un contrato de datos para el builder, pero no llama al builder ni conecta writers. Los tipos y claves fiscales no declarados se rechazan; no se sustituyen por F1/01/S1 ni por un tipo impositivo supuesto.

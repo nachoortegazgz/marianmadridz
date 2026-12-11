@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Marian Madrid — Propietaria</title>
+  <style>
+    :root {
+      --bg:#f7f8fa; --surface:#fff; --ink:#23272f; --muted:#69707c;
+      --line:#e6e9ed; --line-strong:#bac1ca; --soft:#f1f4f6;
+      --accent:#aa8756; --accent-hover:#8d6b3e; --accent-soft:#f7efe4; --accent-ink:#725226;
+      --navy:#273543; --navy-2:#1f2a35;
+      --hero-start:#222c39; --hero-mid:#34485a; --hero-end:#596c7a;
+      --success:#1d6b4e; --success-hover:#15523b; --success-soft:#eaf6ef;
+      --warning:#9b671a; --warning-soft:#fff4df;
+      --danger:#b00020; --danger-hover:#8f001a; --danger-soft:#fff5f5;
+      --info:#1f4e79; --info-soft:#eaf2fb;
+      --shadow:0 16px 38px rgba(31,40,52,.07);
+      --shadow-sm:0 8px 20px rgba(31,40,52,.03);
+      --r-sm:8px; --r-md:14px; --r-lg:20px; --r-pill:999px;
+      --font-serif:Georgia,"Times New Roman",serif;
+      --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      --font-mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(170,135,86,.48);outline-offset:2px}
+
+    .widget-container{width:100%;max-width:1220px;margin:0 auto;padding:clamp(14px,3vw,34px)}
+
+    .hero{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:20px;padding:clamp(22px,4vw,36px);border:1px solid var(--line);border-radius:var(--r-lg);background:linear-gradient(118deg,var(--hero-start) 0%,var(--hero-mid) 62%,var(--hero-end) 100%);color:#fff;box-shadow:var(--shadow)}
+    .hero-eyebrow{margin:0 0 8px;color:#d8c39f;font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:0;color:#fff;font-family:var(--font-serif);font-size:clamp(30px,4vw,44px);font-weight:500;line-height:1.05;letter-spacing:-.03em}
+    .subtitle{max-width:650px;margin:10px 0 0;color:#e1e6ea;font-size:13.5px}
+    .role-badge{display:inline-flex;align-items:center;justify-content:center;min-width:130px;padding:9px 14px;border:1px solid rgba(255,255,255,.22);border-radius:var(--r-pill);background:rgba(255,255,255,.11);color:#fff;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+
+    .banner{padding:12px 16px;margin-bottom:16px;border-radius:10px;font-size:13px;display:none;font-weight:600;line-height:1.45}
+    .banner.error{background:var(--danger-soft);border:1px solid #ffd6d6;color:var(--danger)}
+    .banner.info{background:var(--success-soft);border:1px solid #cbe9d6;color:var(--success)}
+    .banner.warn{background:var(--warning-soft);border:1px solid #f6dfb8;color:var(--warning)}
+
+    .panel{border:1px solid var(--line);border-radius:15px;background:var(--surface);box-shadow:var(--shadow-sm);padding:20px;margin-bottom:20px}
+    .panel-title{font-size:15px;font-weight:800;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .panel-title .badge{padding:2px 8px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent-ink);font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+    .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    @media(max-width:600px){.row{grid-template-columns:1fr}}
+
+    .form-group{margin-bottom:12px}
+    .form-group label{display:block;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:#4a5568;margin-bottom:5px}
+    .form-group input,.form-group select,.form-group textarea{width:100%;min-height:40px;padding:8px 12px;border:1px solid #d9dde3;border-radius:var(--r-sm);font-size:13px;background:#fff;color:var(--ink);outline:none}
+    .form-group textarea{resize:vertical;min-height:60px}
+    .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(39,53,67,.12)}
+
+    .btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:42px;border:1px solid transparent;background:var(--navy);color:#fff;font-size:11.5px;font-weight:850;text-transform:uppercase;letter-spacing:.05em;border-radius:var(--r-sm);margin-top:6px;transition:background-color .15s}
+    .btn:hover{background:var(--navy-2)}
+    .btn:disabled{cursor:not-allowed;opacity:.55}
+    .btn-outline{background:transparent;border-color:var(--line-strong);color:#34404d}
+    .btn-outline:hover{background:var(--soft);border-color:var(--navy)}
+    .btn-success{background:var(--success)}.btn-success:hover{background:var(--success-hover)}
+    .btn-danger{background:var(--danger)}.btn-danger:hover{background:var(--danger-hover)}
+    .btn-accent{background:var(--accent)}.btn-accent:hover{background:var(--accent-hover)}
+    .btn-group{display:flex;gap:8px;flex-wrap:wrap}
+    .btn-group .btn{flex:1 1 140px}
+
+    .table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+    .table th{text-align:left;padding:10px 12px;background:var(--soft);color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+    .table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+    .scroll{max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+
+    /* ── Estado caja ── */
+    .state-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+    .state-item{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+    .state-label{color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+    .state-value{display:block;margin-top:4px;font-family:var(--font-serif);font-size:20px;font-weight:500}
+    .cash-detail{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    .cash-detail-title{font-size:12px;font-weight:900;margin-bottom:8px;color:var(--ink)}
+    .cash-detail-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:11px}
+    .cash-detail-row:last-child{border-bottom:0}
+    .cash-detail-label{color:var(--muted);font-weight:800}
+    .cash-detail-value{overflow-wrap:anywhere;color:var(--ink)}
+    .cash-hash{font-family:var(--font-mono);font-size:10px}
+
+    .footer{margin-top:24px;text-align:center;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+  </style>
+</head>
+<body>
+  <div class="widget-container">
+    <header class="hero">
+      <div>
+        <p class="hero-eyebrow">Administracion</p>
+        <h1>Panel Marian Madrid</h1>
+        <p class="subtitle" id="userInfo">Sesion activa: Marian | PROPIETARIA</p>
+      </div>
+      <span class="role-badge" id="roleBadge">PROPIETARIA</span>
+    </header>
+
+    <div class="banner error" id="errorBanner"></div>
+    <div class="banner info" id="infoBanner"></div>
+    <div class="banner warn" id="warnBanner"></div>
+
+    <!-- ══════════════════ CAJA ══════════════════ -->
+    <section class="panel" id="cashPanel">
+      <div class="panel-title">Caja</div>
+      <div class="state-grid">
+        <div class="state-item"><span class="state-label">Saldo</span><span class="state-value" id="cashSaldo">--</span></div>
+        <div class="state-item"><span class="state-label">Operaciones</span><span class="state-value" id="cashOps">--</span></div>
+        <div class="state-item"><span class="state-label">Jornada</span><span class="state-value" id="cashDiaKey">--</span></div>
+      </div>
+      <div class="state-grid" aria-label="Acumulados de cobros de la sesión">
+        <div class="state-item"><span class="state-label">Neto efectivo</span><span class="state-value" id="cashSessionCash">--</span><span class="state-label" id="cashSessionCashCount">-- tickets</span></div>
+        <div class="state-item"><span class="state-label">Neto tarjeta</span><span class="state-value" id="cashSessionCard">--</span><span class="state-label" id="cashSessionCardCount">-- tickets</span></div>
+        <div class="state-item"><span class="state-label">Neto Bizum</span><span class="state-value" id="cashSessionBizum">--</span><span class="state-label" id="cashSessionBizumCount">-- tickets</span></div>
+      </div>
+      <div class="cash-detail" id="cashSessionMeta">
+        <div class="cash-detail-title">Sesión de caja</div>
+        <div id="cashSessionMetaBody">Sin datos de sesión.</div>
+      </div>
+      <div class="cash-detail" id="cashLastOperation">
+        <div class="cash-detail-title">Última operación</div>
+        <div id="cashLastOperationBody">Sin operaciones registradas en esta sesión.</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline" id="btnRefreshCash" type="button">Refrescar</button>
+        <button class="btn btn-danger" id="btnZClosing" type="button">Cierre Z Diario</button>
+      </div>
+      <div id="cashTicket" style="display:none;margin-top:14px;padding:14px;border:1px dashed var(--line-strong);border-radius:10px;background:#fffefb;font-family:var(--font-mono);font-size:11.5px;line-height:1.6;"></div>
+    </section>
+
+    <!-- ══════════════════ FISCAL ══════════════════ -->
+    <section class="panel" id="fiscalPanel">
+      <div class="panel-title">Resumen fiscal</div>
+      <div class="row">
+        <div class="form-group"><label>Año</label><input type="number" id="fiscalYear" min="2024" max="2099" /></div>
+        <div class="form-group"><label>Trimestre</label>
+          <select id="fiscalQuarter">
+            <option value="1">T1</option><option value="2">T2</option>
+            <option value="3">T3</option><option value="4">T4</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn" id="btnFiscalSummary" type="button">Resumen trimestral</button>
+        <button class="btn btn-outline" id="btnFiscalBook" type="button">Libro registro facturas</button>
+      </div>
+      <div id="fiscalResult" style="margin-top:14px;padding:14px;background:var(--soft);border-radius:10px;font-size:12px;color:var(--muted);">—</div>
+    </section>
+
+    <!-- ══════════════════ CAPA EXTERNA ══════════════════ -->
+    <section class="panel" id="documentsPanel">
+      <div class="panel-title">Capa externa · Registro de integración <span class="badge">SHAREPOINT PENDIENTE</span></div>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.6;">
+        Prepara el paquete trimestral y registra su evento en RegistroIntegracion. El outbox es append-only.
+        El transporte Microsoft Graph/SharePoint todavía no está configurado: esta acción no envía archivos.
+      </p>
+      <div class="btn-group" style="margin-bottom:8px;">
+        <button class="btn btn-accent" id="btnCreateSnapshot" type="button">Preparar paquete y añadir a cola</button>
+        <button class="btn btn-outline" id="btnLoadPrepared" type="button">Actualizar cola</button>
+      </div>
+      <div id="externalDeliveryStatus" style="margin:10px 0;padding:12px;border-radius:10px;background:var(--warning-soft);color:var(--warning);font-size:12px;">
+        Estado de transporte: se comprobará la configuración Graph al actualizar la cola.
+      </div>
+      <div class="scroll">
+        <table class="table">
+          <thead><tr><th>Evento</th><th>Periodo</th><th>Estado</th><th>Intentos</th><th>Acción</th></tr></thead>
+          <tbody id="documentsBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--muted);">Pulsa "Actualizar cola"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">Marian Madrid | Peluqueria y Estetica</footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MESSAGE_TYPES = {
+        READY:'MM_READY', CONTEXT:'MM_CONTEXT',
+        CASHIER_STATE:'CASHIER_STATE', CASHIER_STATE_RES:'CASHIER_STATE_RES',
+        Z_CLOSING:'Z_CLOSING', Z_CLOSING_RES:'Z_CLOSING_RES',
+        FISCAL_SUMMARY:'FISCAL_SUMMARY', FISCAL_SUMMARY_RES:'FISCAL_SUMMARY_RES',
+        FISCAL_BOOK:'FISCAL_BOOK', FISCAL_BOOK_RES:'FISCAL_BOOK_RES',
+        EXTERNAL_EVENTS:'EXTERNAL_EVENTS', EXTERNAL_EVENTS_RES:'EXTERNAL_EVENTS_RES',
+        EXTERNAL_PREPARE:'EXTERNAL_PREPARE', EXTERNAL_PREPARE_RES:'EXTERNAL_PREPARE_RES',
+        EXTERNAL_DELIVER:'EXTERNAL_DELIVER', EXTERNAL_DELIVER_RES:'EXTERNAL_DELIVER_RES',
+      };
+
+      const VALID_TYPES = new Set(Object.values(MESSAGE_TYPES));
+
+      const PARENT_ORIGIN_ALLOWLIST = Object.freeze([
+        'https://marianmadrid.es',
+        'https://www.marianmadrid.es'
+      ]);
+      const TRUSTED_WIX_PARENT_SUFFIXES = Object.freeze([
+        '.wix.com',
+        '.wixsite.com',
+        '.editorx.com',
+        '.parastorage.com'
+      ]);
+      function isTrustedParentOrigin(candidate) {
+        try {
+          const parsed = new URL(candidate);
+          if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+          const origin = parsed.origin.toLowerCase();
+          const hostname = parsed.hostname.toLowerCase();
+          return PARENT_ORIGIN_ALLOWLIST.includes(origin) ||
+            TRUSTED_WIX_PARENT_SUFFIXES.some((suffix) =>
+              hostname === suffix.slice(1) || hostname.endsWith(suffix)
+            );
+        } catch (_) {
+          return false;
+        }
+      }
+      function resolveParentOrigin() {
+        const candidates = [window.location?.ancestorOrigins?.[0], document.referrer];
+        for (const candidate of candidates) {
+          if (!candidate) continue;
+          try {
+            const origin = new URL(candidate).origin;
+            if (origin && origin !== 'null' && isTrustedParentOrigin(origin)) return origin;
+          } catch (_) {}
+        }
+        return null;
+      }
+      let PARENT_ORIGIN = resolveParentOrigin();
+      function createHandshakeNonce() {
+        const cryptoApi = window.crypto;
+        if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+          throw new Error('ADMIN_SECURE_RANDOM_UNAVAILABLE');
+        }
+        const bytes = new Uint8Array(24);
+        cryptoApi.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      }
+      const HANDSHAKE_NONCE = createHandshakeNonce();
+      let traceId = 'admin_widget_' + Date.now().toString(36);
+      let bridgeId = '';
+      let messageSequence = 0;
+      let contextData = null;
+      let fallbackTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+      const errorBanner=$('errorBanner'), infoBanner=$('infoBanner'), warnBanner=$('warnBanner');
+      const userInfo=$('userInfo'), roleBadge=$('roleBadge');
+
+
+
+
+      const cashSaldo=$('cashSaldo'), cashOps=$('cashOps'), cashDiaKey=$('cashDiaKey');
+      const cashSessionCash=$('cashSessionCash'), cashSessionCard=$('cashSessionCard'), cashSessionBizum=$('cashSessionBizum');
+      const cashSessionCashCount=$('cashSessionCashCount'), cashSessionCardCount=$('cashSessionCardCount'), cashSessionBizumCount=$('cashSessionBizumCount');
+      const cashSessionMetaBody=$('cashSessionMetaBody'), cashLastOperationBody=$('cashLastOperationBody');
+      const btnRefreshCash=$('btnRefreshCash'), btnZClosing=$('btnZClosing'), cashTicket=$('cashTicket');
+
+      const fiscalYear=$('fiscalYear'), fiscalQuarter=$('fiscalQuarter'), fiscalResult=$('fiscalResult');
+      const btnFiscalSummary=$('btnFiscalSummary'), btnFiscalBook=$('btnFiscalBook');
+
+      const btnLoadPrepared=$('btnLoadPrepared'), btnCreateSnapshot=$('btnCreateSnapshot'), documentsBody=$('documentsBody');
+      const externalDeliveryStatus=$('externalDeliveryStatus');
+      let activeExternalRequest = false;
+      let activeDeliveryButton = null;
+      let externalTransportConfigured = false;
+
+
+      function isSafeMessageId(value) {
+        return typeof value === 'string' &&
+          value.length > 0 &&
+          value.length <= 160 &&
+          /^[a-zA-Z0-9._:-]+$/.test(value);
+      }
+
+      function send(type, payload={}) {
+        try {
+          if (!PARENT_ORIGIN) {
+            const originError = new Error('ADMIN_PARENT_ORIGIN_UNAVAILABLE');
+            originError.code = 'ADMIN_PARENT_ORIGIN_UNAVAILABLE';
+            throw originError;
+          }
+          messageSequence += 1;
+          const messageId = 'admin-' + Date.now().toString(36) + '-' + messageSequence.toString(36);
+          window.parent.postMessage({
+            version: 1,
+            type,
+            messageId,
+            requestId: messageId,
+            ...(bridgeId ? { bridgeId } : {}),
+            payload: { ...payload, traceId }
+          }, PARENT_ORIGIN);
+        } catch (error) {
+          console.error('[admin-widget] No se pudo enviar mensaje al controlador Velo.', error);
+          if (type === MESSAGE_TYPES.EXTERNAL_PREPARE) {
+            activeExternalRequest = false;
+            setLoading(btnCreateSnapshot, false);
+          }
+          if (type === MESSAGE_TYPES.EXTERNAL_EVENTS) setLoading(btnLoadPrepared, false);
+          if (type === MESSAGE_TYPES.EXTERNAL_DELIVER) {
+            activeExternalRequest = false;
+            if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
+            activeDeliveryButton = null;
+          }
+          err('No se pudo comunicar con el controlador de administración. Recarga la página y conserva el traceId.');
+        }
+      }
+      function err(m){errorBanner.textContent=m;errorBanner.style.display='block';infoBanner.style.display='none';warnBanner.style.display='none';}
+      function info(m){infoBanner.textContent=m;infoBanner.style.display='block';errorBanner.style.display='none';warnBanner.style.display='none';}
+      function warn(m){warnBanner.textContent=m;warnBanner.style.display='block';errorBanner.style.display='none';infoBanner.style.display='none';}
+      function clearBanners(){errorBanner.style.display='none';infoBanner.style.display='none';warnBanner.style.display='none';}
+
+      function setLoading(btn, loading) {
+        if (!btn) return;
+        if (loading) {
+          if (!btn.dataset.original) btn.dataset.original = btn.textContent;
+          btn.disabled = true; btn.textContent = 'Procesando…';
+        } else {
+          btn.disabled = false; btn.textContent = btn.dataset.original || btn.textContent;
+        }
+      }
+
+      function createOperationUuid() {
+        if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') return null;
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+        return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' +
+          hex.slice(16, 20) + '-' + hex.slice(20);
+      }
+
+      function downloadTextFile(filename, content, mimeType) {
+        const blob = new Blob([String(content || '')], { type: mimeType || 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function money(v) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return '--';
+        return new Intl.NumberFormat('es-ES',{style:'currency',currency:contextData?.currencyCode||'EUR'}).format(n);
+      }
+
+        /* ── Caja ── */
+      function appendDetailRow(parent, label, value, className) {
+        const row = document.createElement('div');
+        row.className = 'cash-detail-row';
+        const key = document.createElement('span');
+        key.className = 'cash-detail-label';
+        key.textContent = label;
+        const val = document.createElement('span');
+        val.className = 'cash-detail-value' + (className ? ' ' + className : '');
+        val.textContent = value == null || value === '' ? '—' : String(value);
+        row.append(key, val);
+        parent.appendChild(row);
+      }
+      function formatInstant(value) {
+        if (!value) return '—';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('es-ES', {
+          dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Europe/Madrid'
+        }).format(date);
+      }
+      function renderCashier(state) {
+        if (!state) {
+          btnZClosing.disabled = true;
+          cashSaldo.textContent='--'; cashOps.textContent='--'; cashDiaKey.textContent='--';
+          cashSessionCash.textContent='--'; cashSessionCard.textContent='--'; cashSessionBizum.textContent='--';
+          cashSessionCashCount.textContent='-- tickets'; cashSessionCardCount.textContent='-- tickets'; cashSessionBizumCount.textContent='-- tickets';
+          cashSessionMetaBody.textContent='Sin datos de sesión.'; cashLastOperationBody.textContent='Sin operaciones registradas en esta sesión.';
+          return;
+        }
+        btnZClosing.disabled = !['ABIERTA', 'CIERRE_PENDIENTE'].includes(state.cashRegisterStatus);
+        cashSaldo.textContent = money(state.netAmount);
+        cashOps.textContent = Number.isFinite(Number(state.totalOperations)) ? String(state.totalOperations) : '--';
+        cashDiaKey.textContent = state.operationDate || '--';
+
+        const payments = state.sessionPayments || {};
+        const cash = payments.EFECTIVO || {}, card = payments.TARJETA || {}, bizum = payments.BIZUM || {};
+        cashSessionCash.textContent = money(cash.amount);
+        cashSessionCard.textContent = money(card.amount);
+        cashSessionBizum.textContent = money(bizum.amount);
+        cashSessionCashCount.textContent = cash.ticketCount == null ? '— movimientos' : String(Number(cash.ticketCount) || 0) + ' movimientos';
+        cashSessionCardCount.textContent = card.ticketCount == null ? '— movimientos' : String(Number(card.ticketCount) || 0) + ' movimientos';
+        cashSessionBizumCount.textContent = bizum.ticketCount == null ? '— movimientos' : String(Number(bizum.ticketCount) || 0) + ' movimientos';
+
+        cashSessionMetaBody.replaceChildren();
+        appendDetailRow(cashSessionMetaBody, 'Estado de sesión', state.cashRegisterStatus);
+        appendDetailRow(cashSessionMetaBody, 'Responsable apertura', state.openedByName || state.openedBy);
+        appendDetailRow(cashSessionMetaBody, 'Apertura', formatInstant(state.openedAt));
+        appendDetailRow(cashSessionMetaBody, 'Responsable cierre', state.closedByName || state.closedBy);
+        appendDetailRow(cashSessionMetaBody, 'Cierre', formatInstant(state.closedAt));
+        appendDetailRow(cashSessionMetaBody, 'Efectivo neto registrado', money(state.cashAmount));
+        appendDetailRow(cashSessionMetaBody, 'Efectivo esperado', money(state.expectedCash));
+
+        cashLastOperationBody.replaceChildren();
+        const op = state.lastOperation;
+        if (!op) {
+          cashLastOperationBody.textContent = 'El resumen TPV v3 no incluye el detalle de la última operación.';
+          return;
+        }
+        appendDetailRow(cashLastOperationBody, 'Operación', op.movementType);
+        appendDetailRow(cashLastOperationBody, 'Concepto', op.description);
+        appendDetailRow(cashLastOperationBody, 'Operador', op.actor?.verificationStatus === 'VERIFIED_BACKEND'
+          ? (op.actor.displayName || op.actor.resourceId)
+          : 'Autoría no verificada en el registro fuente');
+        appendDetailRow(cashLastOperationBody, 'Fecha y hora', formatInstant(op.operationTimestamp));
+        appendDetailRow(cashLastOperationBody, 'Importe neto', money(op.amount));
+        appendDetailRow(cashLastOperationBody, 'Medio de pago', op.paymentMethod);
+        appendDetailRow(cashLastOperationBody, 'Movimiento fuente', op.movementId, 'cash-hash');
+        appendDetailRow(cashLastOperationBody, 'Secuencia', op.sequenceNumber);
+        appendDetailRow(cashLastOperationBody, 'Huella', op.hash, 'cash-hash');
+        appendDetailRow(cashLastOperationBody, 'Huella anterior', op.previousRecordHash, 'cash-hash');
+        appendDetailRow(cashLastOperationBody, 'Firma', op.digitalSignature, 'cash-hash');
+        appendDetailRow(cashLastOperationBody, 'Traza', op.traceId, 'cash-hash');
+      }
+      function renderTicket(t) {
+        if (!t) { cashTicket.style.display='none'; cashTicket.replaceChildren(); return; }
+        cashTicket.style.display = 'block';
+        cashTicket.replaceChildren();
+        const appendLine = (value, style) => {
+          const line = document.createElement('div');
+          if (style) line.style.cssText = style;
+          line.textContent = String(value);
+          cashTicket.appendChild(line);
+        };
+        appendLine(t.title || 'TICKET', 'text-align:center;font-weight:900;text-transform:uppercase');
+        if (t.ticketNumber) appendLine('Nº: ' + t.ticketNumber);
+        if (t.concept) appendLine('Concepto: ' + t.concept);
+        if (t.amount != null) appendLine('Importe: ' + money(t.amount));
+        if (t.expectedByPaymentMethod && typeof t.expectedByPaymentMethod === 'object') {
+          appendLine('--- Esperado por medio ---');
+          for (const [method, amount] of Object.entries(t.expectedByPaymentMethod)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
+        if (t.secondCount && typeof t.secondCount === 'object') {
+          if (t.firstCount && typeof t.firstCount === 'object') {
+            appendLine('--- Primer conteo ---');
+            for (const [method, amount] of Object.entries(t.firstCount)) {
+              appendLine(method + ': ' + money(amount));
+            }
+          }
+          appendLine('--- Conteo definitivo ---');
+          for (const [method, amount] of Object.entries(t.secondCount)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        } else if (t.breakdown && typeof t.breakdown === 'object') {
+          appendLine('--- Conteo definitivo ---');
+          for (const [method, amount] of Object.entries(t.breakdown)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
+        if (t.differenceByPaymentMethod && typeof t.differenceByPaymentMethod === 'object') {
+          appendLine('--- Diferencia por medio ---');
+          for (const [method, amount] of Object.entries(t.differenceByPaymentMethod)) {
+            appendLine(method + ': ' + money(amount));
+          }
+        }
+        if (t.cashWithdrawn != null) appendLine('Efectivo retirado: ' + money(t.cashWithdrawn));
+        if (t.fundCash != null) appendLine('Fondo restante: ' + money(t.fundCash));
+        if (t.countReconciliationStatus) appendLine('Conciliación: ' + t.countReconciliationStatus);
+        if (t.differenceReason) appendLine('Observaciones: ' + t.differenceReason);
+        if (t.traceId) appendLine('Traza: ' + t.traceId);
+        if (t.fiscalFingerprint) appendLine('Huella fiscal: ' + t.fiscalFingerprint);
+      }
+      btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
+      function parsePromptAmount(raw) {
+        let value = String(raw ?? '').trim().replace(/\s+/g, '');
+        if (value.includes(',') && value.includes('.')) {
+          value = value.lastIndexOf(',') > value.lastIndexOf('.')
+            ? value.replace(/\./g, '').replace(',', '.')
+            : value.replace(/,/g, '');
+        } else if (value.includes(',')) {
+          value = value.replace(',', '.');
+        } else if (/^\d{1,3}(?:\.\d{3})+$/.test(value)) {
+          value = value.replace(/\./g, '');
+        }
+        const amount = Number(value);
+        return Number.isFinite(amount) && amount >= 0 ? amount : null;
+      }
+
+      function promptZCount({ attempt, cashWithdrawnDefault = '0,00', reasonDefault = '' }) {
+        const methods = [
+          ['EFECTIVO', 'Efectivo'],
+          ['TARJETA', 'Tarjeta'],
+          ['BIZUM', 'Bizum'],
+          ['BONO', 'Bono'],
+          ['TARJETA_REGALO', 'Tarjeta regalo'],
+          ['OTROS', 'Otros']
+        ];
+        const countedByPaymentMethod = {};
+        for (const [key, label] of methods) {
+          const raw = window.prompt(
+            (attempt === 2 ? 'SEGUNDO CONTEO · ' : 'PRIMER CONTEO · ') +
+              'Importe contado de ' + label + ' en euros (ej. 300,00):'
+          );
+          if (raw === null) return null;
+          const amount = parsePromptAmount(raw);
+          if (amount === null) {
+            err('El importe contado de ' + label + ' no es válido.');
+            return null;
+          }
+          countedByPaymentMethod[key] = amount;
+        }
+        const rawWithdrawal = window.prompt(
+          'Efectivo que se retira del cajón (ej. 200,00):',
+          String(cashWithdrawnDefault)
+        );
+        if (rawWithdrawal === null) return null;
+        const cashWithdrawn = parsePromptAmount(rawWithdrawal);
+        if (cashWithdrawn === null) {
+          err('El efectivo a retirar debe ser un importe válido igual o superior a cero.');
+          return null;
+        }
+        const differenceReason = window.prompt('Observaciones del cierre (opcional):', reasonDefault);
+        if (differenceReason === null) return null;
+        return { countedByPaymentMethod, cashWithdrawn, differenceReason: differenceReason.trim() };
+      }
+
+      btnZClosing.addEventListener('click', () => {
+        const cashierState = contextData?.cashierState || {};
+        const sessionId = String(cashierState.sessionId || '').trim();
+        if (!sessionId || !['ABIERTA', 'CIERRE_PENDIENTE'].includes(cashierState.cashRegisterStatus)) {
+          err('No hay una sesión TPV v3 abierta o pendiente de segundo conteo. Actualiza el estado de caja.');
+          return;
+        }
+        const attempt = cashierState.closePending === true ||
+          cashierState.cashRegisterStatus === 'CIERRE_PENDIENTE' ? 2 : 1;
+        const form = promptZCount({ attempt });
+        if (!form) return;
+        const idempotencyKey = createOperationUuid();
+        if (!idempotencyKey) {
+          err('No se pudo generar una clave segura para el cierre. Recarga la página e inténtalo de nuevo.');
+          return;
+        }
+        if (!confirm('¿Confirmas el ' + (attempt === 2 ? 'segundo conteo y cierre Z' : 'primer conteo del cierre Z') +
+          ' de la sesión ' + sessionId + '?')) return;
+        setLoading(btnZClosing, true);
+        send(MESSAGE_TYPES.Z_CLOSING, {
+          sessionId,
+          countedByPaymentMethod: form.countedByPaymentMethod,
+          cashWithdrawn: form.cashWithdrawn,
+          countAttempt: attempt,
+          differenceReason: form.differenceReason,
+          idempotencyKey
+        });
+      });
+
+      /* ── Fiscal ── */
+      function renderFiscal(data) {
+        if (!data) { fiscalResult.textContent = '—'; return; }
+        fiscalResult.textContent = JSON.stringify(data, null, 2);
+      }
+      btnFiscalSummary.addEventListener('click', () => {
+        const year = Number(fiscalYear.value), quarter = Number(fiscalQuarter.value);
+        if (!year || !quarter) return warn('Indica año y trimestre.');
+        setLoading(btnFiscalSummary, true);
+        send(MESSAGE_TYPES.FISCAL_SUMMARY, { year, quarter });
+      });
+      btnFiscalBook.addEventListener('click', () => {
+        const year = Number(fiscalYear.value), quarter = Number(fiscalQuarter.value);
+        if (!year || !quarter) return warn('Indica año y trimestre.');
+        setLoading(btnFiscalBook, true);
+        send(MESSAGE_TYPES.FISCAL_BOOK, { year, quarter });
+      });
+
+      /* ── Documentos ── */
+      function renderDocuments(items) {
+        documentsBody.replaceChildren();
+        const rows = Array.isArray(items) ? items : [];
+        const verifiedArtifactIds = new Set(rows
+          .filter((event) => event?.eventType === 'C3_PACKAGE_VERIFIED')
+          .map((event) => String(event?.payload?.artifactId || ''))
+          .filter(Boolean));
+        if (rows.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.style.textAlign = 'center';
+          td.style.color = 'var(--muted)';
+          td.textContent = 'No hay eventos C3 en la cola.';
+          tr.appendChild(td);
+          documentsBody.appendChild(tr);
+          return;
+        }
+        rows.forEach((event) => {
+          const payload = event && event.payload && typeof event.payload === 'object' ? event.payload : {};
+          const tr = document.createElement('tr');
+          const values = [
+            String(event.eventId || '—').slice(0, 12),
+            payload.year && payload.quarter ? String(payload.year) + '-T' + String(payload.quarter) : '—',
+            String(event.deliveryStatus || '—'),
+            String(Number.isSafeInteger(Number(event.deliveryAttempts)) ? Number(event.deliveryAttempts) : 0)
+          ];
+          values.forEach((value) => {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.appendChild(td);
+          });
+          const actionCell = document.createElement('td');
+          const artifactId = String(payload.artifactId || '');
+          if (event.eventType === 'C3_PACKAGE_PREPARED' &&
+              event.deliveryStatus === 'PENDING' &&
+              !verifiedArtifactIds.has(artifactId)) {
+            if (externalTransportConfigured && /^[a-f0-9]{64}$/.test(artifactId)) {
+              const deliverButton = document.createElement('button');
+              deliverButton.type = 'button';
+              deliverButton.className = 'btn btn-outline';
+              deliverButton.textContent = 'Enviar y verificar';
+              deliverButton.addEventListener('click', () => {
+                if (activeExternalRequest) return;
+                activeExternalRequest = true;
+                activeDeliveryButton = deliverButton;
+                setLoading(deliverButton, true);
+                send(MESSAGE_TYPES.EXTERNAL_DELIVER, { artifactId });
+              });
+              actionCell.appendChild(deliverButton);
+            } else {
+              actionCell.textContent = 'Configurar Graph';
+            }
+          } else {
+            actionCell.textContent = event.eventType === 'C3_PACKAGE_VERIFIED' ? 'Verificado' : '—';
+          }
+          tr.appendChild(actionCell);
+          documentsBody.appendChild(tr);
+        });
+      }
+      btnLoadPrepared.addEventListener('click', () => {
+        setLoading(btnLoadPrepared, true);
+        send(MESSAGE_TYPES.EXTERNAL_EVENTS, { limit: 25 });
+      });
+      btnCreateSnapshot.addEventListener('click', () => {
+        const year = Number(fiscalYear.value);
+        const quarter = Number(fiscalQuarter.value);
+        if (!Number.isInteger(year) || year < 2000 || year > 2100 ||
+            !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
+          err('Selecciona un ejercicio y trimestre válidos en el panel fiscal.');
+          return;
+        }
+        if (activeExternalRequest) return;
+        if (!window.confirm('Se preparará el paquete y se añadirá un evento append-only a RegistroIntegracion. No se enviará a SharePoint. ¿Continuar?')) return;
+        activeExternalRequest = true;
+        setLoading(btnCreateSnapshot, true);
+        send(MESSAGE_TYPES.EXTERNAL_PREPARE, { year, quarter });
+      });
+
+      /* ── Contexto ── */
+      function applyContext(ctx) {
+        contextData = ctx || {};
+        const memberName = contextData.memberName || 'Marian';
+        const roleLabel = contextData.roleLabel || 'PROPIETARIA';
+        userInfo.textContent = `Sesion activa: ${memberName} | ${roleLabel}`;
+        roleBadge.textContent = roleLabel;
+
+        if (contextData.cashierState) renderCashier(contextData.cashierState);
+
+        // Fechas por defecto
+        const today = contextData.today || new Intl.DateTimeFormat('sv-SE', { timeZone: contextData.timeZone || 'Europe/Madrid' }).format(new Date());
+        const year = Number(today.slice(0, 4));
+        fiscalYear.value = year;
+
+        // Visibilidad por flags
+        const flags = {
+          cash: contextData.enableCashier !== false,
+          fiscal: contextData.enableFiscal !== false,
+          documents: contextData.enableDocuments !== false
+        };
+        $('cashPanel').style.display = flags.cash ? 'block' : 'none';
+        $('fiscalPanel').style.display = flags.fiscal ? 'block' : 'none';
+        $('documentsPanel').style.display = flags.documents ? 'block' : 'none';
+
+        // Cargas iniciales
+        if (flags.cash) send(MESSAGE_TYPES.CASHIER_STATE, {});
+
+        if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+        clearBanners();
+      }
+
+      /* ── Respuestas ── */
+      function handleResponse(msg) {
+        const type = String(msg.type || '').toUpperCase();
+        const payload = msg.payload || {};
+        const data = payload.data, error = payload.error, status = payload.status;
+        const ok = status === 'SUCCESS';
+
+        switch (type) {
+          case 'CASHIER_STATE_RES':
+            if (ok) {
+              if (contextData) contextData.cashierState = data;
+              renderCashier(data);
+            } else {
+              err(error?.message || 'No se pudo consultar el estado de caja.');
+            }
+            break;
+          case 'Z_CLOSING_RES':
+            setLoading(btnZClosing, false);
+            if (ok && data?.recountRequired === true) {
+              const differenceSummary = Object.entries(data.differenceByPaymentMethod || {})
+                .map(([method, amount]) => method + ': ' + money(amount))
+                .join(' · ');
+              info('El primer conteo no coincide. Diferencias: ' + differenceSummary +
+                '. La caja queda bloqueada hasta completar el segundo conteo.');
+              const second = promptZCount({
+                attempt: 2,
+                cashWithdrawnDefault: String(Number(data.cashWithdrawn || 0).toFixed(2)).replace('.', ','),
+                reasonDefault: data.differenceReason || ''
+              });
+              if (!second) {
+                send(MESSAGE_TYPES.CASHIER_STATE, {});
+                break;
+              }
+              const secondKey = createOperationUuid();
+              if (!secondKey) {
+                err('No se pudo generar una clave segura para el segundo conteo. Recarga y continúa desde la sesión pendiente.');
+                send(MESSAGE_TYPES.CASHIER_STATE, {});
+                break;
+              }
+              if (!confirm('¿Confirmas el segundo conteo completo de los seis medios de pago?')) {
+                send(MESSAGE_TYPES.CASHIER_STATE, {});
+                break;
+              }
+              setLoading(btnZClosing, true);
+              send(MESSAGE_TYPES.Z_CLOSING, {
+                sessionId: data.sessionId,
+                countedByPaymentMethod: second.countedByPaymentMethod,
+                cashWithdrawn: second.cashWithdrawn,
+                countAttempt: 2,
+                differenceReason: second.differenceReason,
+                idempotencyKey: secondKey
+              });
+              break;
+            }
+            if (ok && data?.closed === true) {
+              info('Cierre Z TPV v3 completado.');
+              renderTicket({
+                title: 'TICKET Z',
+                ticketNumber: data?.reportId,
+                concept: 'Cierre de sesión ' + String(data?.sessionId || ''),
+                amount: data?.countedCash,
+                breakdown: data?.countedByPaymentMethod,
+                firstCount: data?.firstCountedByPaymentMethod,
+                secondCount: data?.secondCountedByPaymentMethod,
+                differenceReason: data?.differenceReason,
+                expectedByPaymentMethod: data?.expectedByPaymentMethod,
+                differenceByPaymentMethod: data?.differenceByPaymentMethod,
+                cashWithdrawn: data?.cashWithdrawn,
+                fundCash: data?.fundCash,
+                countReconciliationStatus: data?.countReconciliationStatus,
+                traceId: payload.traceId || msg.traceId || null
+              });
+              send(MESSAGE_TYPES.CASHIER_STATE, {});
+            } else if (!ok) {
+              err(error?.message || 'Error en Cierre Z.');
+            } else {
+              err('El backend no confirmó el cierre Z.');
+            }
+            break;
+          case 'FISCAL_SUMMARY_RES':
+            setLoading(btnFiscalSummary, false);
+            if (ok) renderFiscal(data);
+            else err(error?.message || 'Error al obtener resumen fiscal.');
+            break;
+          case 'FISCAL_BOOK_RES':
+            setLoading(btnFiscalBook, false);
+            if (ok) renderFiscal(data);
+            else err(error?.message || 'Error al obtener libro registro.');
+            break;
+          case 'EXTERNAL_EVENTS_RES':
+            setLoading(btnLoadPrepared, false);
+            if (ok) {
+              renderDocuments(data?.items || []);
+              const items = data?.items || [];
+              const verifiedIds = new Set(items.filter((item) => item.eventType === 'C3_PACKAGE_VERIFIED').map((item) => String(item?.payload?.artifactId || '')));
+              const pending = items.filter((item) => item.eventType === 'C3_PACKAGE_PREPARED' && item.deliveryStatus === 'PENDING' && !verifiedIds.has(String(item?.payload?.artifactId || ''))).length;
+              externalTransportConfigured = data?.transport?.configured === true;
+              const missingSecrets = Array.isArray(data?.transport?.missingSecrets) ? data.transport.missingSecrets : [];
+              if (externalDeliveryStatus) externalDeliveryStatus.textContent =
+                'Eventos C3: ' + String(data?.totalCount ?? items.length) +
+                ' · Verificados: ' + verifiedIds.size + ' · Pendientes: ' + pending +
+                (externalTransportConfigured ? ' · Configuración Graph completa; conectividad se verifica al enviar.' :
+                  ' · PENDIENTE DE CONFIGURACIÓN: ' + (missingSecrets.length ? missingSecrets.join(', ') : 'secrets no disponibles') + '.');
+            } else err(error?.message || 'No se pudo consultar RegistroIntegracion.');
+            break;
+          case 'EXTERNAL_PREPARE_RES':
+            setLoading(btnCreateSnapshot, false);
+            activeExternalRequest = false;
+            if (ok) {
+              const manifest = data?.manifest || {};
+              const duplicate = data?.outbox?.duplicate === true;
+              info((duplicate ? 'El evento ya existía (reintento idempotente). ' : 'Paquete preparado y evento añadido a RegistroIntegracion. ') +
+                'ID: ' + String(manifest.exportId || '—') + '. Actualiza la cola para comprobar Graph y habilitar el envío verificado.');
+              if (externalDeliveryStatus) externalDeliveryStatus.textContent =
+                'PREPARADO · Outbox persistido · Pendiente de comprobación de configuración y envío SharePoint.';
+              setLoading(btnLoadPrepared, true);
+              send(MESSAGE_TYPES.EXTERNAL_EVENTS, { limit: 25 });
+            } else {
+              err(error?.message || 'No se pudo preparar el paquete ni registrar el evento.');
+            }
+            break;
+          case 'EXTERNAL_DELIVER_RES':
+            activeExternalRequest = false;
+            if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
+            activeDeliveryButton = null;
+            if (ok) {
+              info('Archivo entregado y checksum SHA-256 verificado mediante lectura desde SharePoint.');
+              if (externalDeliveryStatus) externalDeliveryStatus.textContent =
+                'VERIFICADO · ' + String(data?.fileName || 'Paquete C3') + ' · SHA-256 confirmado.';
+              setLoading(btnLoadPrepared, true);
+              send(MESSAGE_TYPES.EXTERNAL_EVENTS, { limit: 25 });
+            } else {
+              err(error?.message || 'No se pudo completar y verificar la entrega en SharePoint.');
+              if (externalDeliveryStatus) externalDeliveryStatus.textContent =
+                'ENTREGA NO CONFIRMADA · ' + String(error?.code || 'C3_DELIVERY_FAILED');
+            }
+            break;
+        }
+      }
+
+      window.addEventListener('message', (e) => {
+        const msg = e?.data || {};
+        const type = String(msg.type || '').trim().toUpperCase();
+        if (!type || !VALID_TYPES.has(type)) return;
+        if (e.source !== window.parent || msg.version !== 1) return;
+        const incomingOrigin = String(e.origin || '');
+        if (incomingOrigin && incomingOrigin !== 'null') {
+          if (!isTrustedParentOrigin(incomingOrigin)) return;
+          if (PARENT_ORIGIN && incomingOrigin !== PARENT_ORIGIN) return;
+          PARENT_ORIGIN = incomingOrigin;
+        } else if (!PARENT_ORIGIN) {
+          return;
+        }
+        if (type === MESSAGE_TYPES.READY) return;
+        if (!isSafeMessageId(msg.messageId) || !isSafeMessageId(msg.requestId)) return;
+        if (type === MESSAGE_TYPES.CONTEXT) {
+          const incomingBridgeId = String(msg.bridgeId || '').trim();
+          const context = msg.payload || {};
+          if (!incomingBridgeId ||
+              context.nonce !== HANDSHAKE_NONCE ||
+              context.component !== 'htmlAdmin' ||
+              context.protocolVersion !== 1) return;
+          bridgeId = incomingBridgeId;
+          applyContext(context);
+          return;
+        }
+        if (!bridgeId || String(msg.bridgeId || '') !== bridgeId) return;
+        handleResponse(msg);
+      });
+
+      send(MESSAGE_TYPES.READY, {
+        component: 'htmlAdmin',
+        protocolVersion: 1,
+        nonce: HANDSHAKE_NONCE,
+        traceId
+      });
+      setTimeout(() => {
+        if (!contextData) send(MESSAGE_TYPES.READY, {
+          component: 'htmlAdmin',
+          protocolVersion: 1,
+          nonce: HANDSHAKE_NONCE,
+          traceId
+        });
+      }, 600);
+      setTimeout(() => {
+        if (!contextData) send(MESSAGE_TYPES.READY, {
+          component: 'htmlAdmin',
+          protocolVersion: 1,
+          nonce: HANDSHAKE_NONCE,
+          traceId
+        });
+      }, 1800);
+
+      fallbackTimer = setTimeout(() => {
+        if (!contextData) {
+          console.warn('[admin-widget] MM_CONTEXT no recibido, aplicando defaults');
+          // Fallback fail-closed: no activar funciones que dependen de un
+          // contexto/contrato backend que no ha llegado.
+          applyContext({
+            roleLabel: 'CONTEXTO NO DISPONIBLE',
+            enableCashier: false,
+            enableFiscal: false,
+            enableDocuments: false,
+            timeZone: 'Europe/Madrid',
+            currencyCode: 'EUR'
+          });
+          warn('No se ha recibido el contexto autorizado desde Velo. Las funciones quedan deshabilitadas.');
+        }
+      }, 3000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+# Independent AEAT TEST_EXTERNAL transport stack.
+# This Blueprint is intentionally not auto-applied. The first sync requires
+# explicit review and approval in Render. No production endpoint or secrets are defined.
+envVarGroups:
+  - name: mm-aeat-gateway-test-common
+    envVars:
+      - key: AEAT_GATEWAY_ENVIRONMENT
+        value: TEST_EXTERNAL
+      - key: PAYLOAD_FERNET_KEY
+        generateValue: true
+  - name: mm-aeat-gateway-test-api-auth
+    envVars:
+      - key: GATEWAY_KEY_ID
+        value: wix-test
+      - key: GATEWAY_HMAC_SECRET
+        generateValue: true
+
+databases:
+  - name: mm-aeat-gateway-test-db
+    databaseName: mm_aeat_gateway_test
+    plan: 0.1c-256mb
+    region: frankfurt
+    diskSizeGB: 15
+    storageAutoscalingEnabled: false
+    ipAllowList: []
+
+services:
+  - type: web
+    name: mm-aeat-gateway-test-api
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: services/aeat_gateway/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: off
+    healthCheckPath: /healthz
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - fromGroup: mm-aeat-gateway-test-common
+      - fromGroup: mm-aeat-gateway-test-api-auth
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mm-aeat-gateway-test-db
+          property: connectionString
+
+  - type: worker
+    name: mm-aeat-gateway-test-worker
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: services/aeat_gateway/Dockerfile
+    dockerContext: .
+    dockerCommand: python -m services.aeat_gateway.worker
+    autoDeployTrigger: off
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - fromGroup: mm-aeat-gateway-test-common
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mm-aeat-gateway-test-db
+          property: connectionString
+      - key: AEAT_CLIENT_CERT_FILE
+        value: /etc/secrets/aeat-test-client.crt
+      - key: AEAT_CLIENT_KEY_FILE
+        value: /etc/secrets/aeat-test-client.key

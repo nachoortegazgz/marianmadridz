@@ -9,8 +9,7 @@ SCOPE: tests only. Never imported by production code. G10 ASCII strict.
 =============================================================================
 */
 
-import { pathToFileURL } from 'node:url';
-import { fileURLToPath, pathToFileURL as p2u } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
 
@@ -42,6 +41,7 @@ export const wixDataMock = _selfBind({
   _store: new Map(),          // collectionName -> array of items
   _calls: [],                 // audit trail of operations
   _findErrors: new Map(),      // test-only: collection -> forced find error
+  _insertErrors: new Map(),    // test-only: collection -> forced insert error
   _seed(collection, items) {
     // JSON round-trip would serialize Date instances to ISO strings and
     // break date comparisons in queries (.lt/_createdDate). Revive ISO
@@ -59,6 +59,7 @@ export const wixDataMock = _selfBind({
     this._store.clear();
     this._calls.length = 0;
     this._findErrors.clear();
+    this._insertErrors.clear();
   },
   query(collection) {
     const rows = () => this._store.get(collection) || [];
@@ -224,6 +225,8 @@ export const wixDataMock = _selfBind({
   },
   insert: async (collection, item) => {
     wixDataMock._calls.push({ op: 'insert', collection });
+    const forcedError = wixDataMock._insertErrors.get(collection);
+    if (forcedError) throw forcedError;
     const rows = wixDataMock._store.get(collection) || [];
     // LH-07 (fix derivado de tests 2026-10-14, BCORE-LOCK/TX): el SDK real
     // rechaza inserts cuyo _id ya existe con WDE0023 "Item already exists"
@@ -356,6 +359,10 @@ export const mocks = {
     if (!globalThis.__mmMembersState) globalThis.__mmMembersState = { _current: null };
     return globalThis.__mmMembersState;
   },
+  get auth() {
+    if (!globalThis.__mmAuthState) globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: "UNKNOWN", subjectId: "" } };
+    return globalThis.__mmAuthState;
+  },
   logger: {
     info: () => {}, warn: () => {}, error: () => {}, debug: () => {},
     _calls: [],
@@ -371,7 +378,7 @@ export const mocks = {
 // del modulo mockeado (LH-08): webMethod necesita conocer su propio modulo
 // para construir wrappers nombrados que consulten webMethodOverrides.
 const genericStubSource = (moduleKey) => `
-import { webMethodOverrides, sdkNamespaceState } from ${JSON.stringify(p2u(path.join(BACKEND_DIR, 'tests/loader.mjs')).href)};
+import { webMethodOverrides, sdkNamespaceState } from ${JSON.stringify(pathToFileURL(path.join(BACKEND_DIR, 'tests/loader.mjs')).href)};
 const MODULE_KEY = ${JSON.stringify(moduleKey)};
 const fnProxy = new Proxy(function () {}, {
   get: (t, p) => {
@@ -405,16 +412,9 @@ export const webMethod = (...args) => {
   return fns.length ? fns[fns.length - 1] : (handlerFn) => handlerFn;
 };
 export const Permissions = { Admin: 'ADMIN', SiteMember: 'MEMBER', Public: 'PUBLIC', Anyone: 'ANYONE' };
-// LH-24 (fix derivado de tests 2026-10-14): security/horario/citasManager
-// post-R0-02 usan currentMember.getMember() (API v2), no members.
-// getCurrentMember(). El stub devolvia fnProxy inapelable -> getMember()
-// resolvia a undefined y los guards negaban acceso en TODOS los flujos E2E.
-// Ahora delega en el mismo estado mutable __mmMembersState (mocks.members._current)
-// con shape defensivo SDK v2: { member } segun contrato de security.js SEC-R3-03.
-const _membersMockStateLH24 = globalThis.__mmMembersState || (globalThis.__mmMembersState = { _current: null });
-export const currentMember = {
-  getMember: async () => ({ member: _membersMockStateLH24._current }),
-};
+// @wix/members SDK contract: members.getCurrentMember() returns the current
+// member object (or null/undefined when no member identity is available).
+// The shared mutable state is exposed by the members mock below.
 export const locations = fnProxy;
 export const bookingsBackend = fnProxy;
 export const paymentsBackend = fnProxy;
@@ -426,7 +426,12 @@ export const crypto = fnProxy;
 // mocks.members._current to a member object or null. State lives in
 // globalThis so the stub factory and the test file share one reference.
 const membersMockState = globalThis.__mmMembersState || (globalThis.__mmMembersState = { _current: null });
-export const members = { getCurrentMember: async () => membersMockState._current };
+export const members = {
+  getCurrentMember: async () => {
+    if (membersMockState._error) throw membersMockState._error;
+    return membersMockState._current;
+  },
+};
 // LH-18b (E2E flows suite): secrets por nombre con override mutable. El stub
 // generico se evalua UNA vez por specifier, asi que un valor fijo no permite
 // al test configurar claves fiscales validas (>=32 chars) para @wix/secrets
@@ -434,10 +439,17 @@ export const members = { getCurrentMember: async () => membersMockState._current
 // '_default' para nombres no registrados.
 const secretsState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: 'mock-secret' });
 export const secrets = {
-  getSecretValue: async (name) => (secretsState._map[name] !== undefined ? secretsState._map[name] : secretsState._default),
+  getSecretValue: async (name) => {
+    if (secretsState._error) throw secretsState._error;
+    return { value: secretsState._map[name] !== undefined ? secretsState._map[name] : secretsState._default };
+  },
 };
-// auth.elevate (@wix/essentials): identidad, igual que elevate (ver abajo).
-export const auth = { elevate: (fn) => fn };
+// Shared @wix/essentials auth mock for token identity and elevation.
+const authMockState = globalThis.__mmAuthState || (globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: 'UNKNOWN', subjectId: '' } });
+export const auth = {
+  elevate: (fn) => fn,
+  getTokenInfo: async () => authMockState._tokenInfo,
+};
 // Named SDK exports imported by backend code (offline stubs):
 // LH-10 (fix derivado de tests 2026-10-14, RES-DUAL/RSF/BAL/DAYS): los
 // namespaces SDK importados como 'import { availabilityTimeSlots } from
@@ -467,6 +479,11 @@ const _makeNamespaceStub = (rootName) => new Proxy({}, {
 });
 export const availabilityTimeSlots = _makeNamespaceStub('availabilityTimeSlots');
 export const extendedBookings = _makeNamespaceStub('extendedBookings');
+export const catalogVersioning = _makeNamespaceStub('catalogVersioning');
+export const products = _makeNamespaceStub('products');
+export const inventory = _makeNamespaceStub('inventory');
+export const productsV3 = _makeNamespaceStub('productsV3');
+export const inventoryItemsV3 = _makeNamespaceStub('inventoryItemsV3');
 // LH-21 (fix derivado de tests 2026-10-14): 'bookings' es un NAMESPACE real
 // en el SDK (@wix/bookings -> bookings.staff.getStaff/listStaff, consumidos
 // por backend/staff.js v9). Antes se hardcodeaba a fnProxy: cualquier acceso
@@ -533,6 +550,55 @@ for (const _name of ['createBooking', 'getBooking', 'updateBooking', 'listBookin
   });
 }
 export const bookings = _bookingsRoot;
+// Official @wix/bookings Services API. Resolve getService mocks lazily so
+// tests can configure the native onlineBooking gate before each saga call.
+const _currentServicesRootMock = (name) => {
+  const nsKey = MODULE_KEY + '::services';
+  const ns = nsKey in sdkNamespaceState ? sdkNamespaceState[nsKey]
+    : ('services' in sdkNamespaceState) ? sdkNamespaceState['services']
+    : null;
+  if (ns && typeof ns[name] === 'function') return ns[name];
+  const direct = MODULE_KEY + '::services::' + name;
+  if (direct in sdkNamespaceState && typeof sdkNamespaceState[direct] === 'function') {
+    return sdkNamespaceState[direct];
+  }
+  const short = 'services::' + name;
+  if (short in sdkNamespaceState && typeof sdkNamespaceState[short] === 'function') {
+    return sdkNamespaceState[short];
+  }
+  return null;
+};
+const _servicesRoot = {};
+for (const _name of ['getService']) {
+  Object.defineProperty(_servicesRoot, _name, {
+    value: async (...args) => {
+      const method = _currentServicesRootMock(_name);
+      if (method) return method(...args);
+      const error = new Error('Missing @wix/bookings services mock: ' + _name);
+      error.code = 'MISSING_SDK_MOCK';
+      throw error;
+    },
+    enumerable: true,
+    configurable: true,
+  });
+}
+export const services = _servicesRoot;
+const _currentAddOnsMock = (name) => {
+  const direct = MODULE_KEY + '::addOns::' + name;
+  if (direct in sdkNamespaceState && typeof sdkNamespaceState[direct] === 'function') return sdkNamespaceState[direct];
+  const short = 'addOns::' + name;
+  if (short in sdkNamespaceState && typeof sdkNamespaceState[short] === 'function') return sdkNamespaceState[short];
+  return null;
+};
+export const addOns = {
+  queryAddOns: async (...args) => {
+    const method = _currentAddOnsMock('queryAddOns');
+    if (method) return method(...args);
+    const error = new Error('Missing @wix/bookings addOns mock: queryAddOns');
+    error.code = 'MISSING_SDK_MOCK';
+    throw error;
+  },
+};
 // Official @wix/bookings Staff Members API. Methods resolve the current mock
 // lazily because test fixtures are installed after ESM module evaluation.
 const _staffMembersMethods = new Map();
@@ -587,8 +653,89 @@ export const contactsV5 = new Proxy({}, {
     return _contactsV5Methods.get(name);
   },
 });
-export const checkout = fnProxy;
-export const orders = fnProxy;
+const _cartV2Methods = new Map();
+const _currentCartV2Mock = () => {
+  const keys = [MODULE_KEY + '::cartV2', '@wix/ecom::cartV2', 'ecom::cartV2', 'cartV2'];
+  for (const key of keys) {
+    if (key in sdkNamespaceState) return sdkNamespaceState[key];
+  }
+  return null;
+};
+export const cartV2 = new Proxy({}, {
+  get: (_target, property) => {
+    if (property === 'then') return undefined;
+    const name = String(property);
+    if (!_cartV2Methods.has(name)) {
+      _cartV2Methods.set(name, (...args) => {
+        const namespace = _currentCartV2Mock();
+        const method = namespace && namespace[name];
+        if (typeof method !== 'function') {
+          const error = new Error('Missing @wix/ecom cartV2 mock: ' + name);
+          error.code = 'MISSING_ECOM_CART_V2_MOCK';
+          throw error;
+        }
+        return method(...args);
+      });
+    }
+    return _cartV2Methods.get(name);
+  },
+});
+// Wix eCommerce Orders namespace: lazy delegation keeps auth.elevate(orders.getOrder)
+ // bound to the live mock even when the module is imported before the test seeds it.
+const _ordersRootMethods = new Map();
+const _currentOrdersRootMock = (name) => {
+  const namespace = sdkNamespaceState[MODULE_KEY + '::orders'] || sdkNamespaceState['orders'] || null;
+  if (namespace && typeof namespace[name] === 'function') return namespace[name];
+  const directKey = MODULE_KEY + '::orders::' + name;
+  if (typeof sdkNamespaceState[directKey] === 'function') return sdkNamespaceState[directKey];
+  return null;
+};
+export const orders = new Proxy({}, {
+  get: (_target, property) => {
+    if (property === 'then') return undefined;
+    const name = String(property);
+    if (!_ordersRootMethods.has(name)) {
+      _ordersRootMethods.set(name, (...args) => {
+        const method = _currentOrdersRootMock(name);
+        if (typeof method !== 'function') {
+          const error = new Error('Missing @wix/ecom orders mock: ' + name);
+          error.code = 'MISSING_ECOM_ORDERS_MOCK';
+          throw error;
+        }
+        return method(...args);
+      });
+    }
+    return _ordersRootMethods.get(name);
+  },
+});
+const _orderTransactionsMethods = new Map();
+const _currentOrderTransactionsMock = (name) => {
+  const namespace = sdkNamespaceState[MODULE_KEY + '::orderTransactions'] ||
+    sdkNamespaceState['@wix/ecom::orderTransactions'] ||
+    sdkNamespaceState['orderTransactions'] || null;
+  if (namespace && typeof namespace[name] === 'function') return namespace[name];
+  const directKey = MODULE_KEY + '::orderTransactions::' + name;
+  if (typeof sdkNamespaceState[directKey] === 'function') return sdkNamespaceState[directKey];
+  return null;
+};
+export const orderTransactions = new Proxy({}, {
+  get: (_target, property) => {
+    if (property === 'then') return undefined;
+    const name = String(property);
+    if (!_orderTransactionsMethods.has(name)) {
+      _orderTransactionsMethods.set(name, (...args) => {
+        const method = _currentOrderTransactionsMock(name);
+        if (typeof method !== 'function') {
+          const error = new Error('Missing @wix/ecom orderTransactions mock: ' + name);
+          error.code = 'MISSING_ECOM_ORDER_TRANSACTIONS_MOCK';
+          throw error;
+        }
+        return method(...args);
+      });
+    }
+    return _orderTransactionsMethods.get(name);
+  },
+});
 export const elevate = fnProxy;
 export const createClient = () => fnProxy;
 export const getSecret = async () => "mock-secret";
@@ -625,15 +772,12 @@ const mod = new Proxy({ default: fnProxy }, handler);
 export default mod.default;
 `;
 
-/* LH-01 (fix derivado de tests 2026-10-13): dataAccess.js usa la API v2
-   ({ query(dataCollectionId, { filter, sort }, opts) }) mientras el builder
-   legacy usa la v1 (query(col).eq().find()). Ambos confluyen en el mismo
-   store del mock. Este adaptador v2 traduce filtros MongoQL ($eq/$ne/$gt/
-   $gte/$lt/$lte/$in/$nin/$hasSome/$startsWith y composicion $and) al motor
-   de filtrado ya verificado del mock, para que los purga-crons (que van por
-   dataLegacyAdapter -> dataAccess) operen offline con las mismas filas. */
+/* SDK @wix/data mock. Its query() uses the chainable Velo-compatible builder
+   implemented by wixDataMock, so offline tests exercise the same query/filter/
+   sort/pagination contract as the production adapter. */
+
 const WIX_DATA_V2_SOURCE = `
-import { wixDataMock as m } from ${JSON.stringify(p2u(path.join(BACKEND_DIR, 'tests/loader.mjs')).href.replace(/\\\\/g, '/'))};
+import { wixDataMock as m } from ${JSON.stringify(pathToFileURL(path.join(BACKEND_DIR, 'tests/loader.mjs')).href.replace(/\\\\/g, '/'))};
 
 const cmpValue = (v) => (v instanceof Date ? v.getTime() : v);
 const startsWithStr = (s, p) => String(s ?? '').startsWith(String(p));
@@ -734,7 +878,7 @@ function applyV2Sort(items, sort) {
 // (p.ej. WEBHOOK_EVENT append-only, ADR-05) bloquea el borrado real.
 // Se importa data.js de forma estatica: no hay ciclo porque data.js solo
 // importa dataAccess (resuelto aqui por este modulo), nunca @wix/data.
-import * as DATA_HOOKS from ${JSON.stringify(p2u(path.join(BACKEND_DIR, 'data.js')).href.replace(/\\\\/g, '/'))};
+import * as DATA_HOOKS from ${JSON.stringify(pathToFileURL(path.join(BACKEND_DIR, 'data.js')).href.replace(/\\\\/g, '/'))};
 
 const COLLECTION_PLAIN = {
   ControlOperativo: 'ControlOperativo',
@@ -743,9 +887,6 @@ const COLLECTION_PLAIN = {
   HistoricoCierresZ: 'HistoricoCierresZ',
   RegistrosHorariosStaff: 'RegistrosHorariosStaff',
   CajaActual: 'CajaActual',
-  LibroAsientosContablesDetalle: 'LibroAsientosContablesDetalle',
-  MovimientosInventario: 'MovimientosInventario',
-  InventarioStockVenta: 'InventarioStockVenta',
 };
 
 function _hookName(col, phase) {
@@ -761,6 +902,11 @@ async function _runHook(name, ...args) {
 
 export const items = {
   get: (col, id) => m.get(col, id),
+  async count(col, options = {}) {
+    const q = m.query(col);
+    if (options.filter) q.filter(options.filter);
+    return q.count();
+  },
   async insert(col, entity) {
     await _runHook(_hookName(col, 'beforeInsert'), entity);
     return m.insert(col, entity);
@@ -780,53 +926,172 @@ export const items = {
     await _runHook(_hookName(col, 'beforeRemove'), row);
     return m.remove(col, idOrObj);
   },
-  async query(col, request = {}, opts = {}) {
-    m._calls.push({ op: 'query_v2', collection: col });
-    const all = m._store.get(col) || [];
-    let its = applyV2Filter(all, request.filter);
-    its = applyV2Sort(its, request.sort);
-    const offset = Number(request.offset) || 0;
-    const limit = Number(request.limit ?? opts.limit ?? 30);
-    const page = its.slice(offset, offset + limit);
-    // LH-20: resultado v2 fiel al SDK — items + pagingMetadata Y los
-    // helpers de paginacion v1 (hasNext()/next()) que usan los callers
-    // legacy como el batch ledger de cajas (cierre Z). next() re-ejecuta
-    // la consulta con offset desplazado, igual que el SDK real.
-    const mkPage = (off) => {
-      const pg = its.slice(off, off + limit);
-      return {
-        items: pg,
-        pagingMetadata: { count: pg.length, total: its.length, offset: off, hasNext: off + pg.length < its.length },
-        hasNext: () => off + pg.length < its.length,
-        next: async () => mkPage(off + pg.length),
-      };
-    };
-    void all;
-    return mkPage(offset);
+  query: async (col, queryRequest, options) => {
+    const q = m.query(col);
+    if (!queryRequest) return q;
+    if (queryRequest.filter) q.filter(queryRequest.filter);
+    for (const spec of (queryRequest.sort || [])) {
+      const field = spec.fieldName || spec.field || '';
+      if (!field) continue;
+      if (String(spec.order || spec.direction || 'ASC').toUpperCase() === 'DESC') q.descending(field);
+      else q.ascending(field);
+    }
+    const paging = queryRequest.paging || {};
+    if (Number.isFinite(Number(paging.limit))) q.limit(Number(paging.limit));
+    if (Number.isFinite(Number(paging.offset)) && Number(paging.offset) > 0) q.skip(Number(paging.offset));
+    const result = await q.find(options || {});
+    return { ...result, totalCount: result.totalCount ?? result.total };
   },
-  queryReferencedItems: (col, id, field) => m.queryReferencedItems(col, id, field),
+  filter() {
+    const builder = {
+      _condition: {},
+      eq(field, value) {
+        this._condition[field] = { $eq: value };
+        return this;
+      },
+    };
+    return builder;
+  },
+  bulkPatch(col, itemIds) {
+    const ids = Array.isArray(itemIds) ? itemIds : [itemIds];
+    const modifications = [];
+    const operation = {
+      setField(field, value) {
+        modifications.push({ action: "SET_FIELD", fieldPath: field, value });
+        return operation;
+      },
+      incrementField(field, by) {
+        modifications.push({ action: "INCREMENT_FIELD", fieldPath: field, value: by });
+        return operation;
+      },
+      removeField(field) {
+        modifications.push({ action: "REMOVE_FIELD", fieldPath: field });
+        return operation;
+      },
+      appendToArray(field, value) {
+        modifications.push({ action: "APPEND_TO_ARRAY", fieldPath: field, value });
+        return operation;
+      },
+      removeFromArray(field, value) {
+        modifications.push({ action: "REMOVE_FROM_ARRAY", fieldPath: field, value });
+        return operation;
+      },
+      async run(options = {}) {
+        m._calls.push({
+          op: "bulkPatch",
+          collection: col,
+        });
+        const updatedItemIds = [];
+        const errors = [];
+        let skipped = 0;
+        const condition = options.condition?._condition || options.condition?.filter || null;
+
+        for (const id of ids) {
+          const item = await m.get(col, id);
+          if (!item) {
+            errors.push({ code: "WDE0073", item: id, message: "Item not found." });
+            continue;
+          }
+          if (condition && !matchOne(item, condition)) {
+            skipped += 1;
+            continue;
+          }
+
+          const patched = {
+            ...item,
+            ...(item.payload && typeof item.payload === "object"
+              ? { payload: { ...item.payload } }
+              : {}),
+          };
+          for (const modification of modifications) {
+            const field = String(modification.fieldPath || "");
+            if (!field || field.includes(".")) {
+              errors.push({ code: "INVALID_FIELD_PATH", item: id, message: "Mock supports root field paths only." });
+              continue;
+            }
+            if (modification.action === "INCREMENT_FIELD") {
+              patched[field] = Number(patched[field] || 0) + Number(modification.value || 0);
+            } else if (modification.action === "SET_FIELD") {
+              patched[field] = modification.value;
+            } else if (modification.action === "REMOVE_FIELD") {
+              delete patched[field];
+            } else if (modification.action === "APPEND_TO_ARRAY") {
+              patched[field] = [...(Array.isArray(patched[field]) ? patched[field] : []), modification.value];
+            } else if (modification.action === "REMOVE_FROM_ARRAY") {
+              const values = Array.isArray(patched[field]) ? patched[field] : [];
+              const index = values.indexOf(modification.value);
+              if (index >= 0) values.splice(index, 1);
+              patched[field] = values;
+            } else {
+              errors.push({ code: "UNSUPPORTED_PATCH_ACTION", item: id, message: modification.action });
+            }
+          }
+          if (errors.some((entry) => entry.item === id)) continue;
+
+          const hookName = _hookName(col, "beforeUpdate");
+          const hook = hookName ? DATA_HOOKS[hookName] : null;
+          if (typeof hook === "function") {
+            const hookResult = await hook(patched, { original: item });
+            if (hookResult && typeof hookResult === "object") {
+              Object.assign(patched, hookResult);
+            }
+          }
+          // Re-evaluate the server-side condition immediately before commit.
+          // This models Wix bulkPatch's conditional update under concurrent callers.
+          if (condition && !matchOne(item, condition)) {
+            skipped += 1;
+            continue;
+          }
+          Object.assign(item, patched);
+          updatedItemIds.push(id);
+        }
+
+        return { updated: updatedItemIds.length, skipped, errors, updatedItemIds };
+      },
+    };
+    return operation;
+  },
+  bulkInsert: (col, rows, opts) => m.bulkInsert(col, rows, opts),
+  bulkUpdate: (col, rows, opts) => m.bulkUpdate(col, rows, opts),
+  async bulkRemove(col, ids, options = {}) {
+    const itemIds = Array.isArray(ids) ? ids : [ids];
+    const results = [];
+    for (let index = 0; index < itemIds.length; index++) {
+      const id = itemIds[index];
+      const item = await m.get(col, id);
+      if (!item) {
+        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: false, error: { code: 'WDE0073', description: 'Item not found.' } } });
+        continue;
+      }
+      if (options?.condition?.filter && !matchOne(item, options.condition.filter)) {
+        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: false, error: { code: 'WDE0193', description: 'Remove condition not met.' } } });
+        continue;
+      }
+      try {
+        await _runHook(_hookName(col, 'beforeRemove'), item);
+        await m.remove(col, id);
+        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: true } });
+      } catch (error) {
+        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: false, error: { code: error?.code || 'REMOVE_FAILED', description: error?.message || String(error) } } });
+      }
+    }
+    const totalSuccesses = results.filter((entry) => entry.itemMetadata.success).length;
+    return { results, bulkActionMetadata: { totalSuccesses, totalFailures: results.length - totalSuccesses } };
+  },
 };
 export default m;
 `;
 
 const WIX_DATA_SOURCE = `
-import { wixDataMock } from ${JSON.stringify(p2u(path.join(BACKEND_DIR, 'tests/loader.mjs')).href.replace(/\\/g, '/'))};
-// LH-26 (harness, 2026-10-19): dataAccess.js eleva wixData.remove (v1). En
-// Velo real las operaciones elevated disparan IGUALMENTE los hooks de data.js
-// (R2/SSOT-14: elevate no exime hooks). El mock v1 era una poda cruda del
-// store: un cron habria purgado filas OPEN vivas y borrado el ledger
-// WEBHOOK_EVENT offline sin proteccion. Se replica aqui el guard de
-// ControlOperativo_beforeRemove (ADR-05 append-only) en la via v1.
+import { wixDataMock } from ${JSON.stringify(pathToFileURL(path.join(BACKEND_DIR, 'tests/loader.mjs')).href.replace(/\\/g, '/'))};
+// LH-26 (harness): el mock v1 delega la semantica de borrado a los hooks
+// del proyecto. La ventana temporal append-only se configura en internalConfig;
+// no duplicar aqui una politica independiente que diverja del runtime.
 async function _guardedRemove(collection, idOrObj) {
   if (collection === 'ControlOperativo') {
     const id = (idOrObj && typeof idOrObj === 'object') ? idOrObj._id : idOrObj;
-    const rows = wixDataMock._store.get(collection) || [];
-    const row = rows.find((r) => r._id === id);
-    if (row && row.controlType === 'WEBHOOK_EVENT') {
-      const err = new Error('WEBHOOK_EVENT records are append-only.');
-      err.code = 'FISCAL_VIOLATION';
-      throw err;
-    }
+    const row = (wixDataMock._store.get(collection) || []).find((r) => r._id === id);
+    if (row) await DATA_HOOKS.ControlOperativo_beforeRemove(id);
   }
   return wixDataMock.remove(collection, idOrObj);
 }
@@ -840,15 +1105,7 @@ export default wixData;
 
 export async function resolve(specifier, context, nextResolve) {
   if (specifier.startsWith('wix-') || specifier.startsWith('@wix/')) {
-    // LH-26 (fix derivado de tests 2026-10-19): 'wix-secrets-backend' tiene
-    // API legacy getSecret(name) -> Promise<string>. El generic stub lo
-    // resolvio a fnProxy no-awaitable y los flujos E2E de caja fallaban con
-    // CONFIGURACION_FISCAL_INVALIDA aunque el test sembrara __mmSecretsState.
-    // Ahora delega en el MISMO estado mutable que @wix/secrets (secretsState).
-    if (specifier === 'wix-secrets-backend') {
-      return { url: 'mock:wix-secrets-backend', shortCircuit: true };
-    }
-    // Offline harness: every Wix SDK package resolves to the generic stub.
+    // Offline harness: every Wix package resolves to a dedicated or generic stub.
     // wix-data keeps its dedicated in-memory mock below.
     return { url: 'mock:' + specifier, shortCircuit: true };
   }
@@ -878,20 +1135,45 @@ export async function resolve(specifier, context, nextResolve) {
 }
 
 export async function load(url, context, nextLoad) {
-  if (url === 'mock:wix-secrets-backend') {
-    // LH-26: self-contained stub (NO importa loader.mjs: el specifier se
-    // resolveria contra la URL del stub -> autoimport recursiva, ver nota
-    // @wix/essentials). Delega en globalThis.__mmSecretsState, la misma
-    // referencia mutable que usan @wix/secrets y los tests E2E.
-    return {
-      format: 'module',
-      source: [
-        "const state = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: 'mock-secret' });",
-        "export const getSecret = async (name) => (state._map[name] !== undefined ? state._map[name] : state._default);",
-        "export default { getSecret };",
-      ].join('\n'),
-      shortCircuit: true,
-    };
+  // Offline tests execute the same writer code as the deployed runtime.
+  // Only infrastructure adapters are replaced by deterministic in-memory doubles.
+  if (url === 'mock:wix-fetch') {
+    // Offline HTTP destinations are explicit allowlist entries only.
+    // Every destination requires its own test-installed deterministic mock.
+    // Never delegate arbitrary URLs to Node's native fetch.
+    const source = `
+const ALLOWED_HOSTS = new Set([
+  "signer.mock.local",
+  "graph.microsoft.com",
+  "login.microsoftonline.com",
+]);
+export const fetch = async (input, init) => {
+  const rawUrl = typeof input === "string" ? input : input?.url;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error("OFFLINE_FETCH_URL_INVALID");
+  }
+  if (parsed.protocol !== "https:" || !ALLOWED_HOSTS.has(parsed.hostname)) {
+    throw new Error("OFFLINE_EXTERNAL_FETCH_BLOCKED");
+  }
+  const requiredFlag = parsed.hostname === "signer.mock.local"
+    ? "__mmSignerFetchInstalled"
+    : "__mmGraphFetchInstalled";
+  if (globalThis[requiredFlag] !== true) {
+    throw new Error("OFFLINE_FETCH_MOCK_NOT_INSTALLED");
+  }
+  if (typeof globalThis.fetch !== "function") {
+    throw new Error("OFFLINE_FETCH_ADAPTER_UNAVAILABLE");
+  }
+  return globalThis.fetch(input, init);
+};
+// Support both Wix SDK call styles used by the repository: wixFetch(url) and wixFetch.fetch(url).
+fetch.fetch = fetch;
+export default fetch;
+`;
+    return { format: "module", source, shortCircuit: true };
   }
   if (url.startsWith('mock:wix-data') || url === 'mock:@wix/data' || url === 'mock:@wix/essentials') {
     // @wix/data (API v2, usado por dataAccess.js) -> adaptador v2 sobre el
@@ -906,7 +1188,7 @@ export async function load(url, context, nextLoad) {
     // el disco, lo que provocaria autoimport recursiva y un grafo de modulos
     // bifurcado (dos wixDataMock). elevate es pure passthrough: self-contained.
     if (url === 'mock:@wix/essentials') {
-      return { format: 'module', source: 'export const auth = { elevate: (fn) => fn };\nexport default { auth };\n', shortCircuit: true };
+      return { format: 'module', source: 'const state = globalThis.__mmAuthState || (globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: \'UNKNOWN\', subjectId: \'\' } });\nexport const auth = { elevate: (fn) => fn, getTokenInfo: async () => state._tokenInfo };\nexport default { auth };\n', shortCircuit: true };
     }
     return { format: 'module', source: WIX_DATA_SOURCE, shortCircuit: true };
   }

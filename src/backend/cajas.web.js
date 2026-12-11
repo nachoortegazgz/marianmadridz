@@ -1,16 +1,17 @@
 /*
 =============================================================================
 MODULE: backend/cajas.web.js
-VERSION: v5016-ZERO-LEGACY
-REPO: https://github.com/nachoortegazgz/marianmadridXXXXX.git
-RESPONSIBILITY: TPV cashier ledger, daily closures, Veri*factu SHA-256
-                chain integrity, fiscal persistence and PGC projection.
-STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero alias. Cero legacy.
+VERSION: v5016-CANONICAL-READ
+REPO: https://github.com/nachoortegazgz/marianmadridz.git
+RESPONSIBILITY: cashier fiscal ledger, daily Z closures, Veri*factu SHA-256
+                chain integrity and fiscal persistence.
+STANDARDS: G10 ASCII Strict. Cero suppressAuth. WIX_PAYMENTS es el metodo online canonico.
 =============================================================================
 */
 
 import { webMethod, Permissions } from "wix-web-module";
-import { getSecret } from "wix-secrets-backend";
+import { getSecretValue } from "backend/secretAccess";
+import { fetch } from "wix-fetch";
 
 import {
     query as dalQuery,
@@ -27,13 +28,15 @@ import {
     SDK_CONFIG,
     MOVEMENT_TYPE,
     PAYMENT_METHOD,
-    IVA_RATES,
+    CHANNEL_TYPE,
     CASH_REGISTER_STATUS,
     TIPO_FACTURA,
     FISCAL_ROLE,
     CONTROL_TYPE,
-    BOOKING_FIELDS,
-    MOVEMENT_LEGACY_READ_ALIASES,
+    EVENT_TYPE,
+    TPV_LEDGER_SOURCE,
+    TPV_COLLECTIONS,
+    normalizeMovementKeys,
 } from "backend/internalConfig";
 
 import {
@@ -43,17 +46,14 @@ import {
     readMovementHash,
     readTotalAmount,
     readInvoiceType,
-    readOperationDate,
-    readTaxBase,
-    readTaxAmount,
 } from "backend/data";
+import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
+import { queryTpvRecords, latestTpvSession } from "backend/tpv/tpvRepository";
+import { buildVerifactuQrUrl } from "backend/aeatQr";
 
-import { normalizeMovementKeys } from "backend/internalConfig";
-
-export { readInvoiceNumber, readInvoiceIssueDate };
 
 import { SECRETS } from "backend/mmSecrets";
-import { requireCajero, rateLimiter } from "backend/security";
+import { getMyStaffContext, requireCajero, rateLimiter } from "backend/security";
 import { hashSHA256, hashChain } from "backend/securityEngine";
 
 import {
@@ -71,6 +71,14 @@ import { logger } from "backend/logger";
 import { normalizeError } from "backend/booking/bookingCore";
 import { _toPublicError } from "backend/responseUtils";
 import { logAuditEvent } from "backend/audit";
+import {
+    acquireFiscalLedgerLock,
+    allocateFiscalSequence,
+    assertFiscalLedgerLock,
+    getCashRegisterSingleton,
+    releaseFiscalLedgerLock,
+    rollbackFiscalSequence,
+} from "backend/fiscalLedgerLock";
 
 const log = logger;
 
@@ -79,7 +87,54 @@ const log = logger;
 // ============================================================================
 
 const CASH_REGISTER_ID = SINGLETONS.CAJA_PRINCIPAL;
-const CASH_SEQ_ID = SINGLETONS.CAJA_SEQ;
+
+function _effectiveSessionClosedAt(cashRegister) {
+    if (!cashRegister?.closedAt) return null;
+    const closedAt = cashRegister.closedAt instanceof Date
+        ? cashRegister.closedAt
+        : new Date(cashRegister.closedAt);
+    if (Number.isNaN(closedAt.getTime())) {
+        throw new Error("CAJA_SESSION_CLOSED_AT_INVALID");
+    }
+    const openedAt = cashRegister.openedAt instanceof Date
+        ? cashRegister.openedAt
+        : new Date(cashRegister.openedAt || "");
+    if (!Number.isNaN(openedAt.getTime()) && closedAt.getTime() < openedAt.getTime()) {
+        return null;
+    }
+    return closedAt;
+}
+
+function _hasOpenCashierSession(cashRegister) {
+    if (!cashRegister ||
+        _safeTrim(cashRegister.cashRegisterStatus).toUpperCase() !== CASH_REGISTER_STATUS.ABIERTA) return false;
+    const openedAt = cashRegister.openedAt instanceof Date
+        ? cashRegister.openedAt
+        : new Date(cashRegister.openedAt || "");
+    if (Number.isNaN(openedAt.getTime())) return false;
+    try {
+        return !_effectiveSessionClosedAt(cashRegister);
+    } catch {
+        return false;
+    }
+}
+
+function _normalizeSequenceCounters(value) {
+    if (value == null || value === "") return {};
+    let parsed = value;
+    if (typeof value === "string") {
+        try {
+            parsed = JSON.parse(value);
+        } catch {
+            throw new Error("CASH_REGISTER_COUNTERS_JSON_INVALID");
+        }
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("CASH_REGISTER_COUNTERS_JSON_INVALID");
+    }
+    return { ...parsed };
+}
+
 
 const VAT_ACCRUAL_DEVENGADO = "DEVENGADO";
 const VAT_ACCRUAL_ANTICIPADO = "ANTICIPADO";
@@ -88,9 +143,7 @@ const VAT_ACCRUAL_APLICACION_ANTICIPO = "APLICACION_ANTICIPO";
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
 const CAJA_ACTUAL_COL = BUSINESS_COLLECTIONS.CAJA_ACTUAL;
 const HISTORICO_CIERRES_Z_COL = BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z;
-const SERVICIOS_CATALOGO_COL = BUSINESS_COLLECTIONS.SERVICIOS_CATALOGO;
 const CONTROL_OPERATIVO_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
-const LIBRO_ASIENTOS_CONTABLES_DETALLE_COL = BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE;
 
 const LEDGER_SCHEMA_VERSION = "LEDGER_V5_FISCAL";
 const GENESIS_HASH = "0".repeat(64);
@@ -106,26 +159,55 @@ const SIGNER_OPEN_MS = 60000;
 let _signerState = { failures: 0, openUntil: 0 };
 
 const MONTO_OBLIGA_NIF_TERCERO = 300;
-const MONTO_OBLIGA_APROBADOR_Z = 500;
 const MONEY_EPSILON_FISCAL = 0.02;
 
-const LEGACY_ONLINE_ALIAS = "ONLINE";
-const ONLINE_PAYMENT_METHODS = Object.freeze([
-    PAYMENT_METHOD.WIX_PAYMENTS,
-    LEGACY_ONLINE_ALIAS,
-]);
+function _readRequiredLedgerAmount(movement, field, raw = movement?.[field], errorCode = "Z_LEDGER_NUMERIC_FIELD_INVALID") {
+    const validType = typeof raw === "number" ||
+        (typeof raw === "string" && raw.trim() !== "");
+    const amount = validType ? Number(raw) : Number.NaN;
+    if (!Number.isFinite(amount)) {
+        const error = new Error(`${errorCode}:${field}`);
+        error.code = errorCode;
+        error.meta = { field, movementId: movement?._id || null };
+        throw error;
+    }
+    return amount;
+}
 
-export function normalizeLegacyPaymentMethod(raw) {
-    const v = _safeTrim(raw).toUpperCase();
-    if (v === LEGACY_ONLINE_ALIAS) return PAYMENT_METHOD.WIX_PAYMENTS;
-    return v;
+function _readOptionalLedgerAmount(movement, field, errorCode = "FISCAL_NUMERIC_FIELD_INVALID") {
+    const raw = movement?.[field];
+    return raw === undefined || raw === null
+        ? 0
+        : _readRequiredLedgerAmount(movement, field, raw, errorCode);
 }
 
 const STRONG_READ = Object.freeze({ consistencyMode: "strong" });
 
+// CajaActual keys are canonical and shared by sequence and register projections.
+const CAJA_KEYS = Object.freeze({
+    SINGLETON_KEY: "singletonKey",
+    STATUS: "cashRegisterStatus",
+    TOTAL: "netAmount",
+    CASH: "cashAmount",
+    CARD: "cardAmount",
+    OTHER: "otherAmount",
+    OPERATIONS: "salesCount",
+    OPENED_AT: "openedAt",
+    CLOSED_AT: "closedAt",
+    LAST_MOVEMENT_AT: "lastMovementAt",
+    OPENING_CASH: "openingCashAmount",
+});
+
 // ============================================================================
 // HELPERS
 // ============================================================================
+
+function _getSessionDayKey(openedAt) {
+    if (!openedAt) return null;
+    const date = openedAt instanceof Date ? openedAt : new Date(openedAt);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
+}
 
 function _normalizeLinkedBookingIds(value) {
     const values = Array.isArray(value) ? value : String(value || "").split(",");
@@ -133,11 +215,12 @@ function _normalizeLinkedBookingIds(value) {
 }
 
 function _linkedBookingValue(value) {
-    return _normalizeLinkedBookingIds(value).join(",") || null;
+    const ids = _normalizeLinkedBookingIds(value);
+    return ids.length ? ids : null;
 }
 
-function _rateLimitOrThrow(surface, key, traceId) {
-    const rl = rateLimiter({ surface, key });
+async function _rateLimitOrThrow(surface, key, traceId) {
+    const rl = await rateLimiter({ surface, key });
     if (!rl.allowed) {
         const e = new Error(`RATE_LIMITED: retryAfter=${rl.retryAfter}`);
         e.code = "RATE_LIMITED";
@@ -152,7 +235,7 @@ async function _getCachedSecret(name) {
     if (entry && (now - entry.at) < SECRET_CACHE_TTL_MS) {
         return entry.value;
     }
-    const value = await getSecret(name).catch(() => "");
+    const value = await getSecretValue(name);
     _secretCache.set(name, { value, at: now });
     return value;
 }
@@ -163,34 +246,86 @@ export function _invalidateSecretCache() {
 
 async function _queueCompensation(params) {
     const p = params || {};
-    const dedupeKey = `COMP_${p.kind || "FISCAL"}_${p.transactionId || Date.now()}_${Date.now()}`;
-    const record = {
-        _id: `REC_${p.kind || "FISCAL"}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        controlType: CONTROL_TYPE.COMPENSATION,
-        dedupeKey,
-        kind: p.kind || "FISCAL_LEDGER",
+    const kind = p.kind || "FISCAL_LEDGER";
+    const traceId = _safeTrim(p.traceId) || makeTraceId("comp");
+    const origin = p.origin || "FISCAL_RECOVERY";
+    const phase = p.phase || null;
+    const rawBookingIds = Array.isArray(p.bookingIds)
+        ? p.bookingIds
+        : typeof p.bookingIds === "string"
+            ? p.bookingIds.split(",")
+            : [];
+    const bookingIds = [...new Set(rawBookingIds.map((id) => _safeTrim(id)).filter(Boolean))].sort();
+    const hasStableEntity = Boolean(p.transactionId || p.orderId || p.refundId || bookingIds.length > 0);
+    const totalAmount = p.totalAmount === undefined || p.totalAmount === null
+        ? null
+        : _readRequiredLedgerAmount(p, "totalAmount", p.totalAmount, "COMPENSATION_AMOUNT_INVALID");
+    const attempts = p.attempts === undefined || p.attempts === null
+        ? 0
+        : _readRequiredLedgerAmount(p, "attempts", p.attempts, "COMPENSATION_ATTEMPTS_INVALID");
+    if (!Number.isSafeInteger(attempts) || attempts < 0) {
+        const error = new Error("COMPENSATION_ATTEMPTS_INVALID");
+        error.code = "COMPENSATION_ATTEMPTS_INVALID";
+        throw error;
+    }
+    const identity = {
+        kind,
         transactionId: p.transactionId || null,
-        bookingIds: p.bookingIds || null,
         orderId: p.orderId || null,
         refundId: p.refundId || null,
-        totalAmount: Number(p.totalAmount) || 0,
+        bookingIds,
+        phase,
+        origin,
+        totalAmount,
         paymentMethod: p.paymentMethod || null,
-        operationDescription: p.operationDescription || null,
         movementType: p.movementType || null,
+        recoveryProcessor: p.recoveryProcessor || null,
+        recoveryScope: p.recoveryScope || null,
+        fallbackTraceId: hasStableEntity ? null : traceId,
+    };
+    const identityHash = await hashSHA256(_stableSerialize(identity));
+    const record = {
+        _id: `REC_${identityHash}`,
+        controlType: CONTROL_TYPE.COMPENSATION,
+        dedupeKey: `COMP_${identityHash}`,
+        kind,
+        transactionId: p.transactionId || null,
+        orderId: p.orderId || null,
+        refundId: p.refundId || null,
+        ...(totalAmount === null ? {} : { totalAmount }),
+        operationDescription: p.operationDescription || null,
         status: "PENDING_RECOVERY",
-        phase: p.phase || null,
-        origin: p.origin || "FISCAL_RECOVERY",
-        alertRequired: Boolean(p.alertRequired),
-        attempts: Number(p.attempts) || 0,
+        attempts,
         lastError: p.lastError || null,
-        traceId: _safeTrim(p.traceId) || makeTraceId("comp"),
+        traceId,
+        payload: {
+            bookingIds: p.bookingIds || null,
+            paymentMethod: p.paymentMethod || null,
+            movementType: p.movementType || null,
+            phase,
+            origin,
+            alertRequired: Boolean(p.alertRequired),
+            recoveryProcessor: p.recoveryProcessor || null,
+            recoveryScope: p.recoveryScope || null,
+            fiscalPayload: p.fiscalPayload && typeof p.fiscalPayload === "object" &&
+                !Array.isArray(p.fiscalPayload) ? p.fiscalPayload : null,
+        },
         _createdDate: new Date(),
         _updatedDate: new Date(),
     };
-    await dalInsert(CONTROL_OPERATIVO_COL, record);
+    try {
+        const saved = await dalInsert(CONTROL_OPERATIVO_COL, record);
+        return { created: true, duplicate: false, id: saved?._id || record._id };
+    } catch (insertError) {
+        const existing = await dalGet(CONTROL_OPERATIVO_COL, record._id, "strong").catch(() => null);
+        if (existing?.dedupeKey === record.dedupeKey) {
+            return { created: false, duplicate: true, id: record._id };
+        }
+        throw insertError;
+    }
 }
 
-export async function validateFiscalConfig(traceId = "init") {
+async function validateFiscalConfig(traceId = "init") {
     const key = await _getCachedSecret(SECRETS.FISCAL_KEY);
     const nif = await _getCachedSecret(SECRETS.FISCAL_NIF_EMISOR);
     if (!key || key.length < 32) {
@@ -223,7 +358,7 @@ function _formatAEATDate(ymd) {
 function _formatAEATDateTimeMadrid(date) {
     const dt = date instanceof Date ? date : new Date();
     const parts = new Intl.DateTimeFormat("sv-SE", {
-        timeZone: SDK_CONFIG?.TZ || "Europe/Madrid",
+        timeZone: SDK_CONFIG.TZ,
         year: "numeric", month: "2-digit", day: "2-digit",
         hour: "2-digit", minute: "2-digit", second: "2-digit",
         hour12: false,
@@ -243,15 +378,69 @@ function _formatAEATDateTimeMadrid(date) {
     return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${madridOffset}`;
 }
 
-function _buildAEATPayload(movement, generatedAt) {
+// This is the project's internal fiscal-ledger chain payload, not the AEAT v0.1.2
+// hash input. Preserve its exact output to avoid changing existing chain semantics.
+// The official pure AEAT builder remains isolated in backend/aeatHash.js.
+function _manualTransactionFingerprint(movement) {
+    return {
+        totalAmount: Number(movement.totalAmount),
+        paymentMethod: _safeTrim(movement.paymentMethod).toUpperCase(),
+        movementType: _safeTrim(movement.movementType).toUpperCase(),
+        channelType: _safeTrim(movement.channelType).toUpperCase(),
+        tipoImpositivo: Number(movement.tipoImpositivo),
+        lineItems: Array.isArray(movement.lineItems) ? movement.lineItems : [],
+        nifDestinatario: _safeTrim(movement.nifDestinatario).toUpperCase(),
+        recipientLegalName: _cleanText(movement.recipientLegalName || "", 200),
+        isB2B: movement.isB2B === true,
+        tipoFactura: _safeTrim(movement.tipoFactura).toUpperCase(),
+        operationDescription: _cleanText(movement.operationDescription || "", 500),
+    };
+}
+
+async function _matchesManualTransactionReplay(existingMovement, transactionId, requestFingerprint) {
+    const claimId = `LEDGER_TX_${await hashSHA256(transactionId)}`;
+    const existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong").catch(() => null);
+    const existingFingerprint = existingClaim?.payload?.requestFingerprint ||
+        await hashSHA256(_stableSerialize(_manualTransactionFingerprint(existingMovement)));
+    return existingFingerprint === requestFingerprint;
+}
+
+function validateFiscalMovementContract(movement) {
+    const numericFields = ["amount", "totalAmount", "accountingAmount", "taxBase", "taxAmount", "tipoImpositivo"];
+    for (const field of numericFields) {
+        if (typeof movement?.[field] !== "number" || !Number.isFinite(movement[field])) {
+            return { ok: false, code: "FISCAL_MOVEMENT_NUMERIC_FIELD_INVALID", field };
+        }
+    }
+    if (movement.tipoImpositivo < 0 || movement.tipoImpositivo > 1) {
+        return { ok: false, code: "FISCAL_MOVEMENT_TAX_RATE_INVALID", field: "tipoImpositivo" };
+    }
+    const required = [
+        "transactionId", "hash", "previousRecordHash", "sequenceNumber",
+        "tipoFactura", "fiscalPeriod", "staffResourceId",
+    ];
+    const missing = required.filter((field) => {
+        const value = movement?.[field];
+        return value === undefined || value === null ||
+            (typeof value === "string" && !value.trim());
+    });
+    if (!Number.isSafeInteger(Number(movement?.sequenceNumber)) || Number(movement.sequenceNumber) < 1) {
+        if (!missing.includes("sequenceNumber")) missing.push("sequenceNumber");
+    }
+    return missing.length
+        ? { ok: false, code: "FISCAL_MOVEMENT_INCOMPLETE", missing }
+        : { ok: true };
+}
+
+function _buildInternalFiscalChainPayload(movement, generatedAt) {
     const fields = [
         ["IDEmisorFactura", movement.nifEmisor || ""],
         ["NumSerieFactura", movement.numSerieFactura || ""],
         ["FechaExpedicionFactura", _formatAEATDate(movement.fechaExpedicionFactura)],
         ["TipoFactura", movement.tipoFactura || TIPO_FACTURA.F1],
-        ["BaseImponibleOImporteNoSujeto", String(Number(movement.taxBase || 0).toFixed(2))],
-        ["CuotaRepercutida", String(Number(movement.taxAmount || 0).toFixed(2))],
-        ["ImporteTotal", String(Number(movement.totalAmount || 0).toFixed(2))],
+        ["BaseImponibleOImporteNoSujeto", String(_readRequiredLedgerAmount(movement, "taxBase", movement.taxBase, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
+        ["CuotaRepercutida", String(_readRequiredLedgerAmount(movement, "taxAmount", movement.taxAmount, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
+        ["ImporteTotal", String(_readRequiredLedgerAmount(movement, "totalAmount", movement.totalAmount, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
         ["Huella", movement.previousRecordHash || ""],
         ["FechaHoraHusoGenRegistro", _formatAEATDateTimeMadrid(generatedAt)],
     ];
@@ -267,18 +456,21 @@ function _buildAEATPayload(movement, generatedAt) {
         }
     }
 
-    if (Number(movement.irpfWithholdingAmount || 0) > 0) {
-        fields.push(["ImporteRetencionIRPF", String(Number(movement.irpfWithholdingAmount).toFixed(2))]);
-        if (movement.withholdingBase > 0) {
-            fields.push(["BaseImponibleRetencion", String(Number(movement.withholdingBase).toFixed(2))]);
+    const irpfWithholdingAmount = _readOptionalLedgerAmount(movement, "irpfWithholdingAmount");
+    const withholdingBase = _readOptionalLedgerAmount(movement, "withholdingBase");
+    if (irpfWithholdingAmount > 0) {
+        fields.push(["ImporteRetencionIRPF", String(irpfWithholdingAmount.toFixed(2))]);
+        if (withholdingBase > 0) {
+            fields.push(["BaseImponibleRetencion", String(withholdingBase.toFixed(2))]);
         }
         if (movement.fiscalRole) {
             fields.push(["RolFiscal", String(movement.fiscalRole).slice(0, 10)]);
         }
     }
 
-    if (Number(movement.surchargeAmount || 0) > 0) {
-        fields.push(["ImporteRecargoEquivalencia", String(Number(movement.surchargeAmount).toFixed(2))]);
+    const surchargeAmount = _readOptionalLedgerAmount(movement, "surchargeAmount");
+    if (surchargeAmount > 0) {
+        fields.push(["ImporteRecargoEquivalencia", String(surchargeAmount.toFixed(2))]);
     }
 
     if (movement.correctionReason) fields.push(["MotivoRectificacion", String(movement.correctionReason).slice(0, 4)]);
@@ -346,157 +538,115 @@ async function _computeSignature(currentHash, traceId) {
 }
 
 function _generateVerificationQR(numSerieFactura, nifEmisor, fechaExpedicionFactura, totalAmount) {
-    const baseUrl = "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR";
-    const params = [
-        `nif=${encodeURIComponent(nifEmisor)}`,
-        `numserie=${encodeURIComponent(numSerieFactura)}`,
-        `fecha=${encodeURIComponent(fechaExpedicionFactura)}`,
-        `importe=${encodeURIComponent(String(totalAmount))}`,
-    ];
-    return `${baseUrl}?${params.join("&")}`;
-}
-
-async function _computeCurrentHash(previousHash, payloadStr) {
-    return await hashChain(previousHash, payloadStr);
-}
-
-async function _getNextSequence(traceId) {
-    const MAX_RETRIES = 5;
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-        try {
-            let seqDoc = await dalGet(CAJA_ACTUAL_COL, CASH_SEQ_ID, "strong").catch(() => null);
-
-            if (!seqDoc) {
-                try {
-                    seqDoc = {
-                        _id: CASH_SEQ_ID,
-                        [CAJA_KEYS.SINGLETON_KEY]: SINGLETONS.CAJA_SEQ,
-                        sequenceCounters: { seqGlobal: 0 },
-                        _createdDate: new Date(),
-                        _updatedDate: new Date(),
-                    };
-                    await dalInsert(CAJA_ACTUAL_COL, seqDoc);
-                } catch (createErr) {
-                    await new Promise((r) => setTimeout(r, 50 + Math.random() * 100));
-                    continue;
-                }
-            }
-
-            const counters = { ...(seqDoc.sequenceCounters || {}) };
-            const nextGlobal = Number(counters.seqGlobal || 0) + 1;
-            const yearKey = String(new Date().getFullYear());
-            const nextYear = Number(counters[yearKey] || 0) + 1;
-            counters.seqGlobal = nextGlobal;
-            counters[yearKey] = nextYear;
-
-            const updated = {
-                ...seqDoc,
-                sequenceCounters: counters,
-                _updatedDate: new Date(),
-            };
-
-            await dalUpdate(CAJA_ACTUAL_COL, updated);
-
-            return {
-                sequenceNumber: nextGlobal,
-                yearSequence: nextYear,
-                numSerieFactura: `FAC-${yearKey}-${String(nextYear).padStart(5, "0")}`,
-            };
-        } catch (err) {
-            if (attempt === MAX_RETRIES - 1) {
-                log.error("_getNextSequence failed after retries", { traceId, error: err?.message });
-                throw new Error(`SEQUENCE_ERROR: ${err?.message || "unknown"}`);
-            }
-            await new Promise((r) => setTimeout(r, 100 * Math.pow(2, attempt) + Math.random() * 100));
-        }
-    }
+    return buildVerifactuQrUrl({
+        issuerTaxId: nifEmisor,
+        invoiceNumber: numSerieFactura,
+        issueDate: fechaExpedicionFactura,
+        totalAmount,
+    });
 }
 
 async function _getLastMovement() {
     const res = await dalQuery(MOVIMIENTOS_CAJA_COL)
+        .gt("sequenceNumber", 0)
+        .ne("recordSource", "SMOKE_TEST")
+        .ne("recordSource", TPV_LEDGER_SOURCE)
         .descending("sequenceNumber")
-        .limit(1)
+        .limit(20)
         .find(STRONG_READ);
-    return res?.items?.[0] || null;
+    return (res?.items || [])[0] || null;
+}
+
+function _madridDateKey(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
 }
 
 async function _assertPeriodNotClosed(operationDate, traceId) {
-    const existingZ = await dalGet(HISTORICO_CIERRES_Z_COL, `Z_${operationDate}`, "strong").catch(() => null);
+    // Canonical source: immutable Ticket Z. operationDate wins; openedAt is
+    // the session-day fallback; generatedAt is only the final fallback.
+    const tickets = await queryTpvRecords(TPV_COLLECTIONS.TICKET_Z, undefined, {
+        limit: 1000,
+        maxRecords: 10000,
+    });
+    let latestSession = null;
+    for (const ticket of tickets) {
+        if (ticket?.closed !== true) continue;
+        let ticketDay = _madridDateKey(ticket.operationDate);
+        if (!ticketDay && ticket.openedAt) ticketDay = _madridDateKey(ticket.openedAt);
+        if (!ticketDay && ticket.sessionId) {
+            if (!latestSession) latestSession = await latestTpvSession();
+            if (latestSession?.sessionId === ticket.sessionId) {
+                ticketDay = _madridDateKey(latestSession.operationDate) ||
+                    _madridDateKey(latestSession.openedAt);
+            }
+        }
+        if (!ticketDay) ticketDay = _madridDateKey(ticket.generatedAt);
+        if (ticketDay === operationDate) {
+            log.error("PERIOD_CLOSED: Ticket Z canonico encontrado", {
+                operationDate, reportId: ticket.reportId || null, traceId,
+            });
+            throw new Error("PERIOD_CLOSED: No se pueden insertar movimientos en un periodo con cierre Z");
+        }
+    }
+
+    // Read-only compatibility fallback for periods closed before Ticket Z.
+    const existingZ = await dalGet(HISTORICO_CIERRES_Z_COL, `Z_${operationDate}`, "strong");
     if (existingZ) {
-        log.error("PERIOD_CLOSED: Intento de insertar movimiento en periodo cerrado", { operationDate, traceId });
+        log.error("PERIOD_CLOSED: Cierre histórico encontrado", { operationDate, traceId });
         throw new Error("PERIOD_CLOSED: No se pueden insertar movimientos en un periodo con cierre Z");
     }
 }
 
-function _resolveFiscalBase({ amount, taxRate, withholdingBase, irpfWithholdingAmount, surchargeAmount }) {
-    if (withholdingBase > 0) {
-        const base = _roundMoney(withholdingBase);
-        const taxAmount = _roundMoney(base * taxRate);
-        const expectedTotal = _roundMoney(
-            base + taxAmount + (surchargeAmount || 0) - (irpfWithholdingAmount || 0)
-        );
-        const diff = Math.abs(expectedTotal - amount);
-        if (diff > MONEY_EPSILON_FISCAL) {
-            return {
-                ok: false,
-                code: "CUADRE_FISCAL_INVALIDO",
-                message: `Base ${base} + IVA ${taxAmount} + RE ${surchargeAmount || 0} - Ret ${irpfWithholdingAmount || 0} = ${expectedTotal}, amount ${amount}`,
-                base,
-                taxAmount,
-            };
+function _resolveFiscalBase({ amount, taxRate, taxBase, taxAmount, irpfWithholdingAmount, surchargeAmount }) {
+    const hasTaxBase = taxBase !== undefined && taxBase !== null;
+    const hasTaxAmount = taxAmount !== undefined && taxAmount !== null;
+    if (hasTaxBase !== hasTaxAmount) {
+        return { ok: false, code: "FISCAL_TAX_BREAKDOWN_INCOMPLETE", message: "Base imponible y cuota deben proporcionarse conjuntamente." };
+    }
+
+    let base;
+    let resolvedTaxAmount;
+    if (hasTaxBase) {
+        const validBaseType = typeof taxBase === "number" ||
+            (typeof taxBase === "string" && taxBase.trim() !== "");
+        const validTaxType = typeof taxAmount === "number" ||
+            (typeof taxAmount === "string" && taxAmount.trim() !== "");
+        base = validBaseType ? Number(taxBase) : Number.NaN;
+        resolvedTaxAmount = validTaxType ? Number(taxAmount) : Number.NaN;
+        if (!Number.isFinite(base) || base < 0 ||
+            !Number.isFinite(resolvedTaxAmount) || resolvedTaxAmount < 0) {
+            return { ok: false, code: "FISCAL_TAX_BREAKDOWN_INVALID", message: "Base imponible o cuota inválida." };
         }
-        return { ok: true, base, taxAmount };
+        base = _roundMoney(base);
+        resolvedTaxAmount = _roundMoney(resolvedTaxAmount);
+        if (Math.abs(_roundMoney(base * taxRate) - resolvedTaxAmount) > MONEY_EPSILON_FISCAL) {
+            return { ok: false, code: "FISCAL_TAX_RATE_MISMATCH", message: "La base y la cuota no coinciden con el tipo impositivo declarado.", base, taxAmount: resolvedTaxAmount };
+        }
+    } else {
+        base = _roundMoney((amount + irpfWithholdingAmount - surchargeAmount) / (1 + taxRate));
+        resolvedTaxAmount = _roundMoney(base * taxRate);
     }
-    const base = _roundMoney(amount / (1 + taxRate));
-    const taxAmount = _roundMoney(amount - base);
-    return { ok: true, base, taxAmount };
-}
 
-// ============================================================================
-// PROYECCION CONTABLE PGC (LibroAsientosContablesDetalle)
-// ============================================================================
-
-async function _projectToAccountingLedger(movement, traceId) {
-    if (!LIBRO_ASIENTOS_CONTABLES_DETALLE_COL) return;
-    try {
-        const totalAmount = Math.abs(Number(movement.accountingAmount || movement.totalAmount) || 0);
-        if (totalAmount <= 0) return;
-
-        const method = _safeTrim(movement.paymentMethod).toUpperCase();
-        const accountCode = (method === PAYMENT_METHOD.EFECTIVO) ? "570000" : "572000";
-
-        const entry = {
-            entryId: `ASIENTO_${movement.sequenceNumber || movement.transactionId || Date.now()}`,
-            lineNumber: 1,
-            entryDate: movement.fechaOperacion || new Date().toISOString().slice(0, 10),
-            fiscalPeriod: movement.fiscalPeriod || new Date().toISOString().slice(0, 7),
-            accountCode,
-            concept: movement.operationDescription || "Cobro TPV",
-            debit: totalAmount,
-            credit: totalAmount,
-            debitAmount: totalAmount,
-            creditAmount: totalAmount,
-            accountingAmount: totalAmount,
-            cashMovementId: movement.transactionId || null,
-            bookingId: (movement.linkedBookingIds && !movement.linkedBookingIds.includes(",")) ? movement.linkedBookingIds : null,
-            orderId: movement.orderId || null,
-            resourceId: movement.staffResourceId || movement.resourceId || null,
-            origenTipo: "MOVIMIENTOCAJA",
-            origenRegistro: MOVIMIENTOS_CAJA_COL,
-            recordHash: movement.recordHash || GENESIS_HASH,
-            recordTimestamp: movement.recordTimestamp || new Date(),
-            traceId: movement.traceId || traceId,
-            _createdDate: new Date(),
+    if (!Number.isFinite(base) || base < 0 ||
+        !Number.isFinite(resolvedTaxAmount) || resolvedTaxAmount < 0) {
+        return { ok: false, code: "FISCAL_TAX_BREAKDOWN_INVALID", message: "El cálculo fiscal produjo una base o cuota inválida." };
+    }
+    const expectedTotal = _roundMoney(
+        base + resolvedTaxAmount + surchargeAmount - irpfWithholdingAmount
+    );
+    if (Math.abs(expectedTotal - amount) > MONEY_EPSILON_FISCAL) {
+        return {
+            ok: false,
+            code: "CUADRE_FISCAL_INVALIDO",
+            message: `Base ${base} + IVA ${resolvedTaxAmount} + RE ${surchargeAmount} - Ret ${irpfWithholdingAmount} = ${expectedTotal}, importe ${amount}`,
+            base,
+            taxAmount: resolvedTaxAmount,
         };
-
-        await dalInsert(LIBRO_ASIENTOS_CONTABLES_DETALLE_COL, entry);
-    } catch (err) {
-        log.warn("Accounting projection to LibroAsientosContablesDetalle failed (non-blocking)", {
-            traceId,
-            transactionId: movement?.transactionId,
-            error: err?.message,
-        });
     }
+    return { ok: true, base, taxAmount: resolvedTaxAmount };
 }
 
 // ============================================================================
@@ -506,13 +656,19 @@ async function _projectToAccountingLedger(movement, traceId) {
 export const registerManualTransaction = webMethod(Permissions.SiteMember, async (payload) => {
     const traceId = payload?.traceId || makeTraceId("manual-tx");
     try {
-        _rateLimitOrThrow(
-            "cajas.registerManualTransaction",
-            _safeTrim(payload?.resourceId) || "CAJA_LOCAL",
-            traceId
-        );
-
         await requireCajero(traceId);
+        const transactionId = _safeTrim(payload?.transactionId);
+        if (!transactionId || transactionId.length > 128) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: "TRANSACTION_ID_REQUIRED",
+                    message: "transactionId es obligatorio y debe tener como máximo 128 caracteres.",
+                },
+                traceId,
+            };
+        }
         await validateFiscalConfig(traceId);
         const { nifEmisor } = await _getFiscalKeys();
 
@@ -521,17 +677,58 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             return { status: "ERROR", data: null, error: { code: "INVALID_AMOUNT", message: "Importe positivo requerido" } };
         }
 
-        const paymentMethod = normalizeLegacyPaymentMethod(payload?.paymentMethod);
+        const paymentMethod = _safeTrim(payload?.paymentMethod).toUpperCase();
         if (!Object.values(PAYMENT_METHOD).includes(paymentMethod)) {
             return { status: "ERROR", data: null, error: { code: "INVALID_PAYMENT_METHOD", message: "Forma de pago invalida" } };
         }
 
-        const movementType = _safeTrim(payload?.movementType || payload?.tipoMovimiento || "VENTA").toUpperCase();
+        const requestedMovementType = _safeTrim(payload?.movementType || payload?.tipoMovimiento || MOVEMENT_TYPE.VENTA).toUpperCase();
+        const requestedChannelType = _safeTrim(payload?.channelType).toUpperCase();
+        const channelType = requestedChannelType || (
+            requestedMovementType === MOVEMENT_TYPE.VENTA_ONLINE || paymentMethod === PAYMENT_METHOD.WIX_PAYMENTS
+                ? CHANNEL_TYPE.ONLINE
+                : ""
+        );
+        if (!channelType) {
+            return { status: "ERROR", data: null, error: { code: "CHANNEL_TYPE_REQUIRED", message: "El canal PRESENCIAL u ONLINE debe declararse explícitamente." }, traceId };
+        }
+        if (!Object.values(CHANNEL_TYPE).includes(channelType)) {
+            return { status: "ERROR", data: null, error: { code: "INVALID_CHANNEL_TYPE", message: "Canal de operacion invalido" } };
+        }
+
+        // Actor identity is derived from the authenticated member, never from
+        // a resourceId supplied by the browser. Non-presential system flows
+        // keep a non-personal source label.
+        let resourceId = channelType === CHANNEL_TYPE.PRESENCIAL ? "" :
+            (channelType === CHANNEL_TYPE.ONLINE ? "ONLINE" : "CAJA_LOCAL");
+        if (channelType === CHANNEL_TYPE.PRESENCIAL) {
+            const staffContext = await getMyStaffContext(traceId);
+            if (!staffContext?.resourceId) {
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: { code: "STAFF_CONTEXT_REQUIRED", message: "No se pudo resolver el operador autenticado." },
+                    traceId,
+                };
+            }
+            resourceId = staffContext.resourceId;
+        }
+        const movementType = requestedMovementType;
+        const isRefundMovement = [
+            MOVEMENT_TYPE.REEMBOLSO,
+            MOVEMENT_TYPE.DEVOLUCION,
+            MOVEMENT_TYPE.DEVOLUCION_SERVICIO,
+        ].includes(movementType);
         const operationDescription = _cleanText(payload?.operationDescription || payload?.description || "Venta mostrador", 500);
-        const resourceId = _safeTrim(payload?.resourceId || "CAJA_LOCAL");
-        const transactionId = _safeTrim(payload?.transactionId) || null;
 
         const inDto = normalizeMovementKeys({ ...(payload || {}) });
+        const eventType = _safeTrim(inDto.eventType).toUpperCase() || (
+            [MOVEMENT_TYPE.REEMBOLSO, MOVEMENT_TYPE.DEVOLUCION, MOVEMENT_TYPE.DEVOLUCION_SERVICIO].includes(movementType)
+                ? EVENT_TYPE.RECTIFICATIVA
+                : movementType === MOVEMENT_TYPE.AJUSTE
+                    ? EVENT_TYPE.AJUSTE
+                    : EVENT_TYPE.VENTA_LINEA
+        );
 
         const nifDestinatario = _safeTrim(inDto.nifDestinatario) || null;
         const recipientLegalName = _cleanText(inDto.recipientLegalName || "", 200) || null;
@@ -558,21 +755,49 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             };
         }
 
-        const irpfWithholdingRate = Number(inDto.irpfWithholdingRate) || 0;
-        const withholdingBase = Number(inDto.withholdingBase) || 0;
-        let irpfWithholdingAmount = Number(inDto.irpfWithholdingAmount) || 0;
+        const readOptionalFiscalNumber = (value, field, max = null) => {
+            if (value === undefined || value === null) return 0;
+            const validType = typeof value === "number" ||
+                (typeof value === "string" && value.trim() !== "");
+            const parsed = validType ? Number(value) : Number.NaN;
+            if (!Number.isFinite(parsed) || parsed < 0 ||
+                (max !== null && parsed > max)) {
+                const error = new Error("FISCAL_NUMERIC_FIELD_INVALID:" + field);
+                error.code = "FISCAL_NUMERIC_FIELD_INVALID";
+                error.meta = { field };
+                throw error;
+            }
+            return parsed;
+        };
+        const rawTaxRate = inDto.tipoImpositivo;
+        const validTaxRateType = typeof rawTaxRate === "number" ||
+            (typeof rawTaxRate === "string" && rawTaxRate.trim() !== "");
+        const taxRate = validTaxRateType ? Number(rawTaxRate) : Number.NaN;
+        if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 1) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: { code: "FISCAL_TAX_RATE_REQUIRED", message: "tipoImpositivo es obligatorio y debe ser una proporción entre 0 y 1." },
+                traceId,
+            };
+        }
+        const irpfWithholdingRate = readOptionalFiscalNumber(inDto.irpfWithholdingRate, "irpfWithholdingRate", 1);
+        const withholdingBase = readOptionalFiscalNumber(inDto.withholdingBase, "withholdingBase");
+        let irpfWithholdingAmount = readOptionalFiscalNumber(inDto.irpfWithholdingAmount, "irpfWithholdingAmount");
 
         if (irpfWithholdingRate > 0 && withholdingBase > 0 && irpfWithholdingAmount === 0) {
             irpfWithholdingAmount = _roundMoney(withholdingBase * irpfWithholdingRate);
         }
 
-        const surchargeRate = Number(inDto.surchargeRate) || 0;
-        let surchargeAmount = Number(inDto.surchargeAmount) || 0;
+        const surchargeRate = readOptionalFiscalNumber(inDto.surchargeRate, "surchargeRate", 1);
+        let surchargeAmount = readOptionalFiscalNumber(inDto.surchargeAmount, "surchargeAmount");
 
         if (surchargeRate > 0 && surchargeAmount === 0) {
-            const baseForSurcharge = withholdingBase > 0
-                ? withholdingBase
-                : _roundMoney(amount / (1 + (Number(inDto.tipoImpositivo) || IVA_RATES.GENERAL)));
+            const baseForSurcharge = inDto.taxBase === undefined || inDto.taxBase === null
+                ? _roundMoney((amount + irpfWithholdingAmount) / (1 + taxRate))
+                : _readRequiredLedgerAmount(
+                    inDto, "taxBase", inDto.taxBase, "FISCAL_NUMERIC_FIELD_INVALID"
+                );
             surchargeAmount = _roundMoney(baseForSurcharge * surchargeRate);
         }
 
@@ -595,24 +820,79 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
         const previousInvoiceId = _safeTrim(inDto.previousInvoiceId) || null;
         const issuerInvoiceNumber = _safeTrim(inDto.issuerInvoiceNumber) || null;
 
-        if (transactionId) {
-            const existingRes = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                .eq("transactionId", transactionId)
-                .limit(1)
-                .find(STRONG_READ);
+        const transactionFingerprint = await hashSHA256(_stableSerialize(_manualTransactionFingerprint({
+            totalAmount: amount,
+            paymentMethod,
+            movementType,
+            channelType,
+            tipoImpositivo: taxRate,
+            lineItems: inDto.lineItems || [],
+            nifDestinatario,
+            recipientLegalName,
+            isB2B,
+            tipoFactura: tipoFacturaIn || TIPO_FACTURA.F1,
+            operationDescription,
+        })));
 
-            if (existingRes?.items?.length > 0) {
-                log.info("Ledger idempotent duplicate detected", { transactionId, traceId });
-                return { status: "SUCCESS", data: existingRes.items[0], error: null, idempotent: true };
+        const existingRes = await dalQuery(MOVIMIENTOS_CAJA_COL)
+            .eq("transactionId", transactionId)
+            .limit(2)
+            .find(STRONG_READ);
+
+        if (existingRes?.items?.length > 1) {
+            return {
+                status: "ERROR", data: null,
+                error: { code: "TRANSACTION_ID_AMBIGUOUS", message: "transactionId identifica varios movimientos; requiere reconciliación." },
+                traceId,
+            };
+        }
+        if (existingRes?.items?.length === 1) {
+            const existingMovement = existingRes.items[0];
+            const replayMatches = await _matchesManualTransactionReplay(
+                existingMovement,
+                transactionId,
+                transactionFingerprint,
+            );
+            if (!replayMatches) {
+                return {
+                    status: "ERROR", data: null,
+                    error: { code: "TRANSACTION_ID_PAYLOAD_CONFLICT", message: "transactionId ya fue utilizado con datos diferentes." },
+                    traceId,
+                };
             }
+            log.info("Ledger idempotent duplicate detected", { transactionId, traceId });
+            const cashProjection = await _updateCajaActual(existingMovement, traceId);
+                // Retry projection if the fiscal movement survived a prior partial attempt.
+                if (cashProjection?.status !== "SUCCESS") {
+                    return {
+                        status: "PARTIAL",
+                        data: existingMovement,
+                        error: { code: "CASH_PROJECTION_PENDING", message: "Movimiento fiscal persistido; CajaActual requiere reconciliacion." },
+                        idempotent: true,
+                        cashProjectionStatus: cashProjection?.status || "UNKNOWN",
+                    };
+                }
+                return { status: "SUCCESS", data: existingMovement, error: null, idempotent: true, cashProjectionStatus: "SUCCESS" };
         }
 
-        const operationDate = new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG?.TZ || "Europe/Madrid" });
-        await _assertPeriodNotClosed(operationDate, traceId);
+        const currentCashRegister = await getCashRegisterSingleton();
+        // Idempotent retries return the original movement before consuming the
+        // per-operator rate limit; only new operations are rate-limited.
+        await _rateLimitOrThrow("cajas.registerManualTransaction", resourceId, traceId);
 
-        const taxRate = Number(inDto.tipoImpositivo) || IVA_RATES.GENERAL;
+        const operationDate = new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
+        await _assertPeriodNotClosed(operationDate, traceId);
+        if (channelType === CHANNEL_TYPE.PRESENCIAL && !_hasOpenCashierSession(currentCashRegister)) {
+            return { status: "ERROR", data: null, error: { code: "CAJA_SESSION_NOT_OPEN", message: "No se pueden registrar cobros presenciales sin una sesión de caja abierta y con hora de apertura válida." }, traceId };
+        }
+
         const fiscalCalc = _resolveFiscalBase({
-            amount, taxRate, withholdingBase, irpfWithholdingAmount, surchargeAmount,
+            amount,
+            taxRate,
+            taxBase: inDto.taxBase,
+            taxAmount: inDto.taxAmount,
+            irpfWithholdingAmount,
+            surchargeAmount,
         });
 
         if (!fiscalCalc.ok) {
@@ -626,8 +906,70 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
         const taxableBaseOrNonSubjectAmount = fiscalCalc.base;
         const taxAmount = fiscalCalc.taxAmount;
 
-        const seq = await _getNextSequence(traceId);
+        const ledgerLock = await acquireFiscalLedgerLock(traceId);
+        let retainLedgerLock = false;
+        try {
+            // Recheck idempotency inside the global lock. The earlier preflight
+            // is only an optimization and cannot prevent a concurrent duplicate.
+            if (transactionId) {
+                const lockedExisting = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                    .eq("transactionId", transactionId)
+                    .limit(2)
+                    .find(STRONG_READ);
+                if (lockedExisting?.items?.length === 1) {
+                    const existingMovement = lockedExisting.items[0];
+                    const replayMatches = await _matchesManualTransactionReplay(
+                        existingMovement,
+                        transactionId,
+                        transactionFingerprint,
+                    );
+                    if (!replayMatches) {
+                        return {
+                            status: "ERROR",
+                            data: null,
+                            error: {
+                                code: "TRANSACTION_ID_PAYLOAD_CONFLICT",
+                                message: "transactionId ya fue utilizado con datos diferentes.",
+                            },
+                            traceId,
+                        };
+                    }
+                    const cashProjection = await _updateCajaActual(existingMovement, traceId, ledgerLock);
+                    return {
+                        status: cashProjection?.status === "SUCCESS" ? "SUCCESS" : "PARTIAL",
+                        data: existingMovement,
+                        error: cashProjection?.status === "SUCCESS" ? null : {
+                            code: "CASH_PROJECTION_PENDING",
+                            message: "Movimiento fiscal persistido; CajaActual requiere reconciliacion.",
+                        },
+                        idempotent: true,
+                        cashProjectionStatus: cashProjection?.status || "UNKNOWN",
+                    };
+                }
+                if (lockedExisting?.items?.length > 1) {
+                    retainLedgerLock = true;
+                    throw new Error("FISCAL_TRANSACTION_ID_AMBIGUOUS");
+                }
+            }
+
+        // Revalidate after acquiring the shared lock: a Z close may have
+        // completed while this writer was waiting.
+        await _assertPeriodNotClosed(operationDate, traceId);
+        if (channelType === CHANNEL_TYPE.PRESENCIAL) {
+            const lockedCashRegister = await getCashRegisterSingleton();
+            if (!_hasOpenCashierSession(lockedCashRegister)) {
+                return { status: "ERROR", data: null, error: { code: "CAJA_SESSION_NOT_OPEN", message: "La sesión de caja se cerró o no está abierta; no se ha insertado el movimiento." }, traceId };
+            }
+        }
+
         const lastMovement = await _getLastMovement();
+        let seq;
+        try {
+            seq = await allocateFiscalSequence(ledgerLock, lastMovement);
+        } catch (sequenceError) {
+            if (sequenceError?.code === "SEQUENCE_RESULT_UNKNOWN") retainLedgerLock = true;
+            throw sequenceError;
+        }
         const previousRecordHash = lastMovement?.hash || GENESIS_HASH;
 
         const generatedAt = new Date();
@@ -644,24 +986,28 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             fechaOperacion: operationDate,
             fiscalPeriod: operationDate.slice(0, 7),
             movementType,
+            eventType,
             paymentMethod,
+            channelType: channelType || null,
             amount: taxableBaseOrNonSubjectAmount,
             totalAmount: amount,
             taxBase: taxableBaseOrNonSubjectAmount,
             taxAmount,
             tipoImpositivo: taxRate,
-            accountingSign: movementType === MOVEMENT_TYPE.REEMBOLSO ? -1 : 1,
-            accountingAmount: movementType === MOVEMENT_TYPE.REEMBOLSO ? -amount : amount,
+            accountingSign: isRefundMovement ? -1 : 1,
+            accountingAmount: isRefundMovement ? -amount : amount,
             operationDescription,
             lineItems: inDto.lineItems || [],
             nifEmisor,
             schemaVersion: LEDGER_SCHEMA_VERSION,
             projectionStatus: "PROYECTADO",
-            recordSource: _safeTrim(inDto.recordSource) || "INTERNAL",
+            recordSource: channelType === CHANNEL_TYPE.PRESENCIAL
+                ? "MANUAL_PRESENCIAL_AUTHENTICATED"
+                : (_safeTrim(inDto.recordSource) || "INTERNAL"),
             staffResourceId: resourceId,
             resourceId,
             linkedBookingIds: _linkedBookingValue(inDto.linkedBookingIds),
-            transactionId: transactionId || `TX_${seq.sequenceNumber}`,
+            transactionId,
             orderId: inDto.orderId || null,
             refundId: inDto.refundId || null,
 
@@ -688,19 +1034,67 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             issuerInvoiceNumber,
         };
 
-        const aeatPayload = _buildAEATPayload({ ...baseMovement, previousRecordHash }, generatedAt);
-        const movementHash = await _computeCurrentHash(previousRecordHash, aeatPayload);
+        const fiscalChainPayload = _buildInternalFiscalChainPayload({ ...baseMovement, previousRecordHash }, generatedAt);
+        const movementHash = await hashChain(previousRecordHash, fiscalChainPayload);
+        const movementContract = validateFiscalMovementContract({
+            ...baseMovement,
+            previousRecordHash,
+            hash: movementHash,
+        });
+        if (!movementContract.ok) {
+            const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+            if (!rolledBack) {
+                retainLedgerLock = true;
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "LEDGER_REPAIR_REQUIRED",
+                        message: "No se pudo liberar la secuencia tras detectar un movimiento fiscal incompleto.",
+                        missing: movementContract.missing,
+                    },
+                    traceId,
+                };
+            }
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: movementContract.code,
+                    message: "Faltan datos obligatorios para registrar el movimiento fiscal.",
+                    missing: movementContract.missing,
+                },
+                traceId,
+            };
+        }
 
         let digitalSignature;
         try {
             digitalSignature = await _computeSignature(movementHash, traceId);
         } catch (signErr) {
-            log.warn("Fiscal signer unavailable; queuing movement", {
+            const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+            if (!rolledBack) {
+                retainLedgerLock = true;
+                log.error("FISCAL_SEQUENCE_ROLLBACK_FAILED", {
+                    traceId,
+                    transactionId: baseMovement.transactionId,
+                    sequenceNumber: seq.sequenceNumber,
+                });
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "LEDGER_REPAIR_REQUIRED",
+                        message: "No se pudo revertir la secuencia reservada; el bloqueo fiscal se conserva para revision.",
+                    },
+                };
+            }
+            log.warn("Fiscal signer unavailable; queuing movement without consuming a sequence", {
                 transactionId: baseMovement.transactionId,
                 error: signErr?.message,
                 traceId,
             });
-            await queueFiscalRecovery({
+            const recovery = await queueFiscalRecovery({
                 transactionId: baseMovement.transactionId,
                 bookingIds: baseMovement.linkedBookingIds,
                 totalAmount: amount,
@@ -714,15 +1108,20 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                 lastError: signErr?.message || "FISCAL_SIGN_FAIL",
             });
             return {
-                status: "SUCCESS",
+                status: "PARTIAL",
                 data: {
                     ...baseMovement,
                     previousRecordHash,
                     hash: movementHash,
                     pendingSignature: true,
-                    queued: true,
+                    queued: recovery.queued,
                 },
-                error: null,
+                error: {
+                    code: recovery.queued ? "FISCAL_SIGNATURE_PENDING" : "FISCAL_SIGNATURE_RECOVERY_QUEUE_FAILED",
+                    message: recovery.queued
+                        ? "La firma fiscal esta pendiente de recuperacion."
+                        : "La firma fiscal esta pendiente y no se pudo registrar su recuperacion.",
+                },
             };
         }
 
@@ -738,7 +1137,7 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             previousRecordHash,
             hash: movementHash,
             digitalSignature,
-            aeatPayload,
+            aeatPayload: fiscalChainPayload,
             verificationQR,
             hashAlgorithm: "SHA-256",
             signatureAlgorithm: "RSASSA-PKCS1-v1_5-SHA-256",
@@ -756,11 +1155,16 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             try {
                 await dalInsert(CONTROL_OPERATIVO_COL, {
                     _id: claimId,
-                    controlType: "LEDGER_IDEMPOTENCY",
+                    controlType: CONTROL_TYPE.LEDGER_IDEMPOTENCY,
                     transactionId,
+                    dedupeKey: transactionId,
                     status: "RESERVED",
+                    payload: {
+                        reservedAt: new Date().toISOString(),
+                        transactionId,
+                        requestFingerprint: transactionFingerprint,
+                    },
                     traceId,
-                    createdAt: new Date(),
                     _createdDate: new Date(),
                 });
             } catch (claimError) {
@@ -769,18 +1173,21 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                     .limit(1)
                     .find(STRONG_READ)
                     .catch(() => ({ items: [] }));
-                if (existingMovement?.items?.length) {
+                if (existingMovement?.items?.length === 1) {
+                    await rollbackFiscalSequence(ledgerLock, seq);
                     log.info("Ledger duplicate recovered after atomic claim", { transactionId, traceId });
                     return { status: "SUCCESS", data: existingMovement.items[0], error: null, idempotent: true };
                 }
                 const existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong").catch(() => null);
                 if (existingClaim) {
+                    const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+                    if (!rolledBack) retainLedgerLock = true;
                     return {
                         status: "ERROR",
                         data: null,
                         error: {
-                            code: "IDEMPOTENCY_IN_PROGRESS",
-                            message: "La transaccion ya esta reservada y requiere reconciliacion antes de reintentar.",
+                            code: rolledBack ? "IDEMPOTENCY_IN_PROGRESS" : "LEDGER_REPAIR_REQUIRED",
+                            message: "La transaccion ya esta reservada; requiere reconciliacion antes de reintentar.",
                         },
                     };
                 }
@@ -788,15 +1195,94 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             }
         }
 
-        const saved = await dalInsert(MOVIMIENTOS_CAJA_COL, movement);
-        await _updateCajaActual(movement, traceId);
-        await _projectToAccountingLedger(movement, traceId);
+        let saved;
+        try {
+            await assertFiscalLedgerLock(ledgerLock);
+            saved = await dalInsert(MOVIMIENTOS_CAJA_COL, movement);
+        } catch (insertError) {
+            let recovered;
+            try {
+                recovered = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                    .eq(transactionId ? "transactionId" : "traceId",
+                        transactionId || baseMovement.transactionId)
+                    .limit(2)
+                    .find(STRONG_READ);
+            } catch (readError) {
+                retainLedgerLock = true;
+                log.error("MANUAL_LEDGER_RESULT_UNKNOWN", {
+                    traceId,
+                    transactionId: baseMovement.transactionId,
+                    insertError: insertError?.message,
+                    readError: readError?.message,
+                });
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "LEDGER_RESULT_UNKNOWN",
+                        message: "No se pudo confirmar el resultado del insert. El bloqueo fiscal se conserva para evitar bifurcar la cadena.",
+                    },
+                };
+            }
 
-        return { status: "SUCCESS", data: saved, error: null };
+            if (recovered?.items?.length === 1) {
+                saved = recovered.items[0];
+            } else {
+                const rolledBack = recovered?.items?.length === 0
+                    ? await rollbackFiscalSequence(ledgerLock, seq)
+                    : false;
+                if (!rolledBack) retainLedgerLock = true;
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: rolledBack ? "LEDGER_INSERT_FAIL" : "LEDGER_REPAIR_REQUIRED",
+                        message: insertError?.message || "No se pudo confirmar el registro fiscal.",
+                    },
+                };
+            }
+        }
+
+        const cashProjection = await _updateCajaActual(saved, traceId, ledgerLock);
+        if (cashProjection?.status !== "SUCCESS") {
+            return {
+                status: "PARTIAL",
+                data: saved,
+                error: { code: "CASH_PROJECTION_PENDING", message: "Movimiento fiscal persistido; CajaActual requiere reconciliacion." },
+                cashProjectionStatus: cashProjection?.status || "UNKNOWN",
+            };
+        }
+
+        return { status: "SUCCESS", data: saved, error: null, cashProjectionStatus: "SUCCESS" };
+        } finally {
+            if (!retainLedgerLock) {
+                const released = await releaseFiscalLedgerLock(ledgerLock);
+                if (!released?.released) {
+                    log.error("FISCAL_LEDGER_LOCK_RELEASE_FAILED", {
+                        traceId,
+                        reason: released?.reason || "UNKNOWN",
+                    });
+                }
+            } else {
+                log.error("FISCAL_LEDGER_LOCK_RETAINED_FOR_REPAIR", {
+                    traceId,
+                    transactionId,
+                });
+            }
+        }
     } catch (err) {
         const norm = normalizeError(err);
         log.error("registerManualTransaction failed", { code: norm.code, error: norm.message, traceId });
-        return { status: "ERROR", data: null, error: { code: norm.code || "LEDGER_FAIL", message: norm.message } };
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: norm.code || "LEDGER_FAIL",
+                message: norm.code === "PERIOD_CLOSED"
+                    ? "El periodo fiscal esta cerrado."
+                    : "No se pudo completar la operacion fiscal.",
+            },
+        };
     }
 });
 
@@ -806,70 +1292,152 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
 
 // SSOT Apartado 4 (CajaActual): claves canonicas cashAmount/cardAmount/...;
 // los campos de saldo usan la semantica "acumulado del periodo abierto", no
-// "saldo contable". Claves legacy (cashBalance, cardBalance...) eliminadas:
-// CajaActual no tiene hook de normalizacion y cualquier lector debe usar
-// estas constantes como unica fuente.
-// MATRIZ v15 (CajaActual): singletonKey es el campo representativo del doc;
-// id es clave eliminada. CASH_REGISTER_ID ("CAJA_PRINCIPAL") / CASH_SEQ_ID
-// ("CAJA_SEQ") se persisten en singletonKey ademas de gobernar el _id.
-const CAJA_KEYS = Object.freeze({
-    SINGLETON_KEY: "singletonKey",
-    OPERATION_DATE: "operationDate",
-    STATUS: "cashRegisterStatus",
-    TOTAL: "netAmount",
-    CASH: "cashAmount",
-    CARD: "cardAmount",
-    BIZUM: "voucherAmount",
-    ONLINE: "otherAmount",
-    OPERATIONS: "salesCount",
-    OPENED_AT: "openedAt",
-    CLOSED_AT: "closedAt",
-    LAST_MOVEMENT_AT: "lastMovementAt",
-});
+// "saldo contable". Claves historical (cashBalance, cardBalance...) eliminadas:
+// Wix hooks normalizan fechas y sequenceCounters, no aliases de saldos; los
+// lectores y escritores de esta proyección usan exclusivamente estas claves.
 
-async function _updateCajaActual(movement, traceId) {
+// CajaActual's singletonKey is the logical identity. Wix may assign a
+// different physical _id to the collection's singleton item, so never use
+// CAJA_PRINCIPAL as a getItem(_id) argument. Fail closed on duplicates.
+async function _updateCajaActual(movement, traceId, sharedLock = null) {
+    let ownedLock = null;
     try {
-        // Do not collapse a read failure into 'register missing': that could reset the
-        // accumulated balance to zero and overwrite it. A genuine missing item must
-        // be represented by dalGet as null; thrown errors go to the recovery path.
-        let cashRegister = await dalGet(CAJA_ACTUAL_COL, CASH_REGISTER_ID, "strong");
-        if (!cashRegister) {
-            cashRegister = {
-                _id: CASH_REGISTER_ID,
-                [CAJA_KEYS.SINGLETON_KEY]: SINGLETONS.CAJA_PRINCIPAL,
-                [CAJA_KEYS.OPERATION_DATE]: readOperationDate(movement) || new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG?.TZ || "Europe/Madrid" }),
-                [CAJA_KEYS.STATUS]: CASH_REGISTER_STATUS.ABIERTA,
-                [CAJA_KEYS.TOTAL]: 0, [CAJA_KEYS.CASH]: 0, [CAJA_KEYS.CARD]: 0,
-                [CAJA_KEYS.BIZUM]: 0, [CAJA_KEYS.ONLINE]: 0,
-                [CAJA_KEYS.OPERATIONS]: 0,
-                [CAJA_KEYS.OPENED_AT]: new Date(), [CAJA_KEYS.CLOSED_AT]: null,
-                [CAJA_KEYS.LAST_MOVEMENT_AT]: new Date(),
-                _createdDate: new Date(), _updatedDate: new Date(),
+        if (_safeTrim(movement?.recordSource).toUpperCase() === TPV_LEDGER_SOURCE) {
+            return {
+                status: "SUCCESS",
+                skipped: true,
+                reason: "TPV_LEDGER_OWNED_BY_TPV_REPOSITORY",
+                movementId: _safeTrim(movement?._id || movement?.transactionId) || null,
             };
         }
-        const amount = Number(movement.accountingAmount) || 0;
-        const method = _safeTrim(movement.paymentMethod).toUpperCase();
-        if (method === PAYMENT_METHOD.EFECTIVO) cashRegister[CAJA_KEYS.CASH] = _roundMoney((cashRegister[CAJA_KEYS.CASH] || 0) + amount);
-        else if (method === PAYMENT_METHOD.TARJETA) cashRegister[CAJA_KEYS.CARD] = _roundMoney((cashRegister[CAJA_KEYS.CARD] || 0) + amount);
-        else if (method === PAYMENT_METHOD.BIZUM) cashRegister[CAJA_KEYS.BIZUM] = _roundMoney((cashRegister[CAJA_KEYS.BIZUM] || 0) + amount);
-        else if (ONLINE_PAYMENT_METHODS.includes(method)) cashRegister[CAJA_KEYS.ONLINE] = _roundMoney((cashRegister[CAJA_KEYS.ONLINE] || 0) + amount);
+        const method = _safeTrim(movement?.paymentMethod).toUpperCase();
+        const channelType = _safeTrim(movement?.channelType).toUpperCase();
+        const supportedMethods = [
+            PAYMENT_METHOD.EFECTIVO,
+            PAYMENT_METHOD.TARJETA,
+            PAYMENT_METHOD.BIZUM,
+        ];
+        if (channelType !== CHANNEL_TYPE.PRESENCIAL || !supportedMethods.includes(method)) {
+            return {
+                status: "SUCCESS",
+                skipped: true,
+                reason: "OUTSIDE_PHYSICAL_SESSION_SCOPE",
+                movementId: _safeTrim(movement?._id || movement?.transactionId) || null,
+            };
+        }
 
-        cashRegister[CAJA_KEYS.TOTAL] = _roundMoney(
-            (cashRegister[CAJA_KEYS.CASH] || 0) + (cashRegister[CAJA_KEYS.CARD] || 0) +
-            (cashRegister[CAJA_KEYS.BIZUM] || 0) + (cashRegister[CAJA_KEYS.ONLINE] || 0));
-        cashRegister[CAJA_KEYS.OPERATIONS] = Number(cashRegister[CAJA_KEYS.OPERATIONS] || 0) + 1;
-        cashRegister[CAJA_KEYS.LAST_MOVEMENT_AT] = new Date();
-        cashRegister._updatedDate = new Date();
-        await dalSave(CAJA_ACTUAL_COL, cashRegister);
+        const movementKey = _safeTrim(movement?._id);
+        if (!movementKey) throw new Error("CAJA_MOVEMENT_ID_REQUIRED");
+        const sourceTimestamp = movement?.recordTimestamp
+            ? new Date(movement.recordTimestamp)
+            : null;
+        if (!sourceTimestamp || Number.isNaN(sourceTimestamp.getTime())) {
+            throw new Error("CAJA_MOVEMENT_TIMESTAMP_REQUIRED");
+        }
+
+        // CajaActual is a shared projection: all fiscal, webhook and TPV
+        // writers must serialize through the same ControlOperativo lock.
+        if (!sharedLock) ownedLock = await acquireFiscalLedgerLock(traceId);
+        const projectionLock = sharedLock || ownedLock;
+        await assertFiscalLedgerLock(projectionLock);
+
+        // A movement may contribute to a session only after an explicit
+        // opening. Never create or reopen CajaActual as a side effect of a sale.
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+            await assertFiscalLedgerLock(projectionLock);
+            const cashRegister = await getCashRegisterSingleton();
+            if (!cashRegister ||
+                _safeTrim(cashRegister.cashRegisterStatus).toUpperCase() !== CASH_REGISTER_STATUS.ABIERTA) {
+                throw new Error("CAJA_SESSION_NOT_OPEN");
+            }
+            const openedAt = cashRegister.openedAt instanceof Date
+                ? cashRegister.openedAt
+                : new Date(cashRegister.openedAt || "");
+            if (Number.isNaN(openedAt.getTime())) {
+                throw new Error("CAJA_SESSION_OPENED_AT_REQUIRED");
+            }
+
+            const sequenceCounters = _normalizeSequenceCounters(cashRegister.sequenceCounters);
+            cashRegister.sequenceCounters = sequenceCounters;
+            const effectiveClosedAt = _effectiveSessionClosedAt(cashRegister);
+            if (cashRegister.closedAt && !effectiveClosedAt) cashRegister.closedAt = null;
+            const appliedMovementIds = Array.isArray(sequenceCounters.appliedMovementIds)
+                ? sequenceCounters.appliedMovementIds.map(String)
+                : [];
+            if (appliedMovementIds.includes(movementKey)) {
+                return { status: "SUCCESS", idempotent: true, movementId: movementKey };
+            }
+
+            const amount = _roundMoney(_readRequiredLedgerAmount(
+                movement, "accountingAmount", movement?.accountingAmount, "CAJA_PROJECTION_AMOUNT_INVALID"
+            ));
+            const amountField = method === PAYMENT_METHOD.EFECTIVO
+                ? CAJA_KEYS.CASH
+                : method === PAYMENT_METHOD.TARJETA
+                    ? CAJA_KEYS.CARD
+                    : CAJA_KEYS.OTHER;
+
+            const currentBalance = _readRequiredLedgerAmount(
+                cashRegister, amountField, cashRegister?.[amountField], "CAJA_PROJECTION_BALANCE_INVALID"
+            );
+            cashRegister[amountField] = _roundMoney(currentBalance + amount);
+            // Only cash changes the expected physical drawer balance. Card
+            // and Bizum never change physical cash. This cashier projection
+            // deliberately aggregates Bizum into otherAmount; the physical CMS
+            // schema also declares bizumAmount, but this writer does not use it.
+            // Method detail remains in MovimientosCaja.
+            if (method === PAYMENT_METHOD.EFECTIVO) {
+                cashRegister.expectedCash = _roundMoney(_readRequiredLedgerAmount(
+                    cashRegister, CAJA_KEYS.CASH, cashRegister?.[CAJA_KEYS.CASH], "CAJA_PROJECTION_BALANCE_INVALID"
+                ));
+            }
+            // netAmount is the physical cash balance, never the sum of all
+            // payment methods.
+            cashRegister[CAJA_KEYS.TOTAL] = _roundMoney(_readRequiredLedgerAmount(
+                cashRegister, CAJA_KEYS.CASH, cashRegister?.[CAJA_KEYS.CASH], "CAJA_PROJECTION_BALANCE_INVALID"
+            ));
+            sequenceCounters.appliedMovementIds = [...appliedMovementIds, movementKey];
+            cashRegister.sequenceCounters = sequenceCounters;
+            if (_safeTrim(movement.movementType).toUpperCase() === MOVEMENT_TYPE.VENTA) {
+                const operations = Number(cashRegister[CAJA_KEYS.OPERATIONS]);
+                if (!Number.isSafeInteger(operations) || operations < 0) {
+                    throw new Error("CAJA_PROJECTION_OPERATIONS_INVALID");
+                }
+                cashRegister[CAJA_KEYS.OPERATIONS] = operations + 1;
+            }
+            cashRegister[CAJA_KEYS.LAST_MOVEMENT_AT] = sourceTimestamp;
+            cashRegister.traceId = _safeTrim(movement.traceId) || traceId;
+            cashRegister.staffResourceId = _safeTrim(movement.staffResourceId) || null;
+            cashRegister._updatedDate = new Date();
+
+            try {
+                await assertFiscalLedgerLock(projectionLock);
+                await dalUpdate(CAJA_ACTUAL_COL, cashRegister);
+                return { status: "SUCCESS", idempotent: false, movementId: movementKey, paymentMethod: method };
+            } catch (writeError) {
+                if (attempt === 3) throw writeError;
+                await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+            }
+        }
+        throw new Error("CAJA_ACTUAL_CONCURRENCY_RETRIES_EXHAUSTED");
     } catch (err) {
         log.error("_updateCajaActual failed; queuing resync", { traceId, error: err?.message });
         try {
+            const rawRecoveryAmount = movement?.accountingAmount;
+            const validRecoveryAmountType = typeof rawRecoveryAmount === "number" ||
+                (typeof rawRecoveryAmount === "string" && rawRecoveryAmount.trim() !== "");
+            const parsedRecoveryAmount = validRecoveryAmountType
+                ? Number(rawRecoveryAmount)
+                : Number.NaN;
+            const recoveryAmount = Number.isFinite(parsedRecoveryAmount)
+                ? parsedRecoveryAmount
+                : null;
             await _queueCompensation({
                 kind: "RESYNC_CAJA_BALANCE",
-                transactionId: movement.transactionId || null,
-                totalAmount: Number(movement.accountingAmount) || 0,
-                paymentMethod: movement.paymentMethod || null,
-                operationDescription: "Sincronizacion de saldo tras fallo en _updateCajaActual",
+                transactionId: movement?.transactionId || null,
+                totalAmount: recoveryAmount,
+                paymentMethod: movement?.paymentMethod || null,
+                operationDescription: "Sincronizacion de sesion tras fallo en proyeccion CajaActual",
                 phase: "WAIT_FOR_CAJA_RESYNC",
                 origin: "UPDATE_CAJA_FAILED",
                 traceId,
@@ -878,7 +1446,25 @@ async function _updateCajaActual(movement, traceId) {
         } catch (queueErr) {
             log.error("_updateCajaActual: failed to queue resync", { traceId, error: queueErr?.message });
         }
+        return { status: "PENDING_RECONCILIATION", error: err?.message || "UNKNOWN" };
+    } finally {
+        if (ownedLock) {
+            const released = await releaseFiscalLedgerLock(ownedLock);
+            if (!released?.released) {
+                log.error("CAJA_ACTUAL_PROJECTION_LOCK_RELEASE_FAILED", {
+                    traceId,
+                    reason: released?.reason || "UNKNOWN",
+                });
+            }
+        }
     }
+}
+export async function updateCajaActualFromMovement(movement, traceId, sharedLock = null) {
+    return _updateCajaActual(
+        movement,
+        traceId || movement?.traceId || makeTraceId("caja-projection"),
+        sharedLock
+    );
 }
 
 // ============================================================================
@@ -911,12 +1497,15 @@ export async function registerBookingPayment(bookingIds, totalAmount, method, me
         recipientLegalName: m.recipientLegalName || null,
         isB2B: m.isB2B === true,
 
-        irpfWithholdingRate: m.irpfWithholdingRate || 0,
-        withholdingBase: m.withholdingBase || 0,
-        irpfWithholdingAmount: m.irpfWithholdingAmount || 0,
+        irpfWithholdingRate: m.irpfWithholdingRate ?? 0,
+        withholdingBase: m.withholdingBase ?? 0,
+        irpfWithholdingAmount: m.irpfWithholdingAmount ?? 0,
         fiscalRole: m.fiscalRole || FISCAL_ROLE.EMISOR,
 
-        surchargeRate: m.surchargeRate || 0,
+        surchargeRate: m.surchargeRate ?? 0,
+        taxBase: m.taxBase,
+        taxAmount: m.taxAmount,
+        tipoImpositivo: m.tipoImpositivo,
 
         linkedAdvanceId: m.linkedAdvanceId || null,
         vatAccrualStatus,
@@ -933,16 +1522,26 @@ export async function registerBookingPayment(bookingIds, totalAmount, method, me
 // QUEUE FISCAL RECOVERY
 // ============================================================================
 
-export async function queueFiscalRecovery(recoveryData) {
-    const traceId = recoveryData.traceId || makeTraceId("fiscal-rec");
+export async function queueFiscalRecovery(recoveryData = {}) {
+    const traceId = _safeTrim(recoveryData.traceId) || makeTraceId("fiscal-rec");
+    const transactionId = _safeTrim(recoveryData.transactionId);
+    if (!transactionId || transactionId.length > 128) {
+        return {
+            queued: false,
+            error: "TRANSACTION_ID_REQUIRED",
+            traceId,
+        };
+    }
     try {
-        await _queueCompensation({
+        const queued = await _queueCompensation({
             kind: recoveryData.kind || "FISCAL_LEDGER",
-            transactionId: recoveryData.transactionId,
+            transactionId,
             bookingIds: recoveryData.bookingIds,
             orderId: recoveryData.orderId,
             refundId: recoveryData.refundId,
-            totalAmount: Number(recoveryData.totalAmount) || 0,
+            totalAmount: recoveryData.totalAmount === undefined || recoveryData.totalAmount === null
+                ? null
+                : _readRequiredLedgerAmount(recoveryData, "totalAmount", recoveryData.totalAmount, "FISCAL_RECOVERY_AMOUNT_INVALID"),
             paymentMethod: recoveryData.paymentMethod,
             operationDescription: recoveryData.operationDescription || "Fiscal recovery",
             movementType: recoveryData.movementType || recoveryData.tipoMovimiento,
@@ -951,278 +1550,20 @@ export async function queueFiscalRecovery(recoveryData) {
             traceId,
             lastError: recoveryData.lastError,
             alertRequired: false,
+            recoveryProcessor: recoveryData.recoveryProcessor || null,
+            recoveryScope: recoveryData.recoveryScope || null,
+            fiscalPayload: recoveryData.fiscalPayload || null,
         });
+        return {
+            queued: Boolean(queued?.created || queued?.duplicate),
+            created: Boolean(queued?.created),
+            duplicate: Boolean(queued?.duplicate),
+            traceId,
+        };
     } catch (err) {
         log.error("queueFiscalRecovery failed", { traceId, error: err?.message });
+        return { queued: false, traceId, error: "QUEUE_FAILED" };
     }
-}
-
-// ============================================================================
-// GET CASHIER STATE
-// ============================================================================
-
-export const getCashierState = webMethod(Permissions.SiteMember, async (options = {}) => {
-    const { traceId, diaKey } = options;
-    try {
-        await requireCajero(traceId);
-        const cashRegister = await dalGet(CAJA_ACTUAL_COL, CASH_REGISTER_ID, "strong").catch(() => null);
-        const day = diaKey || new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG?.TZ || "Europe/Madrid" });
-        const res = await dalQuery(MOVIMIENTOS_CAJA_COL)
-            .eq("fechaExpedicionFactura", day)
-            .limit(1)
-            .find(STRONG_READ)
-            .catch(() => ({ items: [] }));
-        const totalOperations = (res.items || []).length > 0
-            ? await _countMovementsOfDay(day).catch(() => Number(cashRegister?.[CAJA_KEYS.OPERATIONS]) || 0)
-            : 0;
-        return {
-            status: "SUCCESS",
-            data: {
-                _id: CASH_REGISTER_ID,
-                singletonKey: cashRegister?.[CAJA_KEYS.SINGLETON_KEY] || SINGLETONS.CAJA_PRINCIPAL,
-                operationDate: cashRegister?.[CAJA_KEYS.OPERATION_DATE] || day,
-                cashRegisterStatus: cashRegister?.[CAJA_KEYS.STATUS] || CASH_REGISTER_STATUS.CERRADA,
-                netAmount: cashRegister?.[CAJA_KEYS.TOTAL] ?? 0,
-                cashAmount: cashRegister?.[CAJA_KEYS.CASH] ?? 0,
-                cardAmount: cashRegister?.[CAJA_KEYS.CARD] ?? 0,
-                voucherAmount: cashRegister?.[CAJA_KEYS.BIZUM] ?? 0,
-                otherAmount: cashRegister?.[CAJA_KEYS.ONLINE] ?? 0,
-                salesCount: cashRegister?.[CAJA_KEYS.OPERATIONS] ?? 0,
-                totalOperations,
-                openedAt: cashRegister?.[CAJA_KEYS.OPENED_AT] ?? null,
-                closedAt: cashRegister?.[CAJA_KEYS.CLOSED_AT] ?? null,
-                lastMovementAt: cashRegister?.[CAJA_KEYS.LAST_MOVEMENT_AT] ?? null,
-            },
-            error: null,
-        };
-    } catch (err) {
-        return { status: "ERROR", data: null, error: _toPublicError(err, "CASHIER_STATE_FAIL") };
-    }
-});
-
-async function _countMovementsOfDay(diaKey) {
-    let count = 0;
-    let res = await dalQuery(MOVIMIENTOS_CAJA_COL)
-        .eq("fechaExpedicionFactura", diaKey)
-        .limit(LEDGER_PAGE_SIZE)
-        .find();
-    count += (res.items || []).length;
-    let page = 2;
-    while (res.hasNext() && page <= MAX_LEDGER_BATCH_PAGES) {
-        res = await res.next();
-        count += (res.items || []).length;
-        page++;
-    }
-    return count;
-}
-
-// ============================================================================
-// REGISTER Z CLOSING
-// ============================================================================
-
-async function _registerZClosing(diaKey, options = {}, authorizeCashier = true) {
-    const { traceId } = options;
-    try {
-        if (authorizeCashier) await requireCajero(traceId);
-        await validateFiscalConfig(traceId);
-        const cleanDiaKey = _readDate(diaKey);
-        if (!cleanDiaKey) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_DATE", message: "Fecha invalida" } };
-        }
-
-        const existingZ = await dalGet(HISTORICO_CIERRES_Z_COL, `Z_${cleanDiaKey}`, "strong").catch(() => null);
-        if (existingZ) {
-            log.warn("Z_CLOSING_ALREADY_EXISTS", { cleanDiaKey, traceId });
-            return { status: "ERROR", data: null, error: { code: "Z_ALREADY_CLOSED", message: "Ya existe un cierre Z para esta fecha" } };
-        }
-
-        let allMovements = [];
-        const seenIds = new Set();
-        for (const dateField of ["fechaExpedicionFactura", ...MOVEMENT_LEGACY_READ_ALIASES.fechaExpedicionFactura]) {
-            const query = dalQuery(MOVIMIENTOS_CAJA_COL)
-                .eq(dateField, cleanDiaKey)
-                .ascending("sequenceNumber")
-                .limit(LEDGER_PAGE_SIZE);
-            let res = await query.find();
-            for (const it of res.items || []) {
-                if (!seenIds.has(it._id)) { seenIds.add(it._id); allMovements.push(it); }
-            }
-            let page = 2;
-            while (res.hasNext() && page <= MAX_LEDGER_BATCH_PAGES) {
-                res = await res.next();
-                for (const it of res.items || []) {
-                    if (!seenIds.has(it._id)) { seenIds.add(it._id); allMovements.push(it); }
-                }
-                page++;
-            }
-        }
-        allMovements.sort((a, b) => (Number(a.sequenceNumber) || 0) - (Number(b.sequenceNumber) || 0));
-
-        if (allMovements.length === 0) {
-            return { status: "ERROR", data: null, error: { code: "NO_MOVEMENTS", message: "No hay movimientos para cerrar" } };
-        }
-
-        const totalCash = allMovements.filter(m => m.paymentMethod === PAYMENT_METHOD.EFECTIVO).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const totalCard = allMovements.filter(m => m.paymentMethod === PAYMENT_METHOD.TARJETA).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const totalBizum = allMovements.filter(m => m.paymentMethod === PAYMENT_METHOD.BIZUM).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const totalOnline = allMovements.filter(m => ONLINE_PAYMENT_METHODS.includes(m.paymentMethod)).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const totalRefunds = allMovements.filter(m => m.movementType === MOVEMENT_TYPE.REEMBOLSO).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const totalTips = allMovements.filter(m => m.movementType === MOVEMENT_TYPE.PROPINA).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const totalAdjustments = allMovements.filter(m => m.movementType === MOVEMENT_TYPE.AJUSTE).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const grossSalesTotal = allMovements.filter(m => m.movementType && !["REEMBOLSO", "PROPINA", "AJUSTE"].includes(m.movementType)).reduce((s, m) => s + Number(m.accountingAmount || 0), 0);
-        const netTaxableAmount = allMovements.reduce((s, m) => s + readTaxBase(m), 0);
-        const netTaxAmount = allMovements.reduce((s, m) => s + readTaxAmount(m), 0);
-        const consolidatedTotalAmount = _roundMoney(totalCash + totalCard + totalBizum + totalOnline);
-
-        let approverUser = null;
-        if (Math.abs(totalAdjustments) > MONTO_OBLIGA_APROBADOR_Z) {
-            approverUser = _safeTrim(options?.approverUser || options?.usuarioAprobador) || null;
-            if (!approverUser) {
-                return {
-                    status: "ERROR", data: null,
-                    error: {
-                        code: "APPROVER_REQUIRED",
-                        message: `Cierre Z con ajustes > ${MONTO_OBLIGA_APROBADOR_Z} EUR requiere approverUser explicito`,
-                    },
-                };
-            }
-        }
-
-        const movementTypeBreakdown = {};
-        for (const m of allMovements) {
-            const mt = m.movementType || "UNKNOWN";
-            movementTypeBreakdown[mt] = _roundMoney((movementTypeBreakdown[mt] || 0) + Number(m.accountingAmount || 0));
-        }
-
-        const taxTypeBreakdown = {};
-        for (const m of allMovements) {
-            const rate = String(Number(readMovementField(m, "tipoImpositivo")) || 0);
-            if (!taxTypeBreakdown[rate]) {
-                taxTypeBreakdown[rate] = { taxableBaseOrNonSubjectAmount: 0, taxAmount: 0, total: 0, operations: 0 };
-            }
-            taxTypeBreakdown[rate].taxableBaseOrNonSubjectAmount = _roundMoney(taxTypeBreakdown[rate].taxableBaseOrNonSubjectAmount + readTaxBase(m));
-            taxTypeBreakdown[rate].taxAmount = _roundMoney(taxTypeBreakdown[rate].taxAmount + readTaxAmount(m));
-            taxTypeBreakdown[rate].total = _roundMoney(taxTypeBreakdown[rate].total + Number(m.accountingAmount || 0));
-            taxTypeBreakdown[rate].operations++;
-        }
-
-        let expectedPreviousHash = GENESIS_HASH;
-        let integrityVerified = true;
-        for (const mov of allMovements) {
-            if (mov.previousRecordHash && mov.previousRecordHash !== expectedPreviousHash) {
-                integrityVerified = false;
-                log.error("Hash chain integrity violation detected", {
-                    traceId, movementId: mov._id,
-                    expected: expectedPreviousHash, actual: mov.previousRecordHash,
-                });
-                break;
-            }
-            expectedPreviousHash = mov.hash || expectedPreviousHash;
-        }
-
-        if (!integrityVerified) {
-            return { status: "ERROR", data: null, error: { code: "INTEGRITY_VIOLATION", message: "Hash chain integrity violation detected. Cannot close." } };
-        }
-
-        const firstMovement = allMovements[0];
-        const lastMovement = allMovements[allMovements.length - 1];
-        const closingPayload = _stableSerialize({
-            operationDate: cleanDiaKey,
-            consolidatedTotalAmount,
-            grossSalesTotal: _roundMoney(grossSalesTotal),
-            netTaxableAmount: _roundMoney(netTaxableAmount),
-            netTaxAmount: _roundMoney(netTaxAmount),
-            totalOperations: allMovements.length,
-            startSequence: Number(firstMovement?.sequenceNumber) || 0,
-            endSequence: Number(lastMovement?.sequenceNumber) || 0,
-        });
-        const closingHash = await hashSHA256(closingPayload);
-
-        let closingSignature = "";
-        let closingSignatureStatus = "SIGNED";
-        try {
-            closingSignature = await _computeSignature(closingHash, traceId);
-        } catch (signErr) {
-            closingSignatureStatus = "PENDING_SIGNATURE";
-            log.warn("Z closing signature unavailable; proceeding without signature", {
-                cleanDiaKey, error: signErr?.message, traceId,
-            });
-            await queueFiscalRecovery({
-                transactionId: `Z_${cleanDiaKey}`,
-                totalAmount: consolidatedTotalAmount,
-                operationDescription: `Cierre Z pendiente de firma ${cleanDiaKey}`,
-                phase: "WAIT_FOR_SIGNER_Z_CLOSING",
-                origin: "FISCAL_SIGNER_DOWN",
-                traceId,
-                lastError: signErr?.message || "FISCAL_SIGN_FAIL",
-            });
-        }
-
-        const zRecord = {
-            _id: `Z_${cleanDiaKey}`,
-            operationDate: cleanDiaKey,
-            closingStatus: "CERRADO",
-            consolidatedTotalAmount,
-            grossSalesTotal: _roundMoney(grossSalesTotal),
-            netTaxableAmount: _roundMoney(netTaxableAmount),
-            netTaxAmount: _roundMoney(netTaxAmount),
-            totalCash: _roundMoney(totalCash),
-            totalCard: _roundMoney(totalCard),
-            totalBizum: _roundMoney(totalBizum),
-            totalOnline: _roundMoney(totalOnline),
-            totalRefunds: _roundMoney(totalRefunds),
-            totalTips: _roundMoney(totalTips),
-            totalAdjustments: _roundMoney(totalAdjustments),
-            totalOperations: allMovements.length,
-            startSequence: Number(firstMovement?.sequenceNumber) || 0,
-            endSequence: Number(lastMovement?.sequenceNumber) || 0,
-            startTicketNumber: readInvoiceNumber(firstMovement) || "",
-            endTicketNumber: readInvoiceNumber(lastMovement) || "",
-            startRecordHash: firstMovement?.previousRecordHash || GENESIS_HASH,
-            endRecordHash: lastMovement?.hash || GENESIS_HASH,
-            movementTypeBreakdown,
-            taxTypeBreakdown,
-            isIntegrityVerified: closingSignatureStatus === "SIGNED",
-            auditedRecordsCount: allMovements.length,
-            closingHash,
-            closingSignature,
-            closingSignatureStatus,
-            closingSource: "CRON",
-            closingSchemaVersion: LEDGER_SCHEMA_VERSION,
-            timeZone: SDK_CONFIG?.TZ || "Europe/Madrid",
-            closedAt: new Date(),
-            verifiedAt: closingSignatureStatus === "SIGNED" ? new Date() : null,
-            approverUser,
-            traceId,
-            _createdDate: new Date(),
-        };
-
-        const saved = await dalInsert(HISTORICO_CIERRES_Z_COL, zRecord);
-
-        const cashRegister = await dalGet(CAJA_ACTUAL_COL, CASH_REGISTER_ID, "strong").catch(() => null);
-        if (cashRegister) {
-            cashRegister.cashRegisterStatus = CASH_REGISTER_STATUS.CERRADA;
-            cashRegister.closedAt = new Date();
-            cashRegister._updatedDate = new Date();
-            await dalSave(CAJA_ACTUAL_COL, cashRegister);
-        }
-
-        return { status: "SUCCESS", data: saved, error: null };
-    } catch (err) {
-        return { status: "ERROR", data: null, error: _toPublicError(err, "Z_CLOSING_FAIL") };
-    }
-}
-
-export const registerZClosing = webMethod(
-    Permissions.SiteMember,
-    async (diaKey, options = {}) => _registerZClosing(diaKey, options, true)
-);
-
-// Internal backend entry point for the trusted scheduled job only.
-// Not a webMethod: it is not exposed as a frontend-callable web module method.
-// Keep the same validation, fiscal integrity, signature, and persistence path.
-export async function registerZClosingInternal(diaKey, options = {}) {
-    return _registerZClosing(diaKey, options, false);
 }
 
 // ============================================================================
@@ -1233,328 +1574,145 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
     const traceId = options.traceId || makeTraceId("hash-audit");
     const batchSize = Number(options.limit) || LEDGER_PAGE_SIZE;
     const breaks = [];
+    const unverifiable = [];
     try {
-        const movements = await dalQuery(MOVIMIENTOS_CAJA_COL)
+        let movements = await dalQuery(MOVIMIENTOS_CAJA_COL)
+            .gt("sequenceNumber", 0)
+            .ne("recordSource", "SMOKE_TEST")
+        .ne("recordSource", TPV_LEDGER_SOURCE)
             .ascending("sequenceNumber")
             .limit(batchSize)
             .find();
 
+        let checked = 0;
+        let hashesVerified = 0;
         let expectedPreviousHash = GENESIS_HASH;
-        for (const mov of movements.items || []) {
-            if (mov.previousRecordHash && mov.previousRecordHash !== expectedPreviousHash) {
-                breaks.push({
-                    movementId: mov._id,
-                    numSerieFactura: readInvoiceNumber(mov),
-                    expected: expectedPreviousHash,
-                    actual: mov.previousRecordHash,
-                });
+        let hasMore = false;
+        let page = 1;
+        const firstPageItems = (movements.items || []);
+        const firstSequence = Number(firstPageItems[0]?.sequenceNumber);
+        if (Number.isFinite(firstSequence) && firstSequence > 1) {
+            breaks.push({
+                movementId: firstPageItems[0]?._id || null,
+                numSerieFactura: readInvoiceNumber(firstPageItems[0] || {}),
+                reason: "GLOBAL_PREDECESSOR_MISSING",
+                firstSequence,
+            });
+        }
+        while (true) {
+            for (const mov of (movements.items || [])) {
+                checked += 1;
+                const movementId = mov?._id || null;
+                const invoiceNumber = readInvoiceNumber(mov);
+                const hash = _safeTrim(mov?.hash).toLowerCase();
+                const previousRecordHash = _safeTrim(mov?.previousRecordHash).toLowerCase();
+
+                const hashFieldsMissing = !hash || !previousRecordHash;
+                const hashFieldsInvalid = !/^[a-f0-9]{64}$/.test(hash) || !/^[a-f0-9]{64}$/.test(previousRecordHash);
+                if (hashFieldsMissing || hashFieldsInvalid) {
+                    breaks.push({
+                        movementId,
+                        numSerieFactura: invoiceNumber,
+                        reason: hashFieldsMissing ? "HASH_FIELDS_MISSING" : "HASH_FIELDS_INVALID",
+                        hasHash: Boolean(hash),
+                        hasPreviousRecordHash: Boolean(previousRecordHash),
+                    });
+                    expectedPreviousHash = hash || expectedPreviousHash;
+                    continue;
+                }
+
+                if (previousRecordHash !== expectedPreviousHash) {
+                    breaks.push({
+                        movementId,
+                        numSerieFactura: invoiceNumber,
+                        reason: "PREDECESSOR_HASH_MISMATCH",
+                        expected: expectedPreviousHash,
+                        actual: previousRecordHash,
+                    });
+                }
+
+                const rawTimestamp = readMovementField(mov, "recordTimestamp");
+                const generatedAt = rawTimestamp instanceof Date
+                    ? rawTimestamp
+                    : new Date(rawTimestamp || "");
+                if (!rawTimestamp || Number.isNaN(generatedAt.getTime())) {
+                    unverifiable.push({
+                        movementId,
+                        numSerieFactura: invoiceNumber,
+                        reason: "HASH_TIMESTAMP_UNAVAILABLE",
+                    });
+                    expectedPreviousHash = hash;
+                    continue;
+                }
+
+                // Rebuild the exact internal fiscal payload from canonical fields.
+                // The CMS hook may store physical field names (e.g. NIFEmisor);
+                // normalizeMovementKeys handles historical aliases and
+                // readMovementField resolves the physical SSOT fields.
+                const normalizedMovement = normalizeMovementKeys({ ...mov });
+                for (const field of ["nifEmisor", "nifDestinatario", "irpfWithholdingAmount"]) {
+                    const value = readMovementField(mov, field);
+                    if (value !== undefined && value !== null) normalizedMovement[field] = value;
+                }
+                const isOnlineEventLogMovement =
+                    _safeTrim(mov?.channelType).toUpperCase() === CHANNEL_TYPE.ONLINE;
+                const hashPayload = isOnlineEventLogMovement
+                    ? buildEventLogFiscalChainPayload(normalizedMovement, generatedAt)
+                    : _buildInternalFiscalChainPayload(normalizedMovement, generatedAt);
+                const computedHash = (await hashChain(previousRecordHash, hashPayload)).toLowerCase();
+                if (computedHash !== hash) {
+                    breaks.push({
+                        movementId,
+                        numSerieFactura: invoiceNumber,
+                        reason: "HASH_CONTENT_MISMATCH",
+                    });
+                } else {
+                    hashesVerified++;
+                }
+
+                expectedPreviousHash = hash;
             }
-            expectedPreviousHash = mov.hash;
+            if (!movements.hasNext()) break;
+            if (page >= MAX_LEDGER_BATCH_PAGES) {
+                hasMore = true;
+                break;
+            }
+            movements = await movements.next();
+            page += 1;
         }
 
         if (breaks.length > 0) {
             await logAuditEvent("FISCAL_CHAIN_CORRUPTED", "CRITICAL", `Detectadas ${breaks.length} rupturas en la cadena de facturas`, { breaksCount: breaks.length, details: breaks.slice(0, 5) }, traceId, "system", "backend/cajas.web.js");
         }
 
+        const hashContentComplete = unverifiable.length === 0 && hashesVerified === checked;
+        const complete = !hasMore && hashContentComplete;
         return {
-            status: breaks.length === 0 ? "SUCCESS" : "INTEGRITY_COMPROMISED",
-            data: { checked: movements.items.length, breaksCount: breaks.length, breaks },
-            error: null,
+            status: breaks.length > 0
+                ? "INTEGRITY_COMPROMISED"
+                : !complete ? "PARTIAL" : "SUCCESS",
+            data: {
+                checked,
+                hashesVerified,
+                hashContentComplete,
+                unverifiableCount: unverifiable.length,
+                unverifiable: unverifiable.slice(0, 10),
+                breaksCount: breaks.length,
+                breaks,
+                complete,
+                hasMore,
+            },
+            error: hasMore
+                ? { code: "AUDIT_PAGE_LIMIT", message: "Auditoria parcial: quedan movimientos por comprobar." }
+                : unverifiable.length > 0
+                    ? { code: "AUDIT_HASH_CONTENT_UNVERIFIABLE", message: "No se pudo reconstruir el contenido firmado de todos los movimientos." }
+                    : null,
         };
     } catch (err) {
-        return { status: "ERROR", data: null, error: { code: "AUDIT_FAIL", message: err.message } };
+        log.error("verifyFiscalHashChainIntegrity failed", { traceId, error: err?.message });
+        return { status: "ERROR", data: null, error: { code: "AUDIT_FAIL", message: "No se pudo completar la auditoria fiscal." } };
     }
 }
-
-// ============================================================================
-// FLUJO TARJETAS REGALO
-// ============================================================================
-
-export const registerGiftCardSale = webMethod(Permissions.SiteMember, async (payload) => {
-    const traceId = payload?.traceId || makeTraceId("gc-sale");
-    try {
-        await requireCajero(traceId);
-        await validateFiscalConfig(traceId);
-        const { nifEmisor } = await _getFiscalKeys();
-
-        const giftCardId = _safeTrim(payload?.giftCardId);
-        if (!giftCardId) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_GIFT_CARD", message: "giftCardId requerido" } };
-        }
-
-        const totalAmount = _readPositiveAmount(payload?.totalAmount);
-        if (!totalAmount) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_AMOUNT", message: "Importe positivo requerido" } };
-        }
-
-        const paymentMethod = normalizeLegacyPaymentMethod(payload?.paymentMethod);
-        if (!Object.values(PAYMENT_METHOD).includes(paymentMethod)) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_PAYMENT_METHOD", message: "Forma de pago invalida" } };
-        }
-
-        const existingRes = await dalQuery(MOVIMIENTOS_CAJA_COL)
-            .eq("transactionId", `GC_SALE-${giftCardId}`)
-            .limit(1)
-            .find(STRONG_READ);
-
-        if (existingRes?.items?.length > 0) {
-            return { status: "SUCCESS", data: existingRes.items[0], error: null, idempotent: true };
-        }
-
-        const operationDate = new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG?.TZ || "Europe/Madrid" });
-        await _assertPeriodNotClosed(operationDate, traceId);
-
-        const seq = await _getNextSequence(traceId);
-        const lastMovement = await _getLastMovement();
-        const previousRecordHash = lastMovement?.hash || GENESIS_HASH;
-        const generatedAt = new Date();
-
-        const baseMovement = {
-            sequenceNumber: seq.sequenceNumber,
-            numSerieFactura: seq.numSerieFactura,
-            fechaExpedicionFactura: operationDate,
-            // MATRIZ v15 (decision de usuario): amount y totalAmount COEXISTEN
-            // como claves canonicas propias hasta cerrar el ADR de la formula
-            // fiscal. amount = importe base; totalAmount = total cobrado con
-            // impuestos (venta GC sin desglose: taxBase == totalAmount).
-            fechaOperacion: operationDate,
-            fiscalPeriod: operationDate.slice(0, 7),
-            movementType: MOVEMENT_TYPE.VENTA_TARJETA_REGALO,
-            paymentMethod,
-            amount: totalAmount,
-            totalAmount: totalAmount,
-            taxBase: totalAmount,
-            taxAmount: 0,
-            tipoImpositivo: 0,
-            accountingSign: 1,
-            accountingAmount: totalAmount,
-            operationDescription: `Venta tarjeta regalo ${giftCardId}`,
-            lineItems: [],
-            nifEmisor,
-            schemaVersion: LEDGER_SCHEMA_VERSION,
-            projectionStatus: "PROYECTADO",
-            recordSource: "POS",
-            staffResourceId: _safeTrim(payload?.staffResourceId) || _safeTrim(payload?.resourceId) || "CAJA_LOCAL",
-            linkedBookingIds: null,
-            transactionId: `GC_SALE-${giftCardId}`,
-            orderId: null, refundId: null,
-            giftCardId, giftCardOperation: "SALE",
-            customerEmail: payload?.customerEmail || null,
-
-            nifDestinatario: _safeTrim(payload?.nifDestinatario) || null,
-            recipientLegalName: _cleanText(payload?.recipientLegalName || "", 200) || null,
-            isB2B: false,
-            withholdingBase: 0,
-            irpfWithholdingRate: 0,
-            irpfWithholdingAmount: 0,
-            fiscalRole: FISCAL_ROLE.EMISOR,
-            surchargeRate: 0,
-            surchargeAmount: 0,
-            linkedAdvanceId: null,
-            vatAccrualStatus: VAT_ACCRUAL_ANTICIPADO,
-            bankReconciliationReference: _safeTrim(payload?.bankReconciliationReference) || null,
-            tipoFactura: TIPO_FACTURA.F2,
-            correctionReason: null,
-            previousInvoiceId: null,
-            issuerInvoiceNumber: null,
-        };
-
-        const aeatPayload = _buildAEATPayload({ ...baseMovement, previousRecordHash }, generatedAt);
-        const movementHash = await _computeCurrentHash(previousRecordHash, aeatPayload);
-
-        let digitalSignature;
-        try {
-            digitalSignature = await _computeSignature(movementHash, traceId);
-        } catch (signErr) {
-            await queueFiscalRecovery({
-                transactionId: baseMovement.transactionId, totalAmount: totalAmount, paymentMethod,
-                operationDescription: baseMovement.operationDescription, movementType: baseMovement.movementType,
-                phase: "WAIT_FOR_SIGNER", origin: "FISCAL_SIGNER_DOWN", traceId,
-                lastError: signErr?.message || "FISCAL_SIGN_FAIL",
-            });
-            return {
-                status: "SUCCESS",
-                data: { ...baseMovement, previousRecordHash, hash: movementHash, pendingSignature: true, queued: true },
-                error: null,
-            };
-        }
-
-        const verificationQR = _generateVerificationQR(baseMovement.numSerieFactura, nifEmisor, operationDate, totalAmount);
-
-        const movement = {
-            ...baseMovement,
-            previousRecordHash, hash: movementHash, digitalSignature, aeatPayload, verificationQR,
-            hashAlgorithm: "SHA-256",
-            signatureAlgorithm: "RSASSA-PKCS1-v1_5-SHA-256",
-            recordTimestamp: generatedAt,
-            traceId,
-            _createdDate: new Date(),
-        };
-
-        const saved = await dalInsert(MOVIMIENTOS_CAJA_COL, movement);
-        await _updateCajaActual(movement, traceId);
-        await _projectToAccountingLedger(movement, traceId);
-
-        await logAuditEvent("GIFT_CARD_SOLD", "INFO", `Tarjeta regalo vendida: ${giftCardId}`, { giftCardId, totalAmount, traceId }, traceId, giftCardId, "backend/cajas.web.js");
-
-        return { status: "SUCCESS", data: saved, error: null };
-    } catch (err) {
-        const norm = normalizeError(err);
-        log.error("registerGiftCardSale failed", { code: norm.code, error: norm.message, traceId });
-        return { status: "ERROR", data: null, error: { code: norm.code || "GC_SALE_FAIL", message: norm.message } };
-    }
-});
-
-export const registerGiftCardRedemption = webMethod(Permissions.SiteMember, async (payload) => {
-    const traceId = payload?.traceId || makeTraceId("gc-redeem");
-    try {
-        await requireCajero(traceId);
-        await validateFiscalConfig(traceId);
-        const { nifEmisor } = await _getFiscalKeys();
-
-        const giftCardId = _safeTrim(payload?.giftCardId);
-        if (!giftCardId) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_GIFT_CARD", message: "giftCardId requerido" } };
-        }
-
-        const totalAmount = _readPositiveAmount(payload?.totalAmount);
-        if (!totalAmount) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_AMOUNT", message: "Importe positivo requerido" } };
-        }
-
-        const serviceId = _safeTrim(payload?.serviceId);
-        const bookingId = _safeTrim(payload?.bookingId);
-
-        const clientRedemptionId = _safeTrim(payload?.redemptionId);
-        const clientTransactionId = _safeTrim(payload?.transactionId);
-        const redemptionId = clientRedemptionId || clientTransactionId ||
-            `GC_REDEEM-${giftCardId}-${bookingId || "NA"}-${totalAmount}-${Date.now()}`;
-
-        const existingRedemption = await dalQuery(MOVIMIENTOS_CAJA_COL)
-            .eq("transactionId", redemptionId)
-            .limit(1)
-            .find(STRONG_READ);
-
-        if (existingRedemption?.items?.length > 0) {
-            log.info("Gift card redemption idempotent duplicate detected", { redemptionId, giftCardId, traceId });
-            return { status: "SUCCESS", data: existingRedemption.items[0], error: null, idempotent: true };
-        }
-
-        let taxRate = IVA_RATES.GENERAL;
-        if (serviceId) {
-            const serviceRes = await dalQuery(SERVICIOS_CATALOGO_COL)
-                .eq("serviceId", serviceId)
-                .limit(1)
-                .find()
-                .catch(() => ({ items: [] }));
-
-            if (serviceRes?.items?.length > 0) {
-                taxRate = Number(serviceRes.items[0].taxRate) || IVA_RATES.GENERAL;
-            }
-        }
-
-        const taxableBaseOrNonSubjectAmount = _roundMoney(totalAmount / (1 + taxRate));
-        const taxAmount = _roundMoney(totalAmount - taxableBaseOrNonSubjectAmount);
-
-        const operationDate = new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG?.TZ || "Europe/Madrid" });
-        await _assertPeriodNotClosed(operationDate, traceId);
-
-        const seq = await _getNextSequence(traceId);
-        const lastMovement = await _getLastMovement();
-        const previousRecordHash = lastMovement?.hash || GENESIS_HASH;
-        const generatedAt = new Date();
-
-        const baseMovement = {
-            sequenceNumber: seq.sequenceNumber,
-            numSerieFactura: seq.numSerieFactura,
-            fechaExpedicionFactura: operationDate,
-            // MATRIZ v15: amount (base) y totalAmount (con IVA) coexisten.
-            fechaOperacion: operationDate,
-            fiscalPeriod: operationDate.slice(0, 7),
-            movementType: MOVEMENT_TYPE.CANJE_TARJETA_REGALO,
-            paymentMethod: PAYMENT_METHOD.TARJETA_REGALO,
-            amount: taxableBaseOrNonSubjectAmount,
-            totalAmount: totalAmount,
-            taxBase: taxableBaseOrNonSubjectAmount, taxAmount, tipoImpositivo: taxRate,
-            accountingSign: 1,
-            accountingAmount: totalAmount,
-            operationDescription: `Canje tarjeta regalo ${giftCardId}${serviceId ? ` - servicio ${serviceId}` : ""}`,
-            lineItems: [],
-            nifEmisor,
-            schemaVersion: LEDGER_SCHEMA_VERSION,
-            projectionStatus: "PROYECTADO",
-            recordSource: "POS",
-            staffResourceId: _safeTrim(payload?.staffResourceId) || _safeTrim(payload?.resourceId) || "CAJA_LOCAL",
-            linkedBookingIds: bookingId ? _linkedBookingValue([bookingId]) : null,
-            transactionId: redemptionId,
-            orderId: null, refundId: null,
-            giftCardId, giftCardOperation: "REDEMPTION",
-            serviceIdRedeemed: serviceId || null,
-
-            nifDestinatario: _safeTrim(payload?.nifDestinatario) || null,
-            recipientLegalName: _cleanText(payload?.recipientLegalName || "", 200) || null,
-            isB2B: false,
-            withholdingBase: 0,
-            irpfWithholdingRate: 0,
-            irpfWithholdingAmount: 0,
-            fiscalRole: FISCAL_ROLE.EMISOR,
-            surchargeRate: 0,
-            surchargeAmount: 0,
-            linkedAdvanceId: null,
-            vatAccrualStatus: VAT_ACCRUAL_APLICACION_ANTICIPO,
-            bankReconciliationReference: null,
-            tipoFactura: TIPO_FACTURA.F2,
-            correctionReason: null,
-            previousInvoiceId: null,
-            issuerInvoiceNumber: null,
-        };
-
-        const aeatPayload = _buildAEATPayload({ ...baseMovement, previousRecordHash }, generatedAt);
-        const movementHash = await _computeCurrentHash(previousRecordHash, aeatPayload);
-
-        let digitalSignature;
-        try {
-            digitalSignature = await _computeSignature(movementHash, traceId);
-        } catch (signErr) {
-            await queueFiscalRecovery({
-                transactionId: baseMovement.transactionId, totalAmount: totalAmount,
-                paymentMethod: baseMovement.paymentMethod,
-                operationDescription: baseMovement.operationDescription, movementType: baseMovement.movementType,
-                phase: "WAIT_FOR_SIGNER", origin: "FISCAL_SIGNER_DOWN", traceId,
-                lastError: signErr?.message || "FISCAL_SIGN_FAIL",
-            });
-            return {
-                status: "SUCCESS",
-                data: { ...baseMovement, previousRecordHash, hash: movementHash, pendingSignature: true, queued: true },
-                error: null,
-            };
-        }
-
-        const verificationQR = _generateVerificationQR(baseMovement.numSerieFactura, nifEmisor, operationDate, totalAmount);
-
-        const movement = {
-            ...baseMovement,
-            previousRecordHash, hash: movementHash, digitalSignature, aeatPayload, verificationQR,
-            hashAlgorithm: "SHA-256",
-            signatureAlgorithm: "RSASSA-PKCS1-v1_5-SHA-256",
-            recordTimestamp: generatedAt,
-            traceId,
-            _createdDate: new Date(),
-        };
-
-        const saved = await dalInsert(MOVIMIENTOS_CAJA_COL, movement);
-        await _updateCajaActual(movement, traceId);
-        await _projectToAccountingLedger(movement, traceId);
-
-        await logAuditEvent("GIFT_CARD_REDEEMED", "INFO", `Tarjeta regalo canjeada: ${giftCardId}`, { giftCardId, totalAmount, serviceId, traceId }, traceId, giftCardId, "backend/cajas.web.js");
-
-        return { status: "SUCCESS", data: saved, error: null };
-    } catch (err) {
-        const norm = normalizeError(err);
-        log.error("registerGiftCardRedemption failed", { code: norm.code, error: norm.message, traceId });
-        return { status: "ERROR", data: null, error: { code: norm.code || "GC_REDEEM_FAIL", message: norm.message } };
-    }
-});
 
 // ============================================================================
 // getMovimientoByBooking
@@ -1576,29 +1734,30 @@ export const getMovimientoByBooking = webMethod(
         }
 
         try {
-            const candidates = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                .eq("linkedBookingIds", cleanId)
+            // SiteMember only proves authentication. Fiscal ledger details are
+            // restricted to authorized cashier/admin staff, not every member.
+            await requireCajero(traceId);
+
+            const canonical = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                .hasSome("linkedBookingIds", [cleanId])
                 .limit(5)
                 .find();
 
-            let items = candidates.items || [];
+            let items = canonical.items || [];
 
             if (items.length === 0) {
-                const all = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                    .contains("linkedBookingIds", cleanId)
-                    .limit(20)
+                // Read-only compatibility for historical CSV/single-string rows.
+                const exact = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                    .eq("linkedBookingIds", cleanId)
+                    .limit(5)
                     .find();
-                items = (all.items || []).filter((m) => {
-                    const raw = m.linkedBookingIds;
-                    if (typeof raw === "string") {
-                        return raw.split(",").map((s) => s.trim()).includes(cleanId);
-                    }
-                    if (Array.isArray(raw)) {
-                        return raw.map(String).includes(cleanId);
-                    }
-                    return false;
-                });
+                items = exact.items || [];
             }
+
+            // The CMS field is ARRAY_STRING. hasSome handles canonical arrays;
+            // eq retains exact-match compatibility for historical scalar rows.
+            // Do not use contains(): Wix Data contains() is for String/Reference,
+            // not array fields, and substring matching could return false positives.
 
             if (items.length === 0) {
                 return {
@@ -1609,9 +1768,21 @@ export const getMovimientoByBooking = webMethod(
                 };
             }
 
+            const readMovementTimestamp = (movement) => {
+                const rawTimestamp = movement?.recordTimestamp ?? movement?._createdDate;
+                if (rawTimestamp === undefined || rawTimestamp === null || rawTimestamp === "") {
+                    throw new Error("MOVEMENT_TIMESTAMP_MISSING");
+                }
+                const timestamp = rawTimestamp instanceof Date
+                    ? rawTimestamp
+                    : new Date(rawTimestamp);
+                if (Number.isNaN(timestamp.getTime())) {
+                    throw new Error("MOVEMENT_TIMESTAMP_INVALID");
+                }
+                return timestamp.getTime();
+            };
             const mov = items.sort(
-                (a, b) => new Date(b.recordTimestamp || b._createdDate || 0) -
-                          new Date(a.recordTimestamp || a._createdDate || 0)
+                (a, b) => readMovementTimestamp(b) - readMovementTimestamp(a)
             )[0];
 
             return {

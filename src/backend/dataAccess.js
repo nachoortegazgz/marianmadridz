@@ -1,20 +1,60 @@
 /*
 =============================================================================
 MODULE: backend/dataAccess.js
-VERSION: v2.3-LAYER1-RESTORED
+VERSION: v2.6-SDK-QUERY-HYBRID
 RESPONSIBILITY: Capa unica de acceso elevado a colecciones CMS.
-STANDARDS: G10 ASCII Strict. Sin suppressAuth. Sin imports directos de
-  wix-data fuera de esta capa, excepto backend/data.js para hooks.
+STANDARDS: G10 ASCII Strict. Sin suppressAuth. Acceso CMS centralizado
+  exclusivamente mediante @wix/data.
 =============================================================================
 */
 
-import wixData from "wix-data";
+import { items } from "@wix/data";
 import { auth } from "@wix/essentials";
+import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE } from "backend/internalConfig";
+import {
+    assertControlOperativo,
+    assertCanonicalControlFields,
+    assertCitasF2Insert,
+    assertRegistrosHorariosStaff,
+    assertMapaStaffRecord,
+    assertCajaActualRecord,
+    assertHistoricoCierresZ,
+    assertMovimientosCajaRequiredFields,
+    assertAccountingLedgerRecord,
+    assertTransaccionesTPVRecord,
+} from "backend/validation";
+import {
+    assertBulkPatchAllowed,
+    assertInsertAllowed,
+    assertUpdateAllowed,
+    assertSaveAllowed,
+    assertRemoveAllowed,
+    assertBulkUpdateAllowed,
+    assertBulkMutationDisabled,
+    assertAeatFiscalOutboxUpdate,
+} from "backend/dataAccessPolicy";
+
+const DATA_ACCESS_ERROR = "DATA_ACCESS_ERROR";
 
 export const CONSISTENCY = Object.freeze({
     STRONG: Object.freeze({ consistentRead: true }),
     EVENTUAL: Object.freeze({}),
 });
+
+export const order = Object.freeze({
+    asc: (fieldName) => [{ fieldName, order: "ASC" }],
+    desc: (fieldName) => [{ fieldName, order: "DESC" }],
+});
+
+/*
+ * Errores unificados: mensaje generico para no filtrar informacion
+ * al exterior, codigo especifico en .code para diagnostico interno.
+ */
+function dataAccessError(code) {
+    const error = new Error(DATA_ACCESS_ERROR);
+    if (code) error.code = code;
+    return error;
+}
 
 function fieldClause(field, operator, value) {
     return { [String(field)]: { [operator]: value } };
@@ -34,132 +74,181 @@ export const wql = Object.freeze({
     in: (field, values) => fieldClause(field, "$in", asArray(values)),
     hasSome: (field, values) =>
         fieldClause(field, "$hasSome", asArray(values)),
+    hasAll: (field, values) =>
+        fieldClause(field, "$hasAll", asArray(values)),
     startsWith: (field, value) =>
         fieldClause(field, "$startsWith", value),
     and: (...clauses) => ({ $and: clauses.filter(Boolean) }),
     or: (...clauses) => ({ $or: clauses.filter(Boolean) }),
 });
 
-export const order = Object.freeze({
-    asc: (fieldName) => [{ fieldName, direction: "ASC" }],
-    desc: (fieldName) => [{ fieldName, direction: "DESC" }],
-});
-
 function buildOptions(consistency) {
     if (!consistency) return {};
-    if (consistency === CONSISTENCY.STRONG || consistency?.consistentRead === true) {
-        return { consistentRead: true };
-    }
-    if (typeof consistency === "string") {
-        return consistency.toLowerCase() === "strong"
-            ? { consistentRead: true }
-            : {};
-    }
-    if (String(consistency?.consistencyMode || "").toLowerCase() === "strong") {
+    if (
+        consistency === CONSISTENCY.STRONG ||
+        consistency?.consistentRead === true ||
+        String(consistency?.consistencyMode || "").toLowerCase() === "strong" ||
+        String(consistency || "").toLowerCase() === "strong"
+    ) {
         return { consistentRead: true };
     }
     return {};
 }
 
 function normalizeLimit(value) {
-    if (value === undefined || value === null) return 100;
     const parsed = Number(value);
-    return Number.isFinite(parsed) && parsed > 0
-        ? Math.floor(parsed)
-        : 100;
+    if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 2147483647) {
+        throw dataAccessError("QUERY_LIMIT_INVALID");
+    }
+    return parsed;
 }
 
 function normalizeOffset(value) {
     const parsed = Number(value);
-    return Number.isFinite(parsed) && parsed > 0
-        ? Math.floor(parsed)
-        : 0;
+    if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 2147483647) {
+        throw dataAccessError("QUERY_OFFSET_INVALID");
+    }
+    return parsed;
 }
 
-function applySort(query, sort) {
-    if (!Array.isArray(sort) || sort.length === 0) return query;
+function normalizeSort(sort) {
+    if (sort === undefined || sort === null) return [];
+    if (!Array.isArray(sort)) {
+        throw dataAccessError("QUERY_SORT_INVALID");
+    }
 
-    const ascending = [];
-    const descending = [];
+    return sort.map((entry) => {
+        let fieldName;
+        let rawOrder = "ASC";
 
-    for (const entry of sort) {
         if (typeof entry === "string") {
-            const [fieldName, direction = "ASC"] = entry.trim().split(/\s+/);
-            if (!fieldName) continue;
-            if (direction.toUpperCase() === "DESC") {
-                descending.push(fieldName);
-            } else {
-                ascending.push(fieldName);
+            const parts = entry.trim().split(/\s+/);
+            if (!parts[0] || parts.length > 2) {
+                throw dataAccessError("QUERY_SORT_INVALID");
             }
-            continue;
-        }
-
-        if (!entry || !entry.fieldName) continue;
-        if (String(entry.direction || "ASC").toUpperCase() === "DESC") {
-            descending.push(entry.fieldName);
+            fieldName = parts[0];
+            if (parts.length === 2) rawOrder = parts[1];
+        } else if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+            if (Object.prototype.hasOwnProperty.call(entry, "direction")) {
+                throw dataAccessError("QUERY_SORT_DIRECTION_UNSUPPORTED");
+            }
+            if (typeof entry.fieldName !== "string") {
+                throw dataAccessError("QUERY_SORT_FIELD_INVALID");
+            }
+            fieldName = entry.fieldName.trim();
+            if (entry.order !== undefined) rawOrder = entry.order;
         } else {
-            ascending.push(entry.fieldName);
+            throw dataAccessError("QUERY_SORT_INVALID");
         }
-    }
 
-    let sorted = query;
-    if (ascending.length > 0) sorted = sorted.ascending(...ascending);
-    if (descending.length > 0) sorted = sorted.descending(...descending);
-    return sorted;
+        if (!fieldName || fieldName.length > 1000) {
+            throw dataAccessError("QUERY_SORT_FIELD_INVALID");
+        }
+        if (typeof rawOrder !== "string") {
+            throw dataAccessError("QUERY_SORT_ORDER_INVALID");
+        }
+        const normalizedOrder = rawOrder.trim().toUpperCase();
+        if (normalizedOrder !== "ASC" && normalizedOrder !== "DESC") {
+            throw dataAccessError("QUERY_SORT_ORDER_INVALID");
+        }
+
+        return { fieldName, order: normalizedOrder };
+    });
 }
 
-/*
- * DA-ELEV-02 (SSOT-10): la elevacion envuelve la OPERACION COMPLETA.
- * wixData.query() es un factory sincrono que NO puede envolverse con
- * auth.elevate() (el wrapper elevado devuelve una Promise y romperia la
- * cadena .filter()). Solucion: factories declarados UNA sola vez en la
- * cabecera elevada; runQuery/runCount consumen elevatedQuery.
- */
-const elevatedQuery = auth.elevate(wixData.query);
-const elevatedGet = auth.elevate(wixData.get);
-const elevatedInsert = auth.elevate(wixData.insert);
-const elevatedUpdate = auth.elevate(wixData.update);
-const elevatedRemove = auth.elevate(wixData.remove);
-const elevatedSave = auth.elevate(wixData.save);
-const elevatedBulkInsert = auth.elevate(wixData.bulkInsert);
-const elevatedBulkUpdate = auth.elevate(wixData.bulkUpdate);
-const elevatedBulkRemove = auth.elevate(wixData.bulkRemove);
-const elevatedQueryReferencedItems = auth.elevate(
-    wixData.queryReferencedItems
-);
+const elevatedGet = auth.elevate(items.get);
+const elevatedInsert = auth.elevate(items.insert);
+const elevatedUpdate = auth.elevate(items.update);
+const elevatedSave = auth.elevate(items.save);
+const elevatedQuery = auth.elevate(items.query);
+const elevatedBulkPatch = auth.elevate(items.bulkPatch);
+const elevatedBulkUpdate = auth.elevate(items.bulkUpdate);
 
-const runQuery = auth.elevate(
-    async ({ dataCollectionId, filter, sort, limit, offset, consistency }) => {
-        let cmsQuery = elevatedQuery(dataCollectionId);
-        if (filter) cmsQuery = cmsQuery.filter(filter);
-        cmsQuery = applySort(cmsQuery, sort)
-            .limit(limit)
-            .skip(offset);
-        return cmsQuery.find(buildOptions(consistency));
-    }
-);
-
-const runCount = auth.elevate(
-    async ({ dataCollectionId, filter, consistency }) => {
-        let cmsQuery = elevatedQuery(dataCollectionId);
-        if (filter) cmsQuery = cmsQuery.filter(filter);
-        return cmsQuery.count(buildOptions(consistency));
-    }
-);
-
-export async function queryReferencedItems(
+async function executeQuery({
     collection,
-    id,
-    fieldName,
-    consistency
-) {
-    const result = await elevatedQueryReferencedItems(
-        collection,
-        id,
-        fieldName,
-        buildOptions(consistency)
+    filter,
+    sort,
+    limit = 100,
+    offset = 0,
+    consistency,
+}) {
+    const queryRequest = {
+        paging: {
+            limit: normalizeLimit(limit),
+            offset: normalizeOffset(offset),
+        },
+    };
+
+    if (filter) queryRequest.filter = filter;
+
+    const normalizedSort = normalizeSort(sort);
+    if (normalizedSort.length > 0) queryRequest.sort = normalizedSort;
+
+    const response = await elevatedQuery(collection, queryRequest, {
+        ...buildOptions(consistency),
+        returnTotalCount: true,
+    });
+
+    const resultItems = Array.isArray(response?.items) ? response.items : [];
+    const totalCount = Number(
+        response?.totalCount ?? response?.pagingMetadata?.total
     );
-    return Array.isArray(result) ? result : result?.items || [];
+
+    if (!Number.isFinite(totalCount)) {
+        throw dataAccessError("WIX_DATA_QUERY_COUNT_MISSING");
+    }
+
+    return { items: resultItems, totalCount };
+}
+
+async function executeCount({ collection, filter, consistency }) {
+    const result = await executeQuery({
+        collection,
+        filter,
+        limit: 1,
+        offset: 0,
+        consistency,
+    });
+    return result.totalCount;
+}
+
+export async function queryItems({
+    dataCollectionId,
+    filter,
+    sort,
+    limit = 100,
+    offset = 0,
+    consistency,
+}) {
+    const pageLimit = normalizeLimit(limit);
+    const pageOffset = normalizeOffset(offset);
+
+    const result = await executeQuery({
+        collection: dataCollectionId,
+        filter,
+        sort,
+        limit: pageLimit,
+        offset: pageOffset,
+        consistency,
+    });
+
+    const hasNext = pageOffset + result.items.length < result.totalCount;
+
+    return {
+        items: result.items,
+        totalCount: result.totalCount,
+        hasNext,
+        next: hasNext
+            ? () => queryItems({
+                  dataCollectionId,
+                  filter,
+                  sort,
+                  limit: pageLimit,
+                  offset: pageOffset + result.items.length,
+                  consistency,
+              })
+            : null,
+    };
 }
 
 export async function queryFirstItem({
@@ -167,26 +256,304 @@ export async function queryFirstItem({
     filter,
     consistency,
 }) {
-    const result = await runQuery({
+    const result = await queryItems({
         dataCollectionId,
         filter,
         limit: 1,
         offset: 0,
         consistency,
     });
-    return result?.items?.[0] || null;
+    return result.items[0] || null;
+}
+
+export async function countItems(collection, filter, consistency) {
+    return executeCount({ collection, filter, consistency });
+}
+
+function isMissingDataItemError(error) {
+    const code = String(
+        error?.code ||
+        error?.errorCode ||
+        error?.jsonContent?.errorCode ||
+        ""
+    ).toUpperCase();
+
+    const broadCode = String(
+        error?.broadCode ||
+        error?.details?.broadCode ||
+        error?.jsonContent?.broadCode ||
+        ""
+    ).toUpperCase();
+
+    const message = String(
+        error?.message ||
+        error?.jsonPayload?.message ||
+        ""
+    ).toUpperCase();
+
+    return code === "WDE0073" ||
+        code === "WD_ITEM_DOES_NOT_EXIST" ||
+        broadCode === "WD_ITEM_DOES_NOT_EXIST" ||
+        message.includes("WDE0073") ||
+        message.includes("WD_ITEM_DOES_NOT_EXIST") ||
+        message.includes("DOES NOT EXIST IN COLLECTION");
+}
+
+export async function getItem(collection, id, consistency) {
+    if (typeof collection !== "string" || !collection.trim()) {
+        throw dataAccessError("DATA_COLLECTION_REQUIRED");
+    }
+    if (typeof id !== "string" || !id.trim()) {
+        throw dataAccessError("DATA_ITEM_ID_REQUIRED");
+    }
+
+    const normalizedCollection = collection.trim();
+    const normalizedId = id.trim();
+
+    try {
+        return await elevatedGet(
+            normalizedCollection,
+            normalizedId,
+            buildOptions(consistency)
+        );
+    } catch (error) {
+        if (isMissingDataItemError(error)) return null;
+        throw error;
+    }
+}
+
+export function insertItem(collection, item) {
+    assertInsertAllowed(collection, item);
+    if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
+        assertControlOperativo(item);
+        assertCanonicalControlFields(item);
+    } else if (collection === BUSINESS_COLLECTIONS.CITAS_F2) {
+        assertCitasF2Insert(item);
+    } else if (collection === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF) {
+        assertRegistrosHorariosStaff(item);
+    } else if (collection === BUSINESS_COLLECTIONS.MAPA_STAFF) {
+        assertMapaStaffRecord(item);
+    } else if (collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL) {
+        assertCajaActualRecord(item);
+    } else if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
+        assertMovimientosCajaRequiredFields(item);
+    } else if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) {
+        assertTransaccionesTPVRecord(item);
+    } else if (collection === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z) {
+        assertHistoricoCierresZ(item);
+    } else if (collection === BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE) {
+        assertAccountingLedgerRecord(item);
+    }
+    return elevatedInsert(collection, item);
+}
+
+export async function updateItem(collection, item) {
+    assertUpdateAllowed(collection, item);
+    if (collection === "AeatFiscalOutbox") {
+        const previous = await getItem(collection, item?._id, CONSISTENCY.STRONG);
+        if (!previous) throw dataAccessError("AEAT_FISCAL_OUTBOX_UPDATE_TARGET_NOT_FOUND");
+        const next = { ...previous, ...item };
+        assertAeatFiscalOutboxUpdate(previous, next);
+        return elevatedUpdate(collection, next);
+    }
+    return elevatedUpdate(collection, item);
+}
+
+export function saveItem(collection, item) {
+    assertSaveAllowed(collection, item);
+    return elevatedSave(collection, item);
+}
+
+export async function removeById(collection, idOrItem, options = {}) {
+    const id = idOrItem && typeof idOrItem === "object"
+        ? idOrItem._id || idOrItem.id
+        : idOrItem;
+    if (typeof id !== "string" || !id.trim()) {
+        throw dataAccessError("REMOVE_ID_REQUIRED");
+    }
+    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("REMOVE_TARGET_NOT_FOUND");
+
+    if (collection === OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) {
+        const expectedType = options.expectedControlType;
+        if (!expectedType || existing.controlType !== expectedType) {
+            throw dataAccessError("CONTROL_TYPE_MISMATCH");
+        }
+        const retirementStatus = {
+            [CONTROL_TYPE.DUAL_CACHE]: "INVALIDATED",
+            [CONTROL_TYPE.DAYS_CACHE]: "INVALIDATED",
+            [CONTROL_TYPE.DISPLAY_TOKEN]: "CONSUMED",
+            [CONTROL_TYPE.SLOT_LOCK]: "RELEASED",
+        }[expectedType];
+        const expiryOnlyRetirement = expectedType === CONTROL_TYPE.RATE_LIMIT;
+        if (retirementStatus || expiryOnlyRetirement) {
+            const expiresAt = existing.expiresAt instanceof Date
+                ? existing.expiresAt
+                : new Date(existing.expiresAt);
+            if (!Number.isFinite(expiresAt.getTime())) {
+                throw dataAccessError("CMS_RETIREMENT_EXPIRY_REQUIRED");
+            }
+            const version = Number(existing.version);
+            if (expiryOnlyRetirement && (!Number.isSafeInteger(version) || version < 0)) {
+                throw dataAccessError("CMS_RETIREMENT_VERSION_REQUIRED");
+            }
+            const modifications = retirementStatus
+                ? [
+                    { fieldPath: "status", action: "SET_FIELD", value: retirementStatus },
+                    { fieldPath: "expiresAt", action: "SET_FIELD", value: new Date(0) },
+                ]
+                : [{ fieldPath: "expiresAt", action: "SET_FIELD", value: new Date(0) }];
+            const conditionFilter = {
+                controlType: { $eq: expectedType },
+                ...(expiryOnlyRetirement
+                    ? { version: { $eq: version } }
+                    : { expiresAt: { $eq: existing.expiresAt } }),
+            };
+            const result = await bulkPatchItems(collection, [id], modifications, {
+                condition: { filter: conditionFilter },
+            });
+            if (!Array.isArray(result?.updatedItemIds) || !result.updatedItemIds.includes(id)) {
+                throw dataAccessError("CMS_RETIREMENT_CONFLICT");
+            }
+            return {
+                _id: id,
+                deleted: false,
+                retired: true,
+                status: retirementStatus || existing.status || null,
+            };
+        }
+    }
+
+    assertRemoveAllowed(collection, id);
+    throw dataAccessError("CMS_DELETE_PROHIBITED");
+}
+
+export function bulkInsert() {
+    assertBulkMutationDisabled("BULK_INSERT");
+}
+
+export function bulkUpdate(collection, records, options = {}) {
+    assertBulkUpdateAllowed(collection, records);
+    return elevatedBulkUpdate(collection, records, options);
+}
+
+export function bulkRemove(collection, ids) {
+    const count = Array.isArray(ids) ? ids.length : 0;
+    if (!Array.isArray(ids) || count === 0 || count > 1000 ||
+        ids.some((id) => typeof id !== "string" || !id.trim())) {
+        throw dataAccessError("BULK_REMOVE_IDS_INVALID");
+    }
+    throw dataAccessError("CMS_BULK_DELETE_PROHIBITED");
+}
+
+function buildBulkPatchCondition(filter) {
+    if (!filter || typeof filter !== "object" || Array.isArray(filter)) {
+        throw dataAccessError("BULK_PATCH_CONDITION_INVALID");
+    }
+
+    const condition = items.filter();
+
+    for (const [field, operators] of Object.entries(filter)) {
+        if (
+            !operators ||
+            typeof operators !== "object" ||
+            Array.isArray(operators)
+        ) {
+            throw dataAccessError("BULK_PATCH_CONDITION_OPERATOR_INVALID");
+        }
+
+        const entries = Object.entries(operators);
+        if (entries.length !== 1 || entries[0][0] !== "$eq") {
+            throw dataAccessError("BULK_PATCH_CONDITION_UNSUPPORTED");
+        }
+
+        condition.eq(field, entries[0][1]);
+    }
+
+    return condition;
+}
+
+export async function bulkPatchItems(
+    collection,
+    itemIds,
+    fieldModifications,
+    options = {}
+) {
+    const ids = Array.isArray(itemIds) ? itemIds : [itemIds];
+
+    if (
+        ids.length === 0 ||
+        ids.some((id) => typeof id !== "string" || !id.trim())
+    ) {
+        throw dataAccessError("BULK_PATCH_ITEM_IDS_INVALID");
+    }
+
+    const groups = Array.isArray(fieldModifications?.[0])
+        ? fieldModifications
+        : ids.map(() => fieldModifications || []);
+
+    if (groups.length !== ids.length) {
+        throw dataAccessError("BULK_PATCH_MODIFICATION_GROUPS_MISMATCH");
+    }
+
+    const modifications = groups[0] || [];
+    assertBulkPatchAllowed(
+        collection,
+        modifications,
+        options?.condition?.filter
+    );
+    const canonicalGroup = JSON.stringify(modifications);
+
+    if (groups.some((group) => JSON.stringify(group || []) !== canonicalGroup)) {
+        throw dataAccessError("BULK_PATCH_PER_ITEM_MODIFICATIONS_UNSUPPORTED");
+    }
+
+    let operation = elevatedBulkPatch(collection, ids);
+
+    for (const modification of modifications) {
+        const field = String(modification?.fieldPath || "").trim();
+        if (!field) throw dataAccessError("BULK_PATCH_FIELD_REQUIRED");
+
+        switch (modification.action) {
+        case "SET_FIELD":
+            operation = operation.setField(field, modification.value);
+            break;
+        case "INCREMENT_FIELD":
+            operation = operation.incrementField(field, Number(modification.value));
+            break;
+        case "REMOVE_FIELD":
+            operation = operation.removeField(field);
+            break;
+        case "APPEND_TO_ARRAY":
+            operation = operation.appendToArray(field, modification.value);
+            break;
+        case "REMOVE_FROM_ARRAY":
+            operation = operation.removeFromArray(field, modification.value);
+            break;
+        default:
+            throw dataAccessError("BULK_PATCH_ACTION_UNSUPPORTED");
+        }
+    }
+
+    const runOptions = {};
+
+    if (options.condition?.filter) {
+        runOptions.condition = buildBulkPatchCondition(options.condition.filter);
+    }
+
+    return operation.run(runOptions);
 }
 
 class QueryBuilder {
     constructor(
-        dataCollectionId,
+        collection,
         clauses = [],
         sort = [],
         limit,
         offset = 0,
         consistency = null
     ) {
-        this._collection = dataCollectionId;
+        this._collection = collection;
         this._clauses = clauses;
         this._sort = sort;
         this._limit = limit;
@@ -217,26 +584,17 @@ class QueryBuilder {
         return wql.and(...this._clauses);
     }
 
-    consistent() {
-        return this._with({ consistency: CONSISTENCY.STRONG });
-    }
-
     eq(field, value) { return this._add(wql.eq(field, value)); }
     ne(field, value) { return this._add(wql.ne(field, value)); }
     gt(field, value) { return this._add(wql.gt(field, value)); }
     gte(field, value) { return this._add(wql.gte(field, value)); }
     lt(field, value) { return this._add(wql.lt(field, value)); }
     lte(field, value) { return this._add(wql.lte(field, value)); }
-    hasSome(field, values) { return this._add(wql.hasSome(field, values)); }
     in(field, values) { return this._add(wql.in(field, values)); }
+    hasSome(field, values) { return this._add(wql.hasSome(field, values)); }
+    hasAll(field, values) { return this._add(wql.hasAll(field, values)); }
     startsWith(field, value) {
         return this._add(wql.startsWith(field, value));
-    }
-
-    contains(field, value) {
-        return /Ids?$/.test(String(field))
-            ? this.hasSome(field, [value])
-            : this.startsWith(field, value);
     }
 
     ascending(...fields) {
@@ -254,23 +612,25 @@ class QueryBuilder {
     limit(value) { return this._with({ limit: value }); }
     skip(value) { return this._with({ offset: value }); }
 
+    consistent() {
+        return this._with({ consistency: CONSISTENCY.STRONG });
+    }
+
     get(id) { return getItem(this._collection, id, this._consistency); }
     insert(item) { return insertItem(this._collection, item); }
     update(item) { return updateItem(this._collection, item); }
     save(item) { return saveItem(this._collection, item); }
-    remove(idOrItem) { return removeById(this._collection, idOrItem); }
 
-    async find(options = {}) {
+    find(options = {}) {
         const consistency = options.consistentRead === true
             ? CONSISTENCY.STRONG
             : options.consistencyMode || this._consistency || undefined;
-        const offset = normalizeOffset(this._offset);
-        const result = await this._runPage(offset, consistency);
-        return this._pageResult(result, offset, consistency);
+
+        return this._findPage(normalizeOffset(this._offset), consistency);
     }
 
-    _runPage(offset, consistency) {
-        return queryItems({
+    async _findPage(offset, consistency) {
+        const result = await queryItems({
             dataCollectionId: this._collection,
             filter: this._filter(),
             sort: this._sort,
@@ -278,36 +638,27 @@ class QueryBuilder {
             offset,
             consistency,
         });
-    }
 
-    _pageResult(result, offset, consistency) {
-        const items = result?.items || [];
-        const totalCount = Number.isFinite(result?.totalCount)
-            ? result.totalCount
-            : offset + items.length;
         const builder = this;
+        const pageItems = result.items;
 
         return {
-            items,
-            length: items.length,
-            totalCount,
-            hasNext: () => offset + items.length < totalCount,
-            next: async () => {
-                if (items.length === 0) {
-                    return builder._pageResult(
-                        { items: [], totalCount },
-                        offset,
-                        consistency
-                    );
+            items: pageItems,
+            length: pageItems.length,
+            totalCount: result.totalCount,
+            hasNext() { return result.hasNext; },
+            next() {
+                if (!result.hasNext) {
+                    return Promise.resolve({
+                        items: [],
+                        length: 0,
+                        totalCount: result.totalCount,
+                        hasNext: () => false,
+                        next: () => Promise.resolve(null),
+                    });
                 }
-                const nextOffset = offset + items.length;
-                const nextResult = await builder._runPage(
-                    nextOffset,
-                    consistency
-                );
-                return builder._pageResult(
-                    nextResult,
-                    nextOffset,
+                return builder._findPage(
+                    offset + pageItems.length,
                     consistency
                 );
             },
@@ -318,106 +669,11 @@ class QueryBuilder {
         const consistency = options.consistentRead === true
             ? CONSISTENCY.STRONG
             : options.consistencyMode || this._consistency || undefined;
+
         return countItems(this._collection, this._filter(), consistency);
     }
 }
 
 export function query(dataCollectionId) {
     return new QueryBuilder(dataCollectionId);
-}
-
-export async function queryItems({
-    dataCollectionId,
-    filter,
-    sort,
-    limit = 100,
-    offset = 0,
-    consistency,
-}) {
-    const pageLimit = normalizeLimit(limit);
-    const pageOffset = normalizeOffset(offset);
-    const result = await runQuery({
-        dataCollectionId,
-        filter,
-        sort,
-        limit: pageLimit,
-        offset: pageOffset,
-        consistency,
-    });
-
-    const items = result?.items || [];
-    const totalCount = Number.isFinite(result?.totalCount)
-        ? result.totalCount
-        : pageOffset + items.length;
-    const hasNext = pageOffset + items.length < totalCount;
-
-    return {
-        items,
-        totalCount,
-        hasNext,
-        next: hasNext
-            ? () => queryItems({
-                  dataCollectionId,
-                  filter,
-                  sort,
-                  limit: pageLimit,
-                  offset: pageOffset + items.length,
-                  consistency,
-              })
-            : null,
-    };
-}
-
-export async function getItem(collection, id, consistency) {
-    try {
-        return await elevatedGet(
-            collection,
-            id,
-            buildOptions(consistency)
-        );
-    } catch (error) {
-        if (String(error?.message || "").includes("WDE0073")) return null;
-        throw error;
-    }
-}
-
-export async function countItems(collection, filter, consistency) {
-    const count = await runCount({
-        dataCollectionId: collection,
-        filter,
-        consistency,
-    });
-    return Number(count) || 0;
-}
-
-export function insertItem(collection, item) {
-    return elevatedInsert(collection, item);
-}
-
-export function updateItem(collection, item) {
-    return elevatedUpdate(collection, item);
-}
-
-export function saveItem(collection, item) {
-    return elevatedSave(collection, item);
-}
-
-export async function removeById(collection, idOrItem) {
-    const id = idOrItem && typeof idOrItem === "object"
-        ? idOrItem._id || idOrItem.id
-        : idOrItem;
-    await elevatedRemove(collection, id);
-    return { _id: id };
-}
-
-export function bulkInsert(collection, items) {
-    return elevatedBulkInsert(collection, items);
-}
-
-export function bulkUpdate(collection, items) {
-    return elevatedBulkUpdate(collection, items);
-}
-
-export function bulkRemove(collection, ids) {
-    return elevatedBulkRemove(collection, ids);
 }

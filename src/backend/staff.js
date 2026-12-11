@@ -1,17 +1,24 @@
 /*
 =============================================================================
 MODULE: backend/staff.js
-VERSION: v9-BRIDGES
-BASE: v8.2-SSOT-MASTER + reescritura completa tras eliminacion de MapaStaff.
-RESPONSIBILITY: Resolver de identidad de personal mediante resourceId y
-  contactId nativos de Wix. Los roles internos se derivan del mapa canonico
-  de resourceId; el site-member ID se obtiene por Contacts API cuando se necesita.
+VERSION: v9-ARIDGES
+BASE: v8.2-SSOT-MASTER.
+RESPONSIBILITY: Resolver perfiles nativos de personal mediante Bookings Staff
+  API y Contacts API. MapaStaff conserva el cruce CMS staffMemberId ->
+  resourceId/scheduleId para proyecciones operativas; no sustituye los perfiles
+  nativos ni la resolucion de contactId. La normalizacion separa los IDs de
+  horarios laborales y calendario de eventos.
 STANDARDS: G10 ASCII Strict. Minimo codigo.
-DECISION CLAVE: MapaStaff NO existe en CMS KEY FIELDS. Toda identidad
-  staff se resuelve via APIs nativas de Wix. Este modulo es el UNICO
-  punto de acceso a identidad staff en todo el backend.
+IDENTITY: staffMemberId identifica al profesional Bookings; resourceId
+  identifica el recurso; eventsScheduleId identifica el calendario de eventos;
+  workingHoursScheduleIds identifica las referencias de horarios laborales.
 =============================================================================
 */
+ /*
+ P2 OFFICIAL REFERENCE: dev.wix.com — Bookings Staff Member Object.
+ Identity authorization must compare associatedWixIdentity.identificationData.memberId
+ with the authenticated Wix Members memberId; connection.status alone is insufficient.
+ */
 import { staffMembers } from "@wix/bookings";
 import { contactsV5 } from "@wix/crm";
 import { auth } from "@wix/essentials";
@@ -29,9 +36,9 @@ const log = logger;
 // =============================================================================
 // CONSTANTES
 // =============================================================================
-const CACHE_TTL_MS = Number(SDK_CONFIG?.CACHE?.STAFF_TTL_MS) || 300000;
-const CACHE_MAX_ENTRIES = Number(SDK_CONFIG?.CACHE?.MAX_ENTRIES) || 100;
-const API_TIMEOUT_MS = Number(SDK_CONFIG?.TIMEOUTS?.API_MS) || 15000;
+const CACHE_TTL_MS = SDK_CONFIG.CACHE.STAFF_TTL_MS;
+const CACHE_MAX_ENTRIES = SDK_CONFIG.CACHE.STAFF_MAX_ENTRIES;
+const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;
 
 // Bookings Staff Members API oficial.
 const queryStaffMembersElevated = auth.elevate(staffMembers.queryStaffMembers);
@@ -83,29 +90,39 @@ function _normalizeStaffMember(staff) {
         ? staff.resource
         : {};
     const identity = staff.associatedWixIdentity || {};
-    const identityStatus = _safeTrim(identity.connectionStatus || identity.connection?.status || "").toUpperCase();
+    const identityStatus = _safeTrim(identity.connection?.status || "").toUpperCase();
     const identificationData = identity.identificationData || {};
     const contactId = identityStatus === "CONNECTED"
         ? _safeTrim(identificationData.contactId || "")
         : "";
-    const workingHours = Array.isArray(resource.workingHoursSchedules)
-        ? resource.workingHoursSchedules[0]
-        : null;
-    const resourceId = _safeTrim(staff.resourceId || resource.id || resource._id || "");
+    const memberId = identityStatus === "CONNECTED"
+        ? _safeTrim(identificationData.memberId || "")
+        : "";
+    const workingHoursSchedules = Array.isArray(resource.workingHoursSchedules)
+        ? resource.workingHoursSchedules
+        : [];
+    const workingHoursScheduleIds = workingHoursSchedules
+        .map((schedule) => _safeTrim(schedule?._id || schedule?.id || ""))
+        .filter(Boolean);
+    const eventsScheduleId = _safeTrim(
+        resource.eventsSchedule?._id || resource.eventsSchedule?.id || ""
+    );
+    const resourceId = _safeTrim(staff.resourceId || "");
 
     const normalized = {
-        staffMemberId: _safeTrim(staff.id || staff._id || ""),
+        staffMemberId: _safeTrim(staff._id || ""),
         resourceId,
+        identityStatus,
         contactId,
+        memberId,
         displayName: _safeTrim(staff.name || ""),
         roleWebsite: _safeTrim(STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || ""),
-        scheduleId: _safeTrim(
-            workingHours?.id ||
-            workingHours?._id ||
-            resource.eventsSchedule?.id ||
-            resource.eventsSchedule?._id ||
-            ""
-        ),
+        workingHoursScheduleIds,
+        workingHoursScheduleId: workingHoursScheduleIds[0] || "",
+        eventsScheduleId,
+        // Backward-compatible slot fallback: Bookings staff events schedule.
+        // Never substitute a working-hours schedule ID for this contract.
+        scheduleId: eventsScheduleId,
     };
 
     return normalized.resourceId ? normalized : null;
@@ -117,6 +134,16 @@ function _indexStaff(staff) {
     if (staff.contactId && isValidGuid(staff.contactId)) {
         _cacheSet(`staff:contact:${staff.contactId}`, staff);
     }
+}
+
+function _createStaffProviderError(operation, cause, traceId, code = "STAFF_PROVIDER_UNAVAILABLE") {
+    if (cause?.code && String(cause.code).startsWith("STAFF_")) return cause;
+    const error = new Error(code);
+    error.code = code;
+    error.operation = operation;
+    error.traceId = traceId || null;
+    error.cause = cause;
+    return error;
 }
 
 async function _queryStaffMembers({ filter = null, traceId = null } = {}) {
@@ -137,13 +164,47 @@ async function _queryStaffMembers({ filter = null, traceId = null } = {}) {
             "Bookings.staffMembers.queryStaffMembers"
         );
 
-        const items = Array.isArray(response?.staffMembers)
-            ? response.staffMembers
-            : [];
-        all.push(...items);
+        const paging = response?.pagingMetadata;
+        if (!Array.isArray(response?.staffMembers) ||
+            !paging ||
+            typeof paging.hasNext !== "boolean" ||
+            !paging.cursors ||
+            typeof paging.cursors !== "object") {
+            throw _createStaffProviderError(
+                "QUERY_STAFF_MEMBERS",
+                new Error("Bookings Staff Members response does not match the documented response shape."),
+                traceId,
+                "STAFF_PROVIDER_RESPONSE_INVALID"
+            );
+        }
+        all.push(...response.staffMembers);
 
-        const nextCursor = _safeTrim(response?.pagingMetadata?.cursors?.next || "");
-        if (!nextCursor) break;
+        const nextCursor = _safeTrim(paging.cursors.next || "");
+        if (paging.hasNext && !nextCursor) {
+            throw _createStaffProviderError(
+                "QUERY_STAFF_MEMBERS_PAGING",
+                new Error("Bookings Staff Members response omitted the next cursor."),
+                traceId,
+                "STAFF_PROVIDER_RESPONSE_INVALID"
+            );
+        }
+        if (!paging.hasNext && nextCursor) {
+            throw _createStaffProviderError(
+                "QUERY_STAFF_MEMBERS_PAGING",
+                new Error("Bookings Staff Members response returned a next cursor while hasNext is false."),
+                traceId,
+                "STAFF_PROVIDER_RESPONSE_INVALID"
+            );
+        }
+        if (!paging.hasNext) break;
+        if (page === MAX_STAFF_PAGES - 1) {
+            const error = new Error(
+                "Bookings Staff Members pagination exceeded " + MAX_STAFF_PAGES + " pages; results are incomplete."
+            );
+            error.code = "STAFF_PAGINATION_LIMIT_EXCEEDED";
+            error.traceId = traceId;
+            throw error;
+        }
         cursor = nextCursor;
     }
 
@@ -155,11 +216,11 @@ async function _queryStaffMembers({ filter = null, traceId = null } = {}) {
  * query. resourceId is not the staffMemberId, so getStaffMember(id) is not
  * valid for this lookup.
  */
-async function _fetchStaffByResourceId(resourceId, traceId) {
+async function _fetchStaffByResourceId(resourceId, traceId, { fresh = false } = {}) {
     const id = _safeTrim(resourceId);
     if (!id || !isValidGuid(id)) return null;
 
-    const cached = _cacheGet(`staff:rid:${id}`);
+    const cached = fresh ? null : _cacheGet(`staff:rid:${id}`);
     if (cached) return cached;
 
     try {
@@ -170,13 +231,15 @@ async function _fetchStaffByResourceId(resourceId, traceId) {
         const found = staff.find((item) => item.resourceId === id) || null;
         if (found) _indexStaff(found);
         return found;
-    } catch (error) {
-        log.warn("_fetchStaffByResourceId failed", {
+    } catch (cause) {
+        const error = _createStaffProviderError("QUERY_BY_RESOURCE_ID", cause, traceId);
+        log.error("_fetchStaffByResourceId failed", {
             resourceId: id,
             traceId,
-            error: error?.message,
+            errorCode: error.code,
+            operation: error.operation,
         });
-        return null;
+        throw error;
     }
 }
 
@@ -193,9 +256,14 @@ async function _fetchAllStaff(traceId) {
         for (const staff of all) _indexStaff(staff);
         _cacheSet(cacheKey, all);
         return all;
-    } catch (error) {
-        log.warn("_fetchAllStaff failed", { traceId, error: error?.message });
-        return [];
+    } catch (cause) {
+        const error = _createStaffProviderError("QUERY_ALL_STAFF", cause, traceId);
+        log.error("_fetchAllStaff failed", {
+            traceId,
+            errorCode: error.code,
+            operation: error.operation,
+        });
+        throw error;
     }
 }
 
@@ -216,8 +284,8 @@ export async function findStaffByContactId(contactId, traceId = null) {
     return found;
 }
 
-export async function findStaffByResourceId(resourceId, traceId = null) {
-    return _fetchStaffByResourceId(resourceId, traceId);
+export async function findStaffByResourceId(resourceId, traceId = null, options = {}) {
+    return _fetchStaffByResourceId(resourceId, traceId, options);
 }
 
 export async function getSiteMemberIdByContactId(contactId, traceId = null) {
@@ -234,17 +302,27 @@ export async function getSiteMemberIdByContactId(contactId, traceId = null) {
             API_TIMEOUT_MS,
             "CRM.contactsV5.getContact"
         );
+        if (!response || typeof response !== "object") {
+            throw _createStaffProviderError(
+                "GET_CONTACT",
+                new Error("CRM contact response is not an object."),
+                traceId,
+                "STAFF_PROVIDER_RESPONSE_INVALID"
+            );
+        }
         const contact = response?.contact || response;
         const memberId = _safeTrim(contact?.memberInfo?.memberId || "");
         if (!isValidGuid(memberId)) return "";
         _cacheSet(cacheKey, memberId);
         return memberId;
-    } catch (error) {
-        log.warn("getSiteMemberIdByContactId failed", {
+    } catch (cause) {
+        const error = _createStaffProviderError("GET_CONTACT", cause, traceId);
+        log.error("getSiteMemberIdByContactId failed", {
             traceId,
-            error: error?.message,
+            errorCode: error.code,
+            operation: error.operation,
         });
-        return "";
+        throw error;
     }
 }
 
@@ -256,9 +334,9 @@ export async function findMarianStaff(traceId = null) {
     return _fetchStaffByResourceId(STAFF.IDS[0], traceId);
 }
 
-export async function getStaffScheduleId(resourceId, traceId = null) {
+export async function getStaffEventsScheduleId(resourceId, traceId = null) {
     const staff = await findStaffByResourceId(resourceId, traceId);
-    return staff ? _safeTrim(staff.scheduleId) || null : null;
+    return staff ? _safeTrim(staff.eventsScheduleId) || null : null;
 }
 
 export async function listStaff(traceId = null) {
@@ -274,6 +352,9 @@ export function isMarianResource(resourceId) {
 
 /**
  * Nombre visible de staff. Fallback a STAFF_DEFAULT_NAME (SSOT internalConfig).
+ * REVIEW-BY: 2027-01-31 (D-2, PEND-MAP-01). Retirar cuando Bookings Staff API
+ * resuelva el 100% de los resourceId activos. Warning trazable pendiente:
+ * los consumidores actuales no propagan traceId a esta función.
  */
 export function getStaffDisplayName(staff) {
     if (!staff) return STAFF_DEFAULT_NAME;

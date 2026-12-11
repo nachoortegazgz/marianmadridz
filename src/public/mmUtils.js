@@ -32,10 +32,12 @@ export const CURRENCY_CONFIG = Object.freeze({
     DECIMALES: SITE.DECIMALS
 });
 
+// Public mirror of backend/internalConfig.SLOT_SEARCH. Frontend-safe
+// module boundaries prevent importing backend config here; BUTIL-CONFIG-01
+// locks the values together so the mirror cannot drift silently.
 export const SLOT_SEARCH = Object.freeze({
-    DIAS_LIMITE: 14,
+    DIAS_LIMITE: 15,
     MINUTOS_TOLERANCIA: 120,
-    MINUTOS_MAX_HUECO_DUAL: 120
 });
 
 export const BOOKINGS_ADDON_CONFIG = Object.freeze({
@@ -53,8 +55,6 @@ export const PAYMENT_METHOD = Object.freeze({
     BIZUM: "BIZUM",
     TRANSFERENCIA: "TRANSFERENCIA",
     WIX_PAYMENTS: "WIX_PAYMENTS",
-    OTRO: "OTRO",
-    TARJETA_REGALO: "TARJETA_REGALO"
 });
 
 /* --------------------------------------------------------------------------
@@ -102,6 +102,30 @@ export function _safeSlugOrId(value) {
     if (normalized.includes("/") || normalized.includes("\\")) return "";
     const slug = normalized.replace(/\s+/g, "-").toLowerCase();
     return /^[a-z0-9]+(?:[._:-]?[a-z0-9]+)*$/.test(slug) ? slug : "";
+}
+
+/**
+ * Merge Wix location.query() with explicit URL search parameters.
+ * URL parameters win so a Preview route slug cannot shadow serviceId/slug
+ * passed by the service widget in the canonical booking URL.
+ */
+export function mergeLocationQuery(locationQuery, locationUrl) {
+    const merged = locationQuery && typeof locationQuery === "object" && !Array.isArray(locationQuery)
+        ? { ...locationQuery }
+        : {};
+
+    if (typeof locationUrl !== "string" || !locationUrl.trim()) {
+        return merged;
+    }
+
+    const url = new URL(locationUrl);
+    for (const key of ["serviceId", "slug", "addOnIds", "referral"]) {
+        if (url.searchParams.has(key)) {
+            merged[key] = url.searchParams.get(key);
+        }
+    }
+
+    return merged;
 }
 
 /* --------------------------------------------------------------------------
@@ -157,9 +181,44 @@ function numberOrZero(value, minimum = 0) {
     return Number.isFinite(parsed) && parsed >= floor ? parsed : 0;
 }
 
+/**
+ * Read an explicit, finite, non-negative duration in minutes.
+ * Missing, blank, unsupported and invalid values are never coerced to zero.
+ */
+export function readNonNegativeMinutes(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        (typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && value.trim() === "")
+    ) {
+        return null;
+    }
+    const minutes = Number(value);
+    return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
+}
+
+/**
+ * Parse the catalog dual-service flag without inferring it from linkedPhases.
+ * Boolean false is the explicit simple-service value; only true and "true"
+ * enable dual service. Any other supplied representation is invalid.
+ */
+export function parseAllowCombine(value) {
+    if (value === undefined || value === null) return false;
+    if (value === true || value === "true") return true;
+    if (value === false) return false;
+    return null;
+}
+
 export function _roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
-    const parsed = Number(value);
-    if (!Number.isFinite(parsed)) return 0;
+    const validType = typeof value === "number" || typeof value === "string";
+    const nonEmptyString = typeof value !== "string" || value.trim().length > 0;
+    const parsed = validType && nonEmptyString ? Number(value) : Number.NaN;
+    if (!Number.isFinite(parsed)) {
+        const error = new TypeError("INVALID_MONEY_AMOUNT");
+        error.code = "INVALID_MONEY_AMOUNT";
+        throw error;
+    }
     const factor = 10 ** Math.max(0, toFiniteNumber(decimals, CURRENCY_CONFIG.DECIMALES));
     return Math.round((parsed + Number.EPSILON) * factor) / factor;
 }
@@ -275,18 +334,6 @@ export function toUtcRange(startLocal, endLocal) {
     return Object.freeze({ startUtc, endUtc });
 }
 
-export function computeGapMinutes(firstEndUtc, secondStartUtc) {
-    if (!(firstEndUtc instanceof Date) || !(secondStartUtc instanceof Date)) return null;
-    if (Number.isNaN(firstEndUtc.getTime()) || Number.isNaN(secondStartUtc.getTime())) return null;
-    const gap = Math.round((secondStartUtc.getTime() - firstEndUtc.getTime()) / MS_PER_MINUTE);
-    return Number.isFinite(gap) ? gap : null;
-}
-
-export function isDualGapWithinLimit(gapMinutes) {
-    if (!Number.isFinite(Number(gapMinutes))) return false;
-    const gap = Number(gapMinutes);
-    return gap >= 0 && gap <= SLOT_SEARCH.MINUTOS_MAX_HUECO_DUAL;
-}
 
 /* --------------------------------------------------------------------------
  * Duraciones y slots
@@ -309,11 +356,18 @@ export function resolveExpectedSlotMinutes(serviceConfig = {}) {
 }
 
 export function computeTotalDuration(serviceConfig = {}) {
-    const phase1 = numberOrZero(serviceConfig.phase1Duration);
-    const exposure = numberOrZero(serviceConfig.exposureDuration);
-    const phase2 = numberOrZero(serviceConfig.phase2Duration);
-    const sum = phase1 + exposure + phase2;
-    return sum > 0 ? sum : null;
+    const allowCombine = parseAllowCombine(serviceConfig.allowCombine);
+    const phase1 = readNonNegativeMinutes(serviceConfig.phase1Duration);
+    if (allowCombine === null || phase1 === null) return null;
+    if (!allowCombine) return phase1;
+
+    const exposure = readNonNegativeMinutes(serviceConfig.exposureDuration);
+    const phase2 = readNonNegativeMinutes(serviceConfig.phase2Duration);
+    const total = readNonNegativeMinutes(serviceConfig.totalDuration);
+    if (exposure === null || phase2 === null || total === null) return null;
+
+    const expectedTotal = phase1 + exposure + phase2;
+    return total === expectedTotal ? expectedTotal : null;
 }
 
 export function validateSlotDuration({ serviceConfig = {}, startLocal, endLocal } = {}) {
@@ -446,6 +500,9 @@ export function withTimeout(promiseOrFactory, timeoutMs, label = "OPERATION_TIME
             settled = true;
             const error = new Error(label);
             error.code = "TIMEOUT";
+            error.outcomeUnknown = true;
+            error.operationMayContinue = true;
+            error.retryable = false;
             reject(error);
         }, timeout);
         Promise.resolve().then(factory).then((value) => {
@@ -469,7 +526,9 @@ export async function _executeWithRetry(fn, maxRetries = 2, delayMs = 300, isRet
     for (let attempt = 0; attempt <= retries; attempt += 1) {
         try { return await fn(); } catch (error) {
             lastError = error;
-            const retryable = typeof isRetryable === "function" ? isRetryable(error) : true;
+            const retryable = error?.code !== "TIMEOUT" &&
+                typeof isRetryable === "function" &&
+                isRetryable(error) === true;
             if (!retryable || attempt >= retries) break;
             await new Promise((resolve) => { setTimeout(resolve, baseDelay * 2 ** attempt); });
         }

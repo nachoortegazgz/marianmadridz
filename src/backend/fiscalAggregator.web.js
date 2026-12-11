@@ -13,8 +13,8 @@ CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
   ALN-01: COLLECTIONS alias eliminado. Uso de BUSINESS_COLLECTIONS.
   ALN-02: wixData.query(...).find({ suppressAuth, consistentRead }) ->
           dalQuery(...).find(). Cero suppressAuth.
-  ALN-03: _getBusinessTaxId migrado a dalQuery(BUSINESS_COLLECTIONS.
-          DATOS_FISCALES). El singleton CONFIG_SISTEMA se mantiene como
+  ALN-03: _getBusinessTaxId lee BUSINESS_COLLECTIONS.MAPA_STAFF.
+          El singleton CONFIG_SISTEMA se mantiene como
           unica fuente canonica del NIF emisor.
   ALN-04: Paginacion: hasNext()/next() del QueryBuilder de dataAccess son
           funciones compatibles con la firma original. next() es async y
@@ -36,46 +36,61 @@ import {
 } from "backend/dataAccess";
 
 import { readMovementField, readMovementHash } from "backend/data";
+import { isValidNifOrEuVat } from "backend/validation";
 
 import {
   BUSINESS_COLLECTIONS,
   SDK_CONFIG,
   MOVEMENT_TYPE,
   RECORD_TYPE,
+  TPV_LEDGER_SOURCE,
 } from "backend/internalConfig";
 
 import { makeTraceId, _safeTrim, _roundMoney, withTimeout } from "public/mmUtils";
 import { requireCajero, requireAdmin, rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
+import { createActionableError } from "backend/errors/actionableError";
 
 import { _toPublicError } from "backend/responseUtils";
 
 const log = logger;
 const CHUNK_PAGE_SIZE = 100;
-const MAX_PAGES = SDK_CONFIG?.JOBS?.FISCAL_DAILY_MAX_PAGES || 50;
-const CMS_TIMEOUT_MS = Number(SDK_CONFIG?.TIMEOUTS?.CMS_MS) || 15000;
+const MAX_PAGES = SDK_CONFIG.JOBS.FISCAL_DAILY_MAX_PAGES;
+const CMS_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.CMS_MS;
 
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
-const DATOS_FISCALES_COL = BUSINESS_COLLECTIONS.DATOS_FISCALES;
+const MAPA_STAFF_COL = BUSINESS_COLLECTIONS.MAPA_STAFF;
 
 // =============================================================================
 // BLOQUE 0 - HELPERS DE LECTURA (SSOT-KEYFIELD-02: delegacion total a data.js)
-// El contrato canon->alias vive SOLO en internalConfig.MOVEMENT_LEGACY_READ_ALIASES
+// El contrato canon->alias vive SOLO en internalConfig.MOVEMENT_HISTORICAL_READ_ALIASES
 // y se consume via readMovementField (data.js). Cero listas paralelas aqui.
 // =============================================================================
 
-const _num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+function _num(value, field) {
+  const validType = typeof value === "number" ||
+    (typeof value === "string" && value.trim() !== "");
+  const parsed = validType ? Number(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) {
+    const error = new Error(`FISCAL_LEDGER_NUMERIC_FIELD_INVALID:${field}`);
+    error.code = "FISCAL_LEDGER_NUMERIC_FIELD_INVALID";
+    error.meta = { field };
+    throw error;
+  }
+  return parsed;
+}
 
-const _readTaxableAmount = (m) => _num(readMovementField(m, "taxBase"));
+const _readTaxableAmount = (m) => _num(readMovementField(m, "taxBase"), "taxBase");
 // Cuota IVA: canon SSOT es taxAmount; cuotaTotal es su alias (contrato unico).
-const _readTaxAmount = (m) => _num(readMovementField(m, "taxAmount"));
-const _readTaxRate = (m) => _num(readMovementField(m, "tipoImpositivo"));
+const _readTaxAmount = (m) => _num(readMovementField(m, "taxAmount"), "taxAmount");
+const _readTaxRate = (m) => _num(readMovementField(m, "tipoImpositivo"), "tipoImpositivo");
 const _readMovementType = (m) => _safeTrim(readMovementField(m, "movementType"));
 const _readOperationNature = (m) => _safeTrim(readMovementField(m, "operationNature")).toUpperCase();
 const _readPaymentMethod = (m) => _safeTrim(readMovementField(m, "paymentMethod")).toLowerCase();
 // MATRIZ v15: huella canonica del dominio caja/fiscal es "hash"; el helper
 // canónico readMovementHash aplica ya el contrato de aliases históricos.
 const _readRecordHash = (m) => readMovementHash(m);
+
 const _readLinkedBookingIds = (m) => _safeTrim(readMovementField(m, "linkedBookingIds"));
 const _readInvoiceNumber = (m) => _safeTrim(readMovementField(m, "numSerieFactura"));
 const _readOperationDate = (m) => _safeTrim(readMovementField(m, "fechaOperacion"));
@@ -83,12 +98,28 @@ const _readOperationDescription = (m) => _safeTrim(readMovementField(m, "operati
 const _readRecordSource = (m) => _safeTrim(readMovementField(m, "recordSource"));
 const _readPreviousInvoiceId = (m) => _safeTrim(readMovementField(m, "previousInvoiceId")) || null;
 
+function _signedFiscalValue(movement, reader) {
+  const accountingAmount = _num(movement?.accountingAmount, "accountingAmount");
+  const sign = Number(movement?.accountingSign) < 0 || accountingAmount < 0 ? -1 : 1;
+  return Math.abs(reader(movement)) * sign;
+}
+
+function _paymentMethodBucket(value) {
+  const method = String(value || "").trim().toUpperCase();
+  if (method === "EFECTIVO") return "efectivo";
+  if (method === "TARJETA") return "tarjeta";
+  if (method === "BIZUM") return "bizum";
+  if (method === "WIX_PAYMENTS" || method === "ONLINE") return "online";
+  if (method === "TRANSFERENCIA") return "transferencia";
+  return null;
+}
+
 // =============================================================================
 // BLOQUE 1 - HELPERS
 // =============================================================================
 
-function _rateLimitOrThrow(surface, key, traceId) {
-  const rl = rateLimiter({ surface, key });
+async function _rateLimitOrThrow(surface, key, traceId) {
+  const rl = await rateLimiter({ surface, key });
   if (!rl.allowed) {
     const e = new Error(`RATE_LIMITED: retryAfter=${rl.retryAfter}`);
     e.code = "RATE_LIMITED";
@@ -129,22 +160,18 @@ function _initTaxAccumulator(months) {
     countAdjustments: 0,
     countFiscal: 0,
     totalOperations: 0,
-    breakdownByPaymentMethod: { efectivo: 0, tarjeta: 0, bizum: 0, online: 0 },
+    breakdownByPaymentMethod: { efectivo: 0, tarjeta: 0, bizum: 0, online: 0, transferencia: 0 },
     breakdownByMonth,
     breakdownByVatRate: {},
   };
 }
 
-function _accumulatePage(items, state) {
+function _accumulatePage(items, state, options = {}) {
   for (const m of items) {
     state.totalOperations++;
-    const accountingAmount = Number(m.accountingAmount || 0);
-    const taxableAmount = _readTaxableAmount(m);
-    const taxAmount = _readTaxAmount(m);
+    const accountingAmount = _num(m.accountingAmount, "accountingAmount");
     const mes = _safeTrim(m.fiscalPeriod || m.mesKey);
-    const paymentMethod = _readPaymentMethod(m);
-    const taxRate = _readTaxRate(m);
-    const taxRateKey = String(taxRate);
+    const paymentMethod = _paymentMethodBucket(_readPaymentMethod(m));
     const movementType = _readMovementType(m).toUpperCase();
     const operationNature = _readOperationNature(m) || (
       movementType === MOVEMENT_TYPE.PROPINA ? "PROPINA" :
@@ -152,7 +179,7 @@ function _accumulatePage(items, state) {
       movementType === MOVEMENT_TYPE.AJUSTE ? "AJUSTE" : "VENTA"
     );
 
-    if (state.breakdownByPaymentMethod[paymentMethod] !== undefined) {
+    if (paymentMethod && state.breakdownByPaymentMethod[paymentMethod] !== undefined) {
       state.breakdownByPaymentMethod[paymentMethod] += accountingAmount;
     }
 
@@ -167,6 +194,11 @@ function _accumulatePage(items, state) {
       state.countAdjustments++;
       continue;
     }
+
+    const taxableAmount = _signedFiscalValue(m, _readTaxableAmount);
+    const taxAmount = _signedFiscalValue(m, _readTaxAmount);
+    const taxRate = _readTaxRate(m);
+    const taxRateKey = String(taxRate);
 
     state.countFiscal++;
     state.totalTaxableAmount += taxableAmount;
@@ -206,6 +238,8 @@ async function _fetchQuarterMovements(months, options = {}) {
   let res = await withTimeout(
     dalQuery(MOVIMIENTOS_CAJA_COL)
       .hasSome("fiscalPeriod", months)
+      .gt("sequenceNumber", 0)
+      .ne("recordSource", TPV_LEDGER_SOURCE)
       .ascending("sequenceNumber")
       .limit(pageSize)
       .find(),
@@ -235,6 +269,24 @@ async function _fetchQuarterMovements(months, options = {}) {
   return { items: allItems, reachedMaxPages, totalPages: page - 1 };
 }
 
+function _getFiscalFetchLimitError(fetchResult, traceId, months, reportType) {
+  if (!fetchResult?.reachedMaxPages) return null;
+  log.error("Fiscal report refused: source dataset exceeded pagination limit", {
+    traceId,
+    months,
+    reportType,
+    totalPagesFetched: fetchResult.totalPages,
+  });
+  return {
+    status: "ERROR",
+    data: null,
+    error: {
+      code: "FISCAL_DATASET_LIMIT_EXCEEDED",
+      message: "El periodo supera el límite de lectura. No se genera un informe fiscal parcial; reduce el periodo o revisa el volumen del ledger.",
+    },
+  };
+}
+
 // =============================================================================
 // BLOQUE 2 - RESUMEN FISCAL TRIMESTRAL
 // =============================================================================
@@ -253,12 +305,15 @@ export async function getQuarterlyTaxSummaryInternal(year, quarter, options = {}
   }
 
   const fetchResult = await _fetchQuarterMovements(months, { traceId });
+  const incompleteResult = _getFiscalFetchLimitError(fetchResult, traceId, months, "QUARTERLY_TAX_SUMMARY");
+  if (incompleteResult) return incompleteResult;
+
   const state = _initTaxAccumulator(months);
   _accumulatePage(fetchResult.items, state);
 
   // Sin fallback BXXXXXXXX (prohibido inventar NIF). Si falta el singleton
   // fiscal, el error se propaga al wrapper webMethod (TAX_SUMMARY_FAIL).
-  const nifEmisor = await _getBusinessTaxId(traceId);
+  const nifEmisor = await _getBusinessTaxId();
 
   return {
     status: "SUCCESS",
@@ -338,11 +393,14 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
   }
 
   const fetchResult = await _fetchQuarterMovements(months, { traceId });
+  const incompleteResult = _getFiscalFetchLimitError(fetchResult, traceId, months, "SALES_LEDGER");
+  if (incompleteResult) return incompleteResult;
+
   let libroFilas = [];
   let orderIndex = 1;
 
   for (const m of fetchResult.items) {
-    const accountingAmount = Number(m.accountingAmount || 0);
+    const accountingAmount = _num(m.accountingAmount, "accountingAmount");
     const movementType = _readMovementType(m).toUpperCase();
     const operationNature = _readOperationNature(m);
     const isTip = operationNature === "PROPINA" || movementType === MOVEMENT_TYPE.PROPINA;
@@ -353,16 +411,16 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
       orden: orderIndex++,
       invoiceNumber: _readInvoiceNumber(m),
       fechaExpedicion: _readOperationDate(m),
-      tipoFactura: isRefund ? "R1" : "BORRADOR_INTERNO",
+      tipoFactura: "BORRADOR_INTERNO",
       movementType: _readMovementType(m),
       operationNature: operationNature || "VENTA",
       taxTreatment: (isTip || isAdjustment) ? "PENDIENTE_VALIDACION" : "DEVENGADO",
       incluidoEnBorradorIva: !isTip && !isAdjustment,
       referenciaRectificativa: _readPreviousInvoiceId(m),
       paymentMethod: _readPaymentMethod(m),
-      taxableAmount: _roundMoney(_readTaxableAmount(m)),
-      taxRate: `${Math.round(_readTaxRate(m) * 100)}%`,
-      taxAmount: _roundMoney(_readTaxAmount(m)),
+      taxableAmount: isTip || isAdjustment ? null : _roundMoney(_readTaxableAmount(m)),
+      taxRate: isTip || isAdjustment ? null : `${Math.round(_readTaxRate(m) * 100)}%`,
+      taxAmount: isTip || isAdjustment ? null : _roundMoney(_readTaxAmount(m)),
       totalAmount: _roundMoney(accountingAmount),
       concepto: _readOperationDescription(m),
       origen: _readRecordSource(m),
@@ -394,33 +452,42 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
 // SINGLETON FISCAL (ALN-03)
 // =============================================================================
 
-async function _getBusinessTaxId(traceId) {
+/* Every period uses the same canonical issuer identity contract. QA labels do
+ * not relax fiscal identity validation or authorize fiscal submission.
+ */
+async function _getBusinessTaxId() {
   const config = await withTimeout(
-    dalQuery(DATOS_FISCALES_COL)
+    dalQuery(MAPA_STAFF_COL)
       .eq("recordType", RECORD_TYPE.CONFIG_SISTEMA)
-      .limit(1)
-      .find(),
+      .limit(2)
+      .find({ consistencyMode: "strong" }),
     CMS_TIMEOUT_MS,
     "getBusinessTaxId"
   );
-  const item = config?.items?.[0];
-  const taxId = _safeTrim(item?.nifProductor);
-  if (taxId) return taxId.toUpperCase();
-  // Fallback adapter legacy: filas historicas thirdPartyType=EMISOR con
-  // campo "taxId". Emiten warn para trazar la migracion a CONFIG_SISTEMA.
-  const legacy = await withTimeout(
-    dalQuery(DATOS_FISCALES_COL).eq("thirdPartyType", "EMISOR").eq("active", true).limit(1).find(),
-    CMS_TIMEOUT_MS,
-    "getBusinessTaxIdLegacy"
-  );
-  const legacyTaxId = _safeTrim(legacy?.items?.[0]?.taxId);
-  if (legacyTaxId) {
-    log.warn("legacy-read: DatosFiscales EMISOR.taxId en uso; migrar a CONFIG_SISTEMA.nifProductor", { traceId });
-    return legacyTaxId.toUpperCase();
+  const items = Array.isArray(config?.items) ? config.items : [];
+  if (items.length === 0) {
+    throw createActionableError({ code: "FISCAL_CONFIG_MISSING", userMessage: "Configuración fiscal no disponible. Contacta al responsable legal para completarla.", technicalDetail: "No existe MapaStaff recordType=CONFIG_SISTEMA.", remediation: ["Acceder a Wix CMS → MapaStaff.", "Crear CONFIG_SISTEMA_FISCAL según el contrato fiscal aprobado.", "Validar los datos con AEAT antes de guardar.", "Mantener los writers fiscales deshabilitados hasta certificación.", "Reintentar tras la verificación."], contextSnapshot: { collection: MAPA_STAFF_COL, observedCount: 0 }, retryable: false });
   }
-  throw new Error(
-    "FISCAL_CONFIG_MISSING: no existe singleton DatosFiscales recordType=CONFIG_SISTEMA con nifProductor"
-  );
+  if (items.length !== 1) {
+    throw createActionableError({ code: "FISCAL_CONFIG_NOT_UNIQUE", userMessage: "Hay varias configuraciones fiscales. Contacta al responsable legal para corregirlo.", technicalDetail: "La consulta del singleton fiscal devolvió " + items.length + " registros.", remediation: ["No borrar ni sobrescribir registros desde código.", "Identificar con el responsable legal el registro canónico.", "Resolver la duplicidad mediante procedimiento autorizado.", "Mantener los writers fiscales deshabilitados hasta validar el singleton."], contextSnapshot: { collection: MAPA_STAFF_COL, observedCount: items.length }, retryable: false });
+  }
+
+  const item = items[0];
+  if (
+    _safeTrim(item?.recordType).toUpperCase() !== RECORD_TYPE.CONFIG_SISTEMA ||
+    _safeTrim(item?._id) !== "CONFIG_SISTEMA_FISCAL"
+  ) {
+    throw createActionableError({ code: "FISCAL_CONFIG_MISSING", userMessage: "La configuración fiscal no es canónica. Contacta al responsable legal.", technicalDetail: "El registro CONFIG_SISTEMA no usa el _id CONFIG_SISTEMA_FISCAL.", remediation: ["Revisar el registro en Wix CMS → MapaStaff.", "Confirmar con el responsable legal el singleton fiscal canónico.", "No renombrar ni eliminar registros por código.", "Mantener los writers fiscales deshabilitados hasta validar la configuración."], contextSnapshot: { collection: MAPA_STAFF_COL, recordType: item?.recordType, canonicalIdExpected: "CONFIG_SISTEMA_FISCAL" }, retryable: false });
+  }
+
+  const taxId = _safeTrim(item.taxId);
+  if (!taxId) {
+    throw createActionableError({ code: "FISCAL_CONFIG_INCOMPLETE", userMessage: "Faltan datos fiscales obligatorios. Contacta al responsable legal.", technicalDetail: "El singleton fiscal no contiene taxId.", remediation: ["Revisar el campo taxId del singleton CONFIG_SISTEMA_FISCAL.", "Aportar el identificador fiscal desde documentación legal válida.", "Validar el dato con AEAT y no habilitar writers antes de certificar."], contextSnapshot: { collection: MAPA_STAFF_COL, configId: item?._id || null, missingField: "taxId" }, retryable: false });
+  }
+  if (!isValidNifOrEuVat(taxId)) {
+    throw createActionableError({ code: "FISCAL_CONFIG_INVALID_TAX_ID", userMessage: "El identificador fiscal no es válido. Contacta al responsable legal.", technicalDetail: "taxId no supera isValidNifOrEuVat.", remediation: ["Revisar taxId en CONFIG_SISTEMA_FISCAL.", "Verificar el identificador con documentación oficial y AEAT.", "Mantener deshabilitados los writers hasta corregir y certificar."], contextSnapshot: { collection: MAPA_STAFF_COL, configId: item?._id || null, field: "taxId" }, retryable: false });
+  }
+  return taxId.toUpperCase();
 }
 
 // =============================================================================
@@ -430,7 +497,7 @@ async function _getBusinessTaxId(traceId) {
 export const getQuarterlyTaxSummary = webMethod(Permissions.SiteMember, async (year, quarter, options = {}) => {
   const traceId = options.traceId || makeTraceId("tax-303");
   try {
-    _rateLimitOrThrow("fiscal.getQuarterlyTaxSummary", "staff", traceId);
+    await _rateLimitOrThrow("fiscal.getQuarterlyTaxSummary", "staff", traceId);
     await requireCajero(traceId);
     return await getQuarterlyTaxSummaryInternal(year, quarter, { ...options, traceId });
   } catch (err) {
@@ -442,7 +509,7 @@ export const getQuarterlyTaxSummary = webMethod(Permissions.SiteMember, async (y
 export const getLibroRegistroFacturasExpedidas = webMethod(Permissions.Admin, async (year, quarter, options = {}) => {
   const traceId = options.traceId || makeTraceId("libro-registro");
   try {
-    _rateLimitOrThrow("fiscal.getLibroRegistroFacturasExpedidas", "admin", traceId);
+    await _rateLimitOrThrow("fiscal.getLibroRegistroFacturasExpedidas", "admin", traceId);
     await requireAdmin(traceId);
     return await getLibroRegistroFacturasExpedidasInternal(year, quarter, { ...options, traceId, rateLimitKey: "admin" });
   } catch (err) {
@@ -460,4 +527,6 @@ export const __test__ = {
   readTaxRate: _readTaxRate,
   readRecordHash: _readRecordHash,
   getBusinessTaxId: _getBusinessTaxId,
+  initTaxAccumulator: _initTaxAccumulator,
+  accumulatePage: _accumulatePage,
 };

@@ -19,13 +19,9 @@ FIXES APLICADOS v5009.0-UTILS06-FINAL:
   UTILS-10: resolveNativeAddOnIds renombrado a resolveAddOnIds. El alias
             deprecado fue ELIMINADO (CERO-DEUDA H-07, 2026-10-20): cero
             consumidores en src/. SSOT unico: resolveAddOnIds.
-  UTILS-11: resolveLinkedPhase2Duration no muta el Set recibido.
-  UTILS-12: resolveLinkedPhase2Duration acepta logger opcional inyectable.
             Sin logger, no se registra nada (capa pura).
   UTILS-13: getResourceIdsFromSlot exige staffResourceTypeId explicito.
             Sin el, devuelve [] (fail-closed).
-  UTILS-14: pickStaffByLowestLoad asigna Infinity a cargas invalidas para
-            no priorizar recursos con datos corruptos.
   UTILS-15: _normalizeGuidForComparison para comparaciones estables en
             dedupe de GUIDs.
 
@@ -49,13 +45,15 @@ import {
     _normalizeLocalIsoStr,
     cleanGuidList,
     cleanGuidListByKey,
-    computeGapMinutes,
+
     toUtcRange,
-    isDualGapWithinLimit,
+
     readDurationRange,
     resolveExpectedSlotMinutes,
     computeTotalDuration,
-    validateSlotDuration
+    validateSlotDuration,
+    readNonNegativeMinutes,
+    parseAllowCombine
 } from "public/mmUtils";
 
 // ============================================================================
@@ -64,14 +62,46 @@ import {
 export {
     cleanGuidList,
     cleanGuidListByKey,
-    computeGapMinutes,
+
     toUtcRange,
-    isDualGapWithinLimit,
+
     readDurationRange,
     resolveExpectedSlotMinutes,
     computeTotalDuration,
-    validateSlotDuration
+    validateSlotDuration,
+    readNonNegativeMinutes,
+    parseAllowCombine
+
 };
+
+/**
+ * Normalize the required F1 exposure gap in minutes.
+ * Zero is valid; missing, blank, non-numeric and negative values fail closed.
+ */
+export function normalizeExposureDurationMinutes(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        (typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && value.trim() === "")
+    ) {
+        return null;
+    }
+
+    const minutes = Number(value);
+    return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
+}
+
+/**
+ * Compare the measured F1/F2 interval with the catalog exposure duration.
+ * Invalid or missing catalog values never match, including a zero-minute gap.
+ */
+export function exposureGapMatches(actualGapMinutes, exposureMinutes) {
+    const expected = normalizeExposureDurationMinutes(exposureMinutes);
+    const actual = Number(actualGapMinutes);
+    if (expected === null || !Number.isFinite(actual)) return false;
+    return actual === expected;
+}
 
 // ============================================================================
 // NORMALIZACION DE COMPARACION (UTILS-15)
@@ -97,7 +127,7 @@ const EXPECTED_PAIR_FINGERPRINT_FIELDS = Object.freeze([
     "f1End",
     "f2Start",
     "f2End",
-    "resourceId"
+    "customerKey"
 ]);
 
 const PAIR_FINGERPRINT_FIELDS = EXPECTED_PAIR_FINGERPRINT_FIELDS;
@@ -198,7 +228,7 @@ export function _buildPairFingerprint(input) {
         f1End: f1End,
         f2Start: f2Start,
         f2End: f2End,
-        resourceId: _safeTrim(src.resourceId)
+        customerKey: _safeTrim(src.customerKey)
     };
 
     const canonical = {};
@@ -288,7 +318,7 @@ export function getResourceIdsFromSlot(slot, staffResourceTypeId) {
             .map(function (resource) {
                 if (!resource) return "";
                 if (typeof resource === "string") return _safeTrim(resource);
-                return _safeTrim(resource.id || resource._id || resource.resourceId);
+                return _safeTrim(resource._id || resource.resourceId);
             })
             .filter(_looksLikeGuid);
 
@@ -300,7 +330,6 @@ export function getResourceIdsFromSlot(slot, staffResourceTypeId) {
         : {};
 
     const directId = _safeTrim(
-        resource.id ||
         resource._id ||
         resource.resourceId ||
         normalized.resourceId
@@ -308,34 +337,6 @@ export function getResourceIdsFromSlot(slot, staffResourceTypeId) {
 
     return _looksLikeGuid(directId) ? [directId] : [];
 }
-
-export function pickStaffByLowestLoad(candidateIds, loadByResourceId) {
-    const candidates = cleanGuidList(candidateIds);
-    if (candidates.length === 0) return null;
-
-    const loads = (loadByResourceId && typeof loadByResourceId === "object")
-        ? loadByResourceId
-        : {};
-
-    let picked = null;
-    let pickedLoad = Infinity;
-
-    for (let index = 0; index < candidates.length; index += 1) {
-        const id = candidates[index];
-        const raw = Number(loads[id]);
-        const safeLoad = (Number.isFinite(raw) && raw >= 0)
-            ? raw
-            : Infinity;
-
-        if (safeLoad < pickedLoad) {
-            pickedLoad = safeLoad;
-            picked = id;
-        }
-    }
-
-    return picked || candidates[0];
-}
-
 
 /**
  * Rank available staff by already-booked minutes for the requested day.
@@ -376,68 +377,6 @@ export function _rankResourcesByLoad(candidateIds, minutesByResourceId, namesByR
 // CATALOGO: DURACION DE LA FASE VINCULADA (F2)
 // ============================================================================
 
-export async function resolveLinkedPhase2Duration(
-    linkedPhases,
-    traceId,
-    visited,
-    getServiceFn,
-    logger = null
-) {
-    const linkedId = _safeTrim(linkedPhases);
-    if (!_looksLikeGuid(linkedId)) return 0;
-    if (typeof getServiceFn !== "function") return 0;
-
-    const report = function (message, data) {
-        if (logger && typeof logger.warn === "function") {
-            logger.warn(message, data);
-        }
-    };
-
-    const seen = new Set(
-        visited instanceof Set ? Array.from(visited) : []
-    );
-
-    if (seen.has(linkedId)) {
-        report("resolveLinkedPhase2Duration: ciclo detectado en linkedPhases", {
-            traceId: traceId,
-            linkedPhases: linkedId
-        });
-        return 0;
-    }
-
-    seen.add(linkedId);
-
-    try {
-        const result = await getServiceFn(linkedId);
-        if (!result || result.status !== "SUCCESS" || !result.data) {
-            report("resolveLinkedPhase2Duration: servicio F2 no resuelto", {
-                traceId: traceId,
-                linkedPhases: linkedId,
-                status: (result && result.status) || null
-            });
-            return 0;
-        }
-
-        const linked = result.data;
-
-        const declared = Number(linked.phase2Duration);
-        if (Number.isFinite(declared) && declared > 0) return declared;
-
-        report("resolveLinkedPhase2Duration: servicio F2 sin phase2Duration valida", {
-            traceId: traceId,
-            linkedPhases: linkedId
-        });
-        return 0;
-    } catch (error) {
-        report("resolveLinkedPhase2Duration: fallo al consultar el catalogo", {
-            traceId: traceId,
-            linkedPhases: linkedId,
-            error: (error && error.message) || String(error)
-        });
-        return 0;
-    }
-}
-
 // ============================================================================
 // ADD-ONS (UTILS-09/10)
 // ============================================================================
@@ -445,11 +384,11 @@ export async function resolveLinkedPhase2Duration(
 export function normalizeCatalogAddOn(addOn) {
     if (!addOn || typeof addOn !== "object") return null;
 
-    const addOnId = _safeTrim(
-        addOn.addonId ||
-        addOn.addOnId ||
-        addOn.id
-    );
+    const cmsId = _safeTrim(addOn._id);
+    const mirroredId = _safeTrim(addOn.addonId);
+    if (cmsId && mirroredId && cmsId !== mirroredId) return null;
+
+    const addOnId = cmsId || mirroredId || _safeTrim(addOn.addOnId || addOn.id);
 
     const name = _safeTrim(addOn.name || addOn.title);
     const price = Number(addOn.price);

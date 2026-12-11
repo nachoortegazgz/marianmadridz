@@ -1,0 +1,133 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const backendRoot = new URL("../", import.meta.url);
+const repoRoot = new URL("../../../", import.meta.url);
+
+async function source(path) {
+    return readFile(new URL(path, backendRoot), "utf8");
+}
+
+test("TPV authenticated bootstrap delivers operational context after server identity checks", async () => {
+    const [controller, widget] = await Promise.all([
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+
+    assert.match(controller, /readContextSource\(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"\)/);
+    assert.match(controller, /obtenerServicios\(\{ limit: 100, offset: 0 \}\)/);
+    assert.match(controller, /obtenerProductos\(\{ limit: 100 \}\)/);
+
+    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
+    assert.doesNotMatch(controller, /accessOnly|refreshScope/);
+    assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
+    assert.doesNotMatch(widget, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED|accessState|canOperate/);
+
+    assert.match(widget, /async function loadCatalog\(kind\)/);
+    assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
+    assert.match(widget, /state\.catalogKind === "PRODUCTS"/);
+    assert.match(widget, /applyCatalogBootstrap\(bootstrap\)/);
+
+
+    assert.match(widget, /refreshCashState\(\)\.catch/);
+});
+
+test("TPV bootstrap dependency failures remain local and do not recreate a custom authorization state", async () => {
+    const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
+    assert.match(controller, /readContextSource\(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"\)/);
+    assert.match(controller, /const contextStatus = "SUCCESS"/);
+    assert.match(controller, /configurationStatus: config\.status/);
+    assert.match(controller, /configurationError: config\.error \|\| null/);
+    assert.doesNotMatch(controller, /authorizationBoundary|WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
+    assert.doesNotMatch(controller, /effectiveAccess|permissionsReady|permissionsAccess|permissionsStatus|accessState|canOperate/);
+    assert.match(controller, /readContextSource\(\(\) => obtenerServicios/);
+    assert.match(controller, /readContextSource\(\(\) => obtenerProductos/);
+    assert.match(controller, /readContextSource\(obtenerEstadoCaja/);
+
+    assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
+});
+
+test("TPV server identity authentication is independent of page-role authorization", async () => {
+    const security = await source("security.js");
+    const start = security.indexOf("export async function getTpvIdentityContext");
+    const end = security.indexOf("\nexport async function requireCajero", start);
+    assert.ok(start >= 0 && end > start);
+    const identity = security.slice(start, end);
+
+    assert.match(identity, /auth\.getTokenInfo\(\)/);
+    assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
+    assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
+    assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
+    assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(identity, /tokenSiteId|expectedSiteId/);
+});
+
+test("TPV error catalog exposes the active-identity authentication error", async () => {
+    const errors = await source("tpv/tpvError.js");
+    assert.match(errors, /TPV_AUTHENTICATION_REQUIRED/);
+    assert.doesNotMatch(errors, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.match(errors, /technicalDetail: code/);
+    assert.match(errors, /TPV_PAYMENT_BATCH_UNSUPPORTED/);
+    assert.doesNotMatch(errors, /TPV_SPLIT_TENDER_UNSUPPORTED/);
+});
+
+
+test("all active TPV v3 WebMethods use the central server identity guard without a role guard", async () => {
+    const modules = [
+        "tpvAuditoria.web.js",
+        "tpvCaja.web.js",
+        "tpvCatalogo.web.js",
+        "tpvCierres.web.js",
+        "tpvExport.web.js",
+        "tpvMovimientos.web.js",
+        "tpvRefunds.web.js",
+        "tpvUtils.web.js",
+        "tpvVentas.web.js",
+    ];
+
+    for (const filename of modules) {
+        const moduleSource = await source("tpv/" + filename);
+        assert.match(moduleSource, /Permissions\.Anyone/, filename + " must not add a page-access gate");
+        assert.doesNotMatch(
+            moduleSource,
+            /Permissions\.(?:SiteMember|Admin)/,
+            filename + " must not duplicate native page visibility",
+        );
+        if (filename === "tpvCaja.web.js") {
+            assert.match(moduleSource, /resolveTpvContext\(traceId\)/, filename);
+        } else {
+            assert.match(moduleSource, /getTpvIdentityContext\(traceId\)/, filename);
+        }
+        assert.doesNotMatch(
+            moduleSource,
+            /\b(?:requireAdmin|requireCajero|requireTpvOperator|isAdmin|isCajero|isStaffCollaborator)\s*\(/,
+            filename + " must not bypass the central TPV identity guard",
+        );
+    }
+
+    const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
+    assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
+    assert.match(widget, /ROL MIEMBROS STAFF/);
+    assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
+});
+
+test("TPV initial cashier bootstrap preserves traceId and customer picker anchors to the selector", async () => {
+    const [controller, widget] = await Promise.all([
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8"),
+    ]);
+
+    assert.match(controller, /traceId: error\?\.traceId \|\| error\?\.details\?\.traceId \|\| null/);
+    assert.match(controller, /cashierState: cashierStateResult/);
+    assert.match(widget, /cashier\?\.traceId \|\| cashier\?\.error\?\.traceId/);
+    assert.match(widget, /renderCashSyncError\(state\.cashStateSyncError\)/);
+    assert.match(widget, /\$\("cashSyncBanner"\)\.hidden = false/);
+    assert.match(widget, /\$\("retryCashState"\)\.onclick/);
+    assert.match(widget, /const selectorRect = \$\("selectClient"\)\.getBoundingClientRect\(\)/);
+    assert.match(widget, /--customer-picker-top/);
+    assert.match(widget, /align-items: flex-start/);
+    assert.match(widget, /max-height: calc\(100dvh - var\(--customer-picker-top, 12px\) - 24px\)/);
+    assert.match(widget, /overflow-y: auto/);
+});

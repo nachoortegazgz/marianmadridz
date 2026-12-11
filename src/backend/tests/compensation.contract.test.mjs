@@ -34,3 +34,27 @@ test("COMPENSATION-02 manual reconciliation is not reported as executed", () => 
   assert.match(crons.slice(start, end), /result\.manualRequired\+\+/,
     "manual cases must be counted separately from successful compensation");
 });
+
+
+test("COMPENSATION-03 original sale replay checks current Wix payment status before fiscal write", () => {
+  const crons = readBackend("crons.js");
+  const start = crons.indexOf('if (recoveryProcessor === "EVENT_LOG_ORDER")');
+  const end = crons.indexOf('if (recoveryProcessor === "EVENT_LOG")', start);
+  const block = crons.slice(start, end);
+  const orderRead = block.indexOf("getOrderElevated(fiscalPayload.orderId)");
+  const paidGuard = block.indexOf("isOrderEligibleForOriginalSaleRecovery(currentOrder.paymentStatus)");
+  const fiscalWrite = block.indexOf("registrarEventoEconomico({ ...fiscalPayload, traceId })");
+  assert.ok(orderRead >= 0 && paidGuard > orderRead);
+  assert.ok(fiscalWrite > paidGuard,
+    "a refunded or otherwise unpaid order must be routed to manual reconciliation before writing its original sale");
+  assert.match(block, /Wix order is no longer in a paid state/);
+  assert.match(crons, /if \(origin === "WIX_ECOM_PAYMENT_WEBHOOK" && recoveryProcessor !== "EVENT_LOG_ORDER"\)/);
+  const rectificationStart = crons.indexOf('if (recoveryProcessor === "EVENT_LOG")', start);
+  const rectificationEnd = crons.indexOf("const amount = Number(payload.totalAmount", rectificationStart);
+  const rectificationBlock = crons.slice(rectificationStart, rectificationEnd);
+  assert.match(rectificationBlock, /fiscalPayload\.eventType === "RECTIFICATIVA"/);
+  assert.match(rectificationBlock, /fiscalPayload\.movementType === "REEMBOLSO"/);
+  assert.match(rectificationBlock, /fiscalPayload\.tipoFactura === "R1"/);
+  assert.ok(rectificationBlock.indexOf("registrarEventoEconomico") > rectificationBlock.indexOf("if (!validRectification)"));
+  assert.match(crons, /MANUAL_RECONCILIATION_REQUIRED/);
+});

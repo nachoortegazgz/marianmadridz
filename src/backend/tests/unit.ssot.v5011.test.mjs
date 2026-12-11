@@ -50,26 +50,29 @@ test('UNIT-GEN-03 date conversion Madrid TZ stable', () => {
 
 test('UNIT-ENUM-01 booking enums aligned with canonical SSOT', async () => {
   // FASE2 BIBLIA 12.2: BOOKING_STATUS canonico en ingles (PENDING/CANCELED);
-  // los antiguos PENDING_PAYMENT/CANCELLED son solo lectura legacy.
+  // PENDING_PAYMENT no forma parte del enum de escritura.
   assert.strictEqual(IC.BOOKING_STATUS.CONFIRMED, 'CONFIRMED');
   assert.strictEqual(IC.BOOKING_STATUS.PENDING, 'PENDING');
   assert.strictEqual(IC.BOOKING_STATUS.CANCELED, 'CANCELED');
+  assert.strictEqual(IC.BOOKING_STATUS.UPDATED, undefined);
+  assert.ok(!Object.values(IC.BOOKING_STATUS).includes('UPDATED'));
   assert.strictEqual(IC.BOOKING_STATUS.PENDING_PAYMENT, undefined);
-  assert.strictEqual(IC.BOOKING_STATUS.CANCELLED, undefined);
+  // SIMULACION is an explicit QA-only sentinel; production states remain ABIERTA/CERRADA.
+  assert.deepStrictEqual(Object.keys(IC.CASH_REGISTER_STATUS).sort(), ['ABIERTA', 'CERRADA', 'SIMULACION']);
+  assert.deepStrictEqual(Object.values(IC.CASH_REGISTER_STATUS).sort(), ['ABIERTA', 'CERRADA', 'SIMULACION']);
   // AUDIT-2026-10-14: IC.LEGACY_BOOKING_STATUS_VALUES fue erradicado por
   // DEC-IC-03; la traduccion Wix->CMS vive exclusivamente en
   // bookingCore._toCmsBookingStatus. Se conserva la intencion original
-  // (los grafias legacy PENDING_PAYMENT/CANCELLED siguen siendo dominios
-  // reconocidos por el ecosistema) auditando el traductor autoritativo:
+  // auditando el traductor autoritativo:
   // todo valor del enum SDK BOOKING_STATUS debe traducirse a un estado
-  // CITAS_* canonico, y CANCELED -> CANCELLED (grafia de persistencia).
+  // CITAS_* canonico, y CANCELED -> CANCELED (valor persistido).
   const BCORE = await import('backend/booking/bookingCore.js');
   for (const sdkVal of Object.values(IC.BOOKING_STATUS)) {
     const cms = BCORE._toCmsBookingStatus(sdkVal);
     assert.ok(Object.values(IC.CITAS_BOOKING_STATUS).includes(cms),
       'SDK status ' + sdkVal + ' must translate to canonical CMS status, got ' + cms);
   }
-  assert.strictEqual(BCORE._toCmsBookingStatus('CANCELED'), IC.CITAS_BOOKING_STATUS.CANCELLED);
+  assert.strictEqual(BCORE._toCmsBookingStatus('CANCELED'), IC.CITAS_BOOKING_STATUS.CANCELED);
   assert.strictEqual(IC.PAYMENT_STATUS.PAID, 'PAID');
   // FASE1-P0: alias UNPAID was eradicated from PAYMENT_STATUS (MATRIZ alias F).
   // Strengthened assertion: the retired key must NOT exist and the canonical
@@ -80,6 +83,44 @@ test('UNIT-ENUM-01 booking enums aligned with canonical SSOT', async () => {
   assert.strictEqual(IC.PAYMENT_STATUS.REFUNDED, 'REFUNDED');
 });
 
+test('UNIT-CONTROL-TYPES-01 durable dedupe types remain distinct from purgeable idempotency', () => {
+  assert.equal(IC.CONTROL_TYPE.DEDUPE_KEY, 'DEDUPE_KEY');
+  assert.equal(IC.CONTROL_TYPE.LEDGER_IDEMPOTENCY, 'LEDGER_IDEMPOTENCY');
+  assert.equal(IC.CONTROL_TYPE.IDEMPOTENCY, 'IDEMPOTENCY');
+});
+
+test('UNIT-RESERVATION-CONFIG-01 canonical reservation values are centralized', () => {
+  assert.deepStrictEqual(IC.DTO_CONFIG, {
+    MINUTOS_INTERVALO_INICIO: 30,
+  });
+  assert.deepStrictEqual(IC.DAYS_CACHE_CONFIG, { TTL_MS: 300000 });
+  assert.deepStrictEqual(IC.DISPLAY_TOKEN_CONFIG, {
+    TTL_MS: 1800000,
+    MAX_ATTEMPTS: 5,
+  });
+  assert.deepStrictEqual(IC.RATE_LIMITS, {
+    DEFAULT: { MAX_REQUESTS: 20, WINDOW_MS: 5000 },
+    PUBLIC_BOOKING: { MAX_REQUESTS: 5, WINDOW_MS: 10000 },
+    RESERVAS: { MAX_REQUESTS: 20, WINDOW_MS: 5000 },
+    AVAILABILITY: { MAX_REQUESTS: 12, WINDOW_MS: 5000 },
+    DISPLAY_TOKEN: { MAX_REQUESTS: 5, WINDOW_MS: 60000 },
+    TPV_WRITE: { MAX_REQUESTS: 20, WINDOW_MS: 5000 },
+    TPV_READ: { MAX_REQUESTS: 60, WINDOW_MS: 5000 },
+  });
+  assert.deepStrictEqual(IC.BOOKING_PAYMENT_OPTION, {
+    ONLINE: 'ONLINE',
+    OFFLINE: 'OFFLINE',
+  });
+  assert.ok(Object.isFrozen(IC.RATE_LIMITS));
+  assert.ok(Object.isFrozen(IC.RATE_LIMITS.PUBLIC_BOOKING));
+});
+
+test('UNIT-ENUM-01B data exports only canonical movement hash reader', async () => {
+  const DATA = await import('backend/data');
+  assert.equal(typeof DATA.readMovementHash, 'function');
+  assert.equal(DATA.readRecordHash, undefined);
+});
+
 test('UNIT-ENUM-02 fiscal AEAT enums', () => {
   const invoiceTypes = ['F1', 'F2', 'F3', 'R1', 'R2', 'R3', 'R4', 'R5'];
   for (const t of ['F1', 'F2', 'F3', 'R1', 'R5']) assert.ok(invoiceTypes.includes(t));
@@ -87,8 +128,11 @@ test('UNIT-ENUM-02 fiscal AEAT enums', () => {
   const regimeKeys = Array.from({ length: 17 }, (_, i) => String(i + 1).padStart(2, '0'));
   assert.ok(regimeKeys.includes('01') && regimeKeys.includes('17'));
   assert.strictEqual(regimeKeys.length, 17);
-  const paymentMethods = ['EFECTIVO', 'TARJETA', 'BIZUM', 'TRANSFERENCIA', 'ONLINE'];
-  for (const m of ['EFECTIVO', 'TARJETA', 'BIZUM', 'ONLINE']) assert.ok(paymentMethods.includes(m));
+  assert.deepStrictEqual(
+    Object.values(IC.PAYMENT_METHOD).sort(),
+    ['BIZUM', 'EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'WIX_PAYMENTS'].sort()
+  );
+  assert.equal(Object.hasOwn(IC.PAYMENT_METHOD, 'ONLINE'), false);
 });
 
 test('UNIT-ENUM-03 accounting PGC enums', () => {
@@ -130,10 +174,9 @@ test('UNIT-STRUCT-01 collections SSOT defined', () => {
   // Negative: forbidden keys must NOT be reachable through canonical groups.
   assert.strictEqual(collectionValue('CATEGORIAS_SERVICIO'), undefined);
   assert.strictEqual(collectionValue('LIBRO_REGISTRO_FACTURAS_EXPEDIDAS'), undefined);
-  // UNIT-STRUCT-01b (v12.1): MapaStaff es coleccion MUERTA (staff.js v9 lee
-  // exclusivamente de la Bookings Staff API). Debe permanecer FUERA del SSOT;
-  // esta asercion negativa sustituye a la antigua exigencia positiva.
-  assert.strictEqual(collectionValue('MAPA_STAFF'), undefined, 'MAPA_STAFF must stay retired');
+  // MapaStaff remains an active business collection: staffMemberId is the
+  // Bookings identity; resourceId and scheduleId are the operational mapping.
+  assert.strictEqual(collectionValue('MAPA_STAFF'), 'MapaStaff');
   // Negative: alias COLLECTIONS must not leak into internalConfig anymore is
   // checked in FASE2; here we only freeze-check the canonical groups.
   assert.ok(IC.FORBIDDEN_COLLECTIONS.includes('CategoriasServicio'));
@@ -201,35 +244,42 @@ test('SSOT-08 ITEM_NATURE present', () => {
 import {readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-test('SSOT-09 suppressAuth eliminated from crons/inventario/fiscalAggregator', () => {
+test('SSOT-09 suppressAuth eliminated from active backend modules', () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  for (const f of ['crons.js', 'inventario.web.js', 'fiscalAggregator.web.js']) {
+  for (const f of ['crons.js', 'fiscalAggregator.web.js']) {
     const src = readFileSync(resolve(root, f), 'utf8');
     assert.ok(!/suppressAuth\s*:/.test(src), `${f} reintroduced suppressAuth option`);
   }
 });
 
-// SSOT-10 (PEND-D1 cierre definitivo, 2026-10): dos guards complementarios.
-// (a) fiscalDocuments.web.js fue el ultimo consumidor con suppressAuth:true
-//     literal; no debe regresar. (b) La elevacion vive SOLO en dataAccess.js
-//     (DA-ELEV-01): todo acceso via wixData en esa capa pasa por auth.elevate,
-//     por lo que los call-sites no necesitan (ni deben) declarar flags de
-//     identidad. Se verifica que dataAccess.js importa @wix/essentials y que
-//     ninguna operacion de lectura/escritura queda sin envolver.
-test('SSOT-10 suppression flag gone + elevation centralized in dataAccess', () => {
+// SSOT-10: retired adapters and package endpoints stay absent; Wix Data
+// elevation is centralized in the single data access layer.
+test('SSOT-10 retired adapters stay absent + elevation centralized in dataAccess', () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const fd = readFileSync(resolve(root, 'fiscalDocuments.web.js'), 'utf8');
-  assert.ok(!/suppressAuth\s*:/.test(fd), 'fiscalDocuments.web.js uses suppressAuth option');
-  // DAL-RETIRE-01 (2026-10): dataLegacyAdapter eliminado del repo; el guard
-  // verifica su ausencia (el import top-level de fs ya trae readFileSync).
+  assert.equal(existsSync(resolve(root, 'fiscalDocuments.web.js')), false,
+    'retired fiscalDocuments.web.js must not be reintroduced');
   assert.ok(!existsSync(resolve(root, 'dataLegacyAdapter.js')), 'dataLegacyAdapter.js must be retired');
   const da = readFileSync(resolve(root, 'dataAccess.js'), 'utf8');
-  assert.ok(/from "@wix\/essentials"/.test(da), 'dataAccess.js must import auth from @wix/essentials');
-  // Ninguna llamada directa a wixData.<op> fuera de las definiciones elevated*.
-  const directCalls = da.split('\n').filter((line) => {
-    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return false;
-    if (/auth\.elevate\(wixData\./.test(line)) return false;
-    return /\bwixData\.(query|get|insert|update|remove|save|bulkInsert|bulkUpdate|bulkRemove|queryReferencedItems)\s*\(/.test(line);
-  });
-  assert.equal(directCalls.length, 0, `dataAccess.js has non-elevated wixData calls: ${directCalls.join(' | ')}`);
+  assert.ok(/from "@wix\/data"/.test(da), 'dataAccess.js must use the Wix Data SDK');
+  assert.ok(/auth\.elevate\(items\.query\)/.test(da),
+    'dataAccess.js must elevate the official SDK query method directly');
+  assert.ok(!/auth\.elevate\(\s*async/.test(da),
+    'dataAccess.js must not elevate arbitrary callbacks');
+  assert.ok(/elevatedQuery\(\s*collection\s*,\s*queryRequest/.test(da),
+    'all query reads must pass through the elevated SDK query method');
+  assert.ok(!/from ["']wix-data["']/.test(da),
+    'dataAccess.js must not import the legacy wix-data module');
+});
+
+
+test('SSOT-11 checkout timeout is centralized in SDK_CONFIG', () => {
+  assert.strictEqual(SDK_CONFIG.TIMEOUTS.CHECKOUT_MS, 20000);
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const bookingCore = readFileSync(resolve(root, 'booking', 'bookingCore.js'), 'utf8');
+  assert.match(bookingCore, /const checkoutTimeoutMs = SDK_CONFIG\.TIMEOUTS\.CHECKOUT_MS;/);
+});
+
+test('SSOT-12 retired correction reason is not exported', () => {
+  assert.deepStrictEqual(Object.keys(IC.CORRECTION_REASON), ['OTRAS']);
+  assert.strictEqual(IC.CORRECTION_REASON.NUMERO_SERIE, undefined);
 });

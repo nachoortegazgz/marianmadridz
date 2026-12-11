@@ -9,12 +9,15 @@ STANDARDS: G10 ASCII Strict.
 
 HISTORIAL CERO-DEUDA:
   ZC-07: generateJWT/verifyJWT eliminados (0 consumidores). El modulo ya no
-          exporta ni importa configuracion JWT; la autenticacion vive en
-          security.js (sesiones Wix + MapaStaff.rolWebsite).
+          exporta ni importa configuracion JWT. La autenticacion de WebMethods
+          usa sesiones Wix y roles canonicos de internalConfig.STAFF; los
+          eventos backend nativos son callbacks gestionados por Wix en events.js.
+          Ninguno de estos flujos usa JWT propio ni HMAC de webhooks internos.
 =============================================================================
 */
 
-import { getSecret } from "wix-secrets-backend";
+import { createHash, createHmac } from "node:crypto";
+import { getSecretValue } from "backend/secretAccess";
 import { SECRETS } from "backend/mmSecrets";
 
 import { logger } from "backend/logger";
@@ -54,81 +57,43 @@ export async function hashSHA256(input) {
     const value = _toString(input);
 
     if (!value) {
-        return ZERO_HASH;
+        throw new TypeError("HASH_INPUT_REQUIRED");
     }
 
-    if (
-        typeof crypto !== "undefined" &&
-        crypto?.subtle &&
-        typeof TextEncoder === "function"
-    ) {
-        try {
-            const digest = await crypto.subtle.digest(
-                "SHA-256",
-                new TextEncoder().encode(value)
-            );
-
-            return _bytesToHex(new Uint8Array(digest));
-        } catch (error) {
-            log.error("hashSHA256 failed", {
-                message: error?.message || String(error),
-            });
-
-            throw new Error("HASH_UNAVAILABLE");
-        }
+    try {
+        return createHash("sha256").update(value, "utf8").digest("hex");
+    } catch (error) {
+        log.error("hashSHA256 failed", {
+            message: error?.message || String(error),
+        });
+        throw new Error("HASH_UNAVAILABLE");
     }
-
-    throw new Error("WEB_CRYPTO_UNAVAILABLE");
 }
 
 // =============================================================================
 // BLOQUE 3 - HMAC-SHA256
 // =============================================================================
-
 export async function hmacSha256Hex(key, payload) {
     const keyValue = _toString(key);
     const payloadValue = _toString(payload);
 
-    if (!keyValue || !payloadValue) {
-        return ZERO_HASH;
+    if (!keyValue) {
+        throw new TypeError("HMAC_KEY_REQUIRED");
+    }
+    if (!payloadValue) {
+        throw new TypeError("HMAC_PAYLOAD_REQUIRED");
     }
 
-    if (
-        typeof crypto !== "undefined" &&
-        crypto?.subtle &&
-        typeof TextEncoder === "function"
-    ) {
-        try {
-            const encoder = new TextEncoder();
-
-            const cryptoKey = await crypto.subtle.importKey(
-                "raw",
-                encoder.encode(keyValue),
-                {
-                    name: "HMAC",
-                    hash: "SHA-256",
-                },
-                false,
-                ["sign"]
-            );
-
-            const signature = await crypto.subtle.sign(
-                "HMAC",
-                cryptoKey,
-                encoder.encode(payloadValue)
-            );
-
-            return _bytesToHex(new Uint8Array(signature));
-        } catch (error) {
-            log.error("hmacSha256Hex failed", {
-                message: error?.message || String(error),
-            });
-
-            throw new Error("HMAC_UNAVAILABLE");
-        }
+    try {
+        return createHmac("sha256", keyValue)
+            .update(payloadValue, "utf8")
+            .digest("hex");
+    } catch (error) {
+        log.error("hmacSha256Hex failed", {
+            message: error?.message || String(error),
+        });
+        throw new Error("HMAC_UNAVAILABLE");
     }
-
-    throw new Error("WEB_CRYPTO_UNAVAILABLE");
 }
 
 // =============================================================================
@@ -165,8 +130,10 @@ export function timingSafeEqual(first, second) {
 
 // =============================================================================
 // CERO-DEUDA ZC-07: eliminados generateJWT/verifyJWT (0 consumidores
-// en src/ y tests; la autenticacion real vive en security.js via sesiones
-// Wix + MapaStaff.rolWebsite, no via JWT propio).
+// en src/ y tests). Los WebMethods autentican sesiones Wix y roles canonicos
+// desde internalConfig.STAFF; events.js recibe callbacks backend gestionados
+// por Wix. Esta decision no sustituye la verificacion de JWT raw en endpoints
+// HTTP externos, que deben usar el procesamiento oficial de webhooks de Wix.
 // =============================================================================
 
 // =============================================================================
@@ -178,7 +145,7 @@ export function timingSafeEqual(first, second) {
 // mutables post-firma). La verificacion recomputa la firma y compara en
 // tiempo constante. Clave: SECRET_FISCALKEY (dominio fiscal/laboral).
 
-const TIMECLOCK_SIGNED_FIELDS = Object.freeze([
+const TIMECLOCK_LEGACY_SIGNED_FIELDS = Object.freeze([
     "clockEventType",
     "dayKey",
     "memberId",
@@ -191,18 +158,50 @@ const TIMECLOCK_SIGNED_FIELDS = Object.freeze([
     "traceId",
 ]);
 
+const TIMECLOCK_V1_SIGNED_FIELDS = Object.freeze([
+    "recordId",
+    "resourceId",
+    "memberId",
+    "staffName",
+    "clockEventType",
+    "recordType",
+    "source",
+    "recordedAt",
+    "recordedTime",
+    "workDate",
+    "dayKey",
+    "monthKey",
+    "timeZone",
+    "registeredBy",
+    "registeredByMemberId",
+    "adjustmentReason",
+    "deviceIpAddress",
+    "meta",
+    "previousRecordHash",
+    "recordHash",
+    "schemaVersion",
+    "traceId",
+]);
+
 function _timeclockCanonicalPayload(record) {
+    const fields = record?.schemaVersion === "1"
+        ? TIMECLOCK_V1_SIGNED_FIELDS
+        : TIMECLOCK_LEGACY_SIGNED_FIELDS;
     const parts = [];
-    for (const field of TIMECLOCK_SIGNED_FIELDS) {
+    for (const field of fields) {
         const value = record?.[field];
-        parts.push(`${field}=${value === undefined || value === null ? "" : String(value)}`);
+        const canonicalValue = value instanceof Date
+            ? value.toISOString()
+            : value === undefined || value === null ? ""
+                : typeof value === "object" ? JSON.stringify(value) : String(value);
+        parts.push(`${field}=${canonicalValue}`);
     }
     return parts.join("|");
 }
 
 export async function signTimeclockRecord(record, key = null) {
     try {
-        const keyValue = key || (await getSecret(SECRETS.FISCAL_KEY));
+        const keyValue = key || (await getSecretValue(SECRETS.FISCAL_KEY));
         if (!keyValue) {
             throw new Error("CONFIGURACION_FISCAL_INVALIDA");
         }

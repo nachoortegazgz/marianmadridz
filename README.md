@@ -1,36 +1,44 @@
-# Marian Madrid — Wix Editor + Velo
+# Marian Madrid — repositorio técnico
 
-Repositorio conectado al sitio Wix **Marian Madrid Peluquería y Estética**. El sitio sigue la rama predeterminada del repositorio; los cambios de otras ramas no se sincronizan automáticamente con producción.
+Sitio: https://www.marianmadrid.es/  
+Repositorio: `nachoortegazgz/marianmadridz` · rama `main`  
+Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
-## Requisitos
+## Entrada para personas y modelos IA
 
-- Git
-- Node.js **v24.22.1 o superior**, según la documentación actual de Wix
-- npm
-- Clave SSH añadida a GitHub y acceso al repositorio
-- Wix CLI para Sites instalado y sesión iniciada en Wix
+- **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes, estado verificado y mapa documental.
+- [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
+- [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
+- [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
-## Preparación local
+## Contratos canónicos
 
-1. Clona este repositorio y entra en su carpeta.
-2. Instala dependencias con `npm install`.
-3. Instala el CLI de Wix si aún no está disponible: `npm install -g @wix/cli`.
-4. Comprueba la cuenta activa con `wix whoami`.
-5. Abre el Editor local conectado al sitio con `wix dev`.
+- [Arquitectura e invariantes](docs/PROJECT-CANON.md).
+- [Política QA y efectos externos](docs/QA-TESTING-POLICY.md).
+- [Contrato TPV y Cierre Z](docs/TPV-UNIFIED-FLOW.md).
+- [Release readiness](docs/RELEASE-READINESS.md).
+- [Plan de cierre por hitos](docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
+- [Checklist operativa](docs/DEPLOYMENT-PENDING-CHECKLIST.md).
+- [Arquitectura SharePoint](docs/architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 
-El proyecto ejecuta `wix sync-types` durante `postinstall`. Si la instalación falla, conserva el error exacto y no lo eludas publicando.
+## Código y pruebas
 
-## Validación y publicación
+- [Backend general](src/backend/README.md).
+- [Backend TPV](src/backend/tpv/README.md).
+- [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
+- [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
+- [Smoke público read-only](docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+- [TPV publicado autenticado](docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
 
-1. Ejecuta `npm run lint`.
-2. Abre el Editor local con `wix dev` y prueba los cambios.
-3. Genera una vista previa con `wix preview` cuando el sitio ya se haya publicado previamente.
-4. Publica con `wix publish` únicamente después de validar los cambios y seleccionar conscientemente el origen correcto.
+## Estado
 
-**Importante:** `wix publish` permite elegir entre el último commit de la rama predeterminada y el código local. Publicar código local sin haberlo sincronizado puede dejar producción y GitHub desalineados. No se debe publicar una rama de auditoría como si estuviera validada.
+**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
 
-## Documentación oficial
+## Invariantes
 
-- [Configurar Git Integration y Wix CLI](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/setting-up-git-integration-wix-cli-for-sites)
-- [Comandos del Wix CLI para Sites](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/wix-cli-for-sites-commands)
-- [Acerca de Git Integration y Wix CLI](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/about-git-integration-wix-cli-for-sites)
+- Wix Apps gobierna sus dominios nativos; Wix CMS gobierna entidades propias; GitHub gobierna código versionado; SharePoint custodia evidencias.
+- Frontend presenta/orquesta; backend valida y persiste según los contratos vigentes.
+- Una sola lógica de dominio para pruebas y operación; fixtures/adaptadores sustituyen solo dependencias/efectos externos.
+- El smoke del sitio publicado es público y read-only. No ejecuta reservas, ventas, pagos ni escrituras.
+- No borrar ledgers ni cierres; rectificaciones trazables y append-only.
+- No inferir despliegue Wix desde GitHub ni GO comercial desde CI.
