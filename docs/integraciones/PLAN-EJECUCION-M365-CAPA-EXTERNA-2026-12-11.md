@@ -37,7 +37,7 @@ Este plan no declara cumplimiento fiscal por el hecho de almacenar archivos. La 
 | Exportación | El contrato actual genera QA sintético y no demuestra un productor productivo. | Solo QA preparado |
 | Power Automate | No se han verificado flujos ni conexiones en el tenant. No hay herramienta de administración de flujos disponible en esta sesión. | Pendiente |
 | Purview | La consulta de etiquetas devolvió lista vacía; no prueba ausencia de licencias. No hay evidencia de retención avanzada, DLP o bloqueo regulatorio. | Pendiente de comprobación |
-| GitHub | PR #1052 abierta, Draft, sin merge; el último HEAD consultado es `c9cf438a0ca030da4f1a5ee97f40b580bad3cfe9`. Los checks consultados de Backend quality gates y Gitleaks están en SUCCESS. | Revisión pendiente |
+| GitHub | PR #1052 abierta, Draft, sin merge; el último HEAD consultado es `3b50b501a79d41d5b6cba303ee7247a588680d3a`. Los checks consultados de Backend quality gates y Gitleaks están en SUCCESS. | Revisión pendiente |
 | Producción | Wix está en desarrollo/Draft según el estado de proyecto previamente confirmado. No hay prueba real de extremo a extremo. | NO-GO |
 
 ### Destino SharePoint confirmado
@@ -108,7 +108,7 @@ Los nombres definitivos, conexiones, destinatarios y zona horaria se fijarán al
 
 ### Fase 0 — Congelar y revisar el cambio de código
 
-- Revisar PR #1052 completa: 72 archivos, alcance, diferencias respecto de `main`, compatibilidad Wix/Velo y preservación de `/official/`.
+- Revisar PR #1052 completa: 73 archivos, alcance, diferencias respecto de `main`, compatibilidad Wix/Velo y preservación de `/official/`.
 - Comprobar que los artefactos AEAT oficiales no han sido modificados.
 - Confirmar que no se incorporan rutas productivas habilitadas accidentalmente ni bypass QA.
 - Mantener la PR Draft hasta superar revisión. No fusionar ni publicar Wix sin la autorización expresa requerida por las reglas del proyecto.
