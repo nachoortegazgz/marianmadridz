@@ -24,7 +24,8 @@ El sondeo Wix GET-only anterior no encontro la configuracion ni las colecciones 
 
 - Se sustituye un `test.todo` por un contrato activo de pagos externos y writer fiscal bloqueado.
 - `aeatTpvEmission.contract.test.mjs` comprueba que la barrera se evalua antes de lectura CMS y escritura ledger.
-- Backend offline quality gates [run 48903443433](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443433): SUCCESS; Layer 1/2, suite completa, validadores SDK Wix y ESLint SUCCESS. Gitleaks [run 48903443533](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443533): SUCCESS.\n- `npm audit` se omite en pull_request; el workflow push post-merge [run 48903579267](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903579267) estaba en curso al actualizar este informe.
+- Backend offline quality gates [run 48903443433](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443433): SUCCESS; Layer 1/2, suite completa, validadores SDK Wix y ESLint SUCCESS. Gitleaks [run 48903443533](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443533): SUCCESS.
+- `npm audit` se omite en pull_request; el workflow push post-merge [run 48903579267](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903579267) estaba en curso al actualizar este informe.
 
 ## Gates para reactivar
 
