@@ -36,6 +36,9 @@
 
 ## 3. M365 / SharePoint
 
+**Corte M365 read-only 2026-12-12:** acceso delegado y estructura de biblioteca verificados; presencia de nombres de secretos verificada sin leer valores. No marcar como completados app-only, grant al sitio, ACL, flujos, esquema de columnas, retención, capturador raw ni E2E. Evidencia: [auditoría fechada](audits/2026-12-12-M365-READONLY-REVALIDATION.md). El conector disponible no ofrece administración de Entra/Power Automate/Purview; requiere acceso administrativo apropiado fuera de esta sesión.
+
+
 - [x] Revalidación online GET-only: identidad delegada ADMIN, sitio, dos bibliotecas, Drive ID canónico y ocho carpetas raíz; evidencia en [M365 revalidation](audits/2026-12-12-M365-READONLY-REVALIDATION.md).
 - [x] Verificar nombres de secretos Wix sin valores: 5/5 Graph presentes y `MM_GRAPH_FOLDER_PATH`; bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente.
 - [ ] Confirmar identidad efectiva app-only y grant `Sites.Selected` con rol site-specific mínimo; el consentimiento de tenant histórico no acredita grant al sitio.
