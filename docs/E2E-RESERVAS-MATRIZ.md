@@ -56,7 +56,7 @@ El runner autenticado actual no demuestra por sí solo todos estos controles. De
 
 ## Ejecución autenticada read-only sin escrituras
 
-El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml` reutiliza el runner de disponibilidad en modo `read-only` y carga `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` desde un secreto privado de Actions. Solo se usa para autenticar la navegación/lectura del calendario y slots; no rellena formularios, no pulsa confirmar y falla si observa un POST de creación de reserva. No crea ni cancela reservas. El estado privado se materializa con permisos `0600`, se elimina al terminar y nunca aparece en el artefacto.
+El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml` reutiliza el runner de disponibilidad en modo `read-only` y carga `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` desde un secreto privado de Actions. Solo se usa para autenticar la navegación/lectura del calendario y slots; no rellena formularios, no pulsa confirmar y aborta cualquier POST a creación de reservas antes de enviarlo y falla la prueba si lo detecta. No crea ni cancela reservas. El estado privado se materializa con permisos `0600`, se elimina al terminar y nunca aparece en el artefacto.
 
 ## Condiciones de ejecución
 
