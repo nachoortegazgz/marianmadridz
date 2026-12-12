@@ -28,11 +28,11 @@ test("Appointment notes remain in CitasF2 metadata without requesting the native
 
     assert.doesNotMatch(saga, /internalBusinessNote/,
         "Bookings V2 create payload must not request the separately permissioned internal note field");
-    assert.match(writerIntent, /appointmentNote: appointmentNote \\|\\| null/,
+    assert.match(writerIntent, /appointmentNote: appointmentNote \|\| null/,
         "appointment note must remain in the durable writer intent");
-    assert.match(writerIntent, /F1:[\\s\\S]*?meta:\\s*\\{[\\s\\S]*?appointmentNote: appointmentNote \\|\\| null/,
+    assert.match(writerIntent, /F1:[\s\\S]*?meta:\s*\{[\s\\S]*?appointmentNote: appointmentNote \|\| null/,
         "F1 projection metadata must retain the appointment note");
-    assert.match(writerIntent, /F2:[\\s\\S]*?meta:\\s*\\{[\\s\\S]*?appointmentNote: appointmentNote \\|\\| null/,
+    assert.match(writerIntent, /F2:[\s\\S]*?meta:\s*\{[\s\\S]*?appointmentNote: appointmentNote \|\| null/,
         "F2 projection metadata must retain the appointment note");
 });
 
