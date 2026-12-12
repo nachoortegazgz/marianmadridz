@@ -73,11 +73,11 @@ Hooks existentes en código: insert exige PENDING, intentos cero y vínculo/hash
 
 ## 3. Índices requeridos
 
-- `AeatFiscalLedger`: índice único por `transactionId`; índice único por `sequenceNumber`; índice por `ledgerRecordId`.
+- `AeatFiscalLedger`: índice único por `transactionId`; índices regulares por `sequenceNumber` y `ledgerRecordId`. Wix permite como máximo 1 índice único por colección; la unicidad de secuencia depende del lock y validación backend, no de un segundo índice único.
 - `AeatFiscalOutbox`: índice único por `ledgerRecordId`; índice compuesto por `transactionId` + `numSerie`; índice por `deliveryStatus` + `consultationStatus` para el barrido operativo.
 - No se debe permitir duplicar un registro fiscal para el mismo `transactionId` ni una outbox por `ledgerRecordId`.
 
-La unicidad de la secuencia también se protege mediante el lock de ledger en backend; el índice evita corrupción por concurrencia o escrituras ajenas al writer.
+La unicidad de la secuencia se protege mediante el lock de ledger en backend y la validación de secuencia. El índice regular acelera la consulta, pero no impone unicidad a nivel de base de datos. La concurrencia y cualquier writer alternativo deben permanecer bloqueados y probarse.
 
 ## 4. Permisos y restricciones
 
@@ -89,13 +89,15 @@ La unicidad de la secuencia también se protege mediante el lock de ledger en ba
 
 ## 5. Activación pendiente
 
-1. Autorizar expresamente la provisión de estas dos colecciones en el CMS Wix correspondiente.
-2. Crear campos e índices y verificar permisos.
-3. Ejecutar una comprobación de esquema de solo lectura desde Wix API.
-4. Ejecutar pruebas Runtime/Preview en entorno sandbox; no usar CMS Live.
-5. Solo después, activar el job `syncAeatFiscalGateway` en `jobs.config` y probar la integración end-to-end.
+La estructura CMS ya está creada; la activación funcional sigue bloqueada:
+1. Confirmar con Wix el alcance Sandbox/Live de las definiciones de colección antes de insertar cualquier item. La creación por siteId no demuestra por sí sola que exista una capa CMS Sandbox separada.
+2. Verificar permisos efectivos para administrador, colaborador/CMS editor, miembro, visitante y principal de aplicación. La API Data Permissions devolvió `PRIVILEGED`, que incluye administradores/colaboradores o roles con permisos especiales; no equivale por sí solo a una prueba de aislamiento exclusivo de backend.
+3. Acreditar que los hooks `data.js` y la política DAL desplegados en Velo corresponden al SHA de GitHub.
+4. Ejecutar pruebas de estructura/insert/read-back solo en Sandbox aislado, con fixtures sintéticos; comprobar append-only, idempotencia, concurrencia, fallo parcial y recuperación.
+5. Mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false` hasta aprobación independiente del release fiscal.
+6. No activar `syncAeatFiscalGateway`, worker, cron, signer ni remisión AEAT hasta validar certificado, mTLS, XSD, firma/hash/QR y reconciliación ConsultaLR.
 
-**No aplicar este contrato al CMS Live sin autorización expresa.**
+**No se ha probado escritura de items. No asumir que la estructura está aislada de CMS Live sin confirmación explícita de Wix.**
 
 
 ## 6. Estado de provisión Wix — 2026-12-12
