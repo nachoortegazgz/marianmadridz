@@ -24,6 +24,8 @@
 - `HistoricoCierresZ` y sus writers fiscales legacy se conservan por sus contratos/históricos. No son el writer del Ticket Z v3, que se registra en `MovimientosCaja` con el contrato TPV v3.
 - La deuda es la coexistencia de dos contratos/writers sobre la misma colección física de movimientos. No migrarlos hasta definir el evento de pago online sin sesión física abierta, idempotencia por `bookingId`/`orderId`, equivalencia fiscal, lock adecuado, recuperación y read-back.
 
+- **Writer AEAT TPV:** el hook post-venta existe, pero `AEAT_TPV_FISCAL_WRITES_ENABLED=false` bloquea ledger/outbox antes de leer CMS o asignar serie. No hay emisión/QR/remisión productiva desde este flujo hasta aprobar los gates AEAT.
+
 ## 3. Flujo de interfaz y backend
 
 `#htmlTPV.txt → widgetBridge.js → tpvPageController.js → tpvVentas.web.js / tpvCaja.web.js / tpvCierres.web.js → tpvRepository.js → CMS + Wix eCommerce`.
