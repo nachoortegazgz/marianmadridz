@@ -122,3 +122,12 @@ No se borran en este lote: la existencia del archivo puede formar parte del mape
 - No se modifican lockfiles, fuentes HTML Wix, CMS, jobs, writers fiscales/económicos, integraciones ni datos.
 - CI confirma calidad offline del SHA; no acredita Wix Runtime, SharePoint read-back, aceptación fiscal ni publicación.
 - La auditoría de módulos huérfanos queda condicionada a construir el grafo completo de dependencias Velo (imports estáticos/dinámicos, exports, WebMethods, eventos, jobs, referencias desde HTML y mapeo Wix Editor).
+
+
+## Tercera pasada — deduplicación de pertenencia de suites — 2026-12-12
+
+La comparación de las listas explícitas de Layer 1 y Layer 2 encontró una única suite repetida: `aeatFiscalLedger.test.mjs` (5 pruebas). La suite cubre append/idempotencia del ledger AEAT, outbox, reconciliación, cadena y asignación de secuencia bajo lock; se asigna a Layer 2, que es el gate de ledgers fiscales/proyecciones. Layer 1 conserva sus pruebas específicas de lock compartido y contratos de writers (`fiscalLedgerWriters.locking` y `fiscalLedgerLock`).
+
+- Se elimina la segunda ejecución de `aeatFiscalLedger.test.mjs` en Layer 1; permanece en Layer 2 y en la suite completa.
+- Se añade un contrato que exige listas Layer 1/Layer 2 disjuntas y fija la pertenencia de la suite AEAT a Layer 2.
+- No se elimina ninguna prueba del descubrimiento completo ni se cambia el código de producción.

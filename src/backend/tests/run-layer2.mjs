@@ -1,4 +1,4 @@
-// Layer 2 gate: cash ledger, fiscal projection, receipt DTOs and operational close flows.
+// Layer 2 gate: cash ledger, fiscal projection, receipt DTOs and operational close flows, including AEAT fiscal ledger/outbox.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runSuites } from "./suiteRunner.mjs";
