@@ -251,16 +251,13 @@ async function runCase(browser, testCase) {
     const context = await createBrowserContext(browser);
     const page = await context.newPage();
 
-    page.on("request", (request) => {
-        if (request.method().toUpperCase() !== "POST") return;
-        try {
-            const url = new URL(request.url());
-            if (url.pathname.includes("/bookings-service/v2/bookings")) {
-                report.bookingCreateRequestsObserved += 1;
-            }
-        } catch {
-            // Non-URL request strings are ignored.
+    await page.route("**/bookings-service/v2/bookings**", async (route) => {
+        if (route.request().method().toUpperCase() === "POST") {
+            report.bookingCreateRequestsObserved += 1;
+            await route.abort("blockedbyclient");
+            return;
         }
+        await route.continue();
     });
 
     try {
