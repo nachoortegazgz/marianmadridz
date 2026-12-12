@@ -266,7 +266,7 @@ No se declara completada la validación Runtime ni se autoriza el GO comercial p
 
 ## 15. Emisión fiscal desacoplada tras cobro confirmado — 2026-12-11
 
-PR #1063 conecta `saleSuccessEnvelope()` con `appendAeatFiscalRecordForTpvSale()` después de que el cobro, el movimiento de caja y la auditoría estén persistidos y conciliados.
+PR #1063 conecta `saleSuccessEnvelope()` con `appendAeatFiscalRecordForTpvSale()` después de que el cobro, el movimiento de caja y la auditoría estén persistidos y conciliados. Desde 2026-12-12, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` bloquea ese writer antes de leer CMS o escribir el ledger/outbox; la venta comercial puede completarse y el estado AEAT queda diferido hasta cerrar los gates fiscales.
 
 - `fiscalRecipient` opcional se valida, persiste en `TransaccionesTPV` y forma parte del fingerprint idempotente.
 - `confirmedAt` se fija al completar el pago; la fecha de expedición se calcula con `Europe/Madrid`.
