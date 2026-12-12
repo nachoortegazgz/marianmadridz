@@ -4,6 +4,17 @@
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
 
+## Intervención 2026-12-12 — provisión CMS AEAT y gates Playwright
+
+- **[Verificado en GitHub]** Base `main` al inicio de esta intervención: `43da1ff40a73b70cd0400630b3c4479d43ab3464`. Se creó rama documental `audit/aeat-cms-provisioning-2026-12-12`; cambios pendientes de PR/revisión.
+- **[Verificado en Wix]** Se crearon `AeatFiscalLedger` (20 campos) y `AeatFiscalOutbox` (29 campos) en el siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`. Definición de colección: ADMIN para CRUD. Data Permissions: PRIVILEGED para lectura, alta, actualización y borrado en ambas, confirmado por GET posterior.
+- **[Verificado en Wix]** Índices: Ledger único `transactionId` y regulares `sequenceNumber`, `ledgerRecordId`; Outbox único `ledgerRecordId` y regulares `transactionId+numSerie`, `deliveryStatus+consultationStatus`. Wix devuelve límites 3 regulares + 1 único por colección. La relectura posterior confirmó los seis índices personalizados en ACTIVE. La secuencia mantiene lock backend; no se pudo crear segundo índice único por cuota.
+- **[Sin datos ni efectos fiscales]** No se insertaron items, no se creó `CONFIG_SISTEMA_FISCAL`, no se habilitó `AEAT_TPV_FISCAL_WRITES_ENABLED` (sigue `false`), no se ejecutaron writers, signer, gateway, worker, cron ni remisión AEAT.
+- **[Playwright inspeccionado, no ejecutado]** Workflow read-only exacto: `.github/workflows/wix-booking-preview-readonly-runtime.yml`. El runner descubre rutas hasta 30 páginas y clasifica slots por `.slot-phase2`, sin submit. No hay artefacto ni rutas reales: la integración GitHub disponible no expone `workflow_dispatch`. El workflow autenticado `.github/workflows/wix-booking-preview-runtime.yml` exige escritura sintética y confirmación de guardia de notificaciones; no se despachó ni se creó ninguna reserva.
+- **[Pendiente]** Rutas simple/dual reales y artefacto read-only; autenticación Playwright read-only; E2E de reserva con writes solo si se autoriza aparte; confirmar índices ACTIVE; verificar alcance Sandbox/Live y ACL efectiva; sincronización Git SHA↔Velo Draft; certificación global de cron, webhooks, Graph/SharePoint, writers legacy y AEAT.
+- **Release:** **NO-GO**. La provisión CMS no equivale a Runtime E2E ni a conformidad fiscal.
+
+
 
 ## Reintento de conexión Wix y revalidación read-only — 2026-12-12 03:34 CET
 

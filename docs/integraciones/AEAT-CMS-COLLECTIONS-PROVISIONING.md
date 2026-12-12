@@ -1,9 +1,9 @@
 # Provisioning CMS AEAT — pendiente de aplicar
 
-**Estado:** contrato de colección preparado; no aplicado al sitio Wix.  
-**Comprobación:** 2026-12-11, consulta de solo lectura a Wix Data Collections API `GET /v2/collections` sobre el sitio Marian Madrid. La respuesta devolvió 42 colecciones y no incluyó los IDs `AeatFiscalLedger` ni `AeatFiscalOutbox`.
+**Estado:** estructura CMS provisionada parcialmente en Wix el 2026-12-12; sin registros ni configuración fiscal. Índices personalizados en BUILDING; no habilitar writers.  
+**Comprobación anterior:** 2026-12-11, inventario GET-only con 42 colecciones y sin los IDs AEAT. **Actualización:** 2026-12-12, ambas colecciones creadas en el siteId QA/Draft; verificar estado de índices y entorno antes de insertar datos.
 
-No crear ni modificar estas colecciones sin autorización expresa para cambiar el CMS del sitio. El código de ledger y gateway depende de ambas; por tanto, el puente no es operativo mientras falten.
+Las colecciones ya existen, pero no hacen operativo el puente: índices en BUILDING, no hay items/configuración, el writer TPV está cerrado y no se ha probado runtime. No insertar datos ni habilitar writers hasta superar los gates documentados al final.
 
 ## 1. AeatFiscalLedger
 
@@ -96,3 +96,13 @@ La unicidad de la secuencia también se protege mediante el lock de ledger en ba
 5. Solo después, activar el job `syncAeatFiscalGateway` en `jobs.config` y probar la integración end-to-end.
 
 **No aplicar este contrato al CMS Live sin autorización expresa.**
+
+
+## 6. Estado de provisión Wix — 2026-12-12
+
+La provisión se ejecutó en el sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`. Wix devolvió `AeatFiscalLedger` con 20 campos y `AeatFiscalOutbox` con 29 campos. Las definiciones de colección devolvieron ADMIN para las cuatro operaciones; el endpoint Data Permissions se ajustó y releyó con PRIVILEGED para read/insert/update/remove en ambas. No se insertó ningún item ni se creó `CONFIG_SISTEMA_FISCAL`.
+
+Wix informa `indexLimits`: 3 regulares, 1 único y 4 totales por colección. Se crearon un índice único y dos regulares por colección; el GET posterior confirmó los seis índices personalizados en estado `ACTIVE`. La secuencia del Ledger conserva su lock backend; el índice único de `sequenceNumber` no se puede añadir con el límite de un índice único por colección.
+
+El flag `AEAT_TPV_FISCAL_WRITES_ENABLED` permanece `false`. No se habilitó gateway/worker/cron, no hubo firma ni envío AEAT. La provisión estructural no es una certificación AEAT ni una autorización de escrituras fiscales.
+
