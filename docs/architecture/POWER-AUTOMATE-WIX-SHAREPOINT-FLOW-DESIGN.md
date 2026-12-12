@@ -1,0 +1,195 @@
+# Diseño de flujos Power Automate — Wix → SharePoint raw-source
+
+**Corte:** 2026-12-12  
+**Estado:** diseño técnico versionado; no desplegado ni configurado en el tenant.  
+**Autoridad:** [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [contratos de eventos](RAW-SOURCE-EVENT-CONTRACTS.md), [plan de acción](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).  
+**Objetivo:** transportar automáticamente copias fieles de eventos y documentos de Wix a SharePoint, con evidencia de idempotencia e integridad, sin retorno ni escrituras operativas en Wix.
+
+## 1. Decisión de arquitectura
+
+Power Automate será **orquestador de recepción, validación de transporte, custodia, reintentos, conciliación y alertas**. No será el productor de hechos ni el sistema de registro. Wix conserva la autoridad sobre los datos y documentos originales. SharePoint recibe copias append-only; no se escribe de vuelta en Wix.
+
+No se reutiliza el exportador trimestral agregado/normalizado `sharePointGraph.js` para el canal raw. El transporte raw debe ser independiente del agregador fiscal.
+
+### Camino lógico
+
+```text
+Wix (event handlers / fuentes nativas)
+  └─ Capturador raw + outbox técnico (Wix)
+       ├─ envelope versionado, payload fiel, IDs fuente
+       ├─ SHA-256 de bytes y clave de idempotencia
+       └─ estado PENDING / SENT / ACK / RETRY / DEAD_LETTER
+            ↓ HTTPS autenticado
+       Gateway de integración (recomendado: Azure Function / API Management)
+            ├─ valida identidad, firma, timestamp, replay y tamaño
+            ├─ valida esquema/versión y límites de datos
+            └─ invoca endpoint Power Automate con token Entra
+                 ↓
+       Power Automate — solución MM_RawSource_Integration
+            ├─ reserva EventKey único
+            ├─ crea archivo sin sobrescritura
+            ├─ escribe metadatos técnicos permitidos
+            ├─ lee de vuelta y compara SHA-256
+            └─ ACK / error / alerta (sin mutar el hecho fuente)
+                 ↓
+       SharePoint MarianMadrid_RegistroFiscal
+            ├─ biblioteca de copias fuente
+            └─ lista técnica de entregas / idempotencia
+```
+
+**Alternativa solo si se valida técnicamente:** Wix obtiene token de aplicación Entra y llama directamente al HTTP request trigger configurado para aceptar exclusivamente el service principal Wix. Microsoft documenta el modo “Specific users in my tenant” con object IDs de service principals. Antes de adoptarlo hay que demostrar que el token para la audiencia del servicio Flow se puede obtener desde el runtime Wix con la credencial y permisos correctos. No usar el modo heredado “Anyone” como solución productiva. Si no se puede demostrar el token/audiencia, mantener el gateway como frontera.
+
+La acción SharePoint “Send an HTTP request” no es necesaria para el CRUD normal de listas y bibliotecas. Usar el conector SharePoint estándar y reservar REST para requisitos no cubiertos por acciones estándar.
+
+## 2. Solución y flujos
+
+Crear una solución Power Platform **`MM_RawSource_Integration`** en un entorno Development/QA, con publisher propio, versión semántica y connection references. Mantener Dev, QA y Prod separados; no desplegar en Prod hasta aceptar QA.
+
+| ID | Flujo | Disparador | Responsabilidad | Resultado |
+|---|---|---|---|---|
+| PA-01 | `MM-Raw-Ingest` | HTTP request autenticado desde gateway / SPN permitido | Validar envelope, reservar clave única, crear copia y verificar read-back | ACK verificable o error recuperable |
+| PA-02 | `MM-Raw-Reconcile` | Recurrence en QA, inicialmente manual | Consultar entregas pendientes/expiradas y comparar con outbox Wix vía API read-only | Reintento controlado o incidencia |
+| PA-03 | `MM-Raw-Document` | Llamado hijo desde PA-01 cuando el evento contiene documento | Validar metadatos, preservar bytes originales, crear archivo sin overwrite y verificar hash | Referencia y hash remoto |
+| PA-04 | `MM-Raw-DeadLetter` | Child flow / llamada de error desde PA-01/02 | Registrar error técnico, categoría, correlación, intentos y siguiente acción | Incidencia recuperable; nunca descartar silenciosamente |
+| PA-05 | `MM-Raw-Health` | Recurrence en QA | Detectar antigüedad de pendientes, errores, falta de read-back y desviación de conteos | Alerta técnica a canal interno aprobado |
+
+PA-03/04 pueden ser child flows dentro de la misma solución. No duplicar la lógica de escritura de archivos en múltiples flujos.
+
+## 3. Contrato de entrada
+
+El trigger recibe exclusivamente el envelope definido en [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md). Campos mínimos técnicos a validar:
+
+- `schemaVersion`, `eventId`, `eventType`, `sourceSystem`, `sourceDomain`, `sourceRecordId`, `exportedAt`, `environment`, `deliveryEventId`.
+- `rawPayload` debe conservar el payload fuente y su tipado. No recalcular importes ni transformar estados.
+- Para documentos: referencia de contenido, MIME, nombre original, tamaño y SHA-256 de los bytes originales.
+- La identidad de entrega es `sourceSystem + sourceDomain + eventId + sourceRevision` (o la identidad determinista documentada si Wix no entrega event ID/revisión). No usar solo timestamp.
+- Rechazar ambiente distinto de `synthetic-qa` en la primera instalación. Rechazar esquema desconocido, payload excesivo, IDs vacíos y tipos no permitidos.
+
+No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe aplicar la política de minimización aprobada; no registrar datos personales en acciones de diagnóstico.
+
+## 4. Secuencia detallada PA-01
+
+1. **Trigger HTTP:** restringido a identidad Entra autenticada, preferentemente service principal concreto. Nunca “Anyone” para producción. Configurar Secure Inputs/Outputs en trigger y acciones que contengan payload personal o documento.
+2. **Validación inicial:** método, content-type, tamaño, ambiente QA, versión de esquema, campos requeridos, timestamp tolerado y límites anti-replay.
+3. **Idempotencia:** calcular/recibir `EventKey` determinista. Crear una reserva en lista técnica con columna `EventKey` única e indexada. La unicidad en SharePoint es la defensa ante concurrencia; una consulta previa por sí sola no evita carreras. Si ya existe, recuperar su estado y verificar el archivo/hash existente; nunca reemplazarlo.
+4. **Archivo:** construir ruta determinista con dominio/fecha/ID técnico sanitizado. Crear archivo con acción que falle si el nombre ya existe. No usar “Create or overwrite”. No interpolar nombres de cliente ni datos personales en rutas.
+5. **Metadatos:** registrar solo columnas aprobadas: EventKey, sourceDomain, eventType, sourceRecordId, sourceRevision, occurredAt, exportedAt, schemaVersion, SHA-256, estado, correlationId, environment. La lista/columnas reales deben inspeccionarse y aprobarse antes de configurar.
+6. **Read-back:** recuperar bytes/contenido del archivo recién creado y recalcular SHA-256 con una implementación probada. Comparar hash y tamaño con el origen. Si no hay forma nativa fiable de calcular SHA-256 en Power Automate, hacerlo en el gateway/Azure Function y verificar la respuesta de lectura; no sustituir SHA-256 por ETag/QuickXorHash.
+7. **ACK:** solo tras confirmar archivo, metadatos y hash. Responder al gateway con EventKey, SharePoint item/file ID, hash remoto, estado y fecha.
+8. **Error:** scopes `TRY`, `CATCH`, `FINALLY`; capturar código HTTP, acción, correlationId y clase de error, sin volcar payload/secretos. Mantener estado pendiente/reintentable o DEAD_LETTER. No marcar ACK si el resultado es incierto.
+
+## 5. PA-02: conciliación y recuperación
+
+- Recurrence solo en QA, inicialmente deshabilitada hasta completar configuración y pruebas manuales.
+- Obtener del outbox Wix únicamente registros de transporte; no leer ni actualizar colecciones comerciales.
+- Para cada EventKey pendiente/expirado, consultar la lista técnica SharePoint y el archivo.
+- Si existe ACK y hash coincide, reconciliar estado de transporte.
+- Si falta archivo y no existe reserva, volver a enviar.
+- Si hay reserva sin archivo, reanudar con la misma clave, sin crear otra.
+- Si existe archivo con hash distinto, bloquear y escalar: nunca sobrescribir.
+- Si el resultado de una llamada fue timeout incierto, hacer GET/read-back antes de reintentar.
+- Lotes paginados, topes y backoff; no procesar toda la biblioteca en un único bucle.
+
+## 6. Seguridad, conexiones y configuración
+
+### Connection references
+- SharePoint: conexión de identidad de servicio dedicada y limitada a la biblioteca/lista QA; no usar la conexión personal de un empleado para producción.
+- Gateway: conexión HTTP/Entra específica, con audiencia y principal permitidos explícitos.
+- Alertas: destino interno de operaciones aprobado; no enviar datos fuente en correo/Teams.
+- No conectar el flujo a Wix mediante usuario/contraseña ni secretos embebidos.
+
+### Variables de entorno (no secretas)
+- `MM_SP_SITE_URL`
+- `MM_SP_LIBRARY_ID`
+- `MM_SP_DELIVERY_LIST_ID`
+- `MM_GATEWAY_BASE_URL`
+- `MM_ALLOWED_ENVIRONMENT` = `synthetic-qa`
+- `MM_SCHEMA_VERSION_MIN`
+- `MM_MAX_PAYLOAD_BYTES`
+- `MM_RETRY_MAX_ATTEMPTS`
+- `MM_ALERT_DESTINATION`
+
+Los valores concretos se cargarán solo tras validar entorno QA, IDs y ACL. No se han configurado.
+
+### Secretos
+Credenciales del gateway y certificados/secretos Entra en Key Vault o mecanismo aprobado; nunca en variables de texto ni JSON de flujo. Secure Inputs/Outputs en acciones sensibles. Rotación documentada. No registrar bearer tokens ni URL con SAS.
+
+### Permisos
+- Aplicar mínimo privilegio y aislamiento QA por biblioteca/carpeta/lista.
+- El principal de Wix solo entrega al endpoint autorizado; no recibe permiso de lectura/escritura general del sitio.
+- La conexión de SharePoint solo puede crear/leer copias y gestionar la lista técnica QA; no editar ni borrar originales.
+- No conceder acceso a datos laborales hasta separar ACL.
+- Confirmar ACL efectiva, herencia, acceso externo, retención, versionado, DLP y Records Management antes de datos reales.
+
+## 7. Errores, límites y operación
+
+- TRY/CATCH/FINALLY con scopes y “Configure run after”.
+- Retry exponencial para 408, 429 y 5xx; respetar Retry-After si la acción lo expone. No reintentar errores 4xx de validación sin corregir la causa.
+- Idempotencia obligatoria antes de cualquier reintento.
+- Alertas con IDs técnicos, acción fallida y clasificación; nunca payload sensible.
+- Registrar cada intento, estado y timestamps en lista técnica append-only. No confundir historial de ejecución de Power Automate con registro de custodia.
+- Control de concurrencia: diseñar primero unicidad en destino. Si se configura serialización, probar volumen/cola y documentar que el ajuste del trigger puede ser irreversible sin recrearlo.
+- Respetar límites de tamaño y paginación de conectores. Para documentos grandes, evaluar carga por Graph/gateway en lugar de forzar contenido binario por el conector.
+- Retención y expiración de logs deben revisarse con privacidad/gestoría; no borrar evidencia fuente por automatización.
+
+## 8. Plantillas y patrones de referencia estudiados
+
+No se encontró una plantilla estándar de Microsoft que cubra este caso de extremo a extremo (Wix events + raw archive + idempotency + SHA-256 + read-back + ACL QA). No importar una plantilla genérica como si fuese el flujo terminado. Reutilizar patrones documentados:
+- HTTP request trigger autenticado para recepción backend.
+- SharePoint connector “Create file” / “Get file content” y acciones de lista para metadatos/ledger.
+- Scheduled cloud flow para conciliación.
+- Child flows y scopes para reutilizar errores/alertas.
+- Solution-aware cloud flows, connection references y environment variables para ALM.
+- Trigger conditions/filtros para reducir ejecuciones irrelevantes.
+- Retry policies y Secure Inputs/Outputs para resiliencia y confidencialidad.
+
+Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, “avisar al crear un elemento” o “copiar archivos entre bibliotecas” son patrones parciales, no equivalentes al canal raw-source. Deben adaptarse y probarse contra el contrato propio.
+
+## 9. Pruebas de aceptación QA
+
+| ID | Caso | Resultado requerido |
+|---|---|---|
+| T01 | Payload sintético válido | Archivo y metadatos creados; ACK solo tras read-back/hash |
+| T02 | Repetir el mismo EventKey | No crea segundo archivo ni sobrescribe; devuelve estado existente |
+| T03 | Dos entregas concurrentes mismo EventKey | Una sola reserva por unicidad |
+| T04 | SchemaVersion desconocida | Rechazo 4xx y dead-letter sin persistir payload |
+| T05 | Token ausente/identidad no permitida | 401/403; cero escritura |
+| T06 | Timeout después de crear archivo | GET/read-back; no duplicar ni sobrescribir |
+| T07 | SharePoint 429/5xx | Backoff/retry; sin ACK prematuro |
+| T08 | Hash/tamaño no coincide | Bloqueo, alerta, no ACK, no overwrite |
+| T09 | Nombre/ruta maliciosa | Sanitización/rechazo; ruta confinada a QA |
+| T10 | Documento con MIME/tamaño no permitido | Rechazo explícito |
+| T11 | PII en inputs/outputs | Secure Inputs/Outputs y logs sanitizados |
+| T12 | Reconciliación de pendientes | Recupera sin alterar evento fuente |
+| T13 | Identidad con permisos insuficientes | Fallo cerrado y evidencia 403 |
+| T14 | Read-only de Wix | Ninguna llamada de escritura a colecciones operativas |
+| T15 | Entorno production enviado a QA | Rechazo fail-closed |
+
+**Gate de aceptación:** todos los casos T01–T15 superados en QA aislado, evidencias sanitizadas, lectura posterior y hashes coincidentes; permisos/retención aprobados; revisión de código del capturador Wix y del gateway; aprobación explícita para el siguiente paso. Un test local/offline no equivale a Runtime.
+
+## 10. Estado real al 2026-12-12
+
+### Verificado
+- Sitio Wix y biblioteca SharePoint canónica existen; acceso delegado de lectura verificado.
+- Nombres de secretos Graph/ruta están presentes en Wix Secrets Manager, pero no se leyeron valores.
+- Contrato raw-source por dominios y plan de acción ya están documentados.
+- La bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` no existe; `EXTERNAL_INTEGRATION_READ_ONLY=true` sigue vigente.
+
+### No configurado / no demostrado
+- No se ha creado una solución ni flujos Power Automate.
+- No hay conexión administrativa Power Automate disponible en las herramientas de esta sesión; no se ha podido abrir ni modificar el entorno.
+- No se verificó app-only Graph, grant site-specific, ACL efectiva, columnas/índices, retención, DLP ni Records Management.
+- No se implementó el capturador raw/outbox Wix ni el gateway.
+- No existe E2E Wix Runtime → Power Automate → SharePoint con read-back/hash.
+- No se activaron triggers, recurrencias, alertas, cron ni writers.
+
+### Bloqueos y siguiente orden
+1. Obtener acceso de administración Power Platform al entorno correcto y confirmar licencia/conectores premium necesarios.
+2. Crear la solución y referencias de conexión en entorno Dev/QA.
+3. Validar service principal, audiencia OAuth del trigger o construir gateway seguro; nunca habilitar trigger “Anyone”.
+4. Confirmar biblioteca/lista QA, columnas únicas/indexadas y ACL efectiva.
+5. Implementar capturador Wix raw + outbox y gateway, sin activar entrega.
+6. Configurar PA-01 a PA-05 en QA, probar T01–T15 y exportar solución gestionada/no gestionada según ALM acordado.
+7. Mantener producción bloqueada hasta aprobación explícita.
+
+**Resultado de esta sesión:** estudio de documentación oficial y diseño de arquitectura/flows documentado. No se afirma que Power Automate esté configurado ni que haya entregas funcionales. Release M365: **NO-GO**.
