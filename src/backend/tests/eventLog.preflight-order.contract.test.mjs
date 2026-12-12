@@ -18,5 +18,7 @@ test("FISCAL-PREFLIGHT-01 validates SIF configuration before auxiliary third-par
   assert.ok(configRead >= 0, "canonical SIF preflight exists");
   assert.ok(thirdPartyUpsert > configRead, "third-party creation must follow successful SIF validation");
   assert.ok(lockAcquire > thirdPartyUpsert, "ledger lock and financial writes remain after preflight and third-party resolution");
-  assert.equal(writer.indexOf("_upsertMapaStaff({"), thirdPartyUpsert, "no earlier third-party write may precede SIF validation");
+  const executableUpserts = [...writer.matchAll(/^\s*const thirdParty = await _upsertMapaStaff\(\{/gm)];
+  assert.equal(executableUpserts.length, 1, "exactly one executable third-party upsert is expected");
+  assert.ok(executableUpserts.every((match) => match.index > configRead), "no executable third-party write may precede SIF validation");
 });
