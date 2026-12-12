@@ -9,7 +9,7 @@ Este documento define gates de aceptación; los SHA, runs, inventarios y evidenc
 
 | Dominio | Estado comprobado | Gate para aceptación |
 |---|---|---|
-| Código / CI | PR #1158, #1161, #1162 y #1163 integradas; CI offline y Gitleaks SUCCESS en los HEAD de las cuatro PR. Auditoría npm omitida en pull_request. | Repetir CI en cualquier cambio posterior y revisar el SHA exacto. No equiparar CI offline con Runtime. |
+| Código / CI | PR #1158, #1161, #1162 y #1163 integradas; CI offline y Gitleaks SUCCESS en los HEAD de las cuatro PR. Auditoría npm omitida en pull_request; npm audit SUCCESS en el último push de main [run 48903747680](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903747680). | Repetir CI en cualquier cambio posterior y revisar el SHA exacto. No equiparar CI offline con Runtime. |
 | Barrera Capa 3 | `EXTERNAL_INTEGRATION_READ_ONLY=true`; preparación de paquete y entrega Graph/SharePoint bloqueadas antes de efectos laterales. | Mantener bloqueada hasta entorno sintético aislado, permisos efectivos verificados y aprobación específica de pruebas de escritura. |
 | Wix / publicación | Sitio en estado `Draft`; SHA de GitHub no acredita sincronización Velo. Smoke público previo devolvió HTTP 404, causa no determinada. | Confirmar publicación/dominio en Wix Dashboard, identificar SHA Velo y ejecutar Preview/Runtime controlado. |
 | CMS / permisos | 42 colecciones; 11 esquemas críticos revisados. Vocabularios de permisos CMS y Data Permissions API requieren reconciliación. | Matriz efectiva por colección, identidad y operación; no ampliar permisos por inferencia. |
