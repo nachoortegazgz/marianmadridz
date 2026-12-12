@@ -31,6 +31,10 @@
 
 - [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas, estado de CI/Runtime y matriz predespliegue.
 
+## Integración AEAT
+- [Provisioning CMS AEAT](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md) — contrato y estado de las colecciones, permisos e índices; writers cerrados.
+- [Auditoría de avance AEAT/Playwright 2026-12-12](audits/2026-12-12-AEAT-CMS-PLAYWRIGHT-PROVISIONING.md) — evidencia online y pendientes Runtime.
+
 ## Runtime y pruebas
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) — secuencia read-only y gates de reserva autenticada Sandbox; no ejecutada.
 
