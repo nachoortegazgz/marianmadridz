@@ -6,6 +6,7 @@ on:
       - main
       - feat/verifactu-v1-2-canonical-xml-builder-main
     paths:
+      - .github/workflows/aeat-validator-tests.yml
       - services/aeat_validator/**
       - services/aeat_gateway/**
       - scripts/validate_aeat_xsd_bundle.py
@@ -16,6 +17,7 @@ on:
     branches:
       - main
     paths:
+      - .github/workflows/aeat-validator-tests.yml
       - services/aeat_validator/**
       - services/aeat_gateway/**
       - scripts/validate_aeat_xsd_bundle.py
