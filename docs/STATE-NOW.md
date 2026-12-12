@@ -1,8 +1,12 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **Último HEAD de código revisado en `main`:** `1313d832b781cfa643d587bb27d860407266f582` (incluye PR #1177/#1178 y refuerzo de triggers AEAT post-merge; Backend, AEAT y Gitleaks SUCCESS). **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (anterior a las barreras Capa 3 y AEAT TPV). **Release comercial/fiscal:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD actual de `main` verificado:** `e01a0050a11b67a527f40b6f20f5ff383cd88380` (merge PR #1180; Backend y Gitleaks SUCCESS). TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E se omitió sin autorización de escrituras/guardia de notificaciones. **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (anterior a las barreras Capa 3 y AEAT TPV). **Release comercial/fiscal:** **NO-GO**.
 
-Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento. GitHub `main` es SSOT del código versionado; un merge no publica ni sincroniza automáticamente código Velo de Wix.
+Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
+
+## Recuperación de revisiones y paquete predespliegue — 2026-12-12
+
+El inventario actualizado de correcciones integradas, incidencias abiertas (#416, #211, #164, #972 y #209 fiscal), deuda del writer legacy y secuencia de pruebas está en [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md). En el HEAD `e01a0050...`, Backend quality gates: SUCCESS, 146 suites / 1.284 PASS / 0 FAIL; Gitleaks: SUCCESS. El workflow TPV Preview falló antes de Playwright por falta de sesión privada; el workflow Booking Sandbox se omitió por falta de autorización explícita. No son pruebas Runtime funcionales. GitHub `main` es SSOT del código versionado; un merge no publica ni sincroniza automáticamente código Velo de Wix.
 
 ## Consolidación vigente — PR #1158, #1161, #1162 y #1163 integradas
 
