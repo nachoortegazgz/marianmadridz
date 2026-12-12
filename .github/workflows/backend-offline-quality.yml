@@ -84,6 +84,7 @@ jobs:
           node --check scripts/wix-runtime-site-smoke.mjs
           node --check scripts/wix-published-site-tpv-e2e.mjs
           node --check scripts/wix-booking-preview-runtime-e2e.mjs
+          node --check scripts/wix-booking-preview-readonly-e2e.mjs
           node --check scripts/published-site-url-guard.mjs
 
       - name: Install locked dependencies
