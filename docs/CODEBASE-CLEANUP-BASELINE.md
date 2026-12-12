@@ -149,3 +149,26 @@ La comparación de las listas explícitas de Layer 1 y Layer 2 encontró una ún
 - Se conservaron los stubs de Bookings/Members y otras páginas no listadas por completo por las APIs Ricos. No se modificó Wix Editor.
 
 La verificación de páginas no enumeradas por las APIs requerirá inventario del Editor completo; no se eliminan por inferencia.
+
+
+## Cierre verificado en main — PR #1170 y #1172 — 2026-12-12
+
+**HEAD:** `c439201bb4f71bb819aa6edb892f675395985b47`.
+
+- Post-merge Backend SUCCESS [run 48909559298](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48909559298): npm audit SUCCESS; Layer 1 51 suites/653 PASS/0 FAIL; Layer 2 27 suites/318 PASS/0 FAIL; suite completa 146 suites/1.284 PASS/0 FAIL; tres verificadores Wix SDK y ESLint SUCCESS.
+- Post-merge Gitleaks SUCCESS [run 48909559288](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48909559288).
+- PR #1172 Backend SUCCESS [run 48909403673](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48909403673), AEAT validator/gateway SUCCESS [run 48909403733](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48909403733), Gitleaks SUCCESS [run 48909403732](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48909403732).
+
+### Duplicados exactos después de la limpieza de páginas
+
+La comparación SHA del árbol de main posterior a PR #1172 encuentra 4 grupos de archivos idénticos, todos bajo `src/pages/`, con tamaños 13, 3, 5 y 7 (28 archivos en total). La instantánea anterior tenía 30; se retira `Fullscreen Page.p92dv.js` y `MUY PRONTO.ly4ej.js` deja de compartir el marcador erróneo al corregirse su comentario.
+
+Los grupos restantes son stubs de páginas Wix, no duplicados de lógica backend. Varios IDs están confirmados en inventarios SEO/estáticos y otros pertenecen a superficies gestionadas por apps. Se conservan hasta disponer del inventario completo del Editor para las páginas app-managed. No se detectaron grupos de blobs idénticos en módulos backend, scripts o tests.
+
+### Estado de la limpieza
+
+- Consolidado el ejecutor offline; las listas de Layer 1/Layer 2 son disjuntas y una prueba contractual impide volver a solaparlas.
+- Archivados tres informes/registries históricos con punteros de compatibilidad en sus rutas anteriores.
+- Retirado un stub Velo vacío confirmado como huérfano; corregido un comentario de página que sí existe en Wix.
+- No se ha eliminado ningún módulo backend, WebMethod, evento, job ni dependencia npm por falta de evidencia de ausencia de consumidores.
+- Las pruebas offline y CI no certifican Wix Runtime, persistencia E2E, SharePoint read-back, aceptación fiscal ni publicación. Release comercial/fiscal continúa **NO-GO**.
