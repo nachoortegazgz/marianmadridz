@@ -13,6 +13,9 @@ on:
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
       - src/backend/aeatSchemaRegistry.js
       - src/backend/aeatRecordBuilder.js
+      - src/backend/tests/aeatRecordBuilder.contract.test.mjs
+      - src/backend/aeatFiscalLedger.js
+      - src/backend/tests/aeatFiscalLedger.test.mjs
   pull_request:
     branches:
       - main
