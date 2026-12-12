@@ -134,3 +134,10 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - La ejecución de pinning [run 47977701798](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47977701798) terminó SUCCESS; la validación offline de los artefactos queda cubierta por `aeat-validator-tests.yml`.
 - El workflow deja de estar activo y su definición se conserva como `docs/archive/2026-12/pin-aeat-schemas-one-shot-2026-12-08.yml`.
 - `aeat-validator-tests.yml` elimina triggers push de ramas borradas, mantiene la rama activa `feat/verifactu-v1-2-canonical-xml-builder-main` y añade `main` para validación post-merge. Se elimina el disparador innecesario por cambios del baseline de limpieza, que no afectan al validador.
+
+
+## Limpieza de triggers de ramas eliminadas — 2026-12-12
+
+- `.github/workflows/backend-offline-quality.yml` deja de escuchar pushes a `feat/aeat-phase3-gateway-worker`, cuya referencia Git ya no existe (404).
+- Se conservan `main` y `feat/verifactu-v1-2-canonical-xml-builder-main`, ambas referencias verificadas.
+- La validación AEAT post-merge queda cubierta por `aeat-validator-tests.yml` en `main`; no se pierde cobertura por retirar el trigger muerto.
