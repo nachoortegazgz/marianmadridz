@@ -13,7 +13,7 @@
 - [x] CI offline y Gitleaks SUCCESS para PR #1161 (runs 48902029243 y 48902029259); suite completa, capas 1/2, validadores SDK y ESLint.
 - [x] PR #1162 fusionada: fijación final del baseline y estado documental.
 - [x] CI offline y Gitleaks SUCCESS para PR #1162 (runs 48902540161 y 48902540322); suite completa, capas 1/2, validadores SDK y ESLint.
-- [x] `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo.
+- [x] PR #1163 fusionada: writer AEAT TPV fail-closed por defecto; el gate se ejecuta antes de cualquier lectura CMS/escritura ledger.\n- [x] CI offline y Gitleaks SUCCESS para PR #1163 (runs 48903443433 y 48903443533); npm audit se ejecuta en push post-merge.\n- [x] `EXTERNAL_INTEGRATION_READ_ONLY=true` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false` permanecen activos.
 - [ ] Ejecutar CI post-merge si el workflow no se dispara automáticamente para el merge SHA.
 - [ ] Revisar cualquier nuevo diff y checks del SHA exacto antes de integrar.
 - [ ] Mantener fuera de main ramas fiscales divergentes o cambios sin contrato oficial y pruebas suficientes.
